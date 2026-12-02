@@ -1,0 +1,155 @@
+---
+id: sample-block
+title: "mne::SampleBlock"
+sidebar_label: SampleBlock
+sidebar_position: 5
+---
+
+# SampleBlock
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_block.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_block.h)
+
+`#include <mne/acq/sample_block.h>`
+
+```cpp
+class mne::SampleBlock
+```
+
+Read view returned by `StreamReader::acquire()`.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+std::uint64_t s = view->firstSample();
+std::uint64_t mismatches = 0;
+for (std::size_t p = 0; p < view->partCount(); ++p) {
+    const SampleBlockReadPart& part = view->part(p);
+    for (std::size_t i = 0; i < part.samples; ++i, ++s) {
+        const auto* frame = reinterpret_cast<const std::int16_t*>(part.at(0, i));
+        for (std::size_t c = 0; c < kChannels; ++c) {
+            mismatches += frame[c] != gen.value(s, c) ? 1U : 0U;
+        }
+    }
+}
+for (std::size_t e = 0; e < view->events().size(); ++e) {
+    const StreamEvent& marker = view->events()[e];
+    const bool ok = SignalGenerator::isSpikeStart(marker.sample) && marker.duration == kSpikeWidth;
+    (ok ? st.markersVerified : st.markerMismatches).fetch_add(1, std::memory_order_relaxed);
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    byte__ <|-- SampleBlock
+```
+
+---
+
+## Public Methods
+
+### empty()
+
+**Returns:**
+
+- *bool* — true when the view holds no samples, events or segments.
+
+---
+
+### lost()
+
+**Returns:**
+
+- *std::uint64_t* — Samples lost to overrun between the previous view of this reader and this one.
+
+---
+
+### skipped()
+
+**Returns:**
+
+- *std::uint64_t* — Samples skipped on purpose by a Latest reader before this view (not a loss).
+
+---
+
+### events()
+
+**Returns:**
+
+- *const [SpanPair](/docs/api/acq/span-pair)&lt; const [StreamEvent](/docs/api/acq/stream-event) &gt; &* — [`Events`](/docs/api/core/events) with sample index in [`firstSample()`, `firstSample()` + `sampleCount()`).
+
+---
+
+### segments()
+
+**Returns:**
+
+- *const [SpanPair](/docs/api/acq/span-pair)&lt; const [SegmentHeader](/docs/api/acq/segment-header) &gt; &* — Headers of the segments that start inside this view.
+
+---
+
+### segmentPayload(i)
+
+**Parameters:**
+
+- **i** : *std::size_t*
+  Segment index.
+
+**Returns:**
+
+- *std::span&lt; const std::byte &gt;* — The device-specific header payload of the segment.
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 323"
+// Native samples to volts in one pass, whatever the device's format and layout.
+const SampleBlock& samples = **view;
+const std::size_t n = samples.sampleCount();
+if (const StreamError error = decode(samples, StridedMatrixRef<float>::columnMajor(block.data(), frame, n));
+    !error.ok()) {
+    std::fprintf(stderr, "Cannot decode %s: %s\n", uri.c_str(), error.text().c_str());
+    break; // the lease returns the view
+}
+std::uint64_t s = samples.firstSample();
+for (std::size_t i = 0; i < n; ++i, ++s) {
+    std::memcpy(&history[(s & (capacity - 1)) * frame], &block[i * frame], frame * sizeof(float));
+}
+for (std::size_t e = 0; e < samples.events().size(); ++e) {
+    const StreamEvent& event = samples.events()[e];
+````
+
+### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)
+
+Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
+
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 274"
+const SampleBlock& block = **view;
+std::vector<float> frames(kWidth * block.sampleCount());
+if (!decode(block, StridedMatrixRef<float>::columnMajor(frames.data(), kWidth, block.sampleCount())).ok()) {
+    break;
+}
+for (std::size_t i = 0; i < block.sampleCount(); ++i) {
+    const float* f = &frames[i * kWidth];
+    for (int station : {1, 2}) {
+        const float* p = f + (station - 1) * 7;
+        coreg.on_pose(station, Eigen::Vector3f(p[0], p[1], p[2]), Eigen::Quaternionf(p[3], p[4], p[5], p[6]));
+    }
+    penTrack.emplace_back(1000.0 * static_cast<double>(f[0]), 1000.0 * static_cast<double>(f[1]));
+    for (std::size_t e = 0; e < block.events().size(); ++e) {
+        if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

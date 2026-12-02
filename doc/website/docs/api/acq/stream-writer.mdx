@@ -1,0 +1,381 @@
+---
+id: stream-writer
+title: "mne::StreamWriter"
+sidebar_label: StreamWriter
+sidebar_position: 2
+---
+
+# StreamWriter
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_stream.h)
+
+`#include <mne/acq/sample_stream.h>`
+
+```cpp
+class mne::StreamWriter
+```
+
+The single producer of a ring: the backend for an input stream, the application for an output stream.
+
+Move-only. All members except `create()` and `updateInfo()` are allocation-free and lock-free; on input streams without a gating reader they are also wait-free.
+
+Producing an input block, scheduling an output pulse at an exact sample, and driving a card that writes into the ring by DMA: 
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+auto view = input.beginWrite(kBlock);
+std::uint64_t s = view->firstSample();
+for (std::size_t p = 0; p < view->partCount(); ++p) {
+    const SampleBlockWritePart& part = view->part(p);
+    for (std::size_t i = 0; i < part.samples; ++i, ++s) {
+        auto* frame = reinterpret_cast<std::int16_t*>(part.at(0, i));
+        for (std::size_t c = 0; c < kChannels; ++c) {
+            frame[c] = gen.value(s, c);
+        }
+        if (SignalGenerator::isSpikeStart(s)) {
+            StreamEvent marker;
+            marker.sample = s;
+            marker.duration = kSpikeWidth;
+            marker.code = 1;
+            input.pushEvent(marker);
+            st.spikesInjected.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+}
+st.commitNs[k % kCommitSlots].store(nowNs(), std::memory_order_relaxed);
+input.commit(kBlock);
+```
+
+ 
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+// The output sample whose instant is kStimDelay clock ticks after input sample s.
+bool scheduled = false;
+if (auto at = mapSampleExact(inClock, outClock, s, kStimDelayTicks)) {
+    if (auto pulse = stimulator.beginWriteAt(*at, kStimWidth, 0ns)) {
+        // encode() handles a pulse that crosses the end of the ring (two parts).
+        SampleConvertOptions raw;
+        raw.scaling = SampleScaling::Raw;
+        (void)encode(StridedMatrixRef<const double>::rowMajor(kBiphasic.data(), 1, kStimWidth), *pulse,
+                     raw);
+        stimulator.commit(kStimWidth);
+        scheduled = true;
+    }
+}
+(scheduled ? st.stimuliScheduled : st.stimuliLate).fetch_add(1, std::memory_order_relaxed);
+```
+
+ 
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+// Driver: keep the card's queue full, so it never waits for the host.
+while (granted < std::min(k + kInFlight, blocks)) {
+    writer->grant(block);
+    ++granted;
+}
+// Card: its DMA engine writes block k straight into the ring (here a copy stands in for the bus).
+std::this_thread::sleep_until(start + period * static_cast<std::int64_t>(k + 1));
+const std::byte* src = patterns.data() + (k % kPatterns) * blockBytes;
+const std::size_t offset = ((k * block) % capacity) * info.frameBytes();
+const std::size_t head = std::min(blockBytes, ringBytes - offset);
+std::memcpy(cardBuffer + offset, src, head);
+std::memcpy(cardBuffer, src + head, blockBytes - head);
+// Driver: the card reports the block written; publish it to every reader.
+commitNs[k % kCommitSlots].store(nowNs(), std::memory_order_relaxed);
+writer->commit(block);
+```
+
+---
+
+## Public Methods
+
+### StreamWriter()
+
+---
+
+### ~StreamWriter()
+
+Equals `finish()`.
+
+---
+
+### StreamWriter(other)
+
+---
+
+### operator=(other)
+
+---
+
+### StreamWriter()
+
+---
+
+### operator=()
+
+---
+
+### stream()
+
+**Returns:**
+
+- *[SampleStream](/docs/api/acq/sample-stream)* — The shared handle of this ring.
+
+---
+
+### writePosition()
+
+**Returns:**
+
+- *std::uint64_t* — Next sample index to be written.
+
+---
+
+### devicePosition()
+
+**Returns:**
+
+- *std::uint64_t* — Output streams: the sample index the device consumes next; input streams: `writePosition()`.
+
+---
+
+### space()
+
+**Returns:**
+
+- *std::size_t* — Samples that can be reserved without waiting (input streams without a gating reader: the capacity).
+
+---
+
+### earliestWritableSample()
+
+**Returns:**
+
+- *std::uint64_t* — Output streams: the first sample that can still be written in time, i.e. `devicePosition()` plus the samples the device has already taken into its FIFO/DMA queue. A schedule earlier than this returns Late. Input streams: `writePosition()`.
+
+---
+
+### beginWrite(samples, timeout)
+
+Reserves the next `samples` samples, waiting up to `timeout` for the gating reader to free space (input streams without one never wait).
+
+Output streams: if the device has already passed `writePosition()`, the view starts at the device position and reports the gap in `SampleBlockWriter::underrun()`.
+
+**Parameters:**
+
+- **samples** : *std::size_t*
+  Samples per channel.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait for space.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [SampleBlockWriter](/docs/api/acq/sample-block-writer) &gt;* — The writable view, or Timeout, InvalidParameter (more than the capacity), EndOfStream (the gating reader of an output stream was destroyed).
+
+---
+
+### waitForSpace(samples, timeout)
+
+Waits until beginWrite(`samples`) would not wait.
+
+A producer of several streams calls this for each before reserving any, so a gated stream never holds back the others' reservations.
+
+**Parameters:**
+
+- **samples** : *std::size_t*
+  Samples per channel.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, Timeout, InvalidParameter, or EndOfStream as `beginWrite()`.
+
+---
+
+### beginWriteAt(firstSample, samples, timeout)
+
+Output streams: reserves `samples` samples starting exactly at `firstSample`, for sample-precise playout (an RF pulse at the sample mapped from a receive event).
+
+Samples between `writePosition()` and `firstSample` are filled with the stream's `UnderrunFill` on commit; they are scheduled silence, not underrun.
+
+**Parameters:**
+
+- **firstSample** : *std::uint64_t*
+  Absolute sample index.
+
+- **samples** : *std::size_t*
+  Samples per channel.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait for space.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [SampleBlockWriter](/docs/api/acq/sample-block-writer) &gt;* — The view at `firstSample`, or Late (already played; takes precedence), Timeout, InvalidParameter (before `writePosition()`), NotOnGrid (not a multiple of timebase().sampleAlignment), WrongDirection (input stream).
+
+---
+
+### grant(samples)
+
+Input streams written by a device (DMA): allows the device to write the next `samples` samples after those already granted, directly into the ring.
+
+From now on the device may overwrite anything older than the granted end minus the capacity, so readers count those samples as lost; `commit()` publishes granted samples as the device reports them written. Keep several blocks granted so the device never stalls; do not also `beginWrite()` the granted samples.
+
+**Parameters:**
+
+- **samples** : *std::size_t*
+  Samples per channel.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — InvalidParameter if more than the capacity would be granted beyond `writePosition()`, Timeout if a gating reader has not yet consumed the space, WrongDirection for output streams (there the device is the gating reader).
+
+---
+
+### commit(samples)
+
+Publishes the first samples of the last view (one release store); without a view, the next granted samples.
+
+**Parameters:**
+
+- **samples** : *std::size_t*
+  Samples per channel.
+
+---
+
+### pushEvent(event)
+
+Attaches `event` (absolute sample index, not decreasing), published with the next commit (input) or immediately (output; scheduled events may lie ahead of `writePosition()`).
+
+Old events are overwritten like samples; lagging readers count them in `StreamReaderStats::eventsLost`.
+
+**Parameters:**
+
+- **event** : *const [StreamEvent](/docs/api/acq/stream-event) &*
+  The event.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Late for an output event before `devicePosition()`, InvalidParameter for a sample index below the previous event's; otherwise success.
+
+---
+
+### pushSegment(header, payload)
+
+Starts a segment at header.firstSample with its device-specific `payload` (truncated or zero-padded to `StreamSegmentation::headerBytes`); published like events.
+
+**Parameters:**
+
+- **header** : *const [SegmentHeader](/docs/api/acq/segment-header) &*
+  Generic segment header.
+
+- **payload** : *std::span&lt; const std::byte &gt;*
+  Device-specific header payload.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Late for an output segment before `devicePosition()`, InvalidParameter for a decreasing firstSample; otherwise success.
+
+---
+
+### setClock(clock)
+
+Publishes a new clock model (sequence counter, no lock).
+
+**Parameters:**
+
+- **clock** : *const [ClockModel](/docs/api/acq/clock-model) &*
+  The clock model.
+
+---
+
+### updateInfo(info, fromSample)
+
+Publishes a new metadata version, current + 1 (allocates; rare changes only).
+
+**Parameters:**
+
+- **info** : *[StreamInfo](/docs/api/acq/stream-info)*
+  New description; channel count, format, layout and direction must not change.
+
+- **fromSample** : *std::uint64_t*
+  First sample it describes.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — InvalidParameter for a geometry change or a past sample, InvalidState after too many versions.
+
+---
+
+### finish()
+
+Marks the end of the stream; readers drain and then receive EndOfStream.
+
+Idempotent.
+
+---
+
+## Static Methods
+
+### create(info, options)
+
+Creates a standalone ring with its writer (backends, DMA emulation, application-internal pipelines).
+
+**Parameters:**
+
+- **info** : *[StreamInfo](/docs/api/acq/stream-info)*
+  Stream description (version 0), including the direction.
+
+- **options** : *const [SampleStreamOptions](/docs/api/acq/sample-stream-options) &*
+  Ring and real-time options.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; StreamWriter &gt;* — The writer, or UnsupportedFormat, InvalidParameter, InvalidBuffer, OutOfMemory.
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 417"
+/** The card: writes the input ring in 1 ms blocks at the real-time rate and plays the output ring. */
+void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen, ClosedLoopState& st, double seconds)
+{
+    const auto blocks = static_cast<std::uint64_t>(seconds * kSfreq / static_cast<double>(kBlock));
+    const auto period = std::chrono::nanoseconds(static_cast<std::int64_t>(1e9 * kBlock / kSfreq));
+    const auto start = Clock::now();
+    bool previousNonZero = false;
+    std::uint64_t pulseStart = 0;
+    for (std::uint64_t k = 0; k < blocks; ++k) {
+        std::this_thread::sleep_until(start + period * static_cast<std::int64_t>(k + 1));
+````
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 271"
+/** Acquisition thread: reads the source, schedules pulses, plays the output ring, fills the histories. */
+void acquire(StreamReader& input, std::vector<StreamReader>& others, StreamWriter& stimulator, StreamReader& dac, Shared& shared)
+{
+    const std::size_t channels = input.channelCount();
+    const double sfreq = shared.traces[0].sfreq;
+    const auto delay = static_cast<std::uint64_t>(std::llround(kDelaySeconds * sfreq));
+    const auto phaseSamples = static_cast<std::size_t>(std::llround(kPhaseSeconds * sfreq));
+    const std::size_t pulseSamples = 2 * phaseSamples;
+    const auto maxView = static_cast<std::size_t>(std::llround(kMaxViewSeconds * sfreq));
+    const double lsb = kFullScale / 32767.0;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

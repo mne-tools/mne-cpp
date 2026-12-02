@@ -1,0 +1,163 @@
+---
+id: stream-expected
+title: "mne::StreamExpected"
+sidebar_label: StreamExpected
+sidebar_position: 20
+---
+
+# StreamExpected
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_error.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_error.h)
+
+`#include <mne/acq/stream_error.h>`
+
+```cpp
+template <typename T>
+class mne::StreamExpected
+```
+
+Value-or-error result, the subset of C++23 std::expected that mne_acq needs, without exceptions: accessing the wrong alternative is a precondition violation (assert), never a throw.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+auto view = reader.acquire(kBlock, 100ms);
+if (!view) {
+    if (view.error() == StreamErrorCode::EndOfStream) {
+        break;
+    }
+    continue;
+}
+```
+
+---
+
+## Public Methods
+
+### StreamExpected(value)
+
+Holds a value.
+
+**Parameters:**
+
+- **value** : *T &&*
+  The value.
+
+---
+
+### StreamExpected(value)
+
+Holds a value.
+
+**Parameters:**
+
+- **value** : *const T &*
+  The value.
+
+---
+
+### StreamExpected(error)
+
+Holds an error.
+
+**Parameters:**
+
+- **error** : *[StreamError](/docs/api/acq/stream-error)*
+  The error.
+
+---
+
+### StreamExpected(code)
+
+Holds an error without context.
+
+**Parameters:**
+
+- **code** : *StreamErrorCode*
+  The error code.
+
+---
+
+### StreamExpected(other)
+
+---
+
+### StreamExpected(other)
+
+---
+
+### operator=(other)
+
+---
+
+### ~StreamExpected()
+
+---
+
+### hasValue()
+
+**Returns:**
+
+- *bool* — true when a value is held.
+
+---
+
+### operator bool()
+
+---
+
+### value()
+
+**Returns:**
+
+- *T &* — The held value.
+
+---
+
+### value()
+
+---
+
+### value()
+
+---
+
+### operator*()
+
+---
+
+### operator*()
+
+---
+
+### operator*()
+
+**Returns:**
+
+- *T &&* — The value, moved out of a temporary result, e.g. *stream.reader(mode).
+
+---
+
+### operator-&gt;()
+
+---
+
+### operator-&gt;()
+
+---
+
+### error()
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — The held error, or success when a value is held.
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

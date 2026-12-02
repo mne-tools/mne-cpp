@@ -1,0 +1,28 @@
+---
+id: sync-marker
+title: "mne::SyncMarker"
+sidebar_label: SyncMarker
+sidebar_position: 24
+---
+
+# SyncMarker
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_timebase.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_timebase.h)
+
+`#include <mne/acq/stream_timebase.h>`
+
+```cpp
+struct mne::SyncMarker
+```
+
+One loop-back observation: the target stream emitted (output) or recorded (input) a sync edge at `targetSample`, and the reference stream recorded the same edge at `referenceSample`.
+
+---
+
+## Example
+
+No example of its own: Loop-back edge observation that a device backend passes to verify() when it measures a sync marker.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

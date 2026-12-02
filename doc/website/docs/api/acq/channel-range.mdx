@@ -1,0 +1,28 @@
+---
+id: channel-range
+title: "mne::ChannelRange"
+sidebar_label: ChannelRange
+sidebar_position: 40
+---
+
+# ChannelRange
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_convert.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_convert.h)
+
+`#include <mne/acq/sample_convert.h>`
+
+```cpp
+struct mne::ChannelRange
+```
+
+Contiguous channel subset [first, first + count) of a view; the matrix rows map to these channels.
+
+---
+
+## Example
+
+No example of its own: Field of SampleConvertOptions that lets threads convert disjoint channel blocks of one view.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,30 @@
+---
+id: external-ring-buffer
+title: "mne::ExternalRingBuffer"
+sidebar_label: ExternalRingBuffer
+sidebar_position: 17
+---
+
+# ExternalRingBuffer
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_stream.h)
+
+`#include <mne/acq/sample_stream.h>`
+
+```cpp
+struct mne::ExternalRingBuffer
+```
+
+An externally owned buffer adopted as the ring (zero-copy DMA), e.g.
+
+a card's DMA buffer or GPU memory written by GPUDirect RDMA. Its capacity in samples must be a power of two and its start aligned to `SampleStreamOptions::alignment`; `release` is called once the ring no longer uses it.
+
+---
+
+## Example
+
+No example of its own: Zero-copy DMA buffer adopted through SampleStreamOptions by a device backend, never by application code.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

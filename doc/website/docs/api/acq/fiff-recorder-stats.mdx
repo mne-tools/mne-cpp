@@ -1,0 +1,87 @@
+---
+id: fiff-recorder-stats
+title: "mne::FIFFRecorderStats"
+sidebar_label: FIFFRecorderStats
+sidebar_position: 49
+---
+
+# FIFFRecorderStats
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/fiff_recorder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/fiff_recorder.h)
+
+`#include <mne/acq/fiff_recorder.h>`
+
+```cpp
+struct mne::FIFFRecorderStats
+```
+
+Progress of a recording; exact once stop() has returned.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto device = AcquisitionDevice::open(uri);
+if (!device) {
+    std::fprintf(stderr, "%s\n", device.error().text().c_str());
+    return 1;
+}
+FIFFRecorderOptions options;
+options.device = device->description(); // device and URI go into the file's measurement info
+const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
+if (!recorder || !device->start().ok()) {
+    std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());
+    return 1;
+}
+while (recorder->isRecording()) { // a session of fixed duration ends the stream, which ends the recording
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+device->close();
+if (const StreamError error = recorder->stop(); !error.ok()) {
+    std::fprintf(stderr, "%s\n", error.text().c_str());
+    return 1;
+}
+const FIFFRecorderStats stats = recorder->stats();
+std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, %.1f MB, direct I/O %s\n",
+            static_cast<unsigned long long>(stats.samples), static_cast<unsigned long long>(stats.lost),
+            static_cast<unsigned long long>(stats.events), static_cast<unsigned long long>(stats.buffers),
+            static_cast<double>(stats.bytes) / 1e6, stats.directIo ? "on" : "off");
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 369"
+        static_cast<void>(m_recorder->stop());
+        const FIFFRecorderStats stats = m_recorder->stats();
+        m_recorder.reset();
+        addRecording(m_path, std::format("{} samples · {} events", stats.samples, stats.events));
+    }
+    setMode(Mode::Idle);
+}
+````
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 101"
+const FIFFRecorderStats stats = recorder->stats();
+std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, %.1f MB, direct I/O %s\n",
+            static_cast<unsigned long long>(stats.samples), static_cast<unsigned long long>(stats.lost),
+            static_cast<unsigned long long>(stats.events), static_cast<unsigned long long>(stats.buffers),
+            static_cast<double>(stats.bytes) / 1e6, stats.directIo ? "on" : "off");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

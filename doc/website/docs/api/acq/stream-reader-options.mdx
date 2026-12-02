@@ -1,0 +1,101 @@
+---
+id: stream-reader-options
+title: "mne::StreamReaderOptions"
+sidebar_label: StreamReaderOptions
+sidebar_position: 18
+---
+
+# StreamReaderOptions
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_reader.h)
+
+`#include <mne/acq/stream_reader.h>`
+
+```cpp
+struct mne::StreamReaderOptions
+```
+
+Per-reader options.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+auto input = StreamWriter::create(inInfo);
+auto stimulator = StreamWriter::create(outInfo);
+if (!input || !stimulator) {
+    std::fprintf(stderr, "%s\n", (!input ? input.error() : stimulator.error()).text().c_str());
+    return false;
+}
+StreamReaderOptions gating;
+gating.gating = true;
+auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
+auto recorder = input->stream().reader(StreamReader::ReadMode::Lossless);
+auto display = input->stream().reader(StreamReader::ReadMode::Latest);
+auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 701"
+StreamReaderOptions gating;
+gating.gating = true;
+auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
+auto recorder = input->stream().reader(StreamReader::ReadMode::Lossless);
+auto display = input->stream().reader(StreamReader::ReadMode::Latest);
+auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
+````
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 117"
+// fiff:// replays a raw file as a source in its native format, with the trigger channel's changes as events.
+registerFiffScheme();                                                                           // keeps a static link from dropping the backend
+auto replay = AcquisitionDevice::open(DeviceURI{"fiff", path, {{"realtime", "0"}}}.toString()); // as fast as possible
+StreamReaderOptions gating;
+gating.gating = true; // the replay waits for this reader, so it reads the whole file
+auto reader = replay ? replay->stream().reader(StreamReader::ReadMode::Lossless, gating) : replay.error();
+if (!reader || !replay->start().ok()) {
+    return 1;
+}
+std::uint64_t replayed = 0;
+std::uint64_t triggers = 0;
+while (auto view = reader->acquire(1, std::chrono::seconds(5))) {
+    replayed += view->sampleCount();
+    triggers += view->events().size();
+````
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 826"
+StreamReaderOptions gating;
+gating.gating = true; // the emulated DAC: it consumes what was written or plays fill
+auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
+auto input = device->stream().reader(StreamReader::ReadMode::Lossless);
+Shared shared;
+shared.traces.emplace_back(*info, 1);
+// Every further real-valued stream at its own rate: fNIRS, ECoG, ERG, ...
+std::vector<StreamReader> others;
+for (std::size_t i = 1; i < device->streams().size(); ++i) {
+    const SampleStream stream = device->stream(i);
+    const auto streamInfo = stream.info();
+    if (streamInfo->direction != StreamDirection::Input || isComplex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
+        continue;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

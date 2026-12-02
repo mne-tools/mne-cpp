@@ -1,0 +1,320 @@
+---
+id: stream-reader
+title: "mne::StreamReader"
+sidebar_label: StreamReader
+sidebar_position: 3
+---
+
+# StreamReader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_reader.h)
+
+`#include <mne/acq/stream_reader.h>`
+
+```cpp
+class mne::StreamReader
+```
+
+A consumer of one [`SampleStream`](/docs/api/acq/sample-stream).
+
+Move-only; destroying it frees its reader slot.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+auto view = reader.acquire(kBlock, 100ms);
+if (!view) {
+    if (view.error() == StreamErrorCode::EndOfStream) {
+        break;
+    }
+    continue;
+}
+```
+
+---
+
+## Public Methods
+
+### StreamReader()
+
+---
+
+### ~StreamReader()
+
+---
+
+### StreamReader(other)
+
+---
+
+### operator=(other)
+
+---
+
+### StreamReader()
+
+---
+
+### operator=()
+
+---
+
+### isValid()
+
+**Returns:**
+
+- *bool* — true when attached to a stream.
+
+---
+
+### mode()
+
+**Returns:**
+
+- *ReadMode* — The consumption mode.
+
+---
+
+### channelCount()
+
+**Returns:**
+
+- *std::size_t* — Channels of the stream.
+
+---
+
+### stream()
+
+**Returns:**
+
+- *[SampleStream](/docs/api/acq/sample-stream)* — The stream this reader consumes.
+
+---
+
+### acquire(minSamples, timeout, maxSamples)
+
+Waits until at least `minSamples` are available (Latest: the newest `minSamples`), then returns a view of up to `maxSamples`.
+
+Larger blocks amortise the per-view cost; pass maxSamples = 0 to take everything available. One view per reader at a time.
+
+**Parameters:**
+
+- **minSamples** : *std::size_t*
+  Samples per channel required; 0 returns immediately (device polling).
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait.
+
+- **maxSamples** : *std::size_t*
+  Upper bound of the view, 0 for everything available.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [SampleBlock](/docs/api/acq/sample-block) &gt;* — The view, or Timeout, EndOfStream, InvalidState (a view is already held, or an invalid reader), InvalidParameter (`minSamples` above the capacity).
+
+---
+
+### release(view)
+
+Returns `view` to the ring and advances the reader; clears `view`.
+
+**Parameters:**
+
+- **view** : *[SampleBlock](/docs/api/acq/sample-block) &*
+  A view returned by this reader's `acquire()`.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or Overrun when the producer overwrote part of the view while it was held; its samples count as lost and anything computed from them must be discarded.
+
+---
+
+### lease(minSamples, timeout, maxSamples)
+
+`acquire()` whose view is released when the returned lease goes out of scope, so no exit path can leave the reader blocked.
+
+Call `SampleBlockLease::release()` to learn whether the view was overrun.
+
+**Parameters:**
+
+- **minSamples** : *std::size_t*
+  As for `acquire()`.
+
+- **timeout** : *std::chrono::nanoseconds*
+  As for `acquire()`.
+
+- **maxSamples** : *std::size_t*
+  As for `acquire()`.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [SampleBlockLease](/docs/api/acq/sample-block-lease) &gt;* — The lease, or the error of `acquire()`.
+
+---
+
+### consumeIdle(samples)
+
+Gating reader of an output stream: the device has emitted `samples` samples of underrun fill because the writer had not committed them.
+
+Advances this reader; the writer learns the gap from `SampleBlockWriter::underrun()`.
+
+**Parameters:**
+
+- **samples** : *std::size_t*
+  Samples played as fill.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — WrongDirection unless this is the gating reader of an output stream.
+
+---
+
+### read(out, timeout, scaling)
+
+Copying convenience: waits for `out.cols` samples, decodes them into `out` and releases.
+
+**Parameters:**
+
+- **out** : *const [StridedMatrixRef](/docs/api/acq/strided-matrix-ref)&lt; float &gt; &*
+  Caller-owned destination, rows = `channelCount()`.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait.
+
+- **scaling** : *SampleScaling*
+  [`Raw`](/docs/api/core/raw) or physical values.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [StreamReadResult](/docs/api/acq/stream-read-result) &gt;* — Position and loss of the block, ShapeMismatch (rows != `channelCount()`), DeviceMemory (the ring is in GPU memory; returned at once, nothing is consumed), or the error of `acquire()`/decode()/release().
+
+---
+
+### read(out, timeout, scaling)
+
+Copying convenience: waits for `out.cols` samples, decodes them into `out` and releases.
+
+**Parameters:**
+
+- **out** : *const [StridedMatrixRef](/docs/api/acq/strided-matrix-ref)&lt; double &gt; &*
+  Caller-owned destination, rows = `channelCount()`.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait.
+
+- **scaling** : *SampleScaling*
+  [`Raw`](/docs/api/core/raw) or physical values.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [StreamReadResult](/docs/api/acq/stream-read-result) &gt;* — Position and loss of the block, ShapeMismatch (rows != `channelCount()`), DeviceMemory (the ring is in GPU memory; returned at once, nothing is consumed), or the error of `acquire()`/decode()/release().
+
+---
+
+### read(out, timeout, scaling)
+
+Copying convenience: waits for `out.cols` samples, decodes them into `out` and releases.
+
+**Parameters:**
+
+- **out** : *const [StridedMatrixRef](/docs/api/acq/strided-matrix-ref)&lt; std::complex&lt; float &gt; &gt; &*
+  Caller-owned destination, rows = `channelCount()`.
+
+- **timeout** : *std::chrono::nanoseconds*
+  Maximum wait.
+
+- **scaling** : *SampleScaling*
+  [`Raw`](/docs/api/core/raw) or physical values.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [StreamReadResult](/docs/api/acq/stream-read-result) &gt;* — Position and loss of the block, ShapeMismatch (rows != `channelCount()`), DeviceMemory (the ring is in GPU memory; returned at once, nothing is consumed), or the error of `acquire()`/decode()/release().
+
+---
+
+### available()
+
+**Returns:**
+
+- *std::size_t* — Samples committed and not yet acquired by this reader (capped at the ring capacity).
+
+---
+
+### stats()
+
+**Returns:**
+
+- *[StreamReaderStats](/docs/api/acq/stream-reader-stats)* — This reader's counters.
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 417"
+/** The card: writes the input ring in 1 ms blocks at the real-time rate and plays the output ring. */
+void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen, ClosedLoopState& st, double seconds)
+{
+    const auto blocks = static_cast<std::uint64_t>(seconds * kSfreq / static_cast<double>(kBlock));
+    const auto period = std::chrono::nanoseconds(static_cast<std::int64_t>(1e9 * kBlock / kSfreq));
+    const auto start = Clock::now();
+    bool previousNonZero = false;
+    std::uint64_t pulseStart = 0;
+    for (std::uint64_t k = 0; k < blocks; ++k) {
+        std::this_thread::sleep_until(start + period * static_cast<std::int64_t>(k + 1));
+````
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 248"
+/** Reads everything @p reader has now into trace @p index; used for the device's further streams. */
+void drainInto(StreamReader& reader, std::size_t index, std::vector<float>& block, Shared& shared)
+{
+    const std::size_t channels = reader.channelCount();
+    const std::size_t maxView = block.size() / channels;
+    while (true) {
+        auto view = reader.acquire(0, 0ns, maxView);
+        if (!view) {
+            return;
+        }
+        const std::size_t n = view->sampleCount();
+        const std::uint64_t first = view->firstSample();
+        shared.lost.fetch_add(view->lost(), std::memory_order_relaxed);
+        const bool decoded = n > 0 && decode(*view, StridedMatrixRef<float>::columnMajor(block.data(), channels, n)).ok();
+````
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 505"
+auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
+if (!reader) {
+    return fail(reader.error().text());
+}
+auto fiffInfo = toInfo(*device->stream().info());
+if (!fiffInfo) {
+    return fail(fiffInfo.error().text());
+}
+if (mode == Mode::Recording) {
+    const std::string name = std::format("{}{}_{}_raw.fif", m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme,
+                                         m_hasSimulator && m_simulate->isChecked() ? "_sim" : "",
+                                         QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss").toStdString());
+    m_path = m_folder / name;
+    FIFFRecorderOptions options;
+````
+
+Also used in [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx), [ex_acq_record](../../examples/acq/ex_acq_record.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

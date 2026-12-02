@@ -1,0 +1,60 @@
+---
+id: clock-model
+title: "mne::ClockModel"
+sidebar_label: ClockModel
+sidebar_position: 22
+---
+
+# ClockModel
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/clock_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/clock_model.h)
+
+`#include <mne/acq/clock_model.h>`
+
+```cpp
+struct mne::ClockModel
+```
+
+Linear sample-index &lt;-&gt; host-time model.
+
+Trivially copyable; published by the producer through a sequence counter (no lock) and copied into every view.
+
+physicalNs(s) = anchorHostNs + (s - anchorSample) * 1e9 / (sfreq * rateCorrection) - pipelineDelayNs for input streams (the sample was taken earlier than it arrived) and + pipelineDelayNs for output streams (the sample is emitted later than it is handed over). Times are std::chrono::steady_clock ns.
+
+---
+
+## Public Methods
+
+### physicalNs(sample)
+
+**Parameters:**
+
+- **sample** : *std::uint64_t*
+  Sample index.
+
+**Returns:**
+
+- *std::int64_t* — steady_clock time in ns at which the sample was taken (input) or emitted (output).
+
+---
+
+### sampleAt(ns)
+
+**Parameters:**
+
+- **ns** : *std::int64_t*
+  steady_clock time in ns.
+
+**Returns:**
+
+- *std::uint64_t* — The sample taken or emitted closest to that time, clamped at 0.
+
+---
+
+## Example
+
+No example of its own: Host-time model a device backend publishes with StreamWriter::setClock(); callers read it through SampleStream::clock().
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

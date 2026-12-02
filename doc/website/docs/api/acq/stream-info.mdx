@@ -1,0 +1,104 @@
+---
+id: stream-info
+title: "mne::StreamInfo"
+sidebar_label: StreamInfo
+sidebar_position: 12
+---
+
+# StreamInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_info.h)
+
+`#include <mne/acq/stream_info.h>`
+
+```cpp
+struct mne::StreamInfo
+```
+
+Complete description of one stream at one metadata version.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+StreamInfo inInfo;
+inInfo.name = "neural";
+inInfo.format = SampleFormat::Int16;
+inInfo.sfreq = kSfreq;
+inInfo.channels.resize(kChannels);
+for (std::size_t c = 0; c < kChannels; ++c) {
+    inInfo.channels[c].name = "e" + std::to_string(c);
+    inInfo.channels[c].kind = StreamChannelKind::Seeg;
+    inInfo.channels[c].unit = StreamUnit::Volt;
+    inInfo.channels[c].scale = 0.195e-6;
+}
+```
+
+---
+
+## Public Methods
+
+### channelCount()
+
+**Returns:**
+
+- *std::size_t* — Number of channels.
+
+---
+
+### frameBytes()
+
+**Returns:**
+
+- *std::size_t* — Bytes of one frame (all channels of one sample index).
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 670"
+StreamInfo inInfo;
+inInfo.name = "neural";
+inInfo.format = SampleFormat::Int16;
+inInfo.sfreq = kSfreq;
+inInfo.channels.resize(kChannels);
+for (std::size_t c = 0; c < kChannels; ++c) {
+    inInfo.channels[c].name = "e" + std::to_string(c);
+    inInfo.channels[c].kind = StreamChannelKind::Seeg;
+    inInfo.channels[c].unit = StreamUnit::Volt;
+    inInfo.channels[c].scale = 0.195e-6;
+}
+StreamInfo outInfo;
+outInfo.name = "stim";
+````
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 186"
+Trace(const StreamInfo& info, std::size_t extraRows)
+: title(QString("%1  %2 Hz").arg(QString::fromStdString(info.name)).arg(info.sfreq).toStdString())
+, sfreq(info.sfreq)
+, window(static_cast<std::uint64_t>(std::llround(kWindowSeconds * info.sfreq)))
+, rows(info.channelCount() + extraRows)
+, length(std::bit_ceil(static_cast<std::size_t>(window) + 1))
+, history(length * rows, 0.0F)
+{
+    for (const StreamChannelInfo& channel : info.channels) {
+        names.push_back(channel.name);
+        styles.push_back(channelStyle(channel));
+    }
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

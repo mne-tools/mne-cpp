@@ -5,35 +5,35 @@
   "summary": {
     "exported_classes": 530,
     "exported_free_functions": 274,
-    "registered_classes": 704,
+    "registered_classes": 703,
     "exported_not_registered": 2,
     "registered_function_modules": 14,
-    "registered_header_only": 162,
+    "registered_header_only": 161,
     "registered_stale": 0,
-    "registered_with_test": 521,
+    "registered_with_test": 523,
     "registered_test_unresolved": 0,
-    "registered_with_example": 464,
+    "registered_with_example": 463,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 108,
     "registered_without_api_page": 0,
-    "with_snippet": 509,
-    "public_api_units": 706,
-    "example_eligible": 465,
+    "with_snippet": 508,
+    "public_api_units": 705,
+    "example_eligible": 464,
     "example_exempt": 241,
-    "eligible_backed_by_registry_example": 463,
-    "eligible_used_by_some_example": 390,
+    "eligible_backed_by_registry_example": 462,
+    "eligible_used_by_some_example": 389,
     "examples_on_disk": 82,
     "examples_built": 82
   },
   "by_library": {
     "acq": {
-      "public": 58,
-      "registered": 56,
-      "with_test": 53,
-      "eligible": 40,
-      "eligible_with_registry_example": 38,
-      "eligible_used_by_example": 11,
-      "with_snippet": 52
+      "public": 57,
+      "registered": 55,
+      "with_test": 55,
+      "eligible": 39,
+      "eligible_with_registry_example": 37,
+      "eligible_used_by_example": 10,
+      "with_snippet": 51
     },
     "base": {
       "public": 30,
@@ -218,56 +218,6 @@
   },
   "exported_free_functions": [
     {
-      "name": "decode",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "decode",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "decode",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "encode",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "encode",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "encode",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "decodeBits",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "encodeBits",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "decodePart",
-      "header": "acq/acq_convert.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqErrorInfo",
-      "header": "acq/acq_error.h",
-      "library": "acq"
-    },
-    {
       "name": "acq_build_date_time",
       "header": "acq/acq_global.h",
       "library": "acq"
@@ -283,113 +233,43 @@
       "library": "acq"
     },
     {
-      "name": "controlLockCount",
-      "header": "acq/detail/acq_diagnostics.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqPythonPackageDir",
-      "header": "acq/detail/acq_shared_library.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqSharedLibraryName",
-      "header": "acq/detail/acq_shared_library.h",
-      "library": "acq"
-    },
-    {
-      "name": "acqEnvironment",
-      "header": "acq/detail/acq_shared_library.h",
-      "library": "acq"
-    },
-    {
       "name": "paramInt",
-      "header": "acq/detail/acq_uri_params.h",
+      "header": "acq/detail/device_uri_params.h",
       "library": "acq"
     },
     {
       "name": "paramDouble",
-      "header": "acq/detail/acq_uri_params.h",
+      "header": "acq/detail/device_uri_params.h",
       "library": "acq"
     },
     {
       "name": "paramBool",
-      "header": "acq/detail/acq_uri_params.h",
+      "header": "acq/detail/device_uri_params.h",
       "library": "acq"
     },
     {
       "name": "paramThreadPolicy",
-      "header": "acq/detail/acq_uri_params.h",
+      "header": "acq/detail/device_uri_params.h",
       "library": "acq"
     },
     {
-      "name": "registerBrainAmpScheme",
-      "header": "acq/devices/acq_devices.h",
+      "name": "controlLockCount",
+      "header": "acq/detail/diagnostics.h",
       "library": "acq"
     },
     {
-      "name": "registerTmsiScheme",
-      "header": "acq/devices/acq_devices.h",
+      "name": "acqPythonPackageDir",
+      "header": "acq/detail/shared_library.h",
       "library": "acq"
     },
     {
-      "name": "register_gusbamp_scheme",
-      "header": "acq/devices/acq_devices.h",
+      "name": "acqSharedLibraryName",
+      "header": "acq/detail/shared_library.h",
       "library": "acq"
     },
     {
-      "name": "register_eego_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_neuromag_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_polhemus_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_ftbuffer_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_rtserver_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_natus_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_babymeg_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_brainflow_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_streaming_board_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_brainflow_file_scheme",
-      "header": "acq/devices/acq_devices.h",
-      "library": "acq"
-    },
-    {
-      "name": "register_device_schemes",
-      "header": "acq/devices/acq_devices.h",
+      "name": "acqEnvironment",
+      "header": "acq/detail/shared_library.h",
       "library": "acq"
     },
     {
@@ -403,28 +283,148 @@
       "library": "acq"
     },
     {
+      "name": "registerBrainAmpScheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "registerTmsiScheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_gusbamp_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_eego_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_neuromag_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_polhemus_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_ftbuffer_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_rtserver_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_natus_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_babymeg_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_brainflow_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_streaming_board_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_brainflow_file_scheme",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
+      "name": "register_device_schemes",
+      "header": "acq/devices/device_schemes.h",
+      "library": "acq"
+    },
+    {
       "name": "list_serial_ports",
       "header": "acq/devices/serial_port.h",
       "library": "acq"
     },
     {
+      "name": "registerFiffScheme",
+      "header": "acq/fiff/fiff_replay_backend.h",
+      "library": "acq"
+    },
+    {
       "name": "fromInfo",
-      "header": "acq/fiff/acq_fiff.h",
+      "header": "acq/fiff/stream_info_conversion.h",
       "library": "acq"
     },
     {
       "name": "toInfo",
-      "header": "acq/fiff/acq_fiff.h",
-      "library": "acq"
-    },
-    {
-      "name": "registerFiffScheme",
-      "header": "acq/fiff/acq_fiff_replay.h",
+      "header": "acq/fiff/stream_info_conversion.h",
       "library": "acq"
     },
     {
       "name": "registerLslScheme",
-      "header": "acq/lsl/acq_lsl.h",
+      "header": "acq/lsl/lsl_backend.h",
+      "library": "acq"
+    },
+    {
+      "name": "decode",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "decode",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "decode",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "encode",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "encode",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "encode",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "decodeBits",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "encodeBits",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "decodePart",
+      "header": "acq/sample_convert.h",
+      "library": "acq"
+    },
+    {
+      "name": "acqErrorInfo",
+      "header": "acq/stream_error.h",
       "library": "acq"
     },
     {
@@ -1590,1126 +1590,73 @@
   ],
   "classes": [
     {
-      "name": "AcqBackend",
-      "header": "acq/acq_backend.h",
+      "name": "AcquisitionDevice",
+      "header": "acq/acquisition_device.h",
       "library": "acq",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_device_open",
-        "ex_acq_oddball/main.cpp#acq_device_open"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-backend.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Base class of device drivers; applications reach a backend only through AcqDevice::open()."
-    },
-    {
-      "name": "AcqDeviceDescription",
-      "header": "acq/acq_backend.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
+      "test": "test_acq_acquisition_device",
       "test_resolves": true,
       "example": "ex_acq_oddball",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_acq_polhemus"
+      ],
       "snippets": [
-        "ex_acq_oddball/main.cpp#acq_device_open",
         "ex_acq_oddball/main.cpp#acq_device_open"
       ],
-      "api_page": "doc/website/docs/api/acq/acq-device-description.mdx",
+      "api_page": "doc/website/docs/api/acq/acquisition-device.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "AcqImpedance",
-      "header": "acq/acq_backend.h",
+      "name": "DeviceStats",
+      "header": "acq/acquisition_device.h",
       "library": "acq",
       "kind": "header-only",
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_device_open",
-        "ex_acq_oddball/main.cpp#acq_device_open"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-impedance.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqBlockView",
-      "header": "acq/acq_block_view.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-block-view.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqEvent",
-      "header": "acq/acq_block_view.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-event.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqPart",
-      "header": "acq/acq_block_view.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-part.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqSegmentHeader",
-      "header": "acq/acq_block_view.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
+      "test": "test_acq_acquisition_device",
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
+      "including_examples": [
+        "ex_acq_polhemus"
       ],
-      "api_page": "doc/website/docs/api/acq/acq-segment-header.mdx",
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_device_open"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-stats.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Per-segment header of triggered and MR readout streams; written by the device backend through AcqWriter::pushSegment() and read through AcqBlockView::segments(), exercised by test_acq_stream."
+      "exempt_reason": "registry: State plus one SampleStreamStats per stream; the counters themselves are shown with SampleStreamStats."
     },
     {
-      "name": "AcqSpanPair",
-      "header": "acq/acq_block_view.h",
+      "name": "ClockModel",
+      "header": "acq/clock_model.h",
       "library": "acq",
       "kind": "header-only",
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-span-pair.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqViewBase",
-      "header": "acq/acq_block_view.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-view-base.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqWriteView",
-      "header": "acq/acq_block_view.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_reader_block",
-        "ex_acq_performance/main.cpp#acq_writer_commit"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-write-view.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqClockModel",
-      "header": "acq/acq_clock_model.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_timebase",
+      "test": "test_acq_stream_timebase",
       "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/acq/acq-clock-model.mdx",
+      "api_page": "doc/website/docs/api/acq/clock-model.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Host-time model a device backend publishes with AcqWriter::setClock(); callers read it through AcqStream::clock()."
+      "exempt_reason": "registry: Host-time model a device backend publishes with StreamWriter::setClock(); callers read it through SampleStream::clock()."
     },
     {
-      "name": "AcqControlEvent",
-      "header": "acq/acq_control.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_control_usage",
-        "ex_acq_oddball/main.cpp#acq_control_usage",
-        "ex_acq_oddball/main.cpp#acq_control_usage"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-control-event.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqControlInfo",
-      "header": "acq/acq_control.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_control_usage",
-        "ex_acq_oddball/main.cpp#acq_control_usage",
-        "ex_acq_oddball/main.cpp#acq_control_usage"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-control-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqChannelRange",
-      "header": "acq/acq_convert.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_convert",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_epoch_stream",
-        "ex_acq_scope/main.cpp#acq_scope_stimulate"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-channel-range.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Field of AcqConvertOptions that lets threads convert disjoint channel blocks of one view."
-    },
-    {
-      "name": "AcqConvertOptions",
-      "header": "acq/acq_convert.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_convert",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_epoch_stream",
-        "ex_acq_scope/main.cpp#acq_scope_stimulate"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-convert-options.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Optional argument of decode() and encode(); the defaults convert every channel in physical units."
-    },
-    {
-      "name": "AcqEncodeResult",
-      "header": "acq/acq_convert.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_convert",
-      "test_resolves": true,
-      "example": "ex_acq_scope",
-      "example_state": "built",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_epoch_stream",
-        "ex_acq_scope/main.cpp#acq_scope_stimulate"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-encode-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqMatrixRef",
-      "header": "acq/acq_convert.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_convert",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_epoch_stream",
-        "ex_acq_scope/main.cpp#acq_scope_stimulate"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-matrix-ref.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqDevice",
-      "header": "acq/acq_device.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_device_open"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-device.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqDeviceStats",
-      "header": "acq/acq_device.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_device_open"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-device-stats.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: State plus one AcqStreamStats per stream; the counters themselves are shown with AcqStreamStats."
-    },
-    {
-      "name": "AcqDeviceRegistry",
-      "header": "acq/acq_device_registry.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-device-registry.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqDiscoveredDevice",
-      "header": "acq/acq_device_registry.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-discovered-device.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqParameterInfo",
-      "header": "acq/acq_device_registry.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-parameter-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqSchemeInfo",
-      "header": "acq/acq_device_registry.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-scheme-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqUri",
-      "header": "acq/acq_device_registry.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_device",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list",
-        "ex_acq_oddball/main.cpp#acq_registry_list"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-uri.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Parsed form of a device URI; AcqDevice::open() parses it, backends read their parameters from it."
-    },
-    {
-      "name": "AcqError",
-      "header": "acq/acq_error.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_error",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_performance/main.cpp#acq_reader_acquire"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-error.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqErrorInfo",
-      "header": "acq/acq_error.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_error",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_performance/main.cpp#acq_reader_acquire"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-error-info.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Catalogue entry behind AcqError::text(); callers reach it through AcqError."
-    },
-    {
-      "name": "AcqExpected",
-      "header": "acq/acq_error.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_error",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_performance/main.cpp#acq_reader_acquire"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-expected.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqMemoryLocation",
-      "header": "acq/acq_memory.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/acq/acq-memory-location.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Location of an adopted DMA buffer, set by the device backend that owns the memory; readers query it from the view."
-    },
-    {
-      "name": "AcqReadResult",
-      "header": "acq/acq_reader.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_convert",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_oddball/main.cpp#acq_epoch_stream"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-read-result.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Return value of AcqReader::read(), the copying convenience over acquire(), decode() and release()."
-    },
-    {
-      "name": "AcqReader",
-      "header": "acq/acq_reader.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_oddball/main.cpp#acq_epoch_stream"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-reader.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqReaderOptions",
-      "header": "acq/acq_reader.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_oddball/main.cpp#acq_epoch_stream"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-reader-options.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqReaderStats",
-      "header": "acq/acq_reader.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_oddball/main.cpp#acq_epoch_stream"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-reader-stats.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqViewLease",
-      "header": "acq/acq_reader.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_oddball",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_reader_acquire",
-        "ex_acq_oddball/main.cpp#acq_epoch_stream"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-view-lease.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqComplexInt16",
-      "header": "acq/acq_sample_format.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/acq/acq-complex-int16.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Element type for typed access to ComplexInt16 I/Q samples; a plain value with no behaviour to demonstrate."
-    },
-    {
-      "name": "AcqInt24",
-      "header": "acq/acq_sample_format.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_error",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/acq/acq-int24.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Element type for typed access to Int24Packed samples; a plain 3-byte value with no behaviour to demonstrate."
-    },
-    {
-      "name": "AcqExternalBuffer",
-      "header": "acq/acq_stream.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_writer_commit",
-        "ex_acq_performance/main.cpp#acq_writer_schedule",
-        "ex_acq_performance/main.cpp#acq_dma_grant"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-external-buffer.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Zero-copy DMA buffer adopted through AcqStreamOptions by a device backend, never by application code."
-    },
-    {
-      "name": "AcqStream",
-      "header": "acq/acq_stream.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_writer_commit",
-        "ex_acq_performance/main.cpp#acq_writer_schedule",
-        "ex_acq_performance/main.cpp#acq_dma_grant"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-stream.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqStreamOptions",
-      "header": "acq/acq_stream.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_writer_commit",
-        "ex_acq_performance/main.cpp#acq_writer_schedule",
-        "ex_acq_performance/main.cpp#acq_dma_grant"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-stream-options.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Ring creation options of AcqWriter::create(); the defaults fit, so callers usually pass none."
-    },
-    {
-      "name": "AcqStreamStats",
-      "header": "acq/acq_stream.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_writer_commit",
-        "ex_acq_performance/main.cpp#acq_writer_schedule",
-        "ex_acq_performance/main.cpp#acq_dma_grant"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-stream-stats.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqWriter",
-      "header": "acq/acq_stream.h",
-      "library": "acq",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_stats",
-        "ex_acq_performance/main.cpp#acq_stream_setup",
-        "ex_acq_performance/main.cpp#acq_writer_commit",
-        "ex_acq_performance/main.cpp#acq_writer_schedule",
-        "ex_acq_performance/main.cpp#acq_dma_grant"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-writer.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqBitField",
-      "header": "acq/acq_stream_info.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_convert",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_info",
-        "ex_acq_performance/main.cpp#acq_stream_info"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-bit-field.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Bit-field descriptor of AcqStreamInfo, consumed by decodeBits() and encodeBits()."
-    },
-    {
-      "name": "AcqChannelInfo",
-      "header": "acq/acq_stream_info.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_info",
-        "ex_acq_performance/main.cpp#acq_stream_info"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-channel-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqSegmentation",
-      "header": "acq/acq_stream_info.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_info",
-        "ex_acq_performance/main.cpp#acq_stream_info"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-segmentation.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Segmentation settings of AcqStreamInfo for triggered and MR readout streams; set by the device backend, the continuous default needs no code."
-    },
-    {
-      "name": "AcqStreamInfo",
-      "header": "acq/acq_stream_info.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_stream",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_stream_info",
-        "ex_acq_performance/main.cpp#acq_stream_info"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-stream-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqThreadPolicy",
-      "header": "acq/acq_thread.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_thread",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_thread_policy"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-thread-policy.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqSampleRange",
-      "header": "acq/acq_timebase.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_timebase",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_timebase_setup",
-        "ex_acq_performance/main.cpp#acq_writer_schedule"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-sample-range.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Plain result type of mapRangeExact(), which maps an epoch of one stream to the samples of another stream."
-    },
-    {
-      "name": "AcqSyncMarker",
-      "header": "acq/acq_timebase.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_timebase",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_timebase_setup",
-        "ex_acq_performance/main.cpp#acq_writer_schedule"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-sync-marker.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Loop-back edge observation that a device backend passes to verify() when it measures a sync marker."
-    },
-    {
-      "name": "AcqTimebase",
-      "header": "acq/acq_timebase.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_timebase",
-      "test_resolves": true,
-      "example": "ex_acq_performance",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_acq_performance/main.cpp#acq_timebase_setup",
-        "ex_acq_performance/main.cpp#acq_writer_schedule"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-timebase.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqSharedLibrary",
-      "header": "acq/detail/acq_shared_library.h",
+      "name": "SharedLibrary",
+      "header": "acq/detail/shared_library.h",
       "library": "acq",
       "kind": "exported-class",
       "exported": true,
@@ -2722,6 +1669,238 @@
       "including_examples": [],
       "snippets": [],
       "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceBackend",
+      "header": "acq/device_backend.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_device_open",
+        "ex_acq_oddball/main.cpp#acq_device_open"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-backend.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Base class of device drivers; applications reach a backend only through AcquisitionDevice::open()."
+    },
+    {
+      "name": "DeviceDescription",
+      "header": "acq/device_backend.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_device_open",
+        "ex_acq_oddball/main.cpp#acq_device_open"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-description.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ElectrodeImpedance",
+      "header": "acq/device_backend.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_device_open",
+        "ex_acq_oddball/main.cpp#acq_device_open"
+      ],
+      "api_page": "doc/website/docs/api/acq/electrode-impedance.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceControlEvent",
+      "header": "acq/device_control.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_control_usage",
+        "ex_acq_oddball/main.cpp#acq_control_usage",
+        "ex_acq_oddball/main.cpp#acq_control_usage"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-control-event.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceControlInfo",
+      "header": "acq/device_control.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_control_usage",
+        "ex_acq_oddball/main.cpp#acq_control_usage",
+        "ex_acq_oddball/main.cpp#acq_control_usage"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-control-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceParameterInfo",
+      "header": "acq/device_registry.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-parameter-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceRegistry",
+      "header": "acq/device_registry.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-registry.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceSchemeInfo",
+      "header": "acq/device_registry.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-scheme-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DeviceURI",
+      "header": "acq/device_registry.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list"
+      ],
+      "api_page": "doc/website/docs/api/acq/device-uri.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Parsed form of a device URI; AcquisitionDevice::open() parses it, backends read their parameters from it."
+    },
+    {
+      "name": "DiscoveredDevice",
+      "header": "acq/device_registry.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_acquisition_device",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list",
+        "ex_acq_oddball/main.cpp#acq_registry_list"
+      ],
+      "api_page": "doc/website/docs/api/acq/discovered-device.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -2746,49 +1925,49 @@
       "exempt_reason": null
     },
     {
-      "name": "AcquiredPoints",
-      "header": "acq/devices/polhemus/acquired_points.h",
+      "name": "DigitizedPoint",
+      "header": "acq/devices/polhemus/digitized_point_set.h",
       "library": "acq",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_polhemus_coregistration",
+      "test_resolves": true,
       "example": "ex_acq_polhemus",
       "example_state": "built",
       "including_examples": [
         "ex_acq_polhemus"
       ],
       "snippets": [
-        "ex_acq_polhemus/main.cpp#acquired_points_usage",
-        "ex_acq_polhemus/main.cpp#acquired_points_usage"
+        "ex_acq_polhemus/main.cpp#digitized_point_set_usage",
+        "ex_acq_polhemus/main.cpp#digitized_point_set_usage"
       ],
-      "api_page": "doc/website/docs/api/acq/acquired-points.mdx",
+      "api_page": "doc/website/docs/api/acq/digitized-point.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "DigitizedPoint",
-      "header": "acq/devices/polhemus/acquired_points.h",
+      "name": "DigitizedPointSet",
+      "header": "acq/devices/polhemus/digitized_point_set.h",
       "library": "acq",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_polhemus_coregistration",
+      "test_resolves": true,
       "example": "ex_acq_polhemus",
       "example_state": "built",
       "including_examples": [
         "ex_acq_polhemus"
       ],
       "snippets": [
-        "ex_acq_polhemus/main.cpp#acquired_points_usage",
-        "ex_acq_polhemus/main.cpp#acquired_points_usage"
+        "ex_acq_polhemus/main.cpp#digitized_point_set_usage",
+        "ex_acq_polhemus/main.cpp#digitized_point_set_usage"
       ],
-      "api_page": "doc/website/docs/api/acq/digitized-point.mdx",
+      "api_page": "doc/website/docs/api/acq/digitized-point-set.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -2801,8 +1980,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_polhemus_coregistration",
+      "test_resolves": true,
       "example": "ex_acq_polhemus",
       "example_state": "built",
       "including_examples": [
@@ -2840,42 +2019,14 @@
       "exempt_reason": null
     },
     {
-      "name": "AcqBidsPath",
-      "header": "acq/fiff/acq_recorder.h",
-      "library": "acq",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_acq_recorder",
-      "test_resolves": true,
-      "example": "ex_acq_record",
-      "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record"
-      ],
-      "snippets": [
-        "ex_acq_record/main.cpp#acq_record_bids",
-        "ex_acq_record/main.cpp#acq_record_fiff",
-        "ex_acq_record/main.cpp#acq_record_fiff",
-        "ex_acq_record/main.cpp#acq_record_fiff",
-        "ex_acq_record/main.cpp#acq_record_bids"
-      ],
-      "api_page": "doc/website/docs/api/acq/acq-bids-path.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "AcqRecorder",
-      "header": "acq/fiff/acq_recorder.h",
+      "name": "FIFFRecorder",
+      "header": "acq/fiff/fiff_recorder.h",
       "library": "acq",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_acq_recorder",
+      "test": "test_acq_fiff_recorder",
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
@@ -2884,26 +2035,25 @@
         "ex_acq_record"
       ],
       "snippets": [
-        "ex_acq_record/main.cpp#acq_record_bids",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_bids"
       ],
-      "api_page": "doc/website/docs/api/acq/acq-recorder.mdx",
+      "api_page": "doc/website/docs/api/acq/fiff-recorder.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "AcqRecorderOptions",
-      "header": "acq/fiff/acq_recorder.h",
+      "name": "FIFFRecorderOptions",
+      "header": "acq/fiff/fiff_recorder.h",
       "library": "acq",
       "kind": "header-only",
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_acq_recorder",
+      "test": "test_acq_fiff_recorder",
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
@@ -2912,26 +2062,25 @@
         "ex_acq_record"
       ],
       "snippets": [
-        "ex_acq_record/main.cpp#acq_record_bids",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_bids"
       ],
-      "api_page": "doc/website/docs/api/acq/acq-recorder-options.mdx",
+      "api_page": "doc/website/docs/api/acq/fiff-recorder-options.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "AcqRecorderStats",
-      "header": "acq/fiff/acq_recorder.h",
+      "name": "FIFFRecorderStats",
+      "header": "acq/fiff/fiff_recorder.h",
       "library": "acq",
       "kind": "header-only",
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_acq_recorder",
+      "test": "test_acq_fiff_recorder",
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
@@ -2940,13 +2089,833 @@
         "ex_acq_record"
       ],
       "snippets": [
-        "ex_acq_record/main.cpp#acq_record_bids",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_bids"
       ],
-      "api_page": "doc/website/docs/api/acq/acq-recorder-stats.mdx",
+      "api_page": "doc/website/docs/api/acq/fiff-recorder-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RingMemoryLocation",
+      "header": "acq/ring_memory_location.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/acq/ring-memory-location.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Location of an adopted DMA buffer, set by the device backend that owns the memory; readers query it from the view."
+    },
+    {
+      "name": "SampleBlock",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-block.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SampleBlockBase",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-block-base.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SampleBlockPart",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-block-part.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SampleBlockWriter",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-block-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SegmentHeader",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/segment-header.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-segment header of triggered and MR readout streams; written by the device backend through StreamWriter::pushSegment() and read through SampleBlock::segments(), exercised by test_acq_sample_stream."
+    },
+    {
+      "name": "SpanPair",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/span-pair.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamEvent",
+      "header": "acq/sample_block.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_reader_block",
+        "ex_acq_performance/main.cpp#acq_writer_commit"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-event.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ChannelRange",
+      "header": "acq/sample_convert.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_convert",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_acq_polhemus"
+      ],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_epoch_stream",
+        "ex_acq_scope/main.cpp#acq_scope_stimulate"
+      ],
+      "api_page": "doc/website/docs/api/acq/channel-range.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Field of SampleConvertOptions that lets threads convert disjoint channel blocks of one view."
+    },
+    {
+      "name": "SampleConvertOptions",
+      "header": "acq/sample_convert.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_convert",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_acq_polhemus"
+      ],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_epoch_stream",
+        "ex_acq_scope/main.cpp#acq_scope_stimulate"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-convert-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Optional argument of decode() and encode(); the defaults convert every channel in physical units."
+    },
+    {
+      "name": "SampleEncodeResult",
+      "header": "acq/sample_convert.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_convert",
+      "test_resolves": true,
+      "example": "ex_acq_scope",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_polhemus"
+      ],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_epoch_stream",
+        "ex_acq_scope/main.cpp#acq_scope_stimulate"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-encode-result.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StridedMatrixRef",
+      "header": "acq/sample_convert.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_convert",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [
+        "ex_acq_polhemus"
+      ],
+      "snippets": [
+        "ex_acq_oddball/main.cpp#acq_epoch_stream",
+        "ex_acq_scope/main.cpp#acq_scope_stimulate"
+      ],
+      "api_page": "doc/website/docs/api/acq/strided-matrix-ref.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ComplexInt16",
+      "header": "acq/sample_format.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/acq/complex-int16.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Element type for typed access to ComplexInt16 I/Q samples; a plain value with no behaviour to demonstrate."
+    },
+    {
+      "name": "Int24",
+      "header": "acq/sample_format.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_error",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/acq/int24.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Element type for typed access to Int24Packed samples; a plain 3-byte value with no behaviour to demonstrate."
+    },
+    {
+      "name": "ExternalRingBuffer",
+      "header": "acq/sample_stream.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_writer_commit",
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_performance/main.cpp#acq_dma_grant"
+      ],
+      "api_page": "doc/website/docs/api/acq/external-ring-buffer.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Zero-copy DMA buffer adopted through SampleStreamOptions by a device backend, never by application code."
+    },
+    {
+      "name": "SampleStream",
+      "header": "acq/sample_stream.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_writer_commit",
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_performance/main.cpp#acq_dma_grant"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-stream.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SampleStreamOptions",
+      "header": "acq/sample_stream.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_writer_commit",
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_performance/main.cpp#acq_dma_grant"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-stream-options.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Ring creation options of StreamWriter::create(); the defaults fit, so callers usually pass none."
+    },
+    {
+      "name": "SampleStreamStats",
+      "header": "acq/sample_stream.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_writer_commit",
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_performance/main.cpp#acq_dma_grant"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-stream-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamWriter",
+      "header": "acq/sample_stream.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_writer_commit",
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_performance/main.cpp#acq_dma_grant"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-writer.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamError",
+      "header": "acq/stream_error.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_error",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_performance/main.cpp#acq_reader_acquire"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-error.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamErrorInfo",
+      "header": "acq/stream_error.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_error",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_performance/main.cpp#acq_reader_acquire"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-error-info.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Catalogue entry behind StreamError::text(); callers reach it through StreamError."
+    },
+    {
+      "name": "StreamExpected",
+      "header": "acq/stream_error.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_error",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_performance/main.cpp#acq_reader_acquire"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-expected.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SampleBitField",
+      "header": "acq/stream_info.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_convert",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_info",
+        "ex_acq_performance/main.cpp#acq_stream_info"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-bit-field.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Bit-field descriptor of StreamInfo, consumed by decodeBits() and encodeBits()."
+    },
+    {
+      "name": "StreamChannelInfo",
+      "header": "acq/stream_info.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_info",
+        "ex_acq_performance/main.cpp#acq_stream_info"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-channel-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamInfo",
+      "header": "acq/stream_info.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_info",
+        "ex_acq_performance/main.cpp#acq_stream_info"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-info.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamSegmentation",
+      "header": "acq/stream_info.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_info",
+        "ex_acq_performance/main.cpp#acq_stream_info"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-segmentation.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Segmentation settings of StreamInfo for triggered and MR readout streams; set by the device backend, the continuous default needs no code."
+    },
+    {
+      "name": "SampleBlockLease",
+      "header": "acq/stream_reader.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_oddball",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_oddball/main.cpp#acq_epoch_stream"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-block-lease.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamReadResult",
+      "header": "acq/stream_reader.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_convert",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_oddball/main.cpp#acq_epoch_stream"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-read-result.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Return value of StreamReader::read(), the copying convenience over acquire(), decode() and release()."
+    },
+    {
+      "name": "StreamReader",
+      "header": "acq/stream_reader.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_oddball/main.cpp#acq_epoch_stream"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-reader.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamReaderOptions",
+      "header": "acq/stream_reader.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_oddball/main.cpp#acq_epoch_stream"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-reader-options.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "StreamReaderStats",
+      "header": "acq/stream_reader.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_sample_stream",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_stream_setup",
+        "ex_acq_performance/main.cpp#acq_stream_stats",
+        "ex_acq_performance/main.cpp#acq_reader_acquire",
+        "ex_acq_oddball/main.cpp#acq_epoch_stream"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-reader-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SampleRange",
+      "header": "acq/stream_timebase.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_timebase",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_timebase_setup",
+        "ex_acq_performance/main.cpp#acq_writer_schedule"
+      ],
+      "api_page": "doc/website/docs/api/acq/sample-range.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Plain result type of mapRangeExact(), which maps an epoch of one stream to the samples of another stream."
+    },
+    {
+      "name": "StreamTimebase",
+      "header": "acq/stream_timebase.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_timebase",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_timebase_setup",
+        "ex_acq_performance/main.cpp#acq_writer_schedule"
+      ],
+      "api_page": "doc/website/docs/api/acq/stream-timebase.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SyncMarker",
+      "header": "acq/stream_timebase.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_stream_timebase",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_timebase_setup",
+        "ex_acq_performance/main.cpp#acq_writer_schedule"
+      ],
+      "api_page": "doc/website/docs/api/acq/sync-marker.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Loop-back edge observation that a device backend passes to verify() when it measures a sync marker."
+    },
+    {
+      "name": "ThreadPolicy",
+      "header": "acq/thread_policy.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_thread_policy",
+      "test_resolves": true,
+      "example": "ex_acq_performance",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_acq_performance/main.cpp#acq_thread_policy"
+      ],
+      "api_page": "doc/website/docs/api/acq/thread-policy.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

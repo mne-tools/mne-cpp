@@ -1,0 +1,68 @@
+---
+id: sample-block-part
+title: "mne::SampleBlockPart"
+sidebar_label: SampleBlockPart
+sidebar_position: 8
+---
+
+# SampleBlockPart
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_block.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_block.h)
+
+`#include <mne/acq/sample_block.h>`
+
+```cpp
+template <typename Byte>
+struct mne::SampleBlockPart
+```
+
+One contiguous run of samples in a ring.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+std::uint64_t s = view->firstSample();
+std::uint64_t mismatches = 0;
+for (std::size_t p = 0; p < view->partCount(); ++p) {
+    const SampleBlockReadPart& part = view->part(p);
+    for (std::size_t i = 0; i < part.samples; ++i, ++s) {
+        const auto* frame = reinterpret_cast<const std::int16_t*>(part.at(0, i));
+        for (std::size_t c = 0; c < kChannels; ++c) {
+            mismatches += frame[c] != gen.value(s, c) ? 1U : 0U;
+        }
+    }
+}
+for (std::size_t e = 0; e < view->events().size(); ++e) {
+    const StreamEvent& marker = view->events()[e];
+    const bool ok = SignalGenerator::isSpikeStart(marker.sample) && marker.duration == kSpikeWidth;
+    (ok ? st.markersVerified : st.markerMismatches).fetch_add(1, std::memory_order_relaxed);
+}
+```
+
+---
+
+## Public Methods
+
+### at(c, s)
+
+**Parameters:**
+
+- **c** : *std::size_t*
+  Channel.
+
+- **s** : *std::size_t*
+  Sample within the run.
+
+**Returns:**
+
+- *Byte ** — Pointer to the element.
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

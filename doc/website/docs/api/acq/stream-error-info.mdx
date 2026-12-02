@@ -1,0 +1,51 @@
+---
+id: stream-error-info
+title: "mne::StreamErrorInfo"
+sidebar_label: StreamErrorInfo
+sidebar_position: 21
+---
+
+# StreamErrorInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_error.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_error.h)
+
+`#include <mne/acq/stream_error.h>`
+
+```cpp
+struct mne::StreamErrorInfo
+```
+
+Catalogue entry of one error code.
+
+All strings have static storage duration.
+
+The docAnchor is relative to the user manual: "acq-errors#timeout" is [https://mne-cpp.github.io/docs/manual/acq-errors#timeout](https://mne-cpp.github.io/docs/manual/acq-errors#timeout). That page is generated from this catalogue by scripts/doxy2mdx/generate_acq_errors.py.
+
+---
+
+## Example
+
+No example of its own: Catalogue entry behind StreamError::text(); callers reach it through StreamError.
+
+It is exercised by:
+
+````cpp title="src/examples/ex_acq_performance/main.cpp"
+auto input = StreamWriter::create(inInfo);
+auto stimulator = StreamWriter::create(outInfo);
+if (!input || !stimulator) {
+    std::fprintf(stderr, "%s\n", (!input ? input.error() : stimulator.error()).text().c_str());
+    return false;
+}
+StreamReaderOptions gating;
+gating.gating = true;
+auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
+auto recorder = input->stream().reader(StreamReader::ReadMode::Lossless);
+auto display = input->stream().reader(StreamReader::ReadMode::Latest);
+auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
+````
+
+From [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,212 @@
+---
+id: sample-stream
+title: "mne::SampleStream"
+sidebar_label: SampleStream
+sidebar_position: 1
+---
+
+# SampleStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_stream.h)
+
+`#include <mne/acq/sample_stream.h>`
+
+```cpp
+class mne::SampleStream
+```
+
+Shared handle of a stream.
+
+Cheap to copy; keeps the ring alive, so readers stay valid after the device is closed (they then return EndOfStream).
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+auto input = StreamWriter::create(inInfo);
+auto stimulator = StreamWriter::create(outInfo);
+if (!input || !stimulator) {
+    std::fprintf(stderr, "%s\n", (!input ? input.error() : stimulator.error()).text().c_str());
+    return false;
+}
+StreamReaderOptions gating;
+gating.gating = true;
+auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
+auto recorder = input->stream().reader(StreamReader::ReadMode::Lossless);
+auto display = input->stream().reader(StreamReader::ReadMode::Latest);
+auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
+```
+
+---
+
+## Public Methods
+
+### SampleStream()
+
+---
+
+### isValid()
+
+**Returns:**
+
+- *bool* — true when attached to a ring.
+
+---
+
+### direction()
+
+**Returns:**
+
+- *StreamDirection* — Input or output.
+
+---
+
+### info()
+
+**Returns:**
+
+- *std::shared_ptr&lt; const [StreamInfo](/docs/api/acq/stream-info) &gt;* — The current metadata version (control path).
+
+---
+
+### infoAt(sample)
+
+**Parameters:**
+
+- **sample** : *std::uint64_t*
+  Sample index.
+
+**Returns:**
+
+- *std::shared_ptr&lt; const [StreamInfo](/docs/api/acq/stream-info) &gt;* — The metadata version valid at that sample, or the oldest retained one.
+
+---
+
+### clock()
+
+**Returns:**
+
+- *[ClockModel](/docs/api/acq/clock-model)* — The current clock model.
+
+---
+
+### memory()
+
+**Returns:**
+
+- *[RingMemoryLocation](/docs/api/acq/ring-memory-location)* — Where the samples live; views of Device memory must not be dereferenced on the CPU.
+
+---
+
+### timebase()
+
+**Returns:**
+
+- *[StreamTimebase](/docs/api/acq/stream-timebase)* — The current hardware timebase (domain, ticks per sample, origin, lock state).
+
+---
+
+### setTimebase(timebase)
+
+Publishes a new timebase, e.g.
+
+the result of `verify()` or a reference loss reported by the backend. Control path; serialised internally, readers see it through a sequence counter without a lock.
+
+**Parameters:**
+
+- **timebase** : *const [StreamTimebase](/docs/api/acq/stream-timebase) &*
+  The new timebase.
+
+---
+
+### stats()
+
+**Returns:**
+
+- *[SampleStreamStats](/docs/api/acq/sample-stream-stats)* — Producer-side counters.
+
+---
+
+### reader(mode, options)
+
+Attaches a reader (control path; before or after start()).
+
+**Parameters:**
+
+- **mode** : *[StreamReader](/docs/api/acq/stream-reader)::ReadMode*
+  Consumption mode.
+
+- **options** : *const [StreamReaderOptions](/docs/api/acq/stream-reader-options) &*
+  Wake-up strategy, start position, gating.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [StreamReader](/docs/api/acq/stream-reader) &gt;* — The reader, or TooManyReaders, InvalidState (a gating reader already exists).
+
+---
+
+### writer(wait)
+
+Takes the writer of an output stream (control path).
+
+**Parameters:**
+
+- **wait** : *WaitMode*
+  How beginWrite() waits for space.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [StreamWriter](/docs/api/acq/stream-writer) &gt;* — The writer, or WrongDirection (input stream), WriterInUse, InvalidState (an invalid stream).
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 211"
+const SampleStream stream = device->stream();
+const auto info = stream.info();
+// Electrode check before recording; amplifiers without an impedance mode return NotSupported.
+if (auto impedances = device->measureImpedances()) {
+    for (const ElectrodeImpedance& z : *impedances) {
+        if (z.ohms > kMaxImpedanceOhms) {
+            std::printf("  check electrode %s: %.0f kOhm\n",
+                        device->stream(z.stream).info()->channels[z.channel].name.c_str(), z.ohms * 1e-3);
+        }
+    }
+} else if (impedances.error() != StreamErrorCode::NotSupported) {
+    std::fprintf(stderr, "Impedance check failed: %s\n", impedances.error().text().c_str());
+}
+auto reader = stream.reader(StreamReader::ReadMode::Lossless);
+````
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 836"
+    const SampleStream stream = device->stream(i);
+    const auto streamInfo = stream.info();
+    if (streamInfo->direction != StreamDirection::Input || isComplex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
+        continue;
+    }
+    if (auto reader = stream.reader(StreamReader::ReadMode::Lossless)) {
+        others.push_back(std::move(*reader));
+        shared.traces.emplace_back(*streamInfo, 0);
+    }
+}
+if (!dac || !input || !device->start().ok()) {
+    std::fprintf(stderr, "Cannot start %s\n", uri.c_str());
+    return 1;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

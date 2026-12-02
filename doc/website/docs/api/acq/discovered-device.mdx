@@ -1,0 +1,61 @@
+---
+id: discovered-device
+title: "mne::DiscoveredDevice"
+sidebar_label: DiscoveredDevice
+sidebar_position: 32
+---
+
+# DiscoveredDevice
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_registry.h)
+
+`#include <mne/acq/device_registry.h>`
+
+```cpp
+struct mne::DiscoveredDevice
+```
+
+A source found by discovery, with a URI that opens it.
+
+```cpp title="src/examples/ex_acq_oddball/main.cpp"
+if (uri == "--list") {
+    const DeviceRegistry& registry = DeviceRegistry::instance();
+    for (const DeviceSchemeInfo& scheme : registry.schemes()) {
+        std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
+            std::printf("    %-9s %-7s %-6s %s\n", parameter.name.c_str(), parameter.type.c_str(),
+                        parameter.defaultValue.c_str(), parameter.description.c_str());
+        }
+    }
+    for (const DiscoveredDevice& found : registry.discover(1s)) {
+        std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
+    }
+    return 0;
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
+- Full source: [`src/examples/ex_acq_oddball/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_oddball/main.cpp)
+- Build target: `ex_acq_oddball` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 198"
+    for (const DiscoveredDevice& found : registry.discover(1s)) {
+        std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
+    }
+    return 0;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

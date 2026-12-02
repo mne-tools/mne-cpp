@@ -1,0 +1,69 @@
+---
+id: stream-channel-info
+title: "mne::StreamChannelInfo"
+sidebar_label: StreamChannelInfo
+sidebar_position: 13
+---
+
+# StreamChannelInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_info.h)
+
+`#include <mne/acq/stream_info.h>`
+
+```cpp
+struct mne::StreamChannelInfo
+```
+
+Description of one channel.
+
+For output channels, rangeMin/rangeMax are the safety limits the encoder saturates to.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+StreamInfo inInfo;
+inInfo.name = "neural";
+inInfo.format = SampleFormat::Int16;
+inInfo.sfreq = kSfreq;
+inInfo.channels.resize(kChannels);
+for (std::size_t c = 0; c < kChannels; ++c) {
+    inInfo.channels[c].name = "e" + std::to_string(c);
+    inInfo.channels[c].kind = StreamChannelKind::Seeg;
+    inInfo.channels[c].unit = StreamUnit::Volt;
+    inInfo.channels[c].scale = 0.195e-6;
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 115"
+ChannelStyle channelStyle(const StreamChannelInfo& channel)
+{
+    QString unit;
+    switch (channel.unit) {
+        case StreamUnit::Volt:
+            unit = "V";
+            break;
+        case StreamUnit::Tesla:
+            unit = "T";
+            break;
+        case StreamUnit::Ampere:
+            unit = "A";
+            break;
+        case StreamUnit::Molar:
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

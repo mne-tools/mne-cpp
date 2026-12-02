@@ -1,0 +1,46 @@
+---
+id: stream-segmentation
+title: "mne::StreamSegmentation"
+sidebar_label: StreamSegmentation
+sidebar_position: 14
+---
+
+# StreamSegmentation
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_info.h)
+
+`#include <mne/acq/stream_info.h>`
+
+```cpp
+struct mne::StreamSegmentation
+```
+
+Segmentation of a stream: continuous, or segments (triggered readouts, RF pulses, epochs) each with a header delivered alongside the samples.
+
+---
+
+## Example
+
+No example of its own: Segmentation settings of StreamInfo for triggered and MR readout streams; set by the device backend, the continuous default needs no code.
+
+It is exercised by:
+
+````cpp title="src/examples/ex_acq_performance/main.cpp"
+StreamInfo inInfo;
+inInfo.name = "neural";
+inInfo.format = SampleFormat::Int16;
+inInfo.sfreq = kSfreq;
+inInfo.channels.resize(kChannels);
+for (std::size_t c = 0; c < kChannels; ++c) {
+    inInfo.channels[c].name = "e" + std::to_string(c);
+    inInfo.channels[c].kind = StreamChannelKind::Seeg;
+    inInfo.channels[c].unit = StreamUnit::Volt;
+    inInfo.channels[c].scale = 0.195e-6;
+}
+````
+
+From [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

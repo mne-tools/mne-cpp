@@ -1,0 +1,30 @@
+---
+id: segment-header
+title: "mne::SegmentHeader"
+sidebar_label: SegmentHeader
+sidebar_position: 11
+---
+
+# SegmentHeader
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_block.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_block.h)
+
+`#include <mne/acq/sample_block.h>`
+
+```cpp
+struct mne::SegmentHeader
+```
+
+Generic header of one segment of a segmented stream (MR readout, RF pulse, triggered epoch).
+
+The device-specific payload of `StreamSegmentation::headerBytes` travels next to it.
+
+---
+
+## Example
+
+No example of its own: Per-segment header of triggered and MR readout streams; written by the device backend through StreamWriter::pushSegment() and read through SampleBlock::segments(), exercised by test_acq_sample_stream.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -37,6 +37,14 @@
       },
       "ci_not_executed": {
         "macos-26": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -92,6 +100,14 @@
           "test_stats_covariance_estimator"
         ],
         "macos-26-qt-min": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -147,6 +163,14 @@
           "test_stats_covariance_estimator"
         ],
         "ubuntu-24.04": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -202,6 +226,14 @@
           "test_stats_covariance_estimator"
         ],
         "ubuntu-24.04-qt-min": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -257,6 +289,14 @@
           "test_stats_covariance_estimator"
         ],
         "windows-2025-vs2026": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -312,6 +352,14 @@
           "test_stats_covariance_estimator"
         ],
         "windows-2025-vs2026-qt-min": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -388,12 +436,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 706,
+      "public_api_units": 705,
       "exported_not_registered": 2,
-      "example_eligible": 465,
+      "example_eligible": 464,
       "eligible_backed_percent": 99.57,
-      "snippets": 509,
-      "registered_test_percent": 74.01
+      "snippets": 508,
+      "registered_test_percent": 74.4
     },
     "G4_screenshots": {
       "referenced_images": 19,

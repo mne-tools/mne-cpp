@@ -14,36 +14,12 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
 - **acqApplyThreadPolicy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
-- **AcqBlockPart** `[type]` in [mne](/docs/api/core/) — Read-only run.
-- **AcqChannelKind** `[enum]` in [mne](/docs/api/core/) — Signal kind of a channel.
 - **acqClockDomainId** `[fn]` in [mne](/docs/api/core/)
-- **AcqClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
-- **AcqControlEventKind** `[enum]` in [mne](/docs/api/core/) — What an [`AcqControlEvent`](/docs/api/acq/acq-control-event) reports.
-- **AcqControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
-- **AcqControlWhen** `[enum]` in [mne](/docs/api/core/) — Device states, as a bit mask of the states in which a control may be written or invoked.
 - **acqCurrentCpu** `[fn]` in [mne](/docs/api/core/)
-- **AcqDeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
-- **AcqDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a stream as seen from the host.
-- **AcqEigenMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
-- **AcqErrorCode** `[enum]` in [mne](/docs/api/core/) — Stable error codes.
 - **acqErrorInfo** `[fn]` in [mne](/docs/api/core/)
-- **AcqLayout** `[enum]` in [mne](/docs/api/core/) — Memory layout of a ring.
-- **AcqLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
-- **AcqMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
 - **acqNumaNodeCpus** `[fn]` in [mne](/docs/api/core/)
 - **acqPinThisThread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
-- **AcqRounding** `[enum]` in [mne](/docs/api/core/) — What `mapSampleExact()` does with an instant that is not on the target's schedulable grid.
-- **AcqSampleFormat** `[enum]` in [mne](/docs/api/core/) — Native sample format of a stream.
-- **AcqScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
 - **acqSetThisThreadPriority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.
-- **AcqSeverity** `[enum]` in [mne](/docs/api/core/) — Severity of an alert.
-- **AcqThreadPriority** `[enum]` in [mne](/docs/api/core/) — Scheduling class of an acquisition thread.
-- **AcqUnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
-- **AcqUnit** `[enum]` in [mne](/docs/api/core/) — SI unit of the physical value of a channel (value = raw * scale + offset, times 10^unitExponent).
-- **AcqValue** `[type]` in [mne](/docs/api/core/) — A control's value: nothing, a flag, an integer, a number or a text (enum values are texts).
-- **AcqValueType** `[enum]` in [mne](/docs/api/core/) — Type of a control's value, or of a command's result and arguments.
-- **AcqWait** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
-- **AcqWritePart** `[type]` in [mne](/docs/api/core/) — Writable run.
 - **addReferenceChannels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
 - **annotateAmplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
 - **annotateMusclZscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -83,6 +59,8 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **bytesPerSample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **ClockLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
+- **ClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
 - **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
@@ -92,6 +70,10 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **computeElectricalDistance** `[fn]` in [mne](/docs/api/core/) — Compute electrical distance matrix between EEG channels.
 - **computeFilteredAverage** `[fn]` in [mne](/docs/api/core/) — Computes the filtered average for given fiff raw data.
 - **computeLofScores** `[fn]` in [mne](/docs/api/core/) — Compute LOF scores for a feature matrix.
+- **ControlSeverity** `[enum]` in [mne](/docs/api/core/) — Severity of an alert.
+- **ControlValue** `[type]` in [mne](/docs/api/core/) — A control's value: nothing, a flag, an integer, a number or a text (enum values are texts).
+- **ControlValueType** `[enum]` in [mne](/docs/api/core/) — Type of a control's value, or of a command's result and arguments.
+- **ControlWhen** `[enum]` in [mne](/docs/api/core/) — Device states, as a bit mask of the states in which a control may be written or invoked.
 - **COR_HEIGHT** `[var]` in [mne](/docs/api/core/) — Height of each COR slice in pixels.
 - **COR_NSLICE** `[var]` in [mne](/docs/api/core/) — Number of COR slices.
 - **COR_PIXEL_SIZE** `[var]` in [mne](/docs/api/core/) — Pixel size for COR slices (1mm in meters).
@@ -104,8 +86,8 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.    Real formats yield a zero imaginary part.
-- **decodeBits** `[fn]` in [mne](/docs/api/core/) — Extracts the `AcqStreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
-- **decodePart** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through an [`AcqReader`](/docs/api/acq/acq-reader).
+- **decodeBits** `[fn]` in [mne](/docs/api/core/) — Extracts the `StreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
+- **decodePart** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through a [`StreamReader`](/docs/api/acq/stream-reader).
 - **defaultConstMatrixXd** `[fn]` in [mne](/docs/api/core/)
 - **defaultCov** `[var]` in [mne](/docs/api/core/)
 - **defaultD** `[var]` in [mne](/docs/api/core/)
@@ -119,10 +101,15 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **detect_trigger_flanks_grad** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_grad()` for several channels.
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold.
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_max()` for several channels.
+- **DeviceControlEventKind** `[enum]` in [mne](/docs/api/core/) — What a [`DeviceControlEvent`](/docs/api/acq/device-control-event) reports.
+- **DeviceControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
+- **DeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
+- **DigitizedPointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for [`dipoleFitFuncsRec`](/docs/api/inv/dipole-fit-funcs-rec), used throughout the dipole fitting module.
 - **discard3DPointOutliers** `[fn]` in [mne](/docs/api/core/) — Discard outliers compared to a given 3D surface.
 - **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
+- **EigenSampleMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
 - **electrode_positions** `[fn]` in [mne](/docs/api/core/) — The positions of the EEG electrodes of a montage, as the "ch_pos" of mne.channels.DigMontage.get_positions().
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
@@ -307,7 +294,6 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **peakFinderMne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
 - **peakProminences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
 - **performIcp** `[fn]` in [mne](/docs/api/core/) — The ICP algorithm to register a point cloud with a surface.
-- **PointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
 - **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
 - **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
 - **PythonLineCallback** `[type]` in [mne](/docs/api/core/) — Called for every output line (without the trailing newline).
@@ -354,28 +340,35 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **read_xml_file** `[fn]` in [mne](/docs/api/core/) — Reads and parses an XML file.
 - **ref** `[fn]` in [mne](/docs/api/core/)
 - **ref** `[fn]` in [mne](/docs/api/core/)
-- **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_brainflow_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_brainflow_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
 - **register_device_schemes** `[fn]` in [mne](/docs/api/core/) — Registers every scheme of this library, as the functions above do one by one; for programs that offer all sources, such as mne_acq.
-- **register_eego_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the eego:// scheme (ANT Neuro eego) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_eego_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the eego:// scheme (ANT Neuro eego) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
 - **register_ftbuffer_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the ftbuffer:// scheme (a FieldTrip buffer server, e.g.
-- **register_gusbamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_natus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_neuromag_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_polhemus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_rtserver_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **registerBrainAmpScheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `AcqDeviceRegistry::instance()`.
-- **registerFiffScheme** `[fn]` in [mne](/docs/api/core/) — Registers the fiff:// scheme with `AcqDeviceRegistry::instance()`.
-- **registerLslScheme** `[fn]` in [mne](/docs/api/core/) — Registers the lsl:// scheme with `AcqDeviceRegistry::instance()`.
-- **registerTmsiScheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `AcqDeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_gusbamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_natus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_neuromag_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_polhemus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_rtserver_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **registerBrainAmpScheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `DeviceRegistry::instance()`.
+- **registerFiffScheme** `[fn]` in [mne](/docs/api/core/) — Registers the fiff:// scheme with `DeviceRegistry::instance()`.
+- **registerLslScheme** `[fn]` in [mne](/docs/api/core/) — Registers the lsl:// scheme with `DeviceRegistry::instance()`.
+- **registerTmsiScheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
 - **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
 - **resource_path** `[fn]` in [mne](/docs/api/core/)
+- **RingMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
 - **run_process** `[fn]` in [mne](/docs/api/core/) — Runs a program and waits for it.
 - **same_channel** `[fn]` in [mne](/docs/api/core/)
+- **SampleBlockReadPart** `[type]` in [mne](/docs/api/core/) — Read-only run.
+- **SampleBlockWritePart** `[type]` in [mne](/docs/api/core/) — Writable run.
+- **SampleFormat** `[enum]` in [mne](/docs/api/core/) — Native sample format of a stream.
 - **sampleFormatName** `[fn]` in [mne](/docs/api/core/)
+- **SampleLayout** `[enum]` in [mne](/docs/api/core/) — Memory layout of a ring.
+- **SampleRounding** `[enum]` in [mne](/docs/api/core/) — What `mapSampleExact()` does with an instant that is not on the target's schedulable grid.
+- **SampleScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
 - **setBipolarReference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
 - **setEegReference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
 - **simulateEvoked** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data from a source estimate and forward model.
@@ -387,6 +380,10 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **split_whitespace** `[fn]` in [mne](/docs/api/core/)
 - **start_thread** `[fn]` in [mne](/docs/api/core/) — Starts a thread that applies `policy` and then runs `body`, e.g.
 - **StimArtifactMode** `[enum]` in [mne](/docs/api/core/) — Mode for stimulus artifact repair.
+- **StreamChannelKind** `[enum]` in [mne](/docs/api/core/) — Signal kind of a channel.
+- **StreamDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a stream as seen from the host.
+- **StreamErrorCode** `[enum]` in [mne](/docs/api/core/) — Stable error codes.
+- **StreamUnit** `[enum]` in [mne](/docs/api/core/) — SI unit of the physical value of a channel (value = raw * scale + offset, times 10^unitExponent).
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
@@ -401,6 +398,7 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **swap_longp** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long in place.
 - **swap_short** `[fn]` in [mne](/docs/api/core/) — Swap a 16-bit short.
 - **TestTail** `[enum]` in [mne](/docs/api/core/) — Tail type for statistical tests.
+- **ThreadPriority** `[enum]` in [mne](/docs/api/core/) — Scheduling class of an acquisition thread.
 - **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.
 - **to_base64** `[fn]` in [mne](/docs/api/core/)
 - **to_big_endian** `[fn]` in [mne](/docs/api/core/)
@@ -419,10 +417,12 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **tokenValues** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
+- **UnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
 - **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
 - **vecDefaultWeights** `[var]` in [mne](/docs/api/core/)
 - **verify** `[fn]` in [mne](/docs/api/core/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
+- **WaitMode** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
 - **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.
 - **write_annotations** `[fn]` in [mne](/docs/api/core/) — Writes the annotations to a .csv file, or to JSON for any other extension.
 - **write_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Writes onset, duration and description of the annotations to a CSV file.

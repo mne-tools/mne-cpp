@@ -1,0 +1,57 @@
+---
+id: sample-stream-stats
+title: "mne::SampleStreamStats"
+sidebar_label: SampleStreamStats
+sidebar_position: 16
+---
+
+# SampleStreamStats
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_stream.h)
+
+`#include <mne/acq/sample_stream.h>`
+
+```cpp
+struct mne::SampleStreamStats
+```
+
+Producer-side counters of a stream.
+
+```cpp title="src/examples/ex_acq_performance/main.cpp"
+const SampleStreamStats produced = input->stream().stats();
+const StreamReaderStats recorded = recorder->stats();
+const bool lossless = recorded.lost == 0 && recorded.eventsLost == 0 && recorded.delivered == produced.committed;
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+- Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
+- Build target: `ex_acq_performance` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 767"
+    const SampleStreamStats produced = input->stream().stats();
+    const StreamReaderStats recorded = recorder->stats();
+    const bool lossless = recorded.lost == 0 && recorded.eventsLost == 0 && recorded.delivered == produced.committed;
+    const bool ok = lossless && st.sampleMismatches == 0 && st.markerMismatches == 0 &&
+        st.markersVerified == st.spikesInjected && st.stimuliMisplaced == 0 && st.pulseSampleErrors == 0 &&
+        st.stimuliExact + st.stimuliDropped == st.stimuliScheduled && g_allocations == 0 &&
+        st.recordedSamples == static_cast<std::uint64_t>(seconds * kSfreq / kBlock) * kBlock;
+    std::printf("  %s\n", ok ? "PASS: every sample bit-exact and none lost, every stimulus on its exact sample or\n"
+                               "        refused or dropped as late, never truncated or shifted; no heap allocation on the data path"
+                             : "FAIL: see the counters above");
+    return ok;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

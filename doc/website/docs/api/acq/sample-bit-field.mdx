@@ -1,0 +1,30 @@
+---
+id: sample-bit-field
+title: "mne::SampleBitField"
+sidebar_label: SampleBitField
+sidebar_position: 42
+---
+
+# SampleBitField
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_info.h)
+
+`#include <mne/acq/stream_info.h>`
+
+```cpp
+struct mne::SampleBitField
+```
+
+A digital line carried inside the sample word of an integer stream, sample-synchronous with the analog value (marker outputs of AWG cards, T/R switch and blanking lines, recorded sync markers).
+
+Packing follows the hardware ([`Spectrum`](/docs/api/dsp/spectrum) SPCM_XMODE_DIGOUTSRC_BIT15..BIT12 for output, SPC_DIGMODE for input): the lines occupy the top `StreamChannelInfo::digitalBits` bits of the channel's word, allocated from bit 15 downwards; the analog value is the remaining low bits in two's complement, i.e. the full-scale value shifted right by digitalBits. `decode()`/encode() undo/apply that shift, so `StreamChannelInfo::scale` stays the full-word scale; `decodeBits()`/encodeBits() touch only the fields. For complex int16 the field lives in the I component.
+
+---
+
+## Example
+
+No example of its own: Bit-field descriptor of StreamInfo, consumed by decodeBits() and encodeBits().
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

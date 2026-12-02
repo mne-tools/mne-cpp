@@ -1,0 +1,205 @@
+---
+id: device-backend
+title: "mne::DeviceBackend"
+sidebar_label: DeviceBackend
+sidebar_position: 34
+---
+
+# DeviceBackend
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_backend.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_backend.h)
+
+`#include <mne/acq/device_backend.h>`
+
+```cpp
+class mne::DeviceBackend
+```
+
+Base class of all backends.
+
+---
+
+## Public Methods
+
+### ~DeviceBackend()
+
+---
+
+### DeviceBackend()
+
+---
+
+### operator=()
+
+---
+
+### description()
+
+**Returns:**
+
+- *[DeviceDescription](/docs/api/acq/device-description)* — Description of the opened device.
+
+---
+
+### start()
+
+Starts acquisition and output.
+
+Called in state Opened or Stopped.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or the error that prevented the start.
+
+---
+
+### stop()
+
+Stops and joins every backend thread before returning.
+
+Called in state Running.
+
+---
+
+### close()
+
+Releases the device.
+
+Called once, after `stop()`. The default does nothing.
+
+---
+
+### measureImpedances(timeout)
+
+Measures electrode impedances.
+
+Called in state Opened or Stopped; the default returns NotSupported.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::milliseconds*
+  Maximum duration of the measurement.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; std::vector&lt; [ElectrodeImpedance](/docs/api/acq/electrode-impedance) &gt; &gt;* — One entry per measured electrode, or the error.
+
+---
+
+### controls()
+
+The device's controls.
+
+[`AcquisitionDevice`](/docs/api/acq/acquisition-device) reads them once, when it takes the backend; indices into this list name the controls in the calls below and in `DeviceControlEvent::control`. The default offers none.
+
+**Returns:**
+
+- *std::vector&lt; [DeviceControlInfo](/docs/api/acq/device-control-info) &gt;* — The parameters, commands and status values of the device.
+
+---
+
+### readControl(index)
+
+Reads a parameter or status value.
+
+Control path; [`AcquisitionDevice`](/docs/api/acq/acquisition-device) serializes the calls. The default returns NotSupported.
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index into `controls()`.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; ControlValue &gt;* — The value, or the error.
+
+---
+
+### writeControl(index, value)
+
+Sets a parameter.
+
+[`AcquisitionDevice`](/docs/api/acq/acquisition-device) has checked that it is writable now and that the value has the right type and range. A parameter that applies to samples takes effect at a block boundary and reports the first sample in its ValueChanged event. The default returns NotSupported.
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index into `controls()`.
+
+- **value** : *const ControlValue &*
+  The new value.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, or the error.
+
+---
+
+### invokeControl(index, arguments, timeout)
+
+Runs a command.
+
+[`AcquisitionDevice`](/docs/api/acq/acquisition-device) has checked that it may run now and the argument types. The default returns NotSupported.
+
+**Parameters:**
+
+- **index** : *std::size_t*
+  Index into `controls()`.
+
+- **arguments** : *std::span&lt; const ControlValue &gt;*
+  The arguments, in the order of `DeviceControlInfo::arguments`.
+
+- **timeout** : *std::chrono::milliseconds*
+  Longest time to wait for the device.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; ControlValue &gt;* — The result, or the error.
+
+---
+
+### streams()
+
+**Returns:**
+
+- *std::span&lt; const [SampleStream](/docs/api/acq/sample-stream) &gt;* — The streams created while opening, in creation order.
+
+---
+
+## Example
+
+No example of its own: Base class of device drivers; applications reach a backend only through AcquisitionDevice::open().
+
+It is exercised by:
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp"
+auto device = AcquisitionDevice::open(uri);
+if (!device) {
+    std::fprintf(stderr, "Cannot open %s: %s\n", uri.c_str(), device.error().text().c_str());
+    return 1;
+}
+const SampleStream stream = device->stream();
+const auto info = stream.info();
+// Electrode check before recording; amplifiers without an impedance mode return NotSupported.
+if (auto impedances = device->measureImpedances()) {
+    for (const ElectrodeImpedance& z : *impedances) {
+        if (z.ohms > kMaxImpedanceOhms) {
+            std::printf("  check electrode %s: %.0f kOhm\n",
+                        device->stream(z.stream).info()->channels[z.channel].name.c_str(), z.ohms * 1e-3);
+        }
+    }
+} else if (impedances.error() != StreamErrorCode::NotSupported) {
+    std::fprintf(stderr, "Impedance check failed: %s\n", impedances.error().text().c_str());
+}
+auto reader = stream.reader(StreamReader::ReadMode::Lossless);
+if (!reader || !device->start().ok()) {
+    std::fprintf(stderr, "Cannot start %s: %s\n", uri.c_str(), device->lastError().text().c_str());
+    return 1;
+}
+````
+
+From [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

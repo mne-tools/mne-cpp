@@ -1,0 +1,160 @@
+---
+id: device-registry
+title: "mne::DeviceRegistry"
+sidebar_label: DeviceRegistry
+sidebar_position: 28
+---
+
+# DeviceRegistry
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_registry.h)
+
+`#include <mne/acq/device_registry.h>`
+
+```cpp
+class mne::DeviceRegistry
+```
+
+Process-wide registry of source schemes.
+
+```cpp title="src/examples/ex_acq_oddball/main.cpp"
+if (uri == "--list") {
+    const DeviceRegistry& registry = DeviceRegistry::instance();
+    for (const DeviceSchemeInfo& scheme : registry.schemes()) {
+        std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
+            std::printf("    %-9s %-7s %-6s %s\n", parameter.name.c_str(), parameter.type.c_str(),
+                        parameter.defaultValue.c_str(), parameter.description.c_str());
+        }
+    }
+    for (const DiscoveredDevice& found : registry.discover(1s)) {
+        std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
+    }
+    return 0;
+}
+```
+
+---
+
+## Public Methods
+
+### registerScheme(info, factory, discoverer)
+
+Registers a scheme.
+
+Thread-safe.
+
+**Parameters:**
+
+- **info** : *[DeviceSchemeInfo](/docs/api/acq/device-scheme-info)*
+  Scheme description.
+
+- **factory** : *Factory*
+  Opens a backend.
+
+- **discoverer** : *Discoverer*
+  Optional discovery function.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — InvalidParameter if the scheme is already registered or malformed.
+
+---
+
+### open(uri)
+
+**Parameters:**
+
+- **uri** : *std::string_view*
+  Device URI.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [AcquisitionDevice](/docs/api/acq/acquisition-device) &gt;* — The opened device; see `AcquisitionDevice::open()`.
+
+---
+
+### schemes()
+
+**Returns:**
+
+- *std::vector&lt; [DeviceSchemeInfo](/docs/api/acq/device-scheme-info) &gt;* — All registered schemes, sorted by name.
+
+---
+
+### discover(timeout)
+
+**Parameters:**
+
+- **timeout** : *std::chrono::milliseconds*
+  Time budget for all schemes together.
+
+**Returns:**
+
+- *std::vector&lt; [DiscoveredDevice](/docs/api/acq/discovered-device) &gt;* — Reachable devices of every scheme, discovered in parallel.
+
+---
+
+### DeviceRegistry()
+
+---
+
+### operator=()
+
+---
+
+## Static Methods
+
+### instance()
+
+**Returns:**
+
+- *DeviceRegistry &* — The process-wide registry, with every compiled-in backend registered.
+
+---
+
+## Example
+
+- Start here: [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
+- Full source: [`src/examples/ex_acq_oddball/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_oddball/main.cpp)
+- Build target: `ex_acq_oddball` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 169"
+public:
+    explicit DeviceWindow(std::filesystem::path folder)
+    : m_folder(std::move(folder))
+    , m_schemes(DeviceRegistry::instance().schemes())
+    {
+        setWindowTitle("MNE-CPP acquisition devices");
+        resize(1500, 900);
+````
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 190"
+    const DeviceRegistry& registry = DeviceRegistry::instance();
+    for (const DeviceSchemeInfo& scheme : registry.schemes()) {
+        std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
+            std::printf("    %-9s %-7s %-6s %s\n", parameter.name.c_str(), parameter.type.c_str(),
+                        parameter.defaultValue.c_str(), parameter.description.c_str());
+        }
+    }
+    for (const DiscoveredDevice& found : registry.discover(1s)) {
+        std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
+    }
+    return 0;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

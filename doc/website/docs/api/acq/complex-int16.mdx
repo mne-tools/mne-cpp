@@ -1,0 +1,53 @@
+---
+id: complex-int16
+title: "mne::ComplexInt16"
+sidebar_label: ComplexInt16
+sidebar_position: 26
+---
+
+# ComplexInt16
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_format.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_format.h)
+
+`#include <mne/acq/sample_format.h>`
+
+```cpp
+struct mne::ComplexInt16
+```
+
+I/Q sample of two signed 16-bit integers, real part first.
+
+std::complex is only specified for floating-point types, hence this type.
+
+---
+
+## Example
+
+No example of its own: Element type for typed access to ComplexInt16 I/Q samples; a plain value with no behaviour to demonstrate.
+
+## Used in examples
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 1072"
+    {"256-ch HD-EEG/OPM, 5 kHz float32", 256, 5000.0, SampleFormat::Float32},
+    {"1000-ch array, 20 kHz float32", 1000, 20000.0, SampleFormat::Float32},
+    {"4 x 384-ch probes, 30 kHz int16", 1536, 30000.0, SampleFormat::Int16},
+    {"32-coil MR receiver, 10 MS/s cint16", 32, 10.0e6, SampleFormat::ComplexInt16},
+    {"4-ch digitizer card, 250 MS/s int16", 4, 250.0e6, SampleFormat::Int16},
+}};
+std::printf("\nPart 2 - sustained throughput, the card writes 1 ms blocks into the ring by DMA (no host copy);\n"
+            "         per stream: a Lossless recorder that checksums every byte, a Latest display and a\n"
+            "         LowLatency reader (%.1f s per row)\n\n",
+            seconds);
+std::printf("  %-38s %10s %10s %6s %9s %18s %7s\n", "device class", "offered", "recorded", "lost", "checksum",
+            "wake p50/p99/p99.9", "allocs");
+bool ok = true;
+std::vector<ThroughputResult> results;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

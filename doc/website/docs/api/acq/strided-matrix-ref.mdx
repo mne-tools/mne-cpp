@@ -1,0 +1,179 @@
+---
+id: strided-matrix-ref
+title: "mne::StridedMatrixRef"
+sidebar_label: StridedMatrixRef
+sidebar_position: 37
+---
+
+# StridedMatrixRef
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_convert.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_convert.h)
+
+`#include <mne/acq/sample_convert.h>`
+
+```cpp
+template <typename T>
+struct mne::StridedMatrixRef
+```
+
+Non-owning channels x samples matrix with element strides; describes Eigen (column-major), NumPy, std::vector or device memory alike.
+
+```cpp title="src/examples/ex_acq_oddball/main.cpp"
+while (average[kTarget].count < kEnoughTargets) {
+    auto view = reader->lease(1, 2s, maxView);
+    if (!view) {
+        if (view.error() == StreamErrorCode::EndOfStream) {
+            break;
+        }
+        continue;
+    }
+    // Native samples to volts in one pass, whatever the device's format and layout.
+    const SampleBlock& samples = **view;
+    const std::size_t n = samples.sampleCount();
+    if (const StreamError error = decode(samples, StridedMatrixRef<float>::columnMajor(block.data(), frame, n));
+        !error.ok()) {
+        std::fprintf(stderr, "Cannot decode %s: %s\n", uri.c_str(), error.text().c_str());
+        break; // the lease returns the view
+    }
+    std::uint64_t s = samples.firstSample();
+    for (std::size_t i = 0; i < n; ++i, ++s) {
+        std::memcpy(&history[(s & (capacity - 1)) * frame], &block[i * frame], frame * sizeof(float));
+    }
+    for (std::size_t e = 0; e < samples.events().size(); ++e) {
+        const StreamEvent& event = samples.events()[e];
+        if ((event.code == kStandard || event.code == kTarget) && event.sample >= pre) {
+            pending.push_back(event);
+        }
+    }
+    received = s;
+    if (!view->release().ok()) {
+        std::fprintf(stderr, "The reader fell behind; epochs over the lost samples are skipped\n");
+    }
+    // An epoch is complete once its last post-stimulus sample has arrived.
+    auto complete = [&](const StreamEvent& event) {
+        return event.sample + post <= received;
+    };
+    for (const StreamEvent& event : pending) {
+        if (complete(event)) {
+            cutEpoch(event);
+        }
+    }
+    pending.erase(std::remove_if(pending.begin(), pending.end(), complete), pending.end());
+}
+```
+
+---
+
+## Static Methods
+
+### columnMajor(data, rows, cols)
+
+**Parameters:**
+
+- **data** : *T **
+  Element (0, 0).
+
+- **rows** : *std::size_t*
+  Channels.
+
+- **cols** : *std::size_t*
+  Samples.
+
+**Returns:**
+
+- *[StridedMatrixRef](/docs/api/acq/strided-matrix-ref)* — A view of column-major storage (Eigen default, Fortran order).
+
+---
+
+### rowMajor(data, rows, cols)
+
+**Parameters:**
+
+- **data** : *T **
+  Element (0, 0).
+
+- **rows** : *std::size_t*
+  Channels.
+
+- **cols** : *std::size_t*
+  Samples.
+
+**Returns:**
+
+- *[StridedMatrixRef](/docs/api/acq/strided-matrix-ref)* — A view of row-major storage (C order, one contiguous row per channel).
+
+---
+
+## Example
+
+- Start here: [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
+- Full source: [`src/examples/ex_acq_oddball/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_oddball/main.cpp)
+- Build target: `ex_acq_oddball` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
+
+Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+
+````cpp title="src/examples/ex_acq_scope/main.cpp, line 258"
+        const std::size_t n = view->sampleCount();
+        const std::uint64_t first = view->firstSample();
+        shared.lost.fetch_add(view->lost(), std::memory_order_relaxed);
+        const bool decoded = n > 0 && decode(*view, StridedMatrixRef<float>::columnMajor(block.data(), channels, n)).ok();
+        (void)reader.release(*view);
+        if (!decoded) {
+            return;
+        }
+        std::lock_guard<std::mutex> lock(shared.mutex);
+        shared.traces[index].append(first, n, block.data(), channels, nullptr);
+    }
+}
+````
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 323"
+// Native samples to volts in one pass, whatever the device's format and layout.
+const SampleBlock& samples = **view;
+const std::size_t n = samples.sampleCount();
+if (const StreamError error = decode(samples, StridedMatrixRef<float>::columnMajor(block.data(), frame, n));
+    !error.ok()) {
+    std::fprintf(stderr, "Cannot decode %s: %s\n", uri.c_str(), error.text().c_str());
+    break; // the lease returns the view
+}
+std::uint64_t s = samples.firstSample();
+for (std::size_t i = 0; i < n; ++i, ++s) {
+    std::memcpy(&history[(s & (capacity - 1)) * frame], &block[i * frame], frame * sizeof(float));
+}
+for (std::size_t e = 0; e < samples.events().size(); ++e) {
+    const StreamEvent& event = samples.events()[e];
+````
+
+### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
+
+Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
+
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 557"
+                // encode() handles a pulse that crosses the end of the ring (two parts).
+                SampleConvertOptions raw;
+                raw.scaling = SampleScaling::Raw;
+                (void)encode(StridedMatrixRef<const double>::rowMajor(kBiphasic.data(), 1, kStimWidth), *pulse,
+                             raw);
+                stimulator.commit(kStimWidth);
+                scheduled = true;
+            }
+        }
+        (scheduled ? st.stimuliScheduled : st.stimuliLate).fetch_add(1, std::memory_order_relaxed);
+    }
+    above = now;
+}
+````
+
+Also used in [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

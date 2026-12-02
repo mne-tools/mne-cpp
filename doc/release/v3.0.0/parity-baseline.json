@@ -130,9 +130,9 @@
       ],
       "cross-validated-live": [
         "test_acq_devices",
-        "test_acq_dlpack",
+        "test_acq_dlpack_export",
+        "test_acq_fiff_recorder",
         "test_acq_lsl",
-        "test_acq_recorder",
         "test_crossval_covariance",
         "test_ml_model_trainer",
         "test_mne_acq_tool",

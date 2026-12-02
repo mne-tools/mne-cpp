@@ -32,6 +32,14 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -132,6 +140,14 @@
           "ex_report",
           "ex_scene",
           "ex_stats",
+          "test_acq_convert",
+          "test_acq_device",
+          "test_acq_dlpack",
+          "test_acq_error",
+          "test_acq_recorder",
+          "test_acq_stream",
+          "test_acq_thread",
+          "test_acq_timebase",
           "test_conn_network",
           "test_connectivity_aec",
           "test_dsp_artifact_detect",
@@ -191,6 +207,14 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -291,6 +315,14 @@
           "ex_report",
           "ex_scene",
           "ex_stats",
+          "test_acq_convert",
+          "test_acq_device",
+          "test_acq_dlpack",
+          "test_acq_error",
+          "test_acq_recorder",
+          "test_acq_stream",
+          "test_acq_thread",
+          "test_acq_timebase",
           "test_conn_network",
           "test_connectivity_aec",
           "test_dsp_artifact_detect",
@@ -350,6 +382,14 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -450,6 +490,14 @@
           "ex_report",
           "ex_scene",
           "ex_stats",
+          "test_acq_convert",
+          "test_acq_device",
+          "test_acq_dlpack",
+          "test_acq_error",
+          "test_acq_recorder",
+          "test_acq_stream",
+          "test_acq_thread",
+          "test_acq_timebase",
           "test_conn_network",
           "test_connectivity_aec",
           "test_dsp_artifact_detect",
@@ -509,6 +557,14 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -609,6 +665,14 @@
           "ex_report",
           "ex_scene",
           "ex_stats",
+          "test_acq_convert",
+          "test_acq_device",
+          "test_acq_dlpack",
+          "test_acq_error",
+          "test_acq_recorder",
+          "test_acq_stream",
+          "test_acq_thread",
+          "test_acq_timebase",
           "test_conn_network",
           "test_connectivity_aec",
           "test_dsp_artifact_detect",
@@ -668,6 +732,14 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -768,6 +840,14 @@
           "ex_report",
           "ex_scene",
           "ex_stats",
+          "test_acq_convert",
+          "test_acq_device",
+          "test_acq_dlpack",
+          "test_acq_error",
+          "test_acq_recorder",
+          "test_acq_stream",
+          "test_acq_thread",
+          "test_acq_timebase",
           "test_conn_network",
           "test_connectivity_aec",
           "test_dsp_artifact_detect",
@@ -827,6 +907,14 @@
         "failures": 0,
         "skipped": 0,
         "registered_not_executed": [
+          "test_acq_acquisition_device",
+          "test_acq_dlpack_export",
+          "test_acq_fiff_recorder",
+          "test_acq_sample_convert",
+          "test_acq_sample_stream",
+          "test_acq_stream_error",
+          "test_acq_stream_timebase",
+          "test_acq_thread_policy",
           "test_atlas_lookup",
           "test_channels_channel_derivation",
           "test_connectivity_amplitude_envelope_correlation",
@@ -927,6 +1015,14 @@
           "ex_report",
           "ex_scene",
           "ex_stats",
+          "test_acq_convert",
+          "test_acq_device",
+          "test_acq_dlpack",
+          "test_acq_error",
+          "test_acq_recorder",
+          "test_acq_stream",
+          "test_acq_thread",
+          "test_acq_timebase",
           "test_conn_network",
           "test_connectivity_aec",
           "test_dsp_artifact_detect",
@@ -985,8 +1081,8 @@
   },
   "tests": [
     {
-      "name": "test_acq_convert",
-      "cmake": "src/tests/test_acq_convert/CMakeLists.txt",
+      "name": "test_acq_acquisition_device",
+      "cmake": "src/tests/test_acq_acquisition_device/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -995,7 +1091,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_acq_convert"
+        "test_acq_acquisition_device"
       ],
       "labels": [
         "unit"
@@ -1007,65 +1103,26 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "AcqBitField",
-        "AcqChannelRange",
-        "AcqConvertOptions",
-        "AcqEncodeResult",
-        "AcqMatrixRef",
-        "AcqReadResult"
-      ]
-    },
-    {
-      "name": "test_acq_device",
-      "cmake": "src/tests/test_acq_device/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_acq_device"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 120,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "AcqBackend",
-        "AcqControlEvent",
-        "AcqControlInfo",
-        "AcqDevice",
-        "AcqDeviceDescription",
-        "AcqDeviceRegistry",
-        "AcqDeviceStats",
-        "AcqDiscoveredDevice",
-        "AcqImpedance",
-        "AcqParameterInfo",
-        "AcqSchemeInfo",
-        "AcqUri"
+        "AcquisitionDevice",
+        "DeviceBackend",
+        "DeviceControlEvent",
+        "DeviceControlInfo",
+        "DeviceDescription",
+        "DeviceParameterInfo",
+        "DeviceRegistry",
+        "DeviceSchemeInfo",
+        "DeviceStats",
+        "DeviceURI",
+        "DiscoveredDevice",
+        "ElectrodeImpedance"
       ]
     },
     {
@@ -1103,8 +1160,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_acq_dlpack",
-      "cmake": "src/tests/test_acq_dlpack/CMakeLists.txt",
+      "name": "test_acq_dlpack_export",
+      "cmake": "src/tests/test_acq_dlpack_export/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -1113,7 +1170,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_acq_dlpack"
+        "test_acq_dlpack_export"
       ],
       "labels": [
         "unit"
@@ -1127,18 +1184,18 @@
       "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
     {
-      "name": "test_acq_error",
-      "cmake": "src/tests/test_acq_error/CMakeLists.txt",
+      "name": "test_acq_fiff_recorder",
+      "cmake": "src/tests/test_acq_fiff_recorder/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -1147,30 +1204,31 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_acq_error"
+        "test_acq_fiff_recorder"
       ],
       "labels": [
         "unit"
       ],
-      "timeout": 120,
-      "requirements": [],
+      "timeout": 600,
+      "requirements": [
+        "python"
+      ],
       "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
+      "qskip_sites": 3,
+      "spawns_processes": true,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "AcqError",
-        "AcqErrorInfo",
-        "AcqExpected",
-        "AcqInt24"
+        "FIFFRecorder",
+        "FIFFRecorderOptions",
+        "FIFFRecorderStats"
       ]
     },
     {
@@ -1242,8 +1300,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_acq_recorder",
-      "cmake": "src/tests/test_acq_recorder/CMakeLists.txt",
+      "name": "test_acq_sample_convert",
+      "cmake": "src/tests/test_acq_sample_convert/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -1252,134 +1310,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_acq_recorder"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 600,
-      "requirements": [
-        "python"
-      ],
-      "gui": false,
-      "qskip_sites": 3,
-      "spawns_processes": true,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "AcqBidsPath",
-        "AcqRecorder",
-        "AcqRecorderOptions",
-        "AcqRecorderStats"
-      ]
-    },
-    {
-      "name": "test_acq_stream",
-      "cmake": "src/tests/test_acq_stream/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_acq_stream"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 300,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 1,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "AcqBlockView",
-        "AcqChannelInfo",
-        "AcqComplexInt16",
-        "AcqEvent",
-        "AcqExternalBuffer",
-        "AcqMemoryLocation",
-        "AcqPart",
-        "AcqReader",
-        "AcqReaderOptions",
-        "AcqReaderStats",
-        "AcqSegmentHeader",
-        "AcqSegmentation",
-        "AcqSpanPair",
-        "AcqStream",
-        "AcqStreamInfo",
-        "AcqStreamOptions",
-        "AcqStreamStats",
-        "AcqViewBase",
-        "AcqViewLease",
-        "AcqWriteView",
-        "AcqWriter"
-      ]
-    },
-    {
-      "name": "test_acq_thread",
-      "cmake": "src/tests/test_acq_thread/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_acq_thread"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 120,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 2,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "AcqThreadPolicy"
-      ]
-    },
-    {
-      "name": "test_acq_timebase",
-      "cmake": "src/tests/test_acq_timebase/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_acq_timebase"
+        "test_acq_sample_convert"
       ],
       "labels": [
         "unit"
@@ -1391,18 +1322,182 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "AcqClockModel",
-        "AcqSampleRange",
-        "AcqSyncMarker",
-        "AcqTimebase"
+        "ChannelRange",
+        "SampleBitField",
+        "SampleConvertOptions",
+        "SampleEncodeResult",
+        "StreamReadResult",
+        "StridedMatrixRef"
+      ]
+    },
+    {
+      "name": "test_acq_sample_stream",
+      "cmake": "src/tests/test_acq_sample_stream/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_sample_stream"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ComplexInt16",
+        "ExternalRingBuffer",
+        "RingMemoryLocation",
+        "SampleBlock",
+        "SampleBlockBase",
+        "SampleBlockLease",
+        "SampleBlockPart",
+        "SampleBlockWriter",
+        "SampleStream",
+        "SampleStreamOptions",
+        "SampleStreamStats",
+        "SegmentHeader",
+        "SpanPair",
+        "StreamChannelInfo",
+        "StreamEvent",
+        "StreamInfo",
+        "StreamReader",
+        "StreamReaderOptions",
+        "StreamReaderStats",
+        "StreamSegmentation",
+        "StreamWriter"
+      ]
+    },
+    {
+      "name": "test_acq_stream_error",
+      "cmake": "src/tests/test_acq_stream_error/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_stream_error"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "Int24",
+        "StreamError",
+        "StreamErrorInfo",
+        "StreamExpected"
+      ]
+    },
+    {
+      "name": "test_acq_stream_timebase",
+      "cmake": "src/tests/test_acq_stream_timebase/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_stream_timebase"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ClockModel",
+        "SampleRange",
+        "StreamTimebase",
+        "SyncMarker"
+      ]
+    },
+    {
+      "name": "test_acq_thread_policy",
+      "cmake": "src/tests/test_acq_thread_policy/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_thread_policy"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 2,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "ThreadPolicy"
       ]
     },
     {
@@ -9347,7 +9442,11 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "DigitizedPoint",
+        "DigitizedPointSet",
+        "PolhemusCoregistration"
+      ]
     },
     {
       "name": "test_project_resume_layout",

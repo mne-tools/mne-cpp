@@ -1,0 +1,90 @@
+---
+id: device-scheme-info
+title: "mne::DeviceSchemeInfo"
+sidebar_label: DeviceSchemeInfo
+sidebar_position: 30
+---
+
+# DeviceSchemeInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_registry.h)
+
+`#include <mne/acq/device_registry.h>`
+
+```cpp
+struct mne::DeviceSchemeInfo
+```
+
+Registration record of a scheme.
+
+```cpp title="src/examples/ex_acq_oddball/main.cpp"
+if (uri == "--list") {
+    const DeviceRegistry& registry = DeviceRegistry::instance();
+    for (const DeviceSchemeInfo& scheme : registry.schemes()) {
+        std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
+            std::printf("    %-9s %-7s %-6s %s\n", parameter.name.c_str(), parameter.type.c_str(),
+                        parameter.defaultValue.c_str(), parameter.description.c_str());
+        }
+    }
+    for (const DiscoveredDevice& found : registry.discover(1s)) {
+        std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
+    }
+    return 0;
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
+- Full source: [`src/examples/ex_acq_oddball/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_oddball/main.cpp)
+- Build target: `ex_acq_oddball` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 177"
+// Device
+m_devices = new QListWidget;
+for (const DeviceSchemeInfo& scheme : m_schemes) {
+    auto* item = new QListWidgetItem(QString::fromStdString(scheme.scheme), m_devices);
+    item->setToolTip(QString::fromStdString(scheme.description));
+}
+m_about = new QLabel;
+m_about->setWordWrap(true);
+m_about->setObjectName("about");
+m_simulate = new QCheckBox("Use the simulator (no hardware needed)");
+m_target = new QLineEdit;
+m_target->setPlaceholderText("address, board or file, as the device describes");
+m_settings = new QScrollArea;
+m_settings->setWidgetResizable(true);
+````
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 190"
+    const DeviceRegistry& registry = DeviceRegistry::instance();
+    for (const DeviceSchemeInfo& scheme : registry.schemes()) {
+        std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
+            std::printf("    %-9s %-7s %-6s %s\n", parameter.name.c_str(), parameter.type.c_str(),
+                        parameter.defaultValue.c_str(), parameter.description.c_str());
+        }
+    }
+    for (const DiscoveredDevice& found : registry.discover(1s)) {
+        std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
+    }
+    return 0;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

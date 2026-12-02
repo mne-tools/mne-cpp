@@ -1,0 +1,236 @@
+---
+id: fiff-recorder
+title: "mne::FIFFRecorder"
+sidebar_label: FIFFRecorder
+sidebar_position: 47
+---
+
+# FIFFRecorder
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/fiff/fiff_recorder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/fiff_recorder.h)
+
+`#include <mne/acq/fiff_recorder.h>`
+
+```cpp
+class mne::FIFFRecorder
+```
+
+Records one stream to FIFF on its own threads (reader and writer, double-buffered).
+
+Move-only; the destructor equals `stop()`.
+
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto device = AcquisitionDevice::open(uri);
+if (!device) {
+    std::fprintf(stderr, "%s\n", device.error().text().c_str());
+    return 1;
+}
+FIFFRecorderOptions options;
+options.device = device->description(); // device and URI go into the file's measurement info
+const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
+if (!recorder || !device->start().ok()) {
+    std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());
+    return 1;
+}
+while (recorder->isRecording()) { // a session of fixed duration ends the stream, which ends the recording
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+device->close();
+if (const StreamError error = recorder->stop(); !error.ok()) {
+    std::fprintf(stderr, "%s\n", error.text().c_str());
+    return 1;
+}
+const FIFFRecorderStats stats = recorder->stats();
+std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, %.1f MB, direct I/O %s\n",
+            static_cast<unsigned long long>(stats.samples), static_cast<unsigned long long>(stats.lost),
+            static_cast<unsigned long long>(stats.events), static_cast<unsigned long long>(stats.buffers),
+            static_cast<double>(stats.bytes) / 1e6, stats.directIo ? "on" : "off");
+```
+
+ 
+```cpp title="src/examples/ex_acq_record/main.cpp"
+auto session = AcquisitionDevice::open(uri);
+if (!session) {
+    return 1;
+}
+const BIDSPath bids(path_from_utf8(QDir(directory).filePath("bids").toStdString()), "01", "1", "oddball");
+FIFFRecorderOptions bidsOptions = options;
+bidsOptions.datasetName = "Simulated oddball";
+auto bidsRecorder = FIFFRecorder::start(session->stream(), bids, bidsOptions);
+if (!bidsRecorder || !session->start().ok()) {
+    return 1;
+}
+while (bidsRecorder->isRecording()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+session->close();
+if (!bidsRecorder->stop().ok()) { // writes channels.tsv, events.tsv, meg.json and dataset_description.json
+    return 1;
+}
+std::printf("BIDS: %s\n", bidsRecorder->files().front().c_str());
+```
+
+---
+
+## Public Methods
+
+### FIFFRecorder()
+
+---
+
+### ~FIFFRecorder()
+
+---
+
+### FIFFRecorder(other)
+
+---
+
+### operator=(other)
+
+---
+
+### FIFFRecorder()
+
+---
+
+### operator=()
+
+---
+
+### isRecording()
+
+**Returns:**
+
+- *bool* — true from `start()` until `stop()`, or until the stream ended and everything is on disk.
+
+---
+
+### stop()
+
+Records every sample committed until now, writes the annotations and closes the files (and writes the BIDS sidecars).
+
+Idempotent.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — The first error of the recording (DeviceIo), or success.
+
+---
+
+### stats()
+
+**Returns:**
+
+- *[FIFFRecorderStats](/docs/api/acq/fiff-recorder-stats)* — Progress counters.
+
+---
+
+### files()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The files written so far, in split order.
+
+---
+
+## Static Methods
+
+### start(stream, path, options)
+
+Starts recording `stream` to `path` from its next sample; the measurement info is on disk on return.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  An input or output stream of real, continuous samples in host memory.
+
+- **path** : *const std::string &*
+  FIFF file to create; further split parts are created next to it.
+
+- **options** : *const [FIFFRecorderOptions](/docs/api/acq/fiff-recorder-options) &*
+  Buffering, splitting, I/O mode, device description, thread policy.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; FIFFRecorder &gt;* — The recorder, or UnsupportedFormat (complex or segmented stream), DeviceMemory (the ring is in GPU memory), InvalidParameter (splitBytes out of range), InvalidState (a stream without a description), TooManyReaders, or DeviceIo.
+
+---
+
+### start(stream, bids, options)
+
+Starts recording `stream` into a BIDS dataset; `stop()` writes the sidecars (channels.tsv, events.tsv, meg.json, dataset_description.json) as mne-bids does.
+
+BIDS stores FIFF under the meg datatype, whatever the channel types: the file is root/sub-&lt;subject&gt;[/ses-&lt;session&gt;]/meg/..._meg.fif, so the datatype, suffix and extension of `bids` are replaced, and the recorder numbers split parts itself.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  As `start(const SampleStream&, const std::string&, const FIFFRecorderOptions&)`.
+
+- **bids** : *const [BIDSPath](/docs/api/bids/bids-path) &*
+  Dataset root (created if missing) and entities; subject and task are required.
+
+- **options** : *const [FIFFRecorderOptions](/docs/api/acq/fiff-recorder-options) &*
+  As `start(const SampleStream&, const std::string&, const FIFFRecorderOptions&)`; `FIFFRecorderOptions::datasetName` names a new dataset.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; FIFFRecorder &gt;* — As `start(const SampleStream&, const std::string&, const FIFFRecorderOptions&)`, or InvalidParameter for a missing root, subject or task, a label that is not alphanumeric, or a split entity.
+
+---
+
+## Example
+
+- Start here: [ex_acq_record](../../examples/acq/ex_acq_record.mdx) — Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+- Full source: [`src/examples/ex_acq_record/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_record/main.cpp)
+- Build target: `ex_acq_record` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_devices](../../examples/acq/ex_acq_devices.mdx)
+
+Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
+
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 517"
+    m_path = m_folder / name;
+    FIFFRecorderOptions options;
+    options.device = device->description();
+    auto recorder = FIFFRecorder::start(device->stream(), m_path.string(), options);
+    if (!recorder) {
+        return fail(recorder.error().text());
+    }
+    m_recorder.emplace(std::move(*recorder));
+}
+const auto info = device->stream().info();
+m_channels = static_cast<Eigen::Index>(info->channelCount());
+m_sfreq = info->sfreq;
+m_width = std::max<Eigen::Index>(2, static_cast<Eigen::Index>(kWindowSeconds * m_sfreq));
+m_sweep = Eigen::MatrixXd::Zero(m_channels, m_width);
+````
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 85"
+FIFFRecorderOptions options;
+options.device = device->description(); // device and URI go into the file's measurement info
+const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
+auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
+if (!recorder || !device->start().ok()) {
+    std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());
+    return 1;
+}
+while (recorder->isRecording()) { // a session of fixed duration ends the stream, which ends the recording
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+device->close();
+if (const StreamError error = recorder->stop(); !error.ok()) {
+    std::fprintf(stderr, "%s\n", error.text().c_str());
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
