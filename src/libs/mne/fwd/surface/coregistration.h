@@ -19,8 +19,6 @@
  * @c discard3DPointOutliers drops points far from the surface, and @c performIcp projects each point onto the
  * nearest triangle (via @ref mne::SurfaceProjector), solves a rigid-body least squares with SVD and iterates until
  * convergence.
- *
- * @snippet ex_mne_api/main.cpp mne_icp_usage
  */
 
 #ifndef FWD_COREGISTRATION_H
@@ -66,6 +64,8 @@ class Transform;
  * Coregistration of digitizer data with the head surface of a subject (mne.coreg.Coregistration).
  *
  * @brief Aligns the head and MRI coordinate frames on a head surface.
+ *
+ * @snippet ex_mne_api/main.cpp mne_icp_usage
  *
  * @since 3.0.0
  */
