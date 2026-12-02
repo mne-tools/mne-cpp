@@ -88,17 +88,6 @@ enum class MnaFileRole
 //=============================================================================================================
 
 /**
- * Supported container formats.
- */
-enum class MnaContainerFormat
-{
-    Json,
-    Cbor
-};
-
-//=============================================================================================================
-
-/**
  * Describes the kind of data flowing through a graph port.
  */
 enum class MnaDataKind
