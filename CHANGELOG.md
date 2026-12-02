@@ -177,7 +177,7 @@ The member names and the numbers are unchanged. The unused `StatsCorrection` enu
 | `<mne/stats/stats_adjacency.h>`, `StatsAdjacency` | `<mne/stats/adjacency.h>`, `Adjacency` |
 | `<mne/stats/stats_correction.h>`, `StatsMcCorrection` | `<mne/stats/multiple_comparison_correction.h>`, `MultipleComparisonCorrection` |
 | `<mne/stats/stats_cov_estimators.h>`, `StatsCovEstimators` (with `ShrunkCovariance`, `FactorAnalysisCovariance`) | `<mne/stats/covariance_estimator.h>`, `CovarianceEstimator` |
-| `StatsTailType` (`<mne/stats/stats_types.h>`) | `Tail` |
+| `StatsTailType` (`<mne/stats/stats_types.h>`) | `TestTail` |
 | `StatsCorrection` | removed |
 
 Connectivity classes are named by meaning (T13.8), the headers are the class names in snake case, and the
@@ -209,7 +209,7 @@ unused `MlBackend` and `MlDataType` enums are removed (D31).
 | `MlIcaLabel::classify()` returning `std::vector<IcaLabelResult>`, `MlIcaLabel::findArtifactComponents(labels)`, `IcaLabelResult::labelToString()` | `ICALabel::classify()` returning `ICALabel`; `labels()`, `confidences()`, `artifactComponents()`, `ICALabel::labelToString()` |
 | `<mne/ml/ml_model.h>`, `MlModel` | `<mne/ml/inference_model.h>`, `InferenceModel` |
 | `<mne/ml/ml_onnx_model.h>`, `MlOnnxModel` | `<mne/ml/backends/onnx/onnx_model.h>`, `ONNXModel` |
-| `<mne/ml/ml_tensor.h>`, `MlTensor` | `<mne/ml/tensor.h>`, `Tensor` |
+| `<mne/ml/ml_tensor.h>`, `MlTensor` | `<mne/ml/inference_tensor.h>`, `InferenceTensor` |
 | `<mne/ml/ml_trainer.h>`, `MLTrainer` | `<mne/ml/model_trainer.h>`, `ModelTrainer` |
 | `MlTaskType` (`<mne/ml/ml_types.h>`) | `ModelTask` |
 | `MlBackend`, `MlDataType` | removed |
@@ -295,6 +295,96 @@ The library `mne_report` (CMake target `mne_report`) is removed; its code is par
 | `mne::html_escape` (`<mne/report/report.h>`) | `mne::viz::html_escape` (`<mne/viz/report/report.h>`) |
 | `mne::base64_encode` (`<mne/report/report.h>`) | `mne::viz::base64_encode` (`<mne/viz/report/report.h>`) |
 | `<mne/report/report_global.h>` (`REPORTSHARED_EXPORT`) | removed (`VIZSHARED_EXPORT` of `<mne/viz/viz_global.h>`) |
+
+The remaining duplicates in `channels` converge (T13.8): the bipolar pairs along iEEG leads are channel derivations,
+the electrodes of an `.elc` file and the standard montages are `DigMontage`s, as in MNE-Python
+(`mne.set_bipolar_reference`, `mne.channels.read_custom_montage`, `mne.channels.make_standard_montage`).
+`read_elc()` now applies the file's `UnitPosition` and returns metres (before: the file's unit), and positions are
+single precision like every digitizer point. New: `make_dig_montage()` and `electrode_positions()`
+(`mne.channels.make_dig_montage`, `DigMontage.get_positions()`).
+
+| Before | Now |
+|---|---|
+| `<mne/channels/ieeg/ieeg_reference.h>`, `IeegReference::bipolarPairs(implantation)`, `IeegBipolarPair` | `<mne/channels/channel_derivation.h>`, `ChannelDerivation::buildBipolar(implantation)` returning `DerivationRule`s |
+| `IeegReference::bipolarMatrix(pairs, n) * data` | `ChannelDerivation::apply(data, names, rules).first` |
+| `<mne/channels/asa_electrode_reader.h>`, `ElectrodeLayout` (`names`, `positions_3d`, `positions_2d`, `unit`) | `ASAElectrodeReader::read_elc(path, &positions_2d)` returning a `DigMontage` (`ch_names`, `electrode_positions()`) |
+| `<mne/channels/standard_montage.h>`, `StandardMontage::montage(System)`, `electrode_names()`, `electrode_count()`, `ElectrodePosition` | `<mne/channels/dig_montage.h>`, `make_standard_montage("standard_1020" \| "standard_1010" \| "standard_1005")` |
+| `StandardMontage::find_electrode(name)` | the position of `name` in `electrode_positions(make_standard_montage("standard_1005"))`, or its cardinal points |
+
+Signal-processing classes are named by meaning (T13.8) and grouped in `dsp/filter`, `dsp/artifacts`, `dsp/ica`,
+`dsp/tfr` and `dsp/sss` (T13.9). A fitted class holds its results (D34), and results that are data take MNE-Python's
+data class: the spectra are a `Spectrum` (`Spectrum::welch()`, `Spectrum::multitaper()`), the time-frequency power an
+`AverageTFR` (`AverageTFR::morlet()`, `multitaper()`, `multitaperSlidingWindow()`), the cross-spectra a
+`CrossSpectralDensity`; `ICA::run()`, `ExtendedInfomax::compute()` and `PicardICA::run()` return an `ICA` whose
+`applyUnmixing()` and `excludeComponents()` are members; `Xdawn::fit()` returns an `Xdawn` (`apply()`, `denoise()`
+members); `SurfaceLaplacian::compute()`, `DPSS::compute()` and `BadChannelsMaxwell::find()` return their own class.
+Member names and numbers are unchanged. Epoching moves to `Epochs` (`mne.Epochs(raw, events)`), the parameter struct
+becomes arguments with an optional baseline. `OverlapAddFilter` and `TriggerEdge` are algorithms and stay in `dsp`.
+
+| Before | Now |
+|---|---|
+| `<mne/dsp/cosinefilter.h>`, `CosineFilter` | `<mne/dsp/filter/cosine_filter.h>`, `CosineFilter` |
+| `<mne/dsp/filterio.h>`, `FilterIO` | `<mne/dsp/filter/filter_kernel_file.h>`, `FilterKernelFile` |
+| `<mne/dsp/filterkernel.h>`, `FilterKernel`, `FilterParameter` | `<mne/dsp/filter/filter_kernel.h>`, `FilterKernel`, `FilterParameter` |
+| `<mne/dsp/firfilter.h>`, `FirFilter` | `<mne/dsp/filter/fir_filter.h>`, `FIRFilter` |
+| `<mne/dsp/iirfilter.h>`, `IirFilter`, `IirBiquad`, `IirStreamFilter` | `<mne/dsp/filter/iir_filter.h>`, `IIRFilter`, `IIRBiquad`, `IIRStreamFilter` |
+| `<mne/dsp/parksmcclellan.h>`, `ParksMcClellan` | `<mne/dsp/filter/parks_mcclellan.h>`, `ParksMcClellan` |
+| `<mne/dsp/filter_chpi.h>`, `FilterChpiParams` | `<mne/dsp/filter/filter_chpi.h>`, `FilterCHPIParams` |
+| `<mne/dsp/resample.h>` | `<mne/dsp/filter/resample.h>` |
+| `<mne/dsp/rt/rt_filter.h>`, `FilterOverlapAdd` | `<mne/dsp/filter/overlap_add_filter.h>`, `OverlapAddFilter` |
+| `<mne/dsp/rt/rt_detect_trigger.h>`, `TriggerFlank`, `FlankDirection` | `<mne/dsp/trigger_edge.h>`, `TriggerEdge`, `TriggerEdgeDirection` |
+| `<mne/dsp/annotate_artifact.h>`, `AnnotateMusclParams` | `<mne/dsp/artifacts/annotate_artifact.h>`, `AnnotateMuscleZscoreParams` |
+| `<mne/dsp/artifact_detect.h>`, `ArtifactDetect`, `ArtifactDetectEcgParams`, `ArtifactDetectEogParams`, `ArtifactDetectProjParams` | `<mne/dsp/artifacts/artifact_detector.h>`, `ArtifactDetector`, `ECGEventParams`, `EOGEventParams`, `ArtifactProjectionParams` |
+| `<mne/dsp/bad_channel_detect.h>`, `BadChannelDetect`, `BadChannelDetectParams` | `<mne/dsp/artifacts/bad_channel_detector.h>`, `BadChannelDetector`, `BadChannelDetectorParams` |
+| `<mne/dsp/bad_channels_lof.h>`, `LofBadChannelParams` | `<mne/dsp/artifacts/bad_channels_lof.h>`, `BadChannelsLOFParams` |
+| `<mne/dsp/bridged_electrodes.h>`, `<mne/dsp/stim_artifact.h>` | `<mne/dsp/artifacts/bridged_electrodes.h>`, `<mne/dsp/artifacts/stim_artifact.h>` |
+| `<mne/dsp/eog_regression.h>`, `EogRegression` | `<mne/dsp/artifacts/eog_regression.h>`, `EOGRegression` |
+| `<mne/dsp/ica.h>`, `IcaResult`, `ICA::applyUnmixing(data, result)`, `ICA::excludeComponents(data, result, excluded)` | `<mne/dsp/ica/ica.h>`, `ICA`, `ica.applyUnmixing(data)`, `ica.excludeComponents(data, excluded)` |
+| `<mne/dsp/extended_infomax.h>`, `InfomaxResult` | `<mne/dsp/ica/extended_infomax.h>`, `ExtendedInfomax::compute()` returning `ICA` |
+| `<mne/dsp/picard_ica.h>`, `PicardIca` | `<mne/dsp/ica/picard_ica.h>`, `PicardICA` |
+| `<mne/dsp/csd.h>`, `Csd::computeMultitaper()`, `computeFourier()`, `computeMorlet()`, `CsdResult` | `<mne/dsp/tfr/cross_spectral_density.h>`, `CrossSpectralDensity::multitaper()`, `fourier()`, `morlet()` |
+| `<mne/dsp/dpss.h>`, `Dpss`, `DpssResult` | `<mne/dsp/tfr/dpss.h>`, `DPSS` |
+| `<mne/dsp/welch_psd.h>`, `WelchPsd::compute()`, `computeVector()`, `WelchPsdResult` | `<mne/dsp/tfr/spectrum.h>`, `Spectrum::welch()`, `welchVector()` |
+| `<mne/dsp/multitaper_psd.h>`, `MultitaperPsd::compute()`, `MultitaperPsdResult` | `<mne/dsp/tfr/spectrum.h>`, `Spectrum::multitaper()` |
+| `<mne/dsp/morlet_tfr.h>`, `MorletTfr::compute()`, `computeMultiChannel()`, `buildWavelet()`, `MorletTfrResult` | `<mne/dsp/tfr/average_tfr.h>`, `AverageTFR::morlet()`, `morletWavelet()` |
+| `<mne/dsp/multitaper_tfr.h>`, `MultitaperTfr::computeArray()`, `compute()`, `MultitaperTfrResult` | `<mne/dsp/tfr/average_tfr.h>`, `AverageTFR::multitaper()`, `multitaperSlidingWindow()` |
+| `<mne/dsp/spectrogram.h>` | `<mne/dsp/tfr/spectrogram.h>` |
+| `<mne/dsp/sss.h>`, `SSS`, `SSSParams` | `<mne/dsp/sss/maxwell_filter.h>`, `MaxwellFilter`, `MaxwellFilterParams` |
+| `<mne/dsp/bad_channels_maxwell.h>`, `findBadChannelsMaxwell()`, `BadChannelsMaxwellResult` | `<mne/dsp/sss/bad_channels_maxwell.h>`, `BadChannelsMaxwell::find()` returning `BadChannelsMaxwell` |
+| `<mne/dsp/fine_calibration.h>`, `FineCalEntry` | `<mne/dsp/sss/fine_calibration.h>`, `FineCalibrationEntry` |
+| `<mne/dsp/maxwell_movement_comp.h>`, `MaxwellMovementComp`, `MaxwellMoveCompParams`, `HeadPosEntry` | `<mne/dsp/sss/movement_compensation.h>`, `MovementCompensation`, `MovementCompensationParams`, `HeadPosition` |
+| `SurfaceLaplacianResult` | `SurfaceLaplacian` |
+| `XdawnResult`, `Xdawn::apply(epoch, result)`, `Xdawn::denoise(epoch, result, n)` | `Xdawn`, `xdawn.apply(epoch)`, `xdawn.denoise(epoch, n)` |
+| `SimulateStcParams` | `SimulateSTCParams` |
+| `<mne/dsp/epoch_extractor.h>`, `EpochExtractor::extract(data, events, sfreq, params)`, `average()`, `rejectMarked()`, `EpochExtractorParams` | `<mne/core/epochs.h>`, `Epochs::extractEpochs(data, events, sfreq, tmin, tmax, baseline, reject)`, `Epochs::averageData()`, `Epochs::rejectMarked()` |
+
+The new library `mne_engine` (`<mne/engine/...>`, `<mne/engine/engine.h>`, CMake component `engine`, level 8 between
+`dsp` and `viz`) runs what the other libraries describe (D32): the execution of MNA graphs moves there from `mne_mna`,
+and the real-time nodes of `dsp/rt` become its stream nodes in `engine/nodes`, named for what flows (T13.8, D34 rule 4).
+`mne_mna` keeps only the project document on `mne_base`; `Mna` is the name of the `.mna` format, so the document
+classes keep it and the engine's classes drop it. `MnaGraph::validate()` now checks the structure only (unknown
+source nodes, cycles, data kinds across edges); `GraphExecutor::validate(graph)` adds the check of every node against
+its operation schema (unregistered op types, schema violations, unconnected required inputs), which
+`OperationRegistry::validate(graph)` provides. `GraphExecutor::start_stream()` validates as before. Link
+`mne_engine` (`MNE-CPP::mne_engine`) to run graphs or use the stream nodes.
+
+| Before | Now |
+|---|---|
+| `<mne/mna/mna_graph_executor.h>`, `MnaGraphExecutor` | `<mne/engine/graph_executor.h>`, `GraphExecutor` |
+| `graph.validate()` (structure and operation schemas) | `GraphExecutor::validate(graph)`; `graph.validate()` checks the structure only |
+| `<mne/mna/mna_op_registry.h>`, `MnaOpRegistry` | `<mne/engine/operation_registry.h>`, `OperationRegistry` |
+| `<mne/mna/mna_op_schema.h>`, `MnaOpSchema`, `MnaOpSchemaPort`, `MnaOpSchemaAttr`, `MnaAttrType` | `<mne/engine/operation_schema.h>`, `OperationSchema`, `OperationSchemaPort`, `OperationSchemaAttribute`, `OperationAttributeType` |
+| `<mne/mna/mna_registry_loader.h>`, `MnaRegistryLoader` | `<mne/engine/registry_loader.h>`, `RegistryLoader` |
+| `<mne/mna/mna_io.h>`, `MnaIO` | `<mne/mna/mna_file.h>`, `MnaFile` |
+| `MnaPortDir` (`<mne/mna/mna_types.h>`) | `MnaPortDirection` |
+| `<mne/dsp/rt/rt_averaging.h>`, `RtAveraging` | `<mne/engine/nodes/evoked_stream.h>`, `EvokedStream` |
+| `<mne/dsp/rt/rt_cov.h>`, `RtCov` | `<mne/engine/nodes/covariance_stream.h>`, `CovarianceStream` |
+| `<mne/dsp/rt/rt_hpi.h>`, `RtHpi` | `<mne/engine/nodes/head_position_stream.h>`, `HeadPositionStream` |
+| `<mne/dsp/rt/rt_inv_op.h>`, `RtInvOp` | `<mne/engine/nodes/source_estimate_stream.h>`, `SourceEstimateStream` |
+| `<mne/dsp/rt/rt_noise.h>`, `RtNoise` | `<mne/engine/nodes/noise_psd_stream.h>`, `NoisePSDStream` |
+| `<mne/dsp/rt/rt_connectivity.h>`, `RtConnectivity` | `<mne/engine/nodes/connectivity_stream.h>`, `ConnectivityStream` |
+| `<mne/dsp/rt/rt_raw_display.h>`, `RtRawDisplay` | `<mne/engine/nodes/raw_display_buffer.h>`, `RawDisplayBuffer` |
+| `<mne/dsp/display_correction.h>`, `DisplayCorrection` | `<mne/engine/nodes/display_correction.h>`, `DisplayCorrection` |
 
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
