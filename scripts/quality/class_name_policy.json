@@ -351,38 +351,6 @@
       "header": "src/libs/mne/dsp/rt/rt_raw_display.h"
     },
     {
-      "name": "FsAnnotation",
-      "header": "src/libs/mne/fs/fs_annotation.h"
-    },
-    {
-      "name": "FsAnnotationSet",
-      "header": "src/libs/mne/fs/fs_annotationset.h"
-    },
-    {
-      "name": "FsAtlasLookup",
-      "header": "src/libs/mne/fs/fs_atlas_lookup.h"
-    },
-    {
-      "name": "FsColortable",
-      "header": "src/libs/mne/fs/fs_colortable.h"
-    },
-    {
-      "name": "FsLabel",
-      "header": "src/libs/mne/fs/fs_label.h"
-    },
-    {
-      "name": "FsLabelUtils",
-      "header": "src/libs/mne/fs/fs_label_utils.h"
-    },
-    {
-      "name": "FsSurface",
-      "header": "src/libs/mne/fs/fs_surface.h"
-    },
-    {
-      "name": "FsSurfaceSet",
-      "header": "src/libs/mne/fs/fs_surfaceset.h"
-    },
-    {
       "name": "FwdBem",
       "header": "src/libs/mne/fwd/fwd_bem.h"
     },

@@ -15,7 +15,7 @@
  *             - Running with no arguments prints usage and returns 1
  *             - Single FreeSurfer surface conversion to FIFF BEM file
  *             - Multiple surface conversion with BEM IDs
- *             - FsSurface topology checks
+ *             - FreeSurferSurface topology checks
  *             - Output BEM file validation via FwdBem::read()
  *             - Oracles from MNE-Python's mne_surf2bem port, mne.bem._surfaces_to_bem (data/): three layers with
  *               their own conductivities, ASCII triangle files numbered as mri_make_bem_surfaces writes them and
@@ -380,9 +380,9 @@ void TestMneSurf2Bem::testSingleSurfConversion()
         QVERIFY2(surf.id == 1,
                  "BEM surface id should be 1 (brain)");
         QVERIFY2(surf.np > 0,
-                 "FsSurface should have vertices");
+                 "FreeSurferSurface should have vertices");
         QVERIFY2(surf.ntri > 0,
-                 "FsSurface should have triangles");
+                 "FreeSurferSurface should have triangles");
         Log::debug("Read back: {} vertices, {} triangles", surf.np, surf.ntri);
     } else {
         Log::debug("Could not read back FIFF file — skipping content validation");
@@ -449,9 +449,9 @@ void TestMneSurf2Bem::testMultiSurfConversion()
         // Verify each surface has vertices and triangles
         for (std::size_t k = 0; k < bem.size(); ++k) {
             QVERIFY2(bem[k].np > 0,
-                     qPrintable(QString("FsSurface %1 should have vertices").arg(k)));
+                     qPrintable(QString("FreeSurferSurface %1 should have vertices").arg(k)));
             QVERIFY2(bem[k].ntri > 0,
-                     qPrintable(QString("FsSurface %1 should have triangles").arg(k)));
+                     qPrintable(QString("FreeSurferSurface %1 should have triangles").arg(k)));
         }
         Log::debug("Read back 3 surfaces successfully");
     } else {

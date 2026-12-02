@@ -287,7 +287,7 @@ private:
     QGroupBox* m_sensorStreamGroup = nullptr;
     QGroupBox* m_sensorGroup = nullptr;
 
-    // Control widgets - FsSurface
+    // Control widgets - FreeSurferSurface
     QComboBox* m_surfCombo = nullptr;
     QComboBox* m_overlayCombo = nullptr;
     QComboBox* m_shaderCombo = nullptr;
@@ -311,7 +311,7 @@ private:
     QLabel* m_editTargetLabel = nullptr;
     QLabel* m_cameraPresetLabel = nullptr;
 
-    // Control widgets - Brain FsSurface
+    // Control widgets - Brain FreeSurferSurface
 
     // Control widgets - STC
     QComboBox* m_stcCombo = nullptr;

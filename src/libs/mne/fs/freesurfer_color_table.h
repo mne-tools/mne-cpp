@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fs_colortable.h
+ * @file     freesurfer_color_table.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -18,7 +18,7 @@
  * human-readable name and an RGBA tuple used by @c tkmedit, @c freeview
  * and downstream tooling. The same table is also embedded directly inside
  * @c .annot files via the @c TAG_OLD_COLORTABLE and @c TAG_NEW_COLORTABLE
- * blocks parsed by @ref mne::FsAnnotation.
+ * blocks parsed by @ref mne::FreeSurferAnnotation.
  *
  * This class is the binary-friendly in-memory form of either source:
  * - @c struct_names — region name per entry, indexed by row
@@ -30,8 +30,8 @@
  *   @c "aparc.annot.ctab") preserved from the source
  */
 
-#ifndef FS_COLORTABLE_H
-#define FS_COLORTABLE_H
+#ifndef FS_FREESURFER_COLOR_TABLE_H
+#define FS_FREESURFER_COLOR_TABLE_H
 
 //=============================================================================================================
 // INCLUDES
@@ -64,7 +64,7 @@ namespace mne
 /**
  * @brief FreeSurfer colour lookup table: region name + RGBA + packed label, indexed by entry.
  *
- * Backs the colour/structure mapping used by @ref FsAnnotation and by
+ * Backs the colour/structure mapping used by @ref FreeSurferAnnotation and by
  * any caller that needs to translate a packed @c .annot label into the
  * matching anatomical name and RGBA colour. The container is a thin
  * value object: rows of @c table align with @c struct_names, and the
@@ -73,14 +73,14 @@ namespace mne
  *
  * @snippet ex_fs/main.cpp fs_annotation_read
  */
-class FSSHARED_EXPORT FsColortable
+class FSSHARED_EXPORT FreeSurferColorTable
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor.
      */
-    explicit FsColortable();
+    explicit FreeSurferColorTable();
 
     //=========================================================================================================
     /**
@@ -113,7 +113,7 @@ public:
     inline Eigen::MatrixX4i getRGBAs() const;
 
 public:
-    std::string orig_tab;         /**< FsColortable raw data. */
+    std::string orig_tab;         /**< FreeSurferColorTable raw data. */
     std::int32_t numEntries;      /**< Number of entries. */
     mne::StringList struct_names; /**< Anatomical ROI description. */
     Eigen::MatrixXi table;        /**< labels and corresponing colorcode. */
@@ -123,7 +123,7 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline Eigen::VectorXi FsColortable::getLabelIds() const
+inline Eigen::VectorXi FreeSurferColorTable::getLabelIds() const
 {
     Eigen::VectorXi p_vecIds;
     if (table.cols() == 5)
@@ -134,14 +134,14 @@ inline Eigen::VectorXi FsColortable::getLabelIds() const
 
 //=============================================================================================================
 
-inline const mne::StringList& FsColortable::getNames() const
+inline const mne::StringList& FreeSurferColorTable::getNames() const
 {
     return struct_names;
 }
 
 //=============================================================================================================
 
-inline Eigen::MatrixX4i FsColortable::getRGBAs() const
+inline Eigen::MatrixX4i FreeSurferColorTable::getRGBAs() const
 {
     Eigen::MatrixX4i p_matRGBAs;
     if (table.cols() == 5)
@@ -151,4 +151,4 @@ inline Eigen::MatrixX4i FsColortable::getRGBAs() const
 }
 } // NAMESPACE
 
-#endif // FS_COLORTABLE_H
+#endif // FS_FREESURFER_COLOR_TABLE_H

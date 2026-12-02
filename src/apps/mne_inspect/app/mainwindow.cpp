@@ -23,9 +23,9 @@
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/viz/brain/pickresult.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/mna/mna_io.h>
 #include <mne/mna/mna_project.h>
@@ -1196,7 +1196,7 @@ void MainWindow::setupConnections()
             else if (fn.contains("orig"))
                 type = "orig";
 
-            FsSurface surf(path.toStdU16String());
+            FreeSurferSurface surf(path.toStdU16String());
             if (!surf.empty()) {
                 m_model->addSurface("User", hemi, type, surf);
                 m_surfGroup->setEnabled(true);
@@ -1220,7 +1220,7 @@ void MainWindow::setupConnections()
         else if (fileName.contains("orig"))
             type = "orig";
 
-        FsSurface surf(path.toStdU16String());
+        FreeSurferSurface surf(path.toStdU16String());
         if (!surf.empty()) {
             m_model->addSurface("User", hemi, type, surf);
             m_surfGroup->setEnabled(true);
@@ -1232,7 +1232,7 @@ void MainWindow::setupConnections()
         QString otherHemi = (hemi == "lh") ? "rh" : "lh";
         QString otherPath = QFileInfo(path).absolutePath() + "/" + otherHemi + "." + type;
         if (QFile::exists(otherPath)) {
-            FsSurface otherSurf(otherPath.toStdU16String());
+            FreeSurferSurface otherSurf(otherPath.toStdU16String());
             if (!otherSurf.empty()) {
                 m_model->addSurface("User", otherHemi, type, otherSurf);
                 trackLoadedFile(otherPath, static_cast<int>(MnaFileRole::Surface));
@@ -1254,7 +1254,7 @@ void MainWindow::setupConnections()
             QString fn = QFileInfo(path).fileName();
             QString hemi = fn.contains("lh.") ? "lh" : (fn.contains("rh.") ? "rh" : "lh");
 
-            FsAnnotation annot(path.toStdU16String());
+            FreeSurferAnnotation annot(path.toStdU16String());
             if (!annot.empty()) {
                 m_model->addAnnotation("User", hemi, annot);
                 trackLoadedFile(path, static_cast<int>(MnaFileRole::Annotation));
@@ -1269,7 +1269,7 @@ void MainWindow::setupConnections()
         QString fileName = QFileInfo(path).fileName();
         QString hemi = fileName.contains("lh.") ? "lh" : (fileName.contains("rh.") ? "rh" : "lh");
 
-        FsAnnotation annot(path.toStdU16String());
+        FreeSurferAnnotation annot(path.toStdU16String());
         if (!annot.empty()) {
             m_model->addAnnotation("User", hemi, annot);
             trackLoadedFile(path, static_cast<int>(MnaFileRole::Annotation));
@@ -1280,7 +1280,7 @@ void MainWindow::setupConnections()
         QString otherHemi = (hemi == "lh") ? "rh" : "lh";
         QString otherPath = QFileInfo(path).absolutePath() + "/" + fileName.replace(hemi + ".", otherHemi + ".");
         if (QFile::exists(otherPath)) {
-            FsAnnotation otherAnnot(otherPath.toStdU16String());
+            FreeSurferAnnotation otherAnnot(otherPath.toStdU16String());
             if (!otherAnnot.empty()) {
                 m_model->addAnnotation("User", otherHemi, otherAnnot);
                 trackLoadedFile(otherPath, static_cast<int>(MnaFileRole::Annotation));
@@ -1862,7 +1862,7 @@ void MainWindow::setupConnections()
     // what the user sees in the controls and what the renderer uses.
     const int target = m_brainView->visualizationEditTarget();
 
-    // FsSurface type
+    // Surface type
     const QString savedSurf = QString::fromStdString(m_brainView->activeSurfaceForTarget(target));
     if (m_surfCombo->findText(savedSurf) >= 0) {
         m_surfCombo->blockSignals(true);
@@ -2113,14 +2113,14 @@ void MainWindow::loadInitialData(const QString& subjectPath,
         }
 
         if (!lhAnnotPath.isEmpty() && QFile::exists(lhAnnotPath)) {
-            FsAnnotation annot(lhAnnotPath.toStdU16String());
+            FreeSurferAnnotation annot(lhAnnotPath.toStdU16String());
             if (!annot.empty()) {
                 m_model->addAnnotation(subjectName, "lh", annot);
                 Log::info("Added atlas annotation for lh");
             }
         }
         if (!rhAnnotPath.isEmpty() && QFile::exists(rhAnnotPath)) {
-            FsAnnotation annot(rhAnnotPath.toStdU16String());
+            FreeSurferAnnotation annot(rhAnnotPath.toStdU16String());
             if (!annot.empty()) {
                 m_model->addAnnotation(subjectName, "rh", annot);
                 Log::info("Added atlas annotation for rh");
@@ -2297,7 +2297,7 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
         if (!QFile::exists(surfPath)) {
             continue;
         }
-        FsSurface surf(surfPath.toStdU16String());
+        FreeSurferSurface surf(surfPath.toStdU16String());
         if (!surf.empty()) {
             m_model->addSurface(subjectName, hemi, type, surf);
             m_surfGroup->setEnabled(true);
@@ -2306,10 +2306,10 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
         }
     }
 
-    // Load Atlas (FsAnnotation)
+    // Load Atlas (FreeSurferAnnotation)
     QString annotPath = subjectPath + "/" + subjectName + "/label/" + hemi + ".aparc.annot";
     if (QFile::exists(annotPath)) {
-        FsAnnotation annot(annotPath.toStdU16String());
+        FreeSurferAnnotation annot(annotPath.toStdU16String());
         if (!annot.empty()) {
             m_model->addAnnotation(subjectName, hemi, annot);
             trackLoadedFile(annotPath, static_cast<int>(MnaFileRole::Annotation));
@@ -2621,7 +2621,7 @@ void MainWindow::importMnaProject(const QString& path)
                                 type = "white";
                             else if (fn.contains("orig"))
                                 type = "orig";
-                            FsSurface surf(filePath.toStdU16String());
+                            FreeSurferSurface surf(filePath.toStdU16String());
                             if (!surf.empty()) {
                                 m_model->addSurface(QString::fromStdString(subj.id), hemi, type, surf);
                                 m_surfGroup->setEnabled(true);
@@ -2632,7 +2632,7 @@ void MainWindow::importMnaProject(const QString& path)
                         case MnaFileRole::Annotation: {
                             QString fn = QFileInfo(filePath).fileName();
                             QString hemi = fn.contains("lh.") ? "lh" : (fn.contains("rh.") ? "rh" : "lh");
-                            FsAnnotation annot(filePath.toStdU16String());
+                            FreeSurferAnnotation annot(filePath.toStdU16String());
                             if (!annot.empty()) {
                                 m_model->addAnnotation(QString::fromStdString(subj.id), hemi, annot);
                                 Log::info("Imported annotation: {}", fn.toStdString());

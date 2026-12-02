@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fs_label_utils.cpp
+ * @file     label_utils.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of @ref mne::FsLabelUtils: grow / split labels on the surface mesh and convert between source-estimate matrices and labels.
+ * @brief    Implementation of @ref mne::LabelUtils: grow / split labels on the surface mesh and convert between source-estimate matrices and labels.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fs_label_utils.h"
+#include "label_utils.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -41,9 +41,9 @@ using namespace Eigen;
 namespace
 {
 
-FsLabel makeLabel(const std::vector<int>& verts, int hemi, std::string name)
+Label makeLabel(const std::vector<int>& verts, int hemi, std::string name)
 {
-    FsLabel label;
+    Label label;
     label.hemi = hemi;
     label.name = std::move(name);
     const auto n = static_cast<Index>(verts.size());
@@ -59,7 +59,7 @@ FsLabel makeLabel(const std::vector<int>& verts, int hemi, std::string name)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::vector<std::vector<int>> FsLabelUtils::buildAdjacency(const MatrixX3i& tris, int nVerts)
+std::vector<std::vector<int>> LabelUtils::buildAdjacency(const MatrixX3i& tris, int nVerts)
 {
     std::vector<std::vector<int>> adj(static_cast<std::size_t>(std::max(nVerts, 0)));
     for (Index t = 0; t < tris.rows(); ++t) {
@@ -81,9 +81,9 @@ std::vector<std::vector<int>> FsLabelUtils::buildAdjacency(const MatrixX3i& tris
 
 //=============================================================================================================
 
-FsLabel FsLabelUtils::growLabel(const FsLabel& label,
-                                const FsSurface& surface,
-                                int nSteps)
+Label LabelUtils::growLabel(const Label& label,
+                            const FreeSurferSurface& surface,
+                            int nSteps)
 {
     if (label.empty() || surface.empty() || nSteps <= 0)
         return label;
@@ -117,7 +117,7 @@ FsLabel FsLabelUtils::growLabel(const FsLabel& label,
     std::ranges::sort(all);
     all.erase(std::unique(all.begin(), all.end()), all.end());
 
-    FsLabel result = makeLabel(all, label.hemi, label.name + "_grown");
+    Label result = makeLabel(all, label.hemi, label.name + "_grown");
     for (Index i = 0; i < result.vertices.size(); ++i) {
         if (result.vertices[i] >= 0 && result.vertices[i] < nVerts)
             result.pos.row(i) = surface.rr().row(result.vertices[i]);
@@ -127,11 +127,11 @@ FsLabel FsLabelUtils::growLabel(const FsLabel& label,
 
 //=============================================================================================================
 
-FsLabel FsLabelUtils::growCircularLabel(const FsSurface& surface,
-                                        std::span<const int> seeds,
-                                        double extentMm,
-                                        int hemi,
-                                        const std::string& name)
+Label LabelUtils::growCircularLabel(const FreeSurferSurface& surface,
+                                    std::span<const int> seeds,
+                                    double extentMm,
+                                    int hemi,
+                                    const std::string& name)
 {
     // Adapted from mne.label._verts_within_dist / _grow_labels (MNE-Python, BSD-3-Clause).
     const MatrixX3f& rr = surface.rr();
@@ -170,7 +170,7 @@ FsLabel FsLabelUtils::growCircularLabel(const FsSurface& surface,
     std::ranges::sort(reached);
 
     const char* suffix = hemi == 0 ? "lh" : "rh";
-    FsLabel label = makeLabel(reached, hemi, name.ends_with(suffix) ? name : std::format("{}-{}", name, suffix));
+    Label label = makeLabel(reached, hemi, name.ends_with(suffix) ? name : std::format("{}-{}", name, suffix));
     for (Index k = 0; k < label.vertices.size(); ++k) {
         label.pos.row(k) = rr.row(label.vertices[k]);
         label.values[k] = std::trunc(dist[static_cast<std::size_t>(label.vertices[k])]);
@@ -180,10 +180,10 @@ FsLabel FsLabelUtils::growCircularLabel(const FsSurface& surface,
 
 //=============================================================================================================
 
-std::vector<FsLabel> FsLabelUtils::splitLabel(const FsLabel& label,
-                                              const FsSurface& surface)
+std::vector<Label> LabelUtils::splitLabel(const Label& label,
+                                          const FreeSurferSurface& surface)
 {
-    std::vector<FsLabel> components;
+    std::vector<Label> components;
     if (label.empty())
         return components;
 
@@ -229,7 +229,7 @@ std::vector<FsLabel> FsLabelUtils::splitLabel(const FsLabel& label,
 
     components.reserve(parts.size());
     for (std::size_t p = 0; p < parts.size(); ++p) {
-        FsLabel comp = makeLabel(parts[p], label.hemi, std::format("{}_div{}{}", base, p + 1, ext));
+        Label comp = makeLabel(parts[p], label.hemi, std::format("{}_div{}{}", base, p + 1, ext));
         for (Index j = 0; j < comp.vertices.size(); ++j) {
             const Index row = rowOf[comp.vertices[j]];
             comp.pos.row(j) = label.pos.row(row);
@@ -243,11 +243,11 @@ std::vector<FsLabel> FsLabelUtils::splitLabel(const FsLabel& label,
 
 //=============================================================================================================
 
-std::vector<FsLabel> FsLabelUtils::stcToLabel(const MatrixXd& stcData,
-                                              const VectorXi& vertices,
-                                              const FsSurface& surface,
-                                              double dThreshold,
-                                              int iHemi)
+std::vector<Label> LabelUtils::stcToLabel(const MatrixXd& stcData,
+                                          const VectorXi& vertices,
+                                          const FreeSurferSurface& surface,
+                                          double dThreshold,
+                                          int iHemi)
 {
     if (stcData.size() == 0 || vertices.size() == 0 || surface.empty())
         return {};
@@ -269,7 +269,7 @@ std::vector<FsLabel> FsLabelUtils::stcToLabel(const MatrixXd& stcData,
     std::ranges::sort(sortedVerts);
 
     const int nSurfVerts = static_cast<int>(surface.rr().rows());
-    FsLabel fullLabel = makeLabel(sortedVerts, iHemi, "stc_label");
+    Label fullLabel = makeLabel(sortedVerts, iHemi, "stc_label");
     for (Index i = 0; i < fullLabel.vertices.size(); ++i) {
         const int v = fullLabel.vertices[i];
         if (v >= 0 && v < nSurfVerts)
@@ -283,9 +283,9 @@ std::vector<FsLabel> FsLabelUtils::stcToLabel(const MatrixXd& stcData,
 
 //=============================================================================================================
 
-MatrixXd FsLabelUtils::labelsToStc(std::span<const FsLabel> labels,
-                                   const VectorXi& stcVertices,
-                                   int nTimes)
+MatrixXd LabelUtils::labelsToStc(std::span<const Label> labels,
+                                 const VectorXi& stcVertices,
+                                 int nTimes)
 {
     const Index nVerts = stcVertices.size();
     MatrixXd mask = MatrixXd::Zero(nVerts, nTimes);
@@ -295,7 +295,7 @@ MatrixXd FsLabelUtils::labelsToStc(std::span<const FsLabel> labels,
     for (Index i = 0; i < nVerts; ++i)
         vertToRow.insert_or_assign(stcVertices[i], i);
 
-    for (const FsLabel& label : labels) {
+    for (const Label& label : labels) {
         for (Index i = 0; i < label.vertices.size(); ++i) {
             const auto it = vertToRow.find(label.vertices[i]);
             if (it != vertToRow.end())

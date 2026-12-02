@@ -47,7 +47,7 @@
 #include <mne/inv/beamformer/inv_beamformer.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fwd/fwd_solution.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -360,8 +360,8 @@ void TestInvLcmvPython::dicsPowerMatches()
 
 void TestInvLcmvPython::resolutionMatrixMatches()
 {
-    FsLabel v1;
-    QVERIFY(FsLabel::read((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/label/lh.V1.label").toStdU16String(), v1));
+    Label v1;
+    QVERIFY(Label::read((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/label/lh.V1.label").toStdU16String(), v1));
     const FwdSolution fwd = m_fwd.pick_regions({v1});
     QCOMPARE(static_cast<int>(fwd.nsource), 70);
 

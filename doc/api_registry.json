@@ -3020,9 +3020,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FsSurface",
+      "name": "FreeSurferSurface",
       "module": "fs",
-      "header": "fs/fs_surface.h",
+      "header": "fs/freesurfer_surface.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (surface I/O)",
       "mne_python": "mne.read_surface",
@@ -3044,9 +3044,9 @@
       ]
     },
     {
-      "name": "FsAnnotation",
+      "name": "FreeSurferAnnotation",
       "module": "fs",
-      "header": "fs/fs_annotation.h",
+      "header": "fs/freesurfer_annotation.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (annotation I/O)",
       "mne_python": "mne.read_annot",
@@ -3068,9 +3068,9 @@
       "python_url": null
     },
     {
-      "name": "FsLabel",
+      "name": "Label",
       "module": "fs",
-      "header": "fs/fs_label.h",
+      "header": "fs/label.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (label I/O)",
       "mne_python": "mne.read_label",
@@ -3092,9 +3092,9 @@
       "python_url": null
     },
     {
-      "name": "FsLabelUtils",
+      "name": "LabelUtils",
       "module": "fs",
-      "header": "fs/fs_label_utils.h",
+      "header": "fs/label_utils.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.grow_labels / mne.split_label / mne.stc_to_label",
@@ -5052,9 +5052,9 @@
       "python_url": null
     },
     {
-      "name": "FsAnnotationSet",
+      "name": "FreeSurferAnnotationSet",
       "module": "fs",
-      "header": "fs/fs_annotationset.h",
+      "header": "fs/freesurfer_annotation_set.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5076,9 +5076,9 @@
       "python_url": null
     },
     {
-      "name": "FsAtlasLookup",
+      "name": "AtlasLookup",
       "module": "fs",
-      "header": "fs/fs_atlas_lookup.h",
+      "header": "fs/atlas_lookup.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5100,9 +5100,9 @@
       "python_url": null
     },
     {
-      "name": "FsColortable",
+      "name": "FreeSurferColorTable",
       "module": "fs",
-      "header": "fs/fs_colortable.h",
+      "header": "fs/freesurfer_color_table.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5124,9 +5124,9 @@
       "python_url": null
     },
     {
-      "name": "FsSurfaceSet",
+      "name": "FreeSurferSurfaceSet",
       "module": "fs",
-      "header": "fs/fs_surfaceset.h",
+      "header": "fs/freesurfer_surface_set.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -15457,7 +15457,7 @@
         "python": "mne.BiHemiLabel",
         "status": "missing",
         "mne_cpp": "",
-        "note": "FsLabel is deliberately single-hemisphere (src/libs/mne/fs/fs_label.h:170)"
+        "note": "Label is deliberately single-hemisphere (src/libs/mne/fs/label.h:170)"
       },
       {
         "python": "mne.Dipole",
@@ -16373,9 +16373,9 @@
       {
         "python": "mne.get_volume_labels_from_aseg",
         "status": "partial",
-        "mne_cpp": "mne::FsAtlasLookup::load",
+        "mne_cpp": "mne::AtlasLookup::load",
         "note": "loads aseg; no listing of present labels",
-        "test": "test_fs_atlas_lookup"
+        "test": "test_atlas_lookup"
       },
       {
         "python": "mne.get_volume_labels_from_src",
@@ -16408,7 +16408,7 @@
       {
         "python": "mne.grow_labels",
         "status": "partial",
-        "mne_cpp": "FsLabelUtils::growCircularLabel",
+        "mne_cpp": "LabelUtils::growCircularLabel",
         "note": "one seed set per call; no overlap=False or colors",
         "test": "test_fs_annotation_labels"
       },
@@ -16763,7 +16763,7 @@
       {
         "python": "mne.labels_to_stc",
         "status": "partial",
-        "mne_cpp": "FsLabelUtils::labelsToStc",
+        "mne_cpp": "LabelUtils::labelsToStc",
         "note": "binary mask only; no per-label values",
         "test": "test_label_utils"
       },
@@ -17433,9 +17433,9 @@
       {
         "python": "mne.read_freesurfer_lut",
         "status": "partial",
-        "mne_cpp": "FsAtlasLookup::initLookupTable",
+        "mne_cpp": "AtlasLookup::initLookupTable",
         "note": "hard-coded subset; no LUT file parser",
-        "test": "test_fs_atlas_lookup"
+        "test": "test_atlas_lookup"
       },
       {
         "python": "mne.read_label",
@@ -17902,7 +17902,7 @@
       {
         "python": "mne.stc_to_label",
         "status": "implemented",
-        "mne_cpp": "FsLabelUtils::stcToLabel",
+        "mne_cpp": "LabelUtils::stcToLabel",
         "note": "stc->label limited",
         "test": "test_label_utils"
       },
@@ -18267,7 +18267,7 @@
         "python": "mne.write_label",
         "status": "partial",
         "mne_cpp": "writeLabel",
-        "note": "tool-private writer; FsLabel has no write",
+        "note": "tool-private writer; Label has no write",
         "test": "test_tool_data_pipeline"
       },
       {
@@ -18295,7 +18295,7 @@
         "python": "mne.write_surface",
         "status": "partial",
         "mne_cpp": "mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers)",
-        "note": "tool-private FreeSurfer writers; no FsSurface write",
+        "note": "tool-private FreeSurfer writers; no FreeSurferSurface write",
         "test": "test_mne_flash_bem"
       },
       {

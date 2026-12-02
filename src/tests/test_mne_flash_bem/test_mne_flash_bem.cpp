@@ -29,7 +29,7 @@
 #include "../common/freesurfer_stub.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -386,9 +386,9 @@ void TestMneFlashBem::compareSurfaces(const QString& bemFlashDir)
     // The .surf files against mne.read_tri(swap=True) of the same .tri, written in millimetres as make_flash_bem does
     for (const QString& surface : bemSurfaces()) {
         QVERIFY(QFileInfo(bemFlashDir + "/" + surface + ".tri").size() > 0);
-        const auto made = mne::FsSurface::read_geometry(mne::path_from_utf8((bemFlashDir + "/" + surface + ".surf").toStdString()));
+        const auto made = mne::FreeSurferSurface::read_geometry(mne::path_from_utf8((bemFlashDir + "/" + surface + ".surf").toStdString()));
         QVERIFY2(made.has_value(), qPrintable(surface));
-        const auto reference = mne::FsSurface::read_geometry(mne::path_from_utf8((QStringLiteral(DATA_DIR "/") + surface + ".surf").toStdString()));
+        const auto reference = mne::FreeSurferSurface::read_geometry(mne::path_from_utf8((QStringLiteral(DATA_DIR "/") + surface + ".surf").toStdString()));
         QVERIFY(reference.has_value());
         QCOMPARE(made->rr.rows(), reference->rr.rows());
         QVERIFY(made->tris == reference->tris);

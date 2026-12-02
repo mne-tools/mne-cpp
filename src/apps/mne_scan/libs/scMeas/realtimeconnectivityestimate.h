@@ -54,8 +54,8 @@ class FwdBem;
 
 namespace mne
 {
-class FsSurfaceSet;
-class FsAnnotationSet;
+class FreeSurferSurfaceSet;
+class FreeSurferAnnotationSet;
 }
 
 //=============================================================================================================
@@ -97,7 +97,7 @@ public:
      *
      * @param[in] annotSet   the annotation set to set.
      */
-    inline void setAnnotSet(const std::shared_ptr<mne::FsAnnotationSet>& annotSet);
+    inline void setAnnotSet(const std::shared_ptr<mne::FreeSurferAnnotationSet>& annotSet);
 
     //=========================================================================================================
     /**
@@ -105,7 +105,7 @@ public:
      *
      * @return the annotation set.
      */
-    inline std::shared_ptr<mne::FsAnnotationSet>& getAnnotSet();
+    inline std::shared_ptr<mne::FreeSurferAnnotationSet>& getAnnotSet();
 
     //=========================================================================================================
     /**
@@ -129,7 +129,7 @@ public:
      *
      * @param[in] surfSet   the surface set to set.
      */
-    inline void setSurfSet(const std::shared_ptr<mne::FsSurfaceSet>& surfSet);
+    inline void setSurfSet(const std::shared_ptr<mne::FreeSurferSurfaceSet>& surfSet);
 
     //=========================================================================================================
     /**
@@ -137,7 +137,7 @@ public:
      *
      * @return the surface set.
      */
-    inline std::shared_ptr<mne::FsSurfaceSet>& getSurfSet();
+    inline std::shared_ptr<mne::FreeSurferSurfaceSet>& getSurfSet();
 
     //=========================================================================================================
     /**
@@ -202,10 +202,10 @@ private:
 
     std::shared_ptr<mne::Info> m_pInfo; /**< The Fiff info. */
 
-    std::shared_ptr<mne::FsAnnotationSet> m_pAnnotSet; /**< FsAnnotation set. Needed for visualization. */
-    std::shared_ptr<mne::FsSurfaceSet> m_pSurfSet;     /**< FsSurface set. Needed for visualization. */
-    std::shared_ptr<mne::FwdSolution> m_pFwdSolution;  /**< Forward solution. Needed for visualization. */
-    std::shared_ptr<mne::FwdBem> m_pSensorSurface;     /**< The sensor surface. Needed for visualization. */
+    std::shared_ptr<mne::FreeSurferAnnotationSet> m_pAnnotSet; /**< FreeSurferAnnotation set. Needed for visualization. */
+    std::shared_ptr<mne::FreeSurferSurfaceSet> m_pSurfSet;     /**< FreeSurferSurface set. Needed for visualization. */
+    std::shared_ptr<mne::FwdSolution> m_pFwdSolution;          /**< Forward solution. Needed for visualization. */
+    std::shared_ptr<mne::FwdBem> m_pSensorSurface;             /**< The sensor surface. Needed for visualization. */
 
     QSharedPointer<mne::ConnectivityNetwork> m_pNetwork; /**< The network/connectivity estimate. */
     bool m_bInitialized;                                 /**< Is initialized. */
@@ -215,7 +215,7 @@ private:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline void RealTimeConnectivityEstimate::setAnnotSet(const std::shared_ptr<mne::FsAnnotationSet>& annotSet)
+inline void RealTimeConnectivityEstimate::setAnnotSet(const std::shared_ptr<mne::FreeSurferAnnotationSet>& annotSet)
 {
     QMutexLocker locker(&m_qMutex);
     m_pAnnotSet = annotSet;
@@ -223,7 +223,7 @@ inline void RealTimeConnectivityEstimate::setAnnotSet(const std::shared_ptr<mne:
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FsAnnotationSet>& RealTimeConnectivityEstimate::getAnnotSet()
+inline std::shared_ptr<mne::FreeSurferAnnotationSet>& RealTimeConnectivityEstimate::getAnnotSet()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pAnnotSet;
@@ -247,7 +247,7 @@ inline std::shared_ptr<mne::FwdBem>& RealTimeConnectivityEstimate::getSensorSurf
 
 //=============================================================================================================
 
-inline void RealTimeConnectivityEstimate::setSurfSet(const std::shared_ptr<mne::FsSurfaceSet>& surfSet)
+inline void RealTimeConnectivityEstimate::setSurfSet(const std::shared_ptr<mne::FreeSurferSurfaceSet>& surfSet)
 {
     QMutexLocker locker(&m_qMutex);
     m_pSurfSet = surfSet;
@@ -255,7 +255,7 @@ inline void RealTimeConnectivityEstimate::setSurfSet(const std::shared_ptr<mne::
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FsSurfaceSet>& RealTimeConnectivityEstimate::getSurfSet()
+inline std::shared_ptr<mne::FreeSurferSurfaceSet>& RealTimeConnectivityEstimate::getSurfSet()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pSurfSet;

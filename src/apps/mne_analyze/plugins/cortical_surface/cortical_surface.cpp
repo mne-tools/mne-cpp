@@ -22,10 +22,10 @@
 #include <anShared/Management/communicator.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_label_utils.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/label.h>
+#include <mne/fs/label_utils.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -530,17 +530,17 @@ bool CorticalSurface::loadSurfaces(const QString& subjectsDir,
 
     bool anyLoaded = false;
 
-    auto loadOne = [&](int hemiCode, std::shared_ptr<FsSurface>& slot) {
+    auto loadOne = [&](int hemiCode, std::shared_ptr<FreeSurferSurface>& slot) {
         const QString path = surfaceFilePath(subjectsDir, subjectId, hemiCode, type);
         if (!QFileInfo::exists(path)) {
             slot.reset();
             Log::warning("[CorticalSurface] Surface file not found: {}", path.toStdString());
             return;
         }
-        auto pSurf = std::make_shared<FsSurface>();
-        if (!FsSurface::read(path.toStdU16String(), *pSurf, /*loadCurvature*/ true)) {
+        auto pSurf = std::make_shared<FreeSurferSurface>();
+        if (!FreeSurferSurface::read(path.toStdU16String(), *pSurf, /*loadCurvature*/ true)) {
             slot.reset();
-            Log::warning("[CorticalSurface] FsSurface::read failed for {}", path.toStdString());
+            Log::warning("[CorticalSurface] FreeSurferSurface::read failed for {}", path.toStdString());
             return;
         }
         slot = pSurf;
@@ -627,7 +627,7 @@ void CorticalSurface::refreshSceneLayers()
     m_pScene->removeLayer("cortex_rh");
 
     auto registerHemi = [&](const QString& id, const QString& display,
-                            const std::shared_ptr<FsSurface>& surf) {
+                            const std::shared_ptr<FreeSurferSurface>& surf) {
         if (!surf) {
             return;
         }
@@ -637,7 +637,7 @@ void CorticalSurface::refreshSceneLayers()
         layer.kind = SceneLayerKind::BrainSurface;
         layer.opacity = 1.0f;
         layer.visible = true;
-        // The renderer downcasts payload back to FsSurface via the kind.
+        // The renderer downcasts payload back to FreeSurferSurface via the kind.
         layer.payload = surf;
         m_pScene->addLayer(std::move(layer));
     };
@@ -1104,7 +1104,7 @@ bool CorticalSurface::pickVertex(const QVector3D& worldPoint)
     int bestVertex = -1;
     double bestDistSq = std::numeric_limits<double>::infinity();
 
-    auto scan = [&](const std::shared_ptr<FsSurface>& surf, int hemiCode) {
+    auto scan = [&](const std::shared_ptr<FreeSurferSurface>& surf, int hemiCode) {
         if (!surf) {
             return;
         }
@@ -1643,7 +1643,7 @@ void CorticalSurface::buildLabelsDock()
 
 //=============================================================================================================
 
-QTreeWidgetItem* CorticalSurface::addLabelItem(const FsLabel& label)
+QTreeWidgetItem* CorticalSurface::addLabelItem(const Label& label)
 {
     buildLabelsDock();
     QTreeWidgetItem* root = (label.hemi == 1) ? m_pLabelRootRh : m_pLabelRootLh;
@@ -1660,23 +1660,23 @@ QTreeWidgetItem* CorticalSurface::addLabelItem(const FsLabel& label)
 
 //=============================================================================================================
 
-FsLabel CorticalSurface::labelFromItem(QTreeWidgetItem* item)
+Label CorticalSurface::labelFromItem(QTreeWidgetItem* item)
 {
     if (!item) {
-        return FsLabel();
+        return Label();
     }
     const QVariant v = item->data(0, Qt::UserRole);
-    if (v.canConvert<FsLabel>()) {
-        return v.value<FsLabel>();
+    if (v.canConvert<Label>()) {
+        return v.value<Label>();
     }
-    return FsLabel();
+    return Label();
 }
 
 //=============================================================================================================
 
-std::vector<FsLabel> CorticalSurface::labels() const
+std::vector<Label> CorticalSurface::labels() const
 {
-    std::vector<FsLabel> out;
+    std::vector<Label> out;
     if (!m_pLabelTree) {
         return out;
     }
@@ -1684,7 +1684,7 @@ std::vector<FsLabel> CorticalSurface::labels() const
         if (!root)
             continue;
         for (int i = 0; i < root->childCount(); ++i) {
-            FsLabel l = labelFromItem(root->child(i));
+            Label l = labelFromItem(root->child(i));
             if (!l.empty()) {
                 out.push_back(l);
             }
@@ -1697,8 +1697,8 @@ std::vector<FsLabel> CorticalSurface::labels() const
 
 int CorticalSurface::loadLabel(const QString& path)
 {
-    FsLabel l;
-    if (!FsLabel::read(path.toStdU16String(), l) || l.empty()) {
+    Label l;
+    if (!Label::read(path.toStdU16String(), l) || l.empty()) {
         return 0;
     }
     addLabelItem(l);
@@ -1710,23 +1710,23 @@ int CorticalSurface::loadLabel(const QString& path)
 
 int CorticalSurface::loadAnnot(const QString& path)
 {
-    FsAnnotation annot;
-    if (!FsAnnotation::read(path.toStdU16String(), annot)) {
+    FreeSurferAnnotation annot;
+    if (!FreeSurferAnnotation::read(path.toStdU16String(), annot)) {
         return 0;
     }
     int hemi = path.contains(QStringLiteral("/rh.")) ? 1 : 0;
-    std::shared_ptr<FsSurface> surf = (hemi == 0) ? m_pSurfaceLh : m_pSurfaceRh;
+    std::shared_ptr<FreeSurferSurface> surf = (hemi == 0) ? m_pSurfaceLh : m_pSurfaceRh;
     if (!surf) {
         Log::warning("[CorticalSurface] loadAnnot: matching hemisphere surface not loaded");
         return 0;
     }
-    std::vector<FsLabel> labelList;
+    std::vector<Label> labelList;
     std::vector<Eigen::RowVector4i> rgbas;
     if (!annot.toLabels(*surf, labelList, rgbas)) {
         return 0;
     }
     int added = 0;
-    for (FsLabel& l : labelList) {
+    for (Label& l : labelList) {
         if (l.hemi < 0) {
             l.hemi = hemi;
         }
@@ -1739,12 +1739,12 @@ int CorticalSurface::loadAnnot(const QString& path)
 
 //=============================================================================================================
 
-bool CorticalSurface::extractLabelTimeCourse(const FsLabel& lbl, const QString& mode)
+bool CorticalSurface::extractLabelTimeCourse(const Label& lbl, const QString& mode)
 {
     if (lbl.empty() || m_stc.empty()) {
         return false;
     }
-    std::vector<FsLabel> single;
+    std::vector<Label> single;
     single.push_back(lbl);
     Eigen::MatrixXd tc = InvLabelTimeCourse::extract(m_stc, single, mode.toStdString(), /*bAllowEmpty=*/true);
     if (tc.rows() == 0) {
@@ -1763,7 +1763,7 @@ bool CorticalSurface::extractLabelTimeCourse(const FsLabel& lbl, const QString& 
 
 //=============================================================================================================
 
-bool CorticalSurface::writeLabelFile(const FsLabel& label, const QString& path)
+bool CorticalSurface::writeLabelFile(const Label& label, const QString& path)
 {
     QFile out(path);
     if (!out.open(QIODevice::WriteOnly | QIODevice::Text)) {
@@ -1787,7 +1787,7 @@ bool CorticalSurface::writeLabelFile(const FsLabel& label, const QString& path)
 
 //=============================================================================================================
 
-bool CorticalSurface::saveLabel(const FsLabel& lbl, const QString& path)
+bool CorticalSurface::saveLabel(const Label& lbl, const QString& path)
 {
     return writeLabelFile(lbl, path);
 }
@@ -1827,7 +1827,7 @@ void CorticalSurface::onSaveLabelTriggered()
     if (!m_pLabelTree)
         return;
     QTreeWidgetItem* item = m_pLabelTree->currentItem();
-    FsLabel l = labelFromItem(item);
+    Label l = labelFromItem(item);
     if (l.empty()) {
         QMessageBox::information(nullptr, getName(),
                                  QStringLiteral("Select a label to save."));
@@ -1875,8 +1875,8 @@ void CorticalSurface::onCreateLabelFromMarkedTriggered()
         return;
 
     auto buildSeed = [&](const QVector<int>& verts, int hemi,
-                         const std::shared_ptr<FsSurface>& surf) -> FsLabel {
-        FsLabel seed;
+                         const std::shared_ptr<FreeSurferSurface>& surf) -> Label {
+        Label seed;
         if (verts.isEmpty() || !surf)
             return seed;
         Eigen::VectorXi v(verts.size());
@@ -1890,19 +1890,19 @@ void CorticalSurface::onCreateLabelFromMarkedTriggered()
                 pos.row(i).setZero();
             }
         }
-        seed = FsLabel(v, pos, vals, hemi, name.toStdString());
+        seed = Label(v, pos, vals, hemi, name.toStdString());
         return seed;
     };
 
     if (!lhVerts.isEmpty() && m_pSurfaceLh) {
-        FsLabel seed = buildSeed(lhVerts, 0, m_pSurfaceLh);
-        FsLabel grown = (nSteps > 0) ? FsLabelUtils::growLabel(seed, *m_pSurfaceLh, nSteps) : seed;
+        Label seed = buildSeed(lhVerts, 0, m_pSurfaceLh);
+        Label grown = (nSteps > 0) ? LabelUtils::growLabel(seed, *m_pSurfaceLh, nSteps) : seed;
         grown.name = name.toStdString();
         addLabelItem(grown);
     }
     if (!rhVerts.isEmpty() && m_pSurfaceRh) {
-        FsLabel seed = buildSeed(rhVerts, 1, m_pSurfaceRh);
-        FsLabel grown = (nSteps > 0) ? FsLabelUtils::growLabel(seed, *m_pSurfaceRh, nSteps) : seed;
+        Label seed = buildSeed(rhVerts, 1, m_pSurfaceRh);
+        Label grown = (nSteps > 0) ? LabelUtils::growLabel(seed, *m_pSurfaceRh, nSteps) : seed;
         grown.name = name.toStdString();
         addLabelItem(grown);
     }
@@ -1912,7 +1912,7 @@ void CorticalSurface::onCreateLabelFromMarkedTriggered()
                                                          QStringLiteral("Label (*.label)"));
     if (outPath.isEmpty())
         return;
-    const std::vector<FsLabel> all = labels();
+    const std::vector<Label> all = labels();
     if (!all.empty()) {
         saveLabel(all.back(), outPath);
     }
@@ -1934,7 +1934,7 @@ void CorticalSurface::onLabelTreeContextMenu(const QPoint& pos)
     QTreeWidgetItem* item = m_pLabelTree->itemAt(pos);
     if (!item)
         return;
-    const FsLabel lbl = labelFromItem(item);
+    const Label lbl = labelFromItem(item);
     if (lbl.empty())
         return;
 

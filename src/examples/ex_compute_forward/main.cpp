@@ -24,7 +24,7 @@
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_source_space.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
@@ -274,7 +274,7 @@ void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::pat
     std::array<SurfaceGraph, 2> graphs;
     for (int h = 0; h < 2; ++h) {
         const FwdHemisphere* hemisphere = fwd.src.hemisphereAt(h);
-        const FsSurface surface("sample", h, "inflated", subjectsDir);
+        const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
         if (!hemisphere || surface.rr().rows() != hemisphere->np) {
             Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
             return;

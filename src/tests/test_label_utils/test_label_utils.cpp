@@ -7,16 +7,16 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for FsLabelUtils (label grow, split, stc↔label).
+ * @brief    Tests for LabelUtils (label grow, split, stc↔label).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_label_utils.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/label_utils.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -60,7 +60,7 @@ private slots:
     void cleanupTestCase();
 
 private:
-    FsSurface m_surface;
+    FreeSurferSurface m_surface;
     int m_nVerts;
 };
 
@@ -74,7 +74,7 @@ void TestLabelUtils::initTestCase()
 
     // Build a surface manually by setting its internal data
     // We'll create a mock surface using the triangle mesh directly
-    // Since FsSurface doesn't have public setters, we'll use stcToLabel/growLabel
+    // Since FreeSurferSurface doesn't have public setters, we'll use stcToLabel/growLabel
     // with a simulated surface. Instead, let's test with buildAdjacency directly
     // and use the label operations with synthetic data.
 }
@@ -90,7 +90,7 @@ void TestLabelUtils::testBuildAdjacency()
     tris << 0, 1, 2,
         1, 2, 3;
 
-    auto adj = FsLabelUtils::buildAdjacency(tris, 4);
+    auto adj = LabelUtils::buildAdjacency(tris, 4);
 
     QCOMPARE(adj.size(), 4);
 
@@ -115,16 +115,16 @@ void TestLabelUtils::testBuildAdjacency()
 void TestLabelUtils::testGrowLabelOneStep()
 {
     // Create a mock surface with a chain of vertices: 0-1-2-3-4
-    // This requires a real FsSurface object. Since we can't easily construct one
+    // This requires a real FreeSurferSurface object. Since we can't easily construct one
     // without a file, let's test the adjacency-based logic via stcToLabel/splitLabel.
 
-    // For grow/split tests, we need a FsSurface. Without file I/O,
+    // For grow/split tests, we need a FreeSurferSurface. Without file I/O,
     // we test via buildAdjacency and manual logic.
     // The grow function uses surface.rr() and surface.tris() internally.
 
-    // Since FsSurface requires file I/O, we verify that growLabel handles
+    // Since FreeSurferSurface requires file I/O, we verify that growLabel handles
     // an empty surface gracefully.
-    FsLabel seed;
+    Label seed;
     seed.vertices.resize(1);
     seed.vertices[0] = 0;
     seed.pos = MatrixX3f::Zero(1, 3);
@@ -132,8 +132,8 @@ void TestLabelUtils::testGrowLabelOneStep()
     seed.hemi = 0;
     seed.name = "seed";
 
-    FsSurface emptySurf;
-    FsLabel result = FsLabelUtils::growLabel(seed, emptySurf, 1);
+    FreeSurferSurface emptySurf;
+    Label result = LabelUtils::growLabel(seed, emptySurf, 1);
 
     // With an empty surface, should return the original label unchanged
     QCOMPARE(result.vertices.size(), seed.vertices.size());
@@ -144,7 +144,7 @@ void TestLabelUtils::testGrowLabelOneStep()
 void TestLabelUtils::testGrowLabelMultiStep()
 {
     // Empty surface → no growth
-    FsLabel seed;
+    Label seed;
     seed.vertices.resize(1);
     seed.vertices[0] = 0;
     seed.pos = MatrixX3f::Zero(1, 3);
@@ -152,8 +152,8 @@ void TestLabelUtils::testGrowLabelMultiStep()
     seed.hemi = 0;
     seed.name = "seed";
 
-    FsSurface emptySurf;
-    FsLabel result = FsLabelUtils::growLabel(seed, emptySurf, 5);
+    FreeSurferSurface emptySurf;
+    Label result = LabelUtils::growLabel(seed, emptySurf, 5);
     QCOMPARE(result.vertices.size(), seed.vertices.size());
 }
 
@@ -161,10 +161,10 @@ void TestLabelUtils::testGrowLabelMultiStep()
 
 void TestLabelUtils::testGrowLabelEmpty()
 {
-    FsLabel emptyLabel;
-    FsSurface emptySurf;
+    Label emptyLabel;
+    FreeSurferSurface emptySurf;
 
-    FsLabel result = FsLabelUtils::growLabel(emptyLabel, emptySurf, 1);
+    Label result = LabelUtils::growLabel(emptyLabel, emptySurf, 1);
     QVERIFY(result.empty());
 }
 
@@ -173,7 +173,7 @@ void TestLabelUtils::testGrowLabelEmpty()
 void TestLabelUtils::testSplitLabelSingle()
 {
     // With empty surface, split should return the label as one component
-    FsLabel label;
+    Label label;
     label.vertices.resize(3);
     label.vertices << 0, 1, 2;
     label.pos = MatrixX3f::Zero(3, 3);
@@ -181,8 +181,8 @@ void TestLabelUtils::testSplitLabelSingle()
     label.hemi = 0;
     label.name = "test";
 
-    FsSurface emptySurf;
-    std::vector<FsLabel> parts = FsLabelUtils::splitLabel(label, emptySurf);
+    FreeSurferSurface emptySurf;
+    std::vector<Label> parts = LabelUtils::splitLabel(label, emptySurf);
 
     // With empty surface (no adjacency), each vertex becomes its own component
     // since there are no edges connecting them
@@ -194,9 +194,9 @@ void TestLabelUtils::testSplitLabelSingle()
 void TestLabelUtils::testSplitLabelTwo()
 {
     // Empty label → no components
-    FsLabel emptyLabel;
-    FsSurface emptySurf;
-    std::vector<FsLabel> parts = FsLabelUtils::splitLabel(emptyLabel, emptySurf);
+    Label emptyLabel;
+    FreeSurferSurface emptySurf;
+    std::vector<Label> parts = LabelUtils::splitLabel(emptyLabel, emptySurf);
     QVERIFY(parts.empty());
 }
 
@@ -208,8 +208,8 @@ void TestLabelUtils::testStcToLabelBasic()
     MatrixXd stcData = MatrixXd::Ones(5, 10);
     VectorXi vertices = VectorXi::LinSpaced(5, 0, 4);
 
-    FsSurface emptySurf;
-    std::vector<FsLabel> labels = FsLabelUtils::stcToLabel(stcData, vertices, emptySurf, 0.0, 0);
+    FreeSurferSurface emptySurf;
+    std::vector<Label> labels = LabelUtils::stcToLabel(stcData, vertices, emptySurf, 0.0, 0);
 
     // Empty surface → returns empty
     QVERIFY(labels.empty());
@@ -222,9 +222,9 @@ void TestLabelUtils::testStcToLabelThreshold()
     // Empty data → no labels
     MatrixXd emptyData;
     VectorXi emptyVerts;
-    FsSurface emptySurf;
+    FreeSurferSurface emptySurf;
 
-    std::vector<FsLabel> labels = FsLabelUtils::stcToLabel(emptyData, emptyVerts, emptySurf);
+    std::vector<Label> labels = LabelUtils::stcToLabel(emptyData, emptyVerts, emptySurf);
     QVERIFY(labels.empty());
 }
 
@@ -233,7 +233,7 @@ void TestLabelUtils::testStcToLabelThreshold()
 void TestLabelUtils::testLabelsToStc()
 {
     // Create a label and convert to STC mask
-    FsLabel label;
+    Label label;
     label.vertices.resize(3);
     label.vertices << 2, 5, 8;
     label.pos = MatrixX3f::Zero(3, 3);
@@ -244,10 +244,10 @@ void TestLabelUtils::testLabelsToStc()
     VectorXi stcVerts = VectorXi::LinSpaced(10, 0, 9);
     int nTimes = 5;
 
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     labels.push_back(label);
 
-    MatrixXd mask = FsLabelUtils::labelsToStc(labels, stcVerts, nTimes);
+    MatrixXd mask = LabelUtils::labelsToStc(labels, stcVerts, nTimes);
     QCOMPARE(static_cast<int>(mask.rows()), 10);
     QCOMPARE(static_cast<int>(mask.cols()), nTimes);
 
@@ -266,10 +266,10 @@ void TestLabelUtils::testLabelsToStc()
 
 void TestLabelUtils::testLabelsToStcEmpty()
 {
-    std::vector<FsLabel> emptyLabels;
+    std::vector<Label> emptyLabels;
     VectorXi stcVerts = VectorXi::LinSpaced(5, 0, 4);
 
-    MatrixXd mask = FsLabelUtils::labelsToStc(emptyLabels, stcVerts, 10);
+    MatrixXd mask = LabelUtils::labelsToStc(emptyLabels, stcVerts, 10);
     QCOMPARE(static_cast<int>(mask.rows()), 5);
     QCOMPARE(static_cast<int>(mask.cols()), 10);
     QVERIFY(mask.norm() < 1e-15); // All zeros
@@ -280,7 +280,7 @@ void TestLabelUtils::testLabelsToStcEmpty()
 void TestLabelUtils::testRoundTrip()
 {
     // Labels → STC mask → check that label vertices are in the mask
-    FsLabel label1;
+    Label label1;
     label1.vertices.resize(2);
     label1.vertices << 0, 3;
     label1.pos = MatrixX3f::Zero(2, 3);
@@ -288,7 +288,7 @@ void TestLabelUtils::testRoundTrip()
     label1.hemi = 0;
     label1.name = "L1";
 
-    FsLabel label2;
+    Label label2;
     label2.vertices.resize(2);
     label2.vertices << 7, 9;
     label2.pos = MatrixX3f::Zero(2, 3);
@@ -297,11 +297,11 @@ void TestLabelUtils::testRoundTrip()
     label2.name = "L2";
 
     VectorXi stcVerts = VectorXi::LinSpaced(10, 0, 9);
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     labels.push_back(label1);
     labels.push_back(label2);
 
-    MatrixXd mask = FsLabelUtils::labelsToStc(labels, stcVerts, 3);
+    MatrixXd mask = LabelUtils::labelsToStc(labels, stcVerts, 3);
 
     // 4 vertices should be set
     QVERIFY(mask(0, 0) == 1.0);

@@ -30,7 +30,7 @@
 //=============================================================================================================
 
 #include "../../viz_global.h"
-#include <mne/fs/fs_label.h> // complete: the exported class's implicit destructor destroys the label vectors
+#include <mne/fs/label.h> // complete: the exported class's implicit destructor destroys the label vectors
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -69,7 +69,7 @@ namespace mne::viz
  * recomputed at all when parameters changed at runtime.
  *
  * The worker for each hemisphere stores:
- *   - FsSurface vertex positions and neighbor topology
+ *   - FreeSurferSurface vertex positions and neighbor topology
  *   - Source vertex indices (from the STC file)
  *   - Cancel distance and interpolation function
  *
@@ -161,7 +161,7 @@ public:
      * @param[in] vecVertNo     Source-space vertex numbers.
      */
     void setAnnotationInfoLeft(const Eigen::VectorXi& vecLabelIds,
-                               const std::vector<mne::FsLabel>& lLabels,
+                               const std::vector<mne::Label>& lLabels,
                                const Eigen::VectorXi& vecVertNo);
 
     //=========================================================================================================
@@ -173,7 +173,7 @@ public:
      * @param[in] vecVertNo     Source-space vertex numbers.
      */
     void setAnnotationInfoRight(const Eigen::VectorXi& vecLabelIds,
-                                const std::vector<mne::FsLabel>& lLabels,
+                                const std::vector<mne::Label>& lLabels,
                                 const Eigen::VectorXi& vecVertNo);
 
 public:
@@ -240,10 +240,10 @@ private:
      * @param[in] mapLabelIdSrc Map from source vertex number to label ID.
      * @param[in] vertNos       List of source vertex numbers.
      * @param[in] nVertices     Number of surface vertices (rows of the result).
-     * @return FsAnnotation matrix (nVertices x nSources).
+     * @return FreeSurferAnnotation matrix (nVertices x nSources).
      */
     static std::shared_ptr<Eigen::SparseMatrix<float>> computeAnnotationOperator(
-        const std::vector<mne::FsLabel>& lLabels,
+        const std::vector<mne::Label>& lLabels,
         const std::map<std::int32_t, std::int32_t>& mapLabelIdSrc,
         const std::vector<int>& vertNos,
         int nVertices);
@@ -270,14 +270,14 @@ private:
     int m_iVisualizationType = InterpolationBased; /**< Current visualization type. */
 
     // LH annotation data
-    std::vector<mne::FsLabel> m_lLabelsLh;                      /**< LH FreeSurfer labels. */
+    std::vector<mne::Label> m_lLabelsLh;                        /**< LH FreeSurfer labels. */
     std::map<std::int32_t, std::int32_t> m_mapLabelIdSourcesLh; /**< LH source vertex → label ID map. */
     std::vector<int> m_vertNosLh;                               /**< LH source vertex numbers. */
     int m_nAnnotationVerticesLh = 0;                            /**< LH surface vertex count (size of the label-id vector). */
     bool m_bAnnotationLhInit = false;                           /**< Whether LH annotation data is set. */
 
     // RH annotation data
-    std::vector<mne::FsLabel> m_lLabelsRh;                      /**< RH FreeSurfer labels. */
+    std::vector<mne::Label> m_lLabelsRh;                        /**< RH FreeSurfer labels. */
     std::map<std::int32_t, std::int32_t> m_mapLabelIdSourcesRh; /**< RH source vertex → label ID map. */
     std::vector<int> m_vertNosRh;                               /**< RH source vertex numbers. */
     int m_nAnnotationVerticesRh = 0;                            /**< RH surface vertex count (size of the label-id vector). */

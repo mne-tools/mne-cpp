@@ -116,7 +116,7 @@ public:
         QVector3D cameraPos;
         QVector3D lightDir;
         bool lightingEnabled = true;
-        float overlayMode = 0.0f; // 0=FsSurface, 1=FsAnnotation, 2=Scientific, 3=STC
+        float overlayMode = 0.0f; // 0=FreeSurferSurface, 1=FreeSurferAnnotation, 2=Scientific, 3=STC
     };
 
     //=========================================================================================================

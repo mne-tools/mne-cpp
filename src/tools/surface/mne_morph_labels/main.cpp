@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/label.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -133,16 +133,16 @@ int main(int argc, char* argv[])
     const std::string dstSpherePath = std::format("{}/{}/surf/{}.sphere.reg", subjectsDir, toSubject, hemi);
     const std::string dstWhitePath = std::format("{}/{}/surf/{}.white", subjectsDir, toSubject, hemi);
 
-    FsSurface srcSphere, dstSphere, dstWhite;
-    if (!FsSurface::read(path_from_utf8(srcSpherePath), srcSphere)) {
+    FreeSurferSurface srcSphere, dstSphere, dstWhite;
+    if (!FreeSurferSurface::read(path_from_utf8(srcSpherePath), srcSphere)) {
         Log::critical("Cannot read source sphere: {}", srcSpherePath);
         return 1;
     }
-    if (!FsSurface::read(path_from_utf8(dstSpherePath), dstSphere)) {
+    if (!FreeSurferSurface::read(path_from_utf8(dstSpherePath), dstSphere)) {
         Log::critical("Cannot read dest sphere: {}", dstSpherePath);
         return 1;
     }
-    if (!FsSurface::read(path_from_utf8(dstWhitePath), dstWhite)) {
+    if (!FreeSurferSurface::read(path_from_utf8(dstWhitePath), dstWhite)) {
         Log::critical("Cannot read dest white surface: {}", dstWhitePath);
         return 1;
     }
@@ -155,8 +155,8 @@ int main(int argc, char* argv[])
     VectorXi mapping = buildNearestMap(srcSphere.rr(), dstSphere.rr());
 
     // Read input label
-    FsLabel label;
-    if (!FsLabel::read(path_from_utf8(labelFile), label)) {
+    Label label;
+    if (!Label::read(path_from_utf8(labelFile), label)) {
         Log::critical("Cannot read label: {}", labelFile);
         return 1;
     }
@@ -179,7 +179,7 @@ int main(int argc, char* argv[])
     }
     out << "#Morphed from " << fromSubject << " to " << toSubject << "\n";
     out << morphedSet.size() << "\n";
-    // Label files hold the positions in millimetres; FsSurface holds them in meters
+    // Label files hold the positions in millimetres; FreeSurferSurface holds them in meters
     for (int v : morphedSet) {
         if (v < dstWhite.rr().rows()) {
             const Vector3f posMm = 1000.0f * dstWhite.rr().row(v).transpose();

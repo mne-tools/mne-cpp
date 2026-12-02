@@ -31,7 +31,7 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/base/string_utils.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/math/linalg.h>
 
 //=============================================================================================================
@@ -80,7 +80,7 @@ InvOperator::InvOperator(const Info& info,
 
 //=============================================================================================================
 
-bool InvOperator::assemble_kernel(const FsLabel& label,
+bool InvOperator::assemble_kernel(const Label& label,
                                   const std::string& method,
                                   bool pick_normal,
                                   MatrixXd& K,
@@ -245,7 +245,7 @@ bool InvOperator::check_ch_names(const Info& measInfo) const
 
 //=============================================================================================================
 
-MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std::int32_t p_iClusterSize, MatrixXd& p_D, const std::string& p_sMethod) const
+MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_AnnotationSet, std::int32_t p_iClusterSize, MatrixXd& p_D, const std::string& p_sMethod) const
 {
     Log::info("Cluster kernel using {}.\n", p_sMethod);
 
@@ -283,7 +283,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
         else
             Log::info("Cluster Right Hemisphere\n");
 
-        FsColortable t_CurrentColorTable = p_AnnotationSet[h].getColortable();
+        FreeSurferColorTable t_CurrentColorTable = p_AnnotationSet[h].getColortable();
         VectorXi label_ids = t_CurrentColorTable.getLabelIds();
 
         // Get label ids for every vertex
@@ -351,7 +351,7 @@ MatrixXd InvOperator::cluster_kernel(const FsAnnotationSet& p_AnnotationSet, std
 
                     Log::info("[added]\n");
                 } else {
-                    Log::info("failed! FsLabel contains no sources.\n");
+                    Log::info("failed! Label contains no sources.\n");
                 }
             }
         }

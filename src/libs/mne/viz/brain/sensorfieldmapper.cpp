@@ -26,7 +26,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include "../figures/colormap.h"
 
 //=============================================================================================================
@@ -320,7 +320,7 @@ bool SensorFieldMapper::buildMapping(
                     tris(t, 1) = static_cast<int>(idx[t * 3 + 1]);
                     tris(t, 2) = static_cast<int>(idx[t * 3 + 2]);
                 }
-                norms = mne::FsSurface::compute_normals(verts, tris);
+                norms = mne::FreeSurferSurface::compute_normals(verts, tris);
             }
         }
 

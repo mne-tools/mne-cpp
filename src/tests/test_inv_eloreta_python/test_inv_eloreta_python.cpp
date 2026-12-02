@@ -55,7 +55,7 @@
 #include <mne/core/evoked.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/raw.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -100,7 +100,7 @@ private:
     Evoked m_evoked;
     Info m_info;
     Covariance m_cov;
-    FsLabel m_v1;
+    Label m_v1;
     int m_nave = 0;
 
 private slots:
@@ -140,8 +140,8 @@ void TestInvEloretaPython::initTestCase()
         QSKIP("Reference forward solution not found");
     }
 
-    FsLabel v1;
-    QVERIFY(FsLabel::read(data("subjects/sample/label/lh.V1.label").toStdU16String(), v1));
+    Label v1;
+    QVERIFY(Label::read(data("subjects/sample/label/lh.V1.label").toStdU16String(), v1));
     m_v1 = v1;
 
     const Covariance cov = read_cov(data("MEG/sample/sample_audvis-cov.fif").toStdString()).value();

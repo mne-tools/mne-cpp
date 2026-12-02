@@ -18,7 +18,7 @@
  * Dipole (instanced arrow shader), XRay (additive front-faces) and
  * ShowNormals (debug visualisation of vertex normals). @ref
  * mne::viz::VisualizationMode selects how per-vertex colour is computed in the
- * fragment shader: from the base surface tint, from FsAnnotation
+ * fragment shader: from the base surface tint, from FreeSurferAnnotation
  * parcellation, from a scientific (curvature-shaded) palette, or
  * from a source-time-course overlay.
  */

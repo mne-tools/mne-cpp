@@ -25,7 +25,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_coil_set.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -212,7 +212,7 @@ void RtSensorInterpolationMatWorker::computeMapping()
         // Recompute normals if missing
         if (norms.rows() != megVerts.rows()) {
             if (megTris.rows() > 0) {
-                norms = mne::FsSurface::compute_normals(megVerts, megTris);
+                norms = mne::FreeSurferSurface::compute_normals(megVerts, megTris);
             }
         }
 

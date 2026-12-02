@@ -35,8 +35,8 @@ cmake --build build/developer-dynamic --target ex_disp_3D
 
 | Option | Description |
 |---|---|
-| `--surfType` | FsSurface type &lt;type&gt;. |
-| `--annotType` | FsAnnotation type &lt;type&gt;. |
+| `--surfType` | Surface type &lt;type&gt;. |
+| `--annotType` | Annotation type &lt;type&gt;. |
 | `--hemi` | Selected hemisphere &lt;hemi&gt;. |
 | `--subject` | Selected subject &lt;subject&gt;. |
 | `--subjectPath` | Selected subject path &lt;subjectPath&gt;. |
@@ -116,8 +116,8 @@ The documented classes this example uses most:
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
 
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fwd/fwd_bem.h>
@@ -211,7 +211,7 @@ std::vector<Eigen::VectorXi> sourceVertices(const FwdSourceSpaces& src, int hemi
  *
  * @return One value per vertex of the surface.
  */
-Eigen::VectorXf spreadOverSurface(const FsSurface& surface, const std::vector<Eigen::VectorXi>& vertices, const Eigen::VectorXd& values)
+Eigen::VectorXf spreadOverSurface(const FreeSurferSurface& surface, const std::vector<Eigen::VectorXi>& vertices, const Eigen::VectorXd& values)
 {
     const auto count = static_cast<std::size_t>(surface.rr().rows());
     std::vector<std::vector<int>> neighbours(count);
@@ -311,7 +311,7 @@ std::string sourceName(const FwdSourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FsSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;
@@ -464,8 +464,8 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription("Disp3D Example");
     parser.addHelpOption();
 
-    QCommandLineOption surfOption("surfType", "FsSurface type <type>.", "type", "pial");
-    QCommandLineOption annotOption("annotType", "FsAnnotation type <type>.", "type", "aparc.a2009s");
+    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "pial");
+    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
     QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
@@ -510,8 +510,8 @@ int main(int argc, char* argv[])
     }
 
     //Inits
-    FsSurfaceSet tSurfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
-    FsAnnotationSet tAnnotSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferSurfaceSet tSurfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferAnnotationSet tAnnotSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
 
     FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
     FwdSolution t_clusteredFwd;

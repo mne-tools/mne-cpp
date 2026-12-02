@@ -19,7 +19,7 @@
 #include "../interpolation.h"
 #include "../geometryinfo.h"
 #include <mne/base/log.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -94,11 +94,11 @@ void RtSourceInterpolationMatWorker::setVisualizationType(int iVisType)
 //=============================================================================================================
 
 void RtSourceInterpolationMatWorker::setAnnotationInfoLeft(const Eigen::VectorXi& vecLabelIds,
-                                                           const std::vector<mne::FsLabel>& lLabels,
+                                                           const std::vector<mne::Label>& lLabels,
                                                            const Eigen::VectorXi& vecVertNo)
 {
     if (vecLabelIds.rows() == 0 || lLabels.empty()) {
-        mne::Log::debug("RtSourceInterpolationMatWorker::setAnnotationInfoLeft - FsAnnotation data is empty.");
+        mne::Log::debug("RtSourceInterpolationMatWorker::setAnnotationInfoLeft - FreeSurferAnnotation data is empty.");
         return;
     }
 
@@ -119,11 +119,11 @@ void RtSourceInterpolationMatWorker::setAnnotationInfoLeft(const Eigen::VectorXi
 //=============================================================================================================
 
 void RtSourceInterpolationMatWorker::setAnnotationInfoRight(const Eigen::VectorXi& vecLabelIds,
-                                                            const std::vector<mne::FsLabel>& lLabels,
+                                                            const std::vector<mne::Label>& lLabels,
                                                             const Eigen::VectorXi& vecVertNo)
 {
     if (vecLabelIds.rows() == 0 || lLabels.empty()) {
-        mne::Log::debug("RtSourceInterpolationMatWorker::setAnnotationInfoRight - FsAnnotation data is empty.");
+        mne::Log::debug("RtSourceInterpolationMatWorker::setAnnotationInfoRight - FreeSurferAnnotation data is empty.");
         return;
     }
 
@@ -206,8 +206,8 @@ void RtSourceInterpolationMatWorker::computeInterpolationMatrix()
     std::string interpFuncName;
     int visType;
 
-    // FsAnnotation data snapshots
-    std::vector<mne::FsLabel> labelsLh, labelsRh;
+    // FreeSurferAnnotation data snapshots
+    std::vector<mne::Label> labelsLh, labelsRh;
     std::map<std::int32_t, std::int32_t> mapLabelIdSrcLh, mapLabelIdSrcRh;
     std::vector<int> vertNosLh, vertNosRh;
     bool annotLhInit, annotRhInit;
@@ -239,7 +239,7 @@ void RtSourceInterpolationMatWorker::computeInterpolationMatrix()
         nAnnotVertsRh = m_nAnnotationVerticesRh;
     }
 
-    // ── FsAnnotation-based mode ──────────────────────────────────────────
+    // ── FreeSurferAnnotation-based mode ──────────────────────────────────────────
     if (visType == AnnotationBased) {
         mne::Log::debug("RtSourceInterpolationMatWorker: Computing annotation matrices...");
 
@@ -263,7 +263,7 @@ void RtSourceInterpolationMatWorker::computeInterpolationMatrix()
             }
         }
 
-        mne::Log::debug("RtSourceInterpolationMatWorker: FsAnnotation matrix computation complete.");
+        mne::Log::debug("RtSourceInterpolationMatWorker: FreeSurferAnnotation matrix computation complete.");
         return;
     }
 
@@ -315,7 +315,7 @@ void RtSourceInterpolationMatWorker::computeInterpolationMatrix()
 //=============================================================================================================
 
 std::shared_ptr<Eigen::SparseMatrix<float>> RtSourceInterpolationMatWorker::computeAnnotationOperator(
-    const std::vector<mne::FsLabel>& lLabels,
+    const std::vector<mne::Label>& lLabels,
     const std::map<std::int32_t, std::int32_t>& mapLabelIdSrc,
     const std::vector<int>& vertNos,
     int nVertices)
@@ -329,7 +329,7 @@ std::shared_ptr<Eigen::SparseMatrix<float>> RtSourceInterpolationMatWorker::comp
 
     // For each label: assign uniform weight to all its vertices from sources in that label
     for (int i = 0; i < std::ssize(lLabels); ++i) {
-        const mne::FsLabel& label = lLabels.at(i);
+        const mne::Label& label = lLabels.at(i);
         std::vector<std::int32_t> listSourcesVertNoLabel;
         for (const auto& [vertNo, labelId] : mapLabelIdSrc) {
             if (labelId == label.label_id) {

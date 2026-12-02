@@ -74,8 +74,8 @@ namespace mne
 
 namespace mne
 {
-class FsAnnotationSet;
-class FsSurfaceSet;
+class FreeSurferAnnotationSet;
+class FreeSurferSurfaceSet;
 }
 
 namespace mne::scan
@@ -242,8 +242,8 @@ protected:
     std::shared_ptr<mne::FwdSolution> m_pFwd;                                                      /**< Forward solution. */
     std::shared_ptr<mne::Covariance> m_pNoiseCov;                                                  /**< Noise Covariance Matrix. */
     bool m_bNewNoiseCov = false;                                                                   /**< Whether m_pNoiseCov is newer than the operator. */
-    std::shared_ptr<mne::FsAnnotationSet> m_pAnnotationSet;                                        /**< FsAnnotation set. */
-    std::shared_ptr<mne::FsSurfaceSet> m_pSurfaceSet;                                              /**< FsSurface set. */
+    std::shared_ptr<mne::FreeSurferAnnotationSet> m_pAnnotationSet;                                /**< FreeSurferAnnotation set. */
+    std::shared_ptr<mne::FreeSurferSurfaceSet> m_pSurfaceSet;                                      /**< FreeSurferSurface set. */
     std::shared_ptr<mne::InfoBase> m_pInfoForward;                                                 /**< Fiff information of the forward solution. */
     std::shared_ptr<mne::Info> m_pInfo;                                                            /**< Fiff information. */
     std::shared_ptr<mne::Info> m_pInfoInput;                                                       /**< Fiff information of the evoked. */
@@ -261,7 +261,7 @@ protected:
     qint32 m_iTimePointSps; /**< The time point to pick from the data in samples. */
 
     QString m_sAtlasDir;        /**< File to Atlas. */
-    QString m_sSurfaceDir;      /**< File to FsSurface. */
+    QString m_sSurfaceDir;      /**< File to FreeSurferSurface. */
     QString m_sAvrType;         /**< The average type. */
     QString m_sMethod;          /**< The method: "MNE" | "dSPM" | "sLORETA" | "CMNE". */
     QString m_sModelCheckpoint; /**< CMNE LSTM model checkpoint path (.onnx). */

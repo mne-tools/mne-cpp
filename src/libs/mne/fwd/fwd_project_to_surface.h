@@ -81,7 +81,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Projects a set of points r on the FsSurface
+     * Projects a set of points r on the FreeSurferSurface
      *
      * @brief Project a set of points onto the surface and return the nearest triangle and signed distance per point.
      *
@@ -100,7 +100,7 @@ protected:
 private:
     //=========================================================================================================
     /**
-     * Projects a point r on the FsSurface
+     * Projects a point r on the FreeSurferSurface
      *
      * @brief Project a single point onto the surface and return its triangle, projected position and distance.
      *

@@ -15,7 +15,7 @@
  * of the cached per-trial DPSS spectra and cross-spectral sums when the
  * sampling frequency / FFT length / window type change, and the three
  * node-position constructors (from a @c Info channel set, from a
- * forward solution + @c FsSurfaceSet pair, or from a raw 3D matrix).
+ * forward solution + @c FreeSurferSurfaceSet pair, or from a raw 3D matrix).
  */
 
 //=============================================================================================================
@@ -26,7 +26,7 @@
 
 #include <mne/base/log.h>
 #include <mne/fwd/fwd_solution.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -336,7 +336,7 @@ void ConnectivityData::setNodePositions(const Info& fiffInfo,
 
 //*******************************************************************************************************
 
-void ConnectivityData::setNodePositions(const FwdSolution& forwardSolution, const FsSurfaceSet& surfSet)
+void ConnectivityData::setNodePositions(const FwdSolution& forwardSolution, const FreeSurferSurfaceSet& surfSet)
 {
     //Generate node vertices
     MatrixX3f matNodeVertLeft, matNodeVertRight;

@@ -5,13 +5,13 @@
 #include <QtTest/QtTest>
 #include <Eigen/Dense>
 
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_label_utils.h>
-#include <mne/fs/fs_colortable.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/label_utils.h>
+#include <mne/fs/freesurfer_color_table.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -22,11 +22,11 @@ class TestFsAnnotationLabels : public QObject
 
 private slots:
     //=========================================================================
-    // FsLabel
+    // Label
     //=========================================================================
     void label_defaultCtor()
     {
-        FsLabel l;
+        Label l;
         QVERIFY(l.empty());
         QCOMPARE(l.hemi, -1);
     }
@@ -39,7 +39,7 @@ private slots:
         pos << 0, 0, 0, 1, 0, 0, 0, 1, 0;
         VectorXd vals = VectorXd::Ones(3);
 
-        FsLabel l(verts, pos, vals, 0, "test-lh", 42);
+        Label l(verts, pos, vals, 0, "test-lh", 42);
         QVERIFY(!l.empty());
         QCOMPARE(l.hemi, 0);
         QCOMPARE(l.name, QString("test-lh"));
@@ -55,7 +55,7 @@ private slots:
         pos << 0, 0, 0, 1, 0, 0;
         VectorXd vals = VectorXd::Ones(2);
 
-        FsLabel l(verts, pos, vals, 0, "test", 1);
+        Label l(verts, pos, vals, 0, "test", 1);
         QVERIFY(!l.empty());
         l.clear();
         QVERIFY(l.empty());
@@ -69,7 +69,7 @@ private slots:
         MatrixX3f pos(2, 3);
         pos << 0, 0, 0, 0, 1, 0;
         VectorXd vals = VectorXd::Ones(2);
-        FsLabel l(verts, pos, vals, 0, "test", 1);
+        Label l(verts, pos, vals, 0, "test", 1);
 
         // triangles: only tri(0,1,2) contains both label vertices
         MatrixX3i tris(2, 3);
@@ -82,11 +82,11 @@ private slots:
     }
 
     //=========================================================================
-    // FsSurface - synthetic data
+    // FreeSurferSurface - synthetic data
     //=========================================================================
     void surface_defaultCtor()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         QVERIFY(s.empty());
         QCOMPARE(s.hemi(), -1);
     }
@@ -101,7 +101,7 @@ private slots:
         MatrixX3i tris(1, 3);
         tris << 0, 1, 2;
 
-        MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+        MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
         QCOMPARE(nn.rows(), (Eigen::Index)3);
         QCOMPARE(nn.cols(), (Eigen::Index)3);
 
@@ -123,7 +123,7 @@ private slots:
         tris << 0, 1, 2,
             0, 2, 3;
 
-        MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+        MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
         QCOMPARE(nn.rows(), (Eigen::Index)4);
         // All normals should point in Z direction
         for (int i = 0; i < 4; ++i) {
@@ -132,38 +132,38 @@ private slots:
     }
 
     //=========================================================================
-    // FsSurfaceSet
+    // FreeSurferSurfaceSet
     //=========================================================================
     void surfaceSet_defaultCtor()
     {
-        FsSurfaceSet ss;
+        FreeSurferSurfaceSet ss;
         QVERIFY(ss.empty());
         QCOMPARE(ss.size(), 0);
     }
 
     void surfaceSet_insertAndAccess()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         // An empty surface has hemi == -1, so insert will skip it
-        FsSurfaceSet ss;
+        FreeSurferSurfaceSet ss;
         ss.insert(s);
         // Should still be empty because the surface is empty/invalid
         QCOMPARE(ss.size(), 0);
     }
 
     //=========================================================================
-    // FsAnnotation
+    // FreeSurferAnnotation
     //=========================================================================
     void annotation_defaultCtor()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         QVERIFY(a.empty());
         QCOMPARE(a.hemi(), -1);
     }
 
     void annotation_getters()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         VectorXi& verts = a.getVertices();
         QCOMPARE(verts.size(), (Eigen::Index)0);
 
@@ -172,49 +172,49 @@ private slots:
     }
 
     //=========================================================================
-    // FsAnnotationSet
+    // FreeSurferAnnotationSet
     //=========================================================================
     void annotationSet_defaultCtor()
     {
-        FsAnnotationSet as;
+        FreeSurferAnnotationSet as;
         QVERIFY(as.empty());
         QCOMPARE(as.size(), 0);
     }
 
     void annotationSet_insertEmpty()
     {
-        FsAnnotationSet as;
-        FsAnnotation a; // empty
+        FreeSurferAnnotationSet as;
+        FreeSurferAnnotation a; // empty
         as.insert(a);
         // Should remain empty because the annotation is empty
         QCOMPARE(as.size(), 0);
     }
 
     //=========================================================================
-    // FsColortable
+    // FreeSurferColorTable
     //=========================================================================
     void colortable_defaultCtor()
     {
-        FsColortable ct;
+        FreeSurferColorTable ct;
         QCOMPARE(ct.numEntries, 0);
     }
 
     void colortable_clear()
     {
-        FsColortable ct;
+        FreeSurferColorTable ct;
         ct.numEntries = 10;
         ct.clear();
         QCOMPARE(ct.numEntries, 0);
     }
 
     //=========================================================================
-    // FsAnnotation::toLabels with synthetic data
+    // FreeSurferAnnotation::toLabels with synthetic data
     //=========================================================================
     void annotation_toLabels_emptyAnnotation()
     {
-        FsAnnotation a;
-        FsSurface s;
-        std::vector<FsLabel> labels;
+        FreeSurferAnnotation a;
+        FreeSurferSurface s;
+        std::vector<Label> labels;
         std::vector<RowVector4i> rgbas;
 
         QVERIFY(!a.toLabels(s, labels, rgbas));
@@ -222,7 +222,7 @@ private slots:
     }
 
     //=========================================================================
-    // FsSurface - file based (QSKIP if not available)
+    // FreeSurferSurface - file based (QSKIP if not available)
     //=========================================================================
     void surface_readFile()
     {
@@ -230,7 +230,7 @@ private slots:
         if (!QFileInfo::exists(testData)) {
             QSKIP("Test data not available");
         }
-        FsSurface s(testData.toStdU16String());
+        FreeSurferSurface s(testData.toStdU16String());
         QVERIFY(!s.empty());
         QVERIFY(s.rr().rows() > 0);
         QVERIFY(s.tris().rows() > 0);
@@ -242,12 +242,12 @@ private slots:
         if (!QFileInfo::exists(testData)) {
             QSKIP("Test data not available");
         }
-        FsAnnotation a(testData.toStdU16String());
+        FreeSurferAnnotation a(testData.toStdU16String());
         QVERIFY(!a.empty());
     }
 
     //=========================================================================
-    // FsSurface combined: read + toLabels
+    // FreeSurferSurface combined: read + toLabels
     //=========================================================================
     void annotation_toLabels_withFile()
     {
@@ -257,10 +257,10 @@ private slots:
             QSKIP("Test data not available");
         }
 
-        FsSurface surf(surfFile.toStdU16String());
-        FsAnnotation annot(annotFile.toStdU16String());
+        FreeSurferSurface surf(surfFile.toStdU16String());
+        FreeSurferAnnotation annot(annotFile.toStdU16String());
 
-        std::vector<FsLabel> labels;
+        std::vector<Label> labels;
         std::vector<RowVector4i> rgbas;
         bool ok = annot.toLabels(surf, labels, rgbas);
         QVERIFY(ok);
@@ -276,7 +276,7 @@ private slots:
         QCOMPARE(rgbas.front(), RowVector4i(25, 100, 40, 0));
         QCOMPARE(labels.back().name, QStringLiteral("transversetemporal-lh"));
         QCOMPARE(labels.back().vertices.size(), Eigen::Index(770));
-        const auto st = std::find_if(labels.cbegin(), labels.cend(), [](const FsLabel& l) { return l.name == QStringLiteral("superiortemporal-lh"); });
+        const auto st = std::find_if(labels.cbegin(), labels.cend(), [](const Label& l) { return l.name == QStringLiteral("superiortemporal-lh"); });
         QVERIFY(st != labels.cend());
         QCOMPARE(st->vertices.size(), Eigen::Index(5433));
         QCOMPARE(st->vertices.cast<qint64>().sum(), qint64(511158088));
@@ -287,12 +287,12 @@ private slots:
     }
 
     //=========================================================================
-    // FsLabelUtils::splitLabel vs mne.Label.split("contiguous")
+    // LabelUtils::splitLabel vs mne.Label.split("contiguous")
     //=========================================================================
     void labelUtils_splitContiguous()
     {
         const QString surfFile = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/surf/lh.white";
-        FsSurface surf(surfFile.toStdU16String());
+        FreeSurferSurface surf(surfFile.toStdU16String());
         QVERIFY(!surf.empty());
         // First rings around vertices 10 and 50000 plus the lone vertex 100000
         const QList<QList<int>> parts{{48768, 48782, 48794, 49980, 50000, 50001, 50018, 51392, 51393, 51412},
@@ -311,10 +311,10 @@ private slots:
             values[k] = 1.0 + 0.001 * all[k];
             pos.row(k) = surf.rr().row(all[k]) * 2.0f; // not the surface positions: they must be kept
         }
-        const FsLabel label(vertices, pos, values, 0, "V1-lh");
+        const Label label(vertices, pos, values, 0, "V1-lh");
 
         // mne: components by descending size, named <name>_div<i>-lh, vertices sorted, values and pos kept
-        const std::vector<FsLabel> split = FsLabelUtils::splitLabel(label, surf);
+        const std::vector<Label> split = LabelUtils::splitLabel(label, surf);
         QCOMPARE(split.size(), 3);
         for (int k = 0; k < 3; ++k) {
             QCOMPARE(split[k].name, QStringLiteral("V1_div%1-lh").arg(k + 1));
@@ -328,7 +328,7 @@ private slots:
     }
 
     //=========================================================================
-    // FsLabelUtils::growCircularLabel vs mne.grow_labels
+    // LabelUtils::growCircularLabel vs mne.grow_labels
     //=========================================================================
     void labelUtils_growCircular_data()
     {
@@ -356,9 +356,9 @@ private slots:
         QFETCH(QVector<int>, tail);
         QFETCH(double, valueSum);
 
-        const FsSurface surf((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/surf/lh.white").toStdU16String());
+        const FreeSurferSurface surf((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/surf/lh.white").toStdU16String());
         QVERIFY(!surf.empty());
-        const FsLabel label = FsLabelUtils::growCircularLabel(surf, seeds, extent, 0, "seed");
+        const Label label = LabelUtils::growCircularLabel(surf, seeds, extent, 0, "seed");
         QCOMPARE(static_cast<int>(label.vertices.size()), count);
         for (int i = 0; i < head.size(); ++i)
             QCOMPARE(label.vertices[i], head[i]);

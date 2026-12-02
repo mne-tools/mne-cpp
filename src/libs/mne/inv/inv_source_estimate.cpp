@@ -303,7 +303,7 @@ void InvSourceEstimate::update_times()
 
 //=============================================================================================================
 
-VectorXi InvSourceEstimate::indices_by_label(std::span<const FsLabel> labels, bool clustered) const
+VectorXi InvSourceEstimate::indices_by_label(std::span<const Label> labels, bool clustered) const
 {
     std::vector<int> rows;
     // Without clustering the vertex numbers restart at the first right-hemisphere row
@@ -312,7 +312,7 @@ VectorXi InvSourceEstimate::indices_by_label(std::span<const FsLabel> labels, bo
         if (i > 0 && vertices(i) < vertices(i - 1)) {
             hemi = 1;
         }
-        const bool inside = std::ranges::any_of(labels, [&](const FsLabel& label) {
+        const bool inside = std::ranges::any_of(labels, [&](const Label& label) {
             if (clustered) {
                 return vertices(i) == label.label_id;
             }

@@ -19,8 +19,8 @@
 #include "rtclustmnesetupwidget.h"
 
 #include "../rtclustmne.h"
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/base/string_utils.h>
@@ -94,7 +94,7 @@ void RtClustMneSetupWidget::showAtlasDirDialog()
 
     ui.m_qLineEdit_AtlasDirName->setText(m_pMNE->m_sAtlasDir);
 
-    std::shared_ptr<FsAnnotationSet> t_pAnnotationSet = std::make_shared<FsAnnotationSet>((t_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (t_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
+    std::shared_ptr<FreeSurferAnnotationSet> t_pAnnotationSet = std::make_shared<FreeSurferAnnotationSet>((t_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (t_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
 
     if (!t_pAnnotationSet->empty() && t_pAnnotationSet->size() == 2) {
         m_pMNE->m_pAnnotationSet = t_pAnnotationSet;
@@ -105,7 +105,7 @@ void RtClustMneSetupWidget::showAtlasDirDialog()
 
         ui.m_qLabel_atlasStat->setText("loaded");
     } else {
-        m_pMNE->m_pAnnotationSet = std::make_shared<FsAnnotationSet>();
+        m_pMNE->m_pAnnotationSet = std::make_shared<FreeSurferAnnotationSet>();
         ui.m_qLabel_atlasStat->setText("not loaded");
     }
 }
@@ -114,11 +114,11 @@ void RtClustMneSetupWidget::showAtlasDirDialog()
 
 void RtClustMneSetupWidget::showSurfaceDirDialog()
 {
-    QString t_sSurfaceDir = QFileDialog::getExistingDirectory(this, tr("Open FsSurface Directory"),
+    QString t_sSurfaceDir = QFileDialog::getExistingDirectory(this, tr("Open FreeSurferSurface Directory"),
                                                               QString(),
                                                               QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
 
-    std::shared_ptr<FsSurfaceSet> t_pSurfaceSet = std::make_shared<FsSurfaceSet>((t_sSurfaceDir + "/lh.orig").toStdU16String(), (t_sSurfaceDir + "/rh.orig").toStdU16String());
+    std::shared_ptr<FreeSurferSurfaceSet> t_pSurfaceSet = std::make_shared<FreeSurferSurfaceSet>((t_sSurfaceDir + "/lh.orig").toStdU16String(), (t_sSurfaceDir + "/rh.orig").toStdU16String());
 
     ui.m_qLineEdit_SurfaceDirName->setText(t_sSurfaceDir);
 
@@ -131,7 +131,7 @@ void RtClustMneSetupWidget::showSurfaceDirDialog()
 
         ui.m_qLabel_surfaceStat->setText("loaded");
     } else {
-        m_pMNE->m_pSurfaceSet = std::make_shared<FsSurfaceSet>();
+        m_pMNE->m_pSurfaceSet = std::make_shared<FreeSurferSurfaceSet>();
         ui.m_qLabel_surfaceStat->setText("not loaded");
     }
 }

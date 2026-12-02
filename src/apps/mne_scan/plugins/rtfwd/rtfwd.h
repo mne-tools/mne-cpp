@@ -64,7 +64,7 @@ class FwdSolution;
 
 namespace mne
 {
-class FsAnnotationSet;
+class FreeSurferAnnotationSet;
 }
 
 namespace mne
@@ -191,10 +191,10 @@ private:
      * Call this function whenever the atlas directory is set.
      *
      * @param[in] sDirPath              The path to the atlas directory.
-     * @param[in] pAnnotationSet        The FsAnnotation set.
+     * @param[in] pAnnotationSet        The FreeSurferAnnotation set.
      */
     void onAtlasDirChanged(const std::filesystem::path& sDirPath,
-                           const std::shared_ptr<mne::FsAnnotationSet>& pAnnotationSet);
+                           const std::shared_ptr<mne::FreeSurferAnnotationSet>& pAnnotationSet);
 
     QMutex m_mutex; /**< The threads mutex.*/
 
@@ -214,7 +214,7 @@ private:
     std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
     mne::Transform m_transDevHead;      /**< Updated meg->head transformation. */
 
-    std::shared_ptr<mne::FsAnnotationSet> m_pAnnotationSet; /**< FsAnnotation set. */
+    std::shared_ptr<mne::FreeSurferAnnotationSet> m_pAnnotationSet; /**< FreeSurferAnnotation set. */
 
     mne::scan::PluginInputData<mne::scan::RealTimeHpiResult>::SPtr m_pHpiInput;          /**< The incoming Hpi data.*/
     mne::scan::PluginInputData<mne::scan::RealTimeMultiSampleArray>::SPtr m_pRTMSAInput; /**< The incoming data.*/

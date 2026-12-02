@@ -74,7 +74,7 @@ VectorXd InvLabelTimeCourse::computeSignFlip(const MatrixXd& stcData)
 //=============================================================================================================
 
 MatrixXd InvLabelTimeCourse::extract(const InvSourceEstimate& stc,
-                                     const std::vector<FsLabel>& labels,
+                                     const std::vector<Label>& labels,
                                      std::string_view sMode,
                                      bool bAllowEmpty)
 {
@@ -110,7 +110,7 @@ MatrixXd InvLabelTimeCourse::extract(const InvSourceEstimate& stc,
     MatrixXd result = MatrixXd::Zero(std::ssize(outputLabelIndices), nTimes);
 
     for (int oi = 0; oi < std::ssize(outputLabelIndices); ++oi) {
-        const FsLabel& label = labels[outputLabelIndices[oi]];
+        const Label& label = labels[outputLabelIndices[oi]];
 
         // Find matching vertex rows
         std::vector<int> rows;

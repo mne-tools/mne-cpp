@@ -368,7 +368,7 @@ void TestFieldMap::initTestCase()
     QVERIFY(refNorms.rows() == refVerts.rows());
     m_surfVerts = refVerts.cast<float>();
     m_surfNorms = refNorms.cast<float>();
-    Log::debug("FsSurface: {} vertices", m_surfVerts.rows());
+    Log::debug("FreeSurferSurface: {} vertices", m_surfVerts.rows());
 
     // ── Load evoked data ───────────────────────────────────────────────
     {

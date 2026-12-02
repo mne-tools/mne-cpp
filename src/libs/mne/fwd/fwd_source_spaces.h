@@ -59,7 +59,7 @@
 
 namespace mne
 {
-class FsLabel;
+class Label;
 }
 
 //=============================================================================================================
@@ -207,7 +207,7 @@ public:
      *
      * @return vertno list of length 2 Vertex numbers for lh and rh.
      */
-    std::vector<Eigen::VectorXi> label_src_vertno_sel(const mne::FsLabel& p_label, Eigen::VectorXi& src_sel) const;
+    std::vector<Eigen::VectorXi> label_src_vertno_sel(const mne::Label& p_label, Eigen::VectorXi& src_sel) const;
 
     //=========================================================================================================
     /**
@@ -217,7 +217,7 @@ public:
      *
      * @return the reduced source space.
      */
-    FwdSourceSpaces pick_regions(const std::vector<mne::FsLabel>& p_qListLabels) const;
+    FwdSourceSpaces pick_regions(const std::vector<mne::Label>& p_qListLabels) const;
 
     //=========================================================================================================
     /**

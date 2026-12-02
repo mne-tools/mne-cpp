@@ -327,7 +327,7 @@ void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, in
     // Source vertex subset from STC (already a VectorXi)
     Eigen::VectorXi vecSourceVertices = stc->vertices;
 
-    mne::Log::debug("SourceEstimateOverlay: FsSurface has {} vertices, {} sources", matVertices.rows(), vecSourceVertices.size());
+    mne::Log::debug("SourceEstimateOverlay: FreeSurferSurface has {} vertices, {} sources", matVertices.rows(), vecSourceVertices.size());
 
     if (vecSourceVertices.size() == 0) {
         mne::Log::warning("SourceEstimateOverlay: No source vertices found");

@@ -43,9 +43,9 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/figures/canvas.h>
@@ -259,7 +259,7 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
  */
 void write_dspm_figure(const InvSourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
 {
-    const FsSurface white("sample", 0, "white", subjectsDir);
+    const FreeSurferSurface white("sample", 0, "white", subjectsDir);
     if (white.rr().rows() == 0 || stc.vertices.size() == 0 || stc.vertices.maxCoeff() >= white.rr().rows() || peakMax.cols() != stc.data.cols()) {
         Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
         return;
@@ -369,8 +369,8 @@ int main(int argc, char* argv[])
     bool ok = tmp.isValid();
 
     //! [inv_minimum_norm_usage]
-    FsLabel v1;
-    FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+    Label v1;
+    Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
     const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
@@ -413,7 +413,7 @@ int main(int argc, char* argv[])
     MatrixXd surfaceKernel;
     SparseMatrix<double> noNormals;
     std::vector<VectorXi> kernelVertices;
-    prepared.assemble_kernel(FsLabel(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
+    prepared.assemble_kernel(Label(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
     prepared.getKernel() = surfaceKernel;
     const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
     //! [mne_cortical_map_usage]
@@ -424,7 +424,7 @@ int main(int argc, char* argv[])
     //! [mne_cluster_info_usage]
     // Cluster the V1 sources within their aparc regions into groups of about 20 (k-means on the gain columns;
     // squared Euclidean distance makes each centroid the mean of its sources)
-    const FsAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
+    const FreeSurferAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
     MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
     const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
     const FwdClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;

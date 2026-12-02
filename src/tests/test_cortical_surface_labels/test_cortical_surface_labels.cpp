@@ -7,8 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @brief       Tests the CorticalSurface plugin's Labels dock plumbing.
  *
- * Builds an in-memory @ref mne::FsLabel, round-trips it through
- * `saveLabel` + @ref mne::FsLabel::read, and extracts an ROI mean
+ * Builds an in-memory @ref mne::Label, round-trips it through
+ * `saveLabel` + @ref mne::Label::read, and extracts an ROI mean
  * trace via @ref CorticalSurface::extractLabelTimeCourse.
  */
 
@@ -22,7 +22,7 @@
 #include <Eigen/Core>
 
 #include <apps/mne_analyze/plugins/cortical_surface/cortical_surface.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/inv/inv_source_estimate.h>
 
 using namespace CORTICALSURFACEPLUGIN;
@@ -31,7 +31,7 @@ using namespace mne;
 namespace
 {
 
-FsLabel makeLabel(int hemi)
+Label makeLabel(int hemi)
 {
     Eigen::VectorXi v(3);
     v << 0, 1, 2;
@@ -40,7 +40,7 @@ FsLabel makeLabel(int hemi)
         0.002f, 0.0f, 0.0f,
         0.003f, 0.0f, 0.0f;
     Eigen::VectorXd vals = Eigen::VectorXd::Ones(3);
-    return FsLabel(v, pos, vals, hemi, QStringLiteral("test-roi").toStdString());
+    return Label(v, pos, vals, hemi, QStringLiteral("test-roi").toStdString());
 }
 
 InvSourceEstimate makeStcCovering(const Eigen::VectorXi& verts, int nTimes)
@@ -75,7 +75,7 @@ void TestCorticalSurfaceLabels::testSaveAndReloadLabel()
     CorticalSurface plugin;
     plugin.init();
 
-    FsLabel lbl = makeLabel(/*hemi=*/0);
+    Label lbl = makeLabel(/*hemi=*/0);
 
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
@@ -83,8 +83,8 @@ void TestCorticalSurfaceLabels::testSaveAndReloadLabel()
     QVERIFY(plugin.saveLabel(lbl, outPath));
     QVERIFY(QFile::exists(outPath));
 
-    FsLabel reloaded;
-    QVERIFY(FsLabel::read(outPath.toStdU16String(), reloaded));
+    Label reloaded;
+    QVERIFY(Label::read(outPath.toStdU16String(), reloaded));
     QCOMPARE(static_cast<int>(reloaded.vertices.size()), 3);
     QCOMPARE(reloaded.vertices[0], 0);
     QCOMPARE(reloaded.vertices[1], 1);
@@ -104,7 +104,7 @@ void TestCorticalSurfaceLabels::testExtractTimeCourseMean()
     const int nTimes = 4;
     plugin.setSourceEstimate(makeStcCovering(stcVerts, nTimes));
 
-    FsLabel lbl = makeLabel(/*hemi=*/0);
+    Label lbl = makeLabel(/*hemi=*/0);
     QSignalSpy spy(&plugin, &CorticalSurface::labelsChanged);
     QCOMPARE(plugin.extractLabelTimeCourse(lbl, QStringLiteral("mean")), true);
     // Sanity check that the extracted trace shows up as a non-pick entry

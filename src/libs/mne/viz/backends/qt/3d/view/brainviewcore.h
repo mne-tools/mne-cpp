@@ -487,7 +487,7 @@ public slots:
 
     //=========================================================================================================
     /**
-     * Set the overlay mode (FsSurface, FsAnnotation, Scientific).
+     * Set the overlay mode (FreeSurferSurface, FreeSurferAnnotation, Scientific).
      *
      * @param[in] mode       The visualization mode to set.
      */
@@ -1662,7 +1662,7 @@ private:
     QStandardItem* m_hoveredItem = nullptr; /**< Model item currently under the cursor. */
     int m_hoveredIndex = -1;                /**< Vertex index at the hover point. */
     QString m_hoveredRegion;                /**< Atlas region name at the hover point. */
-    std::string m_hoveredSurfaceKey;        /**< FsSurface map key at the hover point. */
+    std::string m_hoveredSurfaceKey;        /**< FreeSurferSurface map key at the hover point. */
 
     // ── Debug intersection ─────────────────────────────────────────────
     std::shared_ptr<BrainSurface> m_debugPointerSurface; /**< Semi-transparent sphere at hit point. */

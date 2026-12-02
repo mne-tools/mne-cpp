@@ -24,8 +24,8 @@
 #include "measurementwidget.h"
 #include <mne/core/transform.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -187,8 +187,8 @@ protected:
 
     int m_iNumberBadChannels; /**< The last received number of bad channels. */
 
-    mne::FsAnnotationSet m_annotationSet; /**< The current annotation set. */
-    mne::FsSurfaceSet m_surfSet;          /**< The current surface set. */
+    mne::FreeSurferAnnotationSet m_annotationSet; /**< The current annotation set. */
+    mne::FreeSurferSurfaceSet m_surfSet;          /**< The current surface set. */
 
     QMatrix4x4 m_tAlignment;       /**< Transformation matrix alignment fiducials/tracked in head space. */
     mne::Transform m_mriHeadTrans; /**< The mri to head transformation. */

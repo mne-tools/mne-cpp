@@ -857,13 +857,13 @@
     "src/libs/mne/io/fiff/fiff_types.h": {
       "bugprone-throwing-static-initialization": 4
     },
-    "src/libs/mne/fs/fs_annotationset.cpp": {
+    "src/libs/mne/fs/freesurfer_annotation_set.cpp": {
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/fs/fs_label.h": {
+    "src/libs/mne/fs/label.h": {
       "bugprone-throwing-static-initialization": 1
     },
-    "src/libs/mne/fs/fs_surfaceset.cpp": {
+    "src/libs/mne/fs/freesurfer_surface_set.cpp": {
       "performance-unnecessary-value-param": 2
     },
     "src/libs/mne/fwd/compute_fwd/compute_fwd.cpp": {

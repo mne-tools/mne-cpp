@@ -18,7 +18,7 @@
  *             - Containment test (brain inside skull inside skin)
  *             - Triangle area reporting
  *             - Inter-surface distance measurement
- *             - FsSurface size validation (meters vs mm detection)
+ *             - FreeSurferSurface size validation (meters vs mm detection)
  */
 
 #ifndef SURFACECHECKS_H

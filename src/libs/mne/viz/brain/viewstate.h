@@ -165,7 +165,7 @@ struct VIZSHARED_EXPORT SubView : viz::PaneCamera
     double stcStepAccum = 0.0;
     bool isPlaying = false;
 
-    // ── FsSurface classification helpers ─────────────────────────────────
+    // ── FreeSurferSurface classification helpers ─────────────────────────────────
 
     /**
      * True when @p key identifies a brain-tissue surface (lh_/rh_) as opposed

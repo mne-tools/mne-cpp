@@ -197,7 +197,7 @@ public slots:
 
     //=========================================================================================================
     /**
-     * Set the overlay mode (FsSurface, FsAnnotation, Scientific).
+     * Set the overlay mode (FreeSurferSurface, FreeSurferAnnotation, Scientific).
      *
      * @param[in] mode       The visualization mode to set.
      */

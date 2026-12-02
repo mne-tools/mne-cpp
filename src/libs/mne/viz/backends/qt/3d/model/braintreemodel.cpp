@@ -44,7 +44,7 @@ BrainTreeModel::BrainTreeModel(QObject* parent)
     setHorizontalHeaderLabels(QStringList() << "Data" << "Description");
 }
 
-SurfaceTreeItem* BrainTreeModel::addSurface(const QString& subject, const QString& hemi, const QString& surfType, const mne::FsSurface& surface)
+SurfaceTreeItem* BrainTreeModel::addSurface(const QString& subject, const QString& hemi, const QString& surfType, const mne::FreeSurferSurface& surface)
 {
     QStandardItem* subjectItem = getSubjectItem(subject);
 
@@ -62,7 +62,7 @@ SurfaceTreeItem* BrainTreeModel::addSurface(const QString& subject, const QStrin
         hemiItem = subjectItem->child(subjectItem->rowCount() - 1);
     }
 
-    // Create FsSurface Item
+    // Create FreeSurferSurface Item
     auto surfItem = std::make_unique<SurfaceTreeItem>(surfType);
     surfItem->setSurfaceData(surface);
 
@@ -71,7 +71,7 @@ SurfaceTreeItem* BrainTreeModel::addSurface(const QString& subject, const QStrin
     return pSurfItem;
 }
 
-bool BrainTreeModel::addAnnotation(const QString& subject, const QString& hemi, const mne::FsAnnotation& annotation)
+bool BrainTreeModel::addAnnotation(const QString& subject, const QString& hemi, const mne::FreeSurferAnnotation& annotation)
 {
     QStandardItem* subjectItem = getSubjectItem(subject);
     if (!subjectItem)

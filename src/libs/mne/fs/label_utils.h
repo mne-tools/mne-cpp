@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fs_label_utils.h
+ * @file     label_utils.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
  * @brief    Surface-mesh label manipulation: grow, split into connected components, STC ↔ label conversion.
  *
- * Algorithmic counterpart to @ref mne::FsLabel I/O. Operates on labels in the
- * frame of an accompanying @ref mne::FsSurface, using the surface’s triangle
+ * Algorithmic counterpart to @ref mne::Label I/O. Operates on labels in the
+ * frame of an accompanying @ref mne::FreeSurferSurface, using the surface’s triangle
  * connectivity as the vertex adjacency graph (one breadth-first hop per
  * @c step in @c growLabel; connectivity-component flood-fill in
  * @c splitLabel).
@@ -32,8 +32,8 @@
 //=============================================================================================================
 
 #include "fs_global.h"
-#include "fs_label.h"
-#include "fs_surface.h"
+#include "label.h"
+#include "freesurfer_surface.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -59,16 +59,16 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Stateless utilities that grow, split and convert @ref FsLabel objects on a FreeSurfer triangular surface.
+ * @brief Stateless utilities that grow, split and convert @ref Label objects on a FreeSurfer triangular surface.
  *
- * All operations take an @ref FsSurface as the topology source and treat
+ * All operations take an @ref FreeSurferSurface as the topology source and treat
  * its triangle faces as the vertex adjacency graph. The helpers are static
  * because labels carry their own state and the surface is supplied
  * per call, mirroring the function-based API used by MNE-Python.
  *
  * @snippet ex_fs/main.cpp fs_label_utils_usage
  */
-class FSSHARED_EXPORT FsLabelUtils
+class FSSHARED_EXPORT LabelUtils
 {
 public:
     //=========================================================================================================
@@ -84,9 +84,9 @@ public:
      *
      * @return Grown label containing original + expanded vertices.
      */
-    static FsLabel growLabel(const FsLabel& label,
-                             const FsSurface& surface,
-                             int nSteps);
+    static Label growLabel(const Label& label,
+                           const FreeSurferSurface& surface,
+                           int nSteps);
 
     /**
      * @brief Grow a circular label around seed vertices, as mne.grow_labels does for one seed set.
@@ -103,11 +103,11 @@ public:
      *
      * @return The grown label, vertices ascending.
      */
-    static FsLabel growCircularLabel(const FsSurface& surface,
-                                     std::span<const int> seeds,
-                                     double extentMm,
-                                     int hemi,
-                                     const std::string& name);
+    static Label growCircularLabel(const FreeSurferSurface& surface,
+                                   std::span<const int> seeds,
+                                   double extentMm,
+                                   int hemi,
+                                   const std::string& name);
 
     //=========================================================================================================
     /**
@@ -121,8 +121,8 @@ public:
      *
      * @return List of sub-labels (connected components).
      */
-    static std::vector<FsLabel> splitLabel(const FsLabel& label,
-                                           const FsSurface& surface);
+    static std::vector<Label> splitLabel(const Label& label,
+                                         const FreeSurferSurface& surface);
 
     //=========================================================================================================
     /**
@@ -139,11 +139,11 @@ public:
      *
      * @return List of labels (connected components above threshold).
      */
-    static std::vector<FsLabel> stcToLabel(const Eigen::MatrixXd& stcData,
-                                           const Eigen::VectorXi& vertices,
-                                           const FsSurface& surface,
-                                           double dThreshold = 0.0,
-                                           int iHemi = 0);
+    static std::vector<Label> stcToLabel(const Eigen::MatrixXd& stcData,
+                                         const Eigen::VectorXi& vertices,
+                                         const FreeSurferSurface& surface,
+                                         double dThreshold = 0.0,
+                                         int iHemi = 0);
 
     //=========================================================================================================
     /**
@@ -157,7 +157,7 @@ public:
      *
      * @return Binary mask (n_vertices × n_times).
      */
-    static Eigen::MatrixXd labelsToStc(std::span<const FsLabel> labels,
+    static Eigen::MatrixXd labelsToStc(std::span<const Label> labels,
                                        const Eigen::VectorXi& stcVertices,
                                        int nTimes);
 

@@ -20,7 +20,7 @@
  *
  *           This C++ implementation:
  *             - Calls mri_watershed via mne::run_process
- *             - Reads surfaces using mne::FsSurface
+ *             - Reads surfaces using mne::FreeSurferSurface
  *             - Applies voxel-to-RAS transforms from MRI volumes (mne_mri)
  *             - Writes BEM FIFF files using mne::FwdBem/FwdBemSurface
  *

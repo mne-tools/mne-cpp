@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fs_annotation.h
+ * @file     freesurfer_annotation.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -24,7 +24,7 @@
  * - @c num_vertices × (@c int32 vertex_index, @c int32 packed_rgba_label)
  * - optional @c TAG_OLD_COLORTABLE / @c TAG_NEW_COLORTABLE block carrying the
  *   embedded colortable (struct names + RGBA), parsed into an
- *   @ref mne::FsColortable
+ *   @ref mne::FreeSurferColorTable
  *
  * The per-vertex label is the @c int32 obtained by packing
  * @c R + (G ≪ 8) + (B ≪ 16) + (A ≪ 24) of the assigned region’s
@@ -33,18 +33,18 @@
  * in FreeSurfer.
  *
  * This class loads one hemisphere; combine two instances via
- * @ref mne::FsAnnotationSet for whole-brain parcellations.
+ * @ref mne::FreeSurferAnnotationSet for whole-brain parcellations.
  */
 
-#ifndef FS_ANNOTATION_H
-#define FS_ANNOTATION_H
+#ifndef FS_FREESURFER_ANNOTATION_H
+#define FS_FREESURFER_ANNOTATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "fs_global.h"
-#include "fs_colortable.h"
+#include "freesurfer_color_table.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -73,8 +73,8 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FsLabel;
-class FsSurface;
+class Label;
+class FreeSurferSurface;
 
 //=============================================================================================================
 /**
@@ -82,28 +82,28 @@ class FsSurface;
  *
  * Holds the parsed contents of one @c .annot file: the dense per-vertex
  * label assignment, the explicit vertex index list it was authored against,
- * and the @ref FsColortable describing the colour and name of every region.
- * Indexing is aligned with the matching @ref FsSurface for the same
+ * and the @ref FreeSurferColorTable describing the colour and name of every region.
+ * Indexing is aligned with the matching @ref FreeSurferSurface for the same
  * subject + hemisphere, so @c label[v] is the region of surface vertex @c v.
  *
  * @snippet ex_fs/main.cpp fs_annotation_read
  */
-class FSSHARED_EXPORT FsAnnotation
+class FSSHARED_EXPORT FreeSurferAnnotation
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor
      */
-    FsAnnotation();
+    FreeSurferAnnotation();
 
     //=========================================================================================================
     /**
      * Construts the annotation by reading it of the given file.
      *
-     * @param[in] p_sFileName    FsAnnotation file.
+     * @param[in] p_sFileName    Annotation file.
      */
-    explicit FsAnnotation(const std::filesystem::path& p_sFileName);
+    explicit FreeSurferAnnotation(const std::filesystem::path& p_sFileName);
 
     //=========================================================================================================
     /**
@@ -114,7 +114,7 @@ public:
      * @param[in] surf              Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
      * @param[in] subjects_dir       Subjects directory.
      */
-    explicit FsAnnotation(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir);
+    explicit FreeSurferAnnotation(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir);
 
     //=========================================================================================================
     /**
@@ -124,23 +124,23 @@ public:
      * @param[in] hemi               Which hemisphere to load {0 -> lh, 1 -> rh}.
      * @param[in] surf              Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
      */
-    explicit FsAnnotation(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf);
+    explicit FreeSurferAnnotation(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf);
 
     //=========================================================================================================
     /**
      * Destroys the annotation.
      */
-    ~FsAnnotation();
+    ~FreeSurferAnnotation();
 
     //=========================================================================================================
     /**
-     * Initializes the FsAnnotation.
+     * Initializes the FreeSurferAnnotation.
      */
     void clear();
 
     //=========================================================================================================
     /**
-     * Returns whether FsAnnotation is empty.
+     * Returns whether FreeSurferAnnotation is empty.
      *
      * @return true if is empty, false otherwise.
      */
@@ -192,7 +192,7 @@ public:
      *
      * @return colortable.
      */
-    inline FsColortable& getColortable();
+    inline FreeSurferColorTable& getColortable();
 
     //=========================================================================================================
     /**
@@ -200,7 +200,7 @@ public:
      *
      * @return colortable.
      */
-    inline const FsColortable getColortable() const;
+    inline const FreeSurferColorTable getColortable() const;
 
     //=========================================================================================================
     /**
@@ -214,7 +214,7 @@ public:
      *
      * @return true if read sucessful, false otherwise.
      */
-    static bool read(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir, FsAnnotation& p_Annotation);
+    static bool read(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir, FreeSurferAnnotation& p_Annotation);
 
     //=========================================================================================================
     /**
@@ -227,18 +227,18 @@ public:
      *
      * @return true if read sucessful, false otherwise.
      */
-    static bool read(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas, FsAnnotation& p_Annotation);
+    static bool read(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas, FreeSurferAnnotation& p_Annotation);
 
     //=========================================================================================================
     /**
      * Reads an annotation of a file
      *
-     * @param[in] p_sFileName    FsAnnotation file.
+     * @param[in] p_sFileName    Annotation file.
      * @param[out] p_Annotation  the read annotation.
      *
      * @return true if successful, false otherwise.
      */
-    static bool read(const std::filesystem::path& p_sFileName, FsAnnotation& p_Annotation);
+    static bool read(const std::filesystem::path& p_sFileName, FreeSurferAnnotation& p_Annotation);
 
     //=========================================================================================================
     /**
@@ -254,8 +254,8 @@ public:
      *
      * @return true if successful, false otherwise.
      */
-    bool toLabels(const FsSurface& p_surf,
-                  std::vector<FsLabel>& p_qListLabels,
+    bool toLabels(const FreeSurferSurface& p_surf,
+                  std::vector<Label>& p_qListLabels,
                   std::vector<Eigen::RowVector4i>& p_qListLabelRGBAs,
                   const mne::StringList& lLabelPicks = {}) const;
 
@@ -276,87 +276,87 @@ public:
     inline const std::string& fileName() const;
 
 private:
-    std::string m_sFileName; /**< FsAnnotation file name. */
-    std::string m_sFilePath; /**< FsAnnotation file path. */
+    std::string m_sFileName; /**< FreeSurferAnnotation file name. */
+    std::string m_sFilePath; /**< FreeSurferAnnotation file path. */
 
     std::int32_t m_iHemi;       /**< Hemisphere (lh = 0; rh = 1). */
     Eigen::VectorXi m_Vertices; /**< Vertice indeces. */
     Eigen::VectorXi m_LabelIds; /**< Vertice label ids. */
 
-    FsColortable m_Colortable; /**< Lookup table label colors & ids. */
+    FreeSurferColorTable m_Colortable; /**< Lookup table label colors & ids. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FsAnnotation::hemi() const
+inline std::int32_t FreeSurferAnnotation::hemi() const
 {
     return m_iHemi;
 }
 
 //=============================================================================================================
 
-inline bool FsAnnotation::empty() const
+inline bool FreeSurferAnnotation::empty() const
 {
     return m_iHemi == -1;
 }
 
 //=============================================================================================================
 
-inline Eigen::VectorXi& FsAnnotation::getVertices()
+inline Eigen::VectorXi& FreeSurferAnnotation::getVertices()
 {
     return m_Vertices;
 }
 
 //=============================================================================================================
 
-inline const Eigen::VectorXi FsAnnotation::getVertices() const
+inline const Eigen::VectorXi FreeSurferAnnotation::getVertices() const
 {
     return m_Vertices;
 }
 
 //=============================================================================================================
 
-inline Eigen::VectorXi& FsAnnotation::getLabelIds()
+inline Eigen::VectorXi& FreeSurferAnnotation::getLabelIds()
 {
     return m_LabelIds;
 }
 
 //=============================================================================================================
 
-inline const Eigen::VectorXi FsAnnotation::getLabelIds() const
+inline const Eigen::VectorXi FreeSurferAnnotation::getLabelIds() const
 {
     return m_LabelIds;
 }
 
 //=============================================================================================================
 
-inline FsColortable& FsAnnotation::getColortable()
+inline FreeSurferColorTable& FreeSurferAnnotation::getColortable()
 {
     return m_Colortable;
 }
 
 //=============================================================================================================
 
-inline const FsColortable FsAnnotation::getColortable() const
+inline const FreeSurferColorTable FreeSurferAnnotation::getColortable() const
 {
     return m_Colortable;
 }
 
 //=============================================================================================================
 
-inline const std::string& FsAnnotation::filePath() const
+inline const std::string& FreeSurferAnnotation::filePath() const
 {
     return m_sFilePath;
 }
 
 //=============================================================================================================
 
-inline const std::string& FsAnnotation::fileName() const
+inline const std::string& FreeSurferAnnotation::fileName() const
 {
     return m_sFileName;
 }
 } // NAMESPACE
 
-#endif // FS_ANNOTATION_H
+#endif // FS_FREESURFER_ANNOTATION_H

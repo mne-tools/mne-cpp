@@ -30,9 +30,9 @@
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/connectivity/metrics/connectivity_metric.h>
 #include <mne/core/raw.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_solution.h>
@@ -131,7 +131,7 @@ void place(DisplayList& figure, const DisplayList& panel, double x, double y)
  *
  * @return The image, at twice the size.
  */
-std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FreeSurferSurfaceSet* surfaces, double threshold, int width, int height)
 {
     NetworkObject glyphs;
     glyphs.load(network);
@@ -196,7 +196,7 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
  *
  * @return Whether the figures were written.
  */
-bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, FsSurfaceSet* surfaces, int trials)
+bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, FreeSurferSurfaceSet* surfaces, int trials)
 {
     if (networks.empty()) {
         return false;
@@ -268,7 +268,7 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription("Connectivity Comparison Example");
     parser.addHelpOption();
 
-    QCommandLineOption annotOption("annotType", "FsAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
+    QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
     QCommandLineOption sourceLocOption("doSourceLoc", "Do source localization (for source level usage only).", "doSourceLoc", "true");
     QCommandLineOption clustOption("doClust", "Do clustering of source space (for source level usage only).", "doClust", "true");
     QCommandLineOption sourceLocMethodOption("sourceLocMethod", "Inverse estimation <method> (for source level usage only), i.e., 'MNE', 'dSPM' or 'sLORETA'.", "method", "dSPM");
@@ -350,8 +350,8 @@ int main(int argc, char* argv[])
     FwdSolution t_clusteredFwd;
     FwdSolution t_Fwd;
 
-    FsSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
-    FsAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
+    FreeSurferAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
 
     Covariance noise_cov = read_cov(sCov.toStdString()).value();
 

@@ -82,8 +82,8 @@ class MultimodalScene;
 
 namespace mne
 {
-class FsSurface;
-class FsLabel;
+class FreeSurferSurface;
+class Label;
 }
 
 //=============================================================================================================
@@ -160,7 +160,7 @@ struct CORTICAL_SURFACE_SHARED_EXPORT CorticalPickedVertex
  *   2. The plugin asks for the FreeSurfer `SUBJECTS_DIR` and lists the
  *      subjects found there.
  *   3. The user picks subject + hemisphere set + surface type.
- *   4. The plugin loads the requested @ref mne::FsSurface objects and
+ *   4. The plugin loads the requested @ref mne::FreeSurferSurface objects and
  *      registers them as @c BrainSurface layers on the shared
  *      @ref mne::viz::qt::MultimodalScene.
  *   5. The hemisphere toggle and surface-type combo box let the user
@@ -367,7 +367,7 @@ public:
     QDockWidget* getLabelsDock();
 
     /** @return Snapshot of all labels currently loaded in the labels dock. */
-    std::vector<mne::FsLabel> labels() const;
+    std::vector<mne::Label> labels() const;
 
     /**
      * Load a FreeSurfer `.label` file. The label is added to the labels
@@ -379,7 +379,7 @@ public:
 
     /**
      * Load a FreeSurfer `.annot` annotation and explode it into one
-     * @ref mne::FsLabel per parcel.
+     * @ref mne::Label per parcel.
      *
      * @return Number of labels added.
      */
@@ -390,10 +390,10 @@ public:
      * "mean", "mean_flip", "pca_flip", "max", "auto" and append the trace
      * to the Time Course Manager.
      */
-    bool extractLabelTimeCourse(const mne::FsLabel& lbl, const QString& mode);
+    bool extractLabelTimeCourse(const mne::Label& lbl, const QString& mode);
 
     /** Write @p lbl to @p path in FreeSurfer `.label` format. */
-    bool saveLabel(const mne::FsLabel& lbl, const QString& path);
+    bool saveLabel(const mne::Label& lbl, const QString& path);
 
 signals:
     /** Emitted after @ref setSourceEstimate succeeds. */
@@ -485,7 +485,7 @@ private:
     class TimeCoursePlotter* plotter() const;
 
     /** Add a label to the labels dock under the appropriate hemi root. */
-    QTreeWidgetItem* addLabelItem(const mne::FsLabel& label);
+    QTreeWidgetItem* addLabelItem(const mne::Label& label);
 
     /** Append a raw trace (used by both vertex picks and label extracts). */
     void appendTrace(const QString& name,
@@ -500,11 +500,11 @@ private:
     /** Render the current plotter cursor + traces. */
     void refreshPlotter();
 
-    /** Resolve the FsLabel cached as data on a tree item. */
-    static mne::FsLabel labelFromItem(QTreeWidgetItem* item);
+    /** Resolve the Label cached as data on a tree item. */
+    static mne::Label labelFromItem(QTreeWidgetItem* item);
 
     /** Write @p label to disk in FreeSurfer `.label` format. */
-    static bool writeLabelFile(const mne::FsLabel& label, const QString& path);
+    static bool writeLabelFile(const mne::Label& label, const QString& path);
 
     mne::analyze::Communicator* m_pCommu = nullptr;
     // The plugin owns the menu and docks it built until getMenu() / getControl() hand them to the main window;
@@ -534,8 +534,8 @@ private:
     CorticalSurfaceType m_surfaceType = CorticalSurfaceType::Inflated;
 
     /** Loaded surfaces keyed by hemisphere index (0 = lh, 1 = rh). */
-    std::shared_ptr<mne::FsSurface> m_pSurfaceLh;
-    std::shared_ptr<mne::FsSurface> m_pSurfaceRh;
+    std::shared_ptr<mne::FreeSurferSurface> m_pSurfaceLh;
+    std::shared_ptr<mne::FreeSurferSurface> m_pSurfaceRh;
 
     /** Per-plugin scene; a future slice will share this with the
      *  MNE Inspect application via the AnalyzeData store. */

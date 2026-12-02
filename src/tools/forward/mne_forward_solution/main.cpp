@@ -95,7 +95,7 @@ int main(int argc, char* argv[])
     parser.add_option({{"all"}, "Calculate forward solution in all nodes instead of selected ones only.", "", ""});
 
     // Source space filtering
-    parser.add_option({{"label"}, "FsLabel file to select sources (can be specified multiple times).", "file", ""});
+    parser.add_option({{"label"}, "Label file to select sources (can be specified multiple times).", "file", ""});
     parser.add_option({{"mindist"}, "Minimum distance of sources from the inner skull surface (mm).", "dist", ""});
     parser.add_option({{"mindistout"}, "Output file for omitted source space points.", "file", ""});
     parser.add_option({{"includeall"}, "Omit all source space checks.", "", ""});

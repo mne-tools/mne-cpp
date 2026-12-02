@@ -26,7 +26,7 @@
 #include <mne/fwd/compute_fwd/compute_fwd_settings.h>
 #include <mne/fwd/compute_fwd/compute_fwd.h>
 #include <mne/inv/hpi/inv_hpi_fit.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/base/string_utils.h>
 #include <scMeas/realtimehpiresult.h>
@@ -116,7 +116,7 @@ QSharedPointer<AbstractPlugin> RtFwd::clone() const
 void RtFwd::init()
 {
     // Inits
-    m_pAnnotationSet = std::make_shared<FsAnnotationSet>((m_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (m_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
+    m_pAnnotationSet = std::make_shared<FreeSurferAnnotationSet>((m_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (m_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
 
     // Input
     m_pHpiInput = PluginInputData<RealTimeHpiResult>::create(this, "rtFwd RTHR In", "rtFwd real time HPI result input data");
@@ -282,7 +282,7 @@ void RtFwd::initPluginControlWidgets()
                 plugin->onClusterNumberChanged(sources);
             }
         };
-        callbacks.atlas_changed = [plugin](const std::filesystem::path& directory, const std::shared_ptr<FsAnnotationSet>& annotations) {
+        callbacks.atlas_changed = [plugin](const std::filesystem::path& directory, const std::shared_ptr<FreeSurferAnnotationSet>& annotations) {
             if (plugin) {
                 plugin->onAtlasDirChanged(directory, annotations);
             }
@@ -341,7 +341,7 @@ void RtFwd::onClusteringStatusChanged(bool bDoClustering)
 
 //=============================================================================================================
 
-void RtFwd::onAtlasDirChanged(const std::filesystem::path& sDirPath, const std::shared_ptr<FsAnnotationSet>& pAnnotationSet)
+void RtFwd::onAtlasDirChanged(const std::filesystem::path& sDirPath, const std::shared_ptr<FreeSurferAnnotationSet>& pAnnotationSet)
 {
     m_mutex.lock();
     m_sAtlasDir = QString::fromStdString(mne::utf8_from_path(sDirPath));

@@ -36,7 +36,7 @@
 #include "fwd_global.h"
 #include "fwd_source_spaces.h"
 #include <mne/math/kmeans.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_types.h>
@@ -81,7 +81,7 @@ struct FwdRegionDataOut
     Eigen::VectorXd sumd;   /**< Sums of the distances to the centroid. */
     Eigen::MatrixXd D;      /**< Distances to the centroid. */
 
-    std::int32_t iLabelIdxOut; /**< FsLabel ID. */
+    std::int32_t iLabelIdxOut; /**< Label ID. */
 };
 
 //=========================================================================================================
@@ -101,7 +101,7 @@ struct FwdRegionData
     std::int32_t nClusters; /**< Number of clusters within this region. */
 
     Eigen::VectorXi idcs;     /**< Get source space indeces. */
-    std::int32_t iLabelIdxIn; /**< FsLabel ID. */
+    std::int32_t iLabelIdxIn; /**< Label ID. */
     std::string sDistMeasure; /**< "cityblock" or "sqeuclidean". */
 
     FwdRegionDataOut cluster() const
@@ -202,7 +202,7 @@ public:
      * Cluster the forward solution and stores the result to p_fwdOut.
      * The clustering is done by using the provided annotations
      *
-     * @param[in]   p_AnnotationSet     FsAnnotation set containing the annotation of left & right hemisphere.
+     * @param[in]   p_AnnotationSet     FreeSurferAnnotation set containing the annotation of left & right hemisphere.
      * @param[in]   p_iClusterSize      Maximal cluster size per roi.
      * @param[out]   p_D                 The cluster operator.
      * @param[in] p_pNoise_cov Noise covariance used to whiten the gain matrix before clustering (optional).
@@ -211,7 +211,7 @@ public:
      *
      * @return clustered MNE forward solution.
      */
-    FwdSolution cluster_forward_solution(const mne::FsAnnotationSet& p_AnnotationSet,
+    FwdSolution cluster_forward_solution(const mne::FreeSurferAnnotationSet& p_AnnotationSet,
                                          std::int32_t p_iClusterSize,
                                          Eigen::MatrixXd& p_D = defaultD,
                                          const mne::Covariance& p_pNoise_cov = defaultCov,
@@ -297,7 +297,7 @@ public:
      *
      * @return the reduced forward solution.
      */
-    FwdSolution pick_regions(const std::vector<mne::FsLabel>& p_qListLabels) const;
+    FwdSolution pick_regions(const std::vector<mne::Label>& p_qListLabels) const;
 
     //=========================================================================================================
     /**
@@ -457,8 +457,8 @@ public:
      *
      * @return the source position in 3D space.
      */
-    Eigen::MatrixX3f getSourcePositionsByLabel(const std::vector<mne::FsLabel>& lPickedLabels,
-                                               const mne::FsSurfaceSet& tSurfSetInflated);
+    Eigen::MatrixX3f getSourcePositionsByLabel(const std::vector<mne::Label>& lPickedLabels,
+                                               const mne::FreeSurferSurfaceSet& tSurfSetInflated);
 
 private:
     //=========================================================================================================

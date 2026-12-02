@@ -19,7 +19,7 @@
 #include <mne/fwd/fwd_source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -143,8 +143,8 @@ int main(int argc, char* argv[])
     int nVert = 0;
 
     if (!surfFile.empty()) {
-        FsSurface surface;
-        if (!FsSurface::read(path_from_utf8(surfFile), surface)) {
+        FreeSurferSurface surface;
+        if (!FreeSurferSurface::read(path_from_utf8(surfFile), surface)) {
             Log::critical("Cannot read surface: {}", surfFile);
             return 1;
         }

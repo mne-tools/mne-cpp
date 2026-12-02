@@ -284,7 +284,7 @@ std::unique_ptr<FwdBemModel> FwdBemModel::fwd_bem_load_surfaces(const std::files
             return nullptr;
         }
         if (s->coord_frame != FIFFV_COORD_MRI) {
-            mne::Log::critical("FsSurface {} not specified in MRI coordinates.", fwd_bem_explain_surface(kinds[k]));
+            mne::Log::critical("FreeSurferSurface {} not specified in MRI coordinates.", fwd_bem_explain_surface(kinds[k]));
             return nullptr;
         }
         sigma_tmp[k] = cond;

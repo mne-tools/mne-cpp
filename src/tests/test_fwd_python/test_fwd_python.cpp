@@ -42,7 +42,7 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/fwd/fwd_solution.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
@@ -168,8 +168,8 @@ void TestFwdPython::initTestCase()
     m_labelPath = m_dir.filePath("V1-lh.label");
     QVERIFY(QFile::copy(data("subjects/sample/label/lh.V1.label"), m_labelPath));
 
-    FsLabel v1;
-    QVERIFY(FsLabel::read(m_labelPath.toStdU16String(), v1));
+    Label v1;
+    QVERIFY(Label::read(m_labelPath.toStdU16String(), v1));
     m_ref.src.label_src_vertno_sel(v1, m_v1Sel);
     QCOMPARE(static_cast<int>(m_v1Sel.size()), 70);
 }

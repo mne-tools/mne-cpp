@@ -25,7 +25,7 @@
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/figures/figure_writer.h>
 
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_surface_set.h>
 
 #include <mne/base/log.h>
 
@@ -75,7 +75,7 @@ namespace
 bool writeSurfaceFigure(const std::string& subject, const std::filesystem::path& subjectPath, const std::string& type)
 {
     BrainSnapshot snapshot;
-    FsSurfaceSet surfaces(subject, 2, type, subjectPath);
+    FreeSurferSurfaceSet surfaces(subject, 2, type, subjectPath);
     for (const auto& [hemi, surface] : surfaces.data()) {
         auto brainSurface = std::make_shared<BrainSurface>();
         brainSurface->fromSurface(surface);
@@ -148,7 +148,7 @@ int main(int argc, char* argv[])
 
     // Command Line Parser
     QCommandLineParser parser;
-    parser.setApplicationDescription("Fs FsSurface Example");
+    parser.setApplicationDescription("FreeSurfer Surface Example");
     parser.addHelpOption();
 
     QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
@@ -180,7 +180,7 @@ int main(int argc, char* argv[])
     //
     // pial
     //
-    FsSurfaceSet tSurfSetPial(subject.toStdString(), hemi, "pial", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetPial(subject.toStdString(), hemi, "pial", subjectPath.toStdU16String());
 
     BrainView* pBrainView = new BrainView();
     BrainTreeModel* pModel = new BrainTreeModel();
@@ -194,7 +194,7 @@ int main(int argc, char* argv[])
     //
     // inflated
     //
-    FsSurfaceSet tSurfSetInflated(subject.toStdString(), hemi, "inflated", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetInflated(subject.toStdString(), hemi, "inflated", subjectPath.toStdU16String());
     for (auto it = tSurfSetInflated.data().cbegin(); it != tSurfSetInflated.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
         pModel->addSurface(subject, sHemi, "inflated", it->second);
@@ -203,7 +203,7 @@ int main(int argc, char* argv[])
     //
     // orig
     //
-    FsSurfaceSet tSurfSetOrig(subject.toStdString(), hemi, "orig", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetOrig(subject.toStdString(), hemi, "orig", subjectPath.toStdU16String());
     for (auto it = tSurfSetOrig.data().cbegin(); it != tSurfSetOrig.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
         pModel->addSurface(subject, sHemi, "orig", it->second);
@@ -212,7 +212,7 @@ int main(int argc, char* argv[])
     //
     // white
     //
-    FsSurfaceSet tSurfSetWhite(subject.toStdString(), hemi, "white", subjectPath.toStdU16String());
+    FreeSurferSurfaceSet tSurfSetWhite(subject.toStdString(), hemi, "white", subjectPath.toStdU16String());
     for (auto it = tSurfSetWhite.data().cbegin(); it != tSurfSetWhite.data().cend(); ++it) {
         QString sHemi = (it->second.hemi() == 0) ? "lh" : "rh";
         pModel->addSurface(subject, sHemi, "white", it->second);

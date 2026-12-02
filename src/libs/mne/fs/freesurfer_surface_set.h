@@ -1,48 +1,42 @@
 //=============================================================================================================
 /**
  * SPDX-License-Identifier: BSD-3-Clause
- * Copyright (c) 2012-2026 MNE-CPP Authors
+ * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     fs_annotationset.h
+ * @file     freesurfer_surface_set.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
- * @date     July 2012
- * @brief    Bi-hemispheric pair of FreeSurfer annotations (lh + rh) for one parcellation atlas.
+ * @date     March 2013
+ * @brief    Bi-hemispheric grouping of FreeSurfer surfaces (lh + rh) loaded as a single object.
  *
- * Whole-brain parcellation analyses load one annotation file per
- * hemisphere — typically @c lh.aparc.annot and @c rh.aparc.annot — that
- * share an atlas-specific colortable but assign labels independently per
- * hemisphere. @ref mne::FsAnnotationSet bundles both into a single container so
- * downstream code can iterate over hemispheres uniformly and pair the
- * result with a matching @ref mne::FsSurfaceSet of the same subject.
+ * Cortical analyses in FreeSurfer/MNE typically operate on a pair of
+ * hemisphere surfaces of the same kind (both @c pial, both @c white, both
+ * @c inflated, both @c sphere …) read from
+ * `$SUBJECTS_DIR/<id>/surf/lh.<surf>` and the matching `rh.<surf>`.
+ * @ref mne::FreeSurferSurfaceSet wraps that pair as a single in-memory object so
+ * downstream code (annotations, source spaces, BEM, rendering) can iterate
+ * over @c {lh, rh} without re-parsing or re-resolving paths.
  *
- * The class accepts the standard FreeSurfer atlas names exposed by
- * @c recon-all (@c aparc, @c aparc.a2009s, @c aparc.DKTatlas40,
- * @c BA, @c BA.thresh, custom atlases produced by
- * @c mris_ca_label…) and resolves them against
- * `$SUBJECTS_DIR/<id>/label/{lh|rh}.<atlas>.annot`, mirroring the path
- * convention used by @c mne.read_labels_from_annot in MNE-Python.
+ * The class accepts the same three locator forms as @ref mne::FreeSurferSurface "FreeSurferSurface":
+ * subject + hemi + surf resolved against @c $SUBJECTS_DIR, a direct
+ * directory + hemi + surf path, or explicit @c lh / rh file paths.
+ * The @c hemi argument follows the FreeSurfer/MNE convention
+ * {0 = lh, 1 = rh, 2 = both}; only the requested hemispheres are loaded.
  */
 
-#ifndef FS_ANNOTATIONSET_H
-#define FS_ANNOTATIONSET_H
+#ifndef FS_FREESURFER_SURFACE_SET_H
+#define FS_FREESURFER_SURFACE_SET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "fs_global.h"
-#include "fs_annotation.h"
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
+#include "freesurfer_surface.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -51,7 +45,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <map>
-#include <vector>
 #include <string>
 #include <string_view>
 
@@ -66,28 +59,26 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FsSurfaceSet;
-
 //=============================================================================================================
 /**
- * @brief Container holding the lh and/or rh @ref FsAnnotation for one parcellation atlas.
+ * @brief Container holding the lh and/or rh @ref FreeSurferSurface for one subject and one surface kind.
  *
- * Keyed on hemisphere id (0 = lh, 1 = rh). When loaded from a single atlas
- * name both hemispheres share the same colortable layout, so cross-hemisphere
- * region lookup is consistent. The set is intended to be aligned
- * one-to-one with an @ref FsSurfaceSet sharing the same subject and vertex
- * count per hemisphere.
+ * The set is keyed on the hemisphere id (0 = lh, 1 = rh) so callers can do
+ * @c set[0] / @c set[1] or iterate over @c set.data(). All member surfaces
+ * are loaded with the same @c surf name (e.g. @c pial), so the set is
+ * homogeneous across hemispheres and stays aligned with a paired
+ * @ref FreeSurferAnnotationSet sharing the same vertex indexing.
  *
- * @snippet ex_fs/main.cpp fs_annotation_set_read
+ * @snippet ex_fs/main.cpp fs_surface_set_read
  */
-class FSSHARED_EXPORT FsAnnotationSet
+class FSSHARED_EXPORT FreeSurferSurfaceSet
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor
      */
-    FsAnnotationSet();
+    FreeSurferSurfaceSet();
 
     //=========================================================================================================
     /**
@@ -95,10 +86,10 @@ public:
      *
      * @param[in] subject_id         Name of subject.
      * @param[in] hemi               Which hemisphere to load {0 -> lh, 1 -> rh, 2 -> both}.
-     * @param[in] atlas              Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
+     * @param[in] surf               Name of the surface to load (eg. inflated, orig ...).
      * @param[in] subjects_dir       Subjects directory.
      */
-    explicit FsAnnotationSet(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir);
+    explicit FreeSurferSurfaceSet(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir);
 
     //=========================================================================================================
     /**
@@ -106,18 +97,18 @@ public:
      *
      * @param[in] path               path to surface directory.
      * @param[in] hemi               Which hemisphere to load {0 -> lh, 1 -> rh, 2 -> both}.
-     * @param[in] atlas              Name of the atlas to load (eg. aparc.a2009s, aparc, aparc.DKTatlas40, BA, BA.thresh, ...).
+     * @param[in] surf               Name of the surface to load (eg. inflated, orig ...).
      */
-    explicit FsAnnotationSet(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas);
+    explicit FreeSurferSurfaceSet(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf);
 
     //=========================================================================================================
     /**
-     * Constructs an annotation set by assembling given annotations
+     * Constructs a surface set by assembling given surfaces
      *
-     * @param[in] p_LHAnnotation    Left hemisphere annotation.
-     * @param[in] p_RHAnnotation    Right hemisphere annotation.
+     * @param[in] p_LHSurface    Left hemisphere surface.
+     * @param[in] p_RHSurface    Right hemisphere surface.
      */
-    explicit FsAnnotationSet(const FsAnnotation& p_LHAnnotation, const FsAnnotation& p_RHAnnotation);
+    explicit FreeSurferSurfaceSet(const FreeSurferSurface& p_LHSurface, const FreeSurferSurface& p_RHSurface);
 
     //=========================================================================================================
     /**
@@ -126,115 +117,103 @@ public:
      * @param[in] p_sLHFileName  Left hemisphere annotation file.
      * @param[in] p_sRHFileName  Right hemisphere annotation file.
      */
-    explicit FsAnnotationSet(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName);
+    explicit FreeSurferSurfaceSet(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName);
 
     //=========================================================================================================
     /**
-     * Destroys the annotation set.
+     * Destroys the FreeSurferSurfaceSet class.
      */
-    ~FsAnnotationSet()
-    {
-    }
+    ~FreeSurferSurfaceSet();
 
     //=========================================================================================================
     /**
-     * Initializes the FsAnnotationSet.
+     * Initializes the FreeSurferAnnotationSet.
      */
     void clear();
 
     //=========================================================================================================
     /**
-     * Returns The FsAnnotation set map
+     * Returns The surface set map
      *
-     * @return the annotation set map.
+     * @return the surface set map.
      */
-    inline std::map<int, FsAnnotation>& data();
+    inline std::map<int, FreeSurferSurface>& data();
 
     //=========================================================================================================
     /**
-     * True if FsAnnotationSet is empty.
+     * True if FreeSurferSurfaceSet is empty.
      *
-     * @return true if FsAnnotationSet is empty.
+     * @return true if FreeSurferSurfaceSet is empty.
      */
     inline bool empty() const;
 
     //=========================================================================================================
     /**
-     * Insert an annotation
+     * Insert a surface
      *
-     * @param[in] p_Annotation  FsAnnotation to insert.
+     * @param[in] p_Surface  FreeSurferSurface to insert.
      */
-    void insert(const FsAnnotation& p_Annotation);
+    void insert(const FreeSurferSurface& p_Surface);
 
     //=========================================================================================================
     /**
-     * Reads different annotation files and assembles them to a FsAnnotationSet
+     * Reads different surface files and assembles them to a FreeSurferSurfaceSet
      *
-     * @param[in] p_sLHFileName  Left hemisphere annotation file.
-     * @param[in] p_sRHFileName  Right hemisphere annotation file.
-     * @param[out] p_AnnotationSet   The read annotation set.
+     * @param[in] p_sLHFileName      Left hemisphere surface file.
+     * @param[in] p_sRHFileName      Right hemisphere surface file.
+     * @param[out] p_SurfaceSet      The read surface set.
      *
      * @return true if succesfull, false otherwise.
      */
-    static bool read(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName, FsAnnotationSet& p_AnnotationSet);
+    static bool read(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName, FreeSurferSurfaceSet& p_SurfaceSet);
 
     //=========================================================================================================
     /**
-     * python labels_from_parc
+     * The kind of Surfaces which are held by the FreeSurferSurfaceSet (eg. inflated, orig ...)
      *
-     * Converts annotation to a label list and colortable
-     *
-     * @param[in] p_surfSet              the FsSurfaceSet to read the vertex positions from.
-     * @param[out] p_qListLabels         the converted labels are appended to a given list. Stored data are not affected.
-     * @param[out] p_qListLabelRGBAs     the converted label RGBAs are appended to a given list. Stored data are not affected.
-     * @param[out] lLabelPicks           the label names which should be picked.
-     *
-     * @return true if successful, false otherwise.
+     * @return the loaded surfaces (eg. inflated, orig ...).
      */
-    bool toLabels(const FsSurfaceSet& p_surfSet,
-                  std::vector<FsLabel>& p_qListLabels,
-                  std::vector<Eigen::RowVector4i>& p_qListLabelRGBAs,
-                  const mne::StringList& lLabelPicks = {}) const;
+    inline std::string surf() const;
 
     //=========================================================================================================
     /**
-     * Subscript operator [] to access annotation by index
+     * Subscript operator [] to access surface by index
      *
      * @param[in] idx    the hemisphere index (0 or 1).
      *
-     * @return FsAnnotation related to the parameter index.
+     * @return FreeSurferSurface related to the parameter index.
      */
-    FsAnnotation& operator[](std::int32_t idx);
+    const FreeSurferSurface& operator[](std::int32_t idx) const;
 
     //=========================================================================================================
     /**
-     * Subscript operator [] to access annotation by index
+     * Subscript operator [] to access surface by index
      *
      * @param[in] idx    the hemisphere index (0 or 1).
      *
-     * @return FsAnnotation related to the parameter index.
+     * @return FreeSurferSurface related to the parameter index.
      */
-    const FsAnnotation& operator[](std::int32_t idx) const;
+    FreeSurferSurface& operator[](std::int32_t idx);
 
     //=========================================================================================================
     /**
-     * Subscript operator [] to access annotation by identifier
+     * Subscript operator [] to access surface by identifier
      *
      * @param[in] idt    the hemisphere identifier ("lh" or "rh").
      *
-     * @return FsAnnotation related to the parameter identifier.
+     * @return FreeSurferSurface related to the parameter identifier.
      */
-    FsAnnotation& operator[](std::string_view idt);
+    const FreeSurferSurface& operator[](std::string_view idt) const;
 
     //=========================================================================================================
     /**
-     * Subscript operator [] to access annotation by identifier
+     * Subscript operator [] to access surface by identifier
      *
      * @param[in] idt    the hemisphere identifier ("lh" or "rh").
      *
-     * @return FsAnnotation related to the parameter identifier.
+     * @return FreeSurferSurface related to the parameter identifier.
      */
-    const FsAnnotation& operator[](std::string_view idt) const;
+    FreeSurferSurface& operator[](std::string_view idt);
 
     //=========================================================================================================
     /**
@@ -245,31 +224,44 @@ public:
     inline std::int32_t size() const;
 
 private:
-    std::map<int, FsAnnotation> m_annots; /**< Hemisphere annotations (lh = 0; rh = 1). */
+    //=========================================================================================================
+    /**
+     * Calculates the offset between two Surfaces and sets the offset to each surface accordingly
+     */
+    void calcOffset();
+
+    std::map<int, FreeSurferSurface> m_surfs; /**< Hemisphere surfaces (lh = 0; rh = 1). */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::map<int, FsAnnotation>& FsAnnotationSet::data()
+inline std::map<int, FreeSurferSurface>& FreeSurferSurfaceSet::data()
 {
-    return m_annots;
+    return m_surfs;
 }
 
 //=============================================================================================================
 
-inline bool FsAnnotationSet::empty() const
+inline bool FreeSurferSurfaceSet::empty() const
 {
-    return m_annots.empty();
+    return m_surfs.empty();
 }
 
 //=============================================================================================================
 
-inline std::int32_t FsAnnotationSet::size() const
+inline std::string FreeSurferSurfaceSet::surf() const
 {
-    return static_cast<std::int32_t>(m_annots.size());
+    return m_surfs.empty() ? std::string() : m_surfs.begin()->second.surf();
+}
+
+//=============================================================================================================
+
+inline std::int32_t FreeSurferSurfaceSet::size() const
+{
+    return static_cast<std::int32_t>(m_surfs.size());
 }
 } // NAMESPACE
 
-#endif // FS_ANNOTATIONSET_H
+#endif // FS_FREESURFER_SURFACE_SET_H

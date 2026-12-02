@@ -25,7 +25,7 @@
 #include "mne_surf2bem_settings.h"
 #include "surfacechecks.h"
 
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
@@ -204,8 +204,8 @@ bool Surf2Bem::readFreeSurferSurface(const SurfaceInput& input, FwdBemSurface& b
 {
     //
     // Read FreeSurfer binary surface directly.
-    // BEM surface names such as inner_skull.surf name no hemisphere, which FsSurface::read() requires
-    auto geometry = FsSurface::read_geometry(path_from_utf8(input.fileName));
+    // BEM surface names such as inner_skull.surf name no hemisphere, which FreeSurferSurface::read() requires
+    auto geometry = FreeSurferSurface::read_geometry(path_from_utf8(input.fileName));
     if (!geometry) {
         Log::critical("{}", geometry.error().what());
         fflush(stderr);
@@ -220,7 +220,7 @@ bool Surf2Bem::readFreeSurferSurface(const SurfaceInput& input, FwdBemSurface& b
     bemSurf.itris = geometry->tris;
 
     // Compute vertex normals
-    bemSurf.nn = FsSurface::compute_normals(Eigen::MatrixX3f(bemSurf.rr), Eigen::MatrixX3i(bemSurf.itris));
+    bemSurf.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(bemSurf.rr), Eigen::MatrixX3i(bemSurf.itris));
 
     Log::info("Read FreeSurfer surface: {} vertices, {} triangles", bemSurf.np, bemSurf.ntri);
     fflush(stderr);
@@ -342,7 +342,7 @@ bool Surf2Bem::readAsciiTriSurface(const SurfaceInput& input, FwdBemSurface& bem
     bemSurf.itris = tris;
 
     // Compute vertex normals
-    bemSurf.nn = FsSurface::compute_normals(Eigen::MatrixX3f(bemSurf.rr), Eigen::MatrixX3i(bemSurf.itris));
+    bemSurf.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(bemSurf.rr), Eigen::MatrixX3i(bemSurf.itris));
 
     Log::info("Read ASCII triangle surface: {} vertices, {} triangles", bemSurf.np, bemSurf.ntri);
 
@@ -366,7 +366,7 @@ bool Surf2Bem::shiftVertices(FwdBemSurface& surf, float shift)
     }
 
     // Recompute normals after shifting
-    surf.nn = FsSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
+    surf.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
 
     Log::info("{} vertex locations shifted by {:6.1f} mm.", SurfaceChecks::getNameOf(surf.id), 1000.0f * shift);
 

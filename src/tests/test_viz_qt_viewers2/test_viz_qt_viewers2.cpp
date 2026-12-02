@@ -1435,7 +1435,7 @@ void TestVizQtViewers2::forwardPanel_inPanelWidget()
     callbacks.cluster_sources_changed = [&clusterSources](int sources) {
         clusterSources.push_back(sources);
     };
-    callbacks.atlas_changed = [&atlases](const std::filesystem::path& directory, const std::shared_ptr<FsAnnotationSet>&) {
+    callbacks.atlas_changed = [&atlases](const std::filesystem::path& directory, const std::shared_ptr<FreeSurferAnnotationSet>&) {
         atlases.push_back(directory);
     };
     panel->set_callbacks(std::move(callbacks));

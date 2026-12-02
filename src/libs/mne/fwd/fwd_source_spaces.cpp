@@ -27,7 +27,7 @@
 #include "fwd_nearest.h"
 #include <mne/base/log.h>
 #include <mne/math/linalg.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_stream.h>
 
@@ -300,10 +300,10 @@ std::vector<VectorXi> FwdSourceSpaces::get_vertno() const
 
 //=============================================================================================================
 
-std::vector<VectorXi> FwdSourceSpaces::label_src_vertno_sel(const FsLabel& p_label, VectorXi& src_sel) const
+std::vector<VectorXi> FwdSourceSpaces::label_src_vertno_sel(const Label& p_label, VectorXi& src_sel) const
 {
     //    if(src[0].['type'] != 'surf')
-    //        return Exception('FsLabel are only supported with surface source spaces')
+    //        return Exception('Label are only supported with surface source spaces')
 
     std::vector<VectorXi> vertno;
     vertno.push_back(this->m_sourceSpaces[0]->vertno);
@@ -357,7 +357,7 @@ std::vector<VectorXi> FwdSourceSpaces::label_src_vertno_sel(const FsLabel& p_lab
 
 //=============================================================================================================
 
-FwdSourceSpaces FwdSourceSpaces::pick_regions(const std::vector<FsLabel>& p_qListLabels) const
+FwdSourceSpaces FwdSourceSpaces::pick_regions(const std::vector<Label>& p_qListLabels) const
 {
     FwdSourceSpaces selectedSrc(*this);
 

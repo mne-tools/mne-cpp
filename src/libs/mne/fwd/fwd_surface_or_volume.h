@@ -89,7 +89,7 @@ namespace mne
  * @{
  */
 inline constexpr auto MNE_SOURCE_SPACE_UNKNOWN = -1; /**< Type not yet determined. */
-inline constexpr auto MNE_SOURCE_SPACE_SURFACE = 1;  /**< FsSurface-based source space. */
+inline constexpr auto MNE_SOURCE_SPACE_SURFACE = 1;  /**< FreeSurferSurface-based source space. */
 inline constexpr auto MNE_SOURCE_SPACE_VOLUME = 2;   /**< Volumetric (3-D grid) source space. */
 inline constexpr auto MNE_SOURCE_SPACE_DISCRETE = 3; /**< Discrete point set. */
 /** @} */
@@ -124,13 +124,13 @@ public:
 
     //=========================================================================================================
     /**
-     * @brief Constructs the MNE FsSurface or Volume.
+     * @brief Constructs the MNE Surface or Volume.
      */
     FwdSurfaceOrVolume();
 
     //=========================================================================================================
     /**
-     * @brief Destroys the MNE FsSurface or Volume description.
+     * @brief Destroys the MNE Surface or Volume description.
      */
     virtual ~FwdSurfaceOrVolume();
 
@@ -257,7 +257,7 @@ public:
 public:
     int type;            /**< Is this a volume or a surface. */
     std::string subject; /**< Name (id) of the subject. */
-    int id;              /**< FsSurface id. */
+    int id;              /**< FreeSurferSurface id. */
     int coord_frame;     /**< Which coordinate system the data are in now. */
     /*
      * These relate to the FreeSurfer way
@@ -269,7 +269,7 @@ public:
      */
     int np;      /**< Number of vertices. */
     PointsT rr;  /**< The vertex locations (np x 3, row-major). */
-    NormalsT nn; /**< FsSurface normals at these points (np x 3, row-major). */
+    NormalsT nn; /**< FreeSurferSurface normals at these points (np x 3, row-major). */
     float cm[3]; /**< Center of mass of the vertex cloud. */
 
     /**

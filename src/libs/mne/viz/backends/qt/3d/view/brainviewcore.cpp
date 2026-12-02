@@ -535,7 +535,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
 
         AbstractTreeItem* absItem = dynamic_cast<AbstractTreeItem*>(item);
 
-        // Handle FsSurface Items
+        // Handle FreeSurferSurface Items
         if (absItem && absItem->type() == AbstractTreeItem::itemTypeId(AbstractTreeItem::SurfaceItem)) {
             SurfaceTreeItem* surfItem = static_cast<SurfaceTreeItem*>(absItem);
             auto brainSurf = std::make_shared<BrainSurface>();

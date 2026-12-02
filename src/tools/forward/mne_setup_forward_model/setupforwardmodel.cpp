@@ -34,7 +34,7 @@
 #include "setupforwardmodel.h"
 #include "mne_setup_forward_model_settings.h"
 
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
@@ -456,7 +456,7 @@ bool SetupForwardModel::readAsciiTriFile(const std::string& fileName, int id, fl
     surf.sigma = sigma;
 
     // Compute vertex normals
-    surf.nn = FsSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
+    surf.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
 
     // Shift vertices if requested
     if (shift != 0.0f) {
@@ -471,7 +471,7 @@ bool SetupForwardModel::readAsciiTriFile(const std::string& fileName, int id, fl
 bool SetupForwardModel::readFreeSurferSurf(const std::string& fileName, int id, float sigma,
                                            float shift, FwdBemSurface& surf) const
 {
-    auto geometry = FsSurface::read_geometry(path_from_utf8(fileName));
+    auto geometry = FreeSurferSurface::read_geometry(path_from_utf8(fileName));
     if (!geometry) {
         Log::critical("{}", geometry.error().what());
         return false;
@@ -489,7 +489,7 @@ bool SetupForwardModel::readFreeSurferSurf(const std::string& fileName, int id, 
     surf.sigma = sigma;
 
     // Compute vertex normals
-    surf.nn = FsSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
+    surf.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
 
     // Shift vertices if requested
     if (shift != 0.0f) {
@@ -510,9 +510,9 @@ void SetupForwardModel::shiftVertices(FwdBemSurface& surf, float shift) const
     }
 
     // Recompute normals after shifting
-    surf.nn = FsSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
+    surf.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
 
-    Log::info("FsSurface vertices shifted by {:6.1f} mm.", 1000.0f * shift);
+    Log::info("FreeSurferSurface vertices shifted by {:6.1f} mm.", 1000.0f * shift);
 }
 
 //=============================================================================================================

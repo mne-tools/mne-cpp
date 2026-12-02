@@ -25,7 +25,7 @@
 
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fwd/fwd_morph_map.h>
@@ -278,9 +278,9 @@ void TestToolForwardSurface::testMorphLabels()
              0);
 
     // The nearest "to" vertices of the label's vertices on lh.sphere.reg, at their lh.white positions (in mm on disk)
-    mne::FsLabel made, reference;
-    QVERIFY(mne::FsLabel::read(fsPath(out), made));
-    QVERIFY(mne::FsLabel::read(fsPath(dataFile("morphed-lh.label")), reference));
+    mne::Label made, reference;
+    QVERIFY(mne::Label::read(fsPath(out), made));
+    QVERIFY(mne::Label::read(fsPath(dataFile("morphed-lh.label")), reference));
     QVERIFY(made.vertices == reference.vertices);
     QVERIFY2((made.pos - reference.pos).cwiseAbs().maxCoeff() < 1e-7f, qPrintable(m_sLastOutput));
 

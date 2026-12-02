@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     fs_surface.h
+ * @file     freesurfer_surface.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -41,8 +41,8 @@
  * port across without path rewrites.
  */
 
-#ifndef FS_SURFACE_H
-#define FS_SURFACE_H
+#ifndef FS_FREESURFER_SURFACE_H
+#define FS_FREESURFER_SURFACE_H
 
 //=============================================================================================================
 // INCLUDES
@@ -87,26 +87,26 @@ namespace mne
  * @c rh.white / @c lh.inflated style binary surface file, or the
  * @c subject_id / @c hemi / @c surf shorthand resolved against
  * @c $SUBJECTS_DIR. The instance is intended to be paired with an
- * @ref FsAnnotation or @ref FsLabel sharing the same vertex indexing.
+ * @ref FreeSurferAnnotation or @ref Label sharing the same vertex indexing.
  *
  * @snippet ex_fs/main.cpp fs_surface_read
  */
-class FSSHARED_EXPORT FsSurface
+class FSSHARED_EXPORT FreeSurferSurface
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor
      */
-    FsSurface();
+    FreeSurferSurface();
 
     //=========================================================================================================
     /**
      * Construts the surface by reading it of the given file.
      *
-     * @param[in] p_sFile    FsSurface file name with path.
+     * @param[in] p_sFile    Surface file name with path.
      */
-    explicit FsSurface(const std::filesystem::path& p_sFile);
+    explicit FreeSurferSurface(const std::filesystem::path& p_sFile);
 
     //=========================================================================================================
     /**
@@ -117,7 +117,7 @@ public:
      * @param[in] surf               Name of the surface to load (eg. inflated, orig ...).
      * @param[in] subjects_dir       Subjects directory.
      */
-    explicit FsSurface(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir);
+    explicit FreeSurferSurface(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir);
 
     //=========================================================================================================
     /**
@@ -127,17 +127,17 @@ public:
      * @param[in] hemi               Which hemisphere to load {0 -> lh, 1 -> rh}.
      * @param[in] surf               Name of the surface to load (eg. inflated, orig ...).
      */
-    explicit FsSurface(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf);
+    explicit FreeSurferSurface(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf);
 
     //=========================================================================================================
     /**
-     * Destroys the FsSurface class.
+     * Destroys the FreeSurferSurface class.
      */
-    ~FsSurface();
+    ~FreeSurferSurface();
 
     //=========================================================================================================
     /**
-     * Initializes the FsSurface.
+     * Initializes the FreeSurferSurface.
      */
     void clear();
 
@@ -151,7 +151,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns whether FsSurface is empty.
+     * Returns whether FreeSurferSurface is empty.
      *
      * @return true if is empty, false otherwise.
      */
@@ -180,7 +180,7 @@ public:
      *
      * @return true if read sucessful, false otherwise.
      */
-    static bool read(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir, FsSurface& p_Surface, bool p_bLoadCurvature = true);
+    static bool read(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir, FreeSurferSurface& p_Surface, bool p_bLoadCurvature = true);
 
     //=========================================================================================================
     /**
@@ -196,7 +196,7 @@ public:
      *
      * @return true if read sucessful, false otherwise.
      */
-    static bool read(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf, FsSurface& p_Surface, bool p_bLoadCurvature = true);
+    static bool read(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf, FreeSurferSurface& p_Surface, bool p_bLoadCurvature = true);
 
     //=========================================================================================================
     /**
@@ -210,7 +210,7 @@ public:
      *
      * @return true if read sucessful, false otherwise.
      */
-    static bool read(const std::filesystem::path& p_sFileName, FsSurface& p_Surface, bool p_bLoadCurvature = true);
+    static bool read(const std::filesystem::path& p_sFileName, FreeSurferSurface& p_Surface, bool p_bLoadCurvature = true);
 
     /** Vertices and triangles of a FreeSurfer surface file. */
     struct Geometry
@@ -337,7 +337,7 @@ public:
 
 private:
     std::string m_sFilePath;    /**< Path to surf directory. */
-    std::string m_sFileName;    /**< FsSurface file name. */
+    std::string m_sFileName;    /**< Surface file name. */
     std::int32_t m_iHemi;       /**< Hemisphere (lh = 0; rh = 1). */
     std::string m_sSurf;        /**< Loaded surface (eg. inflated, orig ...). */
     Eigen::MatrixX3f m_matRR;   /**< alias verts. Vertex coordinates in meters. */
@@ -345,87 +345,87 @@ private:
     Eigen::MatrixX3f m_matNN;   /**< Normalized surface normals for each vertex. -> not needed since qglbuilder is doing that for us. */
     Eigen::VectorXf m_vecCurv;  /**< FreeSurfer curvature data. */
 
-    Eigen::Vector3f m_vecOffset; /**< FsSurface offset. */
+    Eigen::Vector3f m_vecOffset; /**< FreeSurferSurface offset. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FsSurface::hemi() const
+inline std::int32_t FreeSurferSurface::hemi() const
 {
     return m_iHemi;
 }
 
 //=============================================================================================================
 
-inline bool FsSurface::empty() const
+inline bool FreeSurferSurface::empty() const
 {
     return m_iHemi == -1;
 }
 
 //=============================================================================================================
 
-inline const std::string& FsSurface::surf() const
+inline const std::string& FreeSurferSurface::surf() const
 {
     return m_sSurf;
 }
 
 //=============================================================================================================
 
-inline const Eigen::MatrixX3f& FsSurface::rr() const
+inline const Eigen::MatrixX3f& FreeSurferSurface::rr() const
 {
     return m_matRR;
 }
 
 //=============================================================================================================
 
-inline const Eigen::MatrixX3i& FsSurface::tris() const
+inline const Eigen::MatrixX3i& FreeSurferSurface::tris() const
 {
     return m_matTris;
 }
 
 //=============================================================================================================
 
-inline const Eigen::MatrixX3f& FsSurface::nn() const
+inline const Eigen::MatrixX3f& FreeSurferSurface::nn() const
 {
     return m_matNN;
 }
 
 //=============================================================================================================
 
-inline const Eigen::VectorXf& FsSurface::curv() const
+inline const Eigen::VectorXf& FreeSurferSurface::curv() const
 {
     return m_vecCurv;
 }
 
 //=============================================================================================================
 
-inline const Eigen::Vector3f& FsSurface::offset() const
+inline const Eigen::Vector3f& FreeSurferSurface::offset() const
 {
     return m_vecOffset;
 }
 
 //=============================================================================================================
 
-inline Eigen::Vector3f& FsSurface::offset()
+inline Eigen::Vector3f& FreeSurferSurface::offset()
 {
     return m_vecOffset;
 }
 
 //=============================================================================================================
 
-inline const std::string& FsSurface::filePath() const
+inline const std::string& FreeSurferSurface::filePath() const
 {
     return m_sFilePath;
 }
 
 //=============================================================================================================
 
-inline const std::string& FsSurface::fileName() const
+inline const std::string& FreeSurferSurface::fileName() const
 {
     return m_sFileName;
 }
 } // NAMESPACE
 
-#endif // FS_SURFACE_H
+#endif // FS_FREESURFER_SURFACE_H

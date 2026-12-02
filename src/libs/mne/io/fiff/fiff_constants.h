@@ -108,7 +108,7 @@ inline constexpr auto FIFF_MNE_SOURCE_SPACE_NUSE = 3514;         /**< How many a
 inline constexpr auto FIFF_MNE_SOURCE_SPACE_NEAREST = 3515;      /**< Nearest source space vertex for all vertices*/
 inline constexpr auto FIFF_MNE_SOURCE_SPACE_NEAREST_DIST = 3516; /**< Distance to the Nearest source space vertex for all vertices*/
 inline constexpr auto FIFF_MNE_SOURCE_SPACE_ID = 3517;           /**< Identifier*/
-inline constexpr auto FIFF_MNE_SOURCE_SPACE_TYPE = 3518;         /**< FsSurface or volume*/
+inline constexpr auto FIFF_MNE_SOURCE_SPACE_TYPE = 3518;         /**< Surface or volume*/
 
 inline constexpr auto FIFF_MNE_SOURCE_SPACE_NTRI = 3590;          /**< Number of triangles*/
 inline constexpr auto FIFF_MNE_SOURCE_SPACE_TRIANGLES = 3591;     /**< The triangulation*/

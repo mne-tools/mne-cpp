@@ -55,10 +55,10 @@
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/fwd/fwd_msh_display_surface.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -588,11 +588,11 @@ private slots:
     }
 
     //=========================================================================
-    // FsLabel — coverage
+    // Label — coverage
     //=========================================================================
     void fsLabel_defaultCtor()
     {
-        FsLabel label;
+        Label label;
         QCOMPARE(label.label_id, -1);
     }
 
@@ -606,28 +606,28 @@ private slots:
             labelPath2 = QDir::homePath() + "/mne_data/MNE-sample-data";
         QString lhLabel = labelPath2 + "/subjects/sample/label/lh.BA1.label";
         if (QFile::exists(lhLabel)) {
-            FsLabel label;
-            FsLabel::read(lhLabel.toStdU16String(), label);
+            Label label;
+            Label::read(lhLabel.toStdU16String(), label);
             QVERIFY(label.vertices.size() > 0);
             QVERIFY(label.hemi == 0); // left hemisphere
         }
     }
 
     //=========================================================================
-    // FsSurface — coverage
+    // FreeSurferSurface — coverage
     //=========================================================================
     void fsSurface_defaultCtor()
     {
-        FsSurface surf;
+        FreeSurferSurface surf;
         QCOMPARE(surf.rr().rows(), 0);
     }
 
     //=========================================================================
-    // FsAnnotation — coverage
+    // FreeSurferAnnotation — coverage
     //=========================================================================
     void fsAnnotation_defaultCtor()
     {
-        FsAnnotation annot;
+        FreeSurferAnnotation annot;
         QVERIFY(annot.empty());
     }
 
@@ -636,14 +636,14 @@ private slots:
         QString annotPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/label/lh.aparc.annot";
         if (!QFile::exists(annotPath))
             QSKIP("Annotation file not found");
-        FsAnnotation annot;
-        FsAnnotation::read(annotPath.toStdU16String(), annot);
+        FreeSurferAnnotation annot;
+        FreeSurferAnnotation::read(annotPath.toStdU16String(), annot);
         QVERIFY(!annot.empty());
     }
 
     void fsAnnotationSet_defaultCtor()
     {
-        FsAnnotationSet aset;
+        FreeSurferAnnotationSet aset;
         QVERIFY(aset.empty());
     }
 

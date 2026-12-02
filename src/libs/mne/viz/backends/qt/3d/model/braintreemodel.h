@@ -30,8 +30,8 @@
 //=============================================================================================================
 
 #include "../../viz_qt_global.h"
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/fwd/fwd_source_spaces.h>
 #include <mne/core/dig_point.h>
@@ -74,12 +74,12 @@ public:
     ~BrainTreeModel() override = default;
 
     // Helper functions to populate the tree
-    SurfaceTreeItem* addSurface(const QString& subject, const QString& hemi, const QString& surfType, const mne::FsSurface& surface);
+    SurfaceTreeItem* addSurface(const QString& subject, const QString& hemi, const QString& surfType, const mne::FreeSurferSurface& surface);
 
     // Add annotation to an existing surface item? Or separate item?
     // Usually annotation is property of a surface or child of surface.
     // Let's attach it to the surface item for now or find the surface item and update it.
-    bool addAnnotation(const QString& subject, const QString& hemi, const mne::FsAnnotation& annotation);
+    bool addAnnotation(const QString& subject, const QString& hemi, const mne::FreeSurferAnnotation& annotation);
 
     // Add BEM surface
     BemTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::FwdBemSurface& bemSurf);

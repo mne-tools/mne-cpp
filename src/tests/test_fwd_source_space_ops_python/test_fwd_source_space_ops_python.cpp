@@ -38,7 +38,7 @@
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_morph_map.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
 
@@ -530,10 +530,10 @@ void TestMneSourceSpaceOpsPython::morphMap_matchesPython()
     const QString file = subjects + "/morph-maps/large-small-morph.fif";
     for (int hemi = 0; hemi < 2; ++hemi) {
         const QString name = QString(hemi == 0 ? "/lh" : "/rh") + ".sphere.reg";
-        FsSurface small;
-        FsSurface large;
-        QVERIFY(FsSurface::read((subjects + "/small/surf" + name).toStdU16String(), small, false));
-        QVERIFY(FsSurface::read((subjects + "/large/surf" + name).toStdU16String(), large, false));
+        FreeSurferSurface small;
+        FreeSurferSurface large;
+        QVERIFY(FreeSurferSurface::read((subjects + "/small/surf" + name).toStdU16String(), small, false));
+        QVERIFY(FreeSurferSurface::read((subjects + "/large/surf" + name).toStdU16String(), large, false));
         for (const auto& [from, to, fromSurf, toSurf] : {std::tuple{"small", "large", &small, &large}, std::tuple{"large", "small", &large, &small}}) {
             const auto python = FwdMorphMap::read(file.toStdU16String(), from, to, hemi);
             QVERIFY(python);

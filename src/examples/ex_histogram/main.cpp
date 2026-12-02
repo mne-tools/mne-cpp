@@ -28,9 +28,9 @@
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/spline.h>
 //includes for source localization data
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
@@ -150,7 +150,7 @@ int main(int argc, char* argv[])
     if (t_Fwd.empty())
         return 1;
 
-    FsAnnotationSet t_annotationSet("sample", 2, "aparc.a2009s", (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet("sample", 2, "aparc.a2009s", (QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects").toStdU16String());
 
     Covariance noise_cov = read_cov(parser.value(sampleCovFileOption).toStdString()).value();
 

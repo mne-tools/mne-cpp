@@ -19,7 +19,7 @@
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/math/sphere.h>
 
 #include <mne/base/log.h>
@@ -88,9 +88,9 @@ int main(int argc, char* argv[])
         loaded = true;
     }
 
-    // Attempt FreeSurfer surface; BEM surface names such as outer_skin.surf name no hemisphere, which FsSurface::read() requires
+    // Attempt FreeSurfer surface; BEM surface names such as outer_skin.surf name no hemisphere, which FreeSurferSurface::read() requires
     if (!loaded) {
-        if (auto surf = FsSurface::read_geometry(path_from_utf8(surfName))) {
+        if (auto surf = FreeSurferSurface::read_geometry(path_from_utf8(surfName))) {
             vertices = surf->rr;
             Log::info("Read FreeSurfer surface: {} vertices", static_cast<int>(vertices.rows()));
             loaded = true;

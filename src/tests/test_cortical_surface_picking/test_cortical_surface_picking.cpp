@@ -21,7 +21,7 @@
 #include <Eigen/Core>
 
 #include <apps/mne_analyze/plugins/cortical_surface/cortical_surface.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/inv/inv_source_estimate.h>
 
 using namespace CORTICALSURFACEPLUGIN;
@@ -136,8 +136,8 @@ void TestCorticalSurfacePicking::testPickOnRealSurface()
     // Read the loaded surface again so we have ground-truth vertex
     // positions to aim the pick at (RayPicker would emit an intersection
     // point near a real triangle).
-    FsSurface ref;
-    QVERIFY(FsSurface::read((subjectsDir + "/sample/surf/lh.inflated").toStdU16String(), ref, false));
+    FreeSurferSurface ref;
+    QVERIFY(FreeSurferSurface::read((subjectsDir + "/sample/surf/lh.inflated").toStdU16String(), ref, false));
     QVERIFY(ref.rr().rows() > 0);
     const int targetVertex = ref.rr().rows() / 2;
     const QVector3D worldHit(ref.rr()(targetVertex, 0),

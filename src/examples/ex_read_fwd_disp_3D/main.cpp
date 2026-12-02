@@ -30,8 +30,8 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/base/log.h>
 
@@ -85,7 +85,7 @@ namespace
  *
  * @return Whether the figure was written.
  */
-bool writeSourceSpaceFigure(FsSurfaceSet& surfaces, FsAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
+bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
 {
     const FwdSourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
     if (sourceSpace.size() < 2 || surfaces.size() < 2) {
@@ -109,7 +109,7 @@ bool writeSourceSpaceFigure(FsSurfaceSet& surfaces, FsAnnotationSet& annotations
         snapshot.set_surface(std::format("{}_{}", hemiName, type), brainSurface);
 
         // Colour of each parcel by label id, and the source points of each parcel
-        const FsColortable& table = annotation->second.getColortable();
+        const FreeSurferColorTable& table = annotation->second.getColortable();
         std::map<int, Color> colors;
         for (int c = 0; c < table.numEntries; ++c) {
             colors.emplace(table.table(c, 4), Color{static_cast<std::uint8_t>(table.table(c, 0)), static_cast<std::uint8_t>(table.table(c, 1)), static_cast<std::uint8_t>(table.table(c, 2))});
@@ -222,8 +222,8 @@ int main(int argc, char* argv[])
     parser.addHelpOption();
 
     QCommandLineOption fwdFileOption("fwd", "Path to the forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption surfOption("surfType", "FsSurface type <type>.", "type", "orig");
-    QCommandLineOption annotOption("annotType", "FsAnnotation type <type>.", "type", "aparc.a2009s");
+    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
+    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
     QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
     QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
@@ -241,8 +241,8 @@ int main(int argc, char* argv[])
     FwdSolution t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
 
     // Load surfaces from subject directory
-    FsSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
-    FsAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
 
     // Figures for the documentation: rendered without a window, then the example ends
     if (FigureWriter::enabled()) {

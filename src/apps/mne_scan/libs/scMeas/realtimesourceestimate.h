@@ -21,9 +21,9 @@
 
 #include "scmeas_global.h"
 #include "measurement.h"
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/fwd_source_spaces.h>
@@ -86,7 +86,7 @@ public:
      *
      * @param[in] annotSet   the annotation set to set.
      */
-    inline void setAnnotSet(std::shared_ptr<mne::FsAnnotationSet>& annotSet);
+    inline void setAnnotSet(std::shared_ptr<mne::FreeSurferAnnotationSet>& annotSet);
 
     //=========================================================================================================
     /**
@@ -94,7 +94,7 @@ public:
      *
      * @return the annotation set.
      */
-    inline std::shared_ptr<mne::FsAnnotationSet>& getAnnotSet();
+    inline std::shared_ptr<mne::FreeSurferAnnotationSet>& getAnnotSet();
 
     //=========================================================================================================
     /**
@@ -102,7 +102,7 @@ public:
      *
      * @param[in] surfSet   the surface set to set.
      */
-    inline void setSurfSet(std::shared_ptr<mne::FsSurfaceSet>& surfSet);
+    inline void setSurfSet(std::shared_ptr<mne::FreeSurferSurfaceSet>& surfSet);
 
     //=========================================================================================================
     /**
@@ -110,7 +110,7 @@ public:
      *
      * @return the surface set.
      */
-    inline std::shared_ptr<mne::FsSurfaceSet>& getSurfSet();
+    inline std::shared_ptr<mne::FreeSurferSurfaceSet>& getSurfSet();
 
     //=========================================================================================================
     /**
@@ -208,9 +208,9 @@ private:
     std::shared_ptr<mne::Info> m_pInfo; /**< The Fiff info. */
     mne::Transform m_mriHeadTrans;      /**< Mri to head transformation. */
 
-    std::shared_ptr<mne::FsAnnotationSet> m_pAnnotSet; /**< FsAnnotation set. */
-    std::shared_ptr<mne::FsSurfaceSet> m_pSurfSet;     /**< FsSurface set. */
-    std::shared_ptr<mne::FwdSolution> m_pFwdSolution;  /**< Forward solution. */
+    std::shared_ptr<mne::FreeSurferAnnotationSet> m_pAnnotSet; /**< FreeSurferAnnotation set. */
+    std::shared_ptr<mne::FreeSurferSurfaceSet> m_pSurfSet;     /**< FreeSurferSurface set. */
+    std::shared_ptr<mne::FwdSolution> m_pFwdSolution;          /**< Forward solution. */
 
     qint32 m_iSourceEstimateSize; /**< Sample size of the multi sample array.*/
 
@@ -222,7 +222,7 @@ private:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline void RealTimeSourceEstimate::setAnnotSet(std::shared_ptr<mne::FsAnnotationSet>& annotSet)
+inline void RealTimeSourceEstimate::setAnnotSet(std::shared_ptr<mne::FreeSurferAnnotationSet>& annotSet)
 {
     QMutexLocker locker(&m_qMutex);
     m_pAnnotSet = annotSet;
@@ -230,7 +230,7 @@ inline void RealTimeSourceEstimate::setAnnotSet(std::shared_ptr<mne::FsAnnotatio
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FsAnnotationSet>& RealTimeSourceEstimate::getAnnotSet()
+inline std::shared_ptr<mne::FreeSurferAnnotationSet>& RealTimeSourceEstimate::getAnnotSet()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pAnnotSet;
@@ -238,7 +238,7 @@ inline std::shared_ptr<mne::FsAnnotationSet>& RealTimeSourceEstimate::getAnnotSe
 
 //=============================================================================================================
 
-inline void RealTimeSourceEstimate::setSurfSet(std::shared_ptr<mne::FsSurfaceSet>& surfSet)
+inline void RealTimeSourceEstimate::setSurfSet(std::shared_ptr<mne::FreeSurferSurfaceSet>& surfSet)
 {
     QMutexLocker locker(&m_qMutex);
     m_pSurfSet = surfSet;
@@ -246,7 +246,7 @@ inline void RealTimeSourceEstimate::setSurfSet(std::shared_ptr<mne::FsSurfaceSet
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FsSurfaceSet>& RealTimeSourceEstimate::getSurfSet()
+inline std::shared_ptr<mne::FreeSurferSurfaceSet>& RealTimeSourceEstimate::getSurfSet()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pSurfSet;

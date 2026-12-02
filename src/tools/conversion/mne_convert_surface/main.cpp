@@ -17,7 +17,7 @@
 
 #include <mne/io/io.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -328,7 +328,7 @@ static bool writeFifSurface(const std::string& filename, const MatrixX3f& rr, co
     stream->write_int_matrix(FIFF_BEM_SURF_TRIANGLES, tris1);
 
     // Normals
-    MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+    MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
     stream->write_float_matrix(FIFF_BEM_SURF_NORMALS, nn);
 
     stream->end_block(FIFFB_BEM_SURF);
@@ -440,8 +440,8 @@ int main(int argc, char* argv[])
                 scaleFactor = 0.001f; // tri files are typically in mm
             break;
         case FORMAT_FREESURFER: {
-            FsSurface surface;
-            ok = FsSurface::read(mne::path_from_utf8(inputFile), surface);
+            FreeSurferSurface surface;
+            ok = FreeSurferSurface::read(mne::path_from_utf8(inputFile), surface);
             if (ok) {
                 rr = surface.rr();
                 tris = surface.tris();

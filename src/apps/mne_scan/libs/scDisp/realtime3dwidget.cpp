@@ -126,7 +126,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
             if (pRTCE->getSurfSet() && pRTCE->getAnnotSet()) {
                 for (int i = 0; i < pRTCE->getSurfSet()->size(); ++i) {
-                    const mne::FsSurface& surf = (*pRTCE->getSurfSet())[i];
+                    const mne::FreeSurferSurface& surf = (*pRTCE->getSurfSet())[i];
                     QString hemi = (surf.hemi() == 0) ? "lh" : "rh";
                     QString surfType = QString::fromStdString(surf.surf().empty() ? "inflated" : surf.surf());
                     m_pData3DModel->addSurface("Subject", hemi, surfType, surf);
@@ -160,7 +160,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
             if (!m_bRtSourceActive && pRTSE->getAnnotSet() && pRTSE->getSurfSet() && pRTSE->getFwdSolution()) {
                 // Add surfaces first
                 for (int i = 0; i < pRTSE->getSurfSet()->size(); ++i) {
-                    const mne::FsSurface& surf = (*pRTSE->getSurfSet())[i];
+                    const mne::FreeSurferSurface& surf = (*pRTSE->getSurfSet())[i];
                     QString hemi = (surf.hemi() == 0) ? "lh" : "rh";
                     QString surfType = QString::fromStdString(surf.surf().empty() ? "inflated" : surf.surf());
                     m_pData3DModel->addSurface("Subject", hemi, surfType, surf);

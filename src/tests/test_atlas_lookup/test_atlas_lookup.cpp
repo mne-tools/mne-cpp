@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_fs_atlas_lookup.cpp
+ * @file     test_atlas_lookup.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for FsAtlasLookup — FreeSurfer volume parcellation atlas lookup.
+ * @brief    Tests for AtlasLookup — FreeSurfer volume parcellation atlas lookup.
  *           Tests the API surface and edge cases. Data-driven tests require
  *           aparc+aseg.mgz from FreeSurfer sample subject (skipped if absent).
  */
@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fs/fs_atlas_lookup.h>
+#include <mne/fs/atlas_lookup.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -54,11 +54,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestFsAtlasLookup
+ * DECLARE CLASS TestAtlasLookup
  *
- * @brief Tests for FsAtlasLookup atlas region lookup.
+ * @brief Tests for AtlasLookup atlas region lookup.
  */
-class TestFsAtlasLookup : public QObject
+class TestAtlasLookup : public QObject
 {
     Q_OBJECT
 
@@ -82,7 +82,7 @@ private:
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::initTestCase()
+void TestAtlasLookup::initTestCase()
 {
     // Try to locate aparc+aseg.mgz from FreeSurfer test data
     // Check common locations relative to the build directory
@@ -107,17 +107,17 @@ void TestFsAtlasLookup::initTestCase()
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testDefaultNotLoaded()
+void TestAtlasLookup::testDefaultNotLoaded()
 {
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     QVERIFY(!lookup.is_loaded());
 }
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testLoadNonexistent()
+void TestAtlasLookup::testLoadNonexistent()
 {
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     bool ok = lookup.load("/nonexistent/aparc+aseg.mgz");
     QVERIFY(!ok);
     QVERIFY(!lookup.is_loaded());
@@ -125,22 +125,22 @@ void TestFsAtlasLookup::testLoadNonexistent()
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testBatchLookupEmpty()
+void TestAtlasLookup::testBatchLookupEmpty()
 {
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     QVERIFY(lookup.labels_for_positions({}).empty());
 }
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testLoadAndLookup()
+void TestAtlasLookup::testLoadAndLookup()
 {
     if (!m_hasTestData) {
         Log::warning("No aparc+aseg.mgz found — skipping data-driven atlas lookup test. Set MNE_DATA or provide mne-cpp-test-data.");
         return;
     }
 
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     QVERIFY(lookup.load(m_parcPath.toStdU16String()));
     QVERIFY(lookup.is_loaded());
 
@@ -153,14 +153,14 @@ void TestFsAtlasLookup::testLoadAndLookup()
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testOutsideBrainReturnsUnknown()
+void TestAtlasLookup::testOutsideBrainReturnsUnknown()
 {
     if (!m_hasTestData) {
         Log::warning("No aparc+aseg.mgz found — skipping data-driven test.");
         return;
     }
 
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     QVERIFY(lookup.load(m_parcPath.toStdU16String()));
 
     // RAS coordinate far outside the brain
@@ -170,14 +170,14 @@ void TestFsAtlasLookup::testOutsideBrainReturnsUnknown()
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testBatchLookup()
+void TestAtlasLookup::testBatchLookup()
 {
     if (!m_hasTestData) {
         Log::warning("No aparc+aseg.mgz found — skipping batch lookup test.");
         return;
     }
 
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     QVERIFY(lookup.load(m_parcPath.toStdU16String()));
 
     const std::vector<Vector3f> positions{Vector3f(0.0f, 0.0f, 0.0f),        // center
@@ -193,7 +193,7 @@ void TestFsAtlasLookup::testBatchLookup()
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::testSyntheticMghAndMgz()
+void TestAtlasLookup::testSyntheticMghAndMgz()
 {
     // A 4x4x4 uchar volume with 1 mm voxels centred on RAS 0: voxel (1, 2, 3) is Left-Hippocampus (17),
     // voxel (3, 0, 0) a label the lookup table does not know
@@ -239,7 +239,7 @@ void TestFsAtlasLookup::testSyntheticMghAndMgz()
         const std::filesystem::path path = dir.filePath(QString::fromLatin1(name)).toStdU16String();
         std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(bytes->data()), static_cast<std::streamsize>(bytes->size()));
 
-        FsAtlasLookup lookup;
+        AtlasLookup lookup;
         QVERIFY2(lookup.load(path), name);
         QCOMPARE(lookup.label_at_ras(Vector3f(-1.0f, 0.0f, 1.0f)), std::string("Left-Hippocampus"));
         QCOMPARE(lookup.label_at_ras(Vector3f(1.0f, -2.0f, -2.0f)), std::string("Unknown"));
@@ -251,18 +251,18 @@ void TestFsAtlasLookup::testSyntheticMghAndMgz()
     mgh.resize(300);
     const std::filesystem::path cut = dir.filePath(QStringLiteral("cut.mgh")).toStdU16String();
     std::ofstream(cut, std::ios::binary).write(reinterpret_cast<const char*>(mgh.data()), static_cast<std::streamsize>(mgh.size()));
-    FsAtlasLookup lookup;
+    AtlasLookup lookup;
     QVERIFY(!lookup.load(cut));
     QVERIFY(!lookup.is_loaded());
 }
 
 //=============================================================================================================
 
-void TestFsAtlasLookup::cleanupTestCase()
+void TestAtlasLookup::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestFsAtlasLookup)
-#include "test_fs_atlas_lookup.moc"
+QTEST_GUILESS_MAIN(TestAtlasLookup)
+#include "test_atlas_lookup.moc"

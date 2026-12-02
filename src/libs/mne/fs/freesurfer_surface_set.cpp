@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     fs_surfaceset.cpp
+ * @file     freesurfer_surface_set.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     March 2013
- * @brief    Implementation of @ref mne::FsSurfaceSet: bundles the lh + rh @ref mne::FsSurface for one subject and surface kind.
+ * @brief    Implementation of @ref mne::FreeSurferSurfaceSet: bundles the lh + rh @ref mne::FreeSurferSurface for one subject and surface kind.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fs_surfaceset.h"
+#include "freesurfer_surface_set.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -32,22 +32,22 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FsSurfaceSet::FsSurfaceSet()
+FreeSurferSurfaceSet::FreeSurferSurfaceSet()
 {
 }
 
 //=============================================================================================================
 
-FsSurfaceSet::FsSurfaceSet(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir)
+FreeSurferSurfaceSet::FreeSurferSurfaceSet(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir)
 {
-    FsSurface t_Surface;
+    FreeSurferSurface t_Surface;
     if (hemi == 0 || hemi == 1) {
-        if (FsSurface::read(subject_id, hemi, surf, subjects_dir, t_Surface))
+        if (FreeSurferSurface::read(subject_id, hemi, surf, subjects_dir, t_Surface))
             insert(t_Surface);
     } else if (hemi == 2) {
-        if (FsSurface::read(subject_id, 0, surf, subjects_dir, t_Surface))
+        if (FreeSurferSurface::read(subject_id, 0, surf, subjects_dir, t_Surface))
             insert(t_Surface);
-        if (FsSurface::read(subject_id, 1, surf, subjects_dir, t_Surface))
+        if (FreeSurferSurface::read(subject_id, 1, surf, subjects_dir, t_Surface))
             insert(t_Surface);
     }
 
@@ -56,16 +56,16 @@ FsSurfaceSet::FsSurfaceSet(const std::string& subject_id, std::int32_t hemi, con
 
 //=============================================================================================================
 
-FsSurfaceSet::FsSurfaceSet(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf)
+FreeSurferSurfaceSet::FreeSurferSurfaceSet(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf)
 {
-    FsSurface t_Surface;
+    FreeSurferSurface t_Surface;
     if (hemi == 0 || hemi == 1) {
-        if (FsSurface::read(path, hemi, surf, t_Surface))
+        if (FreeSurferSurface::read(path, hemi, surf, t_Surface))
             insert(t_Surface);
     } else if (hemi == 2) {
-        if (FsSurface::read(path, 0, surf, t_Surface))
+        if (FreeSurferSurface::read(path, 0, surf, t_Surface))
             insert(t_Surface);
-        if (FsSurface::read(path, 1, surf, t_Surface))
+        if (FreeSurferSurface::read(path, 1, surf, t_Surface))
             insert(t_Surface);
     }
 
@@ -74,7 +74,7 @@ FsSurfaceSet::FsSurfaceSet(const std::filesystem::path& path, std::int32_t hemi,
 
 //=============================================================================================================
 
-FsSurfaceSet::FsSurfaceSet(const FsSurface& p_LHSurface, const FsSurface& p_RHSurface)
+FreeSurferSurfaceSet::FreeSurferSurfaceSet(const FreeSurferSurface& p_LHSurface, const FreeSurferSurface& p_RHSurface)
 {
     if (p_LHSurface.hemi() == 0)
         m_surfs.insert_or_assign(0, p_LHSurface);
@@ -91,29 +91,29 @@ FsSurfaceSet::FsSurfaceSet(const FsSurface& p_LHSurface, const FsSurface& p_RHSu
 
 //=============================================================================================================
 
-FsSurfaceSet::FsSurfaceSet(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName)
+FreeSurferSurfaceSet::FreeSurferSurfaceSet(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName)
 {
-    FsSurfaceSet t_SurfaceSet;
-    if (FsSurfaceSet::read(p_sLHFileName, p_sRHFileName, t_SurfaceSet))
+    FreeSurferSurfaceSet t_SurfaceSet;
+    if (FreeSurferSurfaceSet::read(p_sLHFileName, p_sRHFileName, t_SurfaceSet))
         *this = t_SurfaceSet;
 }
 
 //=============================================================================================================
 
-FsSurfaceSet::~FsSurfaceSet()
+FreeSurferSurfaceSet::~FreeSurferSurfaceSet()
 {
 }
 
 //=============================================================================================================
 
-void FsSurfaceSet::clear()
+void FreeSurferSurfaceSet::clear()
 {
     m_surfs.clear();
 }
 
 //=============================================================================================================
 
-void FsSurfaceSet::insert(const FsSurface& p_Surface)
+void FreeSurferSurfaceSet::insert(const FreeSurferSurface& p_Surface)
 {
     if (p_Surface.empty())
         return;
@@ -123,13 +123,13 @@ void FsSurfaceSet::insert(const FsSurface& p_Surface)
 
 //=============================================================================================================
 
-bool FsSurfaceSet::read(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName, FsSurfaceSet& p_SurfaceSet)
+bool FreeSurferSurfaceSet::read(const std::filesystem::path& p_sLHFileName, const std::filesystem::path& p_sRHFileName, FreeSurferSurfaceSet& p_SurfaceSet)
 {
     p_SurfaceSet.clear();
 
     for (const std::filesystem::path* file : {&p_sLHFileName, &p_sRHFileName}) {
-        FsSurface t_Surface;
-        if (FsSurface::read(*file, t_Surface))
+        FreeSurferSurface t_Surface;
+        if (FreeSurferSurface::read(*file, t_Surface))
             p_SurfaceSet.m_surfs.insert_or_assign(t_Surface.hemi(), std::move(t_Surface));
     }
 
@@ -164,9 +164,9 @@ std::int32_t hemiIndex(std::string_view idt)
     return 0;
 }
 
-const FsSurface& surfaceOrEmpty(const std::map<int, FsSurface>& surfs, std::int32_t hemi)
+const FreeSurferSurface& surfaceOrEmpty(const std::map<int, FreeSurferSurface>& surfs, std::int32_t hemi)
 {
-    static const FsSurface empty;
+    static const FreeSurferSurface empty;
     const auto it = surfs.find(hemi);
     return it != surfs.end() ? it->second : empty;
 }
@@ -175,35 +175,35 @@ const FsSurface& surfaceOrEmpty(const std::map<int, FsSurface>& surfs, std::int3
 
 //=============================================================================================================
 
-const FsSurface& FsSurfaceSet::operator[](std::int32_t idx) const
+const FreeSurferSurface& FreeSurferSurfaceSet::operator[](std::int32_t idx) const
 {
     return surfaceOrEmpty(m_surfs, hemiIndex(idx));
 }
 
 //=============================================================================================================
 
-FsSurface& FsSurfaceSet::operator[](std::int32_t idx)
+FreeSurferSurface& FreeSurferSurfaceSet::operator[](std::int32_t idx)
 {
     return m_surfs[hemiIndex(idx)];
 }
 
 //=============================================================================================================
 
-const FsSurface& FsSurfaceSet::operator[](std::string_view idt) const
+const FreeSurferSurface& FreeSurferSurfaceSet::operator[](std::string_view idt) const
 {
     return surfaceOrEmpty(m_surfs, hemiIndex(idt));
 }
 
 //=============================================================================================================
 
-FsSurface& FsSurfaceSet::operator[](std::string_view idt)
+FreeSurferSurface& FreeSurferSurfaceSet::operator[](std::string_view idt)
 {
     return m_surfs[hemiIndex(idt)];
 }
 
 //=============================================================================================================
 
-void FsSurfaceSet::calcOffset()
+void FreeSurferSurfaceSet::calcOffset()
 {
     //
     // Correct inflated offset

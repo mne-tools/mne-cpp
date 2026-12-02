@@ -16,7 +16,7 @@
 
 #include <mne/inv/inv_label_time_course.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -62,7 +62,7 @@ private slots:
 
 private:
     InvSourceEstimate m_stc;
-    std::vector<FsLabel> m_labels;
+    std::vector<Label> m_labels;
     int m_nVerts;
     int m_nTimes;
 };
@@ -82,14 +82,14 @@ void TestLabelTimeCourse::initTestCase()
     m_stc.times = RowVectorXf::LinSpaced(m_nTimes, 0.0f, 0.049f);
 
     // Create two labels covering different vertex subsets
-    FsLabel label1;
+    Label label1;
     label1.vertices = VectorXi::LinSpaced(5, 0, 4); // vertices 0-4
     label1.pos = MatrixX3f::Zero(5, 3);
     label1.values = VectorXd::Ones(5);
     label1.hemi = 0;
     label1.name = "label1";
 
-    FsLabel label2;
+    Label label2;
     label2.vertices = VectorXi::LinSpaced(8, 10, 17); // vertices 10-17
     label2.pos = MatrixX3f::Zero(8, 3);
     label2.values = VectorXd::Ones(8);
@@ -176,7 +176,7 @@ void TestLabelTimeCourse::testAutoMode()
 
 void TestLabelTimeCourse::testOutputDimensions()
 {
-    std::vector<FsLabel> singleLabel;
+    std::vector<Label> singleLabel;
     singleLabel.push_back(m_labels[0]);
 
     MatrixXd tc = InvLabelTimeCourse::extract(m_stc, singleLabel, "mean");
@@ -189,8 +189,8 @@ void TestLabelTimeCourse::testOutputDimensions()
 void TestLabelTimeCourse::testMultipleLabels()
 {
     // Add a third label
-    std::vector<FsLabel> labels = m_labels;
-    FsLabel label3;
+    std::vector<Label> labels = m_labels;
+    Label label3;
     label3.vertices = VectorXi::LinSpaced(3, 5, 7);
     label3.pos = MatrixX3f::Zero(3, 3);
     label3.values = VectorXd::Ones(3);
@@ -207,14 +207,14 @@ void TestLabelTimeCourse::testMultipleLabels()
 void TestLabelTimeCourse::testEmptyLabel()
 {
     // Label with vertices not in the STC
-    FsLabel emptyLabel;
+    Label emptyLabel;
     emptyLabel.vertices = VectorXi::LinSpaced(3, 100, 102); // out of range
     emptyLabel.pos = MatrixX3f::Zero(3, 3);
     emptyLabel.values = VectorXd::Ones(3);
     emptyLabel.hemi = 0;
     emptyLabel.name = "empty";
 
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     labels.push_back(emptyLabel);
 
     // Without allowEmpty, should skip the label → 0 rows
@@ -226,14 +226,14 @@ void TestLabelTimeCourse::testEmptyLabel()
 
 void TestLabelTimeCourse::testAllowEmpty()
 {
-    FsLabel emptyLabel;
+    Label emptyLabel;
     emptyLabel.vertices = VectorXi::LinSpaced(3, 100, 102);
     emptyLabel.pos = MatrixX3f::Zero(3, 3);
     emptyLabel.values = VectorXd::Ones(3);
     emptyLabel.hemi = 0;
     emptyLabel.name = "empty";
 
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     labels.push_back(m_labels[0]);
     labels.push_back(emptyLabel);
 

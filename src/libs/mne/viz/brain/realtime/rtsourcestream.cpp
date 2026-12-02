@@ -19,7 +19,7 @@
 #include "rtsourcedataworker.h"
 #include "rtsourceinterpolationmatworker.h"
 #include "periodictask.h"
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 
@@ -314,7 +314,7 @@ void RtSourceStream::setVisualizationType(int iVisType)
 //=============================================================================================================
 
 void RtSourceStream::setAnnotationInfoLeft(const Eigen::VectorXi& vecLabelIds,
-                                           const std::vector<mne::FsLabel>& lLabels,
+                                           const std::vector<mne::Label>& lLabels,
                                            const Eigen::VectorXi& vecVertNo)
 {
     if (m_pInterpWorker) {
@@ -325,7 +325,7 @@ void RtSourceStream::setAnnotationInfoLeft(const Eigen::VectorXi& vecLabelIds,
 //=============================================================================================================
 
 void RtSourceStream::setAnnotationInfoRight(const Eigen::VectorXi& vecLabelIds,
-                                            const std::vector<mne::FsLabel>& lLabels,
+                                            const std::vector<mne::Label>& lLabels,
                                             const Eigen::VectorXi& vecVertNo)
 {
     if (m_pInterpWorker) {

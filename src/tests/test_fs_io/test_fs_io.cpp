@@ -5,8 +5,8 @@
  *
  * @file     test_fs_io.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief    Tests for mne_fs I/O and processing: FsSurface, FsAnnotation, FsLabel,
- *        FsSurfaceSet, FsAnnotationSet, compute_normals, read_curv.
+ * @brief    Tests for mne_fs I/O and processing: FreeSurferSurface, FreeSurferAnnotation, Label,
+ *        FreeSurferSurfaceSet, FreeSurferAnnotationSet, compute_normals, read_curv.
  *        Tests both error paths (invalid files) and synthetic surface operations.
  */
 #include <QTest>
@@ -15,14 +15,14 @@
 #include <QTemporaryDir>
 #include <QDataStream>
 
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_colortable.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_color_table.h>
 #include <mne/fwd/fwd_source_space.h>
 
 #include <memory>
@@ -119,24 +119,24 @@ private:
 
 private slots:
     //=========================================================================
-    // FsSurface - default & clear
+    // FreeSurferSurface - default & clear
     //=========================================================================
     void surface_defaultCtor()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         QVERIFY(s.empty());
         QCOMPARE(s.hemi(), -1);
     }
 
     void surface_clear()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         s.clear();
         QVERIFY(s.empty());
     }
 
     //=========================================================================
-    // FsSurface::compute_normals
+    // FreeSurferSurface::compute_normals
     //=========================================================================
     void surface_computeNormals_singleTriangle()
     {
@@ -148,7 +148,7 @@ private slots:
         MatrixX3i tris(1, 3);
         tris << 0, 1, 2;
 
-        MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+        MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
         QCOMPARE(nn.rows(), (Eigen::Index)3);
         QCOMPARE(nn.cols(), (Eigen::Index)3);
 
@@ -175,7 +175,7 @@ private slots:
             0, 3, 1,
             1, 3, 2;
 
-        MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+        MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
         QCOMPARE(nn.rows(), (Eigen::Index)4);
 
         // Each vertex normal should be unit-ish length
@@ -190,17 +190,17 @@ private slots:
     {
         MatrixX3f rr(0, 3);
         MatrixX3i tris(0, 3);
-        MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+        MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
         QCOMPARE(nn.rows(), (Eigen::Index)0);
     }
 
     //=========================================================================
-    // FsSurface::read - error paths
+    // FreeSurferSurface::read - error paths
     //=========================================================================
     void surface_readNonExistentFile()
     {
-        FsSurface s;
-        bool ok = FsSurface::read("/nonexistent/path/lh.white", s);
+        FreeSurferSurface s;
+        bool ok = FreeSurferSurface::read("/nonexistent/path/lh.white", s);
         QVERIFY(!ok);
         QVERIFY(s.empty());
     }
@@ -223,8 +223,8 @@ private slots:
         writeSyntheticSurface(filePath, 4, 2, verts, tris);
         QVERIFY(QFile::exists(filePath));
 
-        FsSurface s;
-        QVERIFY(FsSurface::read(filePath.toStdU16String(), s, false));
+        FreeSurferSurface s;
+        QVERIFY(FreeSurferSurface::read(filePath.toStdU16String(), s, false));
         QVERIFY(!s.empty());
         QCOMPARE(s.rr().rows(), (Eigen::Index)4);
         QCOMPARE(s.tris().rows(), (Eigen::Index)2);
@@ -265,8 +265,8 @@ private slots:
             file.write(b);
             file.close();
 
-            FsSurface s;
-            QVERIFY(FsSurface::read(file.fileName().toStdU16String(), s, false));
+            FreeSurferSurface s;
+            QVERIFY(FreeSurferSurface::read(file.fileName().toStdU16String(), s, false));
             QCOMPARE(s.rr().rows(), Eigen::Index(5));
             for (int i = 0; i < 5; ++i) {
                 for (int j = 0; j < 3; ++j) {
@@ -295,7 +295,7 @@ private slots:
         QVERIFY(curvFile.open(QIODevice::WriteOnly));
         curvFile.write(curv);
         curvFile.close();
-        const VectorXf values = FsSurface::read_curv(curvFile.fileName().toStdU16String());
+        const VectorXf values = FreeSurferSurface::read_curv(curvFile.fileName().toStdU16String());
         QCOMPARE(values.size(), Eigen::Index(5));
         const float expectedCurv[] = {0.25f, -1.5f, 3.0f, 0.0f, -0.01f};
         for (int i = 0; i < 5; ++i) {
@@ -326,8 +326,8 @@ private slots:
             file.write(data);
             file.close();
             ScopedLogCapture capture;
-            FsSurface notASurface;
-            QVERIFY(!FsSurface::read(file.fileName().toStdU16String(), notASurface, false));
+            FreeSurferSurface notASurface;
+            QVERIFY(!FreeSurferSurface::read(file.fileName().toStdU16String(), notASurface, false));
             QVERIFY2(capture.contains(mne::Log::Level::Warning, "Invalid or truncated surface file"), capture.dump().c_str());
         }
 
@@ -370,29 +370,29 @@ private slots:
     }
 
     //=========================================================================
-    // FsAnnotation - default & clear
+    // FreeSurferAnnotation - default & clear
     //=========================================================================
     void annotation_defaultCtor()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         QVERIFY(a.empty());
         QCOMPARE(a.hemi(), -1);
     }
 
     void annotation_clear()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         a.clear();
         QVERIFY(a.empty());
     }
 
     //=========================================================================
-    // FsAnnotation::read - error paths
+    // FreeSurferAnnotation::read - error paths
     //=========================================================================
     void annotation_readNonExistentFile()
     {
-        FsAnnotation a;
-        bool ok = FsAnnotation::read("/nonexistent/path/lh.aparc.annot", a);
+        FreeSurferAnnotation a;
+        bool ok = FreeSurferAnnotation::read("/nonexistent/path/lh.aparc.annot", a);
         QVERIFY(!ok);
     }
 
@@ -419,11 +419,11 @@ private slots:
     }
 
     //=========================================================================
-    // FsLabel
+    // Label
     //=========================================================================
     void label_defaultCtor()
     {
-        FsLabel l;
+        Label l;
         QVERIFY(l.empty());
         QCOMPARE(l.hemi, -1);
     }
@@ -439,7 +439,7 @@ private slots:
         VectorXd vals(3);
         vals << 1.0, 2.0, 3.0;
 
-        FsLabel l(verts, pos, vals, 0, "TestLabel", 42);
+        Label l(verts, pos, vals, 0, "TestLabel", 42);
         QVERIFY(!l.empty());
         QCOMPARE(l.hemi, 0);
         QCOMPARE(l.name, QString("TestLabel"));
@@ -456,7 +456,7 @@ private slots:
         VectorXd vals(2);
         vals << 1, 2;
 
-        FsLabel l(verts, pos, vals, 1, "L", 1);
+        Label l(verts, pos, vals, 1, "L", 1);
         QVERIFY(!l.empty());
         l.clear();
         QVERIFY(l.empty());
@@ -464,8 +464,8 @@ private slots:
 
     void label_readNonExistentFile()
     {
-        FsLabel l;
-        bool ok = FsLabel::read("/nonexistent/label.label", l);
+        Label l;
+        bool ok = Label::read("/nonexistent/label.label", l);
         QVERIFY(!ok);
     }
 
@@ -478,7 +478,7 @@ private slots:
         VectorXd vals(3);
         vals << 1, 1, 1;
 
-        FsLabel l(verts, pos, vals, 0, "tri_label");
+        Label l(verts, pos, vals, 0, "tri_label");
 
         MatrixX3i allTris(4, 3);
         allTris << 0, 1, 2,
@@ -493,92 +493,92 @@ private slots:
     }
 
     //=========================================================================
-    // FsSurfaceSet - default
+    // FreeSurferSurfaceSet - default
     //=========================================================================
     void surfaceSet_defaultCtor()
     {
-        FsSurfaceSet ss;
+        FreeSurferSurfaceSet ss;
         QVERIFY(ss.empty());
     }
 
     void surfaceSet_clear()
     {
-        FsSurfaceSet ss;
+        FreeSurferSurfaceSet ss;
         ss.clear();
         QVERIFY(ss.empty());
     }
 
     void surfaceSet_insertAndAccess()
     {
-        FsSurfaceSet ss;
-        FsSurface lh;
-        FsSurface rh;
+        FreeSurferSurfaceSet ss;
+        FreeSurferSurface lh;
+        FreeSurferSurface rh;
         // Insert empty surfaces (still tests the container logic)
         ss.insert(lh);
-        // FsSurfaceSet may or may not be empty depending on implementation
+        // FreeSurferSurfaceSet may or may not be empty depending on implementation
     }
 
     void surfaceSet_readNonExistentFiles()
     {
-        FsSurfaceSet ss;
-        bool ok = FsSurfaceSet::read("/nonexistent/lh.white", "/nonexistent/rh.white", ss);
+        FreeSurferSurfaceSet ss;
+        bool ok = FreeSurferSurfaceSet::read("/nonexistent/lh.white", "/nonexistent/rh.white", ss);
         QVERIFY(!ok);
     }
 
     //=========================================================================
-    // FsAnnotationSet - default
+    // FreeSurferAnnotationSet - default
     //=========================================================================
     void annotationSet_defaultCtor()
     {
-        FsAnnotationSet as;
+        FreeSurferAnnotationSet as;
         QVERIFY(as.empty());
     }
 
     void annotationSet_clear()
     {
-        FsAnnotationSet as;
+        FreeSurferAnnotationSet as;
         as.clear();
         QVERIFY(as.empty());
     }
 
     void annotationSet_insertAndAccess()
     {
-        FsAnnotationSet as;
-        FsAnnotation lh;
-        FsAnnotation rh;
+        FreeSurferAnnotationSet as;
+        FreeSurferAnnotation lh;
+        FreeSurferAnnotation rh;
         as.insert(lh);
         // Test container logic
     }
 
     void annotationSet_readNonExistentFiles()
     {
-        FsAnnotationSet as;
-        bool ok = FsAnnotationSet::read("/nonexistent/lh.annot", "/nonexistent/rh.annot", as);
+        FreeSurferAnnotationSet as;
+        bool ok = FreeSurferAnnotationSet::read("/nonexistent/lh.annot", "/nonexistent/rh.annot", as);
         QVERIFY(!ok);
     }
 
     //=========================================================================
-    // FsColortable
+    // FreeSurferColorTable
     //=========================================================================
     void colortable_defaultCtor()
     {
-        FsColortable ct;
+        FreeSurferColorTable ct;
         QCOMPARE(ct.numEntries, 0);
     }
 
     void colortable_clear()
     {
-        FsColortable ct;
+        FreeSurferColorTable ct;
         ct.clear();
         QCOMPARE(ct.numEntries, 0);
     }
 
     //=========================================================================
-    // FsSurface::read_curv - error paths
+    // FreeSurferSurface::read_curv - error paths
     //=========================================================================
     void surface_readCurv_nonExistentFile()
     {
-        VectorXf curv = FsSurface::read_curv("/nonexistent/lh.curv");
+        VectorXf curv = FreeSurferSurface::read_curv("/nonexistent/lh.curv");
         QCOMPARE(curv.size(), (Eigen::Index)0);
     }
 };

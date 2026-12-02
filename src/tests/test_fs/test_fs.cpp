@@ -8,7 +8,7 @@
  * @since    2.0.0
  * @date     March, 2026
  * @brief    Comprehensive tests for the FreeSurfer (FS) library classes.
- *           Tests FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
+ *           Tests FreeSurferSurface, FreeSurferSurfaceSet, FreeSurferAnnotation, FreeSurferAnnotationSet, Label, FreeSurferColorTable
  *           using synthetic data (no FreeSurfer data files required).
  *           Inspired by mne-python test_surface.py and test_label.py.
  */
@@ -18,12 +18,12 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_colortable.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_color_table.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -52,7 +52,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Tests for the FreeSurfer library: FsSurface, FsLabel, FsColortable, FsSurfaceSet, FsAnnotationSet.
+ * @brief Tests for the FreeSurfer library: FreeSurferSurface, Label, FreeSurferColorTable, FreeSurferSurfaceSet, FreeSurferAnnotationSet.
  *        Uses synthetic geometry so no test data files are needed.
  */
 class TestFS : public QObject
@@ -65,7 +65,7 @@ public:
 private slots:
     void initTestCase();
 
-    // ----- FsSurface -----
+    // ----- FreeSurferSurface -----
     void testSurfaceDefaultCtor();
     void testSurfaceClear();
     void testComputeNormalsTetrahedron();
@@ -73,12 +73,12 @@ private slots:
     void testComputeNormalsOrthogonality();
     void testSurfaceReadNonExistent();
 
-    // ----- FsSurfaceSet -----
+    // ----- FreeSurferSurfaceSet -----
     void testSurfaceSetDefaultCtor();
     void testSurfaceSetInsert();
     void testSurfaceSetSize();
 
-    // ----- FsLabel -----
+    // ----- Label -----
     void testLabelDefaultCtor();
     void testLabelFullCtor();
     void testLabelClear();
@@ -88,16 +88,16 @@ private slots:
     void testLabelReadNonLabelFile();
     void testLabelReadNonExistentFile();
 
-    // ----- FsColortable -----
+    // ----- FreeSurferColorTable -----
     void testColortableDefaultCtor();
     void testColortableClear();
     void testColortableAccessors();
 
-    // ----- FsAnnotation -----
+    // ----- FreeSurferAnnotation -----
     void testAnnotationDefaultCtor();
     void testAnnotationReadNonExistent();
 
-    // ----- FsAnnotationSet -----
+    // ----- FreeSurferAnnotationSet -----
     void testAnnotationSetDefaultCtor();
     void testAnnotationSetInsert();
 
@@ -170,7 +170,7 @@ void TestFS::buildXYPlane(MatrixX3f& rr, MatrixX3i& tris)
 QString TestFS::createTempLabelFile(const QTemporaryDir& dir, const QString& prefix)
 {
     // Format: comment line, vertex count, then rows of: vertexId x y z value
-    // Positions in mm (will be converted to m by FsLabel::read)
+    // Positions in mm (will be converted to m by Label::read)
     QString filePath = dir.path() + "/" + prefix + ".test.label";
 
     QFile file(filePath);
@@ -191,12 +191,12 @@ QString TestFS::createTempLabelFile(const QTemporaryDir& dir, const QString& pre
 }
 
 //=============================================================================================================
-// FsSurface tests
+// FreeSurferSurface tests
 //=============================================================================================================
 
 void TestFS::testSurfaceDefaultCtor()
 {
-    FsSurface s;
+    FreeSurferSurface s;
     QVERIFY(s.empty());
     QCOMPARE(s.hemi(), -1);
     QCOMPARE(s.rr().rows(), 0);
@@ -213,7 +213,7 @@ void TestFS::testSurfaceDefaultCtor()
 void TestFS::testSurfaceClear()
 {
     // Start with default, clear should be safe
-    FsSurface s;
+    FreeSurferSurface s;
     s.clear();
     QVERIFY(s.empty());
     QCOMPARE(s.rr().rows(), 0);
@@ -227,7 +227,7 @@ void TestFS::testComputeNormalsTetrahedron()
     MatrixX3i tris;
     buildTetrahedron(rr, tris);
 
-    MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+    MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
 
     // Should have one normal per vertex
     QCOMPARE(nn.rows(), rr.rows());
@@ -249,7 +249,7 @@ void TestFS::testComputeNormalsPlane()
     MatrixX3i tris;
     buildXYPlane(rr, tris);
 
-    MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+    MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
 
     QCOMPARE(nn.rows(), 4);
 
@@ -266,7 +266,7 @@ void TestFS::testComputeNormalsPlane()
     pyramid << 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 0.5f, 0.5f, 1;
     MatrixX3i sides(4, 3);
     sides << 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4;
-    const MatrixX3f pyramidNn = FsSurface::compute_normals(pyramid, sides);
+    const MatrixX3f pyramidNn = FreeSurferSurface::compute_normals(pyramid, sides);
     const float c = 0.57735027f;
     QVERIFY((pyramidNn.row(0) - RowVector3f(-c, -c, c)).norm() < 1e-6f);
     QVERIFY((pyramidNn.row(2) - RowVector3f(c, c, c)).norm() < 1e-6f);
@@ -283,7 +283,7 @@ void TestFS::testComputeNormalsOrthogonality()
     MatrixX3i tris;
     buildXYPlane(rr, tris);
 
-    MatrixX3f nn = FsSurface::compute_normals(rr, tris);
+    MatrixX3f nn = FreeSurferSurface::compute_normals(rr, tris);
 
     // Edge vectors in the plane
     Vector3f edge1 = rr.row(1) - rr.row(0); // (1,0,0)
@@ -303,19 +303,19 @@ void TestFS::testComputeNormalsOrthogonality()
 
 void TestFS::testSurfaceReadNonExistent()
 {
-    FsSurface s;
-    bool ok = FsSurface::read("/nonexistent/path/lh.white", s);
+    FreeSurferSurface s;
+    bool ok = FreeSurferSurface::read("/nonexistent/path/lh.white", s);
     QVERIFY(!ok);
     QVERIFY(s.empty());
 }
 
 //=============================================================================================================
-// FsSurfaceSet tests
+// FreeSurferSurfaceSet tests
 //=============================================================================================================
 
 void TestFS::testSurfaceSetDefaultCtor()
 {
-    FsSurfaceSet ss;
+    FreeSurferSurfaceSet ss;
     QVERIFY(ss.empty());
     QCOMPARE(ss.size(), 0);
 }
@@ -324,10 +324,10 @@ void TestFS::testSurfaceSetDefaultCtor()
 
 void TestFS::testSurfaceSetInsert()
 {
-    // FsSurfaceSet::insert uses hemi() as key. Default FsSurface has hemi=-1,
+    // FreeSurferSurfaceSet::insert uses hemi() as key. Default FreeSurferSurface has hemi=-1,
     // and insert may skip invalid/empty surfaces. Just verify no crash.
-    FsSurfaceSet ss;
-    FsSurface s;
+    FreeSurferSurfaceSet ss;
+    FreeSurferSurface s;
     ss.insert(s);
     // Default surface has hemi=-1; insert may or may not accept it
     // The important thing is it doesn't crash
@@ -338,7 +338,7 @@ void TestFS::testSurfaceSetInsert()
 
 void TestFS::testSurfaceSetSize()
 {
-    FsSurfaceSet ss;
+    FreeSurferSurfaceSet ss;
     QCOMPARE(ss.size(), 0);
 
     // Verify the size API works on empty sets
@@ -346,12 +346,12 @@ void TestFS::testSurfaceSetSize()
 }
 
 //=============================================================================================================
-// FsLabel tests
+// Label tests
 //=============================================================================================================
 
 void TestFS::testLabelDefaultCtor()
 {
-    FsLabel l;
+    Label l;
     QVERIFY(l.empty());
     QCOMPARE(l.hemi, -1);
     QCOMPARE(l.label_id, -1);
@@ -375,7 +375,7 @@ void TestFS::testLabelFullCtor()
     VectorXd vals(3);
     vals << 1.0, 0.5, 0.0;
 
-    FsLabel l(verts, pos, vals, 0, "test_label", 42);
+    Label l(verts, pos, vals, 0, "test_label", 42);
 
     QVERIFY(!l.empty());
     QCOMPARE(l.hemi, 0);
@@ -398,7 +398,7 @@ void TestFS::testLabelClear()
     VectorXd vals(2);
     vals << 1.0, 0.0;
 
-    FsLabel l(verts, pos, vals, 1, "to_clear", 10);
+    Label l(verts, pos, vals, 1, "to_clear", 10);
     QVERIFY(!l.empty());
 
     l.clear();
@@ -421,7 +421,7 @@ void TestFS::testLabelSelectTrisMatrix()
     allTris << 0, 1, 2,
         0, 2, 3;
 
-    // FsLabel contains only vertices {0, 1}
+    // Label contains only vertices {0, 1}
     VectorXi labelVerts(2);
     labelVerts << 0, 1;
 
@@ -432,7 +432,7 @@ void TestFS::testLabelSelectTrisMatrix()
     VectorXd vals(2);
     vals << 1.0, 1.0;
 
-    FsLabel l(labelVerts, pos, vals, 0, "partial");
+    Label l(labelVerts, pos, vals, 0, "partial");
 
     MatrixX3i selected = l.selectTris(allTris);
 
@@ -445,7 +445,7 @@ void TestFS::testLabelSelectTrisMatrix()
 
 void TestFS::testLabelSelectTrisEmptyVertices()
 {
-    FsLabel l; // empty label, no vertices
+    Label l; // empty label, no vertices
 
     MatrixX3i someTris(1, 3);
     someTris << 0, 1, 2;
@@ -463,8 +463,8 @@ void TestFS::testLabelReadFromFile()
 
     QString labelFile = createTempLabelFile(tmpDir, "lh");
 
-    FsLabel l;
-    bool ok = FsLabel::read(labelFile.toStdU16String(), l);
+    Label l;
+    bool ok = Label::read(labelFile.toStdU16String(), l);
 
     QVERIFY(ok);
     QVERIFY(!l.empty());
@@ -506,8 +506,8 @@ void TestFS::testLabelReadNonLabelFile()
     f.write("dummy");
     f.close();
 
-    FsLabel l;
-    bool ok = FsLabel::read(badFile.toStdU16String(), l);
+    Label l;
+    bool ok = Label::read(badFile.toStdU16String(), l);
     QVERIFY(!ok);
     QVERIFY(l.empty());
 }
@@ -516,19 +516,19 @@ void TestFS::testLabelReadNonLabelFile()
 
 void TestFS::testLabelReadNonExistentFile()
 {
-    FsLabel l;
-    bool ok = FsLabel::read("/nonexistent/path/lh.test.label", l);
+    Label l;
+    bool ok = Label::read("/nonexistent/path/lh.test.label", l);
     QVERIFY(!ok);
     QVERIFY(l.empty());
 }
 
 //=============================================================================================================
-// FsColortable tests
+// FreeSurferColorTable tests
 //=============================================================================================================
 
 void TestFS::testColortableDefaultCtor()
 {
-    FsColortable ct;
+    FreeSurferColorTable ct;
     QCOMPARE(ct.numEntries, 0);
     QVERIFY(ct.struct_names.empty());
     QCOMPARE(ct.table.rows(), 0);
@@ -538,7 +538,7 @@ void TestFS::testColortableDefaultCtor()
 
 void TestFS::testColortableClear()
 {
-    FsColortable ct;
+    FreeSurferColorTable ct;
     ct.numEntries = 3;
     ct.struct_names = {"A", "B", "C"};
     ct.table.resize(3, 5);
@@ -555,7 +555,7 @@ void TestFS::testColortableClear()
 
 void TestFS::testColortableAccessors()
 {
-    FsColortable ct;
+    FreeSurferColorTable ct;
     ct.numEntries = 2;
     ct.struct_names = {"RegionA", "RegionB"};
 
@@ -589,12 +589,12 @@ void TestFS::testColortableAccessors()
 }
 
 //=============================================================================================================
-// FsAnnotation tests
+// FreeSurferAnnotation tests
 //=============================================================================================================
 
 void TestFS::testAnnotationDefaultCtor()
 {
-    FsAnnotation a;
+    FreeSurferAnnotation a;
     QVERIFY(a.empty());
     QCOMPARE(a.hemi(), -1);
     QVERIFY(a.filePath().empty());
@@ -605,19 +605,19 @@ void TestFS::testAnnotationDefaultCtor()
 
 void TestFS::testAnnotationReadNonExistent()
 {
-    FsAnnotation a;
-    bool ok = FsAnnotation::read("/nonexistent/path/lh.aparc.annot", a);
+    FreeSurferAnnotation a;
+    bool ok = FreeSurferAnnotation::read("/nonexistent/path/lh.aparc.annot", a);
     QVERIFY(!ok);
     QVERIFY(a.empty());
 }
 
 //=============================================================================================================
-// FsAnnotationSet tests
+// FreeSurferAnnotationSet tests
 //=============================================================================================================
 
 void TestFS::testAnnotationSetDefaultCtor()
 {
-    FsAnnotationSet as;
+    FreeSurferAnnotationSet as;
     QVERIFY(as.empty());
     QCOMPARE(as.size(), 0);
 }
@@ -626,10 +626,10 @@ void TestFS::testAnnotationSetDefaultCtor()
 
 void TestFS::testAnnotationSetInsert()
 {
-    // FsAnnotationSet::insert uses hemi() as key. Default annotation has hemi=-1,
+    // FreeSurferAnnotationSet::insert uses hemi() as key. Default annotation has hemi=-1,
     // and insert may skip invalid/empty annotations. Just verify no crash.
-    FsAnnotationSet as;
-    FsAnnotation a;
+    FreeSurferAnnotationSet as;
+    FreeSurferAnnotation a;
     as.insert(a);
     QVERIFY(as.size() >= 0);
 }

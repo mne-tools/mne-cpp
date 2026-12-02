@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Tree item wrapping a FreeSurfer @ref mne::FsSurface plus optional @ref mne::FsAnnotation parcellation.
+ * @brief    Tree item wrapping a FreeSurfer @ref mne::FreeSurferSurface plus optional @ref mne::FreeSurferAnnotation parcellation.
  *
  * Carries the per-surface shader mode (Standard / Holographic /
  * Anatomical) and the optional annotation that drives the
@@ -26,8 +26,8 @@
 #include "../../../viz_qt_global.h"
 
 #include "abstracttreeitem.h"
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
 
 namespace mne::viz::qt
 {
@@ -49,13 +49,13 @@ public:
     ~SurfaceTreeItem() override = default;
 
     // Setters
-    void setSurfaceData(const mne::FsSurface& surface);
-    void setAnnotationData(const mne::FsAnnotation& annotation);
+    void setSurfaceData(const mne::FreeSurferSurface& surface);
+    void setAnnotationData(const mne::FreeSurferAnnotation& annotation);
     void setShaderMode(int mode); // 0=Standard, 1=Holo, 2=Glossy
 
     // Getters
-    mne::FsSurface surfaceData() const;
-    mne::FsAnnotation annotationData() const;
+    mne::FreeSurferSurface surfaceData() const;
+    mne::FreeSurferAnnotation annotationData() const;
     int shaderMode() const;
 };
 

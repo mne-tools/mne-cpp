@@ -69,8 +69,8 @@
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_ecd.h>
 #include <mne/connectivity/network/connectivity_network.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
@@ -742,10 +742,10 @@ void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
     // Every vertex shows the mean of its label's sources.
     Eigen::VectorXi labelIds(6);
     labelIds << 10, 10, 10, 20, 20, 20;
-    mne::FsLabel a;
+    mne::Label a;
     a.label_id = 10;
     a.vertices = Eigen::VectorXi::LinSpaced(3, 0, 2);
-    mne::FsLabel b;
+    mne::Label b;
     b.label_id = 20;
     b.vertices = Eigen::VectorXi::LinSpaced(3, 3, 5);
     Eigen::VectorXi sources(3);
@@ -1917,9 +1917,9 @@ void TestVizQtBrainview::treeItems_basics()
         item.setShaderMode(0);
         item.setShaderMode(1);
         QCOMPARE(item.shaderMode(), 1);
-        mne::FsSurface emptySurf;
+        mne::FreeSurferSurface emptySurf;
         item.setSurfaceData(emptySurf);
-        mne::FsAnnotation emptyAnnot;
+        mne::FreeSurferAnnotation emptyAnnot;
         item.setAnnotationData(emptyAnnot);
         item.surfaceData();
         item.annotationData();
@@ -2149,7 +2149,7 @@ void TestVizQtBrainview::rtWorkers_extended()
         worker.setInterpolationInfoRight(emptyVerts, emptyNeighbors, emptyVtx);
 
         Eigen::VectorXi emptyLabelIds;
-        std::vector<mne::FsLabel> emptyLabels;
+        std::vector<mne::Label> emptyLabels;
         worker.setAnnotationInfoLeft(emptyLabelIds, emptyLabels, emptyVtx);
         worker.setAnnotationInfoRight(emptyLabelIds, emptyLabels, emptyVtx);
     }
@@ -2669,7 +2669,7 @@ void TestVizQtBrainview::brainView_clearRemovesObjectsAndRows()
     const auto loadAll = [&] {
         for (const QString& hemi : {QStringLiteral("lh"), QStringLiteral("rh")}) {
             model.addSurface(QStringLiteral("sample"), hemi, QStringLiteral("white"),
-                             mne::FsSurface((dataDir + QStringLiteral("subjects/sample/surf/%1.white").arg(hemi)).toStdU16String()));
+                             mne::FreeSurferSurface((dataDir + QStringLiteral("subjects/sample/surf/%1.white").arg(hemi)).toStdU16String()));
         }
         mne::FwdBem bem((dataDir + QStringLiteral("subjects/sample/bem/sample-5120-bem.fif")).toStdU16String());
         QVERIFY(bem.size() > 0);
@@ -2719,7 +2719,7 @@ void TestVizQtBrainview::brainView_clickVersusDrag()
     view.resetAllSubViewState();
     view.resetMultiViewLayout();
     view.setViewCount(4);
-    const mne::FsSurface lh((dataDir + QStringLiteral("subjects/sample/surf/lh.white")).toStdU16String());
+    const mne::FreeSurferSurface lh((dataDir + QStringLiteral("subjects/sample/surf/lh.white")).toStdU16String());
     SurfaceTreeItem* lhItem = model.addSurface(QStringLiteral("sample"), QStringLiteral("lh"), QStringLiteral("white"), lh);
     // Aim the view centre at the hemisphere, not at the gap between hemispheres
     const Eigen::Vector3f centroid = lh.rr().colwise().mean();

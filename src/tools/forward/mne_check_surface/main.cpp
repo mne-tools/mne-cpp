@@ -18,7 +18,7 @@
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/base/log.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
@@ -221,8 +221,8 @@ int main(int argc, char* argv[])
             surfs.push_back(bem[i]);
     } else {
         // Read single FreeSurfer surface
-        FsSurface surface;
-        if (!FsSurface::read(path_from_utf8(surfFile), surface)) {
+        FreeSurferSurface surface;
+        if (!FreeSurferSurface::read(path_from_utf8(surfFile), surface)) {
             Log::critical("Cannot read surface: {}", surfFile);
             return 1;
         }

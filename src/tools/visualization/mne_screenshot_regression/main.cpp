@@ -32,8 +32,8 @@
 #include <mne/base/log.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -131,15 +131,15 @@ int main(int argc, char* argv[])
     for (const char* hemi : {"lh", "rh"}) {
         HemisphereSurface hemisphere{hemi, std::nullopt, std::nullopt};
         const int hemiIdx = hemisphere.hemi == "lh" ? 0 : 1;
-        FsSurface surf;
-        if (FsSurface::read(subject, hemiIdx, "white", path_from_utf8(subjectsDir), surf)) {
+        FreeSurferSurface surf;
+        if (FreeSurferSurface::read(subject, hemiIdx, "white", path_from_utf8(subjectsDir), surf)) {
             hemisphere.surface = std::move(surf);
             anyLoaded = true;
         }
-        FsAnnotation annot;
+        FreeSurferAnnotation annot;
         const std::filesystem::path annotPath = path_from_utf8(subjectsDir) / path_from_utf8(subject) / "label" / (hemisphere.hemi + ".aparc.annot");
         std::error_code error;
-        if (std::filesystem::exists(annotPath, error) && FsAnnotation::read(annotPath, annot)) {
+        if (std::filesystem::exists(annotPath, error) && FreeSurferAnnotation::read(annotPath, annot)) {
             hemisphere.annotation = std::move(annot);
         }
         surfaces.push_back(std::move(hemisphere));

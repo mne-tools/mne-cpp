@@ -7,26 +7,26 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_fs LANGUAGES CXX)
 
 set(SOURCES
-    fs_annotation.cpp
-    fs_atlas_lookup.cpp
-    fs_colortable.cpp
-    fs_label.cpp
-    fs_label_utils.cpp
-    fs_surface.cpp
-    fs_annotationset.cpp
-    fs_surfaceset.cpp
+    freesurfer_annotation.cpp
+    atlas_lookup.cpp
+    freesurfer_color_table.cpp
+    label.cpp
+    label_utils.cpp
+    freesurfer_surface.cpp
+    freesurfer_annotation_set.cpp
+    freesurfer_surface_set.cpp
 )
 
 set(HEADERS
-    fs_annotation.h
-    fs_atlas_lookup.h
+    freesurfer_annotation.h
+    atlas_lookup.h
     fs_global.h
-    fs_colortable.h
-    fs_label.h
-    fs_label_utils.h
-    fs_surface.h
-    fs_annotationset.h
-    fs_surfaceset.h
+    freesurfer_color_table.h
+    label.h
+    label_utils.h
+    freesurfer_surface.h
+    freesurfer_annotation_set.h
+    freesurfer_surface_set.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

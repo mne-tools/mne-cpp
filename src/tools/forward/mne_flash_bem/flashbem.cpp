@@ -24,7 +24,7 @@
 #include "flashbem.h"
 #include "mne_flash_bem_settings.h"
 
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>

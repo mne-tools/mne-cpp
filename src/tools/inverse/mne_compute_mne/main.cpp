@@ -40,7 +40,7 @@
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -282,7 +282,7 @@ static bool readBaselines(const std::string& fileName,
  * @param[in] timeBytime  Time-by-time layout (transpose).
  * @return true on success.
  */
-static bool writeLabelOutput(const FsLabel& label,
+static bool writeLabelOutput(const Label& label,
                              const MatrixXd& stcData,
                              const VectorXi& vertno,
                              int hemiOffset,
@@ -371,7 +371,7 @@ static bool writeLabelOutput(const FsLabel& label,
     }
 
     out.close();
-    Log::info("  FsLabel output: {} vertices, {} times -> {}", nSrc, nTimes, outputFile);
+    Log::info("  Label output: {} vertices, {} times -> {}", nSrc, nTimes, outputFile);
     return true;
 }
 
@@ -662,13 +662,13 @@ int main(int argc, char* argv[])
     // --SIcurrents: Output raw SI-unit currents (no scaling)
     parser.add_option({{"SIcurrents"}, "Output raw SI-unit currents (no scaling applied).", {}, {}});
 
-    // --- FsLabel options ---
+    // --- Label options ---
 
     // --label: Restrict to label region(s) (can be specified multiple times)
-    parser.add_option({{"label"}, "FsLabel file to restrict the output (can be repeated).", "file", {}});
+    parser.add_option({{"label"}, "Label file to restrict the output (can be repeated).", "file", {}});
 
     // --labeltag: Write label-based ASCII output (appends .label to output)
-    parser.add_option({{"labeltag"}, "FsLabel tag for ASCII output file. Written as <out>-<tag>-<hemi>.label.", "tag", {}});
+    parser.add_option({{"labeltag"}, "Label tag for ASCII output file. Written as <out>-<tag>-<hemi>.label.", "tag", {}});
 
     // --labelcoords: Include vertex coordinates in label ASCII output
     parser.add_option({{"labelcoords"}, "Include source coordinates (x,y,z) in label ASCII output.", {}, {}});
@@ -760,7 +760,7 @@ int main(int argc, char* argv[])
         scaleTo = 0.0; // scaleby overrides scaleto
     }
 
-    // FsLabel output options
+    // Label output options
     bool doLabelTag = parser.is_set("labeltag");
     bool doLabelCoords = parser.is_set("labelcoords");
     bool doLabelTimeByTime = parser.is_set("labeltimebytime");
@@ -1068,7 +1068,7 @@ int main(int argc, char* argv[])
         }
 
         //=====================================================================================
-        // FsLabel-based ASCII output
+        // Label-based ASCII output
         //=====================================================================================
 
         const StringList labelFiles = parser.values("label");
@@ -1076,15 +1076,15 @@ int main(int argc, char* argv[])
             Log::info("\nWriting label-based ASCII output...");
 
             for (const std::string& labelFile : labelFiles) {
-                FsLabel label;
-                if (!FsLabel::read(path_from_utf8(labelFile), label)) {
+                Label label;
+                if (!Label::read(path_from_utf8(labelFile), label)) {
                     Log::warning("  WARNING: Could not read label {}", labelFile);
                     continue;
                 }
-                Log::info("  FsLabel: {} ({} vertices, hemi={})", label.name, static_cast<int>(label.vertices.size()), label.hemi);
+                Log::info("  Label: {} ({} vertices, hemi={})", label.name, static_cast<int>(label.vertices.size()), label.hemi);
 
                 // Determine hemisphere and write
-                // hemi: 0 = lh, 1 = rh (FsLabel convention)
+                // hemi: 0 = lh, 1 = rh (Label convention)
                 VectorXi hemiVertno;
                 int hemiOffset = 0;
                 std::string hemiName;

@@ -44,9 +44,9 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -95,12 +95,12 @@ public:
 
 private:
     static QString dataPath(const QString& file);
-    FsLabel label(const QString& name) const;
+    Label label(const QString& name) const;
 
     FwdSolution m_fwd;
-    FsAnnotationSet m_annot;
-    std::vector<FsLabel> m_aparc;
-    FsLabel m_v1;
+    FreeSurferAnnotationSet m_annot;
+    std::vector<Label> m_aparc;
+    Label m_v1;
 
 private slots:
     void initTestCase();
@@ -129,17 +129,17 @@ QString TestMneLabelPython::dataPath(const QString& file)
 
 //=============================================================================================================
 
-FsLabel TestMneLabelPython::label(const QString& name) const
+Label TestMneLabelPython::label(const QString& name) const
 {
     if (name == "lh.V1") {
         return m_v1;
     }
-    for (const FsLabel& l : m_aparc) {
+    for (const Label& l : m_aparc) {
         if (l.name == name) {
             return l;
         }
     }
-    return FsLabel();
+    return Label();
 }
 
 //=============================================================================================================
@@ -156,10 +156,10 @@ void TestMneLabelPython::initTestCase()
     QCOMPARE(m_fwd.src[0].nuse, 3956);
     QCOMPARE(m_fwd.src[1].nuse, 3972);
 
-    QVERIFY(FsLabel::read(dataPath("subjects/sample/label/lh.V1.label").toStdU16String(), m_v1));
+    QVERIFY(Label::read(dataPath("subjects/sample/label/lh.V1.label").toStdU16String(), m_v1));
 
-    m_annot = FsAnnotationSet(dataPath("subjects/sample/label/lh.aparc.annot").toStdU16String(), dataPath("subjects/sample/label/rh.aparc.annot").toStdU16String());
-    const FsSurfaceSet white(dataPath("subjects/sample/surf/lh.white").toStdU16String(), dataPath("subjects/sample/surf/rh.white").toStdU16String());
+    m_annot = FreeSurferAnnotationSet(dataPath("subjects/sample/label/lh.aparc.annot").toStdU16String(), dataPath("subjects/sample/label/rh.aparc.annot").toStdU16String());
+    const FreeSurferSurfaceSet white(dataPath("subjects/sample/surf/lh.white").toStdU16String(), dataPath("subjects/sample/surf/rh.white").toStdU16String());
     std::vector<RowVector4i> rgbas;
     QVERIFY(m_annot.toLabels(white, m_aparc, rgbas));
 }
@@ -192,7 +192,7 @@ void TestMneLabelPython::labelSourceSelection()
     QFETCH(int, last);
     QFETCH(int, firstVertno);
 
-    const FsLabel l = label(name);
+    const Label l = label(name);
     QVERIFY2(!l.empty(), qPrintable(name));
 
     VectorXi sel;
@@ -255,7 +255,7 @@ void TestMneLabelPython::pickRegions_matchesPython()
     QFETCH(QList<double>, firstRr);
     QFETCH(QList<double>, lastRr);
 
-    std::vector<FsLabel> picked;
+    std::vector<Label> picked;
     for (const QString& name : labels) {
         picked.push_back(label(name));
     }
@@ -297,10 +297,10 @@ void TestMneLabelPython::pickRegions_matchesPython()
 
 void TestMneLabelPython::sourcePositionsByLabel()
 {
-    const FsSurfaceSet white(dataPath("subjects/sample/surf/lh.white").toStdU16String(), dataPath("subjects/sample/surf/rh.white").toStdU16String());
+    const FreeSurferSurfaceSet white(dataPath("subjects/sample/surf/lh.white").toStdU16String(), dataPath("subjects/sample/surf/rh.white").toStdU16String());
 
     QVERIFY(m_fwd.getSourcePositionsByLabel({}, white).rows() == 0);
-    QVERIFY(m_fwd.getSourcePositionsByLabel({m_v1}, FsSurfaceSet()).rows() == 0);
+    QVERIFY(m_fwd.getSourcePositionsByLabel({m_v1}, FreeSurferSurfaceSet()).rows() == 0);
 
     // One row per source of the label, taken from the given surface.
     const MatrixX3f pos = m_fwd.getSourcePositionsByLabel({m_v1, label("superiortemporal-rh")}, white);
@@ -423,9 +423,9 @@ void TestMneLabelPython::assembleKernel_label()
     MatrixXd kFull;
     SparseMatrix<double> nnFull;
     std::vector<VectorXi> vFull;
-    QVERIFY(prepared.assemble_kernel(FsLabel(), method.toStdString(), false, kFull, nnFull, vFull));
+    QVERIFY(prepared.assemble_kernel(Label(), method.toStdString(), false, kFull, nnFull, vFull));
 
-    const FsLabel l = label(name);
+    const Label l = label(name);
     MatrixXd kLabel;
     SparseMatrix<double> nnLabel;
     std::vector<VectorXi> vLabel;
@@ -504,7 +504,7 @@ void TestMneLabelPython::clusterKernel_invariants()
     MatrixXd K;
     SparseMatrix<double> nn;
     std::vector<VectorXi> v;
-    QVERIFY(inv.assemble_kernel(FsLabel(), "MNE", false, K, nn, v));
+    QVERIFY(inv.assemble_kernel(Label(), "MNE", false, K, nn, v));
 
     MatrixXd D;
     const MatrixXd clusteredMT = inv.cluster_kernel(m_annot, 40, D, "sqeuclidean");

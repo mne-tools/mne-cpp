@@ -23,9 +23,9 @@
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 
 //=============================================================================================================
 // QT INCLUDES

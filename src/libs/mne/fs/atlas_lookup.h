@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fs_atlas_lookup.h
+ * @file     atlas_lookup.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -67,7 +67,7 @@ namespace mne
  *
  * @snippet ex_fs/main.cpp fs_atlas_lookup_usage
  */
-class FSSHARED_EXPORT FsAtlasLookup
+class FSSHARED_EXPORT AtlasLookup
 {
 public:
     //=========================================================================================================

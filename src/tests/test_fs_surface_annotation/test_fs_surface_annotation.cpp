@@ -5,12 +5,12 @@
 #include <QtTest/QtTest>
 #include <Eigen/Dense>
 
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_colortable.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_color_table.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -36,7 +36,7 @@ private:
 
 private slots:
     //=========================================================================
-    // FsSurface::compute_normals
+    // FreeSurferSurface::compute_normals
     //=========================================================================
     void surface_computeNormals_tetrahedron()
     {
@@ -44,7 +44,7 @@ private slots:
         MatrixX3i tris;
         makeTetrahedron(verts, tris);
 
-        MatrixX3f normals = FsSurface::compute_normals(verts, tris);
+        MatrixX3f normals = FreeSurferSurface::compute_normals(verts, tris);
         QCOMPARE(normals.rows(), 4);
         QCOMPARE(normals.cols(), 3);
 
@@ -65,7 +65,7 @@ private slots:
         tris << 0, 1, 2,
             0, 2, 3;
 
-        MatrixX3f normals = FsSurface::compute_normals(verts, tris);
+        MatrixX3f normals = FreeSurferSurface::compute_normals(verts, tris);
         QCOMPARE(normals.rows(), 4);
 
         for (int i = 0; i < 4; ++i) {
@@ -82,7 +82,7 @@ private slots:
         MatrixX3i tris(1, 3);
         tris << 0, 1, 2;
 
-        MatrixX3f normals = FsSurface::compute_normals(verts, tris);
+        MatrixX3f normals = FreeSurferSurface::compute_normals(verts, tris);
         QCOMPARE(normals.rows(), 3);
     }
 
@@ -111,85 +111,85 @@ private slots:
             }
         }
 
-        MatrixX3f normals = FsSurface::compute_normals(verts, tris);
+        MatrixX3f normals = FreeSurferSurface::compute_normals(verts, tris);
         QCOMPARE(normals.rows(), nVerts);
     }
 
     //=========================================================================
-    // FsSurface accessors
+    // FreeSurferSurface accessors
     //=========================================================================
     void surface_defaultCtor()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         QVERIFY(s.empty());
         QCOMPARE(s.hemi(), -1);
     }
 
     void surface_offset()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         s.offset() = Vector3f(1.0f, 2.0f, 3.0f);
         QVERIFY(qAbs(s.offset()(0) - 1.0f) < 1e-5f);
     }
 
     void surface_filePath()
     {
-        FsSurface s;
+        FreeSurferSurface s;
         QVERIFY(s.filePath().empty());
     }
 
     //=========================================================================
-    // FsSurfaceSet
+    // FreeSurferSurfaceSet
     //=========================================================================
     void surfaceSet_defaultCtor()
     {
-        FsSurfaceSet ss;
+        FreeSurferSurfaceSet ss;
         QVERIFY(ss.empty());
         QCOMPARE(ss.size(), 0);
     }
 
     void surfaceSet_insertAndAccess()
     {
-        FsSurfaceSet ss;
-        FsSurface s;
+        FreeSurferSurfaceSet ss;
+        FreeSurferSurface s;
         ss.insert(s);
         QVERIFY(ss.size() >= 0);
     }
 
     void surfaceSet_twoSurfaces()
     {
-        FsSurface lh, rh;
-        FsSurfaceSet ss(lh, rh);
+        FreeSurferSurface lh, rh;
+        FreeSurferSurfaceSet ss(lh, rh);
         QVERIFY(ss.size() >= 0);
     }
 
     void surfaceSet_clear()
     {
-        FsSurfaceSet ss;
+        FreeSurferSurfaceSet ss;
         ss.clear();
         QVERIFY(ss.empty());
     }
 
     //=========================================================================
-    // FsAnnotation
+    // FreeSurferAnnotation
     //=========================================================================
     void annotation_defaultCtor()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         QVERIFY(a.empty());
         QCOMPARE(a.hemi(), -1);
     }
 
     void annotation_clear()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         a.clear();
         QVERIFY(a.empty());
     }
 
     void annotation_getters()
     {
-        FsAnnotation a;
+        FreeSurferAnnotation a;
         VectorXi verts = a.getVertices();
         QCOMPARE(verts.size(), 0);
         VectorXi labels = a.getLabelIds();
@@ -197,39 +197,39 @@ private slots:
     }
 
     //=========================================================================
-    // FsAnnotationSet
+    // FreeSurferAnnotationSet
     //=========================================================================
     void annotationSet_defaultCtor()
     {
-        FsAnnotationSet as;
+        FreeSurferAnnotationSet as;
         QVERIFY(as.empty());
         QCOMPARE(as.size(), 0);
     }
 
     void annotationSet_twoAnnotations()
     {
-        FsAnnotation lh, rh;
-        FsAnnotationSet as(lh, rh);
+        FreeSurferAnnotation lh, rh;
+        FreeSurferAnnotationSet as(lh, rh);
         QVERIFY(as.size() >= 0);
     }
 
     void annotationSet_clear()
     {
-        FsAnnotationSet as;
+        FreeSurferAnnotationSet as;
         as.clear();
         QVERIFY(as.empty());
     }
 
     void annotationSet_insert()
     {
-        FsAnnotationSet as;
-        FsAnnotation a;
+        FreeSurferAnnotationSet as;
+        FreeSurferAnnotation a;
         as.insert(a);
         QVERIFY(as.size() >= 0);
     }
 
     //=========================================================================
-    // FsLabel
+    // Label
     //=========================================================================
     void label_operations()
     {
@@ -240,7 +240,7 @@ private slots:
         VectorXd vals(5);
         vals.setOnes();
 
-        FsLabel l(verts, pos, vals, 0, "TestLabel", 1);
+        Label l(verts, pos, vals, 0, "TestLabel", 1);
         QVERIFY(!l.empty());
         QCOMPARE(l.vertices.size(), (Eigen::Index)5);
 
@@ -249,17 +249,17 @@ private slots:
     }
 
     //=========================================================================
-    // FsColortable
+    // FreeSurferColorTable
     //=========================================================================
     void colortable_defaultCtor()
     {
-        FsColortable ct;
+        FreeSurferColorTable ct;
         QCOMPARE(ct.numEntries, 0);
     }
 
     void colortable_clear()
     {
-        FsColortable ct;
+        FreeSurferColorTable ct;
         ct.clear();
         QCOMPARE(ct.numEntries, 0);
     }

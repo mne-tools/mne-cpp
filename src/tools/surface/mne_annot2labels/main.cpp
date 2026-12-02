@@ -15,9 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/label.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -84,8 +84,8 @@ static bool processHemisphere(const std::string& subjectsDir, const std::string&
 {
     // Read surface for vertex coordinates
     const std::string surfPath = std::format("{}/{}/surf/{}.{}", subjectsDir, subject, hemi, surfName);
-    FsSurface surface;
-    if (!FsSurface::read(path_from_utf8(surfPath), surface)) {
+    FreeSurferSurface surface;
+    if (!FreeSurferSurface::read(path_from_utf8(surfPath), surface)) {
         Log::critical("Cannot read surface: {}", surfPath);
         return false;
     }
@@ -93,15 +93,15 @@ static bool processHemisphere(const std::string& subjectsDir, const std::string&
 
     // Read annotation
     const std::string annotPath = std::format("{}/{}/label/{}.{}.annot", subjectsDir, subject, hemi, annotName);
-    FsAnnotation annot;
-    if (!FsAnnotation::read(path_from_utf8(annotPath), annot)) {
+    FreeSurferAnnotation annot;
+    if (!FreeSurferAnnotation::read(path_from_utf8(annotPath), annot)) {
         Log::critical("Cannot read annotation: {}", annotPath);
         return false;
     }
     Log::info("Read annotation: {}", annotPath);
 
     // Convert to labels using the library method
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     std::vector<Eigen::RowVector4i> labelRgbas;
     annot.toLabels(surface, labels, labelRgbas);
 
@@ -110,7 +110,7 @@ static bool processHemisphere(const std::string& subjectsDir, const std::string&
     // Write each label to a file
     int written = 0;
     for (int i = 0; i < std::ssize(labels); i++) {
-        const FsLabel& label = labels[i];
+        const Label& label = labels[i];
         std::string labelName = label.name;
         if (labelName.empty())
             labelName = std::format("label_{}", i);

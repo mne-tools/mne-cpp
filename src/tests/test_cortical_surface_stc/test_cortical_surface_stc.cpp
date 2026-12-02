@@ -72,7 +72,7 @@ void TestCorticalSurfaceStc::testOverlayRowCount()
 
     QCOMPARE(plugin.overlayRowCount(), nVerts);
     QCOMPARE(plugin.totalTimeSamples(), nTimes);
-    // No FsSurface loaded in this unit context: overlayMatchesSurface
+    // No FreeSurferSurface loaded in this unit context: overlayMatchesSurface
     // returns true as a vacuous match.
     QCOMPARE(plugin.surfaceVertexCount(), 0);
     QVERIFY(plugin.overlayMatchesSurface());

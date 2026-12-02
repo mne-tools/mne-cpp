@@ -55,7 +55,7 @@
 namespace mne
 {
 class ThreadPool;
-class FsLabel;
+class Label;
 }
 
 namespace mne::viz
@@ -303,7 +303,7 @@ public:
      * @param[in] vecVertNo     Source vertex numbers.
      */
     void setAnnotationInfoLeft(const Eigen::VectorXi& vecLabelIds,
-                               const std::vector<mne::FsLabel>& lLabels,
+                               const std::vector<mne::Label>& lLabels,
                                const Eigen::VectorXi& vecVertNo);
 
     //=========================================================================================================
@@ -315,7 +315,7 @@ public:
      * @param[in] vecVertNo     Source vertex numbers.
      */
     void setAnnotationInfoRight(const Eigen::VectorXi& vecLabelIds,
-                                const std::vector<mne::FsLabel>& lLabels,
+                                const std::vector<mne::Label>& lLabels,
                                 const Eigen::VectorXi& vecVertNo);
 
 public:

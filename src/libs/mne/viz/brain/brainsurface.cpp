@@ -132,7 +132,7 @@ void BrainSurface::setGeometry(std::vector<VertexData> vertices, std::vector<uin
 
 //=============================================================================================================
 
-void BrainSurface::fromSurface(const mne::FsSurface& surf)
+void BrainSurface::fromSurface(const mne::FreeSurferSurface& surf)
 {
     const Eigen::MatrixXf& rr = surf.rr();
     const Eigen::MatrixXf& nn = surf.nn();
@@ -161,7 +161,7 @@ void BrainSurface::fromBemSurface(const mne::FwdBemSurface& surf, const Color& c
     const auto nVerts = static_cast<int>(surf.rr.rows());
     Eigen::MatrixX3f nn = surf.nn;
     if (nn.rows() != nVerts) {
-        nn = mne::FsSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
+        nn = mne::FreeSurferSurface::compute_normals(Eigen::MatrixX3f(surf.rr), Eigen::MatrixX3i(surf.itris));
     }
     std::vector<VertexData> vertices(nVerts);
     for (int i = 0; i < nVerts; ++i)
@@ -175,7 +175,7 @@ void BrainSurface::fromBemSurface(const mne::FwdBemSurface& surf, const Color& c
 
 void BrainSurface::createFromData(const Eigen::MatrixX3f& vertices, const Eigen::MatrixX3i& triangles, const Color& color)
 {
-    createFromData(vertices, mne::FsSurface::compute_normals(vertices, triangles), triangles, color);
+    createFromData(vertices, mne::FreeSurferSurface::compute_normals(vertices, triangles), triangles, color);
 }
 
 void BrainSurface::createFromData(const Eigen::MatrixX3f& vertices, const Eigen::MatrixX3f& normals, const Eigen::MatrixX3i& triangles, const Color& color)
@@ -222,8 +222,8 @@ Eigen::MatrixX3f BrainSurface::vertexNormals() const
 
 bool BrainSurface::loadAnnotation(const std::filesystem::path& path)
 {
-    mne::FsAnnotation annotation;
-    if (!mne::FsAnnotation::read(path, annotation)) {
+    mne::FreeSurferAnnotation annotation;
+    if (!mne::FreeSurferAnnotation::read(path, annotation)) {
         mne::Log::warning("BrainSurface: Failed to load annotation from {}", mne::utf8_from_path(path));
         return false;
     }
@@ -231,7 +231,7 @@ bool BrainSurface::loadAnnotation(const std::filesystem::path& path)
     return true;
 }
 
-void BrainSurface::addAnnotation(const mne::FsAnnotation& annotation)
+void BrainSurface::addAnnotation(const mne::FreeSurferAnnotation& annotation)
 {
     m_annotation = annotation;
     m_hasAnnotation = true;
@@ -239,7 +239,7 @@ void BrainSurface::addAnnotation(const mne::FsAnnotation& annotation)
     // Per-vertex label ids and colours, so hover lookups and drawing need no search
     const Eigen::VectorXi& vertices = m_annotation.getVertices();
     const Eigen::VectorXi& labelIds = m_annotation.getLabelIds();
-    const mne::FsColortable& ct = m_annotation.getColortable();
+    const mne::FreeSurferColorTable& ct = m_annotation.getColortable();
     std::unordered_map<int, uint32_t> labelColors;
     for (int c = 0; c < ct.numEntries; ++c)
         labelColors.insert_or_assign(ct.table(c, 4), packABGR(ct.table(c, 0), ct.table(c, 1), ct.table(c, 2)));
@@ -715,7 +715,7 @@ std::string BrainSurface::getAnnotationLabel(int vertexIdx) const
     if (labelId == -1)
         return "Unknown";
 
-    const mne::FsColortable& ct = m_annotation.getColortable();
+    const mne::FreeSurferColorTable& ct = m_annotation.getColortable();
     for (int i = 0; i < ct.numEntries; ++i) {
         if (ct.table(i, 4) == labelId) {
             std::string name = ct.struct_names[static_cast<std::size_t>(i)];
@@ -758,7 +758,7 @@ std::optional<uint32_t> BrainSurface::selectedLabel() const
     if (m_selectedVertexStart >= 0 && m_selectedVertexCount > 0 && m_selectedVertexStart < std::ssize(m_annotationColors))
         return m_annotationColors[m_selectedVertexStart];
     if (m_selected && m_selectedRegionId != -1 && m_hasAnnotation) {
-        const mne::FsColortable& ct = m_annotation.getColortable();
+        const mne::FreeSurferColorTable& ct = m_annotation.getColortable();
         for (int c = 0; c < ct.numEntries; ++c) {
             if (ct.table(c, 4) == m_selectedRegionId)
                 return packABGR(ct.table(c, 0), ct.table(c, 1), ct.table(c, 2));

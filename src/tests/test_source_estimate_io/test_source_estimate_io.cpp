@@ -12,7 +12,7 @@
 
 #include <mne/inv/inv_source_estimate_io.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 
 #include <QtTest>
 #include <QObject>
@@ -295,11 +295,11 @@ private slots:
         QCOMPARE(InvSourceEstimate::read(cut.fileName().toStdU16String()).error().code, mne::ErrorCode::Format);
 
         // Label lookup: by vertex and hemisphere (rh starts where vertex numbers drop), or by cluster id.
-        FsLabel lhLabel;
+        Label lhLabel;
         lhLabel.hemi = 0;
         lhLabel.vertices = VectorXi(3);
         lhLabel.vertices << 17, 42, 99;
-        FsLabel rhLabel;
+        Label rhLabel;
         rhLabel.hemi = 1;
         rhLabel.vertices = VectorXi(2);
         rhLabel.vertices << 70000, 3;

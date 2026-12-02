@@ -7,7 +7,7 @@
 //
 // Covers: Raw, EvokedSet, DigPointSet, Info, InfoBase,
 //         Transform, NamedMatrix, Events,
-//         FsSurface, FsSurfaceSet, FsAnnotation, FsAnnotationSet, FsLabel, FsColortable
+//         FreeSurferSurface, FreeSurferSurfaceSet, FreeSurferAnnotation, FreeSurferAnnotationSet, Label, FreeSurferColorTable
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -49,12 +49,12 @@
 #include <QDir>
 
 // FS
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_colortable.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_color_table.h>
 #include <mne/fs/fs_global.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_dig_io.h>
@@ -158,20 +158,20 @@ private slots:
 
     // ── FIFF: Events ──
 
-    // ── FS: FsSurface ──
+    // ── FS: FreeSurferSurface ──
     void fs_surfaceComputeNormals();
     void fs_surfaceReadWrite();
     void fs_surfaceReadReal();
     void fs_surfaceSetReadReal();
     void fs_surfaceReadCurv();
 
-    // ── FS: FsAnnotation ──
+    // ── FS: FreeSurferAnnotation ──
     void fs_annotationReadWrite();
     void fs_annotationReadReal();
     void fs_annotationSetReadReal();
     void fs_annotationToLabels();
 
-    // ── FS: FsLabel & FsColortable ──
+    // ── FS: Label & FreeSurferColorTable ──
     void fs_labelCombine();
     void fs_colorTableFromLabels();
 
@@ -588,7 +588,7 @@ void TestFiffFsLibrary::fiff_infoBaseAccessors()
 //=============================================================================================================
 
 //=============================================================================================================
-// FS: FsSurface
+// FS: FreeSurferSurface
 //=============================================================================================================
 
 void TestFiffFsLibrary::fs_surfaceComputeNormals()
@@ -601,7 +601,7 @@ void TestFiffFsLibrary::fs_surfaceComputeNormals()
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2;
 
-    MatrixX3f normals = FsSurface::compute_normals(verts, tris);
+    MatrixX3f normals = FreeSurferSurface::compute_normals(verts, tris);
     QCOMPARE(normals.rows(), 4);
     for (int i = 0; i < 4; i++)
         QVERIFY(qAbs(normals.row(i).norm() - 1.0f) < 0.1f);
@@ -615,14 +615,14 @@ void TestFiffFsLibrary::fs_surfaceReadWrite()
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 0, 2, 3, 0, 3, 1, 1, 3, 2;
 
-    FsSurface s1;
+    FreeSurferSurface s1;
     QVERIFY(s1.empty());
 
-    FsSurfaceSet sSet;
+    FreeSurferSurfaceSet sSet;
     QVERIFY(sSet.empty());
     QCOMPARE(sSet.size(), 0);
 
-    MatrixX3f normals = FsSurface::compute_normals(rr, tris);
+    MatrixX3f normals = FreeSurferSurface::compute_normals(rr, tris);
     QCOMPARE(normals.rows(), rr.rows());
     for (int i = 0; i < normals.rows(); i++) {
         float len = normals.row(i).norm();
@@ -637,8 +637,8 @@ void TestFiffFsLibrary::fs_surfaceReadReal()
     if (!QFile::exists(surfLhPath()))
         QSKIP("lh.white not found");
 
-    FsSurface surfLh;
-    bool ok = FsSurface::read(surfLhPath().toStdU16String(), surfLh, false);
+    FreeSurferSurface surfLh;
+    bool ok = FreeSurferSurface::read(surfLhPath().toStdU16String(), surfLh, false);
     QVERIFY(ok);
     QVERIFY(!surfLh.empty());
     QVERIFY(surfLh.rr().rows() > 0);
@@ -646,25 +646,25 @@ void TestFiffFsLibrary::fs_surfaceReadReal()
     QCOMPARE(surfLh.hemi(), 0);
 
     if (QFile::exists(curvLhPath())) {
-        FsSurface surfLhCurv;
-        bool ok2 = FsSurface::read(surfLhPath().toStdU16String(), surfLhCurv, true);
+        FreeSurferSurface surfLhCurv;
+        bool ok2 = FreeSurferSurface::read(surfLhPath().toStdU16String(), surfLhCurv, true);
         QVERIFY(ok2);
         QVERIFY(surfLhCurv.curv().size() > 0);
     }
 
     if (QFile::exists(curvLhPath())) {
-        VectorXf curv = FsSurface::read_curv(curvLhPath().toStdU16String());
+        VectorXf curv = FreeSurferSurface::read_curv(curvLhPath().toStdU16String());
         QVERIFY(curv.size() > 0);
     }
 
     if (QFile::exists(surfRhPath())) {
-        FsSurface surfRh;
-        bool ok3 = FsSurface::read(surfRhPath().toStdU16String(), surfRh, false);
+        FreeSurferSurface surfRh;
+        bool ok3 = FreeSurferSurface::read(surfRhPath().toStdU16String(), surfRh, false);
         QVERIFY(ok3);
         QCOMPARE(surfRh.hemi(), 1);
     }
 
-    FsSurface surfCtor(surfLhPath().toStdU16String());
+    FreeSurferSurface surfCtor(surfLhPath().toStdU16String());
     QVERIFY(!surfCtor.empty());
 }
 
@@ -673,32 +673,32 @@ void TestFiffFsLibrary::fs_surfaceSetReadReal()
     if (!hasData())
         QSKIP("No test data");
     if (!QFile::exists(surfLhPath()) || !QFile::exists(surfRhPath()))
-        QSKIP("FsSurface files not found");
+        QSKIP("Surface files not found");
 
-    FsSurfaceSet sSet(surfLhPath().toStdU16String(), surfRhPath().toStdU16String());
+    FreeSurferSurfaceSet sSet(surfLhPath().toStdU16String(), surfRhPath().toStdU16String());
     QVERIFY(!sSet.empty());
     QCOMPARE(sSet.size(), 2);
 
-    const FsSurface& lh = sSet[0];
+    const FreeSurferSurface& lh = sSet[0];
     QVERIFY(!lh.empty());
-    const FsSurface& rh = sSet[1];
+    const FreeSurferSurface& rh = sSet[1];
     QVERIFY(!rh.empty());
 
-    const FsSurface& lhByName = sSet["lh"];
+    const FreeSurferSurface& lhByName = sSet["lh"];
     QVERIFY(!lhByName.empty());
-    const FsSurface& rhByName = sSet["rh"];
+    const FreeSurferSurface& rhByName = sSet["rh"];
     QVERIFY(!rhByName.empty());
 
-    FsSurfaceSet sSet2;
-    bool ok = FsSurfaceSet::read(surfLhPath().toStdU16String(), surfRhPath().toStdU16String(), sSet2);
+    FreeSurferSurfaceSet sSet2;
+    bool ok = FreeSurferSurfaceSet::read(surfLhPath().toStdU16String(), surfRhPath().toStdU16String(), sSet2);
     QVERIFY(ok);
     QCOMPARE(sSet2.size(), 2);
 
     QVERIFY(!sSet.surf().empty());
 
-    FsSurfaceSet sSet3;
-    FsSurface s;
-    FsSurface::read(surfLhPath().toStdU16String(), s, false);
+    FreeSurferSurfaceSet sSet3;
+    FreeSurferSurface s;
+    FreeSurferSurface::read(surfLhPath().toStdU16String(), s, false);
     sSet3.insert(s);
     QCOMPARE(sSet3.size(), 1);
 }
@@ -710,7 +710,7 @@ void TestFiffFsLibrary::fs_surfaceReadCurv()
     if (!QFile::exists(curvLhPath()))
         QSKIP("lh.curv not found");
 
-    VectorXf curv = FsSurface::read_curv(curvLhPath().toStdU16String());
+    VectorXf curv = FreeSurferSurface::read_curv(curvLhPath().toStdU16String());
     QVERIFY(curv.size() > 0);
 
     bool hasPos = false, hasNeg = false;
@@ -725,7 +725,7 @@ void TestFiffFsLibrary::fs_surfaceReadCurv()
 }
 
 //=============================================================================================================
-// FS: FsAnnotation
+// FS: FreeSurferAnnotation
 //=============================================================================================================
 
 void TestFiffFsLibrary::fs_annotationReadWrite()
@@ -759,11 +759,11 @@ void TestFiffFsLibrary::fs_annotationReadWrite()
         ds << (qint32)25 << (qint32)100 << (qint32)40 << (qint32)0;
     }
 
-    FsAnnotation annot;
-    bool ok = FsAnnotation::read(tmpPath.toStdU16String(), annot);
+    FreeSurferAnnotation annot;
+    bool ok = FreeSurferAnnotation::read(tmpPath.toStdU16String(), annot);
     QFile::remove(tmpPath);
 
-    QVERIFY2(ok, "FsAnnotation::read failed on FreeSurfer binary");
+    QVERIFY2(ok, "FreeSurferAnnotation::read failed on FreeSurfer binary");
     QCOMPARE(annot.getVertices().size(), (Eigen::Index)nv);
 }
 
@@ -774,22 +774,22 @@ void TestFiffFsLibrary::fs_annotationReadReal()
     if (!QFile::exists(annotLhPath()))
         QSKIP("lh.aparc.annot not found");
 
-    FsAnnotation annot;
-    bool ok = FsAnnotation::read(annotLhPath().toStdU16String(), annot);
+    FreeSurferAnnotation annot;
+    bool ok = FreeSurferAnnotation::read(annotLhPath().toStdU16String(), annot);
     QVERIFY(ok);
     QVERIFY(!annot.empty());
     QVERIFY(annot.getVertices().size() > 0);
     QVERIFY(annot.getLabelIds().size() > 0);
     QCOMPARE(annot.hemi(), 0);
 
-    FsColortable ct = annot.getColortable();
+    FreeSurferColorTable ct = annot.getColortable();
     QVERIFY(ct.numEntries > 0);
     QVERIFY(!ct.struct_names.empty());
 
     QVERIFY(!annot.filePath().empty());
     QVERIFY(!annot.fileName().empty());
 
-    FsAnnotation annotCtor(annotLhPath().toStdU16String());
+    FreeSurferAnnotation annotCtor(annotLhPath().toStdU16String());
     QVERIFY(!annotCtor.empty());
 }
 
@@ -798,28 +798,28 @@ void TestFiffFsLibrary::fs_annotationSetReadReal()
     if (!hasData())
         QSKIP("No test data");
     if (!QFile::exists(annotLhPath()) || !QFile::exists(annotRhPath()))
-        QSKIP("FsAnnotation files not found");
+        QSKIP("FreeSurferAnnotation files not found");
 
-    FsAnnotationSet aSet(annotLhPath().toStdU16String(), annotRhPath().toStdU16String());
+    FreeSurferAnnotationSet aSet(annotLhPath().toStdU16String(), annotRhPath().toStdU16String());
     QVERIFY(!aSet.empty());
     QCOMPARE(aSet.size(), 2);
 
-    FsAnnotation& lh = aSet[0];
+    FreeSurferAnnotation& lh = aSet[0];
     QVERIFY(!lh.empty());
-    FsAnnotation& rh = aSet[1];
+    FreeSurferAnnotation& rh = aSet[1];
     QVERIFY(!rh.empty());
 
-    FsAnnotation& lhByName = aSet["lh"];
+    FreeSurferAnnotation& lhByName = aSet["lh"];
     QVERIFY(!lhByName.empty());
 
-    FsAnnotationSet aSet2;
-    bool ok = FsAnnotationSet::read(annotLhPath().toStdU16String(), annotRhPath().toStdU16String(), aSet2);
+    FreeSurferAnnotationSet aSet2;
+    bool ok = FreeSurferAnnotationSet::read(annotLhPath().toStdU16String(), annotRhPath().toStdU16String(), aSet2);
     QVERIFY(ok);
     QCOMPARE(aSet2.size(), 2);
 
-    FsAnnotationSet aSet3;
-    FsAnnotation a;
-    FsAnnotation::read(annotLhPath().toStdU16String(), a);
+    FreeSurferAnnotationSet aSet3;
+    FreeSurferAnnotation a;
+    FreeSurferAnnotation::read(annotLhPath().toStdU16String(), a);
     aSet3.insert(a);
     QCOMPARE(aSet3.size(), 1);
 }
@@ -831,15 +831,15 @@ void TestFiffFsLibrary::fs_annotationToLabels()
     if (!QFile::exists(annotLhPath()) || !QFile::exists(surfLhPath()))
         QSKIP("Required files not found");
 
-    FsAnnotation annot;
-    FsAnnotation::read(annotLhPath().toStdU16String(), annot);
+    FreeSurferAnnotation annot;
+    FreeSurferAnnotation::read(annotLhPath().toStdU16String(), annot);
     QVERIFY(!annot.empty());
 
-    FsSurface surf;
-    FsSurface::read(surfLhPath().toStdU16String(), surf, false);
+    FreeSurferSurface surf;
+    FreeSurferSurface::read(surfLhPath().toStdU16String(), surf, false);
     QVERIFY(!surf.empty());
 
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     std::vector<RowVector4i> rgbas;
     bool ok = annot.toLabels(surf, labels, rgbas);
     QVERIFY(ok);
@@ -851,12 +851,12 @@ void TestFiffFsLibrary::fs_annotationToLabels()
 }
 
 //=============================================================================================================
-// FS: FsLabel & FsColortable
+// FS: Label & FreeSurferColorTable
 //=============================================================================================================
 
 void TestFiffFsLibrary::fs_labelCombine()
 {
-    FsLabel l1;
+    Label l1;
     QVERIFY(l1.empty());
 
     l1.name = "test_label";
@@ -868,14 +868,14 @@ void TestFiffFsLibrary::fs_labelCombine()
     QVERIFY(!l1.empty());
     QCOMPARE((int)l1.vertices.size(), 10);
 
-    FsLabel l2 = l1;
+    Label l2 = l1;
     l2.clear();
     QVERIFY(l2.empty());
 }
 
 void TestFiffFsLibrary::fs_colorTableFromLabels()
 {
-    FsColortable ct;
+    FreeSurferColorTable ct;
     QCOMPARE(ct.numEntries, 0);
 
     ct.numEntries = 2;
@@ -1448,7 +1448,7 @@ void TestFiffFsLibrary::fiff_microCoveragePush()
 
 void TestFiffFsLibrary::fs_surfaceDefaultConstruction()
 {
-    FsSurface surf;
+    FreeSurferSurface surf;
     QVERIFY(surf.empty());
     QCOMPARE(surf.hemi(), -1);
     QVERIFY(surf.rr().rows() == 0);
@@ -1463,7 +1463,7 @@ void TestFiffFsLibrary::fs_surfaceComputeNormalsCube()
     tris << 0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6,
         0, 5, 1, 0, 4, 5, 2, 7, 3, 2, 6, 7,
         0, 3, 7, 0, 7, 4, 1, 5, 6, 1, 6, 2;
-    MatrixX3f normals = FsSurface::compute_normals(rr, tris);
+    MatrixX3f normals = FreeSurferSurface::compute_normals(rr, tris);
     QCOMPARE(normals.rows(), 8);
     for (int i = 0; i < normals.rows(); ++i) {
         QVERIFY(normals.row(i).norm() > 0.1f);
@@ -1472,21 +1472,21 @@ void TestFiffFsLibrary::fs_surfaceComputeNormalsCube()
 
 void TestFiffFsLibrary::fs_surfaceSetDefaultConstruction()
 {
-    FsSurfaceSet surfSet;
+    FreeSurferSurfaceSet surfSet;
     QVERIFY(surfSet.empty());
     QCOMPARE(surfSet.size(), 0);
 }
 
 void TestFiffFsLibrary::fs_surfaceSetIsEmpty()
 {
-    FsSurfaceSet surfSet;
+    FreeSurferSurfaceSet surfSet;
     QVERIFY(surfSet.empty());
-    // Default-constructed FsSurface is empty (hemi == -1) and insert() rejects it.
+    // Default-constructed FreeSurferSurface is empty (hemi == -1) and insert() rejects it.
     // Read a real surface to test insert.
     if (!hasData())
         QSKIP("No test data");
     QString surfPath = m_sDataPath + "/subjects/sample/surf/lh.white";
-    FsSurface surf(surfPath.toStdU16String());
+    FreeSurferSurface surf(surfPath.toStdU16String());
     if (surf.empty())
         QSKIP("Could not load surface");
     surfSet.insert(surf);
@@ -1496,7 +1496,7 @@ void TestFiffFsLibrary::fs_surfaceSetIsEmpty()
 
 void TestFiffFsLibrary::fs_annotationDefaultConstruction()
 {
-    FsAnnotation annot;
+    FreeSurferAnnotation annot;
     QVERIFY(annot.empty());
     QCOMPARE(annot.hemi(), -1);
     QCOMPARE(annot.getVertices().size(), 0);
@@ -1504,27 +1504,27 @@ void TestFiffFsLibrary::fs_annotationDefaultConstruction()
 
 void TestFiffFsLibrary::fs_annotationIsEmpty()
 {
-    FsAnnotation annot;
+    FreeSurferAnnotation annot;
     QVERIFY(annot.empty());
 }
 
 void TestFiffFsLibrary::fs_annotationSetDefaultConstruction()
 {
-    FsAnnotationSet annotSet;
+    FreeSurferAnnotationSet annotSet;
     QVERIFY(annotSet.empty());
     QCOMPARE(annotSet.size(), 0);
 }
 
 void TestFiffFsLibrary::fs_annotationSetIsEmpty()
 {
-    FsAnnotationSet annotSet;
+    FreeSurferAnnotationSet annotSet;
     QVERIFY(annotSet.empty());
-    // Default-constructed FsAnnotation is empty (hemi == -1) and insert() rejects it.
+    // Default-constructed FreeSurferAnnotation is empty (hemi == -1) and insert() rejects it.
     // Read a real annotation to test insert.
     if (!hasData())
         QSKIP("No test data");
     QString annotPath = m_sDataPath + "/subjects/sample/label/lh.aparc.annot";
-    FsAnnotation annot(annotPath.toStdU16String());
+    FreeSurferAnnotation annot(annotPath.toStdU16String());
     if (annot.empty())
         QSKIP("Could not load annotation");
     annotSet.insert(annot);
@@ -1534,7 +1534,7 @@ void TestFiffFsLibrary::fs_annotationSetIsEmpty()
 
 void TestFiffFsLibrary::fs_colortableDefaultAndClear()
 {
-    FsColortable ct;
+    FreeSurferColorTable ct;
     QCOMPARE(ct.numEntries, 0);
     ct.numEntries = 5;
     ct.clear();
@@ -1543,7 +1543,7 @@ void TestFiffFsLibrary::fs_colortableDefaultAndClear()
 
 void TestFiffFsLibrary::fs_labelDefaultConstruction()
 {
-    FsLabel label;
+    Label label;
     QVERIFY(label.empty());
     QCOMPARE(label.hemi, -1);
     QCOMPARE(label.vertices.size(), 0);
@@ -1613,9 +1613,9 @@ void TestFiffFsLibrary::fs_surfaceSetOperators()
     QString rhPath = m_tempDir.filePath("rh.test");
     writeSyntheticSurface(lhPath, 4, 2, verts, tris);
     writeSyntheticSurface(rhPath, 4, 2, verts, tris);
-    FsSurface lhSurf, rhSurf;
-    bool ok1 = FsSurface::read(lhPath.toStdU16String(), lhSurf);
-    bool ok2 = FsSurface::read(rhPath.toStdU16String(), rhSurf);
+    FreeSurferSurface lhSurf, rhSurf;
+    bool ok1 = FreeSurferSurface::read(lhPath.toStdU16String(), lhSurf);
+    bool ok2 = FreeSurferSurface::read(rhPath.toStdU16String(), rhSurf);
     QVERIFY(ok1 && ok2);
     QCOMPARE(lhSurf.hemi(), 0);
     QCOMPARE(rhSurf.hemi(), 1);
@@ -1623,13 +1623,13 @@ void TestFiffFsLibrary::fs_surfaceSetOperators()
     QVERIFY(lhSurf.rr().isApprox(verts * 0.001f));
     QCOMPARE(lhSurf.tris(), tris);
 
-    FsSurfaceSet surfSet;
+    FreeSurferSurfaceSet surfSet;
     surfSet.insert(lhSurf);
     surfSet.insert(rhSurf);
     QCOMPARE(surfSet.size(), 2);
     QCOMPARE(surfSet[0].hemi(), 0);
     QCOMPARE(surfSet[1].hemi(), 1);
-    const FsSurfaceSet& constSet = surfSet;
+    const FreeSurferSurfaceSet& constSet = surfSet;
     QCOMPARE(constSet[1].hemi(), 1);
 }
 
@@ -1643,9 +1643,9 @@ void TestFiffFsLibrary::fs_annotationSetOperators()
     QString rhPath = m_tempDir.filePath("rh.aparc.annot");
     writeSyntheticAnnotation(lhPath, 4, vertIdx, labels);
     writeSyntheticAnnotation(rhPath, 4, vertIdx, labels);
-    FsAnnotation lhAnnot, rhAnnot;
-    bool ok1 = FsAnnotation::read(lhPath.toStdU16String(), lhAnnot);
-    bool ok2 = FsAnnotation::read(rhPath.toStdU16String(), rhAnnot);
+    FreeSurferAnnotation lhAnnot, rhAnnot;
+    bool ok1 = FreeSurferAnnotation::read(lhPath.toStdU16String(), lhAnnot);
+    bool ok2 = FreeSurferAnnotation::read(rhPath.toStdU16String(), rhAnnot);
     QVERIFY(ok1 && ok2);
     QCOMPARE(lhAnnot.getVertices(), vertIdx);
     QCOMPARE(lhAnnot.getLabelIds(), labels);
@@ -1654,12 +1654,12 @@ void TestFiffFsLibrary::fs_annotationSetOperators()
     // Packed label id = r + g*2^8 + b*2^16
     QCOMPARE(lhAnnot.getColortable().table(0, 4), 25 + 5 * 256 + 25 * 65536);
 
-    FsAnnotationSet annotSet;
+    FreeSurferAnnotationSet annotSet;
     annotSet.insert(lhAnnot);
     annotSet.insert(rhAnnot);
     QCOMPARE(annotSet.size(), 2);
     QCOMPARE(annotSet[0].hemi(), 0);
-    const FsAnnotationSet& constAnnot = annotSet;
+    const FreeSurferAnnotationSet& constAnnot = annotSet;
     QCOMPARE(constAnnot[1].hemi(), 1);
     QCOMPARE(constAnnot[0].getVertices(), vertIdx);
 }
@@ -1702,10 +1702,10 @@ void TestFiffFsLibrary::fs_setsReadByHemisphere()
         writeSyntheticAnnotation(labelDir + "/" + h + ".aparc.annot", 4, vertIdx, labels);
     }
 
-    const FsSurfaceSet surfs = bySubject ? FsSurfaceSet("sample", hemi, "test", subjectsDir.toStdU16String())
-                                         : FsSurfaceSet(surfDir.toStdU16String(), hemi, "test");
-    const FsAnnotationSet annots = bySubject ? FsAnnotationSet("sample", hemi, "aparc", subjectsDir.toStdU16String())
-                                             : FsAnnotationSet(labelDir.toStdU16String(), hemi, "aparc");
+    const FreeSurferSurfaceSet surfs = bySubject ? FreeSurferSurfaceSet("sample", hemi, "test", subjectsDir.toStdU16String())
+                                                 : FreeSurferSurfaceSet(surfDir.toStdU16String(), hemi, "test");
+    const FreeSurferAnnotationSet annots = bySubject ? FreeSurferAnnotationSet("sample", hemi, "aparc", subjectsDir.toStdU16String())
+                                                     : FreeSurferAnnotationSet(labelDir.toStdU16String(), hemi, "aparc");
     QCOMPARE(surfs.size(), loaded.size());
     QCOMPARE(annots.size(), loaded.size());
 
@@ -1735,8 +1735,8 @@ void TestFiffFsLibrary::fs_surfaceReadFromSynthetic()
     QDir().mkpath(surfDir);
     writeSyntheticSurface(surfDir + "/lh.inflated", 4, 2, verts, tris);
     writeSyntheticSurface(surfDir + "/rh.inflated", 4, 2, verts, tris);
-    FsSurface s1((surfDir + "/lh.inflated").toStdU16String());
-    FsSurface s2(surfDir.toStdU16String(), 1, "inflated");
+    FreeSurferSurface s1((surfDir + "/lh.inflated").toStdU16String());
+    FreeSurferSurface s2(surfDir.toStdU16String(), 1, "inflated");
     QCOMPARE(s1.hemi(), 0);
     QCOMPARE(s1.surf(), QString("inflated"));
     QCOMPARE(s2.hemi(), 1);
@@ -1753,8 +1753,8 @@ void TestFiffFsLibrary::fs_annotationReadFromSynthetic()
     QDir().mkpath(annotDir);
     writeSyntheticAnnotation(annotDir + "/lh.aparc.annot", 4, vertIdx, labels);
     writeSyntheticAnnotation(annotDir + "/rh.aparc.annot", 4, vertIdx, labels);
-    FsAnnotation a1((annotDir + "/lh.aparc.annot").toStdU16String());
-    FsAnnotation a2(annotDir.toStdU16String(), 1, "aparc");
+    FreeSurferAnnotation a1((annotDir + "/lh.aparc.annot").toStdU16String());
+    FreeSurferAnnotation a2(annotDir.toStdU16String(), 1, "aparc");
     QCOMPARE(a1.hemi(), 0);
     QCOMPARE(a1.getLabelIds(), labels);
     QCOMPARE(a2.hemi(), 1);
@@ -1771,8 +1771,8 @@ void TestFiffFsLibrary::fs_surfaceSetCalcOffset()
     QDir().mkpath(surfDir);
     writeSyntheticSurface(surfDir + "/lh.inflated", 4, 2, verts, tris);
     writeSyntheticSurface(surfDir + "/rh.inflated", 4, 2, verts, tris);
-    FsSurfaceSet surfSet;
-    QVERIFY(FsSurfaceSet::read((surfDir + "/lh.inflated").toStdU16String(), (surfDir + "/rh.inflated").toStdU16String(), surfSet));
+    FreeSurferSurfaceSet surfSet;
+    QVERIFY(FreeSurferSurfaceSet::read((surfDir + "/lh.inflated").toStdU16String(), (surfDir + "/rh.inflated").toStdU16String(), surfSet));
     // Inflated hemispheres overlap; they are pushed apart by half of (lh max x - rh min x) each
     const float xOffset = 0.001f - (-0.001f);
     QVERIFY(surfSet[0].offset().isApprox(Vector3f(xOffset / 2.0f, 0.0f, 0.0f)));
@@ -1789,8 +1789,8 @@ void TestFiffFsLibrary::fs_surfaceSetReadNonInflated()
     QDir().mkpath(surfDir);
     writeSyntheticSurface(surfDir + "/lh.orig", 4, 2, verts, tris);
     writeSyntheticSurface(surfDir + "/rh.orig", 4, 2, verts, tris);
-    FsSurfaceSet surfSet;
-    QVERIFY(FsSurfaceSet::read((surfDir + "/lh.orig").toStdU16String(), (surfDir + "/rh.orig").toStdU16String(), surfSet));
+    FreeSurferSurfaceSet surfSet;
+    QVERIFY(FreeSurferSurfaceSet::read((surfDir + "/lh.orig").toStdU16String(), (surfDir + "/rh.orig").toStdU16String(), surfSet));
     QCOMPARE(surfSet.size(), 2);
     // Only inflated surfaces are offset
     QCOMPARE(surfSet[0].offset(), Vector3f::Zero().eval());
@@ -1807,8 +1807,8 @@ void TestFiffFsLibrary::fs_annotationSetReadSynthetic()
     QDir().mkpath(annotDir);
     writeSyntheticAnnotation(annotDir + "/lh.aparc.annot", 4, vertIdx, labels);
     writeSyntheticAnnotation(annotDir + "/rh.aparc.annot", 4, vertIdx, labels);
-    FsAnnotationSet annotSet;
-    QVERIFY(FsAnnotationSet::read((annotDir + "/lh.aparc.annot").toStdU16String(), (annotDir + "/rh.aparc.annot").toStdU16String(), annotSet));
+    FreeSurferAnnotationSet annotSet;
+    QVERIFY(FreeSurferAnnotationSet::read((annotDir + "/lh.aparc.annot").toStdU16String(), (annotDir + "/rh.aparc.annot").toStdU16String(), annotSet));
     QCOMPARE(annotSet.size(), 2);
     QCOMPARE(annotSet[1].getLabelIds(), labels);
 }
@@ -1821,11 +1821,11 @@ void TestFiffFsLibrary::fs_labelSelectTris()
     tris << 0, 1, 2, 0, 2, 3, 1, 4, 3;
     QString surfPath = m_tempDir.filePath("lh.labeltest");
     writeSyntheticSurface(surfPath, 5, 3, verts, tris);
-    FsSurface surf;
-    QVERIFY(FsSurface::read(surfPath.toStdU16String(), surf));
+    FreeSurferSurface surf;
+    QVERIFY(FreeSurferSurface::read(surfPath.toStdU16String(), surf));
 
     // Every triangle with at least one corner in the label
-    FsLabel label;
+    Label label;
     QCOMPARE(label.selectTris(surf).rows(), 0);
     label.vertices = VectorXi::Constant(1, 4);
     QCOMPARE(label.selectTris(surf), tris.bottomRows(1).eval());
@@ -1842,24 +1842,24 @@ void TestFiffFsLibrary::fs_annotationMutableGetters()
     if (!QFile::exists(annotLhPath()))
         QSKIP("lh.aparc.annot not found");
 
-    FsAnnotation annot;
-    FsAnnotation::read(annotLhPath().toStdU16String(), annot);
+    FreeSurferAnnotation annot;
+    FreeSurferAnnotation::read(annotLhPath().toStdU16String(), annot);
 
     // Non-const getters (return references)
     Eigen::VectorXi& verts = annot.getVertices();
     QVERIFY(verts.size() > 0);
     Eigen::VectorXi& labels = annot.getLabelIds();
     QVERIFY(labels.size() > 0);
-    FsColortable& ct = annot.getColortable();
+    FreeSurferColorTable& ct = annot.getColortable();
     QVERIFY(ct.numEntries > 0);
 
     // Const getters (return by value)
-    const FsAnnotation& constAnnot = annot;
+    const FreeSurferAnnotation& constAnnot = annot;
     const Eigen::VectorXi constVerts = constAnnot.getVertices();
     QVERIFY(constVerts.size() > 0);
     const Eigen::VectorXi constLabels = constAnnot.getLabelIds();
     QVERIFY(constLabels.size() > 0);
-    const FsColortable constCt = constAnnot.getColortable();
+    const FreeSurferColorTable constCt = constAnnot.getColortable();
     QVERIFY(constCt.numEntries > 0);
 }
 
@@ -1872,8 +1872,8 @@ void TestFiffFsLibrary::fs_surfaceNnCurvOffset()
     if (!QFile::exists(surfLhPath()))
         QSKIP("lh.white not found");
 
-    FsSurface surf;
-    FsSurface::read(surfLhPath().toStdU16String(), surf);
+    FreeSurferSurface surf;
+    FreeSurferSurface::read(surfLhPath().toStdU16String(), surf);
 
     // One unit normal per vertex; lh.curv next to the surface is loaded with it.
     // Reference values produced by mne.surface.read_curvature(lh.curv, binary=False) (mne 1.11.0)
@@ -1890,12 +1890,12 @@ void TestFiffFsLibrary::fs_surfaceNnCurvOffset()
 
 void TestFiffFsLibrary::fs_annotationSetSizeCheck()
 {
-    FsAnnotationSet empty;
+    FreeSurferAnnotationSet empty;
     QVERIFY(empty.empty());
     QCOMPARE(empty.size(), 0);
 
     if (hasData() && QFile::exists(annotLhPath()) && QFile::exists(annotRhPath())) {
-        FsAnnotationSet aSet(annotLhPath().toStdU16String(), annotRhPath().toStdU16String());
+        FreeSurferAnnotationSet aSet(annotLhPath().toStdU16String(), annotRhPath().toStdU16String());
         QVERIFY(!aSet.empty());
         QVERIFY(aSet.size() > 0);
     }
@@ -1905,11 +1905,11 @@ void TestFiffFsLibrary::fs_annotationSetSizeCheck()
 
 void TestFiffFsLibrary::fs_surfaceSetIsEmptyCheck()
 {
-    FsSurfaceSet empty;
+    FreeSurferSurfaceSet empty;
     QVERIFY(empty.empty());
 
     if (hasData() && QFile::exists(surfLhPath()) && QFile::exists(surfRhPath())) {
-        FsSurfaceSet sSet(surfLhPath().toStdU16String(), surfRhPath().toStdU16String());
+        FreeSurferSurfaceSet sSet(surfLhPath().toStdU16String(), surfRhPath().toStdU16String());
         QVERIFY(!sSet.empty());
     }
 }
@@ -1936,16 +1936,16 @@ void TestFiffFsLibrary::fs_annotationSet_readAndToLabels()
         QSKIP("Surface files not found");
 
     // Read annotation set from files
-    FsAnnotationSet aSet(annotLhPath().toStdU16String(), annotRhPath().toStdU16String());
+    FreeSurferAnnotationSet aSet(annotLhPath().toStdU16String(), annotRhPath().toStdU16String());
     QVERIFY(!aSet.empty());
     QCOMPARE(aSet.size(), 2);
 
     // Read surface set
-    FsSurfaceSet sSet(surfLhPath().toStdU16String(), surfRhPath().toStdU16String());
+    FreeSurferSurfaceSet sSet(surfLhPath().toStdU16String(), surfRhPath().toStdU16String());
     QVERIFY(!sSet.empty());
 
     // Convert annotations to labels
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     std::vector<Eigen::RowVector4i> labelRGBAs;
     bool ok = aSet.toLabels(sSet, labels, labelRGBAs);
     QVERIFY(ok);
@@ -1966,12 +1966,12 @@ void TestFiffFsLibrary::fs_annotationSet_insertAndClear()
         QSKIP("Annotation file not found");
 
     // Read one annotation
-    FsAnnotation annot;
-    FsAnnotation::read(annotLhPath().toStdU16String(), annot);
+    FreeSurferAnnotation annot;
+    FreeSurferAnnotation::read(annotLhPath().toStdU16String(), annot);
     QVERIFY(!annot.empty());
 
     // Build annotation set by inserting
-    FsAnnotationSet aSet;
+    FreeSurferAnnotationSet aSet;
     QVERIFY(aSet.empty());
     aSet.insert(annot);
     QVERIFY(!aSet.empty());
@@ -1991,17 +1991,17 @@ void TestFiffFsLibrary::fs_surfaceSet_readAndIndex()
         QSKIP("Surface files not found");
 
     // Read via static method
-    FsSurfaceSet sSet;
-    bool ok = FsSurfaceSet::read(surfLhPath().toStdU16String(), surfRhPath().toStdU16String(), sSet);
+    FreeSurferSurfaceSet sSet;
+    bool ok = FreeSurferSurfaceSet::read(surfLhPath().toStdU16String(), surfRhPath().toStdU16String(), sSet);
     QVERIFY(ok);
     QVERIFY(!sSet.empty());
     QCOMPARE(sSet.size(), 2);
 
     // Access by hemisphere index
-    const FsSurface& lh = sSet[0];
+    const FreeSurferSurface& lh = sSet[0];
     QVERIFY(lh.rr().rows() > 0);
 
-    const FsSurface& rh = sSet[1];
+    const FreeSurferSurface& rh = sSet[1];
     QVERIFY(rh.rr().rows() > 0);
 }
 

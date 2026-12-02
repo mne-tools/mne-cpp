@@ -20,10 +20,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
 #include <mne/fwd/fwd_cluster_info.h>
@@ -96,7 +96,7 @@ namespace
  *
  * @return The region of each vertex, -1 for none.
  */
-std::vector<int> growRegions(const FsSurface& surface, const std::vector<Eigen::VectorXi>& seeds, int steps)
+std::vector<int> growRegions(const FreeSurferSurface& surface, const std::vector<Eigen::VectorXi>& seeds, int steps)
 {
     const auto count = static_cast<std::size_t>(surface.rr().rows());
     std::vector<std::vector<int>> neighbours(count);
@@ -233,7 +233,7 @@ LocatedSource locateSource(const FwdSourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FsSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -386,9 +386,9 @@ int main(int argc, char* argv[])
     QCommandLineOption subjectOption("subj", "Selected <subject>.", "subject", "sample");
     QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", ""); //"InvRapMusic.stc");
     QCommandLineOption doMovieOption("doMovie", "Create overlapping movie.", "doMovie", "false");
-    QCommandLineOption annotOption("annotType", "FsAnnotation type <type>.", "type", "aparc.a2009s");
+    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption numDipolePairsOption("numDip", "<number> of dipole pairs to localize.", "number", "1");
-    QCommandLineOption surfOption("surfType", "FsSurface type <type>.", "type", "orig");
+    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
 
     parser.addOption(fwdFileOption);
     parser.addOption(evokedFileOption);
@@ -404,8 +404,8 @@ int main(int argc, char* argv[])
     QString subject(parser.value(subjectOption));
     QString subjectDir(parser.value(subjectDirectoryOption));
 
-    FsAnnotationSet t_annotationSet(subject.toStdString(), 2, parser.value(annotOption).toStdString(), subjectDir.toStdU16String());
-    FsSurfaceSet t_surfSet(subject.toStdString(), 2, parser.value(surfOption).toStdString(), subjectDir.toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet(subject.toStdString(), 2, parser.value(annotOption).toStdString(), subjectDir.toStdU16String());
+    FreeSurferSurfaceSet t_surfSet(subject.toStdString(), 2, parser.value(surfOption).toStdString(), subjectDir.toStdU16String());
 
     QString t_sFileNameStc(parser.value(stcFileOption));
 

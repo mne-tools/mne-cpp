@@ -129,7 +129,7 @@ bool SurfaceChecks::isCompleteSurface(const FwdBemSurface& surf)
     //
     double totAngle = sumSolids(cm, surf) / (4.0 * std::numbers::pi);
     if (fabs(totAngle - 1.0) > 1e-5) {
-        Log::critical("FsSurface {} is not complete (sum of solid angles = {} * 4*PI instead).", getNameOf(surf.id), totAngle);
+        Log::critical("FreeSurferSurface {} is not complete (sum of solid angles = {} * 4*PI instead).", getNameOf(surf.id), totAngle);
         return false;
     }
     return true;
@@ -143,7 +143,7 @@ bool SurfaceChecks::isInside(const FwdBemSurface& from, const FwdBemSurface& to)
         Vector3f pt = from.rr.row(k);
         double totAngle = sumSolids(pt, to) / (4.0 * std::numbers::pi);
         if (fabs(totAngle - 1.0) > 1e-5) {
-            Log::critical("FsSurface {} is not completely inside surface {} (sum of solid angles = {} * 4*PI).", getNameOf(from.id), getNameOf(to.id), totAngle);
+            Log::critical("FreeSurferSurface {} is not completely inside surface {} (sum of solid angles = {} * 4*PI).", getNameOf(from.id), getNameOf(to.id), totAngle);
             return false;
         }
     }

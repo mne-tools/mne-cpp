@@ -20,7 +20,7 @@
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/fwd/fwd_bem.h>
 
 #include <QComboBox>
@@ -329,7 +329,7 @@ bool Dummy3DHostedViewWidget::loadFileInternal(const QString& filePath,
 
 bool Dummy3DHostedViewWidget::loadSurfaceFile(const QString& filePath, QString* errorMessage)
 {
-    mne::FsSurface surface(filePath.toStdU16String());
+    mne::FreeSurferSurface surface(filePath.toStdU16String());
     if (surface.empty()) {
         if (errorMessage) {
             *errorMessage = QString("Failed to load FreeSurfer surface %1.").arg(filePath);

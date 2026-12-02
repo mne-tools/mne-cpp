@@ -113,9 +113,9 @@ public:
     friend bool operator==(const FwdClusterInfo& a, const FwdClusterInfo& b);
 
 public:
-    std::vector<std::string> clusterLabelNames;     /**< FsLabel name of the cluster. Entries can be non unique, since some FsLabel consist of more than one cluster.*/
-    std::vector<std::int32_t> clusterLabelIds;      /**< Id (FsLabel/ROI id) of the cluster. Entries can be non unique, since some FsLabel/ROI consist of more than one cluster.*/
-    std::vector<std::int32_t> centroidVertno;       /**< Id (FsLabel/ROI id) of the centroid. */
+    std::vector<std::string> clusterLabelNames;     /**< Label name of the cluster. Entries can be non unique, since some Label consist of more than one cluster.*/
+    std::vector<std::int32_t> clusterLabelIds;      /**< Id (Label/ROI id) of the cluster. Entries can be non unique, since some Label/ROI consist of more than one cluster.*/
+    std::vector<std::int32_t> centroidVertno;       /**< Id (Label/ROI id) of the centroid. */
     std::vector<Eigen::Vector3f> centroidSource_rr; /**< Centroid location. */
     std::vector<Eigen::VectorXi> clusterVertnos;    /**< Vertnos which belong to corresponding cluster. */
     std::vector<Eigen::MatrixX3f> clusterSource_rr; /**< Cluster source locations. */

@@ -24,7 +24,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/viz/gpu/brain_frame.h>
 #include <mne/viz/views/camera.h>
@@ -264,7 +264,7 @@ int render_raw(const CommandLineParser& parser, const std::string& outFile, int 
  * Spreads the values of the source vertices over the surface: every step gives each vertex without a value the
  * mean of its neighbours that have one, as the smoothing steps of MNE-C.
  */
-Eigen::VectorXf spread(const FsSurface& surface, const Eigen::VectorXi& vertices, const Eigen::VectorXd& values, int steps)
+Eigen::VectorXf spread(const FreeSurferSurface& surface, const Eigen::VectorXi& vertices, const Eigen::VectorXd& values, int steps)
 {
     const auto count = static_cast<std::size_t>(surface.rr().rows());
     std::vector<std::vector<int>> neighbours(count);
@@ -317,8 +317,8 @@ int render_brain(const CommandLineParser& parser, const std::string& outFile, in
         return 1;
     }
     const std::string surfFile = parser.value("surf");
-    FsSurface surface;
-    if (!FsSurface::read(path_from_utf8(surfFile), surface, true) || surface.rr().rows() == 0) {
+    FreeSurferSurface surface;
+    if (!FreeSurferSurface::read(path_from_utf8(surfFile), surface, true) || surface.rr().rows() == 0) {
         Log::critical("Cannot read the surface {}", surfFile);
         return 1;
     }

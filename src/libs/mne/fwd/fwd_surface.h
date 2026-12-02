@@ -60,7 +60,7 @@ class FwdProjData;
 
 //=============================================================================================================
 /**
- * Implements the MNE FsSurface (Replaces typedef mneSurfaceOrVolume mneSurface; struct of MNE-C mne_types.h).
+ * Implements the MNE FreeSurferSurface (Replaces typedef mneSurfaceOrVolume mneSurface; struct of MNE-C mne_types.h).
  *
  * @brief Lightweight triangulated surface (vertices, triangles, normals).
  *
@@ -71,13 +71,13 @@ class FWDSHARED_EXPORT FwdSurface : public FwdSurfaceOrVolume
 public:
     //=========================================================================================================
     /**
-     * Constructs the MNE FsSurface
+     * Constructs the MNE FreeSurferSurface
      */
     FwdSurface();
 
     //=========================================================================================================
     /**
-     * Destroys the MNE FsSurface
+     * Destroys the MNE FreeSurferSurface
      */
     ~FwdSurface();
 
@@ -91,7 +91,7 @@ public:
     void write_to_stream(mne::FiffStream& stream) const;
 
     //=========================================================================================================
-    // FsSurface geometry const methods
+    // FreeSurferSurface geometry const methods
     //=========================================================================================================
 
     /**
@@ -225,7 +225,7 @@ public:
      * Read a BEM surface from a FIFF file (excess-neighbor checking enabled).
      *
      * @param[in]  name           Path to the BEM FIFF file.
-     * @param[in]  which          FsSurface ID to load (-1 loads the first found).
+     * @param[in]  which          FreeSurferSurface ID to load (-1 loads the first found).
      * @param[in]  add_geometry   If true, compute full geometry info.
      * @return The loaded surface, or nullptr on failure. Caller takes ownership.
      */
@@ -236,7 +236,7 @@ public:
      * Read a BEM surface from a FIFF file (excess-neighbor checking enabled).
      *
      * @param[in]  name           Path to the BEM FIFF file.
-     * @param[in]  which          FsSurface ID to load (-1 loads the first found).
+     * @param[in]  which          FreeSurferSurface ID to load (-1 loads the first found).
      * @param[in]  add_geometry   If true, compute full geometry info.
      * @param[out] sigma          Receives the surface conductivity.
      * @return The loaded surface, or nullptr on failure. Caller takes ownership.
@@ -248,7 +248,7 @@ public:
      * Read a BEM surface from a FIFF file (excess-neighbor checking disabled).
      *
      * @param[in]  name           Path to the BEM FIFF file.
-     * @param[in]  which          FsSurface ID to load (-1 loads the first found).
+     * @param[in]  which          FreeSurferSurface ID to load (-1 loads the first found).
      * @param[in]  add_geometry   If true, compute full geometry info.
      * @return The loaded surface, or nullptr on failure. Caller takes ownership.
      */
@@ -259,7 +259,7 @@ public:
      * Read a BEM surface from a FIFF file.
      *
      * @param[in]  name                      Path to the BEM FIFF file.
-     * @param[in]  which                     FsSurface ID to load (-1 loads the first found).
+     * @param[in]  which                     FreeSurferSurface ID to load (-1 loads the first found).
      * @param[in]  add_geometry              If true, compute full geometry info.
      * @param[out] sigma                     Receives the surface conductivity.
      * @param[in]  check_too_many_neighbors  Fail on excess neighbor count.

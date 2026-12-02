@@ -93,7 +93,7 @@ private:
      *   2. <bem_dir>/<subject>-<name>.<ext>
      *
      * @param[in] bemDir   The BEM directory path.
-     * @param[in] name     FsSurface name (e.g., "inner_skull").
+     * @param[in] name     FreeSurferSurface name (e.g., "inner_skull").
      * @param[in] ext      File extension ("tri" or "surf").
      * @param[out] path    The found file path.
      *

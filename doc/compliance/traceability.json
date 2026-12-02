@@ -132,10 +132,10 @@
       "classes": 8,
       "tested": 4,
       "untested": [
-        "FsAnnotationSet",
-        "FsAtlasLookup",
-        "FsColortable",
-        "FsSurfaceSet"
+        "AtlasLookup",
+        "FreeSurferAnnotationSet",
+        "FreeSurferColorTable",
+        "FreeSurferSurfaceSet"
       ],
       "missing_tests": []
     },

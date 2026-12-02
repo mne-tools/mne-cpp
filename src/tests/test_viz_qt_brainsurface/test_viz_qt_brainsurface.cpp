@@ -20,7 +20,7 @@
 #include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/brain/rendertypes.h>
 #include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/fs/fs_annotation.h>
+#include <mne/fs/freesurfer_annotation.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -373,12 +373,12 @@ void TestVizQtBrainsurface::testHighlightTouchesNoStream()
     createQuadSurface(surf);
 
     // Two regions: vertices 0, 1 in "a" (red), 2, 3 in "b" (green); FreeSurfer ids are R + G*256 + B*65536
-    mne::FsAnnotation annotation;
+    mne::FreeSurferAnnotation annotation;
     annotation.getVertices() = (Eigen::VectorXi(4) << 0, 1, 2, 3).finished();
     const int idA = 200;
     const int idB = 100 * 256;
     annotation.getLabelIds() = (Eigen::VectorXi(4) << idA, idA, idB, idB).finished();
-    mne::FsColortable& ct = annotation.getColortable();
+    mne::FreeSurferColorTable& ct = annotation.getColortable();
     ct.numEntries = 2;
     ct.struct_names = {"a", "b"};
     ct.table = (Eigen::MatrixXi(2, 5) << 200, 0, 0, 0, idA, 0, 100, 0, 0, idB).finished();

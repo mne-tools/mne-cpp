@@ -30,7 +30,7 @@
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -66,7 +66,7 @@ using namespace mne;
  *  - dSPM inverse computation produces valid results
  *  - Evoked data without explicit baseline yields no baseline correction
  *  - STC file write/read roundtrip preserves data
- *  - FsLabel-restricted inverse produces correct subset
+ *  - Label-restricted inverse produces correct subset
  *  - sLORETA and MNE methods also produce valid results
  */
 class TestComputeRawInverse : public QObject
@@ -551,7 +551,7 @@ void TestComputeRawInverse::testLabelRestrictedInverse()
     if (!m_bDataAvailable)
         QSKIP("No test data");
 
-    printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test FsLabel-Restricted Inverse >>>>>>>>>>>>>>>>>>>>>>>>>\n");
+    printf(">>>>>>>>>>>>>>>>>>>>>>>>> Test Label-Restricted Inverse >>>>>>>>>>>>>>>>>>>>>>>>>\n");
 
     // Check if label files are available
     QStringList labelCandidates;
@@ -575,14 +575,14 @@ void TestComputeRawInverse::testLabelRestrictedInverse()
     }
 
     // Read label
-    FsLabel label;
-    if (!FsLabel::read(labelFile.toStdU16String(), label)) {
+    Label label;
+    if (!Label::read(labelFile.toStdU16String(), label)) {
         QSKIP("Failed to read label file");
         return;
     }
 
-    printf("  FsLabel: %s (%ld vertices)\n", label.name.c_str(), (long)label.vertices.rows());
-    QVERIFY2(label.vertices.rows() > 0, "FsLabel has no vertices");
+    printf("  Label: %s (%ld vertices)\n", label.name.c_str(), (long)label.vertices.rows());
+    QVERIFY2(label.vertices.rows() > 0, "Label has no vertices");
 
     // Read evoked
     Evoked evoked = read_evoked(m_sEvokedFile.toStdU16String(), s_iSetNo).value();
@@ -598,16 +598,16 @@ void TestComputeRawInverse::testLabelRestrictedInverse()
 
     // Extract label subset using indices_by_label
     VectorXi labelIndices = stcFull.indices_by_label(std::span(&label, 1), false);
-    printf("  FsLabel vertices in STC: %d\n", (int)labelIndices.size());
+    printf("  Label vertices in STC: %d\n", (int)labelIndices.size());
 
     // The label-restricted result should have fewer sources than the full result
     QVERIFY2(labelIndices.size() > 0, "No label vertices found in source estimate");
-    QVERIFY2(labelIndices.size() < stcFull.data.rows(), "FsLabel should have fewer sources than full estimate");
+    QVERIFY2(labelIndices.size() < stcFull.data.rows(), "Label should have fewer sources than full estimate");
 
     // Verify the label indices are valid
     for (int i = 0; i < labelIndices.size(); ++i) {
         QVERIFY2(labelIndices(i) >= 0 && labelIndices(i) < stcFull.data.rows(),
-                 "FsLabel index out of bounds");
+                 "Label index out of bounds");
     }
 
     // Extract label data
@@ -616,10 +616,10 @@ void TestComputeRawInverse::testLabelRestrictedInverse()
         labelData.row(i) = stcFull.data.row(labelIndices(i));
     }
 
-    QVERIFY2(labelData.allFinite(), "FsLabel-restricted data contains NaN/Inf");
-    printf("  FsLabel data shape: %d x %d\n", (int)labelData.rows(), (int)labelData.cols());
+    QVERIFY2(labelData.allFinite(), "Label-restricted data contains NaN/Inf");
+    printf("  Label data shape: %d x %d\n", (int)labelData.rows(), (int)labelData.cols());
 
-    printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test FsLabel Restricted Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
+    printf("<<<<<<<<<<<<<<<<<<<<<<<<< Test Label Restricted Finished <<<<<<<<<<<<<<<<<<<<<<<<<\n");
 }
 
 //=============================================================================================================

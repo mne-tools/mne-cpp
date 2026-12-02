@@ -58,7 +58,7 @@ classDiagram
 
     class DataModel {
         BrainTreeModel
-        FsSurface / BEM / Digitizer
+        FreeSurferSurface / BEM / Digitizer
         Dipole / Network / SourceSpace
     }
 
@@ -222,13 +222,13 @@ BrainTreeModel *model = new BrainTreeModel();
 view->setModel(model);
 
 // Load FreeSurfer surfaces
-mne::FsSurface surfLh("sample", 0, "inflated", subjectsDir);
-mne::FsSurface surfRh("sample", 1, "inflated", subjectsDir);
+mne::FreeSurferSurface surfLh("sample", 0, "inflated", subjectsDir);
+mne::FreeSurferSurface surfRh("sample", 1, "inflated", subjectsDir);
 model->addSurface("sample", "lh", "inflated", surfLh);
 model->addSurface("sample", "rh", "inflated", surfRh);
 
 // Load annotations
-mne::FsAnnotation annotLh("sample", 0, "aparc", subjectsDir);
+mne::FreeSurferAnnotation annotLh("sample", 0, "aparc", subjectsDir);
 model->addAnnotation("sample", "lh", annotLh);
 
 view->show();

@@ -17,7 +17,7 @@
 #include "forward_panel.h"
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -160,7 +160,7 @@ bool ForwardPanel::set_atlas_directory(const std::filesystem::path& directory, b
     m_updating = true;
     form().set_value(kAtlasDirectory, utf8_from_path(directory));
     m_updating = false;
-    auto annotations = std::make_shared<mne::FsAnnotationSet>(directory / "lh.aparc.a2009s.annot", directory / "rh.aparc.a2009s.annot");
+    auto annotations = std::make_shared<mne::FreeSurferAnnotationSet>(directory / "lh.aparc.a2009s.annot", directory / "rh.aparc.a2009s.annot");
     m_atlasLoaded = !annotations->empty() && annotations->size() == 2;
     m_updating = true;
     form().set_value(kAtlasStatus, std::string(m_atlasLoaded ? "loaded" : "not loaded"));

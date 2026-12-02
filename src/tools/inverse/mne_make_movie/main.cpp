@@ -23,8 +23,8 @@
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/label.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/command_line.h>
@@ -101,7 +101,7 @@ static Rgb valueToColor(double value, double fthresh, [[maybe_unused]] double fm
 
 //=============================================================================================================
 
-static RasterImage renderFrame(const FsSurface& surf,
+static RasterImage renderFrame(const FreeSurferSurface& surf,
                                const VectorXd& values,
                                int width, int height,
                                double fthresh, double fmid, double fmax,
@@ -412,8 +412,8 @@ int main(int argc, char* argv[])
         const std::string labelFile = parser.value("label");
         const std::string labelOutFile = parser.value("labelout");
 
-        FsLabel label;
-        if (!FsLabel::read(path_from_utf8(labelFile), label)) {
+        Label label;
+        if (!Label::read(path_from_utf8(labelFile), label)) {
             Log::critical("Cannot read label: {}", labelFile);
             return 1;
         }
@@ -474,8 +474,8 @@ int main(int argc, char* argv[])
 
     auto renderHemi = [&](const std::string& hemi) -> bool {
         const std::string surfPath = subjectsDir + "/" + subject + "/surf/" + hemi + "." + surfName;
-        FsSurface surf;
-        if (!FsSurface::read(path_from_utf8(surfPath), surf)) {
+        FreeSurferSurface surf;
+        if (!FreeSurferSurface::read(path_from_utf8(surfPath), surf)) {
             Log::critical("Cannot read surface: {}", surfPath);
             return false;
         }

@@ -33,7 +33,7 @@
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/fwd/fwd_source_spaces.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -229,8 +229,8 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
                                       bool pickNormal)
 {
     // Read the label
-    FsLabel label;
-    if (!FsLabel::read(path_from_utf8(labelFile), label)) {
+    Label label;
+    if (!Label::read(path_from_utf8(labelFile), label)) {
         Log::warning("Failed to read label file: {}", labelFile);
         return InvSourceEstimate();
     }
@@ -242,7 +242,7 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
     }
     label.hemi = hemi;
 
-    Log::info("  FsLabel {}: {} vertices ({} hemisphere)", labelFile, static_cast<long>(label.vertices.size()), hemi == 0 ? "left" : "right");
+    Log::info("  Label {}: {} vertices ({} hemisphere)", labelFile, static_cast<long>(label.vertices.size()), hemi == 0 ? "left" : "right");
 
     // Set up minimum norm with label restriction
     InvMinimumNorm minimumNorm(invOp, lambda2, method);
@@ -314,8 +314,8 @@ static InvSourceEstimate processLabelDir(const std::string& labelDir,
 
     int validLabels = 0;
     for (int i = 0; i < std::ssize(labelFiles); ++i) {
-        FsLabel label;
-        if (!FsLabel::read(path_from_utf8(labelFiles[i]), label)) {
+        Label label;
+        if (!Label::read(path_from_utf8(labelFiles[i]), label)) {
             Log::warning("  Skipping unreadable label: {}", labelFiles[i]);
             continue;
         }
@@ -349,7 +349,7 @@ static InvSourceEstimate processLabelDir(const std::string& labelDir,
 
         labelNames.push_back(fileNameOf(labelFiles[i]));
 
-        Log::info("  FsLabel {}: {} vertices, averaged", labelNames.back(), static_cast<long>(labelIndices.size()));
+        Log::info("  Label {}: {} vertices, averaged", labelNames.back(), static_cast<long>(labelIndices.size()));
 
         validLabels++;
     }
@@ -416,8 +416,8 @@ int main(int argc, char* argv[])
     // --bmax: Baseline end time in ms
     parser.add_option({{"bmax"}, "Baseline ending time in ms.", "time/ms", {}});
 
-    // --label: FsLabel file(s) to process (can be specified multiple times)
-    parser.add_option({{"label"}, "FsLabel file to process (can have multiple).", "file", {}});
+    // --label: Label file(s) to process (can be specified multiple times)
+    parser.add_option({{"label"}, "Label file to process (can have multiple).", "file", {}});
 
     // --labeldir: Process all labels in this directory
     parser.add_option({{"labeldir"}, "Create file with average waveform for each label in this directory.", "dir", {}});
@@ -534,12 +534,12 @@ int main(int argc, char* argv[])
     }
 
     if (!labelFiles.empty()) {
-        Log::info("FsLabel files to process :");
+        Log::info("Label files to process :");
         for (const std::string& label : labelFiles) {
             Log::info("  {}", label);
         }
     } else if (!labelDir.empty()) {
-        Log::info("FsLabel directory        : {}", labelDir);
+        Log::info("Label directory        : {}", labelDir);
     } else {
         Log::info("Full source space inverse (no label restriction)");
     }
@@ -570,7 +570,7 @@ int main(int argc, char* argv[])
                                                                                    int curNave, const std::string& curOutName) -> int {
         if (!labelDir.empty()) {
             //-----------------------------------------------------------------------------------------------------
-            // FsLabel directory mode: compute average waveform for each label
+            // Label directory mode: compute average waveform for each label
             //-----------------------------------------------------------------------------------------------------
             Log::info("\nProcessing label directory: {}", labelDir);
 
@@ -580,7 +580,7 @@ int main(int argc, char* argv[])
                                                     lambda2, method, curNave, labelNames);
 
             if (stc.empty()) {
-                Log::critical("Error: FsLabel directory processing failed.");
+                Log::critical("Error: Label directory processing failed.");
                 return 1;
             }
 
@@ -605,7 +605,7 @@ int main(int argc, char* argv[])
                         labelListFile << name << "\n";
                     }
                     labelListFile.close();
-                    Log::info("FsLabel names output to {}", labelListName);
+                    Log::info("Label names output to {}", labelListName);
                 }
             }
 

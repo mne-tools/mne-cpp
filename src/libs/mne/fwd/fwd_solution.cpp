@@ -33,9 +33,9 @@
 #include <mne/base/thread_pool.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/transform.h>
-#include <mne/fs/fs_colortable.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_color_table.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/math/linalg.h>
 #include <mne/math/kmeans.h>
 
@@ -320,7 +320,7 @@ Expected<void> FwdSolution::write(const std::filesystem::path& path) const
 
 //=============================================================================================================
 
-FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_AnnotationSet,
+FwdSolution FwdSolution::cluster_forward_solution(const FreeSurferAnnotationSet& p_AnnotationSet,
                                                   std::int32_t p_iClusterSize,
                                                   MatrixXd& p_D,
                                                   const Covariance& p_pNoise_cov,
@@ -384,14 +384,14 @@ FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_Annot
         else
             Log::info("Cluster Right Hemisphere");
 
-        const FsAnnotation& annotation = p_AnnotationSet[h];
-        FsColortable t_CurrentColorTable = annotation.getColortable();
+        const FreeSurferAnnotation& annotation = p_AnnotationSet[h];
+        FreeSurferColorTable t_CurrentColorTable = annotation.getColortable();
         VectorXi label_ids = t_CurrentColorTable.getLabelIds();
 
         // Get label ids for every vertex
         VectorXi vertno_labeled = VectorXi::Zero(this->src[h].vertno.rows());
 
-        //ToDo make this more universal -> using FsLabel instead of annotations - obsolete when using Labels
+        //ToDo make this more universal -> using Label instead of annotations - obsolete when using Labels
         for (std::int32_t i = 0; i < vertno_labeled.rows(); ++i)
             vertno_labeled[i] = p_AnnotationSet[h].getLabelIds()[this->src[h].vertno[i]];
 
@@ -468,7 +468,7 @@ FwdSolution FwdSolution::cluster_forward_solution(const FsAnnotationSet& p_Annot
 
                     Log::info("[added]");
                 } else {
-                    Log::warning("failed! FsLabel contains no sources.");
+                    Log::warning("failed! Label contains no sources.");
                 }
             }
         }
@@ -903,7 +903,7 @@ FwdSolution FwdSolution::pick_channels(const StringList& include,
 
 //=============================================================================================================
 
-FwdSolution FwdSolution::pick_regions(const std::vector<FsLabel>& p_qListLabels) const
+FwdSolution FwdSolution::pick_regions(const std::vector<Label>& p_qListLabels) const
 {
     VectorXi selVertices;
 
@@ -1528,7 +1528,7 @@ bool FwdSolution::isClustered() const
 
 //=============================================================================================================
 
-MatrixX3f FwdSolution::getSourcePositionsByLabel(const std::vector<FsLabel>& lPickedLabels, const FsSurfaceSet& tSurfSetInflated)
+MatrixX3f FwdSolution::getSourcePositionsByLabel(const std::vector<Label>& lPickedLabels, const FreeSurferSurfaceSet& tSurfSetInflated)
 {
     MatrixX3f matSourceVertLeft, matSourceVertRight, matSourcePositions;
 

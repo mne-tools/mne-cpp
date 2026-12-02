@@ -59,8 +59,8 @@ namespace mne::scan
  */
 enum Tool
 {
-    Freeze = 0,      /**< Freezing tool. */
-    FsAnnotation = 1 /**< FsAnnotation tool. */
+    Freeze = 0,    /**< Freezing tool. */
+    Annotation = 1 /**< Annotation tool. */
 };
 
 //=============================================================================================================

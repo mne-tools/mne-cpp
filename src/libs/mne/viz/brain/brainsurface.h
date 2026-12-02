@@ -17,13 +17,13 @@
  *
  * Per-vertex colour is computed once on the CPU from one of four
  * sources selected by @ref mne::viz::VisualizationMode &mdash; flat base colour,
- * FsAnnotation parcellation, scientific curvature shading (Lambertian
+ * FreeSurferAnnotation parcellation, scientific curvature shading (Lambertian
  * ambient + sulcal darkening), or a source-time-course value mapped
  * through the active colormap &mdash; then packed into the second
  * colour slot so a single fragment shader covers every mode by
  * blending the two colour streams.
  *
- * The class accepts geometry from a @ref mne::FsSurface, an
+ * The class accepts geometry from a @ref mne::FreeSurferSurface, an
  * @ref mne::FwdBemSurface or raw Eigen matrices, and can carry a
  * @c BrainSurface::TissueType "TissueType" tag so the renderer knows whether the mesh is a
  * cortex, skin, skull or generic shell for alpha / lighting tuning.
@@ -39,8 +39,8 @@
 #include "../viz_global.h"
 #include "../figures/style.h"
 #include "rendertypes.h"
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
 #include <mne/fwd/fwd_bem.h>
 
 //=============================================================================================================
@@ -179,7 +179,7 @@ public:
      *
      * @param[in] surf       Input FreeSurfer surface.
      */
-    void fromSurface(const mne::FsSurface& surf);
+    void fromSurface(const mne::FreeSurferSurface& surf);
 
     //=========================================================================================================
     /**
@@ -196,7 +196,7 @@ public:
      *
      * @param[in] vertices   Nx3 matrix of vertex positions.
      * @param[in] triangles  Mx3 matrix of triangle indices.
-     * @param[in] color      FsSurface color.
+     * @param[in] color      FreeSurferSurface color.
      */
     void createFromData(const Eigen::MatrixX3f& vertices, const Eigen::MatrixX3i& triangles, const Color& color);
 
@@ -207,7 +207,7 @@ public:
      * @param[in] vertices   Nx3 matrix of vertex positions.
      * @param[in] normals    Nx3 matrix of vertex normals.
      * @param[in] triangles  Mx3 matrix of triangle indices.
-     * @param[in] color      FsSurface color.
+     * @param[in] color      FreeSurferSurface color.
      */
     void createFromData(const Eigen::MatrixX3f& vertices, const Eigen::MatrixX3f& normals, const Eigen::MatrixX3i& triangles, const Color& color);
 
@@ -226,7 +226,7 @@ public:
      *
      * @param[in] annotation Input annotation data.
      */
-    void addAnnotation(const mne::FsAnnotation& annotation);
+    void addAnnotation(const mne::FreeSurferAnnotation& annotation);
 
     //=========================================================================================================
     /**
@@ -239,7 +239,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Set the visualization mode (FsSurface, FsAnnotation, Scientific).
+     * Set the visualization mode (FreeSurferSurface, FreeSurferAnnotation, Scientific).
      *
      * @param[in] mode       VisualizationMode enum.
      */
@@ -392,7 +392,7 @@ public:
      * Get the annotation label name for a given vertex.
      * 
      * @param[in] vertexIdx  Index of the vertex.
-     * @return FsLabel name.
+     * @return Label name.
      */
     std::string getAnnotationLabel(int vertexIdx) const;
     int getAnnotationLabelId(int vertexIdx) const;
@@ -512,7 +512,7 @@ private:
     Color m_defaultColor = Color::white();
     Color m_baseColor = Color::white();
 
-    mne::FsAnnotation m_annotation;
+    mne::FreeSurferAnnotation m_annotation;
     bool m_hasAnnotation = false;
     VisualizationMode m_visMode = ModeSurface;
     std::vector<float> m_curvature;

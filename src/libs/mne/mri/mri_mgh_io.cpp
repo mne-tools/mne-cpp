@@ -117,7 +117,7 @@ bool MriMghIO::read(const std::string& mgzFile,
         FIFFV_COORD_MRI_SLICE, FIFFV_COORD_MRI, vox2ras, true);
 
     if (verbose) {
-        Log::info("Voxel -> FsSurface RAS transform:");
+        Log::info("Voxel -> Surface RAS transform:");
         for (int r = 0; r < 4; ++r) {
             Log::info("  {:10.6f} {:10.6f} {:10.6f} {:10.6f}", vox2ras(r, 0), vox2ras(r, 1), vox2ras(r, 2), vox2ras(r, 3));
         }

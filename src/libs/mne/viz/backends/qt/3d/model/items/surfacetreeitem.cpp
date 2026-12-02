@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Tree-item wrapping an FsSurface + FsAnnotation pair with shader-mode storage.
+ * @brief    Tree-item wrapping an FreeSurferSurface + FreeSurferAnnotation pair with shader-mode storage.
  */
 
 //=============================================================================================================
@@ -26,14 +26,14 @@ SurfaceTreeItem::SurfaceTreeItem(const QString& text)
     setData(0, ShaderModeRole);
 }
 
-void SurfaceTreeItem::setSurfaceData(const mne::FsSurface& surface)
+void SurfaceTreeItem::setSurfaceData(const mne::FreeSurferSurface& surface)
 {
     QVariant v;
     v.setValue(surface);
     setData(v, SurfaceDataRole);
 }
 
-void SurfaceTreeItem::setAnnotationData(const mne::FsAnnotation& annotation)
+void SurfaceTreeItem::setAnnotationData(const mne::FreeSurferAnnotation& annotation)
 {
     QVariant v;
     v.setValue(annotation);
@@ -45,14 +45,14 @@ void SurfaceTreeItem::setShaderMode(int mode)
     setData(mode, ShaderModeRole);
 }
 
-mne::FsSurface SurfaceTreeItem::surfaceData() const
+mne::FreeSurferSurface SurfaceTreeItem::surfaceData() const
 {
-    return data(SurfaceDataRole).value<mne::FsSurface>();
+    return data(SurfaceDataRole).value<mne::FreeSurferSurface>();
 }
 
-mne::FsAnnotation SurfaceTreeItem::annotationData() const
+mne::FreeSurferAnnotation SurfaceTreeItem::annotationData() const
 {
-    return data(AnnotationDataRole).value<mne::FsAnnotation>();
+    return data(AnnotationDataRole).value<mne::FreeSurferAnnotation>();
 }
 
 int SurfaceTreeItem::shaderMode() const

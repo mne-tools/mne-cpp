@@ -30,7 +30,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/fwd/fwd_vol_geom.h>
 #include <mne/fwd/fwd_patch_info.h>
 #include <mne/fwd/fwd_proj_data.h>
@@ -693,10 +693,10 @@ int main(int argc, char* argv[])
     // Morph map between the registered spheres of two subjects: every vertex of "large" is a
     // barycentric blend of the three corners of the "small" triangle it falls into.
     const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
-    FsSurface smallSphere;
-    FsSurface largeSphere;
-    FsSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
-    FsSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
+    FreeSurferSurface smallSphere;
+    FreeSurferSurface largeSphere;
+    FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
+    FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
     FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
     smallToLarge.from_subj = "small";
     smallToLarge.to_subj = "large";

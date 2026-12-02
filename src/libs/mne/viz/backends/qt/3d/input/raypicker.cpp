@@ -116,7 +116,7 @@ RayHit RayPicker::pick(const QVector3D& rayOrigin,
                     }
                 }
 
-                // FsAnnotation info
+                // FreeSurferAnnotation info
                 const auto itemSurface = result.item ? itemSurfaceMap.find(result.item) : itemSurfaceMap.end();
                 if (itemSurface != itemSurfaceMap.end()) {
                     result.regionName = itemSurface->second->getAnnotationLabel(vertexIdx);

@@ -23,8 +23,8 @@
 #include <mne/base/string_utils.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/minimum_norm_panel.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/fwd/fwd_solution.h>
@@ -108,8 +108,8 @@ QSharedPointer<AbstractPlugin> RtClustMne::clone() const
 void RtClustMne::init()
 {
     // Inits
-    m_pAnnotationSet = std::make_shared<FsAnnotationSet>((m_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (m_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
-    m_pSurfaceSet = std::make_shared<FsSurfaceSet>((m_sSurfaceDir + "/lh.orig").toStdU16String(), (m_sSurfaceDir + "/rh.orig").toStdU16String());
+    m_pAnnotationSet = std::make_shared<FreeSurferAnnotationSet>((m_sAtlasDir + "/lh.aparc.a2009s.annot").toStdU16String(), (m_sAtlasDir + "/rh.aparc.a2009s.annot").toStdU16String());
+    m_pSurfaceSet = std::make_shared<FreeSurferSurfaceSet>((m_sSurfaceDir + "/lh.orig").toStdU16String(), (m_sSurfaceDir + "/rh.orig").toStdU16String());
     // The sample-data transform is optional; a missing file leaves no transform
     m_mriHeadTrans = mne::read_trans(m_fMriHeadTrans.fileName().toStdU16String()).value_or(mne::Transform());
 

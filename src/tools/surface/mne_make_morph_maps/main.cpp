@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/fwd/fwd_morph_map.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -84,10 +84,10 @@ int main(int argc, char* argv[])
     std::vector<FwdMorphMap> maps;
     for (int hemi = 0; hemi < 2; ++hemi) {
         const std::string name = std::string(hemi == 0 ? "lh" : "rh") + ".sphere.reg";
-        FsSurface fromSphere;
-        FsSurface toSphere;
-        if (!FsSurface::read(path_from_utf8(std::format("{}/{}/surf/{}", subjectsDir, fromSubject, name)), fromSphere, false) ||
-            !FsSurface::read(path_from_utf8(std::format("{}/{}/surf/{}", subjectsDir, toSubject, name)), toSphere, false)) {
+        FreeSurferSurface fromSphere;
+        FreeSurferSurface toSphere;
+        if (!FreeSurferSurface::read(path_from_utf8(std::format("{}/{}/surf/{}", subjectsDir, fromSubject, name)), fromSphere, false) ||
+            !FreeSurferSurface::read(path_from_utf8(std::format("{}/{}/surf/{}", subjectsDir, toSubject, name)), toSphere, false)) {
             Log::critical("Cannot read the {} surfaces.", name);
             return 1;
         }

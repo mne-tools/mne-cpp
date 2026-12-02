@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     fs_label.cpp
+ * @file     label.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -11,16 +11,16 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     March 2013
- * @brief    Implementation of @ref mne::FsLabel: parses FreeSurfer/MNE ASCII .label files into vertex / position / value arrays.
+ * @brief    Implementation of @ref mne::Label: parses FreeSurfer/MNE ASCII .label files into vertex / position / value arrays.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fs_label.h"
+#include "label.h"
 #include <mne/base/log.h>
-#include "fs_surface.h"
+#include "freesurfer_surface.h"
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -43,7 +43,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FsLabel::FsLabel()
+Label::Label()
 : hemi(-1)
 , label_id(-1)
 {
@@ -51,12 +51,12 @@ FsLabel::FsLabel()
 
 //=============================================================================================================
 
-FsLabel::FsLabel(const VectorXi& p_vertices,
-                 const MatrixX3f& p_pos,
-                 const VectorXd& p_values,
-                 std::int32_t p_hemi,
-                 const std::string& p_name,
-                 std::int32_t p_id)
+Label::Label(const VectorXi& p_vertices,
+             const MatrixX3f& p_pos,
+             const VectorXd& p_values,
+             std::int32_t p_hemi,
+             const std::string& p_name,
+             std::int32_t p_id)
 : vertices(p_vertices)
 , pos(p_pos)
 , values(p_values)
@@ -68,13 +68,13 @@ FsLabel::FsLabel(const VectorXi& p_vertices,
 
 //=============================================================================================================
 
-FsLabel::~FsLabel()
+Label::~Label()
 {
 }
 
 //=============================================================================================================
 
-void FsLabel::clear()
+void Label::clear()
 {
     comment.clear();
     hemi = -1;
@@ -88,14 +88,14 @@ void FsLabel::clear()
 
 //=============================================================================================================
 
-MatrixX3i FsLabel::selectTris(const FsSurface& p_Surface)
+MatrixX3i Label::selectTris(const FreeSurferSurface& p_Surface)
 {
     return this->selectTris(p_Surface.tris());
 }
 
 //=============================================================================================================
 
-MatrixX3i FsLabel::selectTris(const MatrixX3i& p_matTris)
+MatrixX3i Label::selectTris(const MatrixX3i& p_matTris)
 {
     //check whether there are data to create the tris
     if (this->vertices.size() == 0)
@@ -123,7 +123,7 @@ MatrixX3i FsLabel::selectTris(const MatrixX3i& p_matTris)
 
 //=============================================================================================================
 
-bool FsLabel::read(const std::filesystem::path& p_sFileName, FsLabel& p_Label)
+bool Label::read(const std::filesystem::path& p_sFileName, Label& p_Label)
 {
     p_Label.clear();
 

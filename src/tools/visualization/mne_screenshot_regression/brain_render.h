@@ -19,8 +19,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -37,9 +37,9 @@
  */
 struct HemisphereSurface
 {
-    std::string hemi;                            /**< "lh" or "rh". */
-    std::optional<mne::FsSurface> surface;       /**< The white surface, if it could be read. */
-    std::optional<mne::FsAnnotation> annotation; /**< The aparc annotation. */
+    std::string hemi;                                    /**< "lh" or "rh". */
+    std::optional<mne::FreeSurferSurface> surface;       /**< The white surface, if it could be read. */
+    std::optional<mne::FreeSurferAnnotation> annotation; /**< The aparc annotation. */
 };
 
 //=============================================================================================================

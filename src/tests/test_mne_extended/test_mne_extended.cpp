@@ -24,7 +24,7 @@
 #include <mne/fwd/fwd_cluster_info.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/io/io.h>
 
 #include <filesystem>
@@ -536,7 +536,7 @@ private slots:
         QFile f(filePath);
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(f.readAll(), QByteArray("MNE Cluster Info\n"
-                                         "\nLabel : TestLabel\nFsLabel ID : 42\nCentroid Vertno : 7\n"
+                                         "\nLabel : TestLabel\nLabel ID : 42\nCentroid Vertno : 7\n"
                                          "Centroid rr : 0.01, 0.02, 0.03\nVertnos :\n7, 8, \n"
                                          "Distances :\n0.001, 0.002, \nrr :\n0.01, 0.02, 0.03\n0.04, 0.05, 0.06\n\n"));
         QFile centroids(tmpDir.path() + "/centroids_cluster_info.txt");
@@ -803,7 +803,7 @@ private slots:
         QVERIFY(!spaces.hemisphereAt(2) && !constSpaces.hemisphereAt(-1));
 
         // A label of neither hemisphere selects nothing
-        FsLabel label;
+        Label label;
         label.hemi = 2;
         label.vertices = VectorXi::LinSpaced(4, 0, 3);
         VectorXi sel;

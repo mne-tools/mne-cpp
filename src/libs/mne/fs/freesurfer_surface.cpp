@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     fs_surface.cpp
+ * @file     freesurfer_surface.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     March 2013
- * @brief    Implementation of @ref mne::FsSurface: reads FreeSurfer triangle / quad surface files into vertex+face matrices.
+ * @brief    Implementation of @ref mne::FreeSurferSurface: reads FreeSurfer triangle / quad surface files into vertex+face matrices.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fs_surface.h"
+#include "freesurfer_surface.h"
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_byte_swap.h>
@@ -41,7 +41,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FsSurface::FsSurface()
+FreeSurferSurface::FreeSurferSurface()
 : m_iHemi(-1)
 , m_vecOffset(Vector3f::Zero(3))
 {
@@ -49,40 +49,40 @@ FsSurface::FsSurface()
 
 //=============================================================================================================
 
-FsSurface::FsSurface(const std::filesystem::path& p_sFile)
+FreeSurferSurface::FreeSurferSurface(const std::filesystem::path& p_sFile)
 : m_iHemi(-1)
 , m_vecOffset(Vector3f::Zero(3))
 {
-    FsSurface::read(p_sFile, *this);
+    FreeSurferSurface::read(p_sFile, *this);
 }
 
 //=============================================================================================================
 
-FsSurface::FsSurface(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir)
+FreeSurferSurface::FreeSurferSurface(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir)
 : m_iHemi(-1)
 , m_vecOffset(Vector3f::Zero(3))
 {
-    FsSurface::read(subject_id, hemi, surf, subjects_dir, *this);
+    FreeSurferSurface::read(subject_id, hemi, surf, subjects_dir, *this);
 }
 
 //=============================================================================================================
 
-FsSurface::FsSurface(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf)
+FreeSurferSurface::FreeSurferSurface(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf)
 : m_iHemi(-1)
 , m_vecOffset(Vector3f::Zero(3))
 {
-    FsSurface::read(path, hemi, surf, *this);
+    FreeSurferSurface::read(path, hemi, surf, *this);
 }
 
 //=============================================================================================================
 
-FsSurface::~FsSurface()
+FreeSurferSurface::~FreeSurferSurface()
 {
 }
 
 //=============================================================================================================
 
-void FsSurface::clear()
+void FreeSurferSurface::clear()
 {
     m_sFilePath.clear();
     m_sFileName.clear();
@@ -96,7 +96,7 @@ void FsSurface::clear()
 
 //=============================================================================================================
 
-MatrixX3f FsSurface::compute_normals(const MatrixX3f& rr, const MatrixX3i& tris)
+MatrixX3f FreeSurferSurface::compute_normals(const MatrixX3f& rr, const MatrixX3i& tris)
 {
     Log::info("\tcomputing normals\n");
     // first, compute triangle normals
@@ -147,7 +147,7 @@ MatrixX3f FsSurface::compute_normals(const MatrixX3f& rr, const MatrixX3i& tris)
 
 //=============================================================================================================
 
-bool FsSurface::read(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir, FsSurface& p_Surface, bool p_bLoadCurvature)
+bool FreeSurferSurface::read(const std::string& subject_id, std::int32_t hemi, const std::string& surf, const std::filesystem::path& subjects_dir, FreeSurferSurface& p_Surface, bool p_bLoadCurvature)
 {
     if (hemi != 0 && hemi != 1)
         return false;
@@ -157,7 +157,7 @@ bool FsSurface::read(const std::string& subject_id, std::int32_t hemi, const std
 
 //=============================================================================================================
 
-bool FsSurface::read(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf, FsSurface& p_Surface, bool p_bLoadCurvature)
+bool FreeSurferSurface::read(const std::filesystem::path& path, std::int32_t hemi, const std::string& surf, FreeSurferSurface& p_Surface, bool p_bLoadCurvature)
 {
     if (hemi != 0 && hemi != 1)
         return false;
@@ -167,7 +167,7 @@ bool FsSurface::read(const std::filesystem::path& path, std::int32_t hemi, const
 
 //=============================================================================================================
 
-Expected<FsSurface::Geometry> FsSurface::read_geometry(const std::filesystem::path& file)
+Expected<FreeSurferSurface::Geometry> FreeSurferSurface::read_geometry(const std::filesystem::path& file)
 {
     auto bytes = read_file_bytes(file);
     if (!bytes)
@@ -185,14 +185,14 @@ Expected<FsSurface::Geometry> FsSurface::read_geometry(const std::filesystem::pa
     constexpr std::int32_t TRIANGLE_FILE_MAGIC_NUMBER = 16777214;
     constexpr std::int32_t QUAD_FILE_MAGIC_NUMBER = 16777215;
 
-    const std::int32_t magic = FsSurface::fread3(stream);
+    const std::int32_t magic = FreeSurferSurface::fread3(stream);
     std::int32_t nvert = 0;
     MatrixXf verts;
     MatrixXi faces;
 
     if (magic == QUAD_FILE_MAGIC_NUMBER || magic == NEW_QUAD_FILE_MAGIC_NUMBER) {
-        nvert = FsSurface::fread3(stream);
-        const std::int32_t nquad = FsSurface::fread3(stream);
+        nvert = FreeSurferSurface::fread3(stream);
+        const std::int32_t nquad = FreeSurferSurface::fread3(stream);
         // New-format curvature files start with the same magic number
         if (nvert <= 0 || std::int64_t(nvert) * (magic == QUAD_FILE_MAGIC_NUMBER ? 6 : 12) + std::int64_t(nquad) * 12 > remaining())
             return invalid("Invalid or truncated");
@@ -209,7 +209,7 @@ Expected<FsSurface::Geometry> FsSurface::read_geometry(const std::filesystem::pa
         }
 
         //  Each quad is split into two triangles
-        const VectorXi quadIdx = FsSurface::fread3_many(stream, nquad * 4);
+        const VectorXi quadIdx = FreeSurferSurface::fread3_many(stream, nquad * 4);
         faces.resize(2 * nquad, 3);
         for (std::int32_t k = 0; k < nquad; ++k) {
             const int* quad = quadIdx.data() + 4 * k;
@@ -254,7 +254,7 @@ Expected<FsSurface::Geometry> FsSurface::read_geometry(const std::filesystem::pa
 
 //=============================================================================================================
 
-bool FsSurface::read(const std::filesystem::path& p_sFile, FsSurface& p_Surface, bool p_bLoadCurvature)
+bool FreeSurferSurface::read(const std::filesystem::path& p_sFile, FreeSurferSurface& p_Surface, bool p_bLoadCurvature)
 {
     p_Surface.clear();
 
@@ -282,7 +282,7 @@ bool FsSurface::read(const std::filesystem::path& p_sFile, FsSurface& p_Surface,
     //Load curvature
     if (p_bLoadCurvature) {
         Log::info("\t");
-        p_Surface.m_vecCurv = FsSurface::read_curv(p_sFile.parent_path() / (p_Surface.m_iHemi == 0 ? "lh.curv" : "rh.curv"));
+        p_Surface.m_vecCurv = FreeSurferSurface::read_curv(p_sFile.parent_path() / (p_Surface.m_iHemi == 0 ? "lh.curv" : "rh.curv"));
     }
 
     Log::info("\tRead a surface with {} vertices from {}\n[done]\n", static_cast<int>(p_Surface.m_matRR.rows()), file);
@@ -292,7 +292,7 @@ bool FsSurface::read(const std::filesystem::path& p_sFile, FsSurface& p_Surface,
 
 //=============================================================================================================
 
-VectorXf FsSurface::read_curv(const std::filesystem::path& p_sFileName)
+VectorXf FreeSurferSurface::read_curv(const std::filesystem::path& p_sFileName)
 {
     VectorXf curv;
 
@@ -304,7 +304,7 @@ VectorXf FsSurface::read_curv(const std::filesystem::path& p_sFileName)
     }
     MemoryByteStream stream(std::move(*bytes));
 
-    std::int32_t vnum = FsSurface::fread3(stream);
+    std::int32_t vnum = FreeSurferSurface::fread3(stream);
     constexpr std::int32_t NEW_VERSION_MAGIC_NUMBER = 16777215;
 
     if (vnum == NEW_VERSION_MAGIC_NUMBER) {
@@ -320,7 +320,7 @@ VectorXf FsSurface::read_curv(const std::filesystem::path& p_sFileName)
         curv.resize(vnum);
         stream.read_big_endian(curv.data(), static_cast<std::size_t>(vnum));
     } else {
-        FsSurface::fread3(stream); // number of faces
+        FreeSurferSurface::fread3(stream); // number of faces
         if (vnum < 0 || static_cast<std::uint64_t>(vnum) * 2 > stream.size() - stream.pos()) {
             Log::warning("\tError: Truncated curvature file");
             return VectorXf();
@@ -339,7 +339,7 @@ VectorXf FsSurface::read_curv(const std::filesystem::path& p_sFileName)
 
 //=============================================================================================================
 
-std::int32_t FsSurface::fread3(ByteStream& stream)
+std::int32_t FreeSurferSurface::fread3(ByteStream& stream)
 {
     unsigned char bytes[3] = {};
     stream.read(bytes, 3);
@@ -348,10 +348,10 @@ std::int32_t FsSurface::fread3(ByteStream& stream)
 
 //=============================================================================================================
 
-VectorXi FsSurface::fread3_many(ByteStream& stream, std::int32_t count)
+VectorXi FreeSurferSurface::fread3_many(ByteStream& stream, std::int32_t count)
 {
     VectorXi res(count);
     for (std::int32_t i = 0; i < count; ++i)
-        res[i] = FsSurface::fread3(stream);
+        res[i] = FreeSurferSurface::fread3(stream);
     return res;
 }

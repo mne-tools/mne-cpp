@@ -75,15 +75,15 @@ struct VIZQTSHARED_EXPORT RayHit
     QVector3D hitPoint;    ///< World-space intersection point
 
     QStandardItem* item = nullptr; ///< Tree item that was hit (nullable)
-    std::string surfaceKey;        ///< FsSurface map key of the hit surface
+    std::string surfaceKey;        ///< FreeSurferSurface map key of the hit surface
     int vertexIndex = -1;          ///< Vertex or element index at hit
 
     bool isDipole = false; ///< True if a dipole was hit
     int dipoleIndex = -1;  ///< Index within the dipole set
 
-    // FsAnnotation info (brain surfaces only)
-    std::string regionName; ///< FsAnnotation region label (if available)
-    int regionId = -1;      ///< FsAnnotation label ID
+    // FreeSurferAnnotation info (brain surfaces only)
+    std::string regionName; ///< FreeSurferAnnotation region label (if available)
+    int regionId = -1;      ///< FreeSurferAnnotation label ID
 
     //=========================================================================================================
     /**
@@ -154,7 +154,7 @@ public:
      *
      * @param[in] result          RayHit from pick().
      * @param[in] itemSurfaceMap  Map for reverse item → surface lookup.
-     * @param[in] surfaces        FsSurface map for key-based lookup.
+     * @param[in] surfaces        FreeSurferSurface map for key-based lookup.
      * @return                    Display label string.
      */
     static std::string buildLabel(const RayHit& result,

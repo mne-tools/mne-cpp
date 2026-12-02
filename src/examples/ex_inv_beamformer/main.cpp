@@ -33,8 +33,8 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/base/log.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -263,7 +263,7 @@ struct V1Panel
  * @param[in] name      File name of the figure.
  * @param[in] caption   Caption of the figure.
  */
-void write_v1_figure(const FsSurface& white, const VectorXi& vertno, const std::vector<V1Panel>& panels, const std::pair<std::array<double, 2>, std::string>& colorbar,
+void write_v1_figure(const FreeSurferSurface& white, const VectorXi& vertno, const std::vector<V1Panel>& panels, const std::pair<std::array<double, 2>, std::string>& colorbar,
                      const std::string& name, const std::string& caption)
 {
     auto lh = std::make_shared<viz::BrainSurface>();
@@ -352,8 +352,8 @@ int main(int argc, char* argv[])
         if (name.starts_with("MEG") && !std::ranges::contains(sample.info.bads, name))
             good.push_back(name);
     }
-    FsLabel v1;
-    FsLabel::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+    Label v1;
+    Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     FwdSolution fwd = FwdSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
     Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
@@ -420,7 +420,7 @@ int main(int argc, char* argv[])
 
     //! [inv_beamformer_figure]
     // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
-    const FsSurface white("sample", 0, "white", (data + "/subjects").toStdU16String());
+    const FreeSurferSurface white("sample", 0, "white", (data + "/subjects").toStdU16String());
     const FwdHemisphere* v1Space = fwd.src.hemisphereAt(0);
     if (viz::FigureWriter::enabled() && v1Space && v1Space->vertno.size() == lcmvPower.size() && white.rr().rows() == v1Space->np) {
         const VectorXi& vertno = v1Space->vertno;

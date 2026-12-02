@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     fs_atlas_lookup.cpp
+ * @file     atlas_lookup.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::FsAtlasLookup: RAS → region-name resolver over a FreeSurfer volumetric parcellation.
+ * @brief    Implementation of @ref mne::AtlasLookup: RAS → region-name resolver over a FreeSurfer volumetric parcellation.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fs_atlas_lookup.h"
+#include "atlas_lookup.h"
 
 #include <mne/base/log.h>
 #include <mne/base/byte_stream.h>
@@ -194,14 +194,14 @@ T read_big_endian(const std::byte* data)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-bool FsAtlasLookup::load(const std::filesystem::path& parcellation)
+bool AtlasLookup::load(const std::filesystem::path& parcellation)
 {
     m_loaded = false;
 
     const bool gzip = mne::to_lower(mne::utf8_from_path(parcellation.extension())) == ".mgz";
     const auto bytes = mne::read_file_bytes(parcellation, gzip ? mne::Compression::Gzip : mne::Compression::None);
     if (!bytes) {
-        mne::Log::warning("[FsAtlasLookup::load] {}", bytes.error().what());
+        mne::Log::warning("[AtlasLookup::load] {}", bytes.error().what());
         return false;
     }
 
@@ -209,12 +209,12 @@ bool FsAtlasLookup::load(const std::filesystem::path& parcellation)
     // (int16), voxel sizes, x/y/z direction cosines and centre RAS (float32); the voxels start at byte 284.
     constexpr std::size_t kHeaderSize = 284;
     if (bytes->size() < kHeaderSize) {
-        mne::Log::warning("[FsAtlasLookup::load] File too small: {}", mne::utf8_from_path(parcellation));
+        mne::Log::warning("[AtlasLookup::load] File too small: {}", mne::utf8_from_path(parcellation));
         return false;
     }
     const std::byte* raw = bytes->data();
     if (read_big_endian<std::int32_t>(raw) != 1) {
-        mne::Log::warning("[FsAtlasLookup::load] Unsupported MGH version: {}", read_big_endian<std::int32_t>(raw));
+        mne::Log::warning("[AtlasLookup::load] Unsupported MGH version: {}", read_big_endian<std::int32_t>(raw));
         return false;
     }
     m_dimX = read_big_endian<std::int32_t>(raw + 4);
@@ -222,7 +222,7 @@ bool FsAtlasLookup::load(const std::filesystem::path& parcellation)
     m_dimZ = read_big_endian<std::int32_t>(raw + 12);
     const std::int32_t type = read_big_endian<std::int32_t>(raw + 20);
     if (m_dimX <= 0 || m_dimY <= 0 || m_dimZ <= 0 || read_big_endian<std::int32_t>(raw + 16) <= 0) {
-        mne::Log::warning("[FsAtlasLookup::load] Invalid dimensions: {} {} {}", m_dimX, m_dimY, m_dimZ);
+        mne::Log::warning("[AtlasLookup::load] Invalid dimensions: {} {} {}", m_dimX, m_dimY, m_dimZ);
         return false;
     }
 
@@ -250,11 +250,11 @@ bool FsAtlasLookup::load(const std::filesystem::path& parcellation)
         : (type == 1 || type == 3)                      ? 4
                                                         : 0;
     if (width == 0) {
-        mne::Log::warning("[FsAtlasLookup::load] Unsupported MGH data type: {}", type);
+        mne::Log::warning("[AtlasLookup::load] Unsupported MGH data type: {}", type);
         return false;
     }
     if ((bytes->size() - kHeaderSize) / width < nVoxels) {
-        mne::Log::warning("[FsAtlasLookup::load] Truncated voxel data in {}", mne::utf8_from_path(parcellation));
+        mne::Log::warning("[AtlasLookup::load] Truncated voxel data in {}", mne::utf8_from_path(parcellation));
         return false;
     }
     const std::byte* voxels = raw + kHeaderSize;
@@ -282,7 +282,7 @@ bool FsAtlasLookup::load(const std::filesystem::path& parcellation)
 
 //=============================================================================================================
 
-const std::string& FsAtlasLookup::label_at_ras(const Vector3f& ras) const
+const std::string& AtlasLookup::label_at_ras(const Vector3f& ras) const
 {
     if (!m_loaded) {
         return unknown();
@@ -300,7 +300,7 @@ const std::string& FsAtlasLookup::label_at_ras(const Vector3f& ras) const
 
 //=============================================================================================================
 
-std::vector<std::string> FsAtlasLookup::labels_for_positions(std::span<const Vector3f> positions) const
+std::vector<std::string> AtlasLookup::labels_for_positions(std::span<const Vector3f> positions) const
 {
     std::vector<std::string> result;
     result.reserve(positions.size());
@@ -312,14 +312,14 @@ std::vector<std::string> FsAtlasLookup::labels_for_positions(std::span<const Vec
 
 //=============================================================================================================
 
-bool FsAtlasLookup::is_loaded() const
+bool AtlasLookup::is_loaded() const
 {
     return m_loaded;
 }
 
 //=============================================================================================================
 
-Vector3i FsAtlasLookup::ras_to_voxel(const Vector3f& ras) const
+Vector3i AtlasLookup::ras_to_voxel(const Vector3f& ras) const
 {
     const Vector4f vox = m_ras2vox * Vector4f(ras(0), ras(1), ras(2), 1.0f);
     return Vector3i(static_cast<int>(std::round(vox(0))), static_cast<int>(std::round(vox(1))), static_cast<int>(std::round(vox(2))));

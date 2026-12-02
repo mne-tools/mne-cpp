@@ -23,7 +23,7 @@
  * MNE / dSPM / sLORETA, RAP-MUSIC, MxNE or DICS without losing
  * algorithm-specific by-products. The class implements STC / W binary
  * I/O (round-trip compatible with MNE-Python and MNE-C), label-based
- * slicing via @c mne::FsLabel and copy / reduce / scale operations
+ * slicing via @c mne::Label and copy / reduce / scale operations
  * needed by the visualisation and analysis pipelines.
  */
 
@@ -39,7 +39,7 @@
 #include "inv_focal_dipole.h"
 #include "inv_source_coupling.h"
 #include "inv_connectivity.h"
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 #include <mne/base/error.h>
 
 //=============================================================================================================
@@ -191,7 +191,7 @@ public:
      *
      * @return The rows of the sources inside the labels, in row order.
      */
-    Eigen::VectorXi indices_by_label(std::span<const mne::FsLabel> labels, bool clustered) const;
+    Eigen::VectorXi indices_by_label(std::span<const mne::Label> labels, bool clustered) const;
 
     /** @return Whether the estimate holds grid data (distributed methods or RAP-MUSIC amplitudes). */
     bool has_grid_data() const

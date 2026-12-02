@@ -207,7 +207,7 @@ private:
     int m_iCurrentSample = 0;                 /**< Current sample index for loop replay. */
 
     std::shared_ptr<Eigen::MatrixXf> m_mappingMat; /**< Dense mapping matrix (nVerts x nChans). */
-    std::string m_sSurfaceKey;                     /**< FsSurface key for the target surface. */
+    std::string m_sSurfaceKey;                     /**< FreeSurferSurface key for the target surface. */
 
     int m_iNumAverages = 1;            /**< Number of samples to average. */
     bool m_bIsLooping = true;          /**< Whether to loop data. */

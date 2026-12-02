@@ -24,7 +24,7 @@
 #include <mne/fwd/fwd_bem.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
@@ -218,7 +218,7 @@ DataLoader::SensorLoadResult DataLoader::loadSensors(const std::filesystem::path
                 if (helmetBem.size() > 0) {
                     FwdBemSurface helmetSurf = helmetBem[0];
                     if (helmetSurf.nn.rows() != helmetSurf.rr.rows()) {
-                        helmetSurf.nn = mne::FsSurface::compute_normals(Eigen::MatrixX3f(helmetSurf.rr), Eigen::MatrixX3i(helmetSurf.itris));
+                        helmetSurf.nn = mne::FreeSurferSurface::compute_normals(Eigen::MatrixX3f(helmetSurf.rr), Eigen::MatrixX3i(helmetSurf.itris));
                     }
 
                     if (hasDevHead) {
@@ -272,7 +272,7 @@ std::shared_ptr<BrainSurface> DataLoader::loadHelmetSurface(
     FwdBemSurface helmetSurf = helmetBem[0];
 
     if (helmetSurf.nn.rows() != helmetSurf.rr.rows()) {
-        helmetSurf.nn = mne::FsSurface::compute_normals(Eigen::MatrixX3f(helmetSurf.rr), Eigen::MatrixX3i(helmetSurf.itris));
+        helmetSurf.nn = mne::FreeSurferSurface::compute_normals(Eigen::MatrixX3f(helmetSurf.rr), Eigen::MatrixX3i(helmetSurf.itris));
     }
 
     if (applyTrans) {

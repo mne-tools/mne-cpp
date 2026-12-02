@@ -17,11 +17,11 @@
 //=============================================================================================================
 
 #include <mne/fwd/fwd_solution.h>
-#include <mne/fs/fs_annotationset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/figures/canvas.h>
@@ -167,7 +167,7 @@ VectorXf spread_over_surface(const SurfaceGraph& graph, const VectorXi& vertices
  * @param[in] subject       Subject name.
  * @param[in] subjectsDir   FreeSurfer subjects directory.
  */
-void write_cluster_figure(const FwdSolution& clustered, int total, FsAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
+void write_cluster_figure(const FwdSolution& clustered, int total, FreeSurferAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
 {
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
@@ -175,13 +175,13 @@ void write_cluster_figure(const FwdSolution& clustered, int total, FsAnnotationS
     int sources = 0;
     for (int h = 0; h < 2; ++h) {
         const FwdHemisphere* hemisphere = clustered.src.hemisphereAt(h);
-        const FsSurface white(subject, h, "white", subjectsDir);
+        const FreeSurferSurface white(subject, h, "white", subjectsDir);
         if (!hemisphere || white.rr().rows() == 0 || annotations.size() <= h) {
             Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
             return;
         }
         const FwdClusterInfo& info = hemisphere->cluster_info;
-        const FsColortable colortable = annotations[h].getColortable();
+        const FreeSurferColorTable colortable = annotations[h].getColortable();
         const VectorXi labelIds = colortable.getLabelIds();
         const MatrixX4i rgba = colortable.getRGBAs();
 
@@ -294,8 +294,8 @@ int main(int argc, char* argv[])
     parser.addHelpOption();
 
     QCommandLineOption fwdFileOption("fwd", "Path to the forward solution <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif");
-    QCommandLineOption surfOption("surfType", "FsSurface type <type>.", "type", "orig");
-    QCommandLineOption annotOption("annotType", "FsAnnotation type <type>.", "type", "aparc");
+    QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
+    QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc");
     QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
     QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects");
     QCommandLineOption hemiOption("hemi", "Selected hemisphere <hemi>.", "hemi", "2");
@@ -327,7 +327,7 @@ int main(int argc, char* argv[])
     }
 
     // === Option to cluster forward solution ===
-    FsAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
+    FreeSurferAnnotationSet t_annotationSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
 
     //
     // Cluster forward solution;

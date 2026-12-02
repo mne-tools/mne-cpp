@@ -42,7 +42,7 @@
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -241,7 +241,7 @@ private:
     mne::InvOperator inv;                   /**< The setup inverse operator. */
     Eigen::SparseMatrix<double> noise_norm; /**< The noise normalization. */
     std::vector<Eigen::VectorXi> vertno;    /**< The vertices numbers. */
-    mne::FsLabel label;                     /**< The corresponding labels. */
+    mne::Label label;                       /**< The corresponding labels. */
     Eigen::MatrixXd K;                      /**< Imaging kernel. */
 };
 

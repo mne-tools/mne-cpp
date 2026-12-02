@@ -20,7 +20,7 @@
 #include <mne/viz/backends/qt/3d/view/brainviewcore.h>
 #include <mne/viz/backends/qt/3d/view/brainwindow.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/gpu/brain_frame.h>
 #include <mne/viz/figures/canvas.h>
 #include <rhi/qrhi.h>
@@ -235,7 +235,7 @@ void TestVizQtBrainWindow::core_rendersFrameWithNullRhi()
 
     BrainTreeModel model;
     core.setModel(&model);
-    const mne::FsSurface lh(surfPath.toStdU16String());
+    const mne::FreeSurferSurface lh(surfPath.toStdU16String());
     model.addSurface(QStringLiteral("sample"), QStringLiteral("lh"), QStringLiteral("white"), lh);
     core.setActiveSurface("white");
 

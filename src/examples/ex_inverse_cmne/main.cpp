@@ -27,9 +27,9 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/label.h>
+#include <mne/fs/freesurfer_surface_set.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
@@ -112,10 +112,10 @@ int main(int argc, char* argv[])
 
     // Fixed-orientation gain of the superior and transverse temporal sources of both hemispheres
     const QString subjects = data + "/subjects";
-    const FsAnnotationSet aparc("sample", 2, "aparc", subjects.toStdU16String());
-    std::vector<FsLabel> auditory;
+    const FreeSurferAnnotationSet aparc("sample", 2, "aparc", subjects.toStdU16String());
+    std::vector<Label> auditory;
     std::vector<RowVector4i> colors;
-    aparc.toLabels(FsSurfaceSet("sample", 2, "white", subjects.toStdU16String()), auditory, colors,
+    aparc.toLabels(FreeSurferSurfaceSet("sample", 2, "white", subjects.toStdU16String()), auditory, colors,
                    {"superiortemporal-lh", "transversetemporal-lh", "superiortemporal-rh", "transversetemporal-rh"});
     const FwdSolution fwd = FwdSolution((data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true, .surf_ori = true}).pick_regions({auditory.begin(), auditory.end()});
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(fwd.sol.row_names);

@@ -21,14 +21,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/fs_annotation.h>
-#include <mne/fs/fs_annotationset.h>
-#include <mne/fs/fs_atlas_lookup.h>
-#include <mne/fs/fs_colortable.h>
-#include <mne/fs/fs_label.h>
-#include <mne/fs/fs_label_utils.h>
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_annotation.h>
+#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/fs/atlas_lookup.h>
+#include <mne/fs/freesurfer_color_table.h>
+#include <mne/fs/label.h>
+#include <mne/fs/label_utils.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -118,7 +118,7 @@ bool writeAtlas(const QString& path)
  * @param[in] parcellation   The parcellation of both hemispheres.
  * @param[in] atlas          Name of the parcellation, for the caption.
  */
-void writeParcellationFigure(FsSurfaceSet& surfaces, FsAnnotationSet& parcellation, const std::string& atlas)
+void writeParcellationFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& parcellation, const std::string& atlas)
 {
     using namespace mne::viz;
     const std::string type = surfaces.surf();
@@ -235,8 +235,8 @@ int main(int argc, char* argv[])
     bool ok = true;
 
     //! [fs_surface_read]
-    FsSurface white("sample", 0, "white", subjectsDir.toStdU16String()); // lh = 0, rh = 1; curvature is loaded alongside
-    const MatrixX3f& rr = white.rr();                                    // vertices (metres)
+    FreeSurferSurface white("sample", 0, "white", subjectsDir.toStdU16String()); // lh = 0, rh = 1; curvature is loaded alongside
+    const MatrixX3f& rr = white.rr();                                            // vertices (metres)
     const MatrixX3i& tris = white.tris();
     const VectorXf& curv = white.curv();
     //! [fs_surface_read]
@@ -245,14 +245,14 @@ int main(int argc, char* argv[])
                  std::format("lh.white: {} vertices, {} triangles, first vertex and curvature = nibabel", rr.rows(), tris.rows()));
 
     //! [fs_surface_set_read]
-    FsSurfaceSet both("sample", 2, "white", subjectsDir.toStdU16String()); // 2 = both hemispheres
+    FreeSurferSurfaceSet both("sample", 2, "white", subjectsDir.toStdU16String()); // 2 = both hemispheres
     //! [fs_surface_set_read]
-    ok &= expect(both.size() == 2 && both[0].rr().rows() == 155407, std::format("FsSurfaceSet holds {} hemispheres", both.size()));
+    ok &= expect(both.size() == 2 && both[0].rr().rows() == 155407, std::format("FreeSurferSurfaceSet holds {} hemispheres", both.size()));
 
     //! [fs_annotation_read]
-    FsAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
-    FsColortable& colors = aparc.getColortable();
-    std::vector<FsLabel> regions;
+    FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
+    FreeSurferColorTable& colors = aparc.getColortable();
+    std::vector<Label> regions;
     std::vector<RowVector4i> regionColors;
     aparc.toLabels(white, regions, regionColors);
     //! [fs_annotation_read]
@@ -267,25 +267,25 @@ int main(int argc, char* argv[])
                  std::format("aparc: {} colour-table entries, precentral {} vertices (9505)", colors.getNames().size(), precentral >= 0 ? regions[precentral].vertices.size() : -1));
 
     //! [fs_annotation_set_read]
-    FsAnnotationSet parcellation("sample", 2, "aparc", subjectsDir.toStdU16String());
+    FreeSurferAnnotationSet parcellation("sample", 2, "aparc", subjectsDir.toStdU16String());
     //! [fs_annotation_set_read]
-    ok &= expect(parcellation.size() == 2, "FsAnnotationSet holds both hemispheres");
+    ok &= expect(parcellation.size() == 2, "FreeSurferAnnotationSet holds both hemispheres");
 
     //! [fs_label_read]
-    FsLabel v1;
-    FsLabel::read((subjectsDir + "/sample/label/lh.V1.label").toStdU16String(), v1);
+    Label v1;
+    Label::read((subjectsDir + "/sample/label/lh.V1.label").toStdU16String(), v1);
     //! [fs_label_read]
     // File order (mne.read_label sorts): first vertex 1093 at (-15.435, -83.078, -1.042) mm
     ok &= expect(v1.vertices.size() == 5638 && v1.vertices(0) == 1093 && (v1.pos.row(0) - RowVector3f(-0.015435f, -0.083078f, -0.001042f)).norm() < 1e-6f,
                  std::format("lh.V1.label: {} vertices = mne.read_label", v1.vertices.size()));
 
     //! [fs_label_utils_usage]
-    const FsLabel grown = FsLabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
-    const std::vector<FsLabel> parts = FsLabelUtils::splitLabel(v1, white);
+    const Label grown = LabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
+    const std::vector<Label> parts = LabelUtils::splitLabel(v1, white);
     //! [fs_label_utils_usage]
     // Closed form on the mesh graph (scipy.sparse.csgraph): one ring adds 447 vertices; components of 5635, 2 and 1
     QList<int> sizes;
-    for (const FsLabel& part : parts) {
+    for (const Label& part : parts) {
         sizes.append(part.vertices.size());
     }
     std::sort(sizes.begin(), sizes.end(), std::greater<int>());
@@ -296,7 +296,7 @@ int main(int argc, char* argv[])
     QTemporaryDir dir;
     const QString atlasPath = dir.filePath("atlas.mgh"); // normally aparc+aseg.mgz
     writeAtlas(atlasPath);
-    FsAtlasLookup atlas;
+    AtlasLookup atlas;
     atlas.load(atlasPath.toStdU16String());
     const std::vector<Vector3f> points{Vector3f(-4.0f, -4.0f, -4.0f), Vector3f(2.0f, 0.0f, -2.0f), Vector3f(0.0f, 0.0f, 0.0f)};
     const std::vector<std::string> regionsAt = atlas.labels_for_positions(points);
@@ -308,7 +308,7 @@ int main(int argc, char* argv[])
     // Figures: the parcellation on the inflated surfaces (the white ones without the MNE sample data) and the
     // curvature histogram
     if (mne::viz::FigureWriter::enabled()) {
-        FsSurfaceSet inflated("sample", 2, "inflated", parser.value(inflatedOption).toStdU16String());
+        FreeSurferSurfaceSet inflated("sample", 2, "inflated", parser.value(inflatedOption).toStdU16String());
         writeParcellationFigure(inflated.size() == 2 ? inflated : both, parcellation, "aparc");
         writeCurvatureFigure(curv, "lh.white");
     }

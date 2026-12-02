@@ -31,7 +31,7 @@
 #include "watershedbem.h"
 #include "mne_watershed_bem_settings.h"
 
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
@@ -278,7 +278,7 @@ bool WatershedBem::runMriWatershed(const std::string& mriInput, const std::strin
     // Use surface RAS coordinates
     args.push_back("-useSRAS");
 
-    // FsSurface output prefix
+    // FreeSurferSurface output prefix
     args.insert(args.end(), {"-surf", wsDir + "/" + m_settings.subject()});
 
     // Input MRI and output directory
@@ -335,7 +335,7 @@ bool WatershedBem::convertSurfaces(const std::string& wsDir, const std::string& 
     // geometry metadata is consistent with the source MRI volume.
     //
     // For the head surface FIFF BEM file creation step that follows,
-    // we read the surfaces via mne::FsSurface which handles the coordinate
+    // we read the surfaces via mne::FreeSurferSurface which handles the coordinate
     // system correctly, so this step primarily ensures consistency for
     // other tools that may read these surface files.
     //
@@ -350,7 +350,7 @@ bool WatershedBem::convertSurfaces(const std::string& wsDir, const std::string& 
         return false;
     }
 
-    // FsSurface names produced by mri_watershed
+    // FreeSurferSurface names produced by mri_watershed
     const StringList surfaceNames = {m_settings.subject() + "_brain_surface",
                                      m_settings.subject() + "_inner_skull_surface",
                                      m_settings.subject() + "_outer_skull_surface",
@@ -367,10 +367,10 @@ bool WatershedBem::convertSurfaces(const std::string& wsDir, const std::string& 
             Log::info("Verifying surface: {}", surfPath);
         }
 
-        // Read surface to verify it is valid; the watershed surface names name no hemisphere, which FsSurface::read() requires
-        const auto surf = FsSurface::read_geometry(path_from_utf8(surfPath));
+        // Read surface to verify it is valid; the watershed surface names name no hemisphere, which FreeSurferSurface::read() requires
+        const auto surf = FreeSurferSurface::read_geometry(path_from_utf8(surfPath));
         if (!surf || surf->rr.rows() == 0) {
-            Log::warning("FsSurface {} has no vertices.", surfPath);
+            Log::warning("FreeSurferSurface {} has no vertices.", surfPath);
         } else if (m_settings.verbose()) {
             Log::info("  {} vertices, {} triangles", static_cast<int>(surf->rr.rows()), static_cast<int>(surf->tris.rows()));
         }
@@ -388,13 +388,13 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
     // Equivalent to: mne_surf2bem --surf $surfFile --id 4 --fif $fifFile
     //
     // Steps:
-    //   1. Read FreeSurfer surface via mne::FsSurface::read_geometry
+    //   1. Read FreeSurfer surface via mne::FreeSurferSurface::read_geometry
     //   2. Create FwdBemSurface with head surface ID (4)
     //   3. Write BEM FIFF file via FwdBem::write()
     //
 
-    // Read the FreeSurfer outer skin surface (its name names no hemisphere, which FsSurface::read() requires)
-    const auto fsSurface = FsSurface::read_geometry(path_from_utf8(surfFile));
+    // Read the FreeSurfer outer skin surface (its name names no hemisphere, which FreeSurferSurface::read() requires)
+    const auto fsSurface = FreeSurferSurface::read_geometry(path_from_utf8(surfFile));
 
     if (!fsSurface || fsSurface->rr.rows() == 0 || fsSurface->tris.rows() == 0) {
         Log::critical("Failed to read surface from {}", surfFile);
@@ -405,7 +405,7 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
 
     //
     // Create BEM surface
-    //   mne::FsSurface::read_geometry returns vertices in meters (divided by 1000 during read).
+    //   mne::FreeSurferSurface::read_geometry returns vertices in meters (divided by 1000 during read).
     //   FwdBemSurface expects vertices in meters as well.
     //
     FwdBemSurface bemSurface;
@@ -420,7 +420,7 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
     bemSurface.itris = fsSurface->tris;
 
     // Compute vertex normals
-    bemSurface.nn = FsSurface::compute_normals(Eigen::MatrixX3f(bemSurface.rr), Eigen::MatrixX3i(bemSurface.itris));
+    bemSurface.nn = FreeSurferSurface::compute_normals(Eigen::MatrixX3f(bemSurface.rr), Eigen::MatrixX3i(bemSurface.itris));
 
     //
     // Create BEM and write to FIFF file

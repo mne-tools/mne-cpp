@@ -36,7 +36,7 @@
 
 namespace mne
 {
-class FsAnnotationSet;
+class FreeSurferAnnotationSet;
 } // namespace mne
 
 //=============================================================================================================
@@ -79,7 +79,7 @@ public:
         std::function<void(bool on)> clustering_changed;          /**< Clustering was switched with an atlas loaded. */
         std::function<void(int sources)> cluster_sources_changed; /**< The number of sources per cluster changed. */
         std::function<void(const std::filesystem::path& directory,
-                           const std::shared_ptr<mne::FsAnnotationSet>& annotations)>
+                           const std::shared_ptr<mne::FreeSurferAnnotationSet>& annotations)>
             atlas_changed; /**< An atlas directory with both annotations was chosen. */
     };
 

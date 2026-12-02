@@ -1280,9 +1280,9 @@ std::unique_ptr<FwdSourceSpace> FwdSourceSpace::make_volume_source_space(const F
         if (dist > maxdist)
             maxdist = dist;
     }
-    mne::Log::info("FsSurface CM = ({:6.1f} {:6.1f} {:6.1f}) mm\n", 1000 * cm[X], 1000 * cm[Y], 1000 * cm[Z]);
-    mne::Log::info("FsSurface fits inside a sphere with radius {:6.1f} mm\n", 1000 * maxdist);
-    mne::Log::info("FsSurface extent:\n\tx = {:6.1f} ... {:6.1f} mm\n\ty = {:6.1f} ... {:6.1f} mm\n\tz = {:6.1f} ... {:6.1f} mm\n", 1000 * minV[X], 1000 * maxV[X], 1000 * minV[Y], 1000 * maxV[Y], 1000 * minV[Z], 1000 * maxV[Z]);
+    mne::Log::info("FreeSurferSurface CM = ({:6.1f} {:6.1f} {:6.1f}) mm\n", 1000 * cm[X], 1000 * cm[Y], 1000 * cm[Z]);
+    mne::Log::info("FreeSurferSurface fits inside a sphere with radius {:6.1f} mm\n", 1000 * maxdist);
+    mne::Log::info("FreeSurferSurface extent:\n\tx = {:6.1f} ... {:6.1f} mm\n\ty = {:6.1f} ... {:6.1f} mm\n\tz = {:6.1f} ... {:6.1f} mm\n", 1000 * minV[X], 1000 * maxV[X], 1000 * minV[Y], 1000 * maxV[Y], 1000 * minV[Z], 1000 * maxV[Z]);
     for (c = 0; c < 3; c++) {
         if (maxV[c] > 0)
             maxn[c] = floor(std::fabs(maxV[c]) / grid) + 1;

@@ -65,7 +65,7 @@
 
 namespace mne
 {
-class FsLabel;
+class Label;
 }
 
 //=============================================================================================================
@@ -185,7 +185,7 @@ public:
      *
      * @return true on success.
      */
-    bool assemble_kernel(const mne::FsLabel& label,
+    bool assemble_kernel(const mne::Label& label,
                          const std::string& method,
                          bool pick_normal,
                          Eigen::MatrixXd& K,
@@ -216,7 +216,7 @@ public:
      *
      * @return Clustered kernel matrix.
      */
-    Eigen::MatrixXd cluster_kernel(const mne::FsAnnotationSet& annotationSet,
+    Eigen::MatrixXd cluster_kernel(const mne::FreeSurferAnnotationSet& annotationSet,
                                    std::int32_t clusterSize,
                                    Eigen::MatrixXd& D,
                                    const std::string& method = "cityblock") const;

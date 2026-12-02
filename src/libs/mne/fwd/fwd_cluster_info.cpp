@@ -71,7 +71,7 @@ bool FwdClusterInfo::write(const std::filesystem::path& p_sFileName) const
 
     for (std::size_t i = 0; i < clusterLabelIds.size(); ++i) {
         out << "\nLabel : " << clusterLabelNames[i] << "\n";
-        out << "FsLabel ID : " << clusterLabelIds[i] << "\n";
+        out << "Label ID : " << clusterLabelIds[i] << "\n";
         out << "Centroid Vertno : " << centroidVertno[i] << "\n";
         out << "Centroid rr : " << centroidSource_rr[i](0) << ", " << centroidSource_rr[i](1) << ", " << centroidSource_rr[i](2) << "\n";
         out << "Vertnos :\n";

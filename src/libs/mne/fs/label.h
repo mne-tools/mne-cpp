@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2013-2026 MNE-CPP Authors
  *
- * @file     fs_label.h
+ * @file     label.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -27,7 +27,7 @@
  * This class loads such a file, keeps the indices, positions and values
  * together with the hemisphere id and a human-readable label name, and
  * provides helpers to project the label back onto a triangulation
- * (@ref mne::FsLabel::selectTris "FsLabel::selectTris") so it can be drawn or fed into source-space
+ * (@ref mne::Label::selectTris "Label::selectTris") so it can be drawn or fed into source-space
  * masking.
  */
 
@@ -67,7 +67,7 @@ const static Eigen::MatrixX3i defaultTris(0, 3);
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FsSurface;
+class FreeSurferSurface;
 
 //=============================================================================================================
 /**
@@ -75,22 +75,22 @@ class FsSurface;
  *
  * Wraps the parsed contents of a @c .label file or an in-memory label
  * constructed programmatically (e.g. by thresholding a source estimate via
- * @ref FsLabelUtils::stcToLabel). Vertex indices reference the matching
- * @ref FsSurface for the same subject and hemisphere; positions are the
+ * @ref LabelUtils::stcToLabel). Vertex indices reference the matching
+ * @ref FreeSurferSurface for the same subject and hemisphere; positions are the
  * Tk-surface RAS coordinates copied from that surface; values are the
  * per-vertex scalar payload (statistic, time, weight). Hemisphere is
  * encoded with the FreeSurfer convention {0 = lh, 1 = rh}.
  *
  * @snippet ex_fs/main.cpp fs_label_read
  */
-class FSSHARED_EXPORT FsLabel
+class FSSHARED_EXPORT Label
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor
      */
-    FsLabel();
+    Label();
 
     //=========================================================================================================
     /**
@@ -103,29 +103,29 @@ public:
      * @param[in] p_name         label names.
      * @param[in] p_id           label id (optional, default = -1).
      */
-    FsLabel(const Eigen::VectorXi& p_vertices,
-            const Eigen::MatrixX3f& p_pos,
-            const Eigen::VectorXd& p_values,
-            std::int32_t p_hemi, const std::string& p_name,
-            std::int32_t p_id = -1);
+    Label(const Eigen::VectorXi& p_vertices,
+          const Eigen::MatrixX3f& p_pos,
+          const Eigen::VectorXd& p_values,
+          std::int32_t p_hemi, const std::string& p_name,
+          std::int32_t p_id = -1);
 
     //=========================================================================================================
     /**
-     * Destroys the FsLabel class.
+     * Destroys the Label class.
      */
-    ~FsLabel();
+    ~Label();
 
     //=========================================================================================================
     /**
-     * Initializes the FsLabel.
+     * Initializes the Label.
      */
     void clear();
 
     //=========================================================================================================
     /**
-     * True if FsLabel is empty.
+     * True if Label is empty.
      *
-     * @return true if FsLabel is empty, false otherwise.
+     * @return true if Label is empty, false otherwise.
      */
     inline bool empty() const;
 
@@ -137,7 +137,7 @@ public:
      *
      * @return the generated tris.
      */
-    Eigen::MatrixX3i selectTris(const FsSurface& p_Surface);
+    Eigen::MatrixX3i selectTris(const FreeSurferSurface& p_Surface);
 
     //=========================================================================================================
     /**
@@ -153,7 +153,7 @@ public:
     /**
      * mne_read_label_file
      *
-     * Reads a FsLabel from a FreeSurfer label file.
+     * Reads a Label from a FreeSurfer label file.
      * This is based on the FreeSurfer read_label routine
      * SUBJECTS_DIR environment variable is not consulted for the standard location
      *
@@ -162,7 +162,7 @@ public:
      *
      * @return true if successful, false otherwise.
      */
-    static bool read(const std::filesystem::path& p_sFileName, FsLabel& p_Label);
+    static bool read(const std::filesystem::path& p_sFileName, Label& p_Label);
 
 public:
     std::string comment;      /**< Comment from the first line of the label file. */
@@ -171,14 +171,14 @@ public:
     Eigen::VectorXd values;   /**< Values at the vertices. */
     std::int32_t hemi;        /**< Hemisphere (lh = 0; rh = 1). */
     std::string name;         /**< Name of the label. */
-    std::int32_t label_id;    /**< FsLabel id (optional). */
+    std::int32_t label_id;    /**< Label id (optional). */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool FsLabel::empty() const
+inline bool Label::empty() const
 {
     return this->hemi == -1;
 }

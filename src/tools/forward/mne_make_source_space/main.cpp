@@ -27,8 +27,8 @@
 #include <mne/fwd/fwd_hemisphere.h>
 #include <mne/fwd/fwd_source_spaces.h>
 
-#include <mne/fs/fs_surface.h>
-#include <mne/fs/fs_surfaceset.h>
+#include <mne/fs/freesurfer_surface.h>
+#include <mne/fs/freesurfer_surface_set.h>
 
 #include <mne/base/log.h>
 #include <mne/base/command_line.h>
@@ -216,7 +216,7 @@ static int selectVerticesIco(const MatrixX3f& surfVerts,
  * Selects a subset of surface vertices such that the minimum distance
  * between any two selected vertices is approximately the given spacing.
  *
- * @param[in]  surfVerts   FsSurface vertex positions (np x 3).
+ * @param[in]  surfVerts   FreeSurferSurface vertex positions (np x 3).
  * @param[in]  spacing     Desired spacing in mm.
  * @param[out] inuse       Binary vector (np): 1 = selected, 0 = not.
  * @param[out] vertno      Indices of the selected vertices.
@@ -272,7 +272,7 @@ static int selectVerticesSpacing(const MatrixX3f& surfVerts,
  * @param[in]  hemiId   Hemisphere ID (FIFFV_MNE_SURF_LEFT_HEMI or FIFFV_MNE_SURF_RIGHT_HEMI).
  * @return The constructed FwdHemisphere.
  */
-static FwdHemisphere buildHemisphere(const FsSurface& surf,
+static FwdHemisphere buildHemisphere(const FreeSurferSurface& surf,
                                      const VectorXi& inuse,
                                      const VectorXi& vertno,
                                      int hemiId)
@@ -283,7 +283,7 @@ static FwdHemisphere buildHemisphere(const FsSurface& surf,
     hemi.np = static_cast<int>(surf.rr().rows());
     hemi.ntri = static_cast<int>(surf.tris().rows());
     hemi.coord_frame = FIFFV_COORD_MRI;
-    hemi.type = 1; // FsSurface type
+    hemi.type = 1; // Surface type
 
     // Copy vertex positions and normals
     hemi.rr = surf.rr();
@@ -355,9 +355,9 @@ int main(int argc, char* argv[])
     // --subjects_dir: Subjects directory (default: $SUBJECTS_DIR)
     parser.add_option({{"subjects_dir"}, "FreeSurfer subjects directory (default: $SUBJECTS_DIR).", "dir", ""});
 
-    // --surf: FsSurface name(s) (required, matching SVN MNE-C)
+    // --surf: FreeSurferSurface name(s) (required, matching SVN MNE-C)
     parser.add_option({{"surf"},
-                       "FsSurface name to use (e.g., white, pial). "
+                       "FreeSurferSurface name to use (e.g., white, pial). "
                        "For multiple surfaces, separate with colons (e.g., white:pial).",
                        "names",
                        ""});
@@ -507,13 +507,13 @@ int main(int argc, char* argv[])
 
         Log::info("Reading surface from {}...", surfPath);
 
-        FsSurface surf;
-        if (!FsSurface::read(path_from_utf8(surfPath), surf)) {
+        FreeSurferSurface surf;
+        if (!FreeSurferSurface::read(path_from_utf8(surfPath), surf)) {
             Log::critical("Error: Could not read surface {}", surfPath);
             return 1;
         }
 
-        Log::info("  FsSurface: {} vertices, {} triangles", static_cast<int>(surf.rr().rows()), static_cast<int>(surf.tris().rows()));
+        Log::info("  FreeSurferSurface: {} vertices, {} triangles", static_cast<int>(surf.rr().rows()), static_cast<int>(surf.tris().rows()));
 
         // Select source vertices
         VectorXi inuse;

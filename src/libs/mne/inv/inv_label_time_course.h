@@ -29,7 +29,7 @@
 #include "inv_global.h"
 #include "inv_source_estimate.h"
 
-#include <mne/fs/fs_label.h>
+#include <mne/fs/label.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -78,7 +78,7 @@ public:
      * @return                     Matrix of shape (n_labels × n_times).
      */
     static Eigen::MatrixXd extract(const InvSourceEstimate& stc,
-                                   const std::vector<mne::FsLabel>& labels,
+                                   const std::vector<mne::Label>& labels,
                                    std::string_view sMode = "mean_flip",
                                    bool bAllowEmpty = false);
 

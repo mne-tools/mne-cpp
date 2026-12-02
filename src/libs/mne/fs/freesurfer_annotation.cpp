@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fs_annotation.cpp
+ * @file     freesurfer_annotation.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Andreas Griesshammer <ag@fieldlineinc.com>;
@@ -12,17 +12,17 @@
  *           Felix Arndt <Felix.Arndt@tu-ilmenau.de>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Implementation of @ref mne::FsAnnotation: parses FreeSurfer .annot per-vertex parcellation files and their embedded colortable.
+ * @brief    Implementation of @ref mne::FreeSurferAnnotation: parses FreeSurfer .annot per-vertex parcellation files and their embedded colortable.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "fs_annotation.h"
+#include "freesurfer_annotation.h"
 
-#include "fs_label.h"
-#include "fs_surface.h"
+#include "label.h"
+#include "freesurfer_surface.h"
 #include <mne/base/log.h>
 #include <mne/base/byte_stream.h>
 
@@ -46,44 +46,44 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FsAnnotation::FsAnnotation()
+FreeSurferAnnotation::FreeSurferAnnotation()
 : m_iHemi(-1)
 {
 }
 
 //=============================================================================================================
 
-FsAnnotation::FsAnnotation(const std::filesystem::path& p_sFileName)
+FreeSurferAnnotation::FreeSurferAnnotation(const std::filesystem::path& p_sFileName)
 : m_iHemi(-1)
 {
-    FsAnnotation::read(p_sFileName, *this);
+    FreeSurferAnnotation::read(p_sFileName, *this);
 }
 
 //=============================================================================================================
 
-FsAnnotation::FsAnnotation(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir)
+FreeSurferAnnotation::FreeSurferAnnotation(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir)
 : m_iHemi(-1)
 {
-    FsAnnotation::read(subject_id, hemi, atlas, subjects_dir, *this);
+    FreeSurferAnnotation::read(subject_id, hemi, atlas, subjects_dir, *this);
 }
 
 //=============================================================================================================
 
-FsAnnotation::FsAnnotation(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas)
+FreeSurferAnnotation::FreeSurferAnnotation(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas)
 : m_iHemi(-1)
 {
-    FsAnnotation::read(path, hemi, atlas, *this);
+    FreeSurferAnnotation::read(path, hemi, atlas, *this);
 }
 
 //=============================================================================================================
 
-FsAnnotation::~FsAnnotation()
+FreeSurferAnnotation::~FreeSurferAnnotation()
 {
 }
 
 //=============================================================================================================
 
-void FsAnnotation::clear()
+void FreeSurferAnnotation::clear()
 {
     m_sFileName.clear();
     m_sFilePath.clear();
@@ -95,7 +95,7 @@ void FsAnnotation::clear()
 
 //=============================================================================================================
 
-bool FsAnnotation::read(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir, FsAnnotation& p_Annotation)
+bool FreeSurferAnnotation::read(const std::string& subject_id, std::int32_t hemi, const std::string& atlas, const std::filesystem::path& subjects_dir, FreeSurferAnnotation& p_Annotation)
 {
     if (hemi != 0 && hemi != 1)
         return false;
@@ -105,7 +105,7 @@ bool FsAnnotation::read(const std::string& subject_id, std::int32_t hemi, const 
 
 //=============================================================================================================
 
-bool FsAnnotation::read(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas, FsAnnotation& p_Annotation)
+bool FreeSurferAnnotation::read(const std::filesystem::path& path, std::int32_t hemi, const std::string& atlas, FreeSurferAnnotation& p_Annotation)
 {
     if (hemi != 0 && hemi != 1)
         return false;
@@ -115,7 +115,7 @@ bool FsAnnotation::read(const std::filesystem::path& path, std::int32_t hemi, co
 
 //=============================================================================================================
 
-bool FsAnnotation::read(const std::filesystem::path& p_sFileName, FsAnnotation& p_Annotation)
+bool FreeSurferAnnotation::read(const std::filesystem::path& p_sFileName, FreeSurferAnnotation& p_Annotation)
 {
     p_Annotation.clear();
 
@@ -140,7 +140,7 @@ bool FsAnnotation::read(const std::filesystem::path& p_sFileName, FsAnnotation& 
             text.pop_back();
         return text;
     };
-    const auto readColor = [&stream](FsColortable& ct, std::int32_t row) {
+    const auto readColor = [&stream](FreeSurferColorTable& ct, std::int32_t row) {
         std::int32_t rgba[4] = {};
         stream.read_big_endian(rgba, 4);
         for (std::int32_t j = 0; j < 4; ++j)
@@ -163,7 +163,7 @@ bool FsAnnotation::read(const std::filesystem::path& p_sFileName, FsAnnotation& 
         p_Annotation.m_LabelIds[i] = pairs[2 * static_cast<std::size_t>(i) + 1];
     }
 
-    FsColortable& ct = p_Annotation.m_Colortable;
+    FreeSurferColorTable& ct = p_Annotation.m_Colortable;
     if (readInt()) {
         ct.clear();
         std::int32_t numEntries = readInt();
@@ -224,18 +224,18 @@ bool FsAnnotation::read(const std::filesystem::path& p_sFileName, FsAnnotation& 
 
 //=============================================================================================================
 
-bool FsAnnotation::toLabels(const FsSurface& p_surf,
-                            std::vector<FsLabel>& p_qListLabels,
-                            std::vector<RowVector4i>& p_qListLabelRGBAs,
-                            const mne::StringList& lLabelPicks) const
+bool FreeSurferAnnotation::toLabels(const FreeSurferSurface& p_surf,
+                                    std::vector<Label>& p_qListLabels,
+                                    std::vector<RowVector4i>& p_qListLabelRGBAs,
+                                    const mne::StringList& lLabelPicks) const
 {
     if (this->m_iHemi != p_surf.hemi()) {
-        mne::Log::warning("FsAnnotation and surface hemisphere (annot = {}; surf = {}) do not match!\n", this->m_iHemi, p_surf.hemi());
+        mne::Log::warning("Annotation and surface hemisphere (annot = {}; surf = {}) do not match!\n", this->m_iHemi, p_surf.hemi());
         return false;
     }
 
     if (m_LabelIds.size() == 0) {
-        mne::Log::warning("FsAnnotation doesn't' contain data!\n");
+        mne::Log::warning("Annotation doesn't' contain data!\n");
         return false;
     }
 
@@ -309,7 +309,7 @@ bool FsAnnotation::toLabels(const FsSurface& p_surf,
     //        pos = vert_pos[vertices, :]
     //        values = np.zeros(len(vertices))
     //        name = label_name + '-' + hemi
-    //        label = FsLabel(vertices, pos, values, hemi, name=name)
+    //        label = Label(vertices, pos, values, hemi, name=name)
     //        labels.append(label)
 
     //        # store the color
@@ -331,7 +331,7 @@ bool FsAnnotation::toLabels(const FsSurface& p_surf,
     std::vector<std::size_t> order(p_qListLabels.size() - firstNew);
     std::iota(order.begin(), order.end(), firstNew);
     std::ranges::stable_sort(order, {}, [&p_qListLabels](std::size_t k) -> const std::string& { return p_qListLabels[k].name; });
-    std::vector<FsLabel> labels;
+    std::vector<Label> labels;
     std::vector<RowVector4i> rgbas;
     labels.reserve(order.size());
     rgbas.reserve(order.size());

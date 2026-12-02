@@ -93,7 +93,7 @@ The documented classes this example uses most:
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/base/log.h>
-#include <mne/fs/fs_surface.h>
+#include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/figures/canvas.h>
@@ -326,7 +326,7 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
     std::array<SurfaceGraph, 2> graphs;
     for (int h = 0; h < 2; ++h) {
-        const FsSurface surface("sample", h, "inflated", subjectsDir);
+        const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
         if (surface.rr().rows() == 0) {
             Log::warning("Cannot show the estimates: no inflated surface of 'sample' in {}", subjectsDir.string());
             return;
