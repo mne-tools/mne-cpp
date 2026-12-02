@@ -16,6 +16,7 @@ else()
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  mne_math
   mne_pybridge
   mne_viz
 )

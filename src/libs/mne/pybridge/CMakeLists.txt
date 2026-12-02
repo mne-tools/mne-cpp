@@ -9,13 +9,11 @@ project(mne_pybridge
 
 set(SOURCES
   python_runner.cpp
-  python_test_helper.cpp
 )
 
 set(HEADERS
   pybridge_global.h
   python_runner.h
-  python_test_helper.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

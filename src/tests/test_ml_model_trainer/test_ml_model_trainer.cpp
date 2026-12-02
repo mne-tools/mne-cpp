@@ -20,7 +20,7 @@
 #ifndef WASMBUILD
 #include <mne/ml/model_trainer.h>
 #include <mne/pybridge/python_runner.h>
-#include <mne/pybridge/python_test_helper.h>
+#include "../common/python_test_helper.h"
 
 #include "../common/python_guard.h"
 #endif

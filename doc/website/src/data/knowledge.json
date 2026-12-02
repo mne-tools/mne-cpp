@@ -1589,6 +1589,7 @@
       "library": "pybridge",
       "libraries": [
         "viz",
+        "math",
         "pybridge"
       ],
       "tasks": [

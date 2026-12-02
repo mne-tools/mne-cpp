@@ -14,8 +14,8 @@
  * stderr, a @c "[progress] <pct>%" protocol parsed into progress events, an optional virtual environment, and a
  * one-shot @c pip install of a pyproject directory or @c requirements.txt before the run.
  *
- * The runner is the foundation under @ref mne::PythonTestHelper, which every cross-language unit test
- * uses, and under the training front ends of the ML and inverse libraries.
+ * The runner is the foundation under the test frames' @c PythonTestHelper (@c src/tests/common), which every
+ * cross-language unit test uses, and under the training front ends of the ML and inverse libraries.
  */
 
 #ifndef PYBRIDGELIB_PYTHON_RUNNER_H

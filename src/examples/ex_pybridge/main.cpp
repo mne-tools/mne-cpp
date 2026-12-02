@@ -17,8 +17,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/math/matrix_io.h>
 #include <mne/pybridge/python_runner.h>
-#include <mne/pybridge/python_test_helper.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
@@ -41,6 +41,7 @@
 #include <algorithm>
 #include <optional>
 #include <print>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -65,6 +66,17 @@ bool expect(bool condition, std::string_view what)
     return condition;
 }
 
+// A matrix a successful run printed, one row per line, or nothing
+std::optional<MatrixXd> matrix_from(const PythonRunnerResult& result)
+{
+    std::istringstream stream(result.std_out);
+    MatrixXd matrix;
+    if (!result.success || !mne::read_matrix(matrix, stream) || matrix.size() == 0) {
+        return std::nullopt;
+    }
+    return matrix;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -85,20 +97,17 @@ int main(int argc, char* argv[])
     python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });
     const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50% half')\nprint(sum(map(int, sys.argv[1:])))", {"2", "3"});
     //! [python_runner_usage]
-    //! [python_test_helper_usage]
-    PythonTestHelper helper;                                                                    // oracle access for tests
-    const std::optional<MatrixXd> fromNumpy = helper.eval_matrix("print('1 2'); print('3 4')"); // one line per row
-    //! [python_test_helper_usage]
+    const std::optional<MatrixXd> fromNumpy = matrix_from(python.run_code("print('1 2'); print('3 4')")); // one line per row
     if (python.is_python_available()) {
         ok &= expect(run.success && run.std_out.ends_with("5") && progress == std::vector<std::string>{"50 half"},
                      "PythonRunner passes arguments and parses [progress] lines");
-        ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonTestHelper reads a matrix");
+        ok &= expect(fromNumpy && *fromNumpy == (Matrix2d() << 1, 2, 3, 4).finished(), "PythonRunner output reads as a matrix");
 
         //! [pybridge_figure]
         // The same damped 3 Hz oscillation computed by Python (printed at full precision, read back as a matrix) and in C++
         constexpr int kSamples = 400;
         const std::optional<MatrixXd> fromPython =
-            helper.eval_matrix("import math\nprint(' '.join(repr(math.exp(-k / 120) * math.sin(2 * math.pi * 3 * k / 200)) for k in range(400)))");
+            matrix_from(python.run_code("import math\nprint(' '.join(repr(math.exp(-k / 120) * math.sin(2 * math.pi * 3 * k / 200)) for k in range(400)))"));
         std::vector<double> t(kSamples);
         std::vector<double> inCpp(kSamples);
         std::vector<double> inPython(kSamples);
@@ -121,10 +130,10 @@ int main(int argc, char* argv[])
             chart.set_title("exp(-t / 0.6 s) sin(2 pi 3 Hz t), computed twice");
             chart.set_x_label("time (s)");
             chart.set_y_label("value");
-            chart.add_series(t, inPython, "Python (PythonTestHelper::eval_matrix)", viz::Color{70, 130, 180});
+            chart.add_series(t, inPython, "Python (PythonRunner::run_code, read_matrix)", viz::Color{70, 130, 180});
             chart.add_series(t, inCpp, "C++ (std::exp, std::sin)", viz::Color{200, 60, 40}, viz::LineStyle::Dash);
             viz::FigureWriter::save(chart.render(900, 460, metrics, font), "python_vs_cpp",
-                                    std::format("A damped oscillation computed by a Python process and read back through PythonTestHelper "
+                                    std::format("A damped oscillation computed by a Python process and read back through PythonRunner "
                                                 "(blue) lies on the same values computed in C++ (red dashed); max difference {:.1g}.",
                                                 maxDiff));
         }

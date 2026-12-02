@@ -37,7 +37,7 @@
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
 #include <mne/math/matrix_io.h>
-#include <mne/pybridge/python_test_helper.h>
+#include "../common/python_test_helper.h"
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 

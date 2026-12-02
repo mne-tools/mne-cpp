@@ -339,8 +339,8 @@
       "missing_tests": []
     },
     "pybridge": {
-      "classes": 4,
-      "tested": 4,
+      "classes": 3,
+      "tested": 3,
       "untested": [],
       "missing_tests": []
     },

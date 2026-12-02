@@ -15,18 +15,22 @@
  *
  * The helper is independent of any test framework: a test decides itself whether to skip or fail when
  * @c is_available() is false, and @c is_python_required() tells it whether CI demands Python
- * (@c MNE_REQUIRE_PYTHON=true).
+ * (@c MNE_REQUIRE_PYTHON=true). It lived in @c mne_pybridge (@c <mne/pybridge/python_test_helper.h>) until 3.0.0;
+ * only tests use it, so it is a header-only part of the test frames. Numeric output is parsed with
+ * mne::read_matrix, so stdout, files written by @c numpy.savetxt and files written by mne::write_matrix all follow
+ * the same rules.
  */
 
-#ifndef PYBRIDGELIB_PYTHON_TEST_HELPER_H
-#define PYBRIDGELIB_PYTHON_TEST_HELPER_H
+#ifndef MNE_TESTFRAMES_PYTHON_TEST_HELPER_H
+#define MNE_TESTFRAMES_PYTHON_TEST_HELPER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "pybridge_global.h"
-#include "python_runner.h"
+#include <mne/base/string_utils.h>
+#include <mne/math/matrix_io.h>
+#include <mne/pybridge/python_runner.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -38,11 +42,15 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -69,10 +77,8 @@ namespace mne
  * Each @c eval call honours its timeout; a run that exceeds it is killed and reported as failed.
  *
  * @brief Test helper for MNE-Python cross-validation.
- *
- * @snippet ex_pybridge/main.cpp python_test_helper_usage
  */
-class PYBRIDGESHARED_EXPORT PythonTestHelper
+class PythonTestHelper
 {
 public:
     //=========================================================================================================
@@ -187,6 +193,128 @@ private:
     PythonRunner m_runner; /**< Probes availability; copied with a timeout for each run. */
 };
 
+//=============================================================================================================
+// INLINE DEFINITIONS
+//=============================================================================================================
+
+inline bool PythonTestHelper::is_available() const
+{
+    return is_python_available() && has_package("mne");
+}
+
+//=============================================================================================================
+
+inline bool PythonTestHelper::is_python_available() const
+{
+    return m_runner.is_python_available();
+}
+
+//=============================================================================================================
+
+inline bool PythonTestHelper::has_package(std::string_view package) const
+{
+    return m_runner.is_package_available(package);
+}
+
+//=============================================================================================================
+
+inline PythonRunner PythonTestHelper::runner(std::chrono::milliseconds timeout) const
+{
+    PythonRunnerConfig config = m_runner.config();
+    config.timeout = timeout;
+    return PythonRunner(std::move(config));
+}
+
+//=============================================================================================================
+
+inline PythonRunnerResult PythonTestHelper::eval(std::string_view code, std::chrono::milliseconds timeout) const
+{
+    return runner(timeout).run_code(code);
+}
+
+//=============================================================================================================
+
+inline std::optional<double> PythonTestHelper::eval_double(std::string_view code, std::chrono::milliseconds timeout) const
+{
+    const PythonRunnerResult result = eval(code, timeout);
+    return result.success ? to_double(trimmed(result.std_out)) : std::nullopt;
+}
+
+//=============================================================================================================
+
+inline std::optional<Eigen::VectorXd> PythonTestHelper::eval_vector(std::string_view code, std::chrono::milliseconds timeout) const
+{
+    const PythonRunnerResult result = eval(code, timeout);
+    if (!result.success) {
+        return std::nullopt;
+    }
+    // Values may be spread over lines of different length, so read them as one row
+    std::string flat = result.std_out;
+    std::ranges::replace(flat, '\n', ' ');
+    std::istringstream stream(flat);
+    Eigen::RowVectorXd values;
+    if (!mne::read_matrix(values, stream) || values.size() == 0) {
+        return std::nullopt;
+    }
+    return values.transpose();
+}
+
+//=============================================================================================================
+
+inline std::optional<Eigen::MatrixXd> PythonTestHelper::eval_matrix(std::string_view code, std::chrono::milliseconds timeout) const
+{
+    const PythonRunnerResult result = eval(code, timeout);
+    if (!result.success) {
+        return std::nullopt;
+    }
+    std::istringstream stream(result.std_out);
+    Eigen::MatrixXd matrix;
+    if (!mne::read_matrix(matrix, stream) || matrix.size() == 0) {
+        return std::nullopt;
+    }
+    return matrix;
+}
+
+//=============================================================================================================
+
+inline std::optional<Eigen::MatrixXd> PythonTestHelper::eval_matrix_via_file(std::string_view code,
+                                                                             const std::filesystem::path& file,
+                                                                             std::chrono::milliseconds timeout) const
+{
+    if (!eval(code, timeout).success) {
+        return std::nullopt;
+    }
+    Eigen::MatrixXd matrix;
+    if (!mne::read_matrix(matrix, file) || matrix.size() == 0) {
+        return std::nullopt;
+    }
+    return matrix;
+}
+
+//=============================================================================================================
+
+inline PythonRunnerResult PythonTestHelper::run_script(const std::filesystem::path& script,
+                                                       const StringList& args,
+                                                       std::chrono::milliseconds timeout) const
+{
+    return runner(timeout).run(script, args);
+}
+
+//=============================================================================================================
+
+inline std::filesystem::path PythonTestHelper::test_data_path()
+{
+    return executable_dir().parent_path() / "resources" / "data" / "mne-cpp-test-data";
+}
+
+//=============================================================================================================
+
+inline bool PythonTestHelper::is_python_required()
+{
+    const char* value = std::getenv("MNE_REQUIRE_PYTHON"); // NOLINT(concurrency-mt-unsafe): read-only, no setenv here
+    return value != nullptr && (iequals(value, "true") || std::string_view(value) == "1");
+}
+
 } // namespace mne
 
-#endif // PYBRIDGELIB_PYTHON_TEST_HELPER_H
+#endif // MNE_TESTFRAMES_PYTHON_TEST_HELPER_H
