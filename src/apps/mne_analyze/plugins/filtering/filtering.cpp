@@ -24,7 +24,7 @@
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/filter_settings_panel.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // STL INCLUDES

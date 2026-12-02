@@ -71,7 +71,7 @@ private slots:
         VectorXi activeVerts(3);
         activeVerts << 0, 500, 1000; // vertices 0, 5, 10
 
-        SimulateStcParams params;
+        SimulateSTCParams params;
         params.sfreq = 1000.0f;
         params.tmin = 0.0f;
         params.duration = 0.5f;
@@ -93,7 +93,7 @@ private slots:
         VectorXi activeVerts(2);
         activeVerts << 3, 7;
 
-        SimulateStcParams params;
+        SimulateSTCParams params;
         params.sfreq = 100.0f;
         params.duration = 1.0f;
 
@@ -119,7 +119,7 @@ private slots:
         VectorXi activeVerts(1);
         activeVerts << 2;
 
-        SimulateStcParams params;
+        SimulateSTCParams params;
         params.seed = 123;
         params.sfreq = 100.0f;
         params.duration = 0.1f;

@@ -48,19 +48,9 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Result of a surface Laplacian (CSD) computation.
- *
- * @snippet ex_dsp_preprocessing/main.cpp surface_laplacian_compute
- */
-struct DSPSHARED_EXPORT SurfaceLaplacianResult
-{
-    Eigen::MatrixXd matData;      ///< Transformed data (n_eeg_channels × n_times)
-    Eigen::MatrixXd matTransform; ///< CSD transformation matrix (n_eeg × n_eeg)
-};
-
-//=============================================================================================================
-/**
- * @brief Surface Laplacian / Current Source Density (CSD) transformation.
+ * @brief Surface Laplacian / Current Source Density (CSD) transformation, as
+ * mne.preprocessing.compute_current_source_density: computed by compute(), then holding the transformed data and the
+ * transformation matrix.
  *
  * Computes a reference-free spatial Laplacian of EEG data using spherical
  * spline interpolation (Perrin et al. 1989). This improves spatial resolution
@@ -76,20 +66,20 @@ public:
     /**
      * Compute the surface Laplacian (CSD) transformation.
      *
-     * @param[in] matData           EEG data matrix (n_channels × n_times).
+     * @param[in] matInput          EEG data matrix (n_channels × n_times).
      * @param[in] matPositions      Electrode positions in 3D (n_channels × 3), in head coordinates.
      * @param[in] dLambda2          Regularization parameter (default 1e-5).
      * @param[in] iStiffness        Spline stiffness parameter (default 4).
      * @param[in] iNLegendreTerms   Number of Legendre terms to evaluate (default 50).
      * @param[in] dSphereRadius     Radius of a sphere centred at the origin, in metres; if <= 0, a sphere (centre and radius) is fitted to the positions (default -1).
-     * @return                      SurfaceLaplacianResult with transformed data and transform matrix.
+     * @return                      The SurfaceLaplacian with transformed data and transform matrix.
      */
-    static SurfaceLaplacianResult compute(const Eigen::MatrixXd& matData,
-                                          const Eigen::MatrixX3d& matPositions,
-                                          double dLambda2 = 1e-5,
-                                          int iStiffness = 4,
-                                          int iNLegendreTerms = 50,
-                                          double dSphereRadius = -1.0);
+    static SurfaceLaplacian compute(const Eigen::MatrixXd& matInput,
+                                    const Eigen::MatrixX3d& matPositions,
+                                    double dLambda2 = 1e-5,
+                                    int iStiffness = 4,
+                                    int iNLegendreTerms = 50,
+                                    double dSphereRadius = -1.0);
 
     //=========================================================================================================
     /**
@@ -107,6 +97,12 @@ public:
                                             int iStiffness = 4,
                                             int iNLegendreTerms = 50,
                                             double dSphereRadius = -1.0);
+
+    //=========================================================================================================
+    // Results of compute()
+
+    Eigen::MatrixXd matData;      ///< Transformed data (n_eeg_channels × n_times)
+    Eigen::MatrixXd matTransform; ///< CSD transformation matrix (n_eeg × n_eeg)
 
 private:
     /**

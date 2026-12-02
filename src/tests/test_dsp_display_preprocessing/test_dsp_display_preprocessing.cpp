@@ -20,7 +20,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/display_correction.h>
-#include <mne/dsp/rt/rt_detect_trigger.h>
+#include <mne/dsp/trigger_edge.h>
 #include <mne/dsp/rt/rt_raw_display.h>
 #include <mne/dsp/sphara.h>
 #include <mne/core/channel_info.h>
@@ -423,7 +423,7 @@ public:
             matCorrected = doProj ? MatrixXd(m_matSparseProjMult * matBlock) : matBlock;
         }
 
-        std::vector<TriggerFlank> lTriggers;
+        std::vector<TriggerEdge> lTriggers;
         if (m_bTriggerDetectionActive) {
             lTriggers = detect_trigger_flanks_max(matBlock, m_iCurrentTriggerChIndex, 0, m_dTriggerThreshold, true, 500);
         }
@@ -436,7 +436,7 @@ public:
                     matDataRaw.middleCols(iCol, iLength) = m_matSparseSpharaMult * matDataRaw.middleCols(iCol, iLength);
                 }
             }
-            for (const TriggerFlank& trigger : lTriggers) {
+            for (const TriggerEdge& trigger : lTriggers) {
                 if (trigger.sample >= iOffset && trigger.sample < iOffset + iLength) {
                     ring.triggers.emplace_back(iCol + trigger.sample - iOffset, trigger.value);
                 }
@@ -706,7 +706,7 @@ public:
                     m_display.apply_sphara(ring.raw, iCol, iLength);
                 }
             }
-            for (const TriggerFlank& trigger : corrected.triggers) {
+            for (const TriggerEdge& trigger : corrected.triggers) {
                 if (trigger.sample >= iOffset && trigger.sample < iOffset + iLength) {
                     ring.triggers.emplace_back(iCol + trigger.sample - iOffset, trigger.value);
                 }

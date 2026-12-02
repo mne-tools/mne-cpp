@@ -205,17 +205,17 @@ MatrixXd SurfaceLaplacian::computeTransform(const MatrixX3d& matPositions,
 
 //=============================================================================================================
 
-SurfaceLaplacianResult SurfaceLaplacian::compute(const MatrixXd& matData,
-                                                 const MatrixX3d& matPositions,
-                                                 double dLambda2,
-                                                 int iStiffness,
-                                                 int iNLegendreTerms,
-                                                 double dSphereRadius)
+SurfaceLaplacian SurfaceLaplacian::compute(const MatrixXd& matInput,
+                                           const MatrixX3d& matPositions,
+                                           double dLambda2,
+                                           int iStiffness,
+                                           int iNLegendreTerms,
+                                           double dSphereRadius)
 {
-    SurfaceLaplacianResult result;
+    SurfaceLaplacian result;
 
-    if (matData.rows() != matPositions.rows()) {
-        Log::warning("[SurfaceLaplacian::compute] Data rows {} != position rows {}", matData.rows(), matPositions.rows());
+    if (matInput.rows() != matPositions.rows()) {
+        Log::warning("[SurfaceLaplacian::compute] Data rows {} != position rows {}", matInput.rows(), matPositions.rows());
         return result;
     }
 
@@ -226,7 +226,7 @@ SurfaceLaplacianResult SurfaceLaplacian::compute(const MatrixXd& matData,
         return result;
 
     // Apply transform: CSD_data = X * data
-    result.matData = result.matTransform * matData;
+    result.matData = result.matTransform * matInput;
 
     return result;
 }

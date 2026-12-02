@@ -769,18 +769,18 @@
       "performance-unnecessary-copy-initialization": 2,
       "performance-unnecessary-value-param": 4
     },
-    "src/libs/mne/dsp/cosinefilter.cpp": {
+    "src/libs/mne/dsp/filter/cosine_filter.cpp": {
       "bugprone-reserved-identifier": 1
     },
-    "src/libs/mne/dsp/filterio.cpp": {
+    "src/libs/mne/dsp/filter/filter_kernel_file.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/dsp/filterkernel.cpp": {
+    "src/libs/mne/dsp/filter/filter_kernel.cpp": {
       "bugprone-switch-missing-default-case": 3,
       "bugprone-throwing-static-initialization": 2,
       "performance-unnecessary-value-param": 3
     },
-    "src/libs/mne/dsp/parksmcclellan.h": {
+    "src/libs/mne/dsp/filter/parks_mcclellan.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/dsp/rt/rt_averaging.h": {
@@ -791,7 +791,7 @@
       "modernize-use-nullptr": 1,
       "modernize-use-override": 1
     },
-    "src/libs/mne/dsp/rt/rt_detect_trigger.cpp": {
+    "src/libs/mne/dsp/trigger_edge.cpp": {
       "performance-unnecessary-value-param": 1
     },
     "src/libs/mne/dsp/rt/rt_noise.h": {
@@ -800,7 +800,7 @@
     "src/libs/mne/dsp/simulate.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/dsp/sss.cpp": {
+    "src/libs/mne/dsp/sss/maxwell_filter.cpp": {
       "bugprone-argument-comment": 2
     },
     "src/libs/mne/io/io.h": {
@@ -1239,7 +1239,7 @@
     "src/tests/test_viz_qt_viewers3/test_viz_qt_viewers3.cpp": {
       "clang-analyzer-cplusplus.NewDeleteLeaks": 10
     },
-    "src/tests/test_dsp_bad_channel_detect/test_dsp_bad_channel_detect.cpp": {
+    "src/tests/test_dsp_bad_channel_detector/test_dsp_bad_channel_detector.cpp": {
       "bugprone-random-generator-seed": 1
     },
     "src/tests/test_dsp_bad_channels_lof/test_dsp_bad_channels_lof.cpp": {

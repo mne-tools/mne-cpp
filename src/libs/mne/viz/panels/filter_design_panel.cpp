@@ -21,7 +21,7 @@
 #include "../host/settings_store.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/dsp/filterio.h>
+#include <mne/dsp/filter/filter_kernel_file.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -233,7 +233,7 @@ std::string FilterDesignPanel::channel_type() const
 
 mne::Expected<void> FilterDesignPanel::load_filter(const std::filesystem::path& path)
 {
-    const auto loaded = mne::FilterIO::read_filter(path);
+    const auto loaded = mne::FilterKernelFile::read_filter(path);
     if (!loaded) {
         return std::unexpected(loaded.error());
     }
@@ -266,7 +266,7 @@ mne::Expected<void> FilterDesignPanel::export_coefficients(const std::filesystem
     mne::FilterKernel named = m_filter;
     named.set_name(std::format("{}_{}_{}_Fs{}", m_filter.filter_type().name(), static_cast<int>(m_filter.highpass_freq()),
                                static_cast<int>(m_filter.lowpass_freq()), static_cast<int>(m_filter.sampling_frequency())));
-    return mne::FilterIO::write_filter(path, named);
+    return mne::FilterKernelFile::write_filter(path, named);
 }
 
 //=============================================================================================================

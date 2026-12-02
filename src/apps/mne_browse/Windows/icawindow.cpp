@@ -157,7 +157,7 @@ void IcaWindow::setRawData(const MatrixXd& rawData,
 void IcaWindow::clearIca()
 {
     m_bHasResult = false;
-    m_icaResult = IcaResult();
+    m_icaResult = ICA();
     m_pApplyButton->setEnabled(false);
 
     // Clear component list
@@ -226,7 +226,7 @@ void IcaWindow::onApply()
     }
 
     QApplication::setOverrideCursor(Qt::BusyCursor);
-    MatrixXd cleaned = ICA::excludeComponents(m_rawData, m_icaResult, excluded);
+    MatrixXd cleaned = m_icaResult.excludeComponents(m_rawData, excluded);
     QApplication::restoreOverrideCursor();
 
     m_pStatusLabel->setText(tr("Applied: excluded %1 component(s). Data cleaned.")

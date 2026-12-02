@@ -22,9 +22,9 @@
 
 #include <math.h>
 #include <mne/io/io.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 #include <mne/base/log.h>
-#include <mne/dsp/rt/rt_filter.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
 
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>

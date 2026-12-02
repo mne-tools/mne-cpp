@@ -18,7 +18,7 @@
 
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/dsp/firfilter.h>
+#include <mne/dsp/filter/fir_filter.h>
 #include <mne/base/string_utils.h>
 
 #include <Eigen/Core>
@@ -144,23 +144,23 @@ QJsonObject TemporalFilterSkill::executeSkill(const WorkflowNode& nodeState)
     // enough data to work with.
     const int filterOrder = std::max(10, std::min(256, static_cast<int>(data.cols()) / 4));
 
-    // Design FIR filter.  FirFilter::design() maps Hz values to the normed
+    // Design FIR filter.  FIRFilter::design() maps Hz values to the normed
     // FilterKernel representation internally.
     FilterKernel kernel;
     QString filterTypeName;
     if (highpass > 0.0 && lowpass > 0.0) {
-        kernel = FirFilter::design(filterOrder, FirFilter::BandPass, highpass, lowpass, raw.info.sfreq);
+        kernel = FIRFilter::design(filterOrder, FIRFilter::BandPass, highpass, lowpass, raw.info.sfreq);
         filterTypeName = QStringLiteral("bandpass");
     } else if (highpass > 0.0) {
-        kernel = FirFilter::design(filterOrder, FirFilter::HighPass, highpass, highpass, raw.info.sfreq);
+        kernel = FIRFilter::design(filterOrder, FIRFilter::HighPass, highpass, highpass, raw.info.sfreq);
         filterTypeName = QStringLiteral("highpass");
     } else {
-        kernel = FirFilter::design(filterOrder, FirFilter::LowPass, lowpass, lowpass, raw.info.sfreq);
+        kernel = FIRFilter::design(filterOrder, FIRFilter::LowPass, lowpass, lowpass, raw.info.sfreq);
         filterTypeName = QStringLiteral("lowpass");
     }
 
     // Apply zero-phase forward/backward FIR filter to all channels.
-    const MatrixXd filteredData = FirFilter::applyZeroPhaseMatrix(data, kernel);
+    const MatrixXd filteredData = FIRFilter::applyZeroPhaseMatrix(data, kernel);
 
     // Derive output file path next to the input file.
     const QString outputPath = deriveOutputPath(inputPath, highpass, lowpass);

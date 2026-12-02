@@ -16,8 +16,8 @@
 #include <mne/dsp/rt/rt_averaging.h>
 #include <mne/dsp/rt/rt_noise.h>
 #include <mne/dsp/rt/rt_connectivity.h>
-#include <mne/dsp/rt/rt_filter.h>
-#include <mne/dsp/rt/rt_detect_trigger.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
+#include <mne/dsp/trigger_edge.h>
 
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
@@ -865,7 +865,7 @@ private slots:
 
         // Rising stim onsets with their codes, as read from the stim channel directly
         const MatrixXi events = deriveStimEvents(raw);
-        std::vector<TriggerFlank> expected;
+        std::vector<TriggerEdge> expected;
         for (int row = 0; row < events.rows(); ++row) {
             if (events(row, 1) == 0)
                 expected.push_back({static_cast<int>(events(row, 0) - raw.first_samp), static_cast<double>(events(row, 2))});

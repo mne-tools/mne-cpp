@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/filter_chpi.h>
+#include <mne/dsp/filter/filter_chpi.h>
 
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
@@ -257,7 +257,7 @@ void TestDspFilterChpi::testAllChannelsFiltered()
 
     MatrixXd dataCopy = data;
 
-    FilterChpiParams params;
+    FilterCHPIParams params;
     params.bMegOnly = false;
 
     std::vector<double> hpiFreqs = {143.0};
@@ -351,13 +351,13 @@ void TestDspFilterChpi::testNotchWidth()
     MatrixXd dataWide = dataNarrow;
 
     // Narrow notch: width=2 Hz (default)
-    FilterChpiParams paramsNarrow;
+    FilterCHPIParams paramsNarrow;
     paramsNarrow.dNotchWidth = 2.0;
     std::vector<double> hpiFreqs = {143.0};
     filterChpi(dataNarrow, info, sfreq, hpiFreqs, paramsNarrow);
 
     // Wide notch: width=5 Hz
-    FilterChpiParams paramsWide;
+    FilterCHPIParams paramsWide;
     paramsWide.dNotchWidth = 5.0;
     filterChpi(dataWide, info, sfreq, hpiFreqs, paramsWide);
 

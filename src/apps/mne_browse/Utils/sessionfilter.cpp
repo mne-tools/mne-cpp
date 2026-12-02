@@ -17,7 +17,7 @@
 #include "sessionfilter.h"
 
 #include <mne/base/string_utils.h>
-#include <mne/dsp/firfilter.h>
+#include <mne/dsp/filter/fir_filter.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -130,12 +130,12 @@ int nextPowerOfTwo(int value)
     return power;
 }
 
-std::complex<double> evalIirResponse(const std::vector<IirBiquad>& sos, double omega)
+std::complex<double> evalIirResponse(const std::vector<IIRBiquad>& sos, double omega)
 {
     std::complex<double> z(std::cos(omega), std::sin(omega));
     std::complex<double> response(1.0, 0.0);
 
-    for (const IirBiquad& biquad : sos) {
+    for (const IIRBiquad& biquad : sos) {
         const std::complex<double> zinv = 1.0 / z;
         const std::complex<double> zinv2 = zinv * zinv;
         const std::complex<double> numerator = biquad.b0 + biquad.b1 * zinv + biquad.b2 * zinv2;
@@ -271,27 +271,27 @@ bool SessionFilter::appliesToChannel(const Info& info, int channelIndex) const
 
 FilterKernel SessionFilter::createFirKernel() const
 {
-    FirFilter::FilterType type = FirFilter::BandPass;
+    FIRFilter::FilterType type = FIRFilter::BandPass;
     switch (m_filterType) {
         case FilterType::LowPass:
-            type = FirFilter::LowPass;
+            type = FIRFilter::LowPass;
             break;
         case FilterType::HighPass:
-            type = FirFilter::HighPass;
+            type = FIRFilter::HighPass;
             break;
         case FilterType::BandPass:
-            type = FirFilter::BandPass;
+            type = FIRFilter::BandPass;
             break;
         case FilterType::BandStop:
-            type = FirFilter::BandStop;
+            type = FIRFilter::BandStop;
             break;
     }
 
-    FirFilter::DesignMethod method = m_designMethod == DesignMethod::Tschebyscheff
-        ? FirFilter::ParksMcClellan
-        : FirFilter::Cosine;
+    FIRFilter::DesignMethod method = m_designMethod == DesignMethod::Tschebyscheff
+        ? FIRFilter::ParksMcClellan
+        : FIRFilter::Cosine;
 
-    return FirFilter::design(m_iOrder,
+    return FIRFilter::design(m_iOrder,
                              type,
                              m_dCutoffLowHz,
                              m_dCutoffHighHz,
@@ -302,25 +302,25 @@ FilterKernel SessionFilter::createFirKernel() const
 
 //=============================================================================================================
 
-std::vector<IirBiquad> SessionFilter::createIirSections() const
+std::vector<IIRBiquad> SessionFilter::createIirSections() const
 {
-    IirFilter::FilterType type = IirFilter::BandPass;
+    IIRFilter::FilterType type = IIRFilter::BandPass;
     switch (m_filterType) {
         case FilterType::LowPass:
-            type = IirFilter::LowPass;
+            type = IIRFilter::LowPass;
             break;
         case FilterType::HighPass:
-            type = IirFilter::HighPass;
+            type = IIRFilter::HighPass;
             break;
         case FilterType::BandPass:
-            type = IirFilter::BandPass;
+            type = IIRFilter::BandPass;
             break;
         case FilterType::BandStop:
-            type = IirFilter::BandStop;
+            type = IIRFilter::BandStop;
             break;
     }
 
-    return IirFilter::designButterworth(m_iOrder,
+    return IIRFilter::designButterworth(m_iOrder,
                                         type,
                                         m_dCutoffLowHz,
                                         m_dCutoffHighHz,
@@ -364,10 +364,10 @@ RowVectorXd SessionFilter::applyToVector(const RowVectorXd& data) const
 
     if (isFir()) {
         FilterKernel kernel = m_firKernel;
-        return FirFilter::applyZeroPhase(data, kernel);
+        return FIRFilter::applyZeroPhase(data, kernel);
     }
 
-    return IirFilter::applyZeroPhase(data, m_iirSections);
+    return IIRFilter::applyZeroPhase(data, m_iirSections);
 }
 
 //=============================================================================================================
@@ -494,7 +494,7 @@ QString SessionFilter::coefficientExportText() const
 
     stream << "# section b0 b1 b2 a1 a2\n";
     for (int section = 0; section < std::ssize(m_iirSections); ++section) {
-        const IirBiquad& biquad = m_iirSections.at(section);
+        const IIRBiquad& biquad = m_iirSections.at(section);
         stream << section << ' '
                << biquad.b0 << ' '
                << biquad.b1 << ' '

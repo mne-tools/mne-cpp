@@ -25,8 +25,8 @@
 
 #include "../display_correction.h"
 #include "../dsp_global.h"
-#include "../filterkernel.h"
-#include "rt_detect_trigger.h"
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/trigger_edge.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -71,8 +71,8 @@ public:
      */
     struct Corrected
     {
-        Eigen::MatrixXd data;               /**< Corrected data, channels by samples. */
-        std::vector<TriggerFlank> triggers; /**< Flanks on the trigger channel; samples relative to the block. */
+        Eigen::MatrixXd data;              /**< Corrected data, channels by samples. */
+        std::vector<TriggerEdge> triggers; /**< Flanks on the trigger channel; samples relative to the block. */
     };
 
     //=========================================================================================================

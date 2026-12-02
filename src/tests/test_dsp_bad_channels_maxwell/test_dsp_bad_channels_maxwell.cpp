@@ -14,8 +14,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/bad_channels_maxwell.h>
-#include <mne/dsp/sss.h>
+#include <mne/dsp/sss/bad_channels_maxwell.h>
+#include <mne/dsp/sss/maxwell_filter.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
@@ -132,7 +132,7 @@ private slots:
         params.iOrderIn = 4; // Low order for small array
         params.iOrderOut = 2;
 
-        BadChannelsMaxwellResult result = findBadChannelsMaxwell(data, info, params);
+        BadChannelsMaxwell result = BadChannelsMaxwell::find(data, info, params);
 
         // With low-order SSS on clean data, most channels should reconstruct well
         QVERIFY(result.residuals.size() == nCh);
@@ -166,7 +166,7 @@ private slots:
         params.iOrderOut = 2;
         params.dZThreshold = 3.0;
 
-        BadChannelsMaxwellResult result = findBadChannelsMaxwell(data, info, params);
+        BadChannelsMaxwell result = BadChannelsMaxwell::find(data, info, params);
 
         // Channel 5 should have a much higher residual
         QVERIFY(result.residuals.size() == nCh);
@@ -187,7 +187,7 @@ private slots:
         params.iOrderIn = 3;
         params.iOrderOut = 1;
 
-        BadChannelsMaxwellResult result = findBadChannelsMaxwell(data, info, params);
+        BadChannelsMaxwell result = BadChannelsMaxwell::find(data, info, params);
 
         QCOMPARE(result.residuals.size(), static_cast<Eigen::Index>(nCh));
         QCOMPARE(result.zScores.size(), static_cast<Eigen::Index>(nCh));
@@ -199,7 +199,7 @@ private slots:
         Info info = createSyntheticMegInfo(10);
         MatrixXd data(10, 0);
 
-        BadChannelsMaxwellResult result = findBadChannelsMaxwell(data, info);
+        BadChannelsMaxwell result = BadChannelsMaxwell::find(data, info);
         // Should handle gracefully
         QVERIFY(result.residuals.size() == 0 || result.residuals.size() == 10);
     }
@@ -222,8 +222,8 @@ private slots:
         paramsHigh.iOrderOut = 1;
         paramsHigh.dZThreshold = 10.0;
 
-        BadChannelsMaxwellResult resultLow = findBadChannelsMaxwell(data, info, paramsLow);
-        BadChannelsMaxwellResult resultHigh = findBadChannelsMaxwell(data, info, paramsHigh);
+        BadChannelsMaxwell resultLow = BadChannelsMaxwell::find(data, info, paramsLow);
+        BadChannelsMaxwell resultHigh = BadChannelsMaxwell::find(data, info, paramsHigh);
 
         QVERIFY2(resultLow.badChannels.size() >= resultHigh.badChannels.size(),
                  qPrintable(QString("Low threshold: %1 bad, high threshold: %2 bad")
@@ -242,7 +242,7 @@ private slots:
         params.iOrderIn = 3;
         params.iOrderOut = 1;
 
-        BadChannelsMaxwellResult result = findBadChannelsMaxwell(data, info, params);
+        BadChannelsMaxwell result = BadChannelsMaxwell::find(data, info, params);
 
         for (int i = 0; i < result.residuals.size(); ++i) {
             QVERIFY2(result.residuals(i) >= 0.0, "Residuals must be non-negative");

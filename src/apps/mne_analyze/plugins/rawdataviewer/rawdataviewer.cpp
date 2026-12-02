@@ -31,7 +31,7 @@
 
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

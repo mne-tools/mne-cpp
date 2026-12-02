@@ -37,27 +37,22 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`ChannelDerivation`](../../api/channels/channel-derivation.mdx) | Channels |
-| [`EpochExtractor`](../../api/dsp/epoch-extractor.mdx) | Signal Processing |
 | [`LineChart`](../../api/viz/line-chart.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`EpochData`](../../api/core/epoch-data.mdx) | Data Model |
+| [`Epochs`](../../api/core/epochs.mdx) | Data Model |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
-| [`DerivationRule`](../../api/channels/derivation-rule.mdx) | Channels |
+| [`ICA`](../../api/dsp/ica.mdx) | Signal Processing |
 
 ## Used in the API reference
 
 - [ChannelDerivation](../../api/channels/channel-derivation.mdx)
 - [DerivationRule](../../api/channels/derivation-rule.mdx)
-- [EpochExtractorParams](../../api/dsp/epoch-extractor-params.mdx)
-- [EpochExtractor](../../api/dsp/epoch-extractor.mdx)
+- [Epochs](../../api/core/epochs.mdx)
 - [ExtendedInfomax](../../api/dsp/extended-infomax.mdx)
-- [IcaResult](../../api/dsp/ica-result.mdx)
 - [ICA](../../api/dsp/ica.mdx)
-- [InfomaxResult](../../api/dsp/infomax-result.mdx)
-- [PicardIca](../../api/dsp/picard-ica.mdx)
-- [SurfaceLaplacianResult](../../api/dsp/surface-laplacian-result.mdx)
+- [PicardICA](../../api/dsp/picard-ica.mdx)
 - [SurfaceLaplacian](../../api/dsp/surface-laplacian.mdx)
-- [XdawnResult](../../api/dsp/xdawn-result.mdx)
 - [Xdawn](../../api/dsp/xdawn.mdx)
 - [LineChart](../../api/viz/line-chart.mdx)
 
@@ -91,14 +86,13 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/channels/channel_derivation.h>
-#include <mne/dsp/epoch_extractor.h>
-#include <mne/dsp/extended_infomax.h>
-#include <mne/dsp/ica.h>
-#include <mne/dsp/picard_ica.h>
+#include <mne/core/epochs.h>
+#include <mne/dsp/ica/extended_infomax.h>
+#include <mne/dsp/ica/ica.h>
+#include <mne/dsp/ica/picard_ica.h>
 #include <mne/dsp/surface_laplacian.h>
 #include <mne/dsp/xdawn.h>
 
-#include <mne/core/epochs.h>
 
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -239,23 +233,23 @@ int main(int argc, char* argv[])
     const MatrixXd mixed = mixing * sources;
 
     //! [ica_run]
-    const IcaResult ica = ICA::run(mixed, 3);                         // FastICA, logcosh, fixed seed
-    const MatrixXd cleaned = ICA::excludeComponents(mixed, ica, {0}); // drop component 0, back-project the rest
+    const ICA ica = ICA::run(mixed, 3);                         // FastICA, logcosh, fixed seed
+    const MatrixXd cleaned = ica.excludeComponents(mixed, {0}); // drop component 0, back-project the rest
     //! [ica_run]
     ok &= expect(worstRecovery(ica.matSources, sources) > 0.99, std::format("FastICA recovers all sources (worst |r| {:g})", worstRecovery(ica.matSources, sources)));
     ok &= expect((mixed - cleaned - ica.matMixing.col(0) * ica.matSources.row(0)).cwiseAbs().maxCoeff() < 1e-9,
                  "excluding a component removes exactly its back-projection");
 
     //! [picard_ica_run]
-    const IcaResult picard = PicardIca::run(mixed, 3);
+    const ICA picard = PicardICA::run(mixed, 3);
     //! [picard_ica_run]
     ok &= expect(worstRecovery(picard.matSources, sources) > 0.99, std::format("Picard recovers all sources (worst |r| {:g})", worstRecovery(picard.matSources, sources)));
 
     //! [extended_infomax_compute]
-    const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                            // infomax expects zero-mean data
-    const InfomaxResult infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
+    const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                  // infomax expects zero-mean data
+    const ICA infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
     //! [extended_infomax_compute]
-    ok &= expect(infomax.converged && worstRecovery(infomax.matSources, sources) > 0.99,
+    ok &= expect(infomax.bConverged && worstRecovery(infomax.matSources, sources) > 0.99,
                  std::format("extended Infomax recovers the sub-Gaussian sources (worst |r| {:g})", worstRecovery(infomax.matSources, sources)));
 
     // Continuous data with an evoked response on channels 0-1 after each event of code 1
@@ -281,28 +275,24 @@ int main(int argc, char* argv[])
         }
     }
 
-    //! [epoch_extractor_usage]
-    EpochExtractor::Params params;
-    params.dTmin = -0.1;
-    params.dTmax = 0.4;
-    params.dBaseMin = -0.1;
-    params.dBaseMax = 0.0;
-    const std::vector<EpochData> epochs = EpochExtractor::extract(raw, events, kSFreq, params, codes);
+    //! [extract_epochs_usage]
+    constexpr double kTmin = -0.1;
+    const std::vector<EpochData> epochs = Epochs::extractEpochs(raw, events, kSFreq, kTmin, 0.4, std::pair(kTmin, 0.0), 0.0, codes);
     std::vector<EpochData> targets;
     for (const EpochData& epoch : epochs) {
         if (epoch.event == 1) {
             targets.push_back(epoch);
         }
     }
-    const MatrixXd evoked = EpochExtractor::average(EpochExtractor::rejectMarked(targets));
-    //! [epoch_extractor_usage]
+    const MatrixXd evoked = Epochs::averageData(Epochs::rejectMarked(targets));
+    //! [extract_epochs_usage]
     // Samples 25 + 25 after the event, i.e. 50 samples after the epoch start at -0.1 s (25 samples)
     ok &= expect(epochs.size() == 40 && evoked.cols() == 126 && std::fabs(evoked(0, 25 + 50) - 2.0) < 0.15 && std::fabs(evoked(3, 25 + 50)) < 0.15,
                  std::format("40 epochs of 126 samples; evoked peak {:g} on channel 0 (2.0), {:g} on channel 3 (0)", evoked(0, 75), evoked(3, 75)));
 
     //! [xdawn_fit]
-    const XdawnResult xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
-    const MatrixXd component = Xdawn::apply(epochs[0].data, xdawn);
+    const Xdawn xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
+    const MatrixXd component = xdawn.apply(epochs[0].data);
     //! [xdawn_fit]
     const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();
     ok &= expect(xdawn.bValid && component.rows() == 1 && std::fabs(std::fabs(pattern(1) / pattern(0)) - 0.5) < 0.1 && std::fabs(pattern(2)) < 0.15,
@@ -334,7 +324,7 @@ int main(int argc, char* argv[])
             eeg(k, t) = std::sin(t * (k + 1) * 0.3);
         }
     }
-    const SurfaceLaplacianResult csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
+    const SurfaceLaplacian csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
     //! [surface_laplacian_compute]
     // mne.preprocessing.compute_current_source_density(sphere=(0, 0, 0, 0.09), lambda2=1e-5, stiffness=4), sample 3
     VectorXd mneCsd(8);
@@ -374,11 +364,11 @@ int main(int argc, char* argv[])
                                         worstRecovery(infomax.matSources, sources)));
 
     // Epochs: the average of the 20 target epochs against the planted response (dashed)
-    const std::vector<double> epochTimes = values(RowVectorXd::LinSpaced(evoked.cols(), params.dTmin, params.dTmin + (evoked.cols() - 1) / kSFreq));
+    const std::vector<double> epochTimes = values(RowVectorXd::LinSpaced(evoked.cols(), kTmin, kTmin + static_cast<double>(evoked.cols() - 1) / kSFreq));
     const std::array<double, 4> plantedAmplitude = {2.0, 1.0, 0.0, 0.0};
     const std::array<viz::Color, 4> channelColors = {viz::Color{20, 90, 180}, viz::Color{230, 120, 0}, viz::Color{0, 140, 70}, viz::Color{150, 60, 160}};
     viz::LineChart evokedChart;
-    evokedChart.set_title("EpochExtractor: average of the target epochs");
+    evokedChart.set_title("Epochs::extractEpochs: average of the target epochs");
     evokedChart.set_x_label("time (s)");
     evokedChart.set_y_label("amplitude");
     for (int c = 0; c < 4; ++c) {

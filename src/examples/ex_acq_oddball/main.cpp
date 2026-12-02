@@ -31,7 +31,7 @@
 #include <mne/acq/acq.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/dsp/firfilter.h>
+#include <mne/dsp/filter/fir_filter.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -292,7 +292,7 @@ int main(int argc, char* argv[])
             }
         }
         // ERPs live below 30 Hz: low-pass like mne.filter.filter_data, then correct the baseline.
-        const Eigen::MatrixXd filtered = FirFilter::filterData(raw, info->sfreq, -1.0, kLowPassHz);
+        const Eigen::MatrixXd filtered = FIRFilter::filterData(raw, info->sfreq, -1.0, kLowPassHz);
         for (std::size_t e = 0; e < eeg.size(); ++e) {
             const auto row = static_cast<Eigen::Index>(e);
             const double baseline = filtered.row(row).head(static_cast<Eigen::Index>(pre)).mean();

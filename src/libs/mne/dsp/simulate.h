@@ -63,7 +63,7 @@ namespace mne
  *
  * @snippet ex_dsp_analysis/main.cpp simulate_stc_usage
  */
-struct DSPSHARED_EXPORT SimulateStcParams
+struct DSPSHARED_EXPORT SimulateSTCParams
 {
     float sfreq = 1000.0f; /**< Sampling frequency (Hz). */
     float tmin = 0.0f;     /**< Start time (seconds). */
@@ -88,7 +88,7 @@ struct DSPSHARED_EXPORT SimulateStcParams
 DSPSHARED_EXPORT mne::InvSourceEstimate simulateStc(
     const Eigen::VectorXi& activeVertices,
     const Eigen::VectorXi& allVertices,
-    const SimulateStcParams& params = SimulateStcParams());
+    const SimulateSTCParams& params = SimulateSTCParams());
 
 //=============================================================================================================
 /**

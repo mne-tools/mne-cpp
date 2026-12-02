@@ -30,7 +30,7 @@
 
 #include "../../viz_qt_global.h"
 #include <mne/dsp/display_correction.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/butterfly_panel.h>

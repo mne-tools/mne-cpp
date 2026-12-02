@@ -20,7 +20,7 @@
 
 #include "averaging_global.h"
 #include <anShared/Plugins/abstractplugin.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

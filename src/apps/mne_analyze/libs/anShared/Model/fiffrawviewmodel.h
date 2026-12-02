@@ -28,7 +28,7 @@
 #include "abstractmodel.h"
 #include <mne/io/fiff/fiff_io.h>
 #include <mne/io/fiff/fiff_file_sharer.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -65,7 +65,7 @@ class ChannelInfo;
 
 namespace mne
 {
-class FilterOverlapAdd;
+class OverlapAddFilter;
 }
 
 //=============================================================================================================
@@ -620,7 +620,7 @@ private:
     // Filter stuff
     qint32 m_iMaxFilterLength;                          /**< Max order of the current filters. */
     QString m_sFilterChannelType;                       /**< Kind of channel which is to be filtered. */
-    std::shared_ptr<mne::FilterOverlapAdd> m_pRtFilter; /**< The filter object. */
+    std::shared_ptr<mne::OverlapAddFilter> m_pRtFilter; /**< The filter object. */
     Eigen::RowVectorXi m_lFilterChannelList;            /**< The indices of the channels to be filtered.*/
     bool m_bPerformFiltering;                           /**< Flag whether to activate/deactivate filtering. */
     mne::FilterKernel m_filterKernel;                   /**< List of currently active filters. */

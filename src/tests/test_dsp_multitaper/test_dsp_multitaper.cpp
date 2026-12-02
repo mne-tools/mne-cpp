@@ -7,16 +7,16 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for DPSS, MultitaperPsd, and MultitaperTfr classes.
+ * @brief    Tests for DPSS, Spectrum, and AverageTFR classes.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/dpss.h>
-#include <mne/dsp/multitaper_psd.h>
-#include <mne/dsp/multitaper_tfr.h>
+#include <mne/dsp/tfr/dpss.h>
+#include <mne/dsp/tfr/spectrum.h>
+#include <mne/dsp/tfr/average_tfr.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -65,14 +65,14 @@ private slots:
     void testDpssEigenvaluesNearOne();
     void testDpssPeriodicMatchesScipy();
 
-    // MultitaperPsd tests
+    // Spectrum tests
     void testPsdMatchesMnePython();
     void testPsdSinusoidal();
     void testPsdOutputDimensions();
     void testPsdFrequencyRange();
     void testPsdMultiChannel();
 
-    // MultitaperTfr tests
+    // AverageTFR tests
     void testTfrSinusoidal();
     void testTfrOutputDimensions();
     void testTfrArrayMatchesMnePython();
@@ -113,7 +113,7 @@ void TestDspMultitaper::testDpssBasic()
 {
     int N = 256;
     double halfBandwidth = 4.0;
-    DpssResult result = Dpss::compute(N, halfBandwidth);
+    DPSS result = DPSS::compute(N, halfBandwidth);
 
     // Default nTapers = 2*halfBandwidth - 1 = 7
     QVERIFY(result.matTapers.rows() > 0);
@@ -128,7 +128,7 @@ void TestDspMultitaper::testDpssTaperCount()
     int N = 512;
     double halfBandwidth = 4.0;
     int nTapers = 3;
-    DpssResult result = Dpss::compute(N, halfBandwidth, nTapers);
+    DPSS result = DPSS::compute(N, halfBandwidth, nTapers);
 
     QCOMPARE(static_cast<int>(result.matTapers.rows()), nTapers);
     QCOMPARE(static_cast<int>(result.matTapers.cols()), N);
@@ -140,7 +140,7 @@ void TestDspMultitaper::testDpssTaperCount()
 void TestDspMultitaper::testDpssOrthogonality()
 {
     int N = 256;
-    DpssResult result = Dpss::compute(N, 4.0, 3);
+    DPSS result = DPSS::compute(N, 4.0, 3);
 
     // DPSS tapers should be orthonormal
     for (int i = 0; i < result.matTapers.rows(); ++i) {
@@ -160,7 +160,7 @@ void TestDspMultitaper::testDpssOrthogonality()
 void TestDspMultitaper::testDpssEigenvaluesNearOne()
 {
     int N = 512;
-    DpssResult result = Dpss::compute(N, 4.0, 3);
+    DPSS result = DPSS::compute(N, 4.0, 3);
 
     // Concentration ratios from scipy.signal.windows.dpss(512, 4.0, 3, return_ratios=True)
     const double expected[] = {0.9999999997060645, 0.9999999723665234, 0.999998791537088};
@@ -179,7 +179,7 @@ void TestDspMultitaper::testDpssPeriodicMatchesScipy()
     const double ratios[] = {0.999997274616, 0.999846440863, 0.996265292814, 0.952416752379};
     const double values[] = {0.00121212706954, 0.216767222399, 0.101811363563, 0.119848232192};
 
-    const DpssResult r = Dpss::compute(64, 2.5, 4, false);
+    const DPSS r = DPSS::compute(64, 2.5, 4, false);
     QCOMPARE(r.matTapers.cols(), 64);
     for (int k = 0; k < 4; ++k)
         QVERIFY2(std::abs(r.vecEigenvalues[k] - ratios[k]) < 1e-10, qPrintable(QString::number(r.vecEigenvalues[k], 'g', 15)));
@@ -216,10 +216,10 @@ void TestDspMultitaper::testTfrArrayMatchesMnePython()
 
     RowVectorXd freqs(2);
     freqs << 10.0, 23.0;
-    const MultitaperTfrResult r = MultitaperTfr::computeArray(data, sfreq, freqs);
+    const AverageTFR r = AverageTFR::multitaper(data, sfreq, freqs);
     RowVectorXd freq12(1);
     freq12 << 12.0;
-    const MultitaperTfrResult r1 = MultitaperTfr::computeArray(data, sfreq, freq12, 4.0, 2.0);
+    const AverageTFR r1 = AverageTFR::multitaper(data, sfreq, freq12, 4.0, 2.0);
 
     for (int s = 0; s < 4; ++s) {
         for (int row = 0; row < 4; ++row) {
@@ -257,7 +257,7 @@ void TestDspMultitaper::testPsdMatchesMnePython()
         data(1, n) = 0.5 * std::sin(2.0 * std::numbers::pi * 10.0 * t + 0.7) + 0.1 * t;
     }
 
-    const MultitaperPsdResult r = MultitaperPsd::compute(data, sfreq);
+    const Spectrum r = Spectrum::multitaper(data, sfreq);
     QCOMPARE(r.matPsd.cols(), 129);
     for (int i = 0; i < 5; ++i)
         for (int ch = 0; ch < 2; ++ch)
@@ -276,7 +276,7 @@ void TestDspMultitaper::testPsdSinusoidal()
     // Generate 10 Hz sinusoid
     MatrixXd data = generateSinusoidal(1, nSamples, sfreq, {10.0});
 
-    MultitaperPsdResult result = MultitaperPsd::compute(data, sfreq, 4.0);
+    Spectrum result = Spectrum::multitaper(data, sfreq, 4.0);
 
     QVERIFY(result.matPsd.rows() == 1);
     QVERIFY(result.matPsd.cols() > 0);
@@ -298,7 +298,7 @@ void TestDspMultitaper::testPsdOutputDimensions()
     int nChannels = 3;
     MatrixXd data = MatrixXd::Random(nChannels, nSamples);
 
-    MultitaperPsdResult result = MultitaperPsd::compute(data, sfreq);
+    Spectrum result = Spectrum::multitaper(data, sfreq);
 
     QCOMPARE(static_cast<int>(result.matPsd.rows()), nChannels);
     QVERIFY(result.matPsd.cols() > 0);
@@ -316,7 +316,7 @@ void TestDspMultitaper::testPsdFrequencyRange()
     int nSamples = 512;
     MatrixXd data = MatrixXd::Random(1, nSamples);
 
-    MultitaperPsdResult result = MultitaperPsd::compute(data, sfreq);
+    Spectrum result = Spectrum::multitaper(data, sfreq);
 
     // Frequencies should go from 0 to Nyquist
     QVERIFY(result.vecFreqs(0) >= 0.0);
@@ -337,7 +337,7 @@ void TestDspMultitaper::testPsdMultiChannel()
         data(1, s) = std::sin(2.0 * std::numbers::pi * 50.0 * t);
     }
 
-    MultitaperPsdResult result = MultitaperPsd::compute(data, sfreq);
+    Spectrum result = Spectrum::multitaper(data, sfreq);
 
     // Find peak for each channel
     int peak0, peak1;
@@ -356,7 +356,7 @@ void TestDspMultitaper::testTfrSinusoidal()
     int nSamples = 1024;
     MatrixXd data = generateSinusoidal(1, nSamples, sfreq, {15.0});
 
-    MultitaperTfrResult result = MultitaperTfr::compute(data, sfreq, 128, -1, 4.0);
+    AverageTFR result = AverageTFR::multitaperSlidingWindow(data, sfreq, 128, -1, 4.0);
 
     QVERIFY(result.tfrData.size() > 0);
     QVERIFY(result.vecFreqs.size() > 0);
@@ -372,7 +372,7 @@ void TestDspMultitaper::testTfrOutputDimensions()
     int nChannels = 2;
     MatrixXd data = MatrixXd::Random(nChannels, nSamples);
 
-    MultitaperTfrResult result = MultitaperTfr::compute(data, sfreq, 128);
+    AverageTFR result = AverageTFR::multitaperSlidingWindow(data, sfreq, 128);
 
     // Should have one TFR matrix per channel
     QCOMPARE(result.tfrData.size(), nChannels);

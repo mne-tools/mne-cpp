@@ -14,10 +14,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/annotate_artifact.h>
+#include <mne/dsp/artifacts/annotate_artifact.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/dsp/firfilter.h>
+#include <mne/dsp/filter/fir_filter.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -174,7 +174,7 @@ void TestDspAnnotateArtifact::testMusclZscoreMatchesPython()
     QFETCH(QVector<double>, onsets);
     QFETCH(QVector<double>, durations);
 
-    AnnotateMusclParams params;
+    AnnotateMuscleZscoreParams params;
     params.dThreshold = threshold;
     RowVectorXd scores;
     const Annotations annot = annotateMusclZscore(muscleData(), makeMagInfo(4), 1000.0, params, &scores);
@@ -215,20 +215,20 @@ void TestDspAnnotateArtifact::testMusclZscoreCleanData()
 void TestDspAnnotateArtifact::testFirFilterMatchesPython()
 {
     // mne.filter.create_filter(None, 1000, l_freq, h_freq, fir_design="firwin")
-    const RowVectorXd band = FirFilter::designMne(1000.0, 110.0, 140.0);
+    const RowVectorXd band = FIRFilter::designMne(1000.0, 110.0, 140.0);
     QCOMPARE(band.size(), 121);
     QVERIFY(std::fabs(band.cwiseAbs().sum() - 1.678800064409924) < 1e-12);
     QVERIFY(std::fabs(band(60) - 0.12204211470179285) < 1e-14);
     QVERIFY(std::fabs(band(10) - 0.000833491119518251) < 1e-14);
-    const RowVectorXd low = FirFilter::designMne(1000.0, -1.0, 4.0);
+    const RowVectorXd low = FIRFilter::designMne(1000.0, -1.0, 4.0);
     QCOMPARE(low.size(), 1651);
     QVERIFY(std::fabs(low.cwiseAbs().sum() - 1.7219281349401758) < 1e-12);
-    const RowVectorXd high = FirFilter::designMne(1000.0, 1.0, -1.0);
+    const RowVectorXd high = FIRFilter::designMne(1000.0, 1.0, -1.0);
     QCOMPARE(high.size(), 3301);
     QVERIFY(std::fabs(high(1650) - 0.9989951297110371) < 1e-14);
 
     // mne.filter.filter_data(muscleData(), 1000, 110, 140, fir_design="firwin")
-    const MatrixXd filtered = FirFilter::filterData(muscleData(), 1000.0, 110.0, 140.0);
+    const MatrixXd filtered = FIRFilter::filterData(muscleData(), 1000.0, 110.0, 140.0);
     QVERIFY2(std::fabs(filtered.cwiseAbs().sum() - 4.506005234345971e-08) < 1e-6 * 4.506005234345971e-08,
              qPrintable(QString("filtered sum %1").arg(filtered.cwiseAbs().sum(), 0, 'g', 17)));
     QVERIFY(std::fabs(filtered(2, 1500) + 3.2877804115954136e-13) < 1e-6 * 3.2877804115954136e-13);
@@ -333,7 +333,7 @@ void TestDspAnnotateArtifact::testEmptyData()
 
     MatrixXd emptyData(0, 0);
 
-    AnnotateMusclParams mParams;
+    AnnotateMuscleZscoreParams mParams;
     Annotations mAnnot = annotateMusclZscore(emptyData, info, 1000.0, mParams);
     QCOMPARE(mAnnot.size(), 0);
 

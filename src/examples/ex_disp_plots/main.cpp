@@ -29,7 +29,7 @@
 #include <mne/viz/backends/qt/plots/plot.h>
 #include <mne/viz/backends/qt/plots/spline.h>
 #include <mne/viz/backends/qt/plots/tfplot.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

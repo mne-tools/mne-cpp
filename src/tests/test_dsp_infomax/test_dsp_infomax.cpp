@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/extended_infomax.h>
+#include <mne/dsp/ica/extended_infomax.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -90,7 +90,7 @@ void TestDspInfomax::testOutputDimensions()
     MatrixXd mixing, sources;
     MatrixXd data = createSuperGaussianMix(nCh, nSamples, mixing, sources);
 
-    InfomaxResult result = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 42);
+    ICA result = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 42);
 
     QCOMPARE(result.matUnmixing.rows(), nCh);
     QCOMPARE(result.matUnmixing.cols(), nCh);
@@ -108,7 +108,7 @@ void TestDspInfomax::testUnmixingMixingInverse()
     MatrixXd mixing, sources;
     MatrixXd data = createSuperGaussianMix(nCh, nSamples, mixing, sources);
 
-    InfomaxResult result = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 42);
+    ICA result = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 42);
 
     MatrixXd product = result.matUnmixing * result.matMixing;
     MatrixXd identity = MatrixXd::Identity(nCh, nCh);
@@ -131,9 +131,9 @@ void TestDspInfomax::testConvergence()
     MatrixXd mixing, sources;
     MatrixXd data = createSuperGaussianMix(nCh, nSamples, mixing, sources);
 
-    InfomaxResult result = ExtendedInfomax::compute(data, -1, 500, 0.001, 1e-6, true, 42);
+    ICA result = ExtendedInfomax::compute(data, -1, 500, 0.001, 1e-6, true, 42);
 
-    QVERIFY2(result.converged, "Extended Infomax should converge on super-Gaussian data");
+    QVERIFY2(result.bConverged, "Extended Infomax should converge on super-Gaussian data");
     QVERIFY2(result.nIterations > 0, "Should take at least 1 iteration");
     QVERIFY2(result.nIterations <= 500, "Should converge within 500 iterations");
 }
@@ -148,8 +148,8 @@ void TestDspInfomax::testDeterminism()
     MatrixXd mixing, sources;
     MatrixXd data = createSuperGaussianMix(nCh, nSamples, mixing, sources);
 
-    InfomaxResult r1 = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 99);
-    InfomaxResult r2 = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 99);
+    ICA r1 = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 99);
+    ICA r2 = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 99);
 
     double diff = (r1.matUnmixing - r2.matUnmixing).norm();
     QVERIFY2(diff < 1e-10,
@@ -157,7 +157,7 @@ void TestDspInfomax::testDeterminism()
 
     // Seed 0 starts from the identity, so plain (non-extended) Infomax is deterministic too; uniform
     // (sub-Gaussian) sources take the extended branch with negative kurtosis
-    const InfomaxResult plain = ExtendedInfomax::compute(data, -1, 50, 0.001, 1e-7, false, 0);
+    const ICA plain = ExtendedInfomax::compute(data, -1, 50, 0.001, 1e-7, false, 0);
     QCOMPARE(plain.matUnmixing, ExtendedInfomax::compute(data, -1, 50, 0.001, 1e-7, false, 0).matUnmixing);
     QCOMPARE(plain.matUnmixing.rows(), Index(nCh));
     const MatrixXd uniform = MatrixXd::Random(nCh, nSamples);
@@ -196,7 +196,7 @@ void TestDspInfomax::testSuperGaussianRecovery()
     MatrixXd data = trueMixing * trueSources;
     data.colwise() -= data.rowwise().mean().eval();
 
-    InfomaxResult result = ExtendedInfomax::compute(data, -1, 500, 0.001, 1e-6, true, 42);
+    ICA result = ExtendedInfomax::compute(data, -1, 500, 0.001, 1e-6, true, 42);
 
     // Recovered sources
     MatrixXd recovered = result.matUnmixing * data;
@@ -228,7 +228,7 @@ void TestDspInfomax::testReducedComponents()
     MatrixXd mixing, sources;
     MatrixXd data = createSuperGaussianMix(nCh, nSamples, mixing, sources);
 
-    InfomaxResult result = ExtendedInfomax::compute(data, nComp, 200, 0.001, 1e-7, true, 42);
+    ICA result = ExtendedInfomax::compute(data, nComp, 200, 0.001, 1e-7, true, 42);
 
     QCOMPARE(result.matUnmixing.rows(), nComp);
     QCOMPARE(result.matUnmixing.cols(), nCh);
@@ -243,7 +243,7 @@ void TestDspInfomax::testSourcesComputed()
     MatrixXd mixing, sources;
     MatrixXd data = createSuperGaussianMix(nCh, nSamples, mixing, sources);
 
-    InfomaxResult result = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 42);
+    ICA result = ExtendedInfomax::compute(data, -1, 200, 0.001, 1e-7, true, 42);
 
     // If matSources is populated, verify its dimensions
     if (result.matSources.rows() > 0) {

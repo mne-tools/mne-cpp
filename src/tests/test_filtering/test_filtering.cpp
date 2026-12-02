@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 #include <math.h>
 #include <mne/io/io.h>
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/rt/rt_filter.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
 #include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================

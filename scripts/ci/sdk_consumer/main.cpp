@@ -15,7 +15,7 @@
 
 #include <mne/acq/acq.h>
 #include <mne/acq/acq_eigen.h>
-#include <mne/dsp/iirfilter.h>
+#include <mne/dsp/filter/iir_filter.h>
 #include <mne/core/info.h>
 
 #include <chrono>
@@ -47,8 +47,8 @@ int main()
     static_cast<void>(reader->release(*view));
     device->close();
 
-    const auto sos = mne::IirFilter::designButterworth(4, mne::IirFilter::LowPass, 30.0, 0.0, info->sfreq);
-    const Eigen::MatrixXd filtered = mne::IirFilter::applyZeroPhaseMatrix(data, sos);
+    const auto sos = mne::IIRFilter::designButterworth(4, mne::IIRFilter::LowPass, 30.0, 0.0, info->sfreq);
+    const Eigen::MatrixXd filtered = mne::IIRFilter::applyZeroPhaseMatrix(data, sos);
 
     mne::Info fiffInfo;
     fiffInfo.sfreq = static_cast<float>(info->sfreq);

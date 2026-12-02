@@ -36,7 +36,7 @@
 #include <mne/viz/panels/raw_view_panel.h>
 #include <mne/viz/panels/scaling_panel.h>
 #include <scMeas/realtimeevokedset.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

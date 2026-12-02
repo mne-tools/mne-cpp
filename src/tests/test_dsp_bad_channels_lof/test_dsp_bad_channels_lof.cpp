@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/bad_channels_lof.h>
+#include <mne/dsp/artifacts/bad_channels_lof.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
@@ -156,7 +156,7 @@ private slots:
         // Make channel 5 an outlier: huge amplitude
         data.row(5) *= 100.0;
 
-        LofBadChannelParams params;
+        BadChannelsLOFParams params;
         params.iNNeighbors = 5;
         params.dThreshold = 2.0;
 
@@ -180,7 +180,7 @@ private slots:
             }
         }
 
-        LofBadChannelParams params;
+        BadChannelsLOFParams params;
         params.iNNeighbors = 5;
         params.dThreshold = 3.0; // High threshold
 
@@ -222,7 +222,7 @@ private slots:
 
         MatrixXd data = MatrixXd::Random(6, 500);
 
-        LofBadChannelParams params;
+        BadChannelsLOFParams params;
         params.bMegOnly = true;
 
         // Should only check MEG channels, but 3 channels is minimum
@@ -259,7 +259,7 @@ private slots:
         // Make channel 3 flat
         data.row(3).setZero();
 
-        LofBadChannelParams params;
+        BadChannelsLOFParams params;
         params.iNNeighbors = 5;
         params.dThreshold = 2.0;
 

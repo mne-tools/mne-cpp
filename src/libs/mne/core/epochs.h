@@ -50,6 +50,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -321,6 +322,67 @@ public:
      * @return Combined list of all epochs.
      */
     static std::vector<EpochData> concatenateEpochs(const std::vector<std::vector<EpochData>>& epochSets);
+
+    //=========================================================================================================
+    /**
+     * @brief Cut epochs locked to events out of continuous data, as mne.Epochs(raw, events, tmin, tmax, baseline,
+     * reject) does for one data matrix.
+     *
+     * For each event sample index the function:
+     *  1. Cuts a window [tmin, tmax] around the event.
+     *  2. Applies mean baseline correction over the baseline window (if one is given and lies in the epoch).
+     *  3. Marks the epoch for rejection if any channel has peak-to-peak > dReject (and dReject > 0).
+     *
+     * Epochs whose window extends outside the data boundaries are silently skipped.
+     *
+     * @param[in] matData       Continuous raw data (n_channels × n_samples), calibrated (SI units).
+     * @param[in] eventSamples  0-based sample indices of events.
+     * @param[in] dSFreq        Sampling frequency in Hz.
+     * @param[in] dTmin         Epoch start relative to the event in seconds (negative = pre-stimulus).
+     * @param[in] dTmax         Epoch end relative to the event in seconds.
+     * @param[in] baseline      Baseline window (start, end) in seconds relative to the event, or none to skip the
+     *                          baseline correction.
+     * @param[in] dReject       Peak-to-peak amplitude rejection threshold (SI units, e.g. V or T); 0 = no rejection.
+     * @param[in] eventCodes    Optional per-event integer codes stored in EpochData::event (1 otherwise).
+     *                          Must be empty or the same length as eventSamples.
+     *
+     * @return One EpochData per valid event. Rejected epochs are included with EpochData::bReject == true so
+     *         callers can choose whether to exclude them.
+     *
+     * @since 3.0.0
+     */
+    static std::vector<EpochData> extractEpochs(const Eigen::MatrixXd& matData,
+                                                const std::vector<int>& eventSamples,
+                                                double dSFreq,
+                                                double dTmin = -0.2,
+                                                double dTmax = 0.5,
+                                                const std::optional<std::pair<double, double>>& baseline = std::pair<double, double>(-0.2, 0.0),
+                                                double dReject = 0.0,
+                                                const std::vector<int>& eventCodes = {});
+
+    //=========================================================================================================
+    /**
+     * @brief The grand average (ERP/ERF) data of all epochs not marked for rejection.
+     *
+     * @param[in] epochs  Epochs, e.g. from extractEpochs().
+     *
+     * @return Mean data matrix (n_channels × n_epoch_samples), or an empty matrix if there are no good epochs.
+     *
+     * @since 3.0.0
+     */
+    static Eigen::MatrixXd averageData(const std::vector<EpochData>& epochs);
+
+    //=========================================================================================================
+    /**
+     * @brief The epochs that are not marked for rejection.
+     *
+     * @param[in] epochs  Input epochs.
+     *
+     * @return The epochs with bReject == false.
+     *
+     * @since 3.0.0
+     */
+    static std::vector<EpochData> rejectMarked(const std::vector<EpochData>& epochs);
 
     //=========================================================================================================
     /**

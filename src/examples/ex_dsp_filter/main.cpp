@@ -20,12 +20,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/cosinefilter.h>
-#include <mne/dsp/filterio.h>
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/parksmcclellan.h>
-#include <mne/dsp/rt/rt_detect_trigger.h>
-#include <mne/dsp/rt/rt_filter.h>
+#include <mne/dsp/filter/cosine_filter.h>
+#include <mne/dsp/filter/filter_kernel_file.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/parks_mcclellan.h>
+#include <mne/dsp/trigger_edge.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
@@ -158,7 +158,7 @@ int main(int argc, char* argv[])
                  std::format("filterData removes 100 Hz and keeps 10 Hz in phase (max error {:g})", filterErr));
 
     //! [filter_overlap_add_usage]
-    FilterOverlapAdd overlapAdd; // keeps the filter tail between calls
+    OverlapAddFilter overlapAdd; // keeps the filter tail between calls
     const int block = 1000;
     MatrixXd streamed(2, n);
     for (int start = 0; start < n; start += block) {
@@ -178,20 +178,20 @@ int main(int argc, char* argv[])
     MatrixXd stim = MatrixXd::Zero(1, 3000); // a stim channel with code 5 at 0.5 s and code 3 at 2 s, 100 ms each
     stim.block(0, 500, 1, 100).setConstant(5.0);
     stim.block(0, 2000, 1, 100).setConstant(3.0);
-    const std::vector<TriggerFlank> onsets = detect_trigger_flanks_max(stim, 0, 0, 0.5, false, 150);
-    const std::vector<TriggerFlank> steps = detect_trigger_flanks_grad(stim, 0, 0, 0.5, FlankDirection::Falling, 150);
+    const std::vector<TriggerEdge> onsets = detect_trigger_flanks_max(stim, 0, 0, 0.5, false, 150);
+    const std::vector<TriggerEdge> steps = detect_trigger_flanks_grad(stim, 0, 0, 0.5, TriggerEdgeDirection::Falling, 150);
     //! [trigger_detection_usage]
-    ok &= expect(onsets == std::vector<TriggerFlank>{{500, 5.0}, {2000, 3.0}} && steps == std::vector<TriggerFlank>{{600, 5.0}, {2100, 3.0}},
+    ok &= expect(onsets == std::vector<TriggerEdge>{{500, 5.0}, {2000, 3.0}} && steps == std::vector<TriggerEdge>{{600, 5.0}, {2100, 3.0}},
                  "trigger detection finds the two onsets and their ends");
 
     //! [filter_io_round_trip]
     QTemporaryDir dir;
     const std::filesystem::path path = dir.filePath("lp40.txt").toStdString();
-    const bool written = FilterIO::write_filter(path, lowPass).has_value();
-    const auto reloaded = FilterIO::read_filter(path); // the taps come back bit for bit
+    const bool written = FilterKernelFile::write_filter(path, lowPass).has_value();
+    const auto reloaded = FilterKernelFile::read_filter(path); // the taps come back bit for bit
     //! [filter_io_round_trip]
     ok &= expect(written && reloaded && reloaded->coefficients() == lowPass.coefficients(),
-                 std::format("FilterIO round trip keeps all {} taps exactly", lowPass.coefficients().size()));
+                 std::format("FilterKernelFile round trip keeps all {} taps exactly", lowPass.coefficients().size()));
 
     // Magnitude responses of the three designs from 0 to 150 Hz
     std::vector<double> freqs;
@@ -231,8 +231,8 @@ int main(int argc, char* argv[])
     traces.setYLabel("Amplitude");
     traces.addSeries(ms, input, "input", QColor(190, 190, 190));
     traces.addSeries(ms, once, "filterData (zero phase)");
-    traces.addSeries(ms, stream, "FilterOverlapAdd, delay removed", QColor(), Qt::DashLine);
-    FigureExporter::save(traces, "filtered_signal", "filterData and the block-wise FilterOverlapAdd both keep the 10 Hz tone and remove the 100 Hz tone.");
+    traces.addSeries(ms, stream, "OverlapAddFilter, delay removed", QColor(), Qt::DashLine);
+    FigureExporter::save(traces, "filtered_signal", "filterData and the block-wise OverlapAddFilter both keep the 10 Hz tone and remove the 100 Hz tone.");
 
     std::println("{}", ok ? "All dsp filter checks passed." : "dsp filter checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

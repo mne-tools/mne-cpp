@@ -27,7 +27,7 @@
 #include <anShared/Model/eventmodel.h>
 
 #include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // Qt INCLUDES

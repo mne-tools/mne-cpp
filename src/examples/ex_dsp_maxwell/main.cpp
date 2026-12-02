@@ -20,12 +20,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/bad_channels_maxwell.h>
+#include <mne/dsp/sss/bad_channels_maxwell.h>
 #include <mne/base/string_utils.h>
-#include <mne/dsp/filter_chpi.h>
-#include <mne/dsp/fine_calibration.h>
-#include <mne/dsp/maxwell_movement_comp.h>
-#include <mne/dsp/sss.h>
+#include <mne/dsp/filter/filter_chpi.h>
+#include <mne/dsp/sss/fine_calibration.h>
+#include <mne/dsp/sss/movement_compensation.h>
+#include <mne/dsp/sss/maxwell_filter.h>
 
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
@@ -220,9 +220,9 @@ int main(int argc, char* argv[])
     }
 
     //! [sss_usage]
-    SSS::Params params; // internal order 8, external order 3
+    MaxwellFilter::Params params; // internal order 8, external order 3
     params.origin = Vector3d(0.0, 0.0, 0.04);
-    const SSS::Basis basis = SSS::computeBasis(info, params); // geometry only, reusable for every buffer
+    const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer
     //! [sss_usage]
     const std::vector<int>& meg = basis.megChannelIdx;
 
@@ -237,7 +237,7 @@ int main(int argc, char* argv[])
     }
 
     //! [sss_apply]
-    const MatrixXd cleaned = SSS::apply(data, basis); // MEG rows replaced by their internal-space reconstruction
+    const MatrixXd cleaned = MaxwellFilter::apply(data, basis); // MEG rows replaced by their internal-space reconstruction
     //! [sss_apply]
     MatrixXd megIn(meg.size(), 2);
     MatrixXd megOut(meg.size(), 2);
@@ -256,34 +256,34 @@ int main(int argc, char* argv[])
     BadChannelsMaxwellParams badParams;
     badParams.origin = params.origin;
     badParams.dZThreshold = 50.0; // robust z-score of the reconstruction residual
-    const BadChannelsMaxwellResult bads = findBadChannelsMaxwell(broken, info, badParams);
+    const BadChannelsMaxwell bads = BadChannelsMaxwell::find(broken, info, badParams);
     //! [bad_channels_maxwell_usage]
     int worst = 0;
     bads.zScores.maxCoeff(&worst);
     ok &= expect(worst == 40 && std::ranges::contains(bads.badIndices, meg[40]) && std::ranges::contains(bads.badChannels, info.ch_names[meg[40]]),
-                 std::format("findBadChannelsMaxwell ranks {} worst (z = {:.0f}), flagged: {}", info.ch_names[meg[worst]], bads.zScores(worst), mne::join(bads.badChannels, ", ")));
+                 std::format("BadChannelsMaxwell::find ranks {} worst (z = {:.0f}), flagged: {}", info.ch_names[meg[worst]], bads.zScores(worst), mne::join(bads.badChannels, ", ")));
 
     //! [maxwell_movement_comp_usage]
-    std::vector<HeadPosEntry> headPos(1); // one position from t = 0: identity rotation, no translation
-    MaxwellMoveCompParams moveParams;
+    std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
+    MovementCompensationParams moveParams;
     moveParams.origin = params.origin;
-    const MatrixXd compensated = MaxwellMovementComp::apply(data, info, headPos, 1.0, moveParams);
+    const MatrixXd compensated = MovementCompensation::apply(data, info, headPos, 1.0, moveParams);
 
     QTemporaryDir dir;
     const std::filesystem::path posPath = dir.filePath("head.pos").toStdString(); // MaxFilter -headpos format
-    const bool posWritten = MaxwellMovementComp::write_head_pos(posPath, headPos).has_value();
-    const auto posBack = MaxwellMovementComp::read_head_pos(posPath);
+    const bool posWritten = MovementCompensation::write_head_pos(posPath, headPos).has_value();
+    const auto posBack = MovementCompensation::read_head_pos(posPath);
     //! [maxwell_movement_comp_usage]
     double moveError = 0.0;
     for (int k = 0; k < std::ssize(meg); ++k) {
         moveError = std::max(moveError, (compensated.row(meg[k]) - cleaned.row(meg[k])).cwiseAbs().maxCoeff());
     }
     ok &= expect(posWritten && posBack && posBack->size() == 1 && moveError < 1e-3 * megIn.cwiseAbs().maxCoeff(),
-                 "MaxwellMovementComp without movement equals SSS; head positions round-trip");
+                 "MovementCompensation without movement equals SSS; head positions round-trip");
 
     //! [fine_calibration_usage]
     FineCalibration calibration;
-    FineCalEntry magnetometer;
+    FineCalibrationEntry magnetometer;
     magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers
     magnetometer.position = Vector3d(-0.1066, 0.0464, -0.0604);
     magnetometer.imbalance = VectorXd::Constant(1, 0.996645); // calibration factor
@@ -302,7 +302,7 @@ int main(int argc, char* argv[])
         chpi(meg[0], t) = std::sin(2.0 * kPi * 10.0 * t / sFreq) + std::sin(2.0 * kPi * 83.0 * t / sFreq);
     }
     const std::vector<double> coilFreqs{83.0};
-    FilterChpiParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
+    FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
     filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
     //! [filter_chpi_usage]
     double at10 = 0.0;
@@ -341,7 +341,7 @@ int main(int argc, char* argv[])
             recording(meg[k], t) = brain(k) * burst + noise(k) * external;
         }
     }
-    const MatrixXd sss = SSS::apply(recording, basis);
+    const MatrixXd sss = MaxwellFilter::apply(recording, basis);
     MatrixXd shownRecording(8, samples);
     MatrixXd shownSss(8, samples);
     MatrixXd shownDipole(8, samples);
@@ -367,7 +367,7 @@ int main(int argc, char* argv[])
     std::vector<double> channelIndex(meg.size());
     std::iota(channelIndex.begin(), channelIndex.end(), 0.0);
     viz::LineChart scores;
-    scores.set_title("findBadChannelsMaxwell");
+    scores.set_title("BadChannelsMaxwell::find");
     scores.set_x_label("MEG channel");
     scores.set_y_label("robust z-score of the SSS residual");
     scores.add_series(channelIndex, std::vector<double>(bads.zScores.data(), bads.zScores.data() + bads.zScores.size()), "z-score", viz::Color{20, 90, 180});

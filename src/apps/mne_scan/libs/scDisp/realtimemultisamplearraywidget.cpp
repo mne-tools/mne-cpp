@@ -32,7 +32,7 @@
 #include <mne/viz/host/rt_raw_browser.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================

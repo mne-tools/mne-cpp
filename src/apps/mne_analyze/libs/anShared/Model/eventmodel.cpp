@@ -24,7 +24,7 @@
 #include "fiffrawviewmodel.h"
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
-#include <mne/dsp/rt/rt_detect_trigger.h>
+#include <mne/dsp/trigger_edge.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -820,15 +820,15 @@ void EventModel::getEventsFromNewData()
     }
 
     for (int iChannelIndex : stimChannelIndexList) {
-        const std::vector<mne::TriggerFlank> detectedTriggerSamples = mne::detect_trigger_flanks_max(mSampleData,
-                                                                                                     iChannelIndex,
-                                                                                                     0,
-                                                                                                     m_dThreshold,
-                                                                                                     0);
+        const std::vector<mne::TriggerEdge> detectedTriggerSamples = mne::detect_trigger_flanks_max(mSampleData,
+                                                                                                    iChannelIndex,
+                                                                                                    0,
+                                                                                                    m_dThreshold,
+                                                                                                    0);
 
         QMap<double, QList<int>> mEventsinTypes;
 
-        for (const mne::TriggerFlank& flank : detectedTriggerSamples) {
+        for (const mne::TriggerEdge& flank : detectedTriggerSamples) {
             mEventsinTypes[flank.value].append(flank.sample);
         }
 

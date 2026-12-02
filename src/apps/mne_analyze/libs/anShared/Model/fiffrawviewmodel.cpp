@@ -25,8 +25,8 @@
 #include "eventmodel.h"
 #include <mne/base/string_utils.h>
 #include <mne/io/io.h>
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/rt/rt_filter.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -86,7 +86,7 @@ FiffRawViewModel::FiffRawViewModel(const QString& sFilePath,
 , m_bStartOfFileReached(true)
 , m_bEndOfFileReached(false)
 , m_bCurrentlyLoading(false)
-, m_pRtFilter(std::make_shared<FilterOverlapAdd>())
+, m_pRtFilter(std::make_shared<OverlapAddFilter>())
 , m_bPerformFiltering(false)
 , m_iDistanceTimerSpacer(1000)
 , m_iScroller(0)

@@ -26,7 +26,7 @@
 
 #include <math.h>
 
-#include <mne/dsp/spectrogram.h>
+#include <mne/dsp/tfr/spectrogram.h>
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 

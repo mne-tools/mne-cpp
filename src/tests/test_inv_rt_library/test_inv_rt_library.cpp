@@ -53,8 +53,8 @@
 #include <mne/dsp/rt/rt_inv_op.h>
 #include <mne/dsp/rt/rt_averaging.h>
 #include <mne/dsp/rt/rt_noise.h>
-#include <mne/dsp/rt/rt_filter.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 #include <mne/connectivity/compute_connectivity.h>
 #include <mne/connectivity/connectivity_data.h>
@@ -145,7 +145,7 @@ private slots:
 
     // ---- RtNoise extras (from coverage_push) ----
 
-    // ---- FilterOverlapAdd (from coverage_push) ----
+    // ---- OverlapAddFilter (from coverage_push) ----
     void filterOverlapAdd_calculate();
     void filterData_paramOverload();
 };
@@ -852,7 +852,7 @@ void TestInvRtLibrary::filter_applyWithChannelSelection()
 //=============================================================================================================
 
 //=============================================================================================================
-// FilterOverlapAdd (from coverage_push)
+// OverlapAddFilter (from coverage_push)
 //=============================================================================================================
 
 void TestInvRtLibrary::filterOverlapAdd_calculate()
@@ -860,7 +860,7 @@ void TestInvRtLibrary::filterOverlapAdd_calculate()
     MatrixXd data = MatrixXd::Random(2, 2048);
     RowVectorXi picks(2);
     picks << 0, 1;
-    mne::FilterOverlapAdd filterOA;
+    mne::OverlapAddFilter filterOA;
     MatrixXd result = filterOA.calculate(data, 0, 40.0, 0.0, 5.0, 1000.0, 128, 0,
                                          picks, true, false, false);
     QVERIFY(result.rows() == data.rows());

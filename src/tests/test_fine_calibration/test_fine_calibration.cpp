@@ -11,7 +11,7 @@
  */
 
 #include <mne/base/byte_stream.h>
-#include <mne/dsp/fine_calibration.h>
+#include <mne/dsp/sss/fine_calibration.h>
 
 #include <QtTest>
 #include <QObject>
@@ -49,7 +49,7 @@ private slots:
         const auto cal = FineCalibration::read(m_path);
         QVERIFY(cal);
         QCOMPARE(cal->size(), 3);
-        const FineCalEntry* grad = cal->find(113);
+        const FineCalibrationEntry* grad = cal->find(113);
         QVERIFY(grad);
         QVERIFY((grad->position - Vector3d(-0.1066, 0.0464, -0.0604)).norm() < 1e-12);
         QVERIFY((grad->orientation.row(2).transpose() - Vector3d(-0.98102, 0.192489, 0.022924)).norm() < 1e-12);
@@ -67,7 +67,7 @@ private slots:
     void testWriteAndRead()
     {
         FineCalibration cal;
-        FineCalEntry e;
+        FineCalibrationEntry e;
         e.chNumber = 113;
         e.position = Vector3d(-0.1066, 0.0464, -0.0604);
         e.orientation.row(2) = Vector3d(-0.98102, 0.192489, 0.022924).transpose();
@@ -80,7 +80,7 @@ private slots:
                  std::string("113 -0.106600 0.046400 -0.060400 1.000000 0.000000 0.000000 0.000000 1.000000 0.000000 -0.981020 0.192489 0.022924 0.001000 -0.002000 0.003000\n"));
 
         const FineCalibration back = FineCalibration::read(m_path).value();
-        const FineCalEntry* found = back.find(113);
+        const FineCalibrationEntry* found = back.find(113);
         QVERIFY(found);
         QVERIFY((found->position - e.position).norm() < 1e-9 && (found->imbalance - e.imbalance).norm() < 1e-9 && (found->orientation - e.orientation).norm() < 1e-9);
     }

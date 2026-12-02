@@ -63,13 +63,13 @@ MatrixXd computePatterns(const MatrixXd& filters, const MatrixXd& dataCov)
 // MEMBER DEFINITIONS
 //=============================================================================================================
 
-XdawnResult Xdawn::fit(const std::vector<EpochData>& epochs,
-                       int iTargetEvent,
-                       int nComponents,
-                       double dReg)
+Xdawn Xdawn::fit(const std::vector<EpochData>& epochs,
+                 int targetEvent,
+                 int nComponents,
+                 double dReg)
 {
-    XdawnResult result;
-    result.iTargetEvent = iTargetEvent;
+    Xdawn result;
+    result.iTargetEvent = targetEvent;
 
     if (epochs.empty()) {
         Log::warning("Xdawn::fit: empty epoch list.");
@@ -118,14 +118,14 @@ XdawnResult Xdawn::fit(const std::vector<EpochData>& epochs,
         }
         classCounts[ep.event] += 1;
 
-        if (ep.event == iTargetEvent) {
+        if (ep.event == targetEvent) {
             targetSum += ep.data;
             ++nTarget;
         }
     }
 
     if (nTarget == 0) {
-        Log::warning("Xdawn::fit: no target epochs found for event {}", iTargetEvent);
+        Log::warning("Xdawn::fit: no target epochs found for event {}", targetEvent);
         return result;
     }
 
@@ -205,39 +205,39 @@ XdawnResult Xdawn::fit(const std::vector<EpochData>& epochs,
 
 //=============================================================================================================
 
-MatrixXd Xdawn::apply(const MatrixXd& matEpoch, const XdawnResult& result)
+MatrixXd Xdawn::apply(const MatrixXd& matEpoch) const
 {
-    if (!result.bValid || result.matFilters.size() == 0) {
+    if (!bValid || matFilters.size() == 0) {
         return {};
     }
 
-    if (matEpoch.rows() != result.matFilters.rows()) {
+    if (matEpoch.rows() != matFilters.rows()) {
         Log::warning("Xdawn::apply: channel count mismatch.");
         return {};
     }
 
-    return result.matFilters.transpose() * matEpoch;
+    return matFilters.transpose() * matEpoch;
 }
 
 //=============================================================================================================
 
-MatrixXd Xdawn::denoise(const MatrixXd& matEpoch, const XdawnResult& result, int nComponents)
+MatrixXd Xdawn::denoise(const MatrixXd& matEpoch, int nComponents) const
 {
-    if (!result.bValid || result.matFilters.size() == 0 || result.matPatterns.size() == 0) {
+    if (!bValid || matFilters.size() == 0 || matPatterns.size() == 0) {
         return matEpoch;
     }
 
-    if (matEpoch.rows() != result.matFilters.rows()) {
+    if (matEpoch.rows() != matFilters.rows()) {
         Log::warning("Xdawn::denoise: channel count mismatch.");
         return {};
     }
 
-    if (nComponents <= 0 || nComponents > result.matFilters.cols()) {
-        nComponents = result.matFilters.cols();
+    if (nComponents <= 0 || nComponents > matFilters.cols()) {
+        nComponents = matFilters.cols();
     }
 
-    MatrixXd filters = result.matFilters.leftCols(nComponents);
-    MatrixXd patterns = result.matPatterns.leftCols(nComponents);
+    MatrixXd filters = matFilters.leftCols(nComponents);
+    MatrixXd patterns = matPatterns.leftCols(nComponents);
 
     return patterns * (filters.transpose() * matEpoch);
 }
@@ -245,11 +245,10 @@ MatrixXd Xdawn::denoise(const MatrixXd& matEpoch, const XdawnResult& result, int
 //=============================================================================================================
 
 std::vector<EpochData> Xdawn::denoiseEpochs(std::vector<EpochData> epochs,
-                                            const XdawnResult& result,
-                                            int nComponents)
+                                            int nComponents) const
 {
     for (EpochData& epoch : epochs) {
-        epoch.data = denoise(epoch.data, result, nComponents);
+        epoch.data = denoise(epoch.data, nComponents);
     }
     return epochs;
 }

@@ -33,8 +33,8 @@
 #include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
 //*************************************************************************************************************
 #include <mne/io/io.h>
-#include <mne/dsp/parksmcclellan.h>
-#include <mne/dsp/cosinefilter.h>
+#include <mne/dsp/filter/parks_mcclellan.h>
+#include <mne/dsp/filter/cosine_filter.h>
 
 //*************************************************************************************************************
 //=============================================================================================================

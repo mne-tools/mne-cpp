@@ -46,24 +46,8 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Result of an xDAWN decomposition.
- *
- * @snippet ex_dsp_preprocessing/main.cpp xdawn_fit
- */
-struct DSPSHARED_EXPORT XdawnResult
-{
-    Eigen::MatrixXd matFilters;      /**< Spatial filters W (n_channels x n_components). */
-    Eigen::MatrixXd matPatterns;     /**< Spatial patterns A (n_channels x n_components). */
-    Eigen::MatrixXd matSignalCov;    /**< Target-evoked covariance (n_channels x n_channels). */
-    Eigen::MatrixXd matNoiseCov;     /**< Residual-noise covariance (n_channels x n_channels). */
-    Eigen::MatrixXd matTargetEvoked; /**< Average target evoked response (n_channels x n_samples). */
-    int iTargetEvent = 1;            /**< Event code used as the target class. */
-    bool bValid = false;             /**< True if fit() produced a usable decomposition. */
-};
-
-//=============================================================================================================
-/**
- * @brief Event-related response enhancement with xDAWN spatial filtering.
+ * @brief Event-related response enhancement with xDAWN spatial filtering, as mne.preprocessing.Xdawn: fitted by fit(),
+ * then holding the filters, patterns and covariances, and applied with apply(), denoise() and denoiseEpochs().
  *
  * @snippet ex_dsp_preprocessing/main.cpp xdawn_fit
  */
@@ -75,32 +59,30 @@ public:
      * Fit xDAWN spatial filters for a target event code.
      *
      * Uses non-rejected epochs only. The target signal covariance is estimated from the
-     * average of epochs whose EpochData::event equals @p iTargetEvent. The noise covariance
+     * average of epochs whose EpochData::event equals @p targetEvent. The noise covariance
      * is estimated from residuals around the class-wise average for each event type.
      *
      * @param[in] epochs         Input epochs.
-     * @param[in] iTargetEvent   Event code whose ERP/ERF should be enhanced.
+     * @param[in] targetEvent    Event code whose ERP/ERF should be enhanced.
      * @param[in] nComponents    Number of xDAWN components to retain.
      * @param[in] dReg           Relative diagonal regularisation added to the noise covariance.
      *
-     * @return XdawnResult containing filters, patterns, and covariances.
+     * @return The fitted Xdawn with filters, patterns, and covariances.
      */
-    static XdawnResult fit(const std::vector<mne::EpochData>& epochs,
-                           int iTargetEvent = 1,
-                           int nComponents = 2,
-                           double dReg = 1e-6);
+    static Xdawn fit(const std::vector<mne::EpochData>& epochs,
+                     int targetEvent = 1,
+                     int nComponents = 2,
+                     double dReg = 1e-6);
 
     //=========================================================================================================
     /**
      * Project one epoch into xDAWN component space.
      *
      * @param[in] matEpoch   Epoch data (n_channels x n_samples).
-     * @param[in] result     Result from fit().
      *
      * @return Component activations (n_components x n_samples).
      */
-    static Eigen::MatrixXd apply(const Eigen::MatrixXd& matEpoch,
-                                 const XdawnResult& result);
+    Eigen::MatrixXd apply(const Eigen::MatrixXd& matEpoch) const;
 
     //=========================================================================================================
     /**
@@ -109,28 +91,35 @@ public:
      * If @p nComponents <= 0 or exceeds the fitted dimensionality, all fitted components are used.
      *
      * @param[in] matEpoch      Epoch data (n_channels x n_samples).
-     * @param[in] result        Result from fit().
      * @param[in] nComponents   Number of leading xDAWN components to keep.
      *
      * @return Denoised epoch (n_channels x n_samples).
      */
-    static Eigen::MatrixXd denoise(const Eigen::MatrixXd& matEpoch,
-                                   const XdawnResult& result,
-                                   int nComponents = -1);
+    Eigen::MatrixXd denoise(const Eigen::MatrixXd& matEpoch,
+                            int nComponents = -1) const;
 
     //=========================================================================================================
     /**
      * Apply denoise() to all epochs in the vector, preserving metadata.
      *
      * @param[in] epochs         Input epochs.
-     * @param[in] result         Result from fit().
      * @param[in] nComponents    Number of leading xDAWN components to keep.
      *
      * @return Copy of the input epochs with denoised epoch matrices.
      */
-    static std::vector<mne::EpochData> denoiseEpochs(std::vector<mne::EpochData> epochs,
-                                                     const XdawnResult& result,
-                                                     int nComponents = -1);
+    std::vector<mne::EpochData> denoiseEpochs(std::vector<mne::EpochData> epochs,
+                                              int nComponents = -1) const;
+
+    //=========================================================================================================
+    // Results of fit()
+
+    Eigen::MatrixXd matFilters;      /**< Spatial filters W (n_channels x n_components). */
+    Eigen::MatrixXd matPatterns;     /**< Spatial patterns A (n_channels x n_components). */
+    Eigen::MatrixXd matSignalCov;    /**< Target-evoked covariance (n_channels x n_channels). */
+    Eigen::MatrixXd matNoiseCov;     /**< Residual-noise covariance (n_channels x n_channels). */
+    Eigen::MatrixXd matTargetEvoked; /**< Average target evoked response (n_channels x n_samples). */
+    int iTargetEvent = 1;            /**< Event code used as the target class. */
+    bool bValid = false;             /**< True if fit() produced a usable decomposition. */
 };
 
 } // namespace mne

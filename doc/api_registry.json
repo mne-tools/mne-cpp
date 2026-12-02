@@ -1950,7 +1950,7 @@
     {
       "name": "FilterKernel",
       "module": "dsp",
-      "header": "dsp/filterkernel.h",
+      "header": "dsp/filter/filter_kernel.h",
       "origin": "mne-python",
       "mne_c_tool": "libmne (filter_data)",
       "mne_python": "mne.filter.create_filter",
@@ -1969,14 +1969,14 @@
       "python_url": null
     },
     {
-      "name": "FirFilter",
+      "name": "FIRFilter",
       "module": "dsp",
-      "header": "dsp/firfilter.h",
+      "header": "dsp/filter/fir_filter.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.filter.filter_data",
       "sklearn": null,
-      "test": "test_dsp_firfilter",
+      "test": "test_dsp_fir_filter",
       "example": "ex_dsp_analysis",
       "example_snippet": [
         "ex_dsp_analysis/main.cpp#fir_filter_usage",
@@ -1992,14 +1992,14 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "IirFilter",
+      "name": "IIRFilter",
       "module": "dsp",
-      "header": "dsp/iirfilter.h",
+      "header": "dsp/filter/iir_filter.h",
       "origin": "scipy",
       "mne_c_tool": null,
       "mne_python": "mne.filter.filter_data (method='iir')",
       "sklearn": null,
-      "test": "test_dsp_iirfilter",
+      "test": "test_dsp_iir_filter",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#iir_filter_usage"
@@ -2015,7 +2015,7 @@
     {
       "name": "ICA",
       "module": "dsp",
-      "header": "dsp/ica.h",
+      "header": "dsp/ica/ica.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.ICA (fastica)",
@@ -2035,9 +2035,9 @@
       "python_url": null
     },
     {
-      "name": "PicardIca",
+      "name": "PicardICA",
       "module": "dsp",
-      "header": "dsp/picard_ica.h",
+      "header": "dsp/ica/picard_ica.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.ICA (picard)",
@@ -2058,7 +2058,7 @@
     {
       "name": "ExtendedInfomax",
       "module": "dsp",
-      "header": "dsp/extended_infomax.h",
+      "header": "dsp/ica/extended_infomax.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.ICA (infomax)",
@@ -2077,14 +2077,14 @@
       "python_url": null
     },
     {
-      "name": "SSS",
+      "name": "MaxwellFilter",
       "module": "dsp",
-      "header": "dsp/sss.h",
+      "header": "dsp/sss/maxwell_filter.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.maxwell_filter",
       "sklearn": null,
-      "test": "test_dsp_sss",
+      "test": "test_dsp_maxwell_filter",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#sss_usage",
@@ -2104,7 +2104,7 @@
     {
       "name": "BadChannelsMaxwell",
       "module": "dsp",
-      "header": "dsp/bad_channels_maxwell.h",
+      "header": "dsp/sss/bad_channels_maxwell.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.find_bad_channels_maxwell",
@@ -2129,7 +2129,7 @@
     {
       "name": "BadChannelsLof",
       "module": "dsp",
-      "header": "dsp/bad_channels_lof.h",
+      "header": "dsp/artifacts/bad_channels_lof.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing._lof",
@@ -2150,9 +2150,9 @@
       "kind": "module"
     },
     {
-      "name": "EogRegression",
+      "name": "EOGRegression",
       "module": "dsp",
-      "header": "dsp/eog_regression.h",
+      "header": "dsp/artifacts/eog_regression.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.EOGRegression",
@@ -2197,7 +2197,7 @@
     {
       "name": "StimArtifact",
       "module": "dsp",
-      "header": "dsp/stim_artifact.h",
+      "header": "dsp/artifacts/stim_artifact.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.fix_stim_artifact",
@@ -2219,7 +2219,7 @@
     {
       "name": "FilterChpi",
       "module": "dsp",
-      "header": "dsp/filter_chpi.h",
+      "header": "dsp/filter/filter_chpi.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.chpi.filter_chpi",
@@ -2244,7 +2244,7 @@
     {
       "name": "AnnotateArtifact",
       "module": "dsp",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.annotate_muscle_zscore / annotate_amplitude",
@@ -2268,7 +2268,7 @@
     {
       "name": "BridgedElectrodes",
       "module": "dsp",
-      "header": "dsp/bridged_electrodes.h",
+      "header": "dsp/artifacts/bridged_electrodes.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.compute_bridged_electrodes",
@@ -2290,7 +2290,7 @@
     {
       "name": "FineCalibration",
       "module": "dsp",
-      "header": "dsp/fine_calibration.h",
+      "header": "dsp/sss/fine_calibration.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.read_fine_calibration",
@@ -2312,14 +2312,14 @@
       ]
     },
     {
-      "name": "MaxwellMovementComp",
+      "name": "MovementCompensation",
       "module": "dsp",
-      "header": "dsp/maxwell_movement_comp.h",
+      "header": "dsp/sss/movement_compensation.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.maxwell_filter (head_pos)",
       "sklearn": null,
-      "test": "test_maxwell_movement_comp",
+      "test": "test_dsp_movement_compensation",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
@@ -2380,14 +2380,14 @@
       "kind": "module"
     },
     {
-      "name": "WelchPsd",
+      "name": "Spectrum",
       "module": "dsp",
-      "header": "dsp/welch_psd.h",
+      "header": "dsp/tfr/spectrum.h",
       "origin": "mne-python",
       "mne_c_tool": null,
-      "mne_python": "mne.time_frequency.psd_welch",
+      "mne_python": "mne.time_frequency.Spectrum (psd_array_welch, psd_array_multitaper)",
       "sklearn": null,
-      "test": "test_dsp_welch_psd",
+      "test": "test_dsp_spectrum",
       "example": "ex_dsp_analysis",
       "example_snippet": [
         "ex_dsp_analysis/main.cpp#welch_psd_compute"
@@ -2401,36 +2401,14 @@
       "python_url": null
     },
     {
-      "name": "MultitaperPsd",
+      "name": "AverageTFR",
       "module": "dsp",
-      "header": "dsp/multitaper_psd.h",
+      "header": "dsp/tfr/average_tfr.h",
       "origin": "mne-python",
       "mne_c_tool": null,
-      "mne_python": "mne.time_frequency.psd_array_multitaper",
+      "mne_python": "mne.time_frequency.AverageTFR (tfr_array_morlet, tfr_array_multitaper)",
       "sklearn": null,
-      "test": "test_dsp_multitaper",
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#multitaper_psd_compute"
-      ],
-      "example_mode": "run",
-      "status": "done",
-      "documented": true,
-      "sidebar_position": 21,
-      "guide": null,
-      "python_equiv": "mne.time_frequency.psd_array_multitaper",
-      "python_url": null,
-      "equivalence": "equivalent"
-    },
-    {
-      "name": "MorletTfr",
-      "module": "dsp",
-      "header": "dsp/morlet_tfr.h",
-      "origin": "mne-python",
-      "mne_c_tool": null,
-      "mne_python": "mne.time_frequency.tfr_morlet",
-      "sklearn": null,
-      "test": "test_dsp_morlet_tfr",
+      "test": "test_dsp_average_tfr",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
@@ -2445,31 +2423,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "MultitaperTfr",
-      "module": "dsp",
-      "header": "dsp/multitaper_tfr.h",
-      "origin": "mne-python",
-      "mne_c_tool": null,
-      "mne_python": "mne.time_frequency.tfr_multitaper",
-      "sklearn": null,
-      "test": "test_dsp_multitaper",
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#multitaper_tfr_compute"
-      ],
-      "example_mode": "run",
-      "status": "done",
-      "documented": true,
-      "sidebar_position": 23,
-      "guide": null,
-      "python_equiv": "mne.time_frequency.tfr_multitaper",
-      "python_url": null,
-      "equivalence": "equivalent"
-    },
-    {
       "name": "Resample",
       "module": "dsp",
-      "header": "dsp/resample.h",
+      "header": "dsp/filter/resample.h",
       "origin": "scipy",
       "mne_c_tool": null,
       "mne_python": "mne.filter.resample",
@@ -4339,9 +4295,9 @@
       "python_url": null
     },
     {
-      "name": "FilterOverlapAdd",
+      "name": "OverlapAddFilter",
       "module": "dsp",
-      "header": "dsp/rt/rt_filter.h",
+      "header": "dsp/filter/overlap_add_filter.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4360,9 +4316,9 @@
       "python_url": null
     },
     {
-      "name": "TriggerFlank",
+      "name": "TriggerEdge",
       "module": "dsp",
-      "header": "dsp/rt/rt_detect_trigger.h",
+      "header": "dsp/trigger_edge.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6807,14 +6763,14 @@
       "python_url": null
     },
     {
-      "name": "ArtifactDetect",
+      "name": "ArtifactDetector",
       "module": "dsp",
-      "header": "dsp/artifact_detect.h",
+      "header": "dsp/artifacts/artifact_detector.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_artifact_detector",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
@@ -6828,14 +6784,14 @@
       "python_url": null
     },
     {
-      "name": "BadChannelDetect",
+      "name": "BadChannelDetector",
       "module": "dsp",
-      "header": "dsp/bad_channel_detect.h",
+      "header": "dsp/artifacts/bad_channel_detector.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_bad_channel_detector",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage"
@@ -6893,7 +6849,7 @@
     {
       "name": "CosineFilter",
       "module": "dsp",
-      "header": "dsp/cosinefilter.h",
+      "header": "dsp/filter/cosine_filter.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6912,14 +6868,14 @@
       "python_url": null
     },
     {
-      "name": "Csd",
+      "name": "CrossSpectralDensity",
       "module": "dsp",
-      "header": "dsp/csd.h",
+      "header": "dsp/tfr/cross_spectral_density.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
-      "mne_python": null,
+      "mne_python": "mne.time_frequency.CrossSpectralDensity",
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_cross_spectral_density",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#csd_compute"
@@ -6933,14 +6889,14 @@
       "python_url": null
     },
     {
-      "name": "Dpss",
+      "name": "DPSS",
       "module": "dsp",
-      "header": "dsp/dpss.h",
+      "header": "dsp/tfr/dpss.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
-      "mne_python": null,
+      "mne_python": "mne.time_frequency.dpss_windows",
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_multitaper",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#dpss_compute"
@@ -6954,35 +6910,14 @@
       "python_url": null
     },
     {
-      "name": "EpochExtractor",
+      "name": "FilterKernelFile",
       "module": "dsp",
-      "header": "dsp/epoch_extractor.h",
+      "header": "dsp/filter/filter_kernel_file.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_preprocessing",
-      "example_snippet": [
-        "ex_dsp_preprocessing/main.cpp#epoch_extractor_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 73,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "FilterIO",
-      "module": "dsp",
-      "header": "dsp/filterio.h",
-      "origin": "mne-c + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_dsp_filterio",
+      "test": "test_dsp_filter_kernel_file",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#filter_io_round_trip"
@@ -6998,7 +6933,7 @@
     {
       "name": "FilterParameter",
       "module": "dsp",
-      "header": "dsp/filterkernel.h",
+      "header": "dsp/filter/filter_kernel.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7880,7 +7815,7 @@
     {
       "name": "ParksMcClellan",
       "module": "dsp",
-      "header": "dsp/parksmcclellan.h",
+      "header": "dsp/filter/parks_mcclellan.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8006,7 +7941,7 @@
     {
       "name": "Spectrogram",
       "module": "dsp",
-      "header": "dsp/spectrogram.h",
+      "header": "dsp/tfr/spectrogram.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10135,7 +10070,7 @@
     {
       "name": "AnnotateAmplitudeParams",
       "module": "dsp",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10154,9 +10089,9 @@
       "python_url": null
     },
     {
-      "name": "AnnotateMusclParams",
+      "name": "AnnotateMuscleZscoreParams",
       "module": "dsp",
-      "header": "dsp/annotate_artifact.h",
+      "header": "dsp/artifacts/annotate_artifact.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10175,9 +10110,9 @@
       "python_url": null
     },
     {
-      "name": "ArtifactDetectEcgParams",
+      "name": "ECGEventParams",
       "module": "dsp",
-      "header": "dsp/artifact_detect.h",
+      "header": "dsp/artifacts/artifact_detector.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10196,9 +10131,9 @@
       "python_url": null
     },
     {
-      "name": "ArtifactDetectEogParams",
+      "name": "EOGEventParams",
       "module": "dsp",
-      "header": "dsp/artifact_detect.h",
+      "header": "dsp/artifacts/artifact_detector.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10217,14 +10152,14 @@
       "python_url": null
     },
     {
-      "name": "ArtifactDetectProjParams",
+      "name": "ArtifactProjectionParams",
       "module": "dsp",
-      "header": "dsp/artifact_detect.h",
+      "header": "dsp/artifacts/artifact_detector.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.preprocessing.compute_proj_ecg",
       "sklearn": null,
-      "test": "test_dsp_artifact_detect",
+      "test": "test_dsp_artifact_detector",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
@@ -10239,9 +10174,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "BadChannelDetectParams",
+      "name": "BadChannelDetectorParams",
       "module": "dsp",
-      "header": "dsp/bad_channel_detect.h",
+      "header": "dsp/artifacts/bad_channel_detector.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10262,7 +10197,7 @@
     {
       "name": "BadChannelsMaxwellParams",
       "module": "dsp",
-      "header": "dsp/bad_channels_maxwell.h",
+      "header": "dsp/sss/bad_channels_maxwell.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10284,33 +10219,9 @@
       "python_url": null
     },
     {
-      "name": "BadChannelsMaxwellResult",
-      "module": "dsp",
-      "header": "dsp/bad_channels_maxwell.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_maxwell",
-      "example_snippet": [
-        "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 47,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "BridgedElectrodeParams",
       "module": "dsp",
-      "header": "dsp/bridged_electrodes.h",
+      "header": "dsp/artifacts/bridged_electrodes.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10324,27 +10235,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 48,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "CsdResult",
-      "module": "dsp",
-      "header": "dsp/csd.h",
-      "origin": "mne-c + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#csd_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 82,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -10392,51 +10282,9 @@
       "python_url": null
     },
     {
-      "name": "DpssResult",
+      "name": "FilterCHPIParams",
       "module": "dsp",
-      "header": "dsp/dpss.h",
-      "origin": "mne-c + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#dpss_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 84,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "EpochExtractorParams",
-      "module": "dsp",
-      "header": "dsp/epoch_extractor.h",
-      "origin": "mne-c + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_preprocessing",
-      "example_snippet": [
-        "ex_dsp_preprocessing/main.cpp#epoch_extractor_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 85,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "FilterChpiParams",
-      "module": "dsp",
-      "header": "dsp/filter_chpi.h",
+      "header": "dsp/filter/filter_chpi.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10458,9 +10306,9 @@
       "python_url": null
     },
     {
-      "name": "FineCalEntry",
+      "name": "FineCalibrationEntry",
       "module": "dsp",
-      "header": "dsp/fine_calibration.h",
+      "header": "dsp/sss/fine_calibration.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10482,9 +10330,9 @@
       "python_url": null
     },
     {
-      "name": "HeadPosEntry",
+      "name": "HeadPosition",
       "module": "dsp",
-      "header": "dsp/maxwell_movement_comp.h",
+      "header": "dsp/sss/movement_compensation.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10506,30 +10354,9 @@
       "python_url": null
     },
     {
-      "name": "IcaResult",
+      "name": "IIRBiquad",
       "module": "dsp",
-      "header": "dsp/ica.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_preprocessing",
-      "example_snippet": [
-        "ex_dsp_preprocessing/main.cpp#ica_run"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 52,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "IirBiquad",
-      "module": "dsp",
-      "header": "dsp/iirfilter.h",
+      "header": "dsp/filter/iir_filter.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10548,30 +10375,9 @@
       "python_url": null
     },
     {
-      "name": "InfomaxResult",
+      "name": "BadChannelsLOFParams",
       "module": "dsp",
-      "header": "dsp/extended_infomax.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_preprocessing",
-      "example_snippet": [
-        "ex_dsp_preprocessing/main.cpp#extended_infomax_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 54,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "LofBadChannelParams",
-      "module": "dsp",
-      "header": "dsp/bad_channels_lof.h",
+      "header": "dsp/artifacts/bad_channels_lof.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10590,9 +10396,9 @@
       "python_url": null
     },
     {
-      "name": "MaxwellMoveCompParams",
+      "name": "MovementCompensationParams",
       "module": "dsp",
-      "header": "dsp/maxwell_movement_comp.h",
+      "header": "dsp/sss/movement_compensation.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10609,69 +10415,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 56,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "MorletTfrResult",
-      "module": "dsp",
-      "header": "dsp/morlet_tfr.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 57,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "MultitaperPsdResult",
-      "module": "dsp",
-      "header": "dsp/multitaper_psd.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#multitaper_psd_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 58,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "MultitaperTfrResult",
-      "module": "dsp",
-      "header": "dsp/multitaper_tfr.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_spectral",
-      "example_snippet": [
-        "ex_dsp_spectral/main.cpp#multitaper_tfr_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 59,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -10740,9 +10483,9 @@
       "python_url": null
     },
     {
-      "name": "SSSParams",
+      "name": "MaxwellFilterParams",
       "module": "dsp",
-      "header": "dsp/sss.h",
+      "header": "dsp/sss/maxwell_filter.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10764,7 +10507,7 @@
       "python_url": null
     },
     {
-      "name": "SimulateStcParams",
+      "name": "SimulateSTCParams",
       "module": "dsp",
       "header": "dsp/simulate.h",
       "origin": "mne-python + custom",
@@ -10780,69 +10523,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 62,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "SurfaceLaplacianResult",
-      "module": "dsp",
-      "header": "dsp/surface_laplacian.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_preprocessing",
-      "example_snippet": [
-        "ex_dsp_preprocessing/main.cpp#surface_laplacian_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 63,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "WelchPsdResult",
-      "module": "dsp",
-      "header": "dsp/welch_psd.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_analysis",
-      "example_snippet": [
-        "ex_dsp_analysis/main.cpp#welch_psd_compute"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 64,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "XdawnResult",
-      "module": "dsp",
-      "header": "dsp/xdawn.h",
-      "origin": "mne-python + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_dsp_preprocessing",
-      "example_snippet": [
-        "ex_dsp_preprocessing/main.cpp#xdawn_fit"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 65,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -11717,14 +11397,14 @@
       "example_exempt_reason": "Plain result type of mapRangeExact(), which maps an epoch of one stream to the samples of another stream."
     },
     {
-      "name": "IirStreamFilter",
+      "name": "IIRStreamFilter",
       "module": "dsp",
-      "header": "dsp/iirfilter.h",
+      "header": "dsp/filter/iir_filter.h",
       "origin": "scipy",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_dsp_iirfilter",
+      "test": "test_dsp_iir_filter",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#iir_stream_usage"
@@ -15920,7 +15600,7 @@
       {
         "python": "mne.decoding.FilterEstimator",
         "status": "partial",
-        "mne_cpp": "FirFilter::filterData",
+        "mne_cpp": "FIRFilter::filterData",
         "note": "filters exist; no transformer wrapper",
         "test": "test_dsp_annotate_artifact"
       },
@@ -15984,7 +15664,7 @@
       {
         "python": "mne.decoding.TemporalFilter",
         "status": "partial",
-        "mne_cpp": "FirFilter::filterData",
+        "mne_cpp": "FIRFilter::filterData",
         "note": "no transformer wrapper",
         "test": "test_dsp_annotate_artifact"
       },
@@ -15997,9 +15677,9 @@
       {
         "python": "mne.decoding.TimeFrequency",
         "status": "partial",
-        "mne_cpp": "MorletTfr::computeMultiChannel",
+        "mne_cpp": "AverageTFR::morlet",
         "note": "no transformer; power only",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.decoding.TransformerMixin",
@@ -16925,7 +16605,7 @@
       {
         "python": "mne.preprocessing.EOGRegression",
         "status": "partial",
-        "mne_cpp": "mne::EogRegression",
+        "mne_cpp": "mne::EOGRegression",
         "note": "matrix input; no Epochs/Evoked, picks argument, proj handling or saving",
         "test": "test_dsp_eog_regression"
       },
@@ -17001,22 +16681,22 @@
         "status": "implemented",
         "mne_cpp": "SSS basis (mne)",
         "note": "",
-        "test": "test_dsp_sss"
+        "test": "test_dsp_maxwell_filter"
       },
       {
         "python": "mne.preprocessing.compute_proj_ecg",
         "status": "implemented",
-        "mne_cpp": "ArtifactDetect::computeProjEcg",
+        "mne_cpp": "ArtifactDetector::computeProjEcg",
         "note": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported.",
-        "test": "test_dsp_artifact_detect",
+        "test": "test_dsp_artifact_detector",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.preprocessing.compute_proj_eog",
         "status": "implemented",
-        "mne_cpp": "ArtifactDetect::computeProjEog",
+        "mne_cpp": "ArtifactDetector::computeProjEog",
         "note": "average=True, meg='separate', FIR filter; raw_event, avg_ref and IIR options are not ported.",
-        "test": "test_dsp_artifact_detect",
+        "test": "test_dsp_artifact_detector",
         "equivalence": "equivalent"
       },
       {
@@ -17040,16 +16720,16 @@
       {
         "python": "mne.preprocessing.create_ecg_epochs",
         "status": "partial",
-        "mne_cpp": "detectEcg, EpochExtractor::extract",
+        "mne_cpp": "detectEcg, Epochs::extractEpochs",
         "note": "no combined detect+epoch helper",
-        "test": "test_dsp_artifact_detect"
+        "test": "test_dsp_artifact_detector"
       },
       {
         "python": "mne.preprocessing.create_eog_epochs",
         "status": "partial",
-        "mne_cpp": "detectEog, EpochExtractor::extract",
+        "mne_cpp": "detectEog, Epochs::extractEpochs",
         "note": "no combined detect+epoch helper",
-        "test": "test_dsp_artifact_detect"
+        "test": "test_dsp_artifact_detector"
       },
       {
         "python": "mne.preprocessing.equalize_bads",
@@ -17067,24 +16747,24 @@
       {
         "python": "mne.preprocessing.find_bad_channels_maxwell",
         "status": "partial",
-        "mne_cpp": "mne::findBadChannelsMaxwell",
+        "mne_cpp": "mne::BadChannelsMaxwell::find",
         "note": "robust z-score of the whole-recording SSS residual, not mne's chunk-wise limit/min_count; no flat channels",
         "test": "test_dsp_bad_channels_maxwell"
       },
       {
         "python": "mne.preprocessing.find_ecg_events",
         "status": "implemented",
-        "mne_cpp": "ArtifactDetect::detectEcg",
+        "mne_cpp": "ArtifactDetector::detectEcg",
         "note": "",
-        "test": "test_dsp_artifact_detect",
+        "test": "test_dsp_artifact_detector",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.preprocessing.find_eog_events",
         "status": "implemented",
-        "mne_cpp": "ArtifactDetect::detectEog",
+        "mne_cpp": "ArtifactDetector::detectEog",
         "note": "",
-        "test": "test_dsp_artifact_detect",
+        "test": "test_dsp_artifact_detector",
         "equivalence": "equivalent"
       },
       {
@@ -17098,14 +16778,14 @@
         "status": "partial",
         "mne_cpp": "detectEcg",
         "note": "needs an Info ECG channel; no ICA-source input",
-        "test": "test_dsp_artifact_detect"
+        "test": "test_dsp_artifact_detector"
       },
       {
         "python": "mne.preprocessing.ica_find_eog_events",
         "status": "partial",
         "mne_cpp": "detectEog",
         "note": "needs an Info EOG channel; no ICA-source input",
-        "test": "test_dsp_artifact_detect"
+        "test": "test_dsp_artifact_detector"
       },
       {
         "python": "mne.preprocessing.infomax",
@@ -17125,7 +16805,7 @@
         "status": "partial",
         "mne_cpp": "SSS/tSSS (mne)",
         "note": "no movement compensation",
-        "test": "test_dsp_sss"
+        "test": "test_dsp_maxwell_filter"
       },
       {
         "python": "mne.preprocessing.maxwell_filter_prepare_emptyroom",
@@ -17144,7 +16824,7 @@
         "status": "implemented",
         "mne_cpp": "mne::peakFinderMne",
         "note": "",
-        "test": "test_dsp_artifact_detect",
+        "test": "test_dsp_artifact_detector",
         "equivalence": "equivalent"
       },
       {
@@ -17174,7 +16854,7 @@
       {
         "python": "mne.preprocessing.regress_artifact",
         "status": "partial",
-        "mne_cpp": "mne::EogRegression::fitApply",
+        "mne_cpp": "mne::EOGRegression::fitApply",
         "note": "matrix input; no betas input or output",
         "test": "test_dsp_eog_regression"
       },
@@ -17773,30 +17453,30 @@
       {
         "python": "mne.time_frequency.AverageTFR",
         "status": "partial",
-        "mne_cpp": "MorletTfrResult, MultitaperTfrResult",
+        "mne_cpp": "AverageTFR",
         "note": "result struct only; no info/average/IO",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.AverageTFRArray",
         "status": "partial",
-        "mne_cpp": "MorletTfrResult",
+        "mne_cpp": "AverageTFR",
         "note": "result struct only",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.BaseTFR",
         "status": "partial",
-        "mne_cpp": "MultitaperTfrResult",
+        "mne_cpp": "AverageTFR",
         "note": "no common TFR base class",
         "test": "test_dsp_multitaper"
       },
       {
         "python": "mne.time_frequency.CrossSpectralDensity",
         "status": "partial",
-        "mne_cpp": "mne::CsdResult",
+        "mne_cpp": "mne::CrossSpectralDensity",
         "note": "no channel names/pick/IO",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.EpochsSpectrum",
@@ -17825,30 +17505,30 @@
       {
         "python": "mne.time_frequency.RawTFR",
         "status": "partial",
-        "mne_cpp": "MorletTfr::computeMultiChannel",
+        "mne_cpp": "AverageTFR::morlet",
         "note": "result struct only",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.RawTFRArray",
         "status": "partial",
-        "mne_cpp": "MorletTfrResult",
+        "mne_cpp": "AverageTFR",
         "note": "result struct only",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.Spectrum",
         "status": "partial",
-        "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+        "mne_cpp": "mne::Spectrum, Spectrum",
         "note": "PSD and frequencies only; no Info, plotting or I/O",
-        "test": "test_dsp_welch_psd"
+        "test": "test_dsp_spectrum"
       },
       {
         "python": "mne.time_frequency.SpectrumArray",
         "status": "partial",
-        "mne_cpp": "mne::WelchPsdResult, MultitaperPsdResult",
+        "mne_cpp": "mne::Spectrum, Spectrum",
         "note": "PSD and frequencies only; no Info, plotting or I/O",
-        "test": "test_dsp_welch_psd"
+        "test": "test_dsp_spectrum"
       },
       {
         "python": "mne.time_frequency.combine_spectrum",
@@ -17865,44 +17545,44 @@
       {
         "python": "mne.time_frequency.csd_array_fourier",
         "status": "partial",
-        "mne_cpp": "Csd::computeFourier",
+        "mne_cpp": "CrossSpectralDensity::fourier",
         "note": "2-D input; no averaging over epochs",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.csd_array_morlet",
         "status": "partial",
-        "mne_cpp": "Csd::computeMorlet",
+        "mne_cpp": "CrossSpectralDensity::morlet",
         "note": "2-D input; no averaging over epochs",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.csd_array_multitaper",
         "status": "partial",
-        "mne_cpp": "Csd::computeMultitaper",
+        "mne_cpp": "CrossSpectralDensity::multitaper",
         "note": "2-D input; no averaging over epochs",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.csd_fourier",
         "status": "partial",
-        "mne_cpp": "Csd::computeFourier",
+        "mne_cpp": "CrossSpectralDensity::fourier",
         "note": "matrix input; no Epochs object",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.csd_morlet",
         "status": "partial",
-        "mne_cpp": "Csd::computeMorlet",
+        "mne_cpp": "CrossSpectralDensity::morlet",
         "note": "matrix input; no Epochs object",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.csd_multitaper",
         "status": "partial",
-        "mne_cpp": "Csd::computeMultitaper",
+        "mne_cpp": "CrossSpectralDensity::multitaper",
         "note": "matrix input; no Epochs object",
-        "test": "test_dsp_csd"
+        "test": "test_dsp_cross_spectral_density"
       },
       {
         "python": "mne.time_frequency.csd_tfr",
@@ -17913,7 +17593,7 @@
       {
         "python": "mne.time_frequency.dpss_windows",
         "status": "implemented",
-        "mne_cpp": "mne::Dpss::compute",
+        "mne_cpp": "mne::DPSS::compute",
         "note": "",
         "test": "test_dsp_multitaper",
         "equivalence": "equivalent"
@@ -17939,9 +17619,9 @@
       {
         "python": "mne.time_frequency.morlet",
         "status": "partial",
-        "mne_cpp": "MorletTfr::buildWavelet",
+        "mne_cpp": "AverageTFR::morletWavelet",
         "note": "one frequency per call; no sigma",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.pick_channels_csd",
@@ -17952,16 +17632,16 @@
       {
         "python": "mne.time_frequency.psd_array_multitaper",
         "status": "partial",
-        "mne_cpp": "mne::MultitaperPsd::compute",
+        "mne_cpp": "mne::Spectrum::multitaper",
         "note": "normalization='full' only, no adaptive weights or fmin/fmax",
         "test": "test_dsp_multitaper"
       },
       {
         "python": "mne.time_frequency.psd_array_welch",
         "status": "partial",
-        "mne_cpp": "mne::WelchPsd::compute",
+        "mne_cpp": "mne::Spectrum::welch",
         "note": "overlap as a fraction, n_per_seg = n_fft, mean average only, no fmin/fmax",
-        "test": "test_dsp_welch_psd"
+        "test": "test_dsp_spectrum"
       },
       {
         "python": "mne.time_frequency.read_csd",
@@ -17999,14 +17679,14 @@
       {
         "python": "mne.time_frequency.tfr_array_morlet",
         "status": "partial",
-        "mne_cpp": "MorletTfr::computeMultiChannel",
+        "mne_cpp": "AverageTFR::morlet",
         "note": "power only; single epoch; no complex/ITC",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.tfr_array_multitaper",
         "status": "partial",
-        "mne_cpp": "mne::MultitaperTfr::computeArray",
+        "mne_cpp": "mne::AverageTFR::multitaper",
         "note": "power for one epoch; no complex/ITC/decim",
         "test": "test_dsp_multitaper"
       },
@@ -18019,14 +17699,14 @@
       {
         "python": "mne.time_frequency.tfr_morlet",
         "status": "partial",
-        "mne_cpp": "MorletTfr::compute",
+        "mne_cpp": "AverageTFR::morlet",
         "note": "no Epochs input, averaging or ITC",
-        "test": "test_dsp_morlet_tfr"
+        "test": "test_dsp_average_tfr"
       },
       {
         "python": "mne.time_frequency.tfr_multitaper",
         "status": "partial",
-        "mne_cpp": "mne::MultitaperTfr::computeArray",
+        "mne_cpp": "mne::AverageTFR::multitaper",
         "note": "matrix input; no Epochs/Evoked, averaging or ITC",
         "test": "test_dsp_multitaper"
       },
@@ -18383,7 +18063,7 @@
         ],
         "classes": [
           "FilterKernel",
-          "FirFilter"
+          "FIRFilter"
         ],
         "methods": [],
         "examples": [
@@ -18402,9 +18082,8 @@
         ],
         "tools": [],
         "classes": [
-          "WelchPsd",
-          "MultitaperPsd",
-          "MorletTfr"
+          "Spectrum",
+          "AverageTFR"
         ],
         "methods": [],
         "examples": [

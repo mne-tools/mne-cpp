@@ -42,7 +42,7 @@
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/eventmanager.h>
 #include <anShared/Management/communicator.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/core/info.h>

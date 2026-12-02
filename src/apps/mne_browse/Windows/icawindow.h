@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/ica.h>
+#include <mne/dsp/ica/ica.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -131,7 +131,7 @@ private:
     int m_firstSample = 0;
 
     // ICA result
-    mne::IcaResult m_icaResult;
+    mne::ICA m_icaResult;
     bool m_bHasResult = false;
 };
 

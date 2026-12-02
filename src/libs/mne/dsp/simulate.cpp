@@ -52,7 +52,7 @@ using namespace Eigen;
 InvSourceEstimate mne::simulateStc(
     const VectorXi& activeVertices,
     const VectorXi& allVertices,
-    const SimulateStcParams& params)
+    const SimulateSTCParams& params)
 {
     const int nAll = static_cast<int>(allVertices.size());
     const int nActive = static_cast<int>(activeVertices.size());

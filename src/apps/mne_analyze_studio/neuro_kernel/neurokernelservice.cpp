@@ -22,7 +22,7 @@
 #include <jsonrpcmessage.h>
 #include <capabilityutils.h>
 
-#include <mne/dsp/welch_psd.h>
+#include <mne/dsp/tfr/spectrum.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -471,13 +471,13 @@ QJsonObject NeuroKernelService::handleToolCallUnchecked(const QJsonObject& param
         }
 
         const Eigen::RowVectorXi selectedPicks = picks.head(pickCount);
-        const mne::WelchPsdResult psdResult =
-            mne::WelchPsd::compute(data,
-                                   raw.info.sfreq,
-                                   std::min(nfft, static_cast<int>(data.cols())),
-                                   0.5,
-                                   mne::WelchPsd::Hann,
-                                   selectedPicks);
+        const mne::Spectrum psdResult =
+            mne::Spectrum::welch(data,
+                                 raw.info.sfreq,
+                                 std::min(nfft, static_cast<int>(data.cols())),
+                                 0.5,
+                                 mne::Spectrum::Hann,
+                                 selectedPicks);
 
         const Eigen::RowVectorXd meanPsd = psdResult.matPsd.colwise().mean();
         QJsonArray frequencies;

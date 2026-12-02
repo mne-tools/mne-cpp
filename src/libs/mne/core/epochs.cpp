@@ -42,6 +42,7 @@
 #include <format>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -91,6 +92,19 @@ void checkChThreshold(ArtifactRejectionData& inputData)
     } else {
         inputData.bRejected = false;
     }
+}
+
+
+// Subtracts the per-channel mean over the baseline columns [iBase0, iBase1] (inclusive); a window outside the epoch
+// is skipped.
+void applyEpochBaseline(MatrixXd& matEpoch, int iBase0, int iBase1)
+{
+    if (iBase0 > iBase1 || iBase0 < 0 || iBase1 >= matEpoch.cols())
+        return;
+    const int nBaseSamp = iBase1 - iBase0 + 1;
+    // Per-channel baseline mean
+    VectorXd baseline = matEpoch.block(0, iBase0, matEpoch.rows(), nBaseSamp).rowwise().mean();
+    matEpoch.colwise() -= baseline;
 }
 
 } // namespace
@@ -618,4 +632,122 @@ Evoked Epochs::computeAverage(const Raw& raw,
     evoked.baseline = bApplyBaseline ? std::pair<float, float>(fTBaselineFromS, fTBaselineToS)
                                      : std::pair<float, float>(0.0f, 0.0f);
     return evoked;
+}
+
+//=============================================================================================================
+
+std::vector<EpochData> Epochs::extractEpochs(const MatrixXd& matData,
+                                             const std::vector<int>& eventSamples,
+                                             double dSFreq,
+                                             double dTmin,
+                                             double dTmax,
+                                             const std::optional<std::pair<double, double>>& baseline,
+                                             double dReject,
+                                             const std::vector<int>& eventCodes)
+{
+    std::vector<EpochData> epochs;
+
+    if (matData.size() == 0 || eventSamples.empty())
+        return epochs;
+    if (dSFreq <= 0.0) {
+        Log::warning("Epochs::extractEpochs: invalid sampling frequency.");
+        return epochs;
+    }
+
+    const int nSamp = static_cast<int>(matData.cols());
+    const int nCh = static_cast<int>(matData.rows());
+
+    // Convert time to sample offsets
+    const int iOffset0 = static_cast<int>(std::round(dTmin * dSFreq));
+    const int iOffset1 = static_cast<int>(std::round(dTmax * dSFreq));
+    const int epochLen = iOffset1 - iOffset0 + 1;
+
+    if (epochLen <= 0) {
+        Log::warning("Epochs::extractEpochs: tmax must be > tmin.");
+        return epochs;
+    }
+
+    // Baseline window sample indices within the epoch (0-based)
+    const int iBase0 = baseline ? static_cast<int>(std::round((baseline->first - dTmin) * dSFreq)) : 0;
+    const int iBase1 = baseline ? static_cast<int>(std::round((baseline->second - dTmin) * dSFreq)) : -1;
+
+    const bool bHaveCodes = (eventCodes.size() == eventSamples.size());
+
+    for (int ev = 0; ev < std::ssize(eventSamples); ++ev) {
+        const int evSamp = eventSamples[ev];
+        const int s0 = evSamp + iOffset0;
+        const int s1 = evSamp + iOffset1;
+
+        // Skip if epoch extends outside the recording
+        if (s0 < 0 || s1 >= nSamp)
+            continue;
+
+        EpochData epoch;
+        epoch.data = matData.block(0, s0, nCh, epochLen);
+        epoch.tmin = static_cast<float>(dTmin);
+        epoch.tmax = static_cast<float>(dTmax);
+        epoch.event = bHaveCodes ? eventCodes[ev] : 1;
+        epoch.bReject = false;
+
+        // Baseline correction
+        if (baseline) {
+            applyEpochBaseline(epoch.data, iBase0, iBase1);
+        }
+
+        // Amplitude rejection: peak-to-peak per channel
+        if (dReject > 0.0) {
+            for (int ch = 0; ch < nCh; ++ch) {
+                const RowVectorXd row = epoch.data.row(ch);
+                double ptp = row.maxCoeff() - row.minCoeff();
+                if (ptp > dReject) {
+                    epoch.bReject = true;
+                    break;
+                }
+            }
+        }
+
+        epochs.push_back(epoch);
+    }
+
+    return epochs;
+}
+
+//=============================================================================================================
+
+MatrixXd Epochs::averageData(const std::vector<EpochData>& epochs)
+{
+    MatrixXd result;
+    int nGood = 0;
+
+    for (const EpochData& ep : epochs) {
+        if (ep.bReject)
+            continue;
+        if (result.size() == 0) {
+            result = ep.data;
+        } else {
+            if (ep.data.rows() != result.rows() || ep.data.cols() != result.cols()) {
+                Log::warning("Epochs::averageData: epoch dimension mismatch, skipping.");
+                continue;
+            }
+            result += ep.data;
+        }
+        ++nGood;
+    }
+
+    if (nGood > 1)
+        result /= static_cast<double>(nGood);
+    return result;
+}
+
+//=============================================================================================================
+
+std::vector<EpochData> Epochs::rejectMarked(const std::vector<EpochData>& epochs)
+{
+    std::vector<EpochData> good;
+    good.reserve(epochs.size());
+    for (const EpochData& ep : epochs) {
+        if (!ep.bReject)
+            good.push_back(ep);
+    }
+    return good;
 }

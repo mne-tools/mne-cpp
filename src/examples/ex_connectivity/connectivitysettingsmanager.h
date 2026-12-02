@@ -26,7 +26,7 @@
 #include <mne/viz/backends/qt/plots/plot.h>
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
-#include <mne/dsp/spectrogram.h>
+#include <mne/dsp/tfr/spectrogram.h>
 #include <mne/core/epochs.h>
 
 //=============================================================================================================

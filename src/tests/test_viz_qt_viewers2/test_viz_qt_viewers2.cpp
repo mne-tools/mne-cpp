@@ -71,8 +71,8 @@
 #include <mne/core/dig_point.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/filterio.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/filter_kernel_file.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -143,7 +143,7 @@ using namespace mne::viz;
 using namespace mne::viz::qt;
 using namespace mne;
 using mne::FilterKernel;
-using mne::FilterIO;
+using mne::FilterKernelFile;
 using Eigen::MatrixXd;
 
 namespace
@@ -819,7 +819,7 @@ void TestVizQtViewers2::filterDesignPanel_designExportLoad()
     panel->form().set_value(FilterDesignPanel::export_coefficients_key, sFile.toStdString());
     QVERIFY(QFile::exists(sFile));
     // The file is named after type, band and sampling rate
-    const auto exported = FilterIO::read_filter(sFile.toStdString());
+    const auto exported = FilterKernelFile::read_filter(sFile.toStdString());
     QVERIFY(exported);
     QCOMPARE(exported->name(), std::format("{}_4_30_Fs{}", kernel.filter_type().name(), static_cast<int>(kernel.sampling_frequency())));
 

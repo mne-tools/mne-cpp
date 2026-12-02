@@ -8,9 +8,9 @@
 #include <cmath>
 #include <complex>
 
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/parksmcclellan.h>
-#include <mne/dsp/cosinefilter.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/parks_mcclellan.h>
+#include <mne/dsp/filter/cosine_filter.h>
 #include <numbers>
 
 using namespace mne;

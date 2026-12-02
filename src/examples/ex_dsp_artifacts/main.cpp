@@ -22,15 +22,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/annotate_artifact.h>
+#include <mne/dsp/artifacts/annotate_artifact.h>
 #include <mne/base/string_utils.h>
-#include <mne/dsp/artifact_detect.h>
-#include <mne/dsp/bad_channel_detect.h>
-#include <mne/dsp/bad_channels_lof.h>
-#include <mne/dsp/bridged_electrodes.h>
+#include <mne/dsp/artifacts/artifact_detector.h>
+#include <mne/dsp/artifacts/bad_channel_detector.h>
+#include <mne/dsp/artifacts/bad_channels_lof.h>
+#include <mne/dsp/artifacts/bridged_electrodes.h>
 #include <mne/dsp/eeg_reference.h>
-#include <mne/dsp/eog_regression.h>
-#include <mne/dsp/stim_artifact.h>
+#include <mne/dsp/artifacts/eog_regression.h>
+#include <mne/dsp/artifacts/stim_artifact.h>
 
 #include <mne/core/annotations.h>
 #include <mne/core/channel_info.h>
@@ -242,10 +242,10 @@ int main(int argc, char* argv[])
     data.row(7) = data.row(6) + 0.1e-6 * MatrixXd::NullaryExpr(1, n, [&]() { return noise(gen); }); // bridged pair
 
     //! [artifact_detect_usage]
-    ArtifactDetect::EcgParams ecg;                                                      // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
-    ArtifactDetect::EogParams eog;                                                      // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
-    const std::vector<int> beats = ArtifactDetect::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel
-    const std::vector<int> blinks = ArtifactDetect::detectEog(data, info, kSFreq, eog); // blink peaks on the EOG channel
+    ECGEventParams ecg;                                                                   // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
+    EOGEventParams eog;                                                                   // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
+    const std::vector<int> beats = ArtifactDetector::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel
+    const std::vector<int> blinks = ArtifactDetector::detectEog(data, info, kSFreq, eog); // blink peaks on the EOG channel
     //! [artifact_detect_usage]
     ok &= expect(beats.size() == 12 && std::abs(beats[0] - 100) <= 2 && std::abs(beats[1] - beats[0] - 200) <= 2,
                  std::format("ECG: {} beats, first at sample {} (12 beats every 200 samples from 100)", beats.size(), beats.empty() ? -1 : beats[0]));
@@ -253,16 +253,16 @@ int main(int argc, char* argv[])
                  std::format("EOG: {} blinks, second at sample {} (3 blinks around 325, 1125, 1925)", blinks.size(), blinks.size() > 1 ? blinks[1] : -1));
 
     //! [bad_channel_detect_usage]
-    BadChannelDetect::Params badParams;
+    BadChannelDetector::Params badParams;
     badParams.dFlatThreshold = 1e-9; // EEG in volts
-    const std::vector<int> flat = BadChannelDetect::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
-    const std::vector<int> bad = BadChannelDetect::detect(data.topRows(kEeg), badParams);
+    const std::vector<int> flat = BadChannelDetector::detectFlat(data.topRows(kEeg), badParams.dFlatThreshold);
+    const std::vector<int> bad = BadChannelDetector::detect(data.topRows(kEeg), badParams);
     //! [bad_channel_detect_usage]
     ok &= expect(flat == std::vector<int>({2}) && std::ranges::contains(bad, 2) && std::ranges::contains(bad, 5),
-                 std::format("BadChannelDetect: flat {}, bad {} (flat 2, noisy 5)", flat.size() == 1 ? flat[0] : -1, bad.size()));
+                 std::format("BadChannelDetector: flat {}, bad {} (flat 2, noisy 5)", flat.size() == 1 ? flat[0] : -1, bad.size()));
 
     //! [find_bad_channels_lof_usage]
-    LofBadChannelParams lofParams;
+    BadChannelsLOFParams lofParams;
     lofParams.iNNeighbors = 4;
     lofParams.bEegOnly = true;
     const StringList lofBad = findBadChannelsLof(data, info, lofParams); // features: std, kurtosis, max |x|
@@ -286,7 +286,7 @@ int main(int argc, char* argv[])
 
     //! [eog_regression_usage]
     MatrixXd cleaned = data;
-    EogRegression regression;
+    EOGRegression regression;
     regression.fit(cleaned, info); // EOG channels are found by kind
     regression.apply(cleaned, info);
     //! [eog_regression_usage]
@@ -349,7 +349,7 @@ int main(int argc, char* argv[])
         }
     }
     //! [annotate_muscle_zscore_usage]
-    AnnotateMusclParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
+    AnnotateMuscleZscoreParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
     const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
     //! [annotate_muscle_zscore_usage]
     // mne.preprocessing.annotate_muscle_zscore on the same data: one BAD_muscle, onset 1.563 s, duration 0.875 s
@@ -407,7 +407,7 @@ int main(int argc, char* argv[])
         repaired[t] = cleaned(0, t) * 1e6;
     }
     viz::LineChart repair;
-    repair.set_title("EEG0 repaired by EogRegression");
+    repair.set_title("EEG0 repaired by EOGRegression");
     repair.set_x_label("time (s)");
     repair.set_y_label("EEG0 (\u00b5V)");
     repair.add_series(seconds, recorded, "recorded", viz::Color{170, 170, 170});

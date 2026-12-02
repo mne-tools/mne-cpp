@@ -7,15 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for PicardIca.
+ * @brief    Tests for PicardICA.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/picard_ica.h>
-#include <mne/dsp/ica.h>
+#include <mne/dsp/ica/picard_ica.h>
+#include <mne/dsp/ica/ica.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -109,7 +109,7 @@ void TestPicardIca::initTestCase()
 
 void TestPicardIca::testBasicRun()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 3);
+    ICA result = PicardICA::run(m_mixedData, 3);
     QVERIFY(result.matSources.rows() == 3);
     QVERIFY(result.matSources.cols() == m_nSamples);
 }
@@ -118,7 +118,7 @@ void TestPicardIca::testBasicRun()
 
 void TestPicardIca::testDimensions()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 3);
+    ICA result = PicardICA::run(m_mixedData, 3);
     QCOMPARE(static_cast<int>(result.matUnmixing.rows()), 3);
     QCOMPARE(static_cast<int>(result.matUnmixing.cols()), m_nCh);
     QCOMPARE(static_cast<int>(result.matMixing.rows()), m_nCh);
@@ -130,7 +130,7 @@ void TestPicardIca::testDimensions()
 
 void TestPicardIca::testConvergence()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 3, 1000, 1e-4);
+    ICA result = PicardICA::run(m_mixedData, 3, 1000, 1e-4);
     QVERIFY(result.bConverged);
 }
 
@@ -138,7 +138,7 @@ void TestPicardIca::testConvergence()
 
 void TestPicardIca::testSourceSeparation()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 3);
+    ICA result = PicardICA::run(m_mixedData, 3);
 
     // Each recovered source should correlate strongly with exactly one original source
     for (int k = 0; k < 3; ++k) {
@@ -160,7 +160,7 @@ void TestPicardIca::testSourceSeparation()
 
 void TestPicardIca::testReducedComponents()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 2);
+    ICA result = PicardICA::run(m_mixedData, 2);
     QCOMPARE(static_cast<int>(result.matSources.rows()), 2);
     QCOMPARE(static_cast<int>(result.matUnmixing.rows()), 2);
     QCOMPARE(static_cast<int>(result.matMixing.cols()), 2);
@@ -170,7 +170,7 @@ void TestPicardIca::testReducedComponents()
 
 void TestPicardIca::testMixingUnmixingInverse()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 3);
+    ICA result = PicardICA::run(m_mixedData, 3);
 
     // W * A ≈ I (up to permutation and sign)
     MatrixXd WA = result.matUnmixing * result.matMixing;
@@ -190,7 +190,7 @@ void TestPicardIca::testMeanRestoration()
     VectorXd addedMean = VectorXd::Ones(m_nCh) * 5.0;
     dataWithMean.colwise() += addedMean;
 
-    IcaResult result = PicardIca::run(dataWithMean, 3);
+    ICA result = PicardICA::run(dataWithMean, 3);
 
     // The mean should be close to addedMean + original mean
     for (int i = 0; i < m_nCh; ++i) {
@@ -204,11 +204,11 @@ void TestPicardIca::testMeanRestoration()
 
 void TestPicardIca::testExcludeViaICA()
 {
-    IcaResult result = PicardIca::run(m_mixedData, 3);
+    ICA result = PicardICA::run(m_mixedData, 3);
 
     // Exclude component 0 using ICA's excludeComponents
     std::vector<int> exclude = {0};
-    MatrixXd cleaned = ICA::excludeComponents(m_mixedData, result, exclude);
+    MatrixXd cleaned = result.excludeComponents(m_mixedData, exclude);
 
     QCOMPARE(static_cast<int>(cleaned.rows()), m_nCh);
     QCOMPARE(static_cast<int>(cleaned.cols()), m_nSamples);
@@ -224,7 +224,7 @@ void TestPicardIca::testInsufficientData()
 {
     MatrixXd small(1, 5);
     small.setRandom();
-    IcaResult result = PicardIca::run(small);
+    ICA result = PicardICA::run(small);
     QVERIFY(result.matSources.size() == 0);
 }
 
@@ -233,7 +233,7 @@ void TestPicardIca::testInsufficientData()
 void TestPicardIca::testSingleComponent()
 {
     // Extract all channels as components (default nComponents = -1)
-    IcaResult result = PicardIca::run(m_mixedData);
+    ICA result = PicardICA::run(m_mixedData);
     QCOMPARE(static_cast<int>(result.matSources.rows()), m_nCh);
 }
 

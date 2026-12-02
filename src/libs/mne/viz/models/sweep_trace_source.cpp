@@ -17,7 +17,7 @@
 #include "sweep_trace_source.h"
 #include "../views/trace_geometry.h"
 #include <mne/base/log.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
 
@@ -140,7 +140,7 @@ bool SweepTraceSource::add_data(std::span<const Eigen::MatrixXd> blocks)
                     m_display.apply_sphara(raw, column, length);
                 }
             }
-            for (const TriggerFlank& trigger : corrected.triggers) {
+            for (const TriggerEdge& trigger : corrected.triggers) {
                 if (trigger.sample >= offset && trigger.sample < offset + length) {
                     m_triggers[triggerChannel].emplace_back(column + trigger.sample - offset, trigger.value);
                 }

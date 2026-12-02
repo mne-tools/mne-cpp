@@ -20,12 +20,12 @@
 //=============================================================================================================
 
 #include <mne/connectivity/metrics/amplitude_envelope_correlation.h>
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/firfilter.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/fir_filter.h>
 #include <mne/dsp/peak_finder.h>
 #include <mne/dsp/simulate.h>
 #include <mne/dsp/sphara.h>
-#include <mne/dsp/welch_psd.h>
+#include <mne/dsp/tfr/spectrum.h>
 
 #include <mne/inv/inv_source_estimate.h>
 
@@ -137,29 +137,29 @@ int main(int argc, char* argv[])
     }
 
     //! [welch_psd_compute]
-    const WelchPsdResult welch = WelchPsd::compute(tones, sFreq, 250, 0.5, WelchPsd::Hann); // 1 Hz bins, 50 % overlap
+    const Spectrum welch = Spectrum::welch(tones, sFreq, 250, 0.5, Spectrum::Hann); // 1 Hz bins, 50 % overlap
     // welch.matPsd: n_channels x 126 one-sided PSD (unit^2/Hz); welch.vecFreqs: 0 ... 125 Hz
     //! [welch_psd_compute]
     // mne.time_frequency.psd_array_welch(x, 250, n_fft=250, n_overlap=125, window="hann")
     ok &= expect(welch.vecFreqs.size() == 126 && std::fabs(welch.matPsd(0, 10) - 0.3333333333333334) < 1e-9 && std::fabs(welch.matPsd(0, 40) - 0.08333333333333323) < 1e-9 && std::fabs(welch.matPsd.sum() - 0.6250000000000001) < 1e-9,
-                 std::format("WelchPsd: P(10 Hz) = {:g}, P(40 Hz) = {:g} match mne psd_array_welch", welch.matPsd(0, 10), welch.matPsd(0, 40)));
+                 std::format("Spectrum::welch: P(10 Hz) = {:g}, P(40 Hz) = {:g} match mne psd_array_welch", welch.matPsd(0, 10), welch.matPsd(0, 40)));
 
     //! [fir_filter_usage]
-    FilterKernel lowPass = FirFilter::design(256, FirFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
-    const RowVectorXd smooth = FirFilter::applyZeroPhase(tones, lowPass);
+    FilterKernel lowPass = FIRFilter::design(256, FIRFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
+    const RowVectorXd smooth = FIRFilter::applyZeroPhase(tones, lowPass);
     //! [fir_filter_usage]
     const double kept = toneAmplitude(smooth.segment(250, 500), 10.0, sFreq);
     const double removed = toneAmplitude(smooth.segment(250, 500), 40.0, sFreq);
     ok &= expect(smooth.size() == tones.size() && std::fabs(kept - 1.0) < 0.02 && removed < 0.01,
-                 std::format("FirFilter 20 Hz low-pass keeps 10 Hz ({:.4f}) and removes 40 Hz ({:.4f})", kept, removed));
+                 std::format("FIRFilter 20 Hz low-pass keeps 10 Hz ({:.4f}) and removes 40 Hz ({:.4f})", kept, removed));
 
     //! [fir_filter_mne_usage]
-    const RowVectorXd mneKernel = FirFilter::designMne(sFreq, -1.0, 20.0);   // mne.filter.create_filter defaults: 165 taps
-    const MatrixXd mneLow = FirFilter::filterData(tones, sFreq, -1.0, 20.0); // mne.filter.filter_data(x, 250, None, 20)
+    const RowVectorXd mneKernel = FIRFilter::designMne(sFreq, -1.0, 20.0);   // mne.filter.create_filter defaults: 165 taps
+    const MatrixXd mneLow = FIRFilter::filterData(tones, sFreq, -1.0, 20.0); // mne.filter.filter_data(x, 250, None, 20)
     //! [fir_filter_mne_usage]
     // mne.filter.filter_data(tones, 250, None, 20, fir_design="firwin"): y[500] = 1.252432598430886e-4, sum |y| = 635.2187231296152
     ok &= expect(mneKernel.size() == 165 && std::fabs(mneLow(0, 500) - 1.252432598430886e-4) < 1e-12 && std::fabs(mneLow.cwiseAbs().sum() - 635.2187231296152) < 1e-9,
-                 std::format("FirFilter::filterData = mne.filter.filter_data (y[500] = {:.12g})", mneLow(0, 500)));
+                 std::format("FIRFilter::filterData = mne.filter.filter_data (y[500] = {:.12g})", mneLow(0, 500)));
 
     // sin(t/40) + 0.3 sin(t/7) + slow drift
     VectorXd wave(200);
@@ -220,7 +220,7 @@ int main(int argc, char* argv[])
         -1.0, 0.0, 1.0, 0.0;
     const mne::InvSourceEstimate stc = simulateStcFromWaveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
 
-    SimulateStcParams gaussians; // one Gaussian bump per active vertex, seeded
+    SimulateSTCParams gaussians; // one Gaussian bump per active vertex, seeded
     gaussians.sfreq = 200.0f;
     gaussians.duration = 0.5f;
     const mne::InvSourceEstimate random = simulateStc((VectorXi(1) << 102).finished(), vertices, gaussians);
@@ -233,7 +233,7 @@ int main(int argc, char* argv[])
 
     // Welch spectra up to 60 Hz of the two tones before and after the 20 Hz low-pass, peaks found on the spectra
     const int shown = 61;
-    const WelchPsdResult lowPassed = WelchPsd::compute(smooth, sFreq, 250, 0.5, WelchPsd::Hann);
+    const Spectrum lowPassed = Spectrum::welch(smooth, sFreq, 250, 0.5, Spectrum::Hann);
     const RowVectorXd freqs = welch.vecFreqs.head(shown);
     const RowVectorXd psd = welch.matPsd.row(0).head(shown);
     PeakFinderParams onSpectrum;

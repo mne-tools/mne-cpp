@@ -17,7 +17,7 @@
 #include "filterplot.h"
 #include "helpers/scenepainter.h"
 
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

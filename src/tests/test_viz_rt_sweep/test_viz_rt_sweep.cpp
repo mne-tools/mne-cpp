@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/base/string_utils.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>

@@ -26,7 +26,7 @@
 #include <mne/viz/panels/projectors_panel.h>
 #include <mne/viz/panels/filter_settings_panel.h>
 #include <mne/viz/panels/sphara_panel.h>
-#include <mne/dsp/rt/rt_filter.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
 #include <mne/dsp/sphara.h>
 #include <mne/math/matrix_io.h>
 #include <scMeas/realtimemultisamplearray.h>
@@ -358,7 +358,7 @@ void NoiseReduction::run()
 
     // Init
     MatrixXd matData;
-    auto pRtFilter = std::make_unique<mne::FilterOverlapAdd>();
+    auto pRtFilter = std::make_unique<mne::OverlapAddFilter>();
 
     while (!isInterruptionRequested()) {
         // Get the current data

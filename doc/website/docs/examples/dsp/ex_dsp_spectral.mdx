@@ -39,33 +39,27 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`IirFilter`](../../api/dsp/iir-filter.mdx) | Signal Processing |
+| [`AverageTFR`](../../api/dsp/average-tfr.mdx) | Signal Processing |
+| [`IIRFilter`](../../api/dsp/iir-filter.mdx) | Signal Processing |
+| [`DPSS`](../../api/dsp/dpss.mdx) | Signal Processing |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`IirBiquad`](../../api/dsp/iir-biquad.mdx) | Signal Processing |
-| [`MorletTfr`](../../api/dsp/morlet-tfr.mdx) | Signal Processing |
+| [`IIRBiquad`](../../api/dsp/iir-biquad.mdx) | Signal Processing |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
-| [`MorletTfrResult`](../../api/dsp/morlet-tfr-result.mdx) | Signal Processing |
-| [`MultitaperPsd`](../../api/dsp/multitaper-psd.mdx) | Signal Processing |
-| [`Csd`](../../api/dsp/csd.mdx) | Signal Processing |
+| [`Spectrum`](../../api/dsp/spectrum.mdx) | Signal Processing |
+| [`CrossSpectralDensity`](../../api/dsp/cross-spectral-density.mdx) | Signal Processing |
 
 ## Used in the API reference
 
-- [CsdResult](../../api/dsp/csd-result.mdx)
-- [Csd](../../api/dsp/csd.mdx)
-- [DpssResult](../../api/dsp/dpss-result.mdx)
-- [Dpss](../../api/dsp/dpss.mdx)
-- [IirBiquad](../../api/dsp/iir-biquad.mdx)
-- [IirFilter](../../api/dsp/iir-filter.mdx)
-- [IirStreamFilter](../../api/dsp/iir-stream-filter.mdx)
-- [MorletTfrResult](../../api/dsp/morlet-tfr-result.mdx)
-- [MorletTfr](../../api/dsp/morlet-tfr.mdx)
-- [MultitaperPsdResult](../../api/dsp/multitaper-psd-result.mdx)
-- [MultitaperPsd](../../api/dsp/multitaper-psd.mdx)
-- [MultitaperTfrResult](../../api/dsp/multitaper-tfr-result.mdx)
-- [MultitaperTfr](../../api/dsp/multitaper-tfr.mdx)
+- [AverageTFR](../../api/dsp/average-tfr.mdx)
+- [CrossSpectralDensity](../../api/dsp/cross-spectral-density.mdx)
+- [DPSS](../../api/dsp/dpss.mdx)
+- [IIRBiquad](../../api/dsp/iir-biquad.mdx)
+- [IIRFilter](../../api/dsp/iir-filter.mdx)
+- [IIRStreamFilter](../../api/dsp/iir-stream-filter.mdx)
 - [PeakFinderParams](../../api/dsp/peak-finder-params.mdx)
 - [Resample](../../api/dsp/resample.mdx)
 - [Spectrogram](../../api/dsp/spectrogram.mdx)
+- [Spectrum](../../api/dsp/spectrum.mdx)
 
 ## Source
 
@@ -93,15 +87,14 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/csd.h>
-#include <mne/dsp/dpss.h>
-#include <mne/dsp/iirfilter.h>
-#include <mne/dsp/morlet_tfr.h>
-#include <mne/dsp/multitaper_psd.h>
-#include <mne/dsp/multitaper_tfr.h>
+#include <mne/dsp/tfr/cross_spectral_density.h>
+#include <mne/dsp/tfr/dpss.h>
+#include <mne/dsp/filter/iir_filter.h>
+#include <mne/dsp/tfr/average_tfr.h>
+#include <mne/dsp/tfr/spectrum.h>
 #include <mne/dsp/peak_finder.h>
-#include <mne/dsp/resample.h>
-#include <mne/dsp/spectrogram.h>
+#include <mne/dsp/filter/resample.h>
+#include <mne/dsp/tfr/spectrogram.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
@@ -176,11 +169,11 @@ double frequencyOfMax(const RowVectorXd& values, const RowVectorXd& freqs)
 
 //=============================================================================================================
 
-double gainAt(const std::vector<IirBiquad>& sos, double freq)
+double gainAt(const std::vector<IIRBiquad>& sos, double freq)
 {
     const std::complex<double> z = std::polar(1.0, -2.0 * kPi * freq / kSFreq); // z^-1
     std::complex<double> h(1.0, 0.0);
-    for (const IirBiquad& s : sos) {
+    for (const IIRBiquad& s : sos) {
         h *= (s.b0 + s.b1 * z + s.b2 * z * z) / (1.0 + s.a1 * z + s.a2 * z * z);
     }
     return std::abs(h);
@@ -204,7 +197,7 @@ int main(int argc, char* argv[])
     }
 
     //! [dpss_compute]
-    const DpssResult dpss = Dpss::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 4 tapers
+    const DPSS dpss = DPSS::compute(64, 2.5, 4); // N = 64 samples, NW = 2.5, 4 tapers
     //! [dpss_compute]
     // scipy.signal.windows.dpss(64, 2.5, 4, return_ratios=True)
     const double dpssErr = maxError(dpss.vecEigenvalues, {0.9999972774351693, 0.9998465484588153, 0.9962668597877571, 0.9524259615013084});
@@ -213,7 +206,7 @@ int main(int argc, char* argv[])
                  "DPSS tapers are orthonormal");
 
     //! [multitaper_psd_compute]
-    const MultitaperPsdResult psd = MultitaperPsd::compute(signal, kSFreq, 2.0); // NW = 2, i.e. +-1 Hz resolution
+    const Spectrum psd = Spectrum::multitaper(signal, kSFreq, 2.0); // NW = 2, i.e. +-1 Hz resolution
     const double binWidth = psd.vecFreqs(1) - psd.vecFreqs(0);
     const double power = psd.matPsd.row(0).sum() * binWidth; // one-sided PSD integrates to the variance
     //! [multitaper_psd_compute]
@@ -224,7 +217,7 @@ int main(int argc, char* argv[])
                  std::format("multitaper PSD at 20/55 Hz {:g}/{:g} = mne, integral {:g}", psd20, psd55, power));
 
     //! [multitaper_tfr_compute]
-    const MultitaperTfrResult tfr = MultitaperTfr::compute(signal, kSFreq, 128, 32); // 128-sample windows, 32-sample hop
+    const AverageTFR tfr = AverageTFR::multitaperSlidingWindow(signal, kSFreq, 128, 32); // 128-sample windows, 32-sample hop
     //! [multitaper_tfr_compute]
     const RowVectorXd tfrMean = tfr.tfrData[0].rowwise().mean().transpose();
     ok &= expect(std::fabs(frequencyOfMax(tfrMean, tfr.vecFreqs) - 20.0) < 2.0 && tfr.vecTimes.size() == tfr.tfrData[0].cols(),
@@ -233,9 +226,9 @@ int main(int argc, char* argv[])
     //! [morlet_tfr_compute]
     RowVectorXd morletFreqs(3);
     morletFreqs << 20.0, 35.0, 55.0;
-    const MorletTfrResult morlet = MorletTfr::compute(signal, kSFreq, morletFreqs, 7.0);
+    const AverageTFR morlet = AverageTFR::morlet(signal, kSFreq, morletFreqs, 7.0);
     //! [morlet_tfr_compute]
-    const VectorXd middle = morlet.matPower.col(n / 2);
+    const VectorXd middle = morlet.tfrData[0].col(n / 2);
     // Power of a sine of amplitude A is ~ A^2 times a common wavelet gain: 20 Hz carries 4x the 55 Hz power
     ok &= expect(middle(0) > 3.0 * middle(2) && middle(2) > 10.0 * middle(1),
                  std::format("Morlet power at 20/35/55 Hz: {:g} / {:g} / {:g}", middle(0), middle(1), middle(2)));
@@ -252,7 +245,7 @@ int main(int argc, char* argv[])
     for (int t = 0; t < n; ++t) {
         twoChannels(1, t) = std::cos(2.0 * kPi * 20.0 * t / kSFreq); // 20 Hz, 90 degrees ahead of channel 0
     }
-    const CsdResult csd = Csd::computeMultitaper(twoChannels, kSFreq, 18.0, 22.0, 2.0);
+    const CrossSpectralDensity csd = CrossSpectralDensity::multitaper(twoChannels, kSFreq, 18.0, 22.0, 2.0);
     const std::complex<double> cross = csd.matCsd(0, 1);
     //! [csd_compute]
     ok &= expect(csd.matCsd.rows() == 2 && std::fabs(std::fabs(std::arg(cross)) - kPi / 2.0) < 0.1,
@@ -271,8 +264,8 @@ int main(int argc, char* argv[])
                  std::format("resampled to 100 Hz: 20 Hz kept, 55 Hz removed (max error {:g})", resampleErr));
 
     //! [iir_filter_usage]
-    const std::vector<IirBiquad> sos = IirFilter::designButterworth(4, IirFilter::LowPass, 30.0, 0.0, kSFreq);
-    const RowVectorXd lowPassed = IirFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
+    const std::vector<IIRBiquad> sos = IIRFilter::designButterworth(4, IIRFilter::LowPass, 30.0, 0.0, kSFreq);
+    const RowVectorXd lowPassed = IIRFilter::applyZeroPhase(signal, sos); // forward-backward, no phase shift
     //! [iir_filter_usage]
     // scipy.signal.butter(4, 30, 'low', fs=200, output='sos') and sosfreqz: |H| = 0.99996, 0.70711, 0.01878
     ok &= expect(sos.size() == 2 && std::fabs(gainAt(sos, 10.0) - 0.9999564172449813) < 1e-9 && std::fabs(gainAt(sos, 30.0) - 0.7071067811865477) < 1e-9 && std::fabs(gainAt(sos, 60.0) - 0.018777212012474308) < 1e-9,
@@ -288,13 +281,13 @@ int main(int argc, char* argv[])
 
     //! [iir_stream_usage]
     // Online: the same low-pass, causal, applied to blocks as they arrive (e.g. from an acquisition stream).
-    IirStreamFilter online(sos, 1);
+    IIRStreamFilter online(sos, 1);
     MatrixXd stream = signal;
     for (Index at = 0; at < stream.cols(); at += 37) {
         online.process(stream.middleCols(at, std::min<Index>(37, stream.cols() - at)));
     }
     //! [iir_stream_usage]
-    ok &= expect(stream.row(0) == IirFilter::applySos(signal, sos), "block-wise streaming filter = one pass, bit for bit");
+    ok &= expect(stream.row(0) == IIRFilter::applySos(signal, sos), "block-wise streaming filter = one pass, bit for bit");
 
     VectorXd trace(10);
     trace << 0, 1, 0, 3, 0, 2, 0, 5, 1, 0;
@@ -314,12 +307,12 @@ int main(int argc, char* argv[])
     LinePlot psdPlot(toVector(psd.vecFreqs), toVector(RowVectorXd(psd.matPsd.row(0))), "Multitaper PSD of 20 Hz + 0.5 x 55 Hz");
     psdPlot.setXLabel("Frequency [Hz]");
     psdPlot.setYLabel("Power spectral density [a.u.\u00b2/Hz]");
-    FigureExporter::save(psdPlot, "multitaper_psd", "MultitaperPsd::compute: peaks at 20 and 55 Hz with a quarter of the power at 55 Hz, as the amplitudes 1 and 0.5 predict.");
+    FigureExporter::save(psdPlot, "multitaper_psd", "Spectrum::multitaper: peaks at 20 and 55 Hz with a quarter of the power at 55 Hz, as the amplitudes 1 and 0.5 predict.");
 
     // Morlet power over 5-95 Hz: two horizontal bands
     const RowVectorXd scanFreqs = RowVectorXd::LinSpaced(46, 5.0, 95.0);
-    const MorletTfrResult scan = MorletTfr::compute(signal, kSFreq, scanFreqs, 7.0);
-    MatrixXd morletPower = scan.matPower.colwise().reverse(); // highest frequency in the first row, drawn at the top
+    const AverageTFR scan = AverageTFR::morlet(signal, kSFreq, scanFreqs, 7.0);
+    MatrixXd morletPower = scan.tfrData[0].colwise().reverse(); // highest frequency in the first row, drawn at the top
     ImageSc tfrImage(morletPower);
     tfrImage.setColorMap("Viridis");
     tfrImage.setTitle("Morlet power, 7 cycles");
@@ -327,7 +320,7 @@ int main(int argc, char* argv[])
     tfrImage.setYLabel("Frequency [Hz]");
     tfrImage.setColorbarLabel("Power");
     tfrImage.setExtent(0.0, (n - 1) / kSFreq, scanFreqs(0), scanFreqs(scanFreqs.size() - 1)); // bottom row 5 Hz, top 95 Hz
-    FigureExporter::save(tfrImage, "morlet_tfr", "MorletTfr::compute from 5 to 95 Hz: constant power in the 20 Hz and 55 Hz bands, blurred at the edges by the wavelet length.");
+    FigureExporter::save(tfrImage, "morlet_tfr", "AverageTFR::morlet from 5 to 95 Hz: constant power in the 20 Hz and 55 Hz bands, blurred at the edges by the wavelet length.");
 
     std::vector<double> times(n);
     for (int t = 0; t < n; ++t) {
@@ -343,7 +336,7 @@ int main(int argc, char* argv[])
     butterworth.addSeries(mid(times, 100, 100), mid(toVector(signal), 100, 100), "input", QColor(190, 190, 190));
     butterworth.addSeries(mid(times, 100, 100), mid(toVector(lowPassed), 100, 100), "applyZeroPhase");
     butterworth.addSeries(mid(times, 100, 100), mid(toVector(only20), 100, 100), "20 Hz component", QColor(), Qt::DashLine);
-    FigureExporter::save(butterworth, "butterworth", "IirFilter::applyZeroPhase removes the 55 Hz tone and leaves the 20 Hz tone in phase.");
+    FigureExporter::save(butterworth, "butterworth", "IIRFilter::applyZeroPhase removes the 55 Hz tone and leaves the 20 Hz tone in phase.");
 
     std::println("{}", ok ? "All dsp spectral checks passed." : "dsp spectral checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

@@ -16,7 +16,7 @@
 
 #include "filter_response_figure.h"
 #include "canvas.h"
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // STL INCLUDES

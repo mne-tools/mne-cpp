@@ -21,7 +21,7 @@
 #include "../figures/filter_response_figure.h"
 #include "panel.h"
 #include <mne/base/error.h>
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -168,7 +168,7 @@ public:
      * Takes type, edges, taps, transition band and method of the filter in @p path and designs the kernel with
      * them at the current sampling frequency, reporting it like a user edit.
      *
-     * @param[in] path   Coefficient file written by mne::FilterIO.
+     * @param[in] path   Coefficient file written by mne::FilterKernelFile.
      *
      * @return Nothing, or why the file could not be read.
      */

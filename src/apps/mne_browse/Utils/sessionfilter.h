@@ -19,8 +19,8 @@
 //=============================================================================================================
 
 #include <mne/core/info.h>
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/iirfilter.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/iir_filter.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -180,7 +180,7 @@ public:
 private:
     void ensureDesigned(int iDataSizeHint = 0) const;
     mne::FilterKernel createFirKernel() const;
-    std::vector<mne::IirBiquad> createIirSections() const;
+    std::vector<mne::IIRBiquad> createIirSections() const;
     Eigen::VectorXcd frequencyResponse(int iPoints) const;
 
     QString m_sName;                                   /**< Human-readable filter name. */
@@ -193,7 +193,7 @@ private:
     double m_dSamplingFrequencyHz;                     /**< Sampling frequency in Hz. */
     QString m_sApplyTo;                                /**< Channel scope for this filter. */
     mutable mne::FilterKernel m_firKernel;             /**< Lazily prepared FIR kernel. */
-    mutable std::vector<mne::IirBiquad> m_iirSections; /**< Lazily designed IIR SOS cascade. */
+    mutable std::vector<mne::IIRBiquad> m_iirSections; /**< Lazily designed IIR SOS cascade. */
     mutable bool m_bFirDesigned = false;               /**< True once the FIR kernel matches this session-filter definition. */
     mutable bool m_bIirDesigned = false;               /**< True once the IIR sections match this session-filter definition. */
     mutable int m_iPreparedDataSize = 0;               /**< Last data size used to prepare the FIR kernel. */

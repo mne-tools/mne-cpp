@@ -15,7 +15,7 @@
 #include <Eigen/Dense>
 #include <cmath>
 
-#include <mne/dsp/ica.h>
+#include <mne/dsp/ica/ica.h>
 #include <numbers>
 
 using namespace mne;
@@ -33,7 +33,7 @@ private slots:
     {
         // 5 channels, 500 samples, extract all 5 components
         MatrixXd data = MatrixXd::Random(5, 500);
-        IcaResult res = ICA::run(data, -1, 200, 1e-4, 42);
+        ICA res = ICA::run(data, -1, 200, 1e-4, 42);
 
         QCOMPARE(res.matMixing.rows(), 5);
         QCOMPARE(res.matMixing.cols(), 5);
@@ -48,7 +48,7 @@ private slots:
     {
         // 10 channels, 1000 samples, extract 3 components
         MatrixXd data = MatrixXd::Random(10, 1000);
-        IcaResult res = ICA::run(data, 3, 200, 1e-4, 42);
+        ICA res = ICA::run(data, 3, 200, 1e-4, 42);
 
         QCOMPARE(res.matMixing.rows(), 10);
         QCOMPARE(res.matMixing.cols(), 3);
@@ -78,7 +78,7 @@ private slots:
             0.2, 0.9;
         MatrixXd mixed = A * sources;
 
-        IcaResult res = ICA::run(mixed, nCh, 300, 1e-5, 1);
+        ICA res = ICA::run(mixed, nCh, 300, 1e-5, 1);
         QVERIFY(res.bConverged);
 
         // Normalise recovered sources to unit variance for correlation check
@@ -107,17 +107,17 @@ private slots:
     void reconstructionNoExclusion()
     {
         MatrixXd data = MatrixXd::Random(4, 400);
-        IcaResult res = ICA::run(data, 4, 200, 1e-4, 7);
+        ICA res = ICA::run(data, 4, 200, 1e-4, 7);
 
-        MatrixXd recon = ICA::excludeComponents(data, res, {});
+        MatrixXd recon = res.excludeComponents(data, {});
         // Should be (near) identical to input
         double maxDiff = (recon - data).cwiseAbs().maxCoeff();
         QVERIFY2(maxDiff < 1e-8,
                  qPrintable(QString("Max diff with no exclusion: %1").arg(maxDiff)));
 
         // Indices that name no component are ignored
-        QVERIFY((ICA::excludeComponents(data, res, {-1, 4}) - data).cwiseAbs().maxCoeff() < 1e-8);
-        QVERIFY(ICA::excludeComponents(data, res, {1, 9}).isApprox(ICA::excludeComponents(data, res, {1})));
+        QVERIFY((res.excludeComponents(data, {-1, 4}) - data).cwiseAbs().maxCoeff() < 1e-8);
+        QVERIFY(res.excludeComponents(data, {1, 9}).isApprox(res.excludeComponents(data, {1})));
     }
 
     void reconstructionWithExclusion()
@@ -137,10 +137,10 @@ private slots:
             0.1, 0.5, 1.0;
         MatrixXd mixed = A * sources;
 
-        IcaResult res = ICA::run(mixed, nCh, 300, 1e-5, 42);
+        ICA res = ICA::run(mixed, nCh, 300, 1e-5, 42);
 
         // Exclude first component (regardless of which physical source it maps to)
-        MatrixXd cleaned = ICA::excludeComponents(mixed, res, {0});
+        MatrixXd cleaned = res.excludeComponents(mixed, {0});
 
         // Reconstruction should differ from original but have same dimensions
         QCOMPARE(cleaned.rows(), mixed.rows());
@@ -153,10 +153,10 @@ private slots:
     void applyUnmixingConsistency()
     {
         MatrixXd data = MatrixXd::Random(5, 600);
-        IcaResult res = ICA::run(data, 5, 200, 1e-4, 99);
+        ICA res = ICA::run(data, 5, 200, 1e-4, 99);
 
         // Sources from run() and from applyUnmixing() should match
-        MatrixXd S2 = ICA::applyUnmixing(data, res);
+        MatrixXd S2 = res.applyUnmixing(data);
         double maxDiff = (S2 - res.matSources).cwiseAbs().maxCoeff();
         QVERIFY2(maxDiff < 1e-10,
                  qPrintable(QString("applyUnmixing mismatch: %1").arg(maxDiff)));
@@ -171,7 +171,7 @@ private slots:
         // Add a large offset so the mean is non-trivial
         data.rowwise() += Eigen::RowVectorXd::LinSpaced(300, 1.0, 5.0);
 
-        IcaResult res = ICA::run(data, 4, 100, 1e-4, 0);
+        ICA res = ICA::run(data, 4, 100, 1e-4, 0);
         VectorXd expectedMean = data.rowwise().mean();
 
         double maxErr = (res.vecMean - expectedMean).cwiseAbs().maxCoeff();
@@ -185,7 +185,7 @@ private slots:
     void singleComponent()
     {
         MatrixXd data = MatrixXd::Random(5, 500);
-        IcaResult res = ICA::run(data, 1, 200, 1e-4, 5);
+        ICA res = ICA::run(data, 1, 200, 1e-4, 5);
 
         QCOMPARE(res.matSources.rows(), 1);
         QCOMPARE(res.matSources.cols(), 500);

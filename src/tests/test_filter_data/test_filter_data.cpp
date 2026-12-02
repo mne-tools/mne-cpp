@@ -8,9 +8,9 @@
 #include <QTemporaryDir>
 #include <Eigen/Dense>
 
-#include <mne/dsp/filterkernel.h>
-#include <mne/dsp/rt/rt_filter.h>
-#include <mne/dsp/rt/rt_detect_trigger.h>
+#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/filter/overlap_add_filter.h>
+#include <mne/dsp/trigger_edge.h>
 #include <mne/core/raw.h>
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -120,11 +120,11 @@ private slots:
     }
 
     //=========================================================================
-    // FilterOverlapAdd - continuous streaming filter
+    // OverlapAddFilter - continuous streaming filter
     //=========================================================================
     void filterOverlapAdd_paramsCtor()
     {
-        FilterOverlapAdd filter;
+        OverlapAddFilter filter;
         int nCh = 3;
         RowVectorXi picks = makePicks(nCh);
 
@@ -135,7 +135,7 @@ private slots:
 
     void filterOverlapAdd_multipleBlocks()
     {
-        FilterOverlapAdd filter;
+        OverlapAddFilter filter;
         int nCh = 3;
         RowVectorXi picks = makePicks(nCh);
         FilterKernel fk("LPF", 0, 32, 0.2, 0.0, 0.01, 1000.0, 0);
@@ -165,7 +165,7 @@ private slots:
         data(0, 51) = 1.0;
         data(0, 52) = 1.0;
 
-        QVERIFY(detect_trigger_flanks_max(data, 0, 0, 0.5, true) == (std::vector<TriggerFlank>{{50, 1.0}}));
+        QVERIFY(detect_trigger_flanks_max(data, 0, 0, 0.5, true) == (std::vector<TriggerEdge>{{50, 1.0}}));
     }
 
     void detectTrigger_gradient()
@@ -175,8 +175,8 @@ private slots:
             data(0, i) = (i < 50) ? 0.0 : 1.0;
         }
 
-        const auto triggers = detect_trigger_flanks_grad(data, std::vector<int>{0}, 0, 0.5, FlankDirection::Rising);
-        QVERIFY(triggers.at(0) == (std::vector<TriggerFlank>{{50, 1.0}}));
+        const auto triggers = detect_trigger_flanks_grad(data, std::vector<int>{0}, 0, 0.5, TriggerEdgeDirection::Rising);
+        QVERIFY(triggers.at(0) == (std::vector<TriggerEdge>{{50, 1.0}}));
     }
 
     //=========================================================================

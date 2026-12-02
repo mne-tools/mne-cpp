@@ -108,7 +108,7 @@ private slots:
     void fit_resultDimensions()
     {
         SyntheticXdawnData synth = makeSyntheticEpochs();
-        XdawnResult res = Xdawn::fit(synth.epochs, 1, 3);
+        Xdawn res = Xdawn::fit(synth.epochs, 1, 3);
 
         QVERIFY(res.bValid);
         QCOMPARE(res.matFilters.rows(), 6);
@@ -122,8 +122,8 @@ private slots:
     void apply_componentDimensions()
     {
         SyntheticXdawnData synth = makeSyntheticEpochs();
-        XdawnResult res = Xdawn::fit(synth.epochs, 1, 4);
-        MatrixXd comp = Xdawn::apply(synth.epochs.front().data, res);
+        Xdawn res = Xdawn::fit(synth.epochs, 1, 4);
+        MatrixXd comp = res.apply(synth.epochs.front().data);
 
         QCOMPARE(comp.rows(), 4);
         QCOMPARE(comp.cols(), 160);
@@ -132,7 +132,7 @@ private slots:
     void firstComponent_maximizesGeneralizedSnr()
     {
         SyntheticXdawnData synth = makeSyntheticEpochs();
-        XdawnResult res = Xdawn::fit(synth.epochs, 1, 4);
+        Xdawn res = Xdawn::fit(synth.epochs, 1, 4);
         QVERIFY(res.bValid);
 
         const VectorXd firstFilter = res.matFilters.col(0);
@@ -162,7 +162,7 @@ private slots:
     void fit_missingTarget_returnsInvalid()
     {
         SyntheticXdawnData synth = makeSyntheticEpochs();
-        XdawnResult res = Xdawn::fit(synth.epochs, 99, 2);
+        Xdawn res = Xdawn::fit(synth.epochs, 99, 2);
 
         QVERIFY(!res.bValid);
         QVERIFY(res.matFilters.size() == 0);
@@ -181,17 +181,17 @@ private slots:
 
         // An invalid result passes epochs through denoising and yields no components
         const MatrixXd& epoch = synth.epochs.front().data;
-        QCOMPARE(Xdawn::denoise(epoch, res), epoch);
-        QCOMPARE(Xdawn::apply(epoch, res).size(), Index(0));
+        QCOMPARE(res.denoise(epoch), epoch);
+        QCOMPARE(res.apply(epoch).size(), Index(0));
 
         // A valid one refuses other channel counts and clamps the number of components
-        const XdawnResult fitted = Xdawn::fit(synth.epochs, 1, 2);
+        const Xdawn fitted = Xdawn::fit(synth.epochs, 1, 2);
         QVERIFY(fitted.bValid);
         const MatrixXd fewer = epoch.topRows(epoch.rows() - 1);
-        QCOMPARE(Xdawn::apply(fewer, fitted).size(), Index(0));
-        QCOMPARE(Xdawn::denoise(fewer, fitted).size(), Index(0));
-        QCOMPARE(Xdawn::denoise(epoch, fitted, 0), Xdawn::denoise(epoch, fitted, 99));
-        QCOMPARE(Xdawn::denoiseEpochs(synth.epochs, fitted, 1).front().data, Xdawn::denoise(epoch, fitted, 1));
+        QCOMPARE(fitted.apply(fewer).size(), Index(0));
+        QCOMPARE(fitted.denoise(fewer).size(), Index(0));
+        QCOMPARE(fitted.denoise(epoch, 0), fitted.denoise(epoch, 99));
+        QCOMPARE(fitted.denoiseEpochs(synth.epochs, 1).front().data, fitted.denoise(epoch, 1));
     }
 };
 

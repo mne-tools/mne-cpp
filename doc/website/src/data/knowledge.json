@@ -2254,7 +2254,7 @@
           "methods": []
         },
         {
-          "name": "FirFilter",
+          "name": "FIRFilter",
           "url": "/docs/api/dsp/fir-filter/",
           "methods": []
         }
@@ -2296,18 +2296,13 @@
       "tools": [],
       "api": [
         {
-          "name": "WelchPsd",
-          "url": "/docs/api/dsp/welch-psd/",
+          "name": "Spectrum",
+          "url": "/docs/api/dsp/spectrum/",
           "methods": []
         },
         {
-          "name": "MultitaperPsd",
-          "url": "/docs/api/dsp/multitaper-psd/",
-          "methods": []
-        },
-        {
-          "name": "MorletTfr",
-          "url": "/docs/api/dsp/morlet-tfr/",
+          "name": "AverageTFR",
+          "url": "/docs/api/dsp/average-tfr/",
           "methods": []
         }
       ],

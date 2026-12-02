@@ -25,7 +25,7 @@
 
 #include <mne/viz/figures/channel_scale.h>
 
-#include <mne/dsp/filterkernel.h>
+#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

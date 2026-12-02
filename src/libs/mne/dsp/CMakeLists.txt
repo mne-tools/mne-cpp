@@ -8,102 +8,96 @@ project(mne_dsp
 )
 
 set(SOURCES
-  filterkernel.cpp
-  cosinefilter.cpp
   display_correction.cpp
-  parksmcclellan.cpp
-  filterio.cpp
-  spectrogram.cpp
+  eeg_reference.cpp
+  peak_finder.cpp
+  simulate.cpp
   sphara.cpp
+  surface_laplacian.cpp
+  trigger_edge.cpp
+  xdawn.cpp
+  artifacts/annotate_artifact.cpp
+  artifacts/artifact_detector.cpp
+  artifacts/bad_channel_detector.cpp
+  artifacts/bad_channels_lof.cpp
+  artifacts/bridged_electrodes.cpp
+  artifacts/eog_regression.cpp
+  artifacts/stim_artifact.cpp
+  filter/cosine_filter.cpp
+  filter/filter_chpi.cpp
+  filter/filter_kernel.cpp
+  filter/filter_kernel_file.cpp
+  filter/fir_filter.cpp
+  filter/iir_filter.cpp
+  filter/overlap_add_filter.cpp
+  filter/parks_mcclellan.cpp
+  filter/resample.cpp
+  ica/extended_infomax.cpp
+  ica/ica.cpp
+  ica/picard_ica.cpp
+  rt/rt_averaging.cpp
+  rt/rt_connectivity.cpp
   rt/rt_cov.cpp
-  rt/rt_raw_display.cpp
   rt/rt_hpi.cpp
   rt/rt_inv_op.cpp
-  rt/rt_averaging.cpp
   rt/rt_noise.cpp
-  rt/rt_filter.cpp
-  rt/rt_connectivity.cpp
-  rt/rt_detect_trigger.cpp
-  ica.cpp
-  iirfilter.cpp
-  sss.cpp
-  xdawn.cpp
-  artifact_detect.cpp
-  firfilter.cpp
-  resample.cpp
-  epoch_extractor.cpp
-  bad_channel_detect.cpp
-  welch_psd.cpp
-  morlet_tfr.cpp
-  dpss.cpp
-  multitaper_psd.cpp
-  multitaper_tfr.cpp
-  csd.cpp
-  extended_infomax.cpp
-  stim_artifact.cpp
-  eeg_reference.cpp
-  eog_regression.cpp
-  filter_chpi.cpp
-  annotate_artifact.cpp
-  bridged_electrodes.cpp
-  bad_channels_lof.cpp
-  peak_finder.cpp
-  bad_channels_maxwell.cpp
-  simulate.cpp
-  fine_calibration.cpp
-  maxwell_movement_comp.cpp
-  surface_laplacian.cpp
-  picard_ica.cpp
+  rt/rt_raw_display.cpp
+  sss/bad_channels_maxwell.cpp
+  sss/fine_calibration.cpp
+  sss/maxwell_filter.cpp
+  sss/movement_compensation.cpp
+  tfr/average_tfr.cpp
+  tfr/cross_spectral_density.cpp
+  tfr/dpss.cpp
+  tfr/spectrogram.cpp
+  tfr/spectrum.cpp
 )
 
 set(HEADERS
   dsp_global.h
-  filterkernel.h
-  cosinefilter.h
   display_correction.h
-  parksmcclellan.h
-  filterio.h
-  spectrogram.h
+  eeg_reference.h
+  peak_finder.h
+  simulate.h
   sphara.h
+  surface_laplacian.h
+  trigger_edge.h
+  xdawn.h
+  artifacts/annotate_artifact.h
+  artifacts/artifact_detector.h
+  artifacts/bad_channel_detector.h
+  artifacts/bad_channels_lof.h
+  artifacts/bridged_electrodes.h
+  artifacts/eog_regression.h
+  artifacts/stim_artifact.h
+  filter/cosine_filter.h
+  filter/filter_chpi.h
+  filter/filter_kernel.h
+  filter/filter_kernel_file.h
+  filter/fir_filter.h
+  filter/iir_filter.h
+  filter/overlap_add_filter.h
+  filter/parks_mcclellan.h
+  filter/resample.h
+  ica/extended_infomax.h
+  ica/ica.h
+  ica/picard_ica.h
+  rt/rt_averaging.h
+  rt/rt_connectivity.h
   rt/rt_cov.h
-  rt/rt_raw_display.h
   rt/rt_hpi.h
   rt/rt_inv_op.h
-  rt/rt_averaging.h
   rt/rt_noise.h
-  rt/rt_filter.h
-  rt/rt_detect_trigger.h
-  rt/rt_connectivity.h
-  ica.h
-  iirfilter.h
-  sss.h
-  xdawn.h
-  artifact_detect.h
-  firfilter.h
-  resample.h
-  epoch_extractor.h
-  bad_channel_detect.h
-  welch_psd.h
-  morlet_tfr.h
-  dpss.h
-  multitaper_psd.h
-  multitaper_tfr.h
-  csd.h
-  extended_infomax.h
-  stim_artifact.h
-  eeg_reference.h
-  eog_regression.h
-  filter_chpi.h
-  annotate_artifact.h
-  bridged_electrodes.h
-  bad_channels_lof.h
-  peak_finder.h
-  bad_channels_maxwell.h
-  simulate.h
-  fine_calibration.h
-  maxwell_movement_comp.h
-  surface_laplacian.h
-  picard_ica.h
+  rt/rt_raw_display.h
+  sss/bad_channels_maxwell.h
+  sss/fine_calibration.h
+  sss/maxwell_filter.h
+  sss/movement_compensation.h
+  tfr/average_tfr.h
+  tfr/cross_spectral_density.h
+  tfr/dpss.h
+  tfr/spectrogram.h
+  tfr/spectrum.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

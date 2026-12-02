@@ -18,7 +18,7 @@
 
 #include <mne/io/io.h>
 
-#include <mne/dsp/spectrogram.h>
+#include <mne/dsp/tfr/spectrogram.h>
 #include <mne/base/log.h>
 
 #include <mne/viz/backends/qt/plots/tfplot.h>

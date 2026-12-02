@@ -7,14 +7,14 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for EogRegression.
+ * @brief    Tests for EOGRegression.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/eog_regression.h>
+#include <mne/dsp/artifacts/eog_regression.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -47,7 +47,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Tests for EogRegression class.
+ * @brief Tests for EOGRegression class.
  */
 class TestDspEogRegression : public QObject
 {
@@ -184,7 +184,7 @@ private slots:
         info.bads = {"EEG3"};
 
         const MatrixXd original = data;
-        EogRegression reg;
+        EOGRegression reg;
         reg.fit(data, info);
         reg.apply(data, info);
         MatrixXd expected(2, 2);
@@ -213,7 +213,7 @@ private slots:
         }
         double rmsBefore = rms(RowVectorXd(data.row(1) - cleanSine));
 
-        EogRegression::fitApply(data, info);
+        EOGRegression::fitApply(data, info);
 
         double rmsAfter = rms(RowVectorXd(data.row(1) - cleanSine));
 
@@ -234,7 +234,7 @@ private slots:
         MatrixXd data = makeTestData();
         MatrixXd dataBefore = data;
 
-        EogRegression::fitApply(data, info);
+        EOGRegression::fitApply(data, info);
 
         // Channel 1 (MEG2) had EOG contamination — should be changed
         QVERIFY(!data.row(1).isApprox(dataBefore.row(1), 1e-10));
@@ -252,7 +252,7 @@ private slots:
         MatrixXd data = makeTestData();
         MatrixXd dataBefore = data;
 
-        EogRegression::fitApply(data, info);
+        EOGRegression::fitApply(data, info);
 
         // EOG1 (channel 3) unchanged
         QVERIFY(data.row(3).isApprox(dataBefore.row(3), 1e-12));
@@ -271,7 +271,7 @@ private slots:
 
         // Only specify EOG1 — regression should only use EOG1
         StringList eogNames = {"EOG1"};
-        EogRegression reg;
+        EOGRegression reg;
         reg.fit(data, info, eogNames);
 
         QVERIFY(reg.isFitted());
@@ -289,7 +289,7 @@ private slots:
         Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
-        EogRegression reg;
+        EOGRegression reg;
         reg.fit(data, info); // no explicit EOG list — auto-detect
 
         QVERIFY(reg.isFitted());
@@ -307,7 +307,7 @@ private slots:
         Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
-        EogRegression reg;
+        EOGRegression reg;
         reg.fit(data, info);
 
         // n_targets x n_eog = 3 x 2
@@ -367,7 +367,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(2, 50);
         MatrixXd dataBefore = data;
 
-        EogRegression::fitApply(data, info);
+        EOGRegression::fitApply(data, info);
 
         // Data should be unchanged
         QVERIFY(data.isApprox(dataBefore, 1e-15));
@@ -379,7 +379,7 @@ private slots:
      */
     void testIsFitted()
     {
-        EogRegression reg;
+        EOGRegression reg;
         QVERIFY(!reg.isFitted());
 
         Info info = makeTestInfo();
@@ -400,10 +400,10 @@ private slots:
         MatrixXd data2 = makeTestData();
 
         // Method 1: static fitApply
-        EogRegression::fitApply(data1, info);
+        EOGRegression::fitApply(data1, info);
 
         // Method 2: separate fit + apply
-        EogRegression reg;
+        EOGRegression reg;
         reg.fit(data2, info);
         reg.apply(data2, info);
 
@@ -416,7 +416,7 @@ private slots:
         Info info = makeTestInfo();
         const MatrixXd original = makeTestData();
         MatrixXd expected = original;
-        EogRegression reg;
+        EOGRegression reg;
         reg.fit(expected, info);
         reg.apply(expected, info);
 

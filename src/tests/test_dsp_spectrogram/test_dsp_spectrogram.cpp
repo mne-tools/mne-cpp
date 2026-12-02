@@ -12,7 +12,7 @@
 
 #include <QtTest/QtTest>
 
-#include <mne/dsp/spectrogram.h>
+#include <mne/dsp/tfr/spectrogram.h>
 
 #include <Eigen/Core>
 
