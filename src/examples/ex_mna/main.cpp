@@ -20,13 +20,13 @@
 //=============================================================================================================
 
 #include <mne/mna/mna_graph.h>
-#include <mne/mna/mna_graph_executor.h>
-#include <mne/mna/mna_io.h>
-#include <mne/mna/mna_op_registry.h>
-#include <mne/mna/mna_op_schema.h>
+#include <mne/engine/graph_executor.h>
+#include <mne/mna/mna_file.h>
+#include <mne/engine/operation_registry.h>
+#include <mne/engine/operation_schema.h>
 #include <mne/mna/mna_param_tree.h>
 #include <mne/mna/mna_project.h>
-#include <mne/mna/mna_registry_loader.h>
+#include <mne/engine/registry_loader.h>
 #include <mne/mna/mna_verification.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -69,7 +69,7 @@ bool expect(bool condition, std::string_view what)
     return condition;
 }
 
-MnaPort port(std::string name, MnaPortDir direction)
+MnaPort port(std::string name, MnaPortDirection direction)
 {
     MnaPort p;
     p.name = std::move(name);
@@ -111,8 +111,8 @@ int main()
 })";
 
     //! [mna_registry_loader_usage]
-    MnaOpRegistry& registry = MnaOpRegistry::instance();
-    const int nLoaded = MnaRegistryLoader::load_file(registryFile, registry); // schemas only
+    OperationRegistry& registry = OperationRegistry::instance();
+    const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
     registry.register_op_func("ex_constant", [](const MnaValues&, const JsonObject& attrs) -> MnaValues {
         return {{"out", attrs["value"].to_double()}};
     });
@@ -122,7 +122,7 @@ int main()
     //! [mna_registry_loader_usage]
     ok &= expect(nLoaded == 2 && registry.has_op("ex_affine") && registry.schema("ex_affine").input_ports.size() == 1 &&
                      registry.missing_ops({"ex_constant", "ex_affine", "ex_unknown"}) == StringList{"ex_unknown"},
-                 "MnaRegistryLoader loads 2 ops; missing_ops reports the unknown one");
+                 "RegistryLoader loads 2 ops; missing_ops reports the unknown one");
 
     //! [mna_graph_build]
     MnaGraph graph;
@@ -130,15 +130,15 @@ int main()
     source.id = "source";
     source.op_type = "ex_constant";
     source.attributes["value"] = 3.0;
-    source.outputs.push_back(port("out", MnaPortDir::Output)); // name, data kind, direction
+    source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
     graph.add_node(source);
 
     for (const char* id : {"scale", "shift"}) {
         MnaNode node;
         node.id = id;
         node.op_type = "ex_affine";
-        node.inputs.push_back(port("in", MnaPortDir::Input));
-        node.outputs.push_back(port("out", MnaPortDir::Output));
+        node.inputs.push_back(port("in", MnaPortDirection::Input));
+        node.outputs.push_back(port("out", MnaPortDirection::Output));
         graph.add_node(std::move(node));
     }
     graph.node("scale").attributes["gain"] = 2.0;
@@ -151,13 +151,13 @@ int main()
     MnaNode unset = graph.node("source");
     unset.attributes.clear(); // "value" is required
     const StringList unsetProblems = registry.schema("ex_constant").validate(unset);
-    const MnaOpSchemaPort& affineIn = registry.schema("ex_affine").input_ports.front();  // "in", Matrix, required
-    const MnaOpSchemaAttr& affineGain = registry.schema("ex_affine").attributes.front(); // "gain", double, default 1
+    const OperationSchemaPort& affineIn = registry.schema("ex_affine").input_ports.front();       // "in", Matrix, required
+    const OperationSchemaAttribute& affineGain = registry.schema("ex_affine").attributes.front(); // "gain", double, default 1
     //! [mna_op_schema_validate]
     ok &= expect(problems.empty() && unsetProblems.size() == 1 && affineIn.name == "in" && affineIn.required && affineGain.name == "gain" &&
-                     affineGain.default_value.to_double() == 1.0 && graph.validate().empty() &&
+                     affineGain.default_value.to_double() == 1.0 && GraphExecutor::validate(graph).empty() &&
                      graph.topological_sort() == StringList{"source", "scale", "shift"},
-                 "MnaOpSchema accepts the wired node and rejects a missing required attribute; graph order source -> scale -> shift");
+                 "OperationSchema accepts the wired node and rejects a missing required attribute; graph order source -> scale -> shift");
 
     //! [mna_param_tree_binding]
     graph.param_tree.set_param("shift/offset", 0.5);
@@ -169,19 +169,19 @@ int main()
     //! [mna_param_tree_binding]
 
     //! [mna_graph_execute]
-    MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
+    GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     const double first = number(ctx.results, "shift::out"); // "nodeId::port"
     const double gainAfterFirst = graph.param_tree.param("scale/gain").to_double();
 
     graph.node("source").attributes["value"] = 1.0;
     graph.node("source").dirty = true; // only source and its downstream nodes run again
-    MnaGraphExecutor::execute_incremental(graph, ctx);
+    GraphExecutor::execute_incremental(graph, ctx);
     const double second = number(ctx.results, "shift::out");
     //! [mna_graph_execute]
     // Before execution the binding has no source::out yet, so gain stays 2: 2 * 3 + 0.5 = 6.5.
     // After it, gain = clamp(3 * 2, 0, 5) = 5, so the incremental run gives 5 * 1 + 0.5 = 5.5 and re-binds gain to 2.
     ok &= expect(first == 6.5 && gainAfterFirst == 5.0 && second == 5.5 && graph.param_tree.param("scale/gain").to_double() == 2.0,
-                 std::format("MnaGraphExecutor: shift::out = {:g}, then {:g} after the binding sets gain to {:g}", first, second, gainAfterFirst));
+                 std::format("GraphExecutor: shift::out = {:g}, then {:g} after the binding sets gain to {:g}", first, second, gainAfterFirst));
 
     //! [mna_verification_usage]
     MnaVerification& checks = graph.node("shift").verification;
@@ -195,7 +195,7 @@ int main()
     checks.checks.push_back(positive);
     graph.node("source").attributes["value"] = -2.0;
     graph.node("source").dirty = true;
-    MnaGraphExecutor::execute_incremental(graph, ctx);
+    GraphExecutor::execute_incremental(graph, ctx);
     const MnaVerificationResult& verdict = checks.post_results.front();
     const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
     //! [mna_verification_usage]
@@ -240,7 +240,7 @@ int main()
                      fromJson->pipeline[2].verification.post_results.front().message == verdict.message && report.language == "python" &&
                      fromJson->pipeline.size() == 3 && fromCbor->pipeline.size() == 3 && fromCbor->pipeline[1].inputs[0].source_node_id == "source" &&
                      fromJson->pipeline[1].attributes["gain"].to_double() == 2.0,
-                 "MnaIO round-trips the 3-node pipeline through .mna and .mnx");
+                 "MnaFile round-trips the 3-node pipeline through .mna and .mnx");
 
     //! [mna_signal_figure]
     // Drive the graph with a signal, one incremental run per sample. The binding sets the gain of the next run from the
@@ -255,7 +255,7 @@ int main()
         const double gain = i == 0 ? graph.param_tree.param("scale/gain").to_double() : std::clamp(2.0 * input[static_cast<std::size_t>(i - 1)], 0.0, 5.0);
         graph.node("source").attributes["value"] = x;
         graph.node("source").dirty = true;
-        MnaGraphExecutor::execute_incremental(graph, ctx);
+        GraphExecutor::execute_incremental(graph, ctx);
         const auto k = static_cast<std::size_t>(i);
         run[k] = i;
         input[k] = x;

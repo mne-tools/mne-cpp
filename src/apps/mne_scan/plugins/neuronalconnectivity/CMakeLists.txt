@@ -52,6 +52,7 @@ set(MNE_LIBS_REQUIRED
     mne_fs
     mne_fwd
     mne_inv
+    mne_engine
     mne_dsp
     mne_connectivity
     mne_events

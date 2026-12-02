@@ -89,6 +89,10 @@ component_management:
       name: libs/mne/dsp
       paths:
         - src/libs/mne/dsp/**
+    - component_id: libs_engine
+      name: libs/mne/engine
+      paths:
+        - src/libs/mne/engine/**
     - component_id: libs_io
       name: libs/mne/io
       paths:

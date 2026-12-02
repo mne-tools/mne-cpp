@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+cmake_minimum_required(VERSION 3.14)
+project(mne_engine
+  LANGUAGES CXX
+)
+
+set(SOURCES
+  graph_executor.cpp
+  operation_registry.cpp
+  operation_schema.cpp
+  registry_loader.cpp
+  nodes/connectivity_stream.cpp
+  nodes/covariance_stream.cpp
+  nodes/display_correction.cpp
+  nodes/evoked_stream.cpp
+  nodes/head_position_stream.cpp
+  nodes/noise_psd_stream.cpp
+  nodes/raw_display_buffer.cpp
+  nodes/source_estimate_stream.cpp
+)
+
+set(HEADERS
+  engine.h
+  engine_global.h
+  graph_executor.h
+  operation_registry.h
+  operation_schema.h
+  registry_loader.h
+  nodes/connectivity_stream.h
+  nodes/covariance_stream.h
+  nodes/display_correction.h
+  nodes/evoked_stream.h
+  nodes/head_position_stream.h
+  nodes/noise_psd_stream.h
+  nodes/raw_display_buffer.h
+  nodes/source_estimate_stream.h
+)
+
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
+
+target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
+
+# The public headers use the MNA document, the data model and the dsp, inv and connectivity classes the nodes wrap
+target_link_libraries(${PROJECT_NAME} PUBLIC
+    mne_base
+    mne_math
+    mne_core
+    mne_io
+    mne_mna
+    mne_fwd
+    mne_inv
+    mne_connectivity
+    mne_dsp
+    Eigen3::Eigen)
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ENGINE_LIBRARY)
+
+if(NOT BUILD_SHARED_LIBS)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
+endif()
+
+install(TARGETS ${PROJECT_NAME} ${MNE_CPP_EXPORT_SET}
+    RUNTIME DESTINATION bin COMPONENT runtime
+    LIBRARY DESTINATION lib COMPONENT runtime
+    ARCHIVE DESTINATION lib COMPONENT sdk
+)
+
+# Install public headers for SDK
+foreach(_header ${HEADERS})
+    get_filename_component(_dir "${_header}" DIRECTORY)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${_header}"
+        DESTINATION include/mne/engine/${_dir}
+        COMPONENT sdk
+    )
+endforeach()

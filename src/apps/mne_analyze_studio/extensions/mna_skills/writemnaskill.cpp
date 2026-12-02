@@ -16,7 +16,7 @@
 
 #include <workflowgraph.h>
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 
 #include <mne/base/string_utils.h>
@@ -90,7 +90,7 @@ QJsonObject WriteMnaSkill::executeSkill(const WorkflowNode& nodeState)
                 {"status", "error"},
                 {"message", QStringLiteral("Write MNA node `%1`: source `%2` not found.").arg(nodeState.uid, path)}};
         }
-        Expected<MnaProject> read = MnaIO::read(path_from_utf8(path.toStdString()));
+        Expected<MnaProject> read = MnaFile::read(path_from_utf8(path.toStdString()));
         if (!read) {
             return QJsonObject{
                 {"status", "error"},
@@ -103,7 +103,7 @@ QJsonObject WriteMnaSkill::executeSkill(const WorkflowNode& nodeState)
 
     project.modified = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
 
-    // MnaIO::write dispatches by file suffix (.mna -> JSON, .mnx -> CBOR).
+    // MnaFile::write dispatches by file suffix (.mna -> JSON, .mnx -> CBOR).
     // The optional "format" parameter is honoured by ensuring the output
     // path carries the matching extension.
     const QString format = nodeState.parameters.value("format").toString(QStringLiteral("auto"));
@@ -113,7 +113,7 @@ QJsonObject WriteMnaSkill::executeSkill(const WorkflowNode& nodeState)
     } else if (format == QLatin1String("mnx") && !writePath.endsWith(QLatin1String(".mnx"), Qt::CaseInsensitive)) {
         writePath += QLatin1String(".mnx");
     }
-    if (const Expected<void> written = MnaIO::write(project, path_from_utf8(writePath.toStdString())); !written) {
+    if (const Expected<void> written = MnaFile::write(project, path_from_utf8(writePath.toStdString())); !written) {
         return QJsonObject{
             {"status", "error"},
             {"message", QStringLiteral("Write MNA node `%1`: %2").arg(nodeState.uid, QString::fromUtf8(written.error().what()))}};

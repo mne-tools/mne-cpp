@@ -10,7 +10,7 @@
  * @brief    Qt-free equivalence tests of the viewer display pre-processing in mne_dsp.
  *
  * The raw and evoked viewer models used to compute SSP, CTF compensation, SPHARA, overlap-add filtering and
- * trigger detection themselves. That code now lives in DisplayCorrection and RtRawDisplay. This test keeps a
+ * trigger detection themselves. That code now lives in DisplayCorrection and RawDisplayBuffer. This test keeps a
  * Qt-free copy of the former model code (namespace legacy) and runs it and the new classes on the same input,
  * so the display output is proven to be unchanged.
  */
@@ -19,9 +19,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/display_correction.h>
+#include <mne/engine/nodes/display_correction.h>
 #include <mne/dsp/trigger_edge.h>
-#include <mne/dsp/rt/rt_raw_display.h>
+#include <mne/engine/nodes/raw_display_buffer.h>
 #include <mne/dsp/sphara.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -75,7 +75,7 @@ int g_failures = 0;
         }                                                                                      \
     } while (false)
 
-using RingMatrix = RtRawDisplay::RingMatrix;
+using RingMatrix = RawDisplayBuffer::RingMatrix;
 
 constexpr const char* kSpharaDir = "test_dsp_display_preprocessing_sphara";
 constexpr int kChannels = 9;
@@ -631,7 +631,7 @@ private:
 } // namespace legacy
 
 //=============================================================================================================
-// current: SweepTraceSource::add_data on top of RtRawDisplay
+// current: SweepTraceSource::add_data on top of RawDisplayBuffer
 //=============================================================================================================
 
 class CurrentRawModel
@@ -696,7 +696,7 @@ public:
         const bool doSphara = m_display.applies_sphara(ring.raw.rows());
         const bool doFilter = m_display.filtering();
         const int nCol = static_cast<int>(matBlock.cols());
-        const RtRawDisplay::Corrected corrected = m_display.correct(matBlock);
+        const RawDisplayBuffer::Corrected corrected = m_display.correct(matBlock);
 
         ring.write(nCol, [&](int iCol, int iOffset, int iLength) {
             ring.raw.middleCols(iCol, iLength) = corrected.data.middleCols(iOffset, iLength);
@@ -715,7 +715,7 @@ public:
 
         if (doFilter) {
             const int iBlockStart = ring.position - nCol;
-            const std::optional<RtRawDisplay::Filtered> filtered = m_display.filter(corrected.data);
+            const std::optional<RawDisplayBuffer::Filtered> filtered = m_display.filter(corrected.data);
             if (filtered) {
                 m_display.write_filtered(*filtered, ring.filtered, iBlockStart);
             }
@@ -727,7 +727,7 @@ public:
 
 private:
     std::shared_ptr<Info> m_info;
-    RtRawDisplay m_display;
+    RawDisplayBuffer m_display;
 };
 
 //=============================================================================================================
@@ -905,13 +905,13 @@ void test_raw_sphara_after_filter_and_triggers()
 
 void test_write_filtered_wraps_ring()
 {
-    RtRawDisplay display;
+    RawDisplayBuffer display;
     display.set_info(makeInfo());
     display.set_filter_channel_type("EEG");
     display.set_filters({lowPass(16)});
     display.set_filter_active(true);
 
-    const std::optional<RtRawDisplay::Filtered> filtered = display.filter(block(kChannels, 40, 0));
+    const std::optional<RawDisplayBuffer::Filtered> filtered = display.filter(block(kChannels, 40, 0));
     CHECK(filtered.has_value());
     if (!filtered) {
         return;
@@ -933,7 +933,7 @@ void test_write_filtered_wraps_ring()
 
 void test_apply_sphara_wraps_ring()
 {
-    RtRawDisplay display;
+    RawDisplayBuffer display;
     display.set_info(makeInfo());
     display.load_sphara_bases(kSpharaDir);
     display.update_sphara_options("EEG", 2, 0);

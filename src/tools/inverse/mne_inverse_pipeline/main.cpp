@@ -18,11 +18,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_graph.h>
-#include <mne/mna/mna_graph_executor.h>
-#include <mne/mna/mna_op_registry.h>
+#include <mne/engine/graph_executor.h>
+#include <mne/engine/operation_registry.h>
 #include <mne/mna/mna_node.h>
 #include <mne/mna/mna_types.h>
 
@@ -69,7 +69,7 @@ int main(int argc, char* argv[])
     // --list-ops: print registered operators
     //
     if (parser.is_set("list-ops")) {
-        const MnaOpRegistry& registry = MnaOpRegistry::instance();
+        const OperationRegistry& registry = OperationRegistry::instance();
         const StringList ops = registry.registered_ops();
         std::println("Registered MNA operators ({}):", ops.size());
         for (const std::string& op : ops) {
@@ -92,7 +92,7 @@ int main(int argc, char* argv[])
     //
     const std::filesystem::path mnaPath = path_from_utf8(parser.value("project"));
     Log::info("Loading MNA project: {}", utf8_from_path(mnaPath));
-    Expected<MnaProject> project = MnaIO::read(mnaPath);
+    Expected<MnaProject> project = MnaFile::read(mnaPath);
     if (!project) {
         Log::critical("Failed to load project: {}", project.error().what());
         return 1;
@@ -115,7 +115,7 @@ int main(int argc, char* argv[])
     //
     // Validate
     //
-    if (const StringList errors = graph.validate(); !errors.empty()) {
+    if (const StringList errors = GraphExecutor::validate(graph); !errors.empty()) {
         Log::critical("Graph validation failed:");
         for (const std::string& err : errors)
             Log::critical("  {}", err);
@@ -128,7 +128,7 @@ int main(int argc, char* argv[])
     bool runnable = true;
     for (const MnaNode& node : graph.nodes()) {
         if (node.exec_mode != MnaNodeExecMode::Ipc && node.exec_mode != MnaNodeExecMode::Script &&
-            !MnaOpRegistry::instance().op_func(node.op_type)) {
+            !OperationRegistry::instance().op_func(node.op_type)) {
             Log::critical("Node '{}': op '{}' has no implementation in mne_inverse_pipeline; run it with exec_mode \"ipc\" or \"script\".",
                           node.id, node.op_type);
             runnable = false;
@@ -146,10 +146,10 @@ int main(int argc, char* argv[])
     }
 
     //
-    // Execute via MnaGraphExecutor
+    // Execute via GraphExecutor
     //
     Log::info("Executing pipeline...");
-    const MnaGraphExecutor::Context context = MnaGraphExecutor::execute(graph);
+    const GraphExecutor::Context context = GraphExecutor::execute(graph);
     if (!context.aborted_node.empty()) {
         Log::critical("Pipeline stopped at node '{}' by a failed check.", context.aborted_node);
         return 1;

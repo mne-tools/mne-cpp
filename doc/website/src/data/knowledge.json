@@ -38,6 +38,7 @@
     "viz_qt": "Visualization (Qt)",
     "viz_sdl": "Visualization (SDL)",
     "viz": "Visualization",
+    "engine": "Engine",
     "dsp": "Signal Processing",
     "bids": "BIDS",
     "lsl": "Lab Streaming Layer",
@@ -774,16 +775,16 @@
     },
     {
       "name": "ex_dsp_rt",
-      "title": "Real-time averaging, covariance and inverse workers",
-      "brief": "DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-      "url": "/docs/examples/dsp/ex_dsp_rt/",
-      "library": "dsp",
+      "title": "Streaming averaging, covariance and inverse nodes",
+      "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
+      "url": "/docs/examples/engine/ex_dsp_rt/",
+      "library": "engine",
       "libraries": [
         "connectivity",
         "inv",
         "fwd",
         "viz",
-        "dsp",
+        "engine",
         "io",
         "core",
         "base"
@@ -1501,6 +1502,7 @@
       "library": "viz",
       "libraries": [
         "viz",
+        "engine",
         "mna"
       ],
       "tasks": [
@@ -2754,9 +2756,9 @@
         {
           "name": "ex_dsp_rt",
           "start": false,
-          "title": "Real-time averaging, covariance and inverse workers",
-          "brief": "DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-          "url": "/docs/examples/dsp/ex_dsp_rt/"
+          "title": "Streaming averaging, covariance and inverse nodes",
+          "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
+          "url": "/docs/examples/engine/ex_dsp_rt/"
         }
       ]
     },
@@ -2845,23 +2847,23 @@
       ],
       "api": [
         {
-          "name": "RtAveraging",
-          "url": "/docs/api/dsp/rt-averaging/",
+          "name": "EvokedStream",
+          "url": "/docs/api/engine/evoked-stream/",
           "methods": []
         },
         {
-          "name": "RtCov",
-          "url": "/docs/api/dsp/rt-cov/",
+          "name": "CovarianceStream",
+          "url": "/docs/api/engine/covariance-stream/",
           "methods": []
         },
         {
-          "name": "RtInvOp",
-          "url": "/docs/api/dsp/rt-inv-op/",
+          "name": "SourceEstimateStream",
+          "url": "/docs/api/engine/source-estimate-stream/",
           "methods": []
         },
         {
-          "name": "RtConnectivity",
-          "url": "/docs/api/dsp/rt-connectivity/",
+          "name": "ConnectivityStream",
+          "url": "/docs/api/engine/connectivity-stream/",
           "methods": []
         }
       ],
@@ -2869,9 +2871,9 @@
         {
           "name": "ex_dsp_rt",
           "start": true,
-          "title": "Real-time averaging, covariance and inverse workers",
-          "brief": "DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
-          "url": "/docs/examples/dsp/ex_dsp_rt/"
+          "title": "Streaming averaging, covariance and inverse nodes",
+          "brief": "Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators",
+          "url": "/docs/examples/engine/ex_dsp_rt/"
         },
         {
           "name": "ex_lsl",

@@ -16,7 +16,7 @@ The **MNA** (MNE Node-graph for Analysis) format is a portable project file that
 | **Embedded data** | Base64-encoded in `"data"` field | Raw bytes (zero-copy CBOR) |
 | **Schema** | Identical | Identical |
 
-Both formats represent the exact same data model. You can convert freely between them — `MnaIO::read()` and `MnaIO::write()` dispatch by file extension.
+Both formats represent the exact same data model. You can convert freely between them — `MnaFile::read()` and `MnaFile::write()` dispatch by file extension.
 
 MNA/MNX solves a fundamental problem in neuroimaging workflows: the scattering of raw data files, intermediate results, parameter choices, and processing scripts across directories with no formal link between them.
 
@@ -117,7 +117,7 @@ Each node represents a single processing step:
 | Field | Type | Description |
 |---|---|---|
 | `id` | `std::string` | Unique identifier (e.g., `"filter_01"`) |
-| `op_type` | `std::string` | Operation type looked up in `MnaOpRegistry` (e.g., `"dsp.band_pass_filter"`) |
+| `op_type` | `std::string` | Operation type looked up in `OperationRegistry` (e.g., `"dsp.band_pass_filter"`) |
 | `attributes` | `JsonObject` | Operation parameters (e.g., `{"low_freq": 1.0, "high_freq": 40.0}`) |
 | `inputs` | `std::vector<MnaPort>` | Input ports with upstream connections |
 | `outputs` | `std::vector<MnaPort>` | Output ports |
@@ -133,7 +133,7 @@ Typed input/output slot on a graph node:
 |---|---|---|
 | `name` | `std::string` | Port name, unique within a node |
 | `data_kind` | `MnaDataKind` | Type of data flowing through (e.g., `FiffRaw`, `Forward`, `SourceEstimate`) |
-| `direction` | `MnaPortDir` | `Input` or `Output` |
+| `direction` | `MnaPortDirection` | `Input` or `Output` |
 | `source_node_id` | `std::string` | Upstream node (for input ports) |
 | `source_port_name` | `std::string` | Upstream output port name |
 | `stream_protocol` | `std::string` | For real-time: `"fiff-rt"`, `"lsl"`, `"tcp"`, `"shm"` |
@@ -172,9 +172,9 @@ Typed input/output slot on a graph node:
 
 ## Operator Schemas
 
-Every operation type is described by an **operator schema** (`MnaOpSchema`) that declares the expected inputs, outputs, and attributes. Schemas enable validation before execution: the graph can verify that all required ports are connected, data kinds are compatible, and mandatory attributes are set.
+Every operation type is described by an **operator schema** (`OperationSchema`) that declares the expected inputs, outputs, and attributes. Schemas enable validation before execution: `GraphExecutor::validate(graph)` checks that the graph has no cycle and that data kinds are compatible (`MnaGraph::validate()`), and that every node's op type is registered, its required ports are connected and its mandatory attributes are set. The project document is in `mne_mna`; the schemas, the registry and the executor are in `mne_engine` (`<mne/engine/...>`).
 
-### MnaOpSchema
+### OperationSchema
 
 | Field | Type | Description |
 |---|---|---|
@@ -184,16 +184,18 @@ Every operation type is described by an **operator schema** (`MnaOpSchema`) that
 | `category` | `std::string` | `"io"`, `"preprocessing"`, `"source_estimation"`, etc. |
 | `description` | `std::string` | Human-readable description |
 | `library` | `std::string` | Which library provides the implementation |
-| `input_ports` | `std::vector<MnaOpSchemaPort>` | Expected input port descriptors |
-| `output_ports` | `std::vector<MnaOpSchemaPort>` | Expected output port descriptors |
-| `attributes` | `std::vector<MnaOpSchemaAttr>` | Expected attribute descriptors with types and defaults |
+| `input_ports` | `std::vector<OperationSchemaPort>` | Expected input port descriptors |
+| `output_ports` | `std::vector<OperationSchemaPort>` | Expected output port descriptors |
+| `attributes` | `std::vector<OperationSchemaAttribute>` | Expected attribute descriptors with types and defaults |
 
-### MnaOpRegistry
+### OperationRegistry
 
-The singleton `MnaOpRegistry` maps operation type strings to schemas and implementation functions:
+The singleton `OperationRegistry` maps operation type strings to schemas and implementation functions:
 
 ```cpp
-auto& registry = mne::MnaOpRegistry::instance();
+#include <mne/engine/operation_registry.h>
+
+auto& registry = mne::OperationRegistry::instance();
 
 // Register a schema
 registry.register_op(my_schema);
@@ -207,17 +209,17 @@ registry.register_op_func("custom.my_filter",
 
 // Check and invoke
 if (registry.has_op("dsp.band_pass_filter")) {
-    const mne::MnaOpSchema& schema = registry.schema("dsp.band_pass_filter");
+    const mne::OperationSchema& schema = registry.schema("dsp.band_pass_filter");
     const auto& func = registry.op_func("dsp.band_pass_filter");
 }
 ```
 
-### MnaRegistryLoader
+### RegistryLoader
 
 Loads operator schemas from declarative JSON registry manifest files:
 
 ```cpp
-mne::MnaRegistryLoader::load_directory("resources/mna/", mne::MnaOpRegistry::instance());
+mne::RegistryLoader::load_directory("resources/mna/", mne::OperationRegistry::instance());
 ```
 
 The loader supports a master `mna-registry.json` file plus drop-in files from a `mna-registry.d/` subdirectory. Later files override earlier entries for the same operation type.
@@ -263,13 +265,15 @@ Expressions support numbers, `'text'`, parameter paths, `ref('path')`, `clamp`, 
 
 ## Execution
 
-### MnaGraphExecutor
+### GraphExecutor
 
 The executor traverses the graph in topological order and invokes the registered operation function for each node:
 
 ```cpp
+#include <mne/engine/graph_executor.h>
+
 const mne::MnaValues graph_inputs{{"raw_file", std::string("/data/sample_audvis_raw.fif")}};
-auto context = mne::MnaGraphExecutor::execute(graph, graph_inputs);
+auto context = mne::GraphExecutor::execute(graph, graph_inputs);
 if (!context.aborted_node.empty()) {
     std::println(stderr, "a check of {} failed", context.aborted_node);
 }
@@ -289,7 +293,7 @@ const std::any& stc = context.results.at("inverse_01::source_estimate");
 #### Progress Callback
 
 ```cpp
-mne::MnaGraphExecutor::set_progress_callback([](std::string_view node_id, int current, int total) {
+mne::GraphExecutor::set_progress_callback([](std::string_view node_id, int current, int total) {
     std::println("[{}/{}] {}", current, total, node_id);
 });
 ```
@@ -510,24 +514,24 @@ All CBOR map keys are **identical to their JSON counterparts** — no abbreviati
 
 ### Reading and Writing
 
-`MnaIO` automatically selects the format based on the file extension:
+`MnaFile` automatically selects the format based on the file extension:
 
 ```cpp
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 
 // Read (dispatches by extension: .mna → JSON, .mnx → CBOR)
-auto project = mne::MnaIO::read("pipeline.mnx");
+auto project = mne::MnaFile::read("pipeline.mnx");
 if (!project) {
     std::println(stderr, "{}", project.error().what());
     return 1;
 }
 
 // Write JSON, then CBOR binary
-auto json = mne::MnaIO::write(*project, "pipeline.mna");
-auto cbor = mne::MnaIO::write(*project, "pipeline.mnx");
+auto json = mne::MnaFile::write(*project, "pipeline.mna");
+auto cbor = mne::MnaFile::write(*project, "pipeline.mnx");
 ```
 
-`MnaIO::to_mnx(project)` returns the `.mnx` bytes without writing a file.
+`MnaFile::to_mnx(project)` returns the `.mnx` bytes without writing a file.
 
 ### Round-Trip Fidelity
 
@@ -546,13 +550,13 @@ All unknown keys ─────────────────────
 
 ```cpp
 // JSON → Binary
-if (auto project = mne::MnaIO::read("pipeline.mna")) {
-    auto written = mne::MnaIO::write(*project, "pipeline.mnx");
+if (auto project = mne::MnaFile::read("pipeline.mna")) {
+    auto written = mne::MnaFile::write(*project, "pipeline.mnx");
 }
 
 // Binary → JSON
-if (auto project = mne::MnaIO::read("pipeline.mnx")) {
-    auto written = mne::MnaIO::write(*project, "pipeline.mna");
+if (auto project = mne::MnaFile::read("pipeline.mnx")) {
+    auto written = mne::MnaFile::write(*project, "pipeline.mna");
 }
 ```
 

@@ -22,7 +22,7 @@
  * describes the runtime payload travelling through a graph port
  * (FiffRaw, Epochs, SourceEstimate, RealTimeStream, …) and is what
  * @ref mne::MnaGraph::validate "MnaGraph::validate" uses to reject incompatible connections.
- * @ref mne::MnaPortDir "MnaPortDir" and @ref mne::MnaNodeExecMode "MnaNodeExecMode" (Batch/Stream/Ipc/Script)
+ * @ref mne::MnaPortDirection "MnaPortDirection" and @ref mne::MnaNodeExecMode "MnaNodeExecMode" (Batch/Stream/Ipc/Script)
  * complete the surface needed by the graph executor.
  *
  * The to_string() / xxx_from_string() helpers are the single source of
@@ -125,7 +125,7 @@ enum class MnaDataKind
 /**
  * Direction of a port on a graph node.
  */
-enum class MnaPortDir
+enum class MnaPortDirection
 {
     Input,
     Output

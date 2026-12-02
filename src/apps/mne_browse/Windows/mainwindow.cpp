@@ -2798,7 +2798,7 @@ void MainWindow::openProject()
         return;
 
     // Read project via MNA library (handles both .mna JSON and .mnx CBOR)
-    mne::Expected<mne::MnaProject> read = mne::MnaIO::read(mne::path_from_utf8(filename.toStdString()));
+    mne::Expected<mne::MnaProject> read = mne::MnaFile::read(mne::path_from_utf8(filename.toStdString()));
     if (!read) {
         QMessageBox::warning(this, tr("Open Project"), tr("Failed to open project:\n%1").arg(QString::fromUtf8(read.error().what())));
         return;
@@ -3076,7 +3076,7 @@ void MainWindow::saveProject()
     addFileRef(m_qCovFile.fileName(), mne::MnaFileRole::Covariance);
     addFileRef(m_qInverseOperatorFile.fileName(), mne::MnaFileRole::Inverse);
 
-    if (const mne::Expected<void> written = mne::MnaIO::write(proj, mne::path_from_utf8(filename.toStdString())); !written) {
+    if (const mne::Expected<void> written = mne::MnaFile::write(proj, mne::path_from_utf8(filename.toStdString())); !written) {
         QMessageBox::warning(this, tr("Save Project"), tr("Failed to write project:\n%1").arg(QString::fromUtf8(written.error().what())));
         return;
     }

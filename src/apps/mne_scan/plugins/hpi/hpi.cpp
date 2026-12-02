@@ -26,7 +26,7 @@
 #include <mne/viz/panels/hpi_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimehpiresult.h>
-#include <mne/dsp/rt/rt_hpi.h>
+#include <mne/engine/nodes/head_position_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/digitizer_data.h>
 
@@ -580,7 +580,7 @@ void Hpi::run()
     m_mutex.lock();
     int fittingWindowSize = m_iFittingWindowSize;
     // A fit every half window keeps the head position current
-    RtHpi rtHpi(m_pInfo, {.coil_frequencies = m_vCoilFreqs, .window = fittingWindowSize, .hop = fittingWindowSize / 2, .max_error = m_dAllowedMeanErrorDist});
+    HeadPositionStream rtHpi(m_pInfo, {.coil_frequencies = m_vCoilFreqs, .window = fittingWindowSize, .hop = fittingWindowSize / 2, .max_error = m_dAllowedMeanErrorDist});
     m_mutex.unlock();
     mne::Transform transDevHeadRef = rtHpi.head_transform();
     MatrixXd matData;

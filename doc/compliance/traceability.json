@@ -80,34 +80,18 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 62,
-      "tested": 38,
+      "classes": 54,
+      "tested": 52,
       "untested": [
-        "AnnotateAmplitudeParams",
-        "AnnotateMuscleZscoreParams",
         "BadChannelDetectorParams",
-        "BadChannelsLOFParams",
-        "BadChannelsMaxwellParams",
-        "BridgedElectrodeParams",
-        "CosineFilter",
-        "ECGEventParams",
-        "EOGEventParams",
-        "FilterCHPIParams",
-        "FilterParameter",
-        "FineCalibrationEntry",
-        "HeadPosition",
-        "IIRBiquad",
-        "MaxwellFilterParams",
-        "MovementCompensationParams",
-        "OverlapAddFilter",
-        "ParksMcClellan",
-        "PeakFinderParams",
-        "RtAveraging",
-        "RtCov",
-        "RtNoise",
-        "SimulateSTCParams",
-        "TriggerEdge"
+        "MaxwellFilterParams"
       ],
+      "missing_tests": []
+    },
+    "engine": {
+      "classes": 14,
+      "tested": 14,
+      "untested": [],
       "missing_tests": []
     },
     "fs": {
@@ -271,32 +255,9 @@
       "missing_tests": []
     },
     "mna": {
-      "classes": 22,
-      "tested": 0,
-      "untested": [
-        "MnaFileRef",
-        "MnaGraph",
-        "MnaGraphExecutor",
-        "MnaIO",
-        "MnaNode",
-        "MnaOpRegistry",
-        "MnaOpSchema",
-        "MnaOpSchemaAttr",
-        "MnaOpSchemaPort",
-        "MnaParamBinding",
-        "MnaParamTree",
-        "MnaPort",
-        "MnaProject",
-        "MnaProvenance",
-        "MnaRecording",
-        "MnaRegistryLoader",
-        "MnaScript",
-        "MnaSession",
-        "MnaSubject",
-        "MnaVerification",
-        "MnaVerificationCheck",
-        "MnaVerificationResult"
-      ],
+      "classes": 16,
+      "tested": 16,
+      "untested": [],
       "missing_tests": []
     },
     "mri": {

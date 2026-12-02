@@ -1,12 +1,11 @@
 {
-  "$comment": "Policy for scripts/quality/check_duplicate_symbols.py --classes (D30, T13.8). A class is named for what it is, in the words of the field, never with a library abbreviation; prefixes only for the real names of formats, standards and tools. 'library_abbreviations' are matched as CamelCase prefixes (InvOperator, also the all-capitals form MNEOperator; not Inverse or Fiff). Mri is the name of the modality and is not listed; Ml is listed because it is also the library's abbreviation. 'prefix_offenders' lists today's offenders (name, header); the list may only shrink: every rename of T13.8 deletes its entry, and an entry whose class is gone or renamed is stale and fails the check (--classes --update drops stale entries). Seeded from the tree of 2 Dec 2026.",
+  "$comment": "Policy for scripts/quality/check_duplicate_symbols.py --classes (D30, T13.8). A class is named for what it is, in the words of the field, never with a library abbreviation; prefixes only for the real names of formats, standards and tools. 'library_abbreviations' are matched as CamelCase prefixes (InvOperator, also the all-capitals form MNEOperator; not Inverse or Fiff). Mri is the name of the modality and is not listed; Ml is listed because it is also the library's abbreviation. Mna is the name of the .mna project format and a real name: the document classes in mna keep it, the classes of engine drop it. 'prefix_offenders' lists today's offenders (name, header); the list may only shrink: every rename of T13.8 deletes its entry, and an entry whose class is gone or renamed is stale and fails the check (--classes --update drops stale entries). Seeded from the tree of 2 Dec 2026.",
   "library_abbreviations": [
     "Inv",
     "Fwd",
     "Dsp",
     "Stats",
     "Sts",
-    "Mna",
     "Fs",
     "Ml",
     "Conn",
@@ -27,7 +26,8 @@
     "BrainVision",
     "Bids",
     "Lsl",
-    "FreeSurfer"
+    "FreeSurfer",
+    "Mna"
   ],
   "prefix_offenders": [
     {
@@ -321,34 +321,6 @@
     {
       "name": "AcqRecorderStats",
       "header": "src/libs/mne/acq/fiff/acq_recorder.h"
-    },
-    {
-      "name": "RtAveraging",
-      "header": "src/libs/mne/dsp/rt/rt_averaging.h"
-    },
-    {
-      "name": "RtConnectivity",
-      "header": "src/libs/mne/dsp/rt/rt_connectivity.h"
-    },
-    {
-      "name": "RtCov",
-      "header": "src/libs/mne/dsp/rt/rt_cov.h"
-    },
-    {
-      "name": "RtHpi",
-      "header": "src/libs/mne/dsp/rt/rt_hpi.h"
-    },
-    {
-      "name": "RtInvOp",
-      "header": "src/libs/mne/dsp/rt/rt_inv_op.h"
-    },
-    {
-      "name": "RtNoise",
-      "header": "src/libs/mne/dsp/rt/rt_noise.h"
-    },
-    {
-      "name": "RtRawDisplay",
-      "header": "src/libs/mne/dsp/rt/rt_raw_display.h"
     },
     {
       "name": "FwdBem",
@@ -797,118 +769,6 @@
     {
       "name": "InvTfMxneResult",
       "header": "src/libs/mne/inv/sparse/inv_tf_mxne.h"
-    },
-    {
-      "name": "MnaFileRef",
-      "header": "src/libs/mne/mna/mna_file_ref.h"
-    },
-    {
-      "name": "MnaGraph",
-      "header": "src/libs/mne/mna/mna_graph.h"
-    },
-    {
-      "name": "MnaGraphExecutor",
-      "header": "src/libs/mne/mna/mna_graph_executor.h"
-    },
-    {
-      "name": "MnaIO",
-      "header": "src/libs/mne/mna/mna_io.h"
-    },
-    {
-      "name": "MnaNode",
-      "header": "src/libs/mne/mna/mna_node.h"
-    },
-    {
-      "name": "MnaOpRegistry",
-      "header": "src/libs/mne/mna/mna_op_registry.h"
-    },
-    {
-      "name": "MnaAttrType",
-      "header": "src/libs/mne/mna/mna_op_schema.h"
-    },
-    {
-      "name": "MnaOpSchema",
-      "header": "src/libs/mne/mna/mna_op_schema.h"
-    },
-    {
-      "name": "MnaOpSchemaAttr",
-      "header": "src/libs/mne/mna/mna_op_schema.h"
-    },
-    {
-      "name": "MnaOpSchemaPort",
-      "header": "src/libs/mne/mna/mna_op_schema.h"
-    },
-    {
-      "name": "MnaParamBinding",
-      "header": "src/libs/mne/mna/mna_param_binding.h"
-    },
-    {
-      "name": "MnaParamTree",
-      "header": "src/libs/mne/mna/mna_param_tree.h"
-    },
-    {
-      "name": "MnaPort",
-      "header": "src/libs/mne/mna/mna_port.h"
-    },
-    {
-      "name": "MnaProject",
-      "header": "src/libs/mne/mna/mna_project.h"
-    },
-    {
-      "name": "MnaRecording",
-      "header": "src/libs/mne/mna/mna_recording.h"
-    },
-    {
-      "name": "MnaRegistryLoader",
-      "header": "src/libs/mne/mna/mna_registry_loader.h"
-    },
-    {
-      "name": "MnaScript",
-      "header": "src/libs/mne/mna/mna_script.h"
-    },
-    {
-      "name": "MnaSession",
-      "header": "src/libs/mne/mna/mna_session.h"
-    },
-    {
-      "name": "MnaSubject",
-      "header": "src/libs/mne/mna/mna_subject.h"
-    },
-    {
-      "name": "MnaContainerFormat",
-      "header": "src/libs/mne/mna/mna_types.h"
-    },
-    {
-      "name": "MnaDataKind",
-      "header": "src/libs/mne/mna/mna_types.h"
-    },
-    {
-      "name": "MnaFileRole",
-      "header": "src/libs/mne/mna/mna_types.h"
-    },
-    {
-      "name": "MnaNodeExecMode",
-      "header": "src/libs/mne/mna/mna_types.h"
-    },
-    {
-      "name": "MnaPortDir",
-      "header": "src/libs/mne/mna/mna_types.h"
-    },
-    {
-      "name": "MnaProvenance",
-      "header": "src/libs/mne/mna/mna_verification.h"
-    },
-    {
-      "name": "MnaVerification",
-      "header": "src/libs/mne/mna/mna_verification.h"
-    },
-    {
-      "name": "MnaVerificationCheck",
-      "header": "src/libs/mne/mna/mna_verification.h"
-    },
-    {
-      "name": "MnaVerificationResult",
-      "header": "src/libs/mne/mna/mna_verification.h"
     },
     {
       "name": "StatsSourceMetrics",

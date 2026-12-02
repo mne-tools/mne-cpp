@@ -229,7 +229,7 @@ void PluginSceneManager::addGraphNode(const AbstractPlugin::SPtr& pPlugin, qreal
     for (int i = 0; i < pPlugin->getOutputConnectors().size(); ++i) {
         mne::MnaPort outPort;
         outPort.name = pPlugin->getOutputConnectors()[i]->getName().toStdString();
-        outPort.direction = mne::MnaPortDir::Output;
+        outPort.direction = mne::MnaPortDirection::Output;
         outPort.data_kind = connectorDataTypeToMnaDataKind(
             PluginConnectorConnection::getDataType(pPlugin->getOutputConnectors()[i]));
         node.outputs.push_back(outPort);
@@ -239,7 +239,7 @@ void PluginSceneManager::addGraphNode(const AbstractPlugin::SPtr& pPlugin, qreal
     for (int i = 0; i < pPlugin->getInputConnectors().size(); ++i) {
         mne::MnaPort inPort;
         inPort.name = pPlugin->getInputConnectors()[i]->getName().toStdString();
-        inPort.direction = mne::MnaPortDir::Input;
+        inPort.direction = mne::MnaPortDirection::Input;
         inPort.data_kind = connectorDataTypeToMnaDataKind(
             PluginConnectorConnection::getDataType(pPlugin->getInputConnectors()[i]));
         node.inputs.push_back(inPort);

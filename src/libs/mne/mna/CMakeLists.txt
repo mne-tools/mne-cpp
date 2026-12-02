@@ -14,16 +14,12 @@ set(SOURCES
   mna_session.cpp
   mna_subject.cpp
   mna_project.cpp
-  mna_io.cpp
+  mna_file.cpp
   mna_port.cpp
   mna_node.cpp
-  mna_op_schema.cpp
-  mna_op_registry.cpp
-  mna_registry_loader.cpp
   mna_param_binding.cpp
   mna_param_tree.cpp
   mna_graph.cpp
-  mna_graph_executor.cpp
   mna_script.cpp
   mna_verification.cpp
 )
@@ -37,16 +33,12 @@ set(HEADERS
   mna_session.h
   mna_subject.h
   mna_project.h
-  mna_io.h
+  mna_file.h
   mna_port.h
   mna_node.h
-  mna_op_schema.h
-  mna_op_registry.h
-  mna_registry_loader.h
   mna_param_binding.h
   mna_param_tree.h
   mna_graph.h
-  mna_graph_executor.h
   mna_script.h
   mna_verification.h
 )

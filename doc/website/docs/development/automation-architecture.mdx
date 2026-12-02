@@ -178,9 +178,11 @@ be replayed through the same `dispatch`.
 The design adds one library, `mne_engine`, and no further granular ones; the
 [Library Architecture](library-architecture.mdx) describes where it sits among the
 others. It holds the
-engine, the registry, setups, the control channel and the node interface, and it takes
-over the real-time nodes now in `mne_dsp` (`dsp/rt`) and the execution of MNA graphs,
-so offline and real-time graphs share one executor. Domain libraries keep their
+engine, the registry, setups, the control channel and the node interface. It has taken
+over the real-time nodes of `mne_dsp` (`engine/nodes`: `EvokedStream`, `CovarianceStream`,
+`HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`,
+`RawDisplayBuffer`) and the execution of MNA graphs (`GraphExecutor`, `OperationRegistry`,
+`OperationSchema`), so offline and real-time graphs share one executor. Domain libraries keep their
 algorithms and expose them as streaming kernels; the engine wraps them as nodes. The
 MNA file format stays where it is.
 
@@ -200,7 +202,7 @@ The registry holds two kinds of entries with one shape:
 
 - **Static commands**, registered at build time: application actions (`scan.start`,
   `recording.start`, `view.open`) and processing operations from the MNA operation
-  registry ([`MnaOpSchema`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/mna/mna_op_schema.h)).
+  registry ([`OperationSchema`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/engine/operation_schema.h)).
 - **Live controls**, registered at run time: the controls of each opened device and
   the parameters of each node in the real-time pipeline.
 
@@ -212,11 +214,11 @@ The registry adopts this shape for everything and adds what is missing:
 
 | Field | Purpose | Source today |
 |---|---|---|
-| `id` | Stable path: `scan.start`, `devices/meg/hpi/enabled`, `pipeline/averaging/n_averages`, `preprocessing.filter.bandpass` | `AcqControlInfo::id`, `MnaOpSchema::op_type` |
-| `label`, `group`, `menu_path`, `default_shortcut`, `description` | Menus, command palette, shortcuts, help and agent context | `AcqControlInfo` (label, group), `MnaOpSchema` (description); menu path and shortcut missing |
+| `id` | Stable path: `scan.start`, `devices/meg/hpi/enabled`, `pipeline/averaging/n_averages`, `preprocessing.filter.bandpass` | `AcqControlInfo::id`, `OperationSchema::op_type` |
+| `label`, `group`, `menu_path`, `default_shortcut`, `description` | Menus, command palette, shortcuts, help and agent context | `AcqControlInfo` (label, group), `OperationSchema` (description); menu path and shortcut missing |
 | `kind` | `parameter`, `command`, `status`; for application commands `instant`, `dialog`, `interactive` (hands control to a tool, such as picking in the 3-D view); `job` (long running, cancellable) | `AcqControlKind` |
-| `inputs`, `outputs` | Data handles consumed and produced (`Raw`, `Epochs`, `Evoked`, `Covariance`, `Forward`, `Inverse`, `SourceEstimate`, streams) | `MnaOpSchema::input_ports`, `output_ports` |
-| `params` | JSON Schema 2020-12, including units and ranges | `AcqControlInfo` type, unit, range, options; `MnaOpSchema::attributes` |
+| `inputs`, `outputs` | Data handles consumed and produced (`Raw`, `Epochs`, `Evoked`, `Covariance`, `Forward`, `Inverse`, `SourceEstimate`, streams) | `OperationSchema::input_ports`, `output_ports` |
+| `params` | JSON Schema 2020-12, including units and ranges | `AcqControlInfo` type, unit, range, options; `OperationSchema::attributes` |
 | `result` | JSON Schema of the structured result, so clients and model-written code get typed values | missing |
 | `ui_hints` | Slider ranges, units, log scale and grouping for generated dialogs and panels | partly `AcqControlInfo` (unit, range) |
 | `enabled` | Whether the command applies to the current state, e.g. it needs an open raw file | missing |
@@ -224,8 +226,8 @@ The registry adopts this shape for everything and adds what is missing:
 | `when` | States in which it may be changed (opened, running, stopped, recording) | `AcqControlWhen` |
 | `effects` | `observe`, `configure`, `acquire`, `record`, `stimulate`, `write_file`, `network` | missing |
 | `apply` | `immediate`, `block_boundary`, `restart_required` | partly `changesStreamInfo` |
-| `version` | Contract version, for deprecation | `MnaOpSchema::version` |
-| `binding` | `internal`, `cli` (an external program such as FreeSurfer, through a command template) or `script` | `MnaOpSchema::binding`, `executable`, `cli_template` |
+| `version` | Contract version, for deprecation | `OperationSchema::version` |
+| `binding` | `internal`, `cli` (an external program such as FreeSurfer, through a command template) or `script` | `OperationSchema::binding`, `executable`, `cli_template` |
 
 The parameter schema, the command-line parser, the generated dialog and the MCP tool
 are all generated from the same C++ declaration, so they cannot disagree.
@@ -627,7 +629,7 @@ A shared foundation, then analysis first, because it is useful soonest at the le
 risk, then acquisition:
 
 1. **Registry and structured results.** `CommandRegistry` with typed parameters and
-   results built on `MnaOpSchema`, `run_standalone`, and `--json`, `--describe-json`
+   results built on `OperationSchema`, `run_standalone`, and `--json`, `--describe-json`
    and structured errors in the command-line tools, starting with the information
    tools (`mne_show_fiff`, `mne_list_bem`, …); the registry exported and checked in CI
    (extending [`validate_api_registry.py`](https://github.com/mne-cpp/mne-cpp/tree/staging/scripts/validate_api_registry.py)).

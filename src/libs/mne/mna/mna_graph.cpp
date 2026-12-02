@@ -7,16 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref MnaGraph: node management, port connectivity, schema-aware validation, Kahn topological sort and JSON/CBOR round-trip.
+ * @brief    Implementation of @ref MnaGraph: node management, port connectivity, structural validation, Kahn topological sort and JSON/CBOR round-trip.
  *
  * The implementation backs the graph with a single @c std::vector of
  * @ref MnaNode and resolves node ids through linear search, which
  * stays cheap at the pipeline sizes MNA targets (tens to hundreds
- * of nodes). @ref MnaGraph::validate walks the node list, queries
- * @ref MnaOpRegistry for each @c op_type, runs the per-node
- * @ref MnaOpSchema::validate, then sweeps the inter-node edges to
- * check that every required input port is wired and that the
- * @ref MnaDataKind on both ends agrees.
+ * of nodes). @ref MnaGraph::validate checks that every source node
+ * exists, that the graph has no cycle and that the @ref MnaDataKind
+ * on both ends of every edge agrees; the operation schemas are
+ * checked by the engine.
  *
  * @ref MnaGraph::topological_sort implements Kahn's algorithm over
  * the input-port @c source_node_id references and surfaces an empty
@@ -34,8 +33,6 @@
 #include "mna_graph.h"
 
 #include "mna_codec.h"
-#include "mna_op_registry.h"
-#include "mna_op_schema.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -242,28 +239,6 @@ StringList MnaGraph::validate() const
     }
     if (kahn(forwardEdges(m_nodes)).size() != m_nodes.size()) {
         errors.emplace_back("Graph contains a cycle");
-    }
-
-    const MnaOpRegistry& registry = MnaOpRegistry::instance();
-    for (const MnaNode& n : m_nodes) {
-        if (!registry.has_op(n.op_type)) {
-            errors.push_back(std::format("Node '{}' has unregistered op type '{}'", n.id, n.op_type));
-            continue;
-        }
-        const MnaOpSchema& schema = registry.schema(n.op_type);
-        for (const std::string& e : schema.validate(n)) {
-            errors.push_back(std::format("Node '{}': {}", n.id, e));
-        }
-        for (const MnaOpSchemaPort& sp : schema.input_ports) {
-            if (!sp.required) {
-                continue;
-            }
-            for (const MnaPort& np : n.inputs) {
-                if (np.name == sp.name && np.source_node_id.empty()) {
-                    errors.push_back(std::format("Node '{}': required input port '{}' is not connected", n.id, sp.name));
-                }
-            }
-        }
     }
 
     for (const MnaNode& n : m_nodes) {

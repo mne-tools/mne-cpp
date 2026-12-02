@@ -70,6 +70,7 @@
     "src/libs/mne/connectivity/": 91.0,
     "src/libs/mne/core/": 91.0,
     "src/libs/mne/dsp/": 95.0,
+    "src/libs/mne/engine/": 90.0,
     "src/libs/mne/io/": 91.0,
     "src/libs/mne/fs/": 92.0,
     "src/libs/mne/fwd/": 92.0,

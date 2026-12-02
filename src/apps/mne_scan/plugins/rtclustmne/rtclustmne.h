@@ -54,7 +54,7 @@
 namespace mne
 {
 class FwdSolution;
-class RtInvOp;
+class SourceEstimateStream;
 }
 
 namespace mne
@@ -228,7 +228,7 @@ protected:
      * @return The CMNE-corrected source estimate, or an empty estimate if prerequisites are missing.
      */
     mne::InvSourceEstimate computeCmneInverse(const mne::Evoked& evoked,
-                                              const mne::RtInvOp& inverse,
+                                              const mne::SourceEstimateStream& inverse,
                                               float fLambda2,
                                               const QString& sModelCheckpoint);
 

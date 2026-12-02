@@ -5,7 +5,7 @@ sidebar_label: "MNA"
 
 # MNA Library API
 
-The `mne_mna` library (namespace `mne`) implements the MNA graph-execution engine — a framework for defining, validating, serializing, and executing MEG/EEG analysis pipelines as directed acyclic graphs (DAGs). It is the runtime behind the [MNA project format](/docs/manual/mna-format).
+The `mne_mna` library (namespace `mne`) holds the MNA project document — projects, subjects, sessions, recordings, the files they reference and the analysis pipeline as a directed acyclic graph (DAG) of nodes — and reads and writes it as the [MNA project format](/docs/manual/mna-format). `Mna` is the name of the format; its classes keep it. Running a graph is the job of [`mne_engine`](/docs/api/engine/) (`GraphExecutor`, `OperationRegistry`, `OperationSchema`), so tools that only read and write projects link no engine.
 
 ```cmake
 target_link_libraries(my_app PRIVATE mne_mna)
@@ -25,12 +25,6 @@ Dependencies: `mne_base` only. The library and its headers use no Qt.
 | `MnaGraph` | `mna/mna_graph.h` | Computational graph: nodes, ports, connections, validation |
 | `MnaNode` | `mna/mna_node.h` | Processing step with operator type, ports, attributes, and verification |
 | `MnaPort` | `mna/mna_port.h` | Typed input/output slot on a graph node |
-| `MnaOpSchema` | `mna/mna_op_schema.h` | Declarative contract for an operation (ports, attributes, binding) |
-| `MnaOpSchemaPort` | `mna/mna_op_schema.h` | Port descriptor within an operation schema |
-| `MnaOpSchemaAttr` | `mna/mna_op_schema.h` | Attribute descriptor within an operation schema |
-| `MnaOpRegistry` | `mna/mna_op_registry.h` | Singleton catalog of registered operation schemas and implementations |
-| `MnaRegistryLoader` | `mna/mna_registry_loader.h` | Loads operator schemas from declarative JSON manifest files |
-| `MnaGraphExecutor` | `mna/mna_graph_executor.h` | Executes the graph in topological order (batch, incremental, single-node, stream) |
 | `MnaParamTree` | `mna/mna_param_tree.h` | Hierarchical parameter store with formula-driven bindings |
 | `MnaParamBinding` | `mna/mna_param_binding.h` | Dynamic parameter binding (target path → expression + trigger) |
 | `MnaVerification` | `mna/mna_verification.h` | Container for verification checks, results, and provenance |
@@ -38,7 +32,7 @@ Dependencies: `mne_base` only. The library and its headers use no Qt.
 | `MnaVerificationResult` | `mna/mna_verification.h` | Outcome of evaluating a verification check |
 | `MnaProvenance` | `mna/mna_verification.h` | Inputs, attributes, build and host of a node's last run |
 | `MnaScript` | `mna/mna_script.h` | Inline script definition (Python, shell, R, MATLAB, Julia) |
-| `MnaIO` | `mna/mna_io.h` | Read/write MNA project files (`.mna` JSON, `.mnx` CBOR) |
+| `MnaFile` | `mna/mna_file.h` | Read/write MNA project files (`.mna` JSON, `.mnx` CBOR) |
 
 ### Types (`mna/mna_types.h`)
 
@@ -47,7 +41,7 @@ Dependencies: `mne_base` only. The library and its headers use no Qt.
 | `MnaFileRole` | `Raw`, `Forward`, `Inverse`, `Covariance`, `SourceEstimate`, `Bem`, `Surface`, `Annotation`, `Digitizer`, `Transform`, `SourceSpace`, `Evoked`, `Custom` |
 | `MnaContainerFormat` | `Json`, `Cbor` |
 | `MnaDataKind` | `FiffRaw`, `Forward`, `Inverse`, `Covariance`, `SourceEstimate`, `Epochs`, `Evoked`, `Matrix`, `Volume`, `Surface`, `Bem`, `Annotation`, `Label`, `RealTimeStream`, `Custom` |
-| `MnaPortDir` | `Input`, `Output` |
+| `MnaPortDirection` | `Input`, `Output` |
 | `MnaNodeExecMode` | `Batch`, `Stream`, `Ipc`, `Script` |
 | `MnaValues` | `std::map<std::string, std::any, std::less<>>`: runtime port values, read with `std::any_cast` |
 
@@ -175,7 +169,7 @@ for (const std::string& error : graph.validate()) {
 | `nodes()` | Access the full node list |
 | `has_node(node_id)` | Check if a node exists |
 | `connect(src, src_port, dst, dst_port)` | Connect an output port to an input port |
-| `validate()` | Problems with acyclicity, port connections, data kinds and schemas; empty if valid |
+| `validate()` | Problems with the structure: unknown source nodes, cycles and data kinds that differ across an edge; empty if valid. The operation schemas are checked by `GraphExecutor::validate(graph)` in `mne_engine` |
 | `topological_sort()` | Node IDs in execution order |
 | `upstream_nodes(id)` / `downstream_nodes(id)` | Nodes a node depends on / that depend on it |
 | `dirty_nodes()` | Nodes that need re-execution |
@@ -199,13 +193,13 @@ node.op_type    = "dsp.band_pass_filter";
 node.attributes = {{"low_freq", 1.0}, {"high_freq", 40.0}};
 node.inputs.push_back({.name = "raw_input", .data_kind = mne::MnaDataKind::FiffRaw});
 node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::FiffRaw,
-                        .direction = mne::MnaPortDir::Output});
+                        .direction = mne::MnaPortDirection::Output});
 ```
 
 | Member | Type | Description |
 |---|---|---|
 | `id` | `std::string` | Unique node identifier |
-| `op_type` | `std::string` | Operation type (looked up in `MnaOpRegistry`) |
+| `op_type` | `std::string` | Operation type (looked up in `OperationRegistry`) |
 | `attributes` | `JsonObject` | Operation parameters |
 | `inputs` | `std::vector<MnaPort>` | Input ports |
 | `outputs` | `std::vector<MnaPort>` | Output ports |
@@ -226,7 +220,7 @@ node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::F
 |---|---|---|
 | `name` | `std::string` | Port name (unique within a node) |
 | `data_kind` | `MnaDataKind` | Type of data flowing through |
-| `direction` | `MnaPortDir` | `Input` or `Output` |
+| `direction` | `MnaPortDirection` | `Input` or `Output` |
 | `source_node_id` | `std::string` | Upstream node ID (input ports only) |
 | `source_port_name` | `std::string` | Upstream output port name |
 | `stream_protocol` | `std::string` | Real-time protocol: `"fiff-rt"`, `"lsl"`, `"tcp"`, `"shm"` |
@@ -234,134 +228,6 @@ node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::F
 | `stream_buffer_ms` | `int` | Ring-buffer length in ms (0 = unbounded) |
 | `cached_result_path` | `std::string` | Path to cached result file |
 | `cached_result_hash` | `std::string` | SHA-256 for cache invalidation |
-
----
-
-## Operator Schemas and Registry
-
-### MnaOpSchema
-
-Declarative contract for an operation:
-
-```cpp
-#include <mne/mna/mna_op_schema.h>
-
-mne::MnaOpSchema schema;
-schema.op_type     = "dsp.band_pass_filter";
-schema.version     = "2.2.0";
-schema.binding     = "internal";
-schema.category    = "preprocessing";
-schema.description = "Apply a band-pass FIR filter";
-schema.library     = "mne_dsp";
-schema.input_ports.push_back({.name = "raw_input", .data_kind = mne::MnaDataKind::FiffRaw});
-schema.attributes.push_back({.name = "low_freq", .type = mne::MnaAttrType::Double, .required = true,
-                             .description = "Lower cutoff frequency in Hz"});
-```
-
-| Method | Description |
-|---|---|
-| `validate(node)` | Ways in which a node does not conform to this schema; empty if it does |
-
-### MnaOpSchemaPort
-
-| Member | Type | Description |
-|---|---|---|
-| `name` | `std::string` | Port name |
-| `data_kind` | `MnaDataKind` | Expected data kind |
-| `required` | `bool` | Must be connected? |
-| `description` | `std::string` | Human-readable description |
-
-### MnaOpSchemaAttr
-
-| Member | Type | Description |
-|---|---|---|
-| `name` | `std::string` | Attribute key |
-| `type` | `MnaAttrType` | Expected value type: `String`, `Double`, `Float`, `Int`, `Bool` |
-| `required` | `bool` | Must be set? |
-| `default_value` | `JsonValue` | Default when not set; undefined if there is none |
-| `description` | `std::string` | Human-readable description |
-
-### MnaOpRegistry
-
-Singleton catalog of all registered operations:
-
-```cpp
-#include <mne/mna/mna_op_registry.h>
-
-auto& registry = mne::MnaOpRegistry::instance();
-registry.register_op(schema);
-registry.register_op_func("dsp.band_pass_filter",
-                          [](const mne::MnaValues& inputs, const mne::JsonObject& attributes) {
-                              mne::MnaValues outputs;
-                              // ... std::any_cast the inputs, compute, fill outputs
-                              return outputs;
-                          });
-
-const bool exists = registry.has_op("inv.compute_mne");
-registry.load_registry_files();
-```
-
-| Method | Description |
-|---|---|
-| `instance()` | Access the singleton |
-| `register_op(schema)` | Register an operation schema |
-| `has_op(op_type)` | Check if an op type is registered |
-| `schema(op_type)` | The schema for an op type |
-| `registered_ops()` | All registered op type strings |
-| `register_op_func(op_type, func)` | Register an implementation (`OpFunc`) |
-| `op_func(op_type)` | The implementation function |
-| `load_registry_files()` | Load registry files from `resources/mna/` next to the executable |
-| `missing_ops(tools)` | Op types of the given tools that are not registered |
-
-### MnaRegistryLoader
-
-Loads operator schemas from declarative JSON manifest files:
-
-| Method | Description |
-|---|---|
-| `load_file(path, registry)` | Load a single manifest file |
-| `load_directory(dir, registry)` | Load master manifest + drop-in files from `mna-registry.d/` |
-| `save_file(path, provider, registry)` | Serialize current registry to a JSON manifest |
-
----
-
-## Execution
-
-### MnaGraphExecutor
-
-```cpp
-#include <mne/mna/mna_graph_executor.h>
-
-// Full execution
-auto context = mne::MnaGraphExecutor::execute(graph, {{"raw_file", std::string("/data/sample_audvis_raw.fif")}});
-if (!context.aborted_node.empty()) {
-    std::println(stderr, "stopped at {}", context.aborted_node);
-}
-
-// Access results
-const std::any& stc = context.results.at("inverse_01::source_estimate");
-
-// Incremental execution (only dirty nodes)
-mne::MnaGraphExecutor::execute_incremental(graph, context);
-```
-
-| Method | Description |
-|---|---|
-| `execute(graph, inputs)` | Execute all nodes in topological order |
-| `execute_incremental(graph, context)` | Execute only dirty nodes and their dependents |
-| `execute_node(node, inputs)` | Execute a single node |
-| `set_progress_callback(callback)` | Set a per-node progress callback |
-| `start_stream(graph, factory)` / `stop_stream(context)` | Run `Stream` nodes as live plugins created by the factory |
-
-#### Context
-
-The execution context (`MnaGraphExecutor::Context`) holds:
-
-| Member | Type | Description |
-|---|---|---|
-| `results` | `MnaValues` | `nodeId::portName` → data |
-| `graph_inputs` | `MnaValues` | Graph-level inputs populated before execution |
-| `aborted_node` | `std::string` | Node whose failed `"error"` check stopped the run; empty if it ran to the end |
 
 ---
 
@@ -489,21 +355,21 @@ script.code        = "import mne\nraw = mne.io.read_raw_fif('{{raw_path}}')\nraw
 
 ## File I/O
 
-### MnaIO
+### MnaFile
 
 Read/write MNA project files. Dispatches by file extension:
 
 ```cpp
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 
-auto project = mne::MnaIO::read("pipeline.mna");
+auto project = mne::MnaFile::read("pipeline.mna");
 if (!project) {
     std::println(stderr, "{}", project.error().what());
     return 1;
 }
 
-auto json = mne::MnaIO::write(*project, "pipeline.mna");   // JSON
-auto cbor = mne::MnaIO::write(*project, "pipeline.mnx");   // compact binary
+auto json = mne::MnaFile::write(*project, "pipeline.mna");   // JSON
+auto cbor = mne::MnaFile::write(*project, "pipeline.mnx");   // compact binary
 ```
 
 | Method | Description |
@@ -514,39 +380,19 @@ auto cbor = mne::MnaIO::write(*project, "pipeline.mnx");   // compact binary
 
 ---
 
-## Built-in Operations
-
-The MNA registry ships with built-in operations covering common workflows:
-
-| Namespace | Operation | Description |
-|---|---|---|
-| `io` | `io.read_raw_fif` | Load a raw FIFF file |
-| `io` | `io.write_raw_fif` | Save a raw FIFF file |
-| `io` | `io.read_forward` | Load a forward solution |
-| `io` | `io.read_covariance` | Load a noise-covariance matrix |
-| `io` | `io.read_source_space` | Load a source space |
-| `dsp` | `dsp.band_pass_filter` | Apply a band-pass FIR filter |
-| `dsp` | `dsp.compute_covariance` | Compute noise covariance from raw data |
-| `fwd` | `fwd.make_forward` | Compute forward solution |
-| `fwd` | `fwd.make_bem_model` | Compute BEM model |
-| `inv` | `inv.compute_mne` | Compute MNE/dSPM/sLORETA inverse |
-| `inv` | `inv.dipole_fit` | Sequential dipole fitting |
-
-Custom operations can be registered at runtime via `MnaOpRegistry::register_op()` and `MnaOpRegistry::register_op_func()`.
-
 ## MNE-Python Cross-Reference
 
 | MNE-CPP (mne_mna) | MNE-Python Equivalent |
 |---|---|
 | `MnaProject` | No direct equivalent (closest: `mne.Report` or BIDS-based project management) |
 | `MnaGraph` / `MnaNode` | No direct equivalent (MNE-Python uses procedural scripting) |
-| `MnaIO::read()` / `write()` | No direct equivalent |
-| `MnaOpRegistry` | No direct equivalent |
+| `MnaFile::read()` / `write()` | No direct equivalent |
 
 The MNA format is unique to MNE-CPP and fills a gap in the MNE ecosystem by providing a declarative, executable project format.
 
 ## See Also
 
 - [MNA Format](/docs/manual/mna-format) — Format specification and examples
+- [Engine](/docs/api/engine/) — Running MNA graphs: executor, operation registry and schemas
 - [Library API](/docs/api) — Overview of all MNE-CPP libraries
 - [Tools Overview](/docs/manual/tools-overview) — Command-line tools including `mne_show_mna`

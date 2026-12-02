@@ -22,7 +22,7 @@
 #include "FormFiles/neuronalconnectivitysetupwidget.h"
 #include <mne/base/string_utils.h>
 #include <mne/connectivity/connectivity.h>
-#include <mne/dsp/rt/rt_connectivity.h>
+#include <mne/engine/nodes/connectivity_stream.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/connectivity_panel.h>
 #include <scMeas/realtimesourceestimate.h>
@@ -412,7 +412,7 @@ void NeuronalConnectivity::run()
         return;
     }
 
-    std::optional<RtConnectivity> rtConnectivity;
+    std::optional<ConnectivityStream> rtConnectivity;
     int skip_count = 0;
     MatrixXd trial;
     std::vector<ConnectivityNetwork> networks;

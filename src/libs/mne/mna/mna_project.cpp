@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaProject plus @ref read / @ref write thin façades that delegate to @ref MnaIO.
+ * @brief    JSON and CBOR codecs for @ref MnaProject plus @ref read / @ref write thin façades that delegate to @ref MnaFile.
  *
  * The implementation serialises the project metadata
  * (name, description, @c mna_version, creation/modification
@@ -26,7 +26,7 @@
 #include "mna_project.h"
 
 #include "mna_codec.h"
-#include "mna_io.h"
+#include "mna_file.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -145,12 +145,12 @@ MnaProject MnaProject::from_cbor(const CborMap& cbor)
 
 Expected<MnaProject> MnaProject::read(const std::filesystem::path& path)
 {
-    return MnaIO::read(path);
+    return MnaFile::read(path);
 }
 
 //=============================================================================================================
 
 Expected<void> MnaProject::write(const std::filesystem::path& path) const
 {
-    return MnaIO::write(*this, path);
+    return MnaFile::write(*this, path);
 }

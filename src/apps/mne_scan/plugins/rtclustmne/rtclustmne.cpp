@@ -30,7 +30,7 @@
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
-#include <mne/dsp/rt/rt_inv_op.h>
+#include <mne/engine/nodes/source_estimate_stream.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -561,7 +561,7 @@ void RtClustMne::run()
 
     // A single raw block is localized at SNR 1, an average at SNR 3 (mne.minimum_norm.apply_inverse)
     const float lambda2 = bEvokedInput ? 1.0f / 9.0f : 1.0f;
-    std::optional<RtInvOp> rtInvOp;
+    std::optional<SourceEstimateStream> rtInvOp;
     std::shared_ptr<FwdSolution> fwd;
     QString sMethod;
     VectorXi vertices;
@@ -609,7 +609,7 @@ void RtClustMne::run()
             const InvEstimateMethod method = sMethod == QLatin1String("MNE") ? InvEstimateMethod::MNE
                 : sMethod == QLatin1String("sLORETA")                        ? InvEstimateMethod::sLORETA
                                                                              : InvEstimateMethod::dSPM;
-            rtInvOp.emplace(info, fwd->pick_types(true, false), RtInvOp::Settings{.method = method, .lambda2 = lambda2, .pick_normal = !bEvokedInput});
+            rtInvOp.emplace(info, fwd->pick_types(true, false), SourceEstimateStream::Settings{.method = method, .lambda2 = lambda2, .pick_normal = !bEvokedInput});
             vertices.resize(fwd->src[0].vertno.size() + fwd->src[1].vertno.size());
             vertices << fwd->src[0].vertno, fwd->src[1].vertno;
             nVerticesLh = static_cast<int>(fwd->src[0].vertno.size());
@@ -644,7 +644,7 @@ void RtClustMne::run()
 //=============================================================================================================
 
 InvSourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
-                                                 const RtInvOp& inverse,
+                                                 const SourceEstimateStream& inverse,
                                                  float fLambda2,
                                                  const QString& sModelCheckpoint)
 {

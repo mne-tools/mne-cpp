@@ -8,7 +8,6 @@ project(mne_dsp
 )
 
 set(SOURCES
-  display_correction.cpp
   eeg_reference.cpp
   peak_finder.cpp
   simulate.cpp
@@ -35,13 +34,6 @@ set(SOURCES
   ica/extended_infomax.cpp
   ica/ica.cpp
   ica/picard_ica.cpp
-  rt/rt_averaging.cpp
-  rt/rt_connectivity.cpp
-  rt/rt_cov.cpp
-  rt/rt_hpi.cpp
-  rt/rt_inv_op.cpp
-  rt/rt_noise.cpp
-  rt/rt_raw_display.cpp
   sss/bad_channels_maxwell.cpp
   sss/fine_calibration.cpp
   sss/maxwell_filter.cpp
@@ -55,7 +47,6 @@ set(SOURCES
 
 set(HEADERS
   dsp_global.h
-  display_correction.h
   eeg_reference.h
   peak_finder.h
   simulate.h
@@ -82,13 +73,6 @@ set(HEADERS
   ica/extended_infomax.h
   ica/ica.h
   ica/picard_ica.h
-  rt/rt_averaging.h
-  rt/rt_connectivity.h
-  rt/rt_cov.h
-  rt/rt_hpi.h
-  rt/rt_inv_op.h
-  rt/rt_noise.h
-  rt/rt_raw_display.h
   sss/bad_channels_maxwell.h
   sss/fine_calibration.h
   sss/maxwell_filter.h

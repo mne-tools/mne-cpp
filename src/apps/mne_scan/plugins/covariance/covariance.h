@@ -53,7 +53,7 @@ class Info;
 
 namespace mne
 {
-class RtCov;
+class CovarianceStream;
 }
 
 namespace mne::scan

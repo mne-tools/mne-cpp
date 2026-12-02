@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mainwindow.h>
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/base/string_utils.h>
 
@@ -213,7 +213,7 @@ void TestMneInspectApp::exportsAndReopensProjects()
         exportProject->trigger();
         QVERIFY2(QFile::exists(dir.filePath(name)), qPrintable(name));
 
-        const mne::MnaProject project = mne::MnaIO::read(mne::path_from_utf8(dir.filePath(name).toStdString())).value();
+        const mne::MnaProject project = mne::MnaFile::read(mne::path_from_utf8(dir.filePath(name).toStdString())).value();
         QCOMPARE(project.subjects.size(), std::size_t(1));
         const auto& refs = project.subjects.front().sessions.front().recordings.front().files;
         QCOMPARE(refs.size(), expected.size());

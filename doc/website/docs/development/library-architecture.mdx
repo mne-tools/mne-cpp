@@ -9,8 +9,9 @@ sidebar_label: Library Architecture
 Design for MNE-CPP 3.0, partly implemented: steps 1 to 4 of the work plan are done
 (`network`, `stats`, `ml/decoding`, `channels/ieeg`, `acq` with its devices, `core`,
 `io`, and `mne` dissolved into `fwd`, `inv`, `channels` and `io`), `report` is
-`viz/report`, and names by meaning are applied library by library; the `mna`/`engine`
-split, `ml_onnx` and `engine` are not yet. It describes how the libraries are organised so that programmers find
+`viz/report`, `engine` holds the MNA execution and the stream nodes (`mna` keeps the
+project document), and names by meaning are applied library by library; `ml_onnx` is
+not split yet. It describes how the libraries are organised so that programmers find
 things where they expect them, without pulling in dependencies they do not need, and
 where the [engine](automation-architecture.mdx) fits in.
 :::
@@ -101,7 +102,7 @@ without aliases or forwarding headers, and the release notes list every change.
 | `acq_lsl` | Bridge between acquisition streams and LSL (`acq/lsl`) | – | – |
 | `io` | File formats, reading and writing the data model: FIFF (`io/fiff`), EDF (`io/edf`), BrainVision (`io/brainvision`) | `mne.io`, `mne._fiff` | renamed from `fiff`, whose data structures move to `core`; takes the EDF and BrainVision readers from `bids` |
 | `fs` | FreeSurfer surfaces, labels, annotations | surface and label modules | – |
-| `mna` | MNA project documents: projects, subjects, sessions, recordings, graph descriptions and their files | – | the executor, operation registry and scripts move to `engine` |
+| `mna` | MNA project documents: projects, subjects, sessions, recordings, graph descriptions and their files | – | the executor and the operation registry and schemas move to `engine`; scripts stay in the document, the executor runs them |
 | `ml` | Model interface, tensors, training; `ml/decoding`, and `ml/encoding` for encoding models | `mne.decoding` | `decoding` becomes `ml/decoding`; ONNX Runtime moves to `ml_onnx` |
 | `channels` | Layouts, montages (`DigMontage`), channel selections; `channels/ieeg` for sEEG and ECoG | `mne.channels` | `ieeg` becomes `channels/ieeg`; takes `DigMontage` from `core` |
 | `ml_onnx` | ONNX Runtime backend of `ml` (`ml/backends/onnx`) | – | split from `ml` |
@@ -288,7 +289,8 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | `mne_fiff`, `<mne/fiff/...>` | `io`, `<mne/io/fiff/...>` |
 | `EDFReader`, `BrainVisionReader`, `AbstractFormatReader` in `<mne/bids/readers/...>` | `EdfReader`, `BrainVisionReader` and the reader interface in `<mne/io/edf/...>`, `<mne/io/brainvision/...>`, `<mne/io/...>` |
 | `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `core`, `fwd`, `inv`, `channels` and `io`, renamed as listed above |
-| `dsp/rt` | `engine`, `<mne/engine/nodes/...>` |
+| `dsp/rt`, `RtAveraging`, `RtCov`, `RtHpi`, `RtInvOp`, `RtNoise`, `RtConnectivity`, `RtRawDisplay` | `engine`, `<mne/engine/nodes/...>`, `EvokedStream`, `CovarianceStream`, `HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`, `RawDisplayBuffer` |
+| `MnaGraphExecutor`, `MnaOpRegistry`, `MnaOpSchema`, `MnaRegistryLoader` in `<mne/mna/...>` | `GraphExecutor`, `OperationRegistry`, `OperationSchema`, `RegistryLoader` in `<mne/engine/...>` |
 | `MNE-CPP::mne_<name>` | `MNE-CPP::<name>` |
 | Free functions in camel case (`registerBrainAmpScheme()`) | snake case (`register_brainamp_scheme()`) |
 

@@ -9,6 +9,7 @@ project(test_dsp_display_preprocessing LANGUAGES CXX)
 add_executable(${PROJECT_NAME} test_dsp_display_preprocessing.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  mne_engine
   mne_dsp
   mne_io
   mne_math

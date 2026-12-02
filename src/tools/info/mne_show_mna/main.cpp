@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_subject.h>
 #include <mne/mna/mna_session.h>
@@ -82,7 +82,7 @@ int main(int argc, char* argv[])
     }
 
     const std::filesystem::path filePath = path_from_utf8(args.front());
-    const Expected<MnaProject> read = MnaIO::read(filePath);
+    const Expected<MnaProject> read = MnaFile::read(filePath);
     if (!read) {
         std::println(stderr, "Error: {}", read.error().what());
         return 1;

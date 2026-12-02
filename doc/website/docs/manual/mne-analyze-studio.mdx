@@ -77,7 +77,7 @@ Studio.
 3. Drop a **Run MNA Pipeline** node (`mne.skills.run_mna_graph`) and route the
    same `path` into its `project_path` input. Run it. The skill loads the
    project, wraps `pipeline` into a transient `MnaGraph`, executes it via
-   `MnaGraphExecutor`, and reports `node_count: 4` plus the `result_keys`
+   `GraphExecutor`, and reports `node_count: 4` plus the `result_keys`
    published by each filter node.
 
 ![Workflow Map for temporal_filter_demo.mna with op_preclean fanning out to alpha and beta branches](/img/manual/auto/mne-analyze-studio/temporal-filter-demo.png)
@@ -109,7 +109,7 @@ pre-computed inverse operator to produce distributed source timecourses.
 3. Use **Read MNA Project** first if you want to confirm the resolved paths
    without running the pipeline.
 4. Trigger **Run MNA Pipeline** with `project_path` set to the demo file.
-   `MnaGraphExecutor` runs `bandpass` first, hands its `filtered_data` output
+   `GraphExecutor` runs `bandpass` first, hands its `filtered_data` output
    to `source_est` via the inputs map, and finally publishes
    `source_est_out`. The skill returns `node_count: 2` and the result keys
    for both nodes. The source estimate is written as an STC file; the
@@ -219,7 +219,7 @@ Executes the pipeline of an MNA project end-to-end.
 - **Inputs:** `project_path` (string, required) — file path or `file://` URI
   of the `.mna` / `.mnx` project to run.
 - **Parameters:** `graph_inputs` (object, optional) — name→value map injected
-  into `MnaGraphExecutor::execute` as initial graph inputs.
+  into `GraphExecutor::execute` as initial graph inputs.
 - **Outputs:**
   - `result_keys` (array of `nodeId::portName` strings) — every value the
     executor published during the run.

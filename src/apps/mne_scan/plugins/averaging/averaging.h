@@ -22,7 +22,7 @@
 #include "averaging_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
 #include <mne/base/circular_buffer.h>
-#include <mne/dsp/rt/rt_averaging.h>
+#include <mne/engine/nodes/evoked_stream.h>
 #include <mne/core/evoked_set.h>
 
 //=============================================================================================================
@@ -201,11 +201,11 @@ private:
 
     std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 
-    mne::RtAveraging::Settings m_settings; /**< Averaging settings, taken over by the processing thread. */
-    bool m_bSettingsChanged = false;       /**< Whether m_settings changed since the processing thread took them. */
-    bool m_bResetRequested = false;        /**< Whether the processing thread drops its epochs. */
-    bool m_bBaselineActive = false;        /**< Whether the baseline interval is subtracted. */
-    std::pair<float, float> m_baseline;    /**< Baseline interval in seconds. */
+    mne::EvokedStream::Settings m_settings; /**< Averaging settings, taken over by the processing thread. */
+    bool m_bSettingsChanged = false;        /**< Whether m_settings changed since the processing thread took them. */
+    bool m_bResetRequested = false;         /**< Whether the processing thread drops its epochs. */
+    bool m_bBaselineActive = false;         /**< Whether the baseline interval is subtracted. */
+    std::pair<float, float> m_baseline;     /**< Baseline interval in seconds. */
 
     std::map<std::string, int> m_mapStimChsIndexNames; /**< The currently available stim channels and their corresponding index in the data. */
 

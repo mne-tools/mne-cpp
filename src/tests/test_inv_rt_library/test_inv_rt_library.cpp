@@ -6,7 +6,7 @@
 // test_inv_rt_library.cpp -- Tests for the Inverse and RT Processing libraries
 //
 // Covers: InvDipoleFitSettings, InvRapMusic, InvDipole, InvDipolePair,
-//         RtConnectivity, RtHpi, RtInvOp, RtAveraging, RtNoise, filterFile
+//         ConnectivityStream, HeadPositionStream, SourceEstimateStream, EvokedStream, NoisePSDStream, filterFile
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -47,12 +47,12 @@
 #include <mne/inv/hpi/inv_hpi_fit_data.h>
 #include <mne/inv/hpi/inv_signal_model.h>
 
-#include <mne/dsp/rt/rt_connectivity.h>
-#include <mne/dsp/rt/rt_cov.h>
-#include <mne/dsp/rt/rt_hpi.h>
-#include <mne/dsp/rt/rt_inv_op.h>
-#include <mne/dsp/rt/rt_averaging.h>
-#include <mne/dsp/rt/rt_noise.h>
+#include <mne/engine/nodes/connectivity_stream.h>
+#include <mne/engine/nodes/covariance_stream.h>
+#include <mne/engine/nodes/head_position_stream.h>
+#include <mne/engine/nodes/source_estimate_stream.h>
+#include <mne/engine/nodes/evoked_stream.h>
+#include <mne/engine/nodes/noise_psd_stream.h>
 #include <mne/dsp/filter/overlap_add_filter.h>
 #include <mne/dsp/filter/filter_kernel.h>
 
@@ -102,19 +102,19 @@ private slots:
     // ---- Inverse: InvDipole ----
     void dipole_fullExercise();
 
-    // ---- RT Processing: RtConnectivity ----
+    // ---- RT Processing: ConnectivityStream ----
     void rtConnectivity_slidesOverTheNewestTrials();
 
-    // ---- RT Processing: RtHpi ----
+    // ---- RT Processing: HeadPositionStream ----
     void rtHpi_fitsTheNewestWindowFromTheLastPose();
 
-    // ---- RT Processing: RtInvOp ----
+    // ---- RT Processing: SourceEstimateStream ----
     void rtInvOp_matchesTheBatchInverse();
 
-    // ---- RT Processing: RtAveraging ----
+    // ---- RT Processing: EvokedStream ----
     void rtAveraging_averagesTheNewestEpochs();
 
-    // ---- RT Processing: RtNoise ----
+    // ---- RT Processing: NoisePSDStream ----
     void rtNoise_hanningWindow();
     void rtNoise_lifecycle();
 
@@ -143,7 +143,7 @@ private slots:
     void filter_applyToRawData();
     void filter_applyWithChannelSelection();
 
-    // ---- RtNoise extras (from coverage_push) ----
+    // ---- NoisePSDStream extras (from coverage_push) ----
 
     // ---- OverlapAddFilter (from coverage_push) ----
     void filterOverlapAdd_calculate();
@@ -318,7 +318,7 @@ void TestInvRtLibrary::dipole_fullExercise()
 }
 
 //=============================================================================================================
-// RT Processing: RtConnectivity
+// RT Processing: ConnectivityStream
 //=============================================================================================================
 
 void TestInvRtLibrary::rtConnectivity_slidesOverTheNewestTrials()
@@ -351,7 +351,7 @@ void TestInvRtLibrary::rtConnectivity_slidesOverTheNewestTrials()
 
     // Each update gives what compute_connectivity gives for the five newest trials
     const int window = 5;
-    RtConnectivity rtConnectivity(settings, window);
+    ConnectivityStream rtConnectivity(settings, window);
     for (std::size_t t = 0; t < trials.size(); ++t) {
         const std::vector<ConnectivityNetwork> streamed = rtConnectivity.update(trials[t]);
         ConnectivityData batch = settings;
@@ -380,7 +380,7 @@ void TestInvRtLibrary::rtConnectivity_slidesOverTheNewestTrials()
 }
 
 //=============================================================================================================
-// RT Processing: RtHpi
+// RT Processing: HeadPositionStream
 //=============================================================================================================
 
 void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
@@ -410,7 +410,7 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
 
     for (const double maxError : {0.01, 0.0}) {
         // 100-sample blocks; a 400-sample window fitted every 200 samples
-        RtHpi rtHpi(info, {.coil_frequencies = freqs, .window = 400, .hop = 200, .max_error = maxError});
+        HeadPositionStream rtHpi(info, {.coil_frequencies = freqs, .window = 400, .hop = 200, .max_error = maxError});
         HpiFitResult last = initial;
         int fits = 0;
         for (Index start = 0; start < data.cols(); start += 100) {
@@ -436,16 +436,16 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
     }
 
     // A block longer than the window fits its newest samples; fewer than three coils fit nothing
-    RtHpi longBlock(info, {.coil_frequencies = freqs, .window = 400, .hop = 200});
+    HeadPositionStream longBlock(info, {.coil_frequencies = freqs, .window = 400, .hop = 200});
     const std::optional<HpiFitResult> fit = longBlock.update(data.leftCols(1000));
     QVERIFY(fit && fit->devHeadTrans.trans.isApprox(reference(1000, initial).devHeadTrans.trans, 1e-5f));
-    RtHpi twoCoils(info, {.coil_frequencies = {166, 154}, .window = 400, .hop = 200});
+    HeadPositionStream twoCoils(info, {.coil_frequencies = {166, 154}, .window = 400, .hop = 200});
     QVERIFY(!twoCoils.update(data.leftCols(400)));
     QVERIFY(!twoCoils.update(data.topRows(3)));
 }
 
 //=============================================================================================================
-// RT Processing: RtInvOp
+// RT Processing: SourceEstimateStream
 //=============================================================================================================
 
 void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
@@ -467,14 +467,14 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
         bool pickNormal;
     };
     const Case cases[] = {{InvEstimateMethod::MNE, "MNE", 1, true}, {InvEstimateMethod::dSPM, "dSPM", 1, true}, {InvEstimateMethod::sLORETA, "sLORETA", 1, true}, {InvEstimateMethod::dSPM, "dSPM", 4, true}, {InvEstimateMethod::dSPM, "dSPM", 4, false}};
-    std::vector<RtInvOp> streaming;
+    std::vector<SourceEstimateStream> streaming;
     for (const Case& c : cases) {
-        streaming.emplace_back(raw.info, fwd, RtInvOp::Settings{.method = c.method, .lambda2 = lambda2, .pick_normal = c.pickNormal});
+        streaming.emplace_back(raw.info, fwd, SourceEstimateStream::Settings{.method = c.method, .lambda2 = lambda2, .pick_normal = c.pickNormal});
         QVERIFY(!streaming.back().ready());
     }
 
     // The stored covariance, then one estimated from the data: the operator follows each
-    RtCov estimate(raw.info);
+    CovarianceStream estimate(raw.info);
     estimate.update(data);
     // The covariance needs all samples; the comparison holds on any block
     const MatrixXd block = data.leftCols(300);
@@ -504,7 +504,7 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
 }
 
 //=============================================================================================================
-// RT Processing: RtAveraging
+// RT Processing: EvokedStream
 //=============================================================================================================
 
 void TestInvRtLibrary::rtAveraging_averagesTheNewestEpochs()
@@ -527,7 +527,7 @@ void TestInvRtLibrary::rtAveraging_averagesTheNewestEpochs()
     pInfo->nchan = 2;
     pInfo->ch_names.push_back("MEG 0111");
     pInfo->ch_names.push_back("STI 014");
-    RtAveraging averaging(pInfo, {.pre_stim = 50, .post_stim = 100, .trigger_channel = 1, .averages = 2});
+    EvokedStream averaging(pInfo, {.pre_stim = 50, .post_stim = 100, .trigger_channel = 1, .averages = 2});
     int updates = 0;
     for (int block = 0; block < 5; ++block) {
         MatrixXd data = MatrixXd::Zero(2, 200);
@@ -547,13 +547,13 @@ void TestInvRtLibrary::rtAveraging_averagesTheNewestEpochs()
 }
 
 //=============================================================================================================
-// RT Processing: RtNoise
+// RT Processing: NoisePSDStream
 //=============================================================================================================
 
 void TestInvRtLibrary::rtNoise_hanningWindow()
 {
     // A unit tone at an exact bin: PSD density times bin width (fs / nfft) recovers its power 1/2 within the Hann leakage
-    RtNoise noise(256, 1000.0, 4);
+    NoisePSDStream noise(256, 1000.0, 4);
     std::optional<MatrixXd> psdDb;
     for (int b = 0; b < 4; ++b) {
         MatrixXd block(5, 256);
@@ -580,9 +580,9 @@ void TestInvRtLibrary::rtNoise_lifecycle()
     for (int t = 0; t < data.cols(); ++t) {
         data.col(t) << std::sin(0.3 * t), std::cos(0.05 * t * t / 600.0), 0.01 * t;
     }
-    RtNoise whole(128, 600.0, 1);
+    NoisePSDStream whole(128, 600.0, 1);
     const MatrixXd expected = whole.estimate_spectrum(data).value();
-    RtNoise blocks(128, 600.0, 3);
+    NoisePSDStream blocks(128, 600.0, 3);
     QVERIFY(!blocks.estimate_spectrum(data.leftCols(50)));
     QVERIFY(!blocks.estimate_spectrum(data.middleCols(50, 300)));
     const std::optional<MatrixXd> result = blocks.estimate_spectrum(data.rightCols(250));
@@ -848,7 +848,7 @@ void TestInvRtLibrary::filter_applyWithChannelSelection()
 }
 
 //=============================================================================================================
-// RtNoise extras (from coverage_push)
+// NoisePSDStream extras (from coverage_push)
 //=============================================================================================================
 
 //=============================================================================================================

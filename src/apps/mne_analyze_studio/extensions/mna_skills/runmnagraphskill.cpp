@@ -13,7 +13,7 @@
  *
  *           Executes the pipeline of an MNA project. The project is loaded
  *           from disk, its `pipeline` list (List<MnaNode>) is wrapped into a
- *           transient `MnaGraph`, and `MnaGraphExecutor::execute` is called.
+ *           transient `MnaGraph`, and `GraphExecutor::execute` is called.
  *           The produced result keys are reported back into the workflow
  *           graph as a JSON summary so downstream Studio steps can branch
  *           on success/failure.
@@ -24,8 +24,8 @@
 #include <workflowgraph.h>
 
 #include <mne/mna/mna_graph.h>
-#include <mne/mna/mna_graph_executor.h>
-#include <mne/mna/mna_io.h>
+#include <mne/engine/graph_executor.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 
 #include <mne/base/json.h>
@@ -72,7 +72,7 @@ QJsonObject RunMnaGraphSkill::getOperatorDefinition() const
         {"extension_id", "mna-skills"},
         {"extension_display_name", "MNA Project Skills"},
         {"inputs_schema", objectSchema(QJsonObject{{"project_path", QJsonObject{{"type", "string"}, {"title", "MNA project path"}}}}, QJsonArray{"project_path"})},
-        {"parameters_schema", objectSchema(QJsonObject{{"graph_inputs", QJsonObject{{"type", "object"}, {"title", "Graph inputs"}, {"description", "Optional name->value map injected into MnaGraphExecutor::execute."}}}})},
+        {"parameters_schema", objectSchema(QJsonObject{{"graph_inputs", QJsonObject{{"type", "object"}, {"title", "Graph inputs"}, {"description", "Optional name->value map injected into GraphExecutor::execute."}}}})},
         {"outputs_schema", objectSchema(QJsonObject{{"result_keys", QJsonObject{{"type", "array"}, {"title", "Result keys"}, {"description", "List of nodeId::portName keys produced by the executor."}}}, {"node_count", QJsonObject{{"type", "integer"}, {"title", "Node count"}}}}, QJsonArray{"result_keys", "node_count"})}};
 }
 
@@ -96,7 +96,7 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
             {"message", QStringLiteral("Run MNA node `%1`: project `%2` not found.").arg(nodeState.uid, path)}};
     }
 
-    Expected<MnaProject> read = MnaIO::read(path_from_utf8(path.toStdString()));
+    Expected<MnaProject> read = MnaFile::read(path_from_utf8(path.toStdString()));
     if (!read) {
         return QJsonObject{
             {"status", "error"},
@@ -109,7 +109,7 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
         graph.add_node(std::move(node));
     }
 
-    if (const StringList validationErrors = graph.validate(); !validationErrors.empty()) {
+    if (const StringList validationErrors = GraphExecutor::validate(graph); !validationErrors.empty()) {
         QJsonArray errs;
         for (const std::string& e : validationErrors) {
             errs.append(QString::fromStdString(e));
@@ -127,7 +127,7 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
         graphInputs.emplace(key, value);
     }
 
-    const MnaGraphExecutor::Context context = MnaGraphExecutor::execute(graph, graphInputs);
+    const GraphExecutor::Context context = GraphExecutor::execute(graph, graphInputs);
 
     QJsonArray keys;
     for (const auto& [key, value] : context.results) {

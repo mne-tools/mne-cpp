@@ -22,7 +22,7 @@
 #include <mne_scan/mne_scan/plugingui.h>
 #include <mne_scan/mne_scan/pluginitem.h>
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/base/string_utils.h>
 #include <scMeas/measurementtypes.h>
@@ -78,7 +78,7 @@ bool writePipeline(const QJsonArray& pipeline, const QString& path, QString& err
         previous = node.id;
         project.pipeline.push_back(std::move(node));
     }
-    if (const auto written = mne::MnaIO::write(project, mne::path_from_utf8(path.toStdString())); !written) {
+    if (const auto written = mne::MnaFile::write(project, mne::path_from_utf8(path.toStdString())); !written) {
         err = QString::fromUtf8(written.error().what());
         return false;
     }

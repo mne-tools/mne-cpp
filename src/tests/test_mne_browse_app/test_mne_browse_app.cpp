@@ -38,7 +38,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_tag.h>
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -880,7 +880,7 @@ void TestMneBrowseApp::savesAndOpensProjects()
     const QString mnxPath = dir.filePath("study.mnx");
     chooseFile(mnxPath);
     findAction(first, QStringLiteral("Save Project (.mna/.mnx)..."))->trigger();
-    const mne::MnaProject mnx = mne::MnaIO::read(mne::path_from_utf8(mnxPath.toStdString())).value();
+    const mne::MnaProject mnx = mne::MnaFile::read(mne::path_from_utf8(mnxPath.toStdString())).value();
     QCOMPARE(mnx.subjects.size(), std::size_t(1));
     const mne::MnaFileRef& rawRef = mnx.subjects[0].sessions[0].recordings[0].files.front();
     QCOMPARE(rawRef.role, mne::MnaFileRole::Raw);
@@ -912,7 +912,7 @@ void TestMneBrowseApp::savesAndOpensProjects()
     chooseFile(mnaPath);
     findAction(second, QStringLiteral("Save Project (.mna/.mnx)..."))->trigger();
     second->hide();
-    const mne::MnaProject mna = mne::MnaIO::read(mne::path_from_utf8(mnaPath.toStdString())).value();
+    const mne::MnaProject mna = mne::MnaFile::read(mne::path_from_utf8(mnaPath.toStdString())).value();
     const mne::MnaFileRef& mnaRaw = mna.subjects[0].sessions[0].recordings[0].files.front();
     QVERIFY(!mnaRaw.embedded);
     const QString referenced = QDir(dir.path()).absoluteFilePath(QString::fromStdString(mnaRaw.path));

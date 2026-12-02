@@ -1382,6 +1382,7 @@ _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
     "ml": "ml.mdx",
     "stats": "stats.mdx",
     "mna": "mna.mdx",
+    "engine": "engine.mdx",
     "viz": "viz.mdx",
     "viz_qt": "viz_qt.mdx",
 }

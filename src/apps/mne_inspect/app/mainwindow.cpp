@@ -27,7 +27,7 @@
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation.h>
 #include <mne/fwd/fwd_bem.h>
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_file_ref.h>
 #include <mne/mna/mna_subject.h>
@@ -1031,7 +1031,7 @@ void MainWindow::setupConnections()
         subj.sessions.push_back(std::move(session));
         proj.subjects.push_back(std::move(subj));
 
-        const std::vector<std::byte> out = MnaIO::to_mnx(proj);
+        const std::vector<std::byte> out = MnaFile::to_mnx(proj);
         QFileDialog::saveFileContent(QByteArray(reinterpret_cast<const char*>(out.data()), static_cast<qsizetype>(out.size())), "project.mnx");
 #else
         QString path = QFileDialog::getSaveFileName(this, "Export MNA Project", "project.mnx",
@@ -2566,7 +2566,7 @@ void MainWindow::unloadFileFromScene(MnaFileRole role, const QString& path)
 
 void MainWindow::importMnaProject(const QString& path)
 {
-    Expected<MnaProject> read = MnaIO::read(fsPath(path));
+    Expected<MnaProject> read = MnaFile::read(fsPath(path));
     if (!read) {
         Log::warning("Failed to read MNA project: {}", read.error().what());
         return;
@@ -2800,7 +2800,7 @@ void MainWindow::exportMnaProject(const QString& path, bool embedData)
         rec.files.push_back(std::move(ref));
     }
 
-    if (const Expected<void> written = MnaIO::write(proj, fsPath(path)); written) {
+    if (const Expected<void> written = MnaFile::write(proj, fsPath(path)); written) {
         m_loadedMnaProject = std::move(proj);
         Log::info("Exported MNA project to: {}", path.toStdString());
     } else {

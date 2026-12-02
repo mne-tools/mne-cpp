@@ -395,7 +395,7 @@ void Averaging::onResetAverage(bool state)
 
 void Averaging::run()
 {
-    std::optional<RtAveraging> averaging;
+    std::optional<EvokedStream> averaging;
     MatrixXd block;
 
     while (!isInterruptionRequested()) {

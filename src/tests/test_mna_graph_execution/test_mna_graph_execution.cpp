@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for MnaGraph, MnaOpRegistry, and MnaGraphExecutor.
+ * @brief    Tests for MnaGraph, OperationRegistry, and GraphExecutor.
  *           Covers graph construction, validation, topological sorting,
  *           op registration, and batch / incremental execution.
  */
@@ -19,8 +19,8 @@
 #include <mne/mna/mna_graph.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/mna/mna_graph_executor.h>
-#include <mne/mna/mna_op_registry.h>
+#include <mne/engine/graph_executor.h>
+#include <mne/engine/operation_registry.h>
 #include <mne/mna/mna_node.h>
 #include <mne/mna/mna_port.h>
 #include <mne/mna/mna_types.h>
@@ -59,7 +59,7 @@ using namespace mne;
 namespace
 {
 
-MnaPort matrixPort(std::string name, MnaPortDir direction, MnaDataKind kind = MnaDataKind::Matrix)
+MnaPort matrixPort(std::string name, MnaPortDirection direction, MnaDataKind kind = MnaDataKind::Matrix)
 {
     MnaPort port;
     port.name = std::move(name);
@@ -77,8 +77,8 @@ MnaNode makeNode(const std::string& id, const std::string& opType)
     node.id = id;
     node.op_type = opType;
     node.dirty = true;
-    node.inputs.push_back(matrixPort("in", MnaPortDir::Input));
-    node.outputs.push_back(matrixPort("out", MnaPortDir::Output));
+    node.inputs.push_back(matrixPort("in", MnaPortDirection::Input));
+    node.outputs.push_back(matrixPort("out", MnaPortDirection::Output));
     return node;
 }
 
@@ -205,13 +205,13 @@ void TestMnaGraphExecution::initTestCase()
 
 void TestMnaGraphExecution::registerTestOps()
 {
-    MnaOpRegistry& reg = MnaOpRegistry::instance();
+    OperationRegistry& reg = OperationRegistry::instance();
     const auto registerOp = [&reg](const std::string& opType, const std::string& description, bool hasInput, bool hasOutput,
-                                   MnaOpRegistry::OpFunc func) {
+                                   OperationRegistry::OpFunc func) {
         if (reg.has_op(opType)) {
             return;
         }
-        MnaOpSchema schema;
+        OperationSchema schema;
         schema.op_type = opType;
         schema.description = description;
         if (hasInput) {
@@ -317,7 +317,7 @@ void TestMnaGraphExecution::testValidateSimpleChain()
     graph.connect("src", "out", "mid", "in");
     graph.connect("mid", "out", "sink", "in");
 
-    const StringList errors = graph.validate();
+    const StringList errors = GraphExecutor::validate(graph);
     QVERIFY2(errors.empty(), join(errors, "; ").c_str());
 }
 
@@ -328,7 +328,9 @@ void TestMnaGraphExecution::testValidateDisconnectedInput()
     MnaGraph graph;
     // Node with a required input but no upstream connection
     graph.add_node(makeNode("orphan", "test_double"));
-    QVERIFY2(!graph.validate().empty(), "Expected validation failure for disconnected required input");
+    QVERIFY2(!GraphExecutor::validate(graph).empty(), "Expected validation failure for disconnected required input");
+    // The structure alone is fine: required inputs are part of the operation schema, which the engine checks
+    QVERIFY(graph.validate().empty());
 
     // A cycle, a source that does not exist and an unregistered op are each reported
     MnaGraph broken;
@@ -338,7 +340,7 @@ void TestMnaGraphExecution::testValidateDisconnectedInput()
     broken.connect("a", "out", "b", "in");
     broken.connect("b", "out", "a", "in");
     broken.node("c").inputs.front().source_node_id = "ghost";
-    const StringList errors = broken.validate();
+    const StringList errors = GraphExecutor::validate(broken);
     QCOMPARE(countContaining(errors, "cycle"), 1);
     QCOMPARE(countContaining(errors, "ghost"), 1);
     QCOMPARE(countContaining(errors, "no_such_op"), 1);
@@ -440,8 +442,8 @@ void TestMnaGraphExecution::testUpstreamDownstream()
 
 void TestMnaGraphExecution::testRegistrySingleton()
 {
-    MnaOpRegistry& a = MnaOpRegistry::instance();
-    MnaOpRegistry& b = MnaOpRegistry::instance();
+    OperationRegistry& a = OperationRegistry::instance();
+    OperationRegistry& b = OperationRegistry::instance();
     QCOMPARE(&a, &b);
 }
 
@@ -449,10 +451,10 @@ void TestMnaGraphExecution::testRegistrySingleton()
 
 void TestMnaGraphExecution::testRegisterAndQuery()
 {
-    MnaOpRegistry& reg = MnaOpRegistry::instance();
+    OperationRegistry& reg = OperationRegistry::instance();
     QVERIFY(reg.has_op("test_double"));
 
-    const MnaOpSchema& schema = reg.schema("test_double");
+    const OperationSchema& schema = reg.schema("test_double");
     QCOMPARE(schema.op_type, std::string("test_double"));
     QCOMPARE(schema.input_ports.size(), std::size_t(1));
     QCOMPARE(schema.output_ports.size(), std::size_t(1));
@@ -463,7 +465,7 @@ void TestMnaGraphExecution::testRegisterAndQuery()
 
 void TestMnaGraphExecution::testRegisteredOps()
 {
-    const StringList ops = MnaOpRegistry::instance().registered_ops();
+    const StringList ops = OperationRegistry::instance().registered_ops();
     for (const char* op : {"test_source", "test_double", "test_add_one", "test_sink"}) {
         QVERIFY2(std::ranges::contains(ops, std::string_view(op)), op);
     }
@@ -473,9 +475,9 @@ void TestMnaGraphExecution::testRegisteredOps()
 
 void TestMnaGraphExecution::testRegisterOpFunc()
 {
-    MnaOpRegistry& reg = MnaOpRegistry::instance();
+    OperationRegistry& reg = OperationRegistry::instance();
 
-    const MnaOpRegistry::OpFunc& func = reg.op_func("test_double");
+    const OperationRegistry::OpFunc& func = reg.op_func("test_double");
     QVERIFY(func);
     QVERIFY(!reg.op_func("no_such_op"));
 
@@ -503,17 +505,17 @@ void TestMnaGraphExecution::testStreamStartStop()
         created.emplace_back(opType);
         return std::make_shared<Plugin>(std::string(opType), destroyed);
     };
-    MnaGraphExecutor::StreamContext ctx = MnaGraphExecutor::start_stream(graph, factory);
+    GraphExecutor::StreamContext ctx = GraphExecutor::start_stream(graph, factory);
     QVERIFY(ctx.running);
     QCOMPARE(ctx.graph, &graph);
     QCOMPARE(ctx.execution_order, (StringList{"src", "dbl"}));
     QCOMPARE(created, (StringList{"test_source", "test_double"}));
     QCOMPARE(std::static_pointer_cast<Plugin>(ctx.live_plugins.at("dbl"))->opType, std::string("test_double"));
     QCOMPARE(graph.node("src").attributes["value"].to_double(), 5.0);
-    MnaGraphExecutor::stop_stream(ctx);
+    GraphExecutor::stop_stream(ctx);
     QVERIFY(!ctx.running && ctx.live_plugins.empty() && !ctx.graph);
     QCOMPARE(destroyed, (StringList{"test_double", "test_source"}));
-    MnaGraphExecutor::stop_stream(ctx);
+    GraphExecutor::stop_stream(ctx);
 
     // A plugin that cannot be created aborts the start and frees those already created
     destroyed.clear();
@@ -521,7 +523,7 @@ void TestMnaGraphExecution::testStreamStartStop()
         return opType == "test_double" ? nullptr : factory(opType);
     };
     ScopedLogCapture capture;
-    ctx = MnaGraphExecutor::start_stream(graph, partial);
+    ctx = GraphExecutor::start_stream(graph, partial);
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "factory returned nullptr"), capture.dump().c_str());
     QVERIFY(!ctx.running && ctx.live_plugins.empty());
     QCOMPARE(destroyed, StringList{"test_source"});
@@ -530,7 +532,7 @@ void TestMnaGraphExecution::testStreamStartStop()
     MnaGraph invalid;
     invalid.add_node(makeNode("dbl", "test_double"));
     capture.clear();
-    QVERIFY(!MnaGraphExecutor::start_stream(invalid, factory).running);
+    QVERIFY(!GraphExecutor::start_stream(invalid, factory).running);
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "graph validation failed"), capture.dump().c_str());
 }
 
@@ -566,7 +568,7 @@ void TestMnaGraphExecution::testScriptAndIpcNodes()
     graph.add_node(ipc);
     graph.connect("src", "out", "ipc", "in");
 
-    const MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
+    const GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     QCOMPARE(value<std::string>(ctx.results, "script::stdout"), std::string("in=3 label=alpha\n"));
     QCOMPARE(value<std::string>(ctx.results, "script::stderr"), std::string("oops\n"));
     QCOMPARE(value<int>(ctx.results, "script::exit_code"), 3);
@@ -580,7 +582,7 @@ void TestMnaGraphExecution::testScriptAndIpcNodes()
     missing.exec_mode = MnaNodeExecMode::Ipc;
     missing.ipc_command = "mne-cpp-no-such-program";
     missingGraph.add_node(missing);
-    const MnaGraphExecutor::Context missingCtx = MnaGraphExecutor::execute(missingGraph);
+    const GraphExecutor::Context missingCtx = GraphExecutor::execute(missingGraph);
     QCOMPARE(value<int>(missingCtx.results, "missing::exit_code"), -1);
     QVERIFY(!value<std::string>(missingCtx.results, "missing::stderr").empty());
 #endif
@@ -622,7 +624,7 @@ void TestMnaGraphExecution::testScriptFileExtension()
     script.script.code = "printf %s \"${0##*.}\"";
     graph.add_node(script);
 
-    const MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
+    const GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     QCOMPARE(value<int>(ctx.results, "script::exit_code"), 0);
     QCOMPARE(value<std::string>(ctx.results, "script::stdout"), extension.toStdString());
 #endif
@@ -642,7 +644,7 @@ void TestMnaGraphExecution::testExecuteLinearGraph()
     graph.connect("src", "out", "dbl", "in");
     graph.connect("dbl", "out", "add", "in");
 
-    const MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
+    const GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     QCOMPARE(value<double>(ctx.results, "src::out"), 3.0);
     QCOMPARE(value<double>(ctx.results, "dbl::out"), 6.0);
     QCOMPARE(value<double>(ctx.results, "add::out"), 7.0);
@@ -668,7 +670,7 @@ void TestMnaGraphExecution::testVerificationChecksAndProvenance()
     graph.connect("src", "out", "dbl", "in");
     graph.connect("dbl", "out", "add", "in");
 
-    MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
+    GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     const MnaVerification& v = graph.node("dbl").verification;
     QVERIFY(ctx.aborted_node.empty());
     QCOMPARE(value<double>(ctx.results, "add::out"), 7.0);
@@ -691,7 +693,7 @@ void TestMnaGraphExecution::testVerificationChecksAndProvenance()
     // An "error" post check that fails stops the run before "add"
     graph.node("src").attributes["value"] = 6.0;
     graph.node("src").dirty = true;
-    MnaGraphExecutor::execute_incremental(graph, ctx);
+    GraphExecutor::execute_incremental(graph, ctx);
     QCOMPARE(ctx.aborted_node, std::string("dbl"));
     QCOMPARE(value<double>(ctx.results, "add::out"), 7.0);
     QVERIFY(!graph.node("dbl").verification.post_results[0].passed);
@@ -702,7 +704,7 @@ void TestMnaGraphExecution::testVerificationChecksAndProvenance()
     graph.node("src").attributes["value"] = -1.0;
     graph.node("src").dirty = true;
     ctx.aborted_node.clear();
-    MnaGraphExecutor::execute_incremental(graph, ctx);
+    GraphExecutor::execute_incremental(graph, ctx);
     QCOMPARE(ctx.aborted_node, std::string("dbl"));
     QVERIFY(!graph.node("dbl").verification.pre_results[0].passed);
     QVERIFY(graph.node("dbl").verification.post_results.empty());
@@ -721,7 +723,7 @@ void TestMnaGraphExecution::testExecuteIncrementalCleanSkip()
     graph.add_node(makeNode("dbl", "test_double"));
     graph.connect("src", "out", "dbl", "in");
 
-    MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(graph);
+    GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     QCOMPARE(value<double>(ctx.results, "dbl::out"), 20.0);
     for (const MnaNode& n : graph.nodes()) {
         QVERIFY(!n.dirty && n.executed_at); // execution resets the dirty flag
@@ -729,13 +731,13 @@ void TestMnaGraphExecution::testExecuteIncrementalCleanSkip()
 
     // Incremental — no dirty nodes, results remain from the previous run
     graph.node("src").attributes["value"] = 99.0;
-    MnaGraphExecutor::execute_incremental(graph, ctx);
+    GraphExecutor::execute_incremental(graph, ctx);
     QCOMPARE(value<double>(ctx.results, "dbl::out"), 20.0);
 
     // Parameter-tree values reach the nodes in incremental runs as well
     graph.param_tree.set_param("src/value", 4.0);
     graph.node("src").dirty = true;
-    MnaGraphExecutor::execute_incremental(graph, ctx);
+    GraphExecutor::execute_incremental(graph, ctx);
     QCOMPARE(value<double>(ctx.results, "dbl::out"), 8.0);
 }
 
@@ -752,13 +754,13 @@ void TestMnaGraphExecution::testProgressCallback()
 
     StringList visited;
     std::vector<std::pair<int, int>> steps;
-    MnaGraphExecutor::set_progress_callback([&](std::string_view nodeId, int current, int total) {
+    GraphExecutor::set_progress_callback([&](std::string_view nodeId, int current, int total) {
         visited.emplace_back(nodeId);
         steps.emplace_back(current, total);
     });
-    MnaGraphExecutor::execute(graph);
-    MnaGraphExecutor::set_progress_callback(nullptr);
-    MnaGraphExecutor::execute(graph);
+    GraphExecutor::execute(graph);
+    GraphExecutor::set_progress_callback(nullptr);
+    GraphExecutor::execute(graph);
 
     // Both nodes were visited once, in topological order
     QCOMPARE(visited, (StringList{"src", "dbl"}));

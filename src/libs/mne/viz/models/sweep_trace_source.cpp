@@ -130,7 +130,7 @@ bool SweepTraceSource::add_data(std::span<const Eigen::MatrixXd> blocks)
         }
 
         const int count = static_cast<int>(block.cols());
-        const RtRawDisplay::Corrected corrected = m_display.correct(block);
+        const RawDisplayBuffer::Corrected corrected = m_display.correct(block);
 
         m_sweep.write(count, [this] { start_sweep(); }, [&](int column, int offset, int length) {
             raw.middleCols(column, length) = corrected.data.middleCols(offset, length);
@@ -157,7 +157,7 @@ bool SweepTraceSource::add_data(std::span<const Eigen::MatrixXd> blocks)
         // The whole block is filtered at once so that the overlap-add stays continuous across the wrap
         if (doFilter) {
             const int blockStart = m_sweep.write_position() - count;
-            if (const std::optional<RtRawDisplay::Filtered> output = m_display.filter(corrected.data)) {
+            if (const std::optional<RawDisplayBuffer::Filtered> output = m_display.filter(corrected.data)) {
                 m_display.write_filtered(*output, filtered, blockStart);
             }
             // SPHARA works best on filtered data

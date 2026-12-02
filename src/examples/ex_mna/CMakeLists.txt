@@ -8,6 +8,7 @@ project(ex_mna LANGUAGES CXX)
 add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
+  mne_engine
   mne_mna
   mne_viz
 )

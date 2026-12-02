@@ -148,7 +148,7 @@
             "binding": "cli",
             "category": "external",
             "description": "Execute an external command via inter-process communication",
-            "library": "mne_mna",
+            "library": "mne_engine",
             "inputs": [],
             "outputs": [
                 { "name": "stdout",    "kind": "Custom", "description": "Standard output of the process" },

@@ -14,7 +14,7 @@
  * mne_mna type: it owns the @ref mne::MnaSubject list (subject → session
  * → recording → file) plus the @ref mne::MnaNode pipeline that describes
  * how derivatives are produced from raw inputs. Reading or writing
- * a project is a single @ref mne::MnaIO call away — @ref mne::MnaProject::read "read" and
+ * a project is a single @ref mne::MnaFile call away — @ref mne::MnaProject::read "read" and
  * @ref mne::MnaProject::write "write" are thin façades that dispatch on extension.
  *
  * The container is intentionally @em declarative: it records what
@@ -95,10 +95,10 @@ public:
     /** @param[in] cbor   A project as written by to_cbor(). @return The project; unknown keys go to extras. */
     static MnaProject from_cbor(const CborMap& cbor);
 
-    /** @param[in] path   A .mna or .mnx file. @return The project, or why it cannot be read. Delegates to MnaIO. */
+    /** @param[in] path   A .mna or .mnx file. @return The project, or why it cannot be read. Delegates to MnaFile. */
     static Expected<MnaProject> read(const std::filesystem::path& path);
 
-    /** @param[in] path   A .mna or .mnx file. @return Nothing, or why it cannot be written. Delegates to MnaIO. */
+    /** @param[in] path   A .mna or .mnx file. @return Nothing, or why it cannot be written. Delegates to MnaFile. */
     Expected<void> write(const std::filesystem::path& path) const;
 };
 

@@ -228,6 +228,7 @@ set(MNE_LIBS_REQUIRED
     mne_fwd
     mne_inv
     mne_connectivity
+    mne_engine
     mne_dsp
 )
 

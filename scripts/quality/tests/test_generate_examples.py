@@ -248,8 +248,8 @@ class GenerateExamplesTest(unittest.TestCase):
 
     def test_moved_example_keeps_its_old_url(self) -> None:
         stub = REPO_ROOT / gen.REDIRECTS / "connectivity" / "ex_dsp_rt" / "index.html"
-        self.assertIn('url=../../dsp/ex_dsp_rt/"', stub.read_text())
-        self.assertTrue((REPO_ROOT / gen.OUT / "dsp" / "ex_dsp_rt.mdx").is_file())
+        self.assertIn('url=../../engine/ex_dsp_rt/"', stub.read_text())
+        self.assertTrue((REPO_ROOT / gen.OUT / "engine" / "ex_dsp_rt.mdx").is_file())
 
 
 if __name__ == "__main__":

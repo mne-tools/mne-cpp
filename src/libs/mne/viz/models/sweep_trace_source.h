@@ -20,7 +20,7 @@
 #include "../viz_global.h"
 #include "../views/sweep_buffer.h"
 #include "../views/trace_source.h"
-#include <mne/dsp/rt/rt_raw_display.h>
+#include <mne/engine/nodes/raw_display_buffer.h>
 #include <mne/core/projection.h>
 
 //=============================================================================================================
@@ -62,7 +62,7 @@ namespace mne::viz
  * @brief The streamed raw data of a real-time sweep view: corrected, filtered and written into a sweeping window.
  *
  * Every incoming block is corrected with the SSP projectors and the CTF compensator, optionally reduced with
- * SPHARA and filtered (mne::RtRawDisplay), then written into a SweepBuffer whose columns are the samples the view
+ * SPHARA and filtered (mne::RawDisplayBuffer), then written into a SweepBuffer whose columns are the samples the view
  * shows: new samples overwrite the previous sweep from the left. Trigger flanks on one stimulus channel are
  * detected and kept as columns of the current and the previous sweep. Freezing keeps showing a copy while data
  * go on streaming.
@@ -399,7 +399,7 @@ public:
      *
      * @since 3.0.0
      */
-    const RtRawDisplay& display() const
+    const RawDisplayBuffer& display() const
     {
         return m_display;
     }
@@ -524,7 +524,7 @@ private:
     std::string m_triggerChannel;
 
     std::shared_ptr<Info> m_info;
-    RtRawDisplay m_display;
+    RawDisplayBuffer m_display;
     SweepBuffer m_sweep;
 
     TriggerMap m_triggers;

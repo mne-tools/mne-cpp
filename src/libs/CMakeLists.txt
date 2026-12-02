@@ -87,6 +87,7 @@ add_subdirectory(mne/acq/lsl)
 add_subdirectory(mne/mna)
 add_subdirectory(mne/ml)
 add_subdirectory(mne/stats)
+add_subdirectory(mne/engine)
 
 include(${CMAKE_CURRENT_LIST_DIR}/../../cmake/MneQtFree.cmake)
 mne_require_qt_free(${CMAKE_CURRENT_SOURCE_DIR})

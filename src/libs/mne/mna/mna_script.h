@@ -11,7 +11,7 @@
  *
  * @ref mne::MnaScript is the payload that turns a generic @ref mne::MnaNode
  * into a one-off custom step without forcing every user-written
- * snippet through the @ref mne::MnaOpRegistry. When the host node's
+ * snippet through the @ref mne::OperationRegistry. When the host node's
  * @c exec_mode is @c MnaNodeExecMode::Script the executor writes
  * @c code to a temporary file, launches @c interpreter (auto-
  * detected from @c language when unset) with @c interpreter_args

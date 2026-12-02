@@ -18,13 +18,14 @@
  * The class owns four responsibilities. (1) @em Composition: add /
  * remove nodes, look them up by id, and @ref mne::MnaGraph::connect "connect" output ports
  * to input ports by name. (2) @em Validation: @ref mne::MnaGraph::validate "validate" checks
- * acyclicity, that every required input is connected, that
- * @ref mne::MnaDataKind "MnaDataKind" matches across each edge, and that every node
- * conforms to its @ref mne::MnaOpSchema. (3) @em Scheduling:
+ * acyclicity, that every source node exists and that
+ * @ref mne::MnaDataKind "MnaDataKind" matches across each edge; the check of every node against
+ * its operation schema is the engine's (@c GraphExecutor::validate in @c <mne/engine/graph_executor.h>).
+ * (3) @em Scheduling:
  * @c mne::MnaGraph::topological_sort "topological_sort", @c mne::MnaGraph::upstream_nodes "upstream_nodes", @c mne::MnaGraph::downstream_nodes "downstream_nodes"
  * and @c mne::MnaGraph::dirty_nodes "dirty_nodes" feed the executor's incremental re-run
  * logic. (4) @em Persistence: lossless JSON and CBOR round-trip
- * mirroring the @ref mne::MnaIO codec choices.
+ * mirroring the @ref mne::MnaFile codec choices.
  */
 
 #ifndef MNA_GRAPH_H
@@ -115,9 +116,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Checks acyclicity, port connections, data-kind compatibility, op schema compliance and required attributes.
+     * Checks the structure of the graph: every source node exists, there is no cycle and the data kinds of the two
+     * ends of every edge agree. The operation schemas of the nodes are checked by GraphExecutor::validate() in
+     * mne_engine.
      *
-     * @return The problems found; empty if the graph is valid.
+     * @return The problems found; empty if the structure is valid.
      */
     StringList validate() const;
 

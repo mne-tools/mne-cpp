@@ -52,7 +52,7 @@
 #include "../Utils/rawsettings.h"
 
 #include <mne/mna/mna_project.h>
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_types.h>
 
 #include "filterwindow.h"

@@ -290,8 +290,8 @@ mne_warn_on_narrowing(${PROJECT_NAME})
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
 # Eigen carries the vectors, matrices and quaternions of the 3-D camera and picking; the view models read
-# the measurement info of mne_io, the brain view's content reads FreeSurfer surfaces and BEMs and the filter
-# panels design kernels with mne_dsp
+# the measurement info of mne_io, the brain view's content reads FreeSurfer surfaces and BEMs, the filter
+# panels design kernels with mne_dsp and the sweep traces prepare streamed data with mne_engine's RawDisplayBuffer
 target_link_libraries(${PROJECT_NAME} PUBLIC
   mne_base
   mne_math
@@ -301,6 +301,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
   mne_fwd
   mne_inv
   mne_connectivity
+  mne_engine
   mne_dsp
   Eigen3::Eigen)
 

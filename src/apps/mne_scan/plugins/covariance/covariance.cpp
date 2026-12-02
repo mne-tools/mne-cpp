@@ -23,7 +23,7 @@
 #include <mne/viz/panels/covariance_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimecov.h>
-#include <mne/dsp/rt/rt_cov.h>
+#include <mne/engine/nodes/covariance_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/covariance.h>
 
@@ -237,7 +237,7 @@ void COVARIANCEPLUGIN::Covariance::run()
 
     MatrixXd matData;
     int iEstimationSamples = 0;
-    std::optional<mne::RtCov> rtCov;
+    std::optional<mne::CovarianceStream> rtCov;
     int newSamples = 0;
 
     // Start processing data

@@ -12,9 +12,9 @@
  * @ref mne::MnaNode is the executable counterpart to a @ref mne::MnaFileRef "MnaFileRef":
  * where the latter records a derived artefact, the node records
  * @em how that artefact is produced. The @c op_type string is
- * resolved against @ref mne::MnaOpRegistry to obtain the
- * @ref mne::MnaOpSchema (and, for built-in ops, the implementation
- * function) used by @ref mne::MnaGraphExecutor; @c attributes provides
+ * resolved against @ref mne::OperationRegistry to obtain the
+ * @ref mne::OperationSchema (and, for built-in ops, the implementation
+ * function) used by @ref mne::GraphExecutor; @c attributes provides
  * the per-call parameter values validated against that schema.
  *
  * The @c exec_mode field selects one of four executors:
@@ -75,7 +75,7 @@ namespace mne
 struct MNASHARED_EXPORT MnaNode
 {
     std::string id;        ///< Unique node identifier
-    std::string op_type;   ///< Operation type (looked up in MnaOpRegistry)
+    std::string op_type;   ///< Operation type (looked up in OperationRegistry)
     JsonObject attributes; ///< Operation parameters
 
     std::vector<MnaPort> inputs;  ///< Input ports

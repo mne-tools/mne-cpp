@@ -63,9 +63,9 @@ namespace mne
  */
 struct MNASHARED_EXPORT MnaPort
 {
-    std::string name;                            ///< Port name (unique within a node)
-    MnaDataKind data_kind = MnaDataKind::Custom; ///< Data kind flowing through this port
-    MnaPortDir direction = MnaPortDir::Input;    ///< Input or Output
+    std::string name;                                     ///< Port name (unique within a node)
+    MnaDataKind data_kind = MnaDataKind::Custom;          ///< Data kind flowing through this port
+    MnaPortDirection direction = MnaPortDirection::Input; ///< Input or Output
 
     std::string source_node_id;   ///< Which node produces this input? (empty → graph-level input)
     std::string source_port_name; ///< Which output port on that node?

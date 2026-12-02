@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+ * @brief    Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
  *
- * Each worker is fed blocks the way MNE Scan feeds it and its result is
+ * Each node is fed blocks the way MNE Scan feeds it and its result is
  * compared with a closed form, NumPy/SciPy 1.15 (scipy.signal.welch) or the
  * corresponding offline call. Exits non-zero on any mismatch. With
  * MNE_CPP_FIGURE_DIR set, the running average after every block and the noise
@@ -20,13 +20,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/rt/rt_averaging.h>
+#include <mne/engine/nodes/evoked_stream.h>
 #include <mne/base/string_utils.h>
-#include <mne/dsp/rt/rt_connectivity.h>
-#include <mne/dsp/rt/rt_cov.h>
-#include <mne/dsp/rt/rt_hpi.h>
-#include <mne/dsp/rt/rt_inv_op.h>
-#include <mne/dsp/rt/rt_noise.h>
+#include <mne/engine/nodes/connectivity_stream.h>
+#include <mne/engine/nodes/covariance_stream.h>
+#include <mne/engine/nodes/head_position_stream.h>
+#include <mne/engine/nodes/source_estimate_stream.h>
+#include <mne/engine/nodes/noise_psd_stream.h>
 #include <mne/connectivity/compute_connectivity.h>
 #include <mne/connectivity/connectivity_data.h>
 #include <mne/connectivity/network/connectivity_network.h>
@@ -145,7 +145,7 @@ int main(int argc, char* argv[])
 
     //! [rt_averaging_usage]
     // 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
-    RtAveraging averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
+    EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
     std::vector<RowVectorXd> running; // MEG0111 of the average after each block
     for (const MatrixXd& block : blocks) {
         for (const int code : averaging.update(block)) {
@@ -160,7 +160,7 @@ int main(int argc, char* argv[])
         const Evoked& evoked = averaging.evoked().evoked.front();
         avgOk = evoked.nave == nBlocks && evoked.data.cols() == 100 && evoked.comment == "1" && std::fabs(evoked.data(0, 30) - 2.5) < 1e-12 && std::fabs(evoked.data(0, 10)) < 1e-12 && std::fabs(evoked.data(1, 60) + 2.0) < 1e-12 && std::fabs(evoked.times(20)) < 1e-6;
     }
-    ok &= expect(avgOk, "RtAveraging: 4 epochs average to 2.5 after the trigger, 0 before it");
+    ok &= expect(avgOk, "EvokedStream: 4 epochs average to 2.5 after the trigger, 0 before it");
 
     // ---------------------------------------------------------------------------------------------------------
     // Covariance: 4000 correlated samples of the two MEG channels
@@ -175,7 +175,7 @@ int main(int argc, char* argv[])
     const MatrixXd numpyCov = centred * centred.transpose() / static_cast<double>(covData.cols() - 1); // numpy.cov
 
     //! [rt_cov_usage]
-    RtCov rtCov(*info); // every sample counts the same; RtCov(*info, 2.0) forgets with a 2 s half-life
+    CovarianceStream rtCov(*info); // every sample counts the same; CovarianceStream(*info, 2.0) forgets with a 2 s half-life
     for (int start = 0; start < covData.cols(); start += 1000) {
         rtCov.update(covData.middleCols(start, 1000));
     }
@@ -183,7 +183,7 @@ int main(int argc, char* argv[])
     //! [rt_cov_usage]
     // regularize() adds 0.1 x mean MEG variance to the diagonal; the off-diagonal term is untouched
     ok &= expect(cov.dim == 2 && cov.names == StringList{"MEG 0111", "MEG 0121"} && cov.nfree == 4000 && std::fabs(cov.data(0, 1) - numpyCov(0, 1)) < 1e-6 * std::fabs(numpyCov(0, 1)),
-                 std::format("RtCov: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
+                 std::format("CovarianceStream: covariance of 4000 samples matches numpy.cov off the diagonal ({:.6g})", cov.data(0, 1)));
 
     // ---------------------------------------------------------------------------------------------------------
     // Noise spectrum: sin(25 Hz) + 0.1 cos(50 Hz) at 200 Hz in ten 64-sample blocks
@@ -196,7 +196,7 @@ int main(int argc, char* argv[])
     }
 
     //! [rt_noise_usage]
-    RtNoise noise(64, info200->sfreq, 10); // 64-point FFT over 10 accumulated blocks
+    NoisePSDStream noise(64, info200->sfreq, 10); // 64-point FFT over 10 accumulated blocks
     MatrixXd spectrum;
     for (int b = 0; b < 10; ++b) {
         if (auto psd = noise.estimate_spectrum(tones.middleCols(64 * b, 64))) { // dB re unit^2/Hz, channels x (fft/2 + 1)
@@ -206,7 +206,7 @@ int main(int argc, char* argv[])
     //! [rt_noise_usage]
     // scipy.signal.welch(x, 200, window=hann(66)[1:-1], nperseg=64, noverlap=0, detrend=False): 25 Hz -9.6521 dB, 50 Hz -29.6587 dB
     ok &= expect(spectrum.cols() == 33 && std::fabs(spectrum(0, 8) + 9.652129129685868) < 1e-6 && std::fabs(spectrum(0, 16) + 29.658719433796943) < 1e-6,
-                 std::format("RtNoise: 25 Hz at {:.4f} dB, 50 Hz at {:.4f} dB match scipy.signal.welch", spectrum(0, 8), spectrum(0, 16)));
+                 std::format("NoisePSDStream: 25 Hz at {:.4f} dB, 50 Hz at {:.4f} dB match scipy.signal.welch", spectrum(0, 8), spectrum(0, 16)));
 
     // ---------------------------------------------------------------------------------------------------------
     // Connectivity: coherence of the newest trials, updated trial by trial
@@ -228,7 +228,7 @@ int main(int argc, char* argv[])
     }
 
     //! [rt_connectivity_usage]
-    RtConnectivity rtConnectivity(settings, 5); // networks of the five newest trials
+    ConnectivityStream rtConnectivity(settings, 5); // networks of the five newest trials
     std::vector<ConnectivityNetwork> networks;
     for (const MatrixXd& trial : trials) {
         networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
@@ -239,7 +239,7 @@ int main(int argc, char* argv[])
     const MatrixXd offline = compute_connectivity(newest).front().connectivity_matrix();
     const MatrixXd online = networks.front().connectivity_matrix();
     ok &= expect(online.isApprox(offline),
-                 std::format("RtConnectivity equals compute_connectivity of the newest trials (coherence {:.3f})", online(0, 1)));
+                 std::format("ConnectivityStream equals compute_connectivity of the newest trials (coherence {:.3f})", online(0, 1)));
 
     // ---------------------------------------------------------------------------------------------------------
     // HPI: track the head from the four coils of the test recording
@@ -251,7 +251,7 @@ int main(int argc, char* argv[])
 
     //! [rt_hpi_usage]
     // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
-    RtHpi rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
+    HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
     std::optional<HpiFitResult> fit;
     for (Index start = 0; start < hpiData.cols(); start += 100) {
         if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
@@ -260,7 +260,7 @@ int main(int argc, char* argv[])
     }
     //! [rt_hpi_usage]
     ok &= expect(fit && rtHpi.accepted(*fit) && fit->GoF.minCoeff() > 0.98 && fit->devHeadTrans.from == FIFFV_COORD_DEVICE && fit->devHeadTrans.to == FIFFV_COORD_HEAD,
-                 std::format("RtHpi tracks the head from 4 coils (GoF >= {:.4f})", fit ? fit->GoF.minCoeff() : 0.0));
+                 std::format("HeadPositionStream tracks the head from 4 coils (GoF >= {:.4f})", fit ? fit->GoF.minCoeff() : 0.0));
 
     // ---------------------------------------------------------------------------------------------------------
     // Inverse operator from the sample forward solution and the covariance of the sample raw data
@@ -273,8 +273,8 @@ int main(int argc, char* argv[])
     const FwdSolution megFwd = fwd->pick_types(true, false);
 
     //! [rt_inv_op_usage]
-    RtCov rtNoise(*rawInfo, 2.0);                                           // noise covariance with a 2 s half-life
-    RtInvOp rtInvOp(*rawInfo, megFwd, {.method = InvEstimateMethod::dSPM}); // forward-only work happens on the first update
+    CovarianceStream rtNoise(*rawInfo, 2.0);                                             // noise covariance with a 2 s half-life
+    SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InvEstimateMethod::dSPM}); // forward-only work happens on the first update
     MatrixXd sources;
     for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s blocks
         const MatrixXd block = rawData.middleCols(start, 600);
@@ -285,7 +285,7 @@ int main(int argc, char* argv[])
     }
     //! [rt_inv_op_usage]
     ok &= expect(sources.rows() == fwd->nsource && sources.cols() == 600 && sources.allFinite(),
-                 std::format("RtInvOp follows each covariance and estimates {} sources", sources.rows()));
+                 std::format("SourceEstimateStream follows each covariance and estimates {} sources", sources.rows()));
 
     // A new covariance costs a fraction of rebuilding the operator
     const Covariance noiseCov = rtNoise.covariance().value_or(Covariance());
@@ -308,7 +308,7 @@ int main(int argc, char* argv[])
         const RowVectorXf& times = averaging.evoked().evoked.front().times;
         const std::vector<double> seconds(times.data(), times.data() + times.size());
         viz::LineChart averages;
-        averages.set_title("RtAveraging: MEG 0111 after each block");
+        averages.set_title("EvokedStream: MEG 0111 after each block");
         averages.set_x_label("time relative to the trigger (s)");
         averages.set_y_label("average");
         std::string levels;
@@ -334,12 +334,12 @@ int main(int argc, char* argv[])
     }();
     const RowVectorXd psd = spectrum.row(0);
     viz::LineChart noiseChart;
-    noiseChart.set_title("RtNoise: spectrum of sin 25 Hz + 0.1 cos 50 Hz");
+    noiseChart.set_title("NoisePSDStream: spectrum of sin 25 Hz + 0.1 cos 50 Hz");
     noiseChart.set_x_label("frequency (Hz)");
     noiseChart.set_y_label("PSD (dB re unit\u00b2/Hz)");
-    noiseChart.add_series(frequencies, {psd.data(), psd.data() + psd.size()}, "RtNoise, 10 blocks", viz::Color{20, 90, 180});
+    noiseChart.add_series(frequencies, {psd.data(), psd.data() + psd.size()}, "NoisePSDStream, 10 blocks", viz::Color{20, 90, 180});
     viz::FigureWriter::save(noiseChart.render(900, 460, metrics, font), "noise_spectrum",
-                            std::format("Noise spectrum RtNoise accumulates over ten 64-sample blocks: the 25 Hz tone at {:.2f} dB and the 50 Hz tone 20 dB "
+                            std::format("Noise spectrum NoisePSDStream accumulates over ten 64-sample blocks: the 25 Hz tone at {:.2f} dB and the 50 Hz tone 20 dB "
                                         "lower at {:.2f} dB, as scipy.signal.welch gives.",
                                         spectrum(0, 8), spectrum(0, 16)));
 

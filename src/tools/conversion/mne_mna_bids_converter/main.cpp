@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_subject.h>
 #include <mne/mna/mna_session.h>
@@ -262,7 +262,7 @@ static MnaFileRole guessRoleFromBidsDir(const std::string& dirName)
 /** @return The project at @p path, or nothing after reporting why it cannot be read. */
 static std::optional<MnaProject> readProject(const std::string& path)
 {
-    Expected<MnaProject> project = MnaIO::read(fsPath(path));
+    Expected<MnaProject> project = MnaFile::read(fsPath(path));
     if (!project) {
         Log::critical("failed to read project: {}", project.error().what());
         return std::nullopt;
@@ -273,7 +273,7 @@ static std::optional<MnaProject> readProject(const std::string& path)
 /** Writes @p project to @p path and reports the outcome; returns the exit code. */
 static int writeProject(const MnaProject& project, const std::string& path, const std::string& done)
 {
-    if (const Expected<void> written = MnaIO::write(project, fsPath(path)); !written) {
+    if (const Expected<void> written = MnaFile::write(project, fsPath(path)); !written) {
         Log::critical("failed to write {}", written.error().what());
         return 1;
     }

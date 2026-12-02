@@ -783,18 +783,18 @@
     "src/libs/mne/dsp/filter/parks_mcclellan.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/dsp/rt/rt_averaging.h": {
+    "src/libs/mne/engine/nodes/evoked_stream.h": {
       "modernize-use-nullptr": 1,
       "modernize-use-override": 1
     },
-    "src/libs/mne/dsp/rt/rt_connectivity.h": {
+    "src/libs/mne/engine/nodes/connectivity_stream.h": {
       "modernize-use-nullptr": 1,
       "modernize-use-override": 1
     },
     "src/libs/mne/dsp/trigger_edge.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/dsp/rt/rt_noise.h": {
+    "src/libs/mne/engine/nodes/noise_psd_stream.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/dsp/simulate.cpp": {
@@ -945,16 +945,16 @@
     "src/libs/mne/mna/mna_graph.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
-    "src/libs/mne/mna/mna_graph_executor.cpp": {
+    "src/libs/mne/engine/graph_executor.cpp": {
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/mna/mna_io.cpp": {
+    "src/libs/mne/mna/mna_file.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
     "src/libs/mne/mna/mna_node.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
-    "src/libs/mne/mna/mna_op_registry.cpp": {
+    "src/libs/mne/engine/operation_registry.cpp": {
       "performance-unnecessary-value-param": 1
     },
     "src/libs/mne/mna/mna_param_binding.cpp": {
@@ -969,7 +969,7 @@
     "src/libs/mne/mna/mna_recording.cpp": {
       "performance-implicit-conversion-in-loop": 2
     },
-    "src/libs/mne/mna/mna_registry_loader.cpp": {
+    "src/libs/mne/engine/registry_loader.cpp": {
       "performance-implicit-conversion-in-loop": 4
     },
     "src/libs/mne/mna/mna_script.cpp": {

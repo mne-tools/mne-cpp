@@ -27,12 +27,12 @@
 
 #include <mne/base/log.h>
 #include <mne/mna/mna_graph.h>
-#include <mne/mna/mna_graph_executor.h>
-#include <mne/mna/mna_op_registry.h>
+#include <mne/engine/graph_executor.h>
+#include <mne/engine/operation_registry.h>
 #include <mne/mna/mna_node.h>
 #include <mne/mna/mna_port.h>
 #include <mne/mna/mna_types.h>
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
@@ -197,7 +197,7 @@ QString TestMnaInversePipeline::findMnaFile() const
 
 void TestMnaInversePipeline::registerRealOps()
 {
-    MnaOpRegistry& reg = MnaOpRegistry::instance();
+    OperationRegistry& reg = OperationRegistry::instance();
     const std::string dataPath = m_testDataPath.toStdString();
 
     // load_fiff_raw — reads raw FIFF and outputs Info
@@ -258,7 +258,7 @@ void TestMnaInversePipeline::registerRealOps()
 void TestMnaInversePipeline::testLoadMnaFile()
 {
     Log::info("Loading .mna file: {}", m_mnaFilePath.toStdString());
-    m_project = MnaIO::read(path_from_utf8(m_mnaFilePath.toStdString())).value();
+    m_project = MnaFile::read(path_from_utf8(m_mnaFilePath.toStdString())).value();
 
     QCOMPARE(m_project.name, std::string("dSPM Inverse Pipeline"));
     QVERIFY(!m_project.description.empty());
@@ -315,7 +315,7 @@ void TestMnaInversePipeline::testExecuteRealPipeline()
         QSKIP("Graph not built — testLoadMnaFile must run first");
 
     Log::info("Executing real dSPM inverse pipeline with sample_audvis data...");
-    const MnaGraphExecutor::Context ctx = MnaGraphExecutor::execute(m_graph);
+    const GraphExecutor::Context ctx = GraphExecutor::execute(m_graph);
 
     // ── Stage 1: Verify Info from load_raw ──────────────────────────────
     Log::info("  [1/6] Verifying load_raw::info (Info)...");
@@ -423,9 +423,9 @@ void TestMnaInversePipeline::testMnaFileRoundTrip()
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path tmpPath = path_from_utf8(tmpDir.filePath(QStringLiteral("roundtrip.mna")).toStdString());
 
-    QVERIFY2(MnaIO::write(m_project, tmpPath), "Failed to write MNA project file");
+    QVERIFY2(MnaFile::write(m_project, tmpPath), "Failed to write MNA project file");
 
-    const MnaProject loaded = MnaIO::read(tmpPath).value();
+    const MnaProject loaded = MnaFile::read(tmpPath).value();
     QCOMPARE(loaded.name, m_project.name);
     QCOMPARE(loaded.description, m_project.description);
     QCOMPARE(loaded.pipeline.size(), m_project.pipeline.size());

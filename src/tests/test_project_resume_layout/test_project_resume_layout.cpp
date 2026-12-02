@@ -13,7 +13,7 @@
  *           the MnaProject extras section (used by MNE Scan's project resume).
  */
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 
 #include <mne/base/json.h>
@@ -114,12 +114,12 @@ void TestProjectResumeLayout::layoutBlob_roundTripsThroughMnaExtras()
     const std::string key = layoutKey(QStringLiteral("MainWindow")).toStdString();
     proj.extras.insert(key, expectedState.toBase64().toStdString());
 
-    // 3. Persist via MnaIO (mna -> JSON, mnx -> CBOR).
+    // 3. Persist via MnaFile (mna -> JSON, mnx -> CBOR).
     const std::filesystem::path file = path_from_utf8(path.toStdString());
-    QVERIFY(MnaIO::write(proj, file));
+    QVERIFY(MnaFile::write(proj, file));
 
     // 4. Reopen and read back through the same code path used by MNE Scan.
-    const MnaProject reloaded = MnaIO::read(file).value();
+    const MnaProject reloaded = MnaFile::read(file).value();
     QVERIFY2(reloaded.extras.contains(key), (key + " missing; have: " + JsonDocument(reloaded.extras).to_json(JsonDocument::Compact)).c_str());
 
     const std::string_view restoredBase64 = reloaded.extras[key].to_string();

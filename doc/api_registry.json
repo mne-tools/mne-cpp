@@ -170,6 +170,15 @@
       "sidebar_position": 17,
       "namespace": "mne"
     },
+    "engine": {
+      "dir": "src/libs/mne/engine",
+      "sidebar_label": "Engine Library",
+      "origin": "custom",
+      "include": "engine",
+      "dir_slug": "engine",
+      "sidebar_position": 18,
+      "namespace": "mne"
+    },
     "viz_qt": {
       "dir": "src/libs/mne/viz/backends/qt",
       "sidebar_label": "Visualization: Qt Backend",
@@ -4302,7 +4311,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_rt_extended",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#filter_overlap_add_usage"
@@ -4323,7 +4332,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_rt_extended",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#trigger_detection_usage"
@@ -4336,14 +4345,14 @@
       "python_url": null
     },
     {
-      "name": "RtAveraging",
-      "module": "dsp",
-      "header": "dsp/rt/rt_averaging.h",
+      "name": "EvokedStream",
+      "module": "engine",
+      "header": "engine/nodes/evoked_stream.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_engine_evoked_stream",
       "example": "ex_dsp_rt",
       "example_snippet": [
         "ex_dsp_rt/main.cpp#rt_averaging_usage"
@@ -4360,9 +4369,9 @@
       ]
     },
     {
-      "name": "RtConnectivity",
-      "module": "dsp",
-      "header": "dsp/rt/rt_connectivity.h",
+      "name": "ConnectivityStream",
+      "module": "engine",
+      "header": "engine/nodes/connectivity_stream.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4384,14 +4393,14 @@
       ]
     },
     {
-      "name": "RtCov",
-      "module": "dsp",
-      "header": "dsp/rt/rt_cov.h",
+      "name": "CovarianceStream",
+      "module": "engine",
+      "header": "engine/nodes/covariance_stream.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_engine_covariance_stream",
       "example": "ex_dsp_rt",
       "example_snippet": [
         "ex_dsp_rt/main.cpp#rt_cov_usage"
@@ -4408,9 +4417,9 @@
       ]
     },
     {
-      "name": "RtHpi",
-      "module": "dsp",
-      "header": "dsp/rt/rt_hpi.h",
+      "name": "HeadPositionStream",
+      "module": "engine",
+      "header": "engine/nodes/head_position_stream.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": "mne.chpi.compute_head_pos",
@@ -4432,9 +4441,9 @@
       ]
     },
     {
-      "name": "RtInvOp",
-      "module": "dsp",
-      "header": "dsp/rt/rt_inv_op.h",
+      "name": "SourceEstimateStream",
+      "module": "engine",
+      "header": "engine/nodes/source_estimate_stream.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4456,14 +4465,14 @@
       ]
     },
     {
-      "name": "RtNoise",
-      "module": "dsp",
-      "header": "dsp/rt/rt_noise.h",
+      "name": "NoisePSDStream",
+      "module": "engine",
+      "header": "engine/nodes/noise_psd_stream.h",
       "origin": "mne-python + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_inv_rt_library",
       "example": "ex_dsp_rt",
       "example_snippet": [
         "ex_dsp_rt/main.cpp#rt_noise_usage"
@@ -5370,7 +5379,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_graph_execution",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_graph_build"
@@ -5384,14 +5393,14 @@
       "python_url": null
     },
     {
-      "name": "MnaGraphExecutor",
-      "module": "mna",
-      "header": "mna/mna_graph_executor.h",
+      "name": "GraphExecutor",
+      "module": "engine",
+      "header": "engine/graph_executor.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_graph_execution",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_graph_execute"
@@ -5405,14 +5414,14 @@
       "python_url": null
     },
     {
-      "name": "MnaIO",
+      "name": "MnaFile",
       "module": "mna",
-      "header": "mna/mna_io.h",
+      "header": "mna/mna_file.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_file",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_save"
@@ -5426,14 +5435,14 @@
       "python_url": null
     },
     {
-      "name": "MnaOpRegistry",
-      "module": "mna",
-      "header": "mna/mna_op_registry.h",
+      "name": "OperationRegistry",
+      "module": "engine",
+      "header": "engine/operation_registry.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_engine_registry_loader",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_registry_loader_usage"
@@ -5447,14 +5456,14 @@
       "python_url": null
     },
     {
-      "name": "MnaOpSchema",
-      "module": "mna",
-      "header": "mna/mna_op_schema.h",
+      "name": "OperationSchema",
+      "module": "engine",
+      "header": "engine/operation_schema.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_op_schema_validate"
@@ -5475,7 +5484,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_param_tree_binding"
@@ -5496,7 +5505,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_save"
@@ -5510,14 +5519,14 @@
       "python_url": null
     },
     {
-      "name": "MnaRegistryLoader",
-      "module": "mna",
-      "header": "mna/mna_registry_loader.h",
+      "name": "RegistryLoader",
+      "module": "engine",
+      "header": "engine/registry_loader.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_engine_registry_loader",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_registry_loader_usage"
@@ -6854,7 +6863,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_filter_kernel",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#cosine_filter_design"
@@ -6938,7 +6947,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_filter_kernel",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#filter_kernel_design"
@@ -7820,7 +7829,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_rt_extended",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#parks_mcclellan_design"
@@ -9521,7 +9530,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_files"
@@ -9542,7 +9551,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_graph_build"
@@ -9556,14 +9565,14 @@
       "python_url": null
     },
     {
-      "name": "MnaOpSchemaAttr",
-      "module": "mna",
-      "header": "mna/mna_op_schema.h",
+      "name": "OperationSchemaAttribute",
+      "module": "engine",
+      "header": "engine/operation_schema.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_op_schema_validate"
@@ -9577,14 +9586,14 @@
       "python_url": null
     },
     {
-      "name": "MnaOpSchemaPort",
-      "module": "mna",
-      "header": "mna/mna_op_schema.h",
+      "name": "OperationSchemaPort",
+      "module": "engine",
+      "header": "engine/operation_schema.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_op_schema_validate"
@@ -9605,7 +9614,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_param_tree_binding"
@@ -9626,7 +9635,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_graph_build"
@@ -9647,7 +9656,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_verification_usage"
@@ -9668,7 +9677,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_files"
@@ -9689,7 +9698,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_files"
@@ -9710,7 +9719,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_files"
@@ -9731,7 +9740,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_project_files"
@@ -9752,7 +9761,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_verification_usage"
@@ -9773,7 +9782,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_verification_usage"
@@ -9794,7 +9803,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_mna_serialization",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_verification_usage"
@@ -10075,7 +10084,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_annotate_artifact",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage"
@@ -10096,7 +10105,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_annotate_artifact",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage"
@@ -10117,7 +10126,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_artifact_detector",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
@@ -10138,7 +10147,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_artifact_detector",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage"
@@ -10202,7 +10211,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_bad_channels_maxwell",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage"
@@ -10226,7 +10235,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_bridged_electrodes",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#bridged_electrodes_usage"
@@ -10289,7 +10298,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_filter_chpi",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#filter_chpi_usage"
@@ -10313,7 +10322,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_fine_calibration",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
@@ -10337,7 +10346,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_movement_compensation",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
@@ -10361,7 +10370,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_iir_filter",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#iir_filter_usage"
@@ -10382,7 +10391,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_bad_channels_lof",
       "example": "ex_dsp_artifacts",
       "example_snippet": [
         "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage"
@@ -10403,7 +10412,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_movement_compensation",
       "example": "ex_dsp_maxwell",
       "example_snippet": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage"
@@ -10427,7 +10436,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_peak_finder",
       "example": "ex_dsp_analysis",
       "example_snippet": [
         "ex_dsp_analysis/main.cpp#peak_finder_usage"
@@ -10514,7 +10523,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_simulate",
       "example": "ex_dsp_analysis",
       "example_snippet": [
         "ex_dsp_analysis/main.cpp#simulate_stc_usage"
@@ -11419,13 +11428,13 @@
     },
     {
       "name": "DisplayCorrection",
-      "module": "dsp",
-      "header": "dsp/display_correction.h",
+      "module": "engine",
+      "header": "engine/nodes/display_correction.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_dsp_rt_raw_display",
+      "test": "test_engine_raw_display_buffer",
       "status": "documented",
       "documented": true,
       "sidebar_position": 86,
@@ -11433,17 +11442,17 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "SSP and compensator of the viewers; applied by viz::qt::RtFiffRawViewModel and viz::qt::EvokedSetModel and exercised by test_dsp_rt_raw_display, it has no standalone use without a viewer."
+      "example_exempt_reason": "SSP and compensator of the viewers; applied by viz::qt::RtFiffRawViewModel and viz::qt::EvokedSetModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a viewer."
     },
     {
-      "name": "RtRawDisplay",
-      "module": "dsp",
-      "header": "dsp/rt/rt_raw_display.h",
+      "name": "RawDisplayBuffer",
+      "module": "engine",
+      "header": "engine/nodes/raw_display_buffer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_dsp_rt_raw_display",
+      "test": "test_engine_raw_display_buffer",
       "status": "documented",
       "documented": true,
       "sidebar_position": 87,
@@ -11451,7 +11460,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_dsp_rt_raw_display, it has no standalone use without a real-time host."
+      "example_exempt_reason": "Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a real-time host."
     },
     {
       "name": "AcqThreadPolicy",
@@ -15464,7 +15473,7 @@
       {
         "python": "mne.compute_covariance",
         "status": "implemented",
-        "mne_cpp": "CovarianceEstimator / RtCov",
+        "mne_cpp": "CovarianceEstimator / CovarianceStream",
         "note": "epochs covariance",
         "test": "test_stats_covariance_estimator"
       },
@@ -18308,10 +18317,10 @@
           "manual/tools-rt-server.mdx"
         ],
         "classes": [
-          "RtAveraging",
-          "RtCov",
-          "RtInvOp",
-          "RtConnectivity"
+          "EvokedStream",
+          "CovarianceStream",
+          "SourceEstimateStream",
+          "ConnectivityStream"
         ],
         "methods": [],
         "examples": [
@@ -18724,7 +18733,7 @@
         "level": "intermediate"
       },
       "ex_dsp_rt": {
-        "title": "Real-time averaging, covariance and inverse workers",
+        "title": "Streaming averaging, covariance and inverse nodes",
         "tasks": [
           "real-time"
         ],
@@ -18733,7 +18742,7 @@
           "eeg"
         ],
         "level": "advanced",
-        "library": "dsp"
+        "library": "engine"
       },
       "ex_dsp_spectral": {
         "title": "Spectral analysis and filtering of known signals",

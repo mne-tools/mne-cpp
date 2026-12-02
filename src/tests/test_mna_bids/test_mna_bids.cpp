@@ -20,7 +20,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_subject.h>
 #include <mne/mna/mna_session.h>
@@ -124,11 +124,11 @@ private:
     }
     static MnaProject read(const QString& path)
     {
-        return MnaIO::read(fs(path)).value();
+        return MnaFile::read(fs(path)).value();
     }
     static bool write(const MnaProject& project, const QString& path)
     {
-        return MnaIO::write(project, fs(path)).has_value();
+        return MnaFile::write(project, fs(path)).has_value();
     }
     static void extractAll(const MnaProject& project, const QString& dir);
     void createBidsTree(const QString& rootDir);

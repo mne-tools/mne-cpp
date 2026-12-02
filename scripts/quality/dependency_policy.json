@@ -77,6 +77,13 @@
       ]
     },
     {
+      "name": "engine",
+      "description": "Execution of MNA graphs (executor, operation registry and schemas) and the stream nodes that run the processing and analysis layers on live data.",
+      "libraries": [
+        "mne_engine"
+      ]
+    },
+    {
       "name": "visualization",
       "description": "mne_viz: what the viewers show and how they behave without a GUI toolkit (figures, views, GPU frames, forms, view models, the brain view's content), built on the data libraries below, like MNE-Python's mne.viz.",
       "libraries": [
@@ -150,7 +157,7 @@
         "change": "renamed from fiff (mne_fiff), whose data structures moved to core; the FIFF format is io/fiff"
       },
       {"name": "fs", "level": 3, "from": ["mne_fs"]},
-      {"name": "mna", "level": 3, "from": ["mne_mna"], "change": "MNA execution moves to engine"},
+      {"name": "mna", "level": 3, "from": ["mne_mna"], "change": "MNA execution moved to engine"},
       {
         "name": "ml", "level": 3, "from": ["mne_ml"],
         "change": "decoding becomes ml/decoding; ONNX Runtime moves to ml_onnx"
@@ -181,14 +188,14 @@
         "change": "takes the inverse operator from mne"
       },
       {"name": "connectivity", "level": 6, "from": ["mne_connectivity"]},
-      {"name": "dsp", "level": 7, "from": ["mne_dsp"], "change": "real-time nodes move to engine"},
+      {"name": "dsp", "level": 7, "from": ["mne_dsp"], "change": "real-time nodes moved to engine"},
       {
-        "name": "engine", "level": 8, "from": [],
+        "name": "engine", "level": 8, "from": ["mne_engine"],
         "parts": [
           {"from": "mne_dsp", "what": "real-time nodes (dsp/rt)"},
           {"from": "mne_mna", "what": "MNA execution"}
         ],
-        "change": "new"
+        "change": "new; the MNA execution of mna and the real-time nodes of dsp (as engine/nodes)"
       },
       {
         "name": "viz", "level": 9, "from": ["mne_viz"],

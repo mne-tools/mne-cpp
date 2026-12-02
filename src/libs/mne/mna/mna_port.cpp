@@ -10,7 +10,7 @@
  * @brief    JSON and CBOR codecs for @ref MnaPort including data-kind enum mapping, optional stream binding fields and cached-result references.
  *
  * The implementation converts @ref MnaDataKind and
- * @ref MnaPortDir through the canonical string helpers from
+ * @ref MnaPortDirection through the canonical string helpers from
  * @ref mna_types.h so the on-disk vocabulary stays single-source.
  * Stream-related fields (@c stream_protocol, @c stream_endpoint,
  * @c stream_buffer_ms) and cache-related fields
@@ -43,7 +43,7 @@ JsonObject MnaPort::to_json() const
     JsonObject json = extras;
     json["name"] = name;
     json["data_kind"] = data_kind_key(data_kind);
-    json["direction"] = direction == MnaPortDir::Output ? "output" : "input";
+    json["direction"] = direction == MnaPortDirection::Output ? "output" : "input";
 
     if (!source_node_id.empty())
         json["source_node"] = source_node_id;
@@ -71,7 +71,7 @@ MnaPort MnaPort::from_json(const JsonObject& json)
     MnaPort port;
     port.name = json["name"].to_std_string();
     port.data_kind = data_kind_from_string(json["data_kind"].to_string());
-    port.direction = json["direction"].to_string() == "output" ? MnaPortDir::Output : MnaPortDir::Input;
+    port.direction = json["direction"].to_string() == "output" ? MnaPortDirection::Output : MnaPortDirection::Input;
     port.source_node_id = json["source_node"].to_std_string();
     port.source_port_name = json["source_port"].to_std_string();
     port.stream_protocol = json["stream_protocol"].to_std_string();

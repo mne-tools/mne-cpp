@@ -9,14 +9,14 @@
  * @date     April, 2026
  * @brief    Serialization tests for all MNA data model classes: enum round-trips,
  *           embedded file data, MnaScript, MnaVerification, MnaParamBinding,
- *           MnaParamTree, MnaOpSchema, MnaGraph, and edge cases.
+ *           MnaParamTree, OperationSchema, MnaGraph, and edge cases.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_io.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_subject.h>
 #include <mne/mna/mna_session.h>
@@ -28,8 +28,8 @@
 #include <mne/mna/mna_verification.h>
 #include <mne/mna/mna_param_binding.h>
 #include <mne/mna/mna_param_tree.h>
-#include <mne/mna/mna_op_schema.h>
-#include <mne/mna/mna_op_registry.h>
+#include <mne/engine/operation_schema.h>
+#include <mne/engine/operation_registry.h>
 #include <mne/mna/mna_graph.h>
 #include <mne/mna/mna_types.h>
 #include <mne/base/json.h>
@@ -179,7 +179,7 @@ private slots:
     void testParamTreeEvaluateBindings();
     void testParamTreeJsonRoundTrip();
 
-    // ── MnaOpSchema ──────────────────────────────────────────────────
+    // ── OperationSchema ──────────────────────────────────────────────────
     void testOpSchemaValidateValidNode();
     void testOpSchemaValidateMissingInput();
     void testOpSchemaValidateMissingAttribute();
@@ -463,7 +463,7 @@ void TestMnaSerialization::testPortStreamFieldsJson()
     MnaPort port;
     port.name = "raw_stream";
     port.data_kind = MnaDataKind::RealTimeStream;
-    port.direction = MnaPortDir::Input;
+    port.direction = MnaPortDirection::Input;
     port.stream_protocol = "lsl";
     port.stream_endpoint = "type='EEG'";
     port.stream_buffer_ms = 5000;
@@ -481,7 +481,7 @@ void TestMnaSerialization::testPortStreamFieldsCbor()
     MnaPort port;
     port.name = "fiff_rt";
     port.data_kind = MnaDataKind::RealTimeStream;
-    port.direction = MnaPortDir::Output;
+    port.direction = MnaPortDirection::Output;
     port.stream_protocol = "fiff-rt";
     port.stream_endpoint = "localhost:4217";
     port.stream_buffer_ms = 2000;
@@ -499,7 +499,7 @@ void TestMnaSerialization::testPortCachedResultFields()
     MnaPort port;
     port.name = "inverse";
     port.data_kind = MnaDataKind::Inverse;
-    port.direction = MnaPortDir::Output;
+    port.direction = MnaPortDirection::Output;
     port.cached_result_path = "/tmp/inv_cache.fif";
     port.cached_result_hash = "sha256:aabbccdd";
 
@@ -1046,7 +1046,7 @@ void TestMnaSerialization::testNodeRoundTripsEveryField()
         MnaPort port;
         port.name = std::format("p{}", kind);
         port.data_kind = static_cast<MnaDataKind>(kind);
-        port.direction = kind % 2 ? MnaPortDir::Output : MnaPortDir::Input;
+        port.direction = kind % 2 ? MnaPortDirection::Output : MnaPortDirection::Input;
         port.source_node_id = "upstream";
         port.source_port_name = "out";
         port.stream_protocol = "lsl";
@@ -1325,29 +1325,29 @@ void TestMnaSerialization::testParamTreeJsonRoundTrip()
 }
 
 //=============================================================================================================
-// MnaOpSchema
+// OperationSchema
 //=============================================================================================================
 
 void TestMnaSerialization::testOpSchemaValidateValidNode()
 {
-    MnaOpSchema schema;
+    OperationSchema schema;
     schema.op_type = "my_filter";
 
-    MnaOpSchemaPort inPort;
+    OperationSchemaPort inPort;
     inPort.name = "raw";
     inPort.data_kind = MnaDataKind::FiffRaw;
     inPort.required = true;
     schema.input_ports.push_back(inPort);
 
-    MnaOpSchemaPort outPort;
+    OperationSchemaPort outPort;
     outPort.name = "filtered";
     outPort.data_kind = MnaDataKind::FiffRaw;
     outPort.required = true;
     schema.output_ports.push_back(outPort);
 
-    MnaOpSchemaAttr attr;
+    OperationSchemaAttribute attr;
     attr.name = "cutoff_hz";
-    attr.type = MnaAttrType::Double;
+    attr.type = OperationAttributeType::Double;
     attr.required = true;
     schema.attributes.push_back(attr);
 
@@ -1357,11 +1357,11 @@ void TestMnaSerialization::testOpSchemaValidateValidNode()
     MnaPort in;
     in.name = "raw";
     in.data_kind = MnaDataKind::FiffRaw;
-    in.direction = MnaPortDir::Input;
+    in.direction = MnaPortDirection::Input;
     MnaPort out;
     out.name = "filtered";
     out.data_kind = MnaDataKind::FiffRaw;
-    out.direction = MnaPortDir::Output;
+    out.direction = MnaPortDirection::Output;
     node.inputs.push_back(in);
     node.outputs.push_back(out);
     node.attributes["cutoff_hz"] = 40.0;
@@ -1371,10 +1371,10 @@ void TestMnaSerialization::testOpSchemaValidateValidNode()
 
 void TestMnaSerialization::testOpSchemaValidateMissingInput()
 {
-    MnaOpSchema schema;
+    OperationSchema schema;
     schema.op_type = "my_op";
 
-    MnaOpSchemaPort reqPort;
+    OperationSchemaPort reqPort;
     reqPort.name = "epochs";
     reqPort.data_kind = MnaDataKind::Epochs;
     reqPort.required = true;
@@ -1389,12 +1389,12 @@ void TestMnaSerialization::testOpSchemaValidateMissingInput()
 
 void TestMnaSerialization::testOpSchemaValidateMissingAttribute()
 {
-    MnaOpSchema schema;
+    OperationSchema schema;
     schema.op_type = "my_op";
 
-    MnaOpSchemaAttr reqAttr;
+    OperationSchemaAttribute reqAttr;
     reqAttr.name = "n_components";
-    reqAttr.type = MnaAttrType::Int;
+    reqAttr.type = OperationAttributeType::Int;
     reqAttr.required = true;
     schema.attributes.push_back(reqAttr);
 
@@ -1408,14 +1408,14 @@ void TestMnaSerialization::testOpSchemaValidateMissingAttribute()
 void TestMnaSerialization::testOpSchemaValidateExtraInputOk()
 {
     // Extra inputs beyond schema should not fail validation
-    MnaOpSchema schema;
+    OperationSchema schema;
     schema.op_type = "simple_op";
 
     MnaNode node;
     node.op_type = "simple_op";
     MnaPort extra;
     extra.name = "extra_input";
-    extra.direction = MnaPortDir::Input;
+    extra.direction = MnaPortDirection::Input;
     node.inputs.push_back(extra);
 
     QVERIFY(schema.validate(node).empty());
@@ -1435,7 +1435,7 @@ void TestMnaSerialization::testGraphJsonRoundTrip()
     MnaPort n1out;
     n1out.name = "raw";
     n1out.data_kind = MnaDataKind::FiffRaw;
-    n1out.direction = MnaPortDir::Output;
+    n1out.direction = MnaPortDirection::Output;
     n1.outputs.push_back(n1out);
     graph.add_node(n1);
 
@@ -1445,12 +1445,12 @@ void TestMnaSerialization::testGraphJsonRoundTrip()
     MnaPort n2in;
     n2in.name = "raw";
     n2in.data_kind = MnaDataKind::FiffRaw;
-    n2in.direction = MnaPortDir::Input;
+    n2in.direction = MnaPortDirection::Input;
     n2.inputs.push_back(n2in);
     MnaPort n2out;
     n2out.name = "filtered";
     n2out.data_kind = MnaDataKind::FiffRaw;
-    n2out.direction = MnaPortDir::Output;
+    n2out.direction = MnaPortDirection::Output;
     n2.outputs.push_back(n2out);
     graph.add_node(n2);
 
@@ -1473,7 +1473,7 @@ void TestMnaSerialization::testGraphCborRoundTrip()
     n1.op_type = "source_op";
     MnaPort n1out;
     n1out.name = "data";
-    n1out.direction = MnaPortDir::Output;
+    n1out.direction = MnaPortDirection::Output;
     n1.outputs.push_back(n1out);
     graph.add_node(n1);
 
@@ -1500,7 +1500,7 @@ void TestMnaSerialization::testGraphWithParamTree()
     graph.graph_inputs.push_back(in);
     MnaPort out;
     out.name = "stc";
-    out.direction = MnaPortDir::Output;
+    out.direction = MnaPortDirection::Output;
     graph.graph_outputs.push_back(out);
 
     // The parameter tree and the graph ports survive both encodings
@@ -1546,10 +1546,10 @@ void TestMnaSerialization::testProjectEmbeddedMnxRoundTrip()
 
     // Write as .mnx
     const QString mnxPath = m_tempDir.filePath("embedded_test.mnx");
-    QVERIFY(MnaIO::write(proj, fs(mnxPath)));
+    QVERIFY(MnaFile::write(proj, fs(mnxPath)));
 
     // Read back
-    MnaProject restored = MnaIO::read(fs(mnxPath)).value();
+    MnaProject restored = MnaFile::read(fs(mnxPath)).value();
     QCOMPARE(restored.name, "Embedded Test");
     QCOMPARE(restored.subjects.size(), std::size_t(1));
     QCOMPARE(restored.subjects[0].sessions[0].recordings[0].files.size(), std::size_t(1));
@@ -1586,9 +1586,9 @@ void TestMnaSerialization::testProjectEmbeddedMnaRoundTrip()
     proj.subjects.push_back(subj);
 
     const QString mnaPath = m_tempDir.filePath("embedded_test.mna");
-    QVERIFY(MnaIO::write(proj, fs(mnaPath)));
+    QVERIFY(MnaFile::write(proj, fs(mnaPath)));
 
-    MnaProject restored = MnaIO::read(fs(mnaPath)).value();
+    MnaProject restored = MnaFile::read(fs(mnaPath)).value();
     QCOMPARE(restored.subjects[0].sessions[0].recordings[0].files[0].embedded, true);
     QCOMPARE(restored.subjects[0].sessions[0].recordings[0].files[0].data, bytes({0x00, 0x01, 0x02, 0x03, 0x04, 0x05}));
 }
@@ -1634,8 +1634,8 @@ void TestMnaSerialization::testProjectMultiSubjectRoundTrip()
 
     // MNX round-trip
     const QString mnxPath = m_tempDir.filePath("multi_subj.mnx");
-    QVERIFY(MnaIO::write(proj, fs(mnxPath)));
-    MnaProject restored = MnaIO::read(fs(mnxPath)).value();
+    QVERIFY(MnaFile::write(proj, fs(mnxPath)));
+    MnaProject restored = MnaFile::read(fs(mnxPath)).value();
 
     QCOMPARE(restored.subjects.size(), std::size_t(3));
     for (std::size_t si = 0; si < 3; ++si) {
