@@ -126,6 +126,7 @@ private slots:
     void tcpConnectFails();
     void tcpServerAcceptsAndReadsWhatArrived();
     void tcpWriteTimesOutWhenThePeerDoesNotRead();
+    void tcpWriteFailsWhenThePeerIsGone();
     void udpReceivesDatagrams();
     void udpSharesAMulticastGroup();
     void udpBindFails();
@@ -278,6 +279,9 @@ void TestNetwork::tcpWriteTimesOutWhenThePeerDoesNotRead()
     const auto took = std::chrono::steady_clock::now() - start;
     QVERIFY2(took >= 150ms && took < 5s, qPrintable(QString::number(std::chrono::duration_cast<std::chrono::milliseconds>(took).count())));
 
+    // Without time left, a full buffer ends the write at once
+    QVERIFY(client->write(data, 0ms) == std::errc::timed_out);
+
     // What fits is still sent at once
     std::array<std::byte, 4> small{};
     auto reader = TCPSocket::connect("127.0.0.1", server->port(), 1s);
@@ -286,6 +290,28 @@ void TestNetwork::tcpWriteTimesOutWhenThePeerDoesNotRead()
     QVERIFY(other);
     QVERIFY(!reader->write(small, 0ms));
     QVERIFY(!other->read(small, 1s));
+}
+
+//=============================================================================================================
+
+void TestNetwork::tcpWriteFailsWhenThePeerIsGone()
+{
+    auto server = TCPServer::listen("127.0.0.1", 0);
+    QVERIFY(server);
+    auto client = TCPSocket::connect("127.0.0.1", server->port(), 1s);
+    QVERIFY(client);
+    {
+        auto peer = server->accept(1s);
+        QVERIFY(peer);
+    } // the peer closes; what the client sends next is answered with a reset
+
+    const std::vector<std::byte> data(std::size_t{1} << 20);
+    std::error_code error;
+    for (int i = 0; i < 64 && !error; ++i) {
+        error = client->write(data);
+    }
+    QVERIFY(error);
+    QVERIFY(error != std::errc::timed_out);
 }
 
 //=============================================================================================================
