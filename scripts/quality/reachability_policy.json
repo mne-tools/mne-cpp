@@ -8,56 +8,5 @@
   "registry_suffixes": [
     "Registry"
   ],
-  "unreached": [
-    {
-      "name": "SampleRange",
-      "header": "src/libs/mne/acq/stream_timebase.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "MnaContainerFormat",
-      "header": "src/libs/mne/mna/mna_types.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "TimeFrequencyPanel",
-      "header": "src/libs/mne/viz/panels/time_frequency_panel.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "CameraResult",
-      "header": "src/libs/mne/viz/backends/qt/3d/input/cameracontroller.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "CameraController",
-      "header": "src/libs/mne/viz/backends/qt/3d/input/cameracontroller.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "BrainRenderer",
-      "header": "src/libs/mne/viz/backends/qt/3d/view/brainrenderer.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "BrainWindow",
-      "header": "src/libs/mne/viz/backends/qt/3d/view/brainwindow.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "SensorDataController",
-      "header": "src/libs/mne/viz/backends/qt/3d/workers/sensor_data_controller.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "SourceDataController",
-      "header": "src/libs/mne/viz/backends/qt/3d/workers/source_data_controller.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "ScaleControl",
-      "header": "src/libs/mne/viz/backends/qt/viewers/helpers/scalecontrol.h",
-      "reason": "T13.10 pending"
-    }
-  ]
+  "unreached": []
 }
