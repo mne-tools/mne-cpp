@@ -349,7 +349,6 @@ std::vector<Vector3d> mne::electrode_positions(const DigMontage& montage)
 Expected<DigMontage> mne::make_standard_montage(std::string_view kind)
 {
     Montage montage = standard1005Table();
-    std::optional<Vector3d> nasion, lpa, rpa;
     const auto find = [&montage](std::string_view name) -> std::optional<Vector3d> {
         const auto it = std::ranges::find(montage.chNames, name);
         if (it == montage.chNames.end())

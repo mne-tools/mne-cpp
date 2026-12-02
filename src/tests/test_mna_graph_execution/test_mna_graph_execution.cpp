@@ -124,9 +124,9 @@ long position(const StringList& list, std::string_view item)
 /** A live stream plugin that records when it is released. */
 struct Plugin
 {
-    Plugin(std::string opType, StringList& destroyed)
-    : opType(std::move(opType))
-    , destroyed(destroyed)
+    Plugin(std::string type, StringList& destroyedList)
+    : opType(std::move(type))
+    , destroyed(destroyedList)
     {
     }
     Plugin(const Plugin&) = delete;
