@@ -330,9 +330,9 @@ bool multiViewPresetIsPerspective(int preset)
 SubView SubView::defaultForIndex(int index)
 {
     static constexpr ShaderMode kShaderCycle[] = {
-        Anatomical,
-        Standard,
-        Holographic,
+        ShaderMode::Anatomical,
+        ShaderMode::Standard,
+        ShaderMode::Holographic,
     };
     static constexpr int kNumShaders = 3;
     static constexpr int kNumPresets = 7; // Top..Right
@@ -358,21 +358,21 @@ int normalizedVisualizationTarget(int target, int maxIndex)
 ShaderMode shaderModeFromName(std::string_view name)
 {
     if (name == "Holographic")
-        return Holographic;
+        return ShaderMode::Holographic;
     if (name == "Anatomical")
-        return Anatomical;
+        return ShaderMode::Anatomical;
     if (name == "XRay")
-        return XRay;
-    return Standard;
+        return ShaderMode::XRay;
+    return ShaderMode::Standard;
 }
 
 //=============================================================================================================
 
 std::string shaderModeName(ShaderMode mode)
 {
-    if (mode == Holographic)
+    if (mode == ShaderMode::Holographic)
         return "Holographic";
-    if (mode == Anatomical)
+    if (mode == ShaderMode::Anatomical)
         return "Anatomical";
     return "Standard";
 }

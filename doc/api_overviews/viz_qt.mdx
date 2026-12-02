@@ -70,20 +70,20 @@ classDiagram
     class Core {
         RenderTypes
         ViewState
-        DataLoader
+        BrainDataLoader
     }
 
     class SceneManagers {
         SensorFieldMapper
         SourceEstimateManager
-        RtSensorStreamManager
+        SensorStreamManager
     }
 
     class BackgroundWorkers {
-        RtSensorDataWorker
-        RtSensorInterpolationMatWorker
-        RtSourceDataWorker
-        StcLoadingWorker
+        SensorDataWorker
+        SensorInterpolationMatrixWorker
+        SourceDataWorker
+        STCLoadingWorker
     }
 
     ViewLayer --> RenderEngine : drives
@@ -165,7 +165,7 @@ Crucially, tree items in the RHI design are **not** renderables. In the old Qt3D
 | Tree Item | Data Source |
 |-----------|-----------|
 | `SurfaceTreeItem` | FreeSurfer surface + annotation |
-| `BemTreeItem` | BEM compartment surface |
+| `BEMTreeItem` | BEM compartment surface |
 | `DigitizerTreeItem` / `DigitizerSetTreeItem` | HPI, fiducials, head-shape points |
 | `DipoleTreeItem` | `ECDSet` |
 | `NetworkTreeItem` | `ConnectivityNetwork` from the Connectivity library |
@@ -177,7 +177,7 @@ The core module provides shared types and state that every other module depends 
 
 - **`RenderTypes`** — A lightweight header-only file defining `ShaderMode` and `VisualizationMode` enums and the `packABGR()` utility. It deliberately avoids any QRhi includes, so public API headers can use these enums without leaking GPU implementation details to downstream consumers.
 - **`ViewState`** — Captures all per-viewport settings: camera orientation, lighting parameters, and a `ViewVisibilityProfile` struct with independent boolean toggles for each data layer (LH, RH, BEM head, BEM outer skull, BEM inner skull, MEG sensors, etc.). Each viewport in a multi-view layout carries its own `ViewState`, enabling pane-specific views of the same dataset.
-- **`DataLoader`** — Centralized utilities for loading FreeSurfer surfaces, annotations, and BEM data into the model and creating the corresponding renderables.
+- **`BrainDataLoader`** — Centralized utilities for loading FreeSurfer surfaces, annotations, and BEM data into the model and creating the corresponding renderables.
 
 #### Input
 
@@ -192,7 +192,7 @@ Scene managers encapsulate domain-specific logic that would otherwise bloat `Bra
 
 - **`SensorFieldMapper`** — Computes and caches the sparse interpolation matrix that maps sensor-level data (MEG channels or EEG electrodes) onto a scalp or helmet surface mesh. When new samples arrive, it multiplies the data vector by the interpolation matrix to produce per-vertex color values.
 - **`SourceEstimateManager`** — Handles loading and streaming of MNE source estimates (STC files or real-time data). It manages the interpolation from source-space vertices to the high-resolution cortical surface mesh and drives the `SourceEstimateOverlay`.
-- **`RtSensorStreamManager`** — Lifecycle manager for `RtSensorDataController`. It encapsulates the start/stop/configure cycle of real-time sensor streaming, keeping `BrainView` clean. Internally it manages `RtSensorDataWorker` and `RtSensorInterpolationMatWorker` on background threads.
+- **`SensorStreamManager`** — Lifecycle manager for `SensorDataController`. It encapsulates the start/stop/configure cycle of real-time sensor streaming, keeping `BrainView` clean. Internally it manages `SensorDataWorker` and `SensorInterpolationMatrixWorker` on background threads.
 
 #### Background Workers
 
@@ -200,11 +200,11 @@ Workers implement the **Producer–Consumer pattern** on standard-library thread
 
 | Worker | Role |
 |--------|------|
-| `RtSensorDataWorker` | Receives raw sensor samples, applies the interpolation matrix, and emits per-vertex color arrays ready for GPU upload |
-| `RtSensorInterpolationMatWorker` | Builds the sparse interpolation matrix mapping sensor positions to surface vertices (recomputed when sensor geometry changes) |
-| `RtSourceDataWorker` | Streams source-estimate samples and computes per-vertex STC colors |
-| `RtSourceInterpolationMatWorker` | Builds the source-space interpolation matrix |
-| `StcLoadingWorker` | Asynchronous STC file I/O — loads large `.stc` files without blocking the UI |
+| `SensorDataWorker` | Receives raw sensor samples, applies the interpolation matrix, and emits per-vertex color arrays ready for GPU upload |
+| `SensorInterpolationMatrixWorker` | Builds the sparse interpolation matrix mapping sensor positions to surface vertices (recomputed when sensor geometry changes) |
+| `SourceDataWorker` | Streams source-estimate samples and computes per-vertex STC colors |
+| `SourceInterpolationMatrixWorker` | Builds the source-space interpolation matrix |
+| `STCLoadingWorker` | Asynchronous STC file I/O — loads large `.stc` files without blocking the UI |
 
 ### Usage
 
@@ -299,7 +299,7 @@ The renderer supports multiple shader pipelines (`ShaderMode`) and surface overl
 | `BrainTreeModel` | — |
 | `AbstractTreeItem` | — |
 | `SurfaceTreeItem` | FreeSurfer surface via `Brain.add_surface()` |
-| `BemTreeItem` | BEM forward reference |
+| `BEMTreeItem` | BEM forward reference |
 | `SensorTreeItem` | `Brain.get_sensors()` |
 | `DipoleTreeItem` | — |
 | `SourceSpaceTreeItem` | `Brain._source_space` |
@@ -310,27 +310,27 @@ The renderer supports multiple shader pipelines (`ShaderMode`) and surface overl
 
 | Class | MNE-Python Equivalent |
 |---|---|
-| `DataLoader` | `mne.io.read_raw_fif()`, `mne.read_source_spaces()` |
+| `BrainDataLoader` | `mne.io.read_raw_fif()`, `mne.read_source_spaces()` |
 | `SourceEstimateManager` | — |
 | `SensorFieldMapper` | `mne.viz.plot_evoked_field()` |
-| `RtSensorStreamManager` | — (no real-time in Python) |
+| `SensorStreamManager` | — (no real-time in Python) |
 
-#### Background Workers (Real-Time)
+#### Background Workers (Streams)
 
 | Class | Description |
 |---|---|
-| `RtSensorDataWorker` | Apply interpolation matrix to incoming sensor samples |
-| `RtSensorInterpolationMatWorker` | Build sparse sensor → surface mapping matrix |
-| `RtSourceDataWorker` | Apply STC interpolation to incoming source estimates |
-| `RtSourceInterpolationMatWorker` | Build sparse source → vertex mapping matrix |
-| `StcLoadingWorker` | Asynchronous STC file I/O |
+| `SensorDataWorker` | Apply interpolation matrix to incoming sensor samples |
+| `SensorInterpolationMatrixWorker` | Build sparse sensor → surface mapping matrix |
+| `SourceDataWorker` | Apply STC interpolation to incoming source estimates |
+| `SourceInterpolationMatrixWorker` | Build sparse source → vertex mapping matrix |
+| `STCLoadingWorker` | Asynchronous STC file I/O |
 
 #### Helpers
 
 | Class | Description |
 |---|---|
 | `GeometryInfo` | Sensor-to-mesh mapping, surface-constrained distance computation |
-| `Interpolation` | Distance-based weight matrices and signal interpolation |
+| `MeshInterpolation` | Distance-based weight matrices and signal interpolation |
 
 ### Doxygen Reference
 

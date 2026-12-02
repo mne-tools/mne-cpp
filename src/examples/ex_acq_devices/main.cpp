@@ -34,7 +34,7 @@
 #include <mne/acq/lsl/lsl_backend.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
@@ -256,7 +256,7 @@ public:
             m_model.setChannelBad(channel, bad);
         };
         m_browser.set_callbacks(std::move(callbacks));
-        m_view = new SurfaceView;
+        m_view = new RenderSurfaceView;
         m_view->setClient(&m_browser);
         connect(&m_model, &ChannelDataModel::dataChanged, this, [this] { m_browser.data_changed(); });
         connect(&m_model, &ChannelDataModel::metaChanged, this, [this] { m_browser.data_changed(); });
@@ -656,7 +656,7 @@ private:
     QLabel* m_info = nullptr;
     ChannelDataModel m_model;
     TraceBrowserClient m_browser;
-    SurfaceView* m_view = nullptr;
+    RenderSurfaceView* m_view = nullptr;
     QTimer m_timer;
     Mode m_mode = Mode::Idle;
     std::optional<AcquisitionDevice> m_device;

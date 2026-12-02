@@ -10,8 +10,8 @@
  * @brief    Owns the source-time-course overlay together with its loader, real-time controller and target cortical surfaces.
  *
  * SourceEstimateManager couples @ref mne::viz::SourceEstimateOverlay (the
- * static colour-mapped renderable), @ref mne::viz::StcLoadingWorker (background
- * loader for @c .stc files) and @ref mne::viz::qt::RtSourceDataController (the
+ * static colour-mapped renderable), @ref mne::viz::STCLoadingWorker (background
+ * loader for @c .stc files) and @ref mne::viz::qt::SourceDataController (the
  * real-time pipeline) into a single object that the GUI talks to.
  * It exposes time-point scrubbing, playback, looping and threshold /
  * colormap selection without leaking the worker-thread plumbing.

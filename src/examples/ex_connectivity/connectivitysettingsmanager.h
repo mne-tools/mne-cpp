@@ -24,8 +24,8 @@
 #include <mne/connectivity/connectivity_data.h>
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/tfplot.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/dsp/tfr/spectrogram.h>
 #include <mne/core/epochs.h>
 
@@ -109,9 +109,9 @@ public:
     mne::viz::qt::Plot* m_pEvokedSignalCoursePlot = nullptr;
     mne::viz::qt::Plot* m_pEpochSignalCoursePlot = nullptr;
     mne::viz::qt::Plot* m_pEvokedSourceSignalCoursePlot = nullptr;
-    mne::viz::qt::ImageSc* m_pImageConnWeights = nullptr;
+    mne::viz::qt::HeatmapPlot* m_pImageConnWeights = nullptr;
 
-    std::shared_ptr<TFplot> m_pTfPlot;
+    std::shared_ptr<TimeFrequencyPlot> m_pTfPlot;
     Eigen::MatrixXd m_matEvoked;
     Eigen::MatrixXd m_matEvokedSource;
     mne::Epochs epochs;
@@ -226,7 +226,7 @@ public:
 
                 //            Eigen::MatrixXd dataSpectrum = Spectrogram::makeSpectrogram(plotVeca, m_settings.getSamplingFrequency()*0.05);
 
-                //            m_pTfPlot = std::make_shared<TFplot>(dataSpectrum, m_settings.getSamplingFrequency(), 2,50, ColorMaps::Jet);
+                //            m_pTfPlot = std::make_shared<TimeFrequencyPlot>(dataSpectrum, m_settings.getSamplingFrequency(), 2,50, ColorMaps::Jet);
                 //            m_pTfPlot->show();
             }
 

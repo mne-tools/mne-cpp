@@ -102,7 +102,7 @@ bool TraceViewClient::tick(std::int64_t now_ms)
 
 //=============================================================================================================
 
-GpuFrame TraceViewClient::frame(const GpuFrameTarget& target)
+GPUFrame TraceViewClient::frame(const GPUFrameTarget& target)
 {
     if (!m_source) {
         return {};
@@ -112,7 +112,7 @@ GpuFrame TraceViewClient::frame(const GpuFrameTarget& target)
 
 //=============================================================================================================
 
-const GpuResources& TraceViewClient::resources() const
+const GPUResources& TraceViewClient::resources() const
 {
     return m_builder.resources();
 }

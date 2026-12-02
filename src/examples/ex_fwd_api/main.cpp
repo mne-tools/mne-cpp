@@ -136,7 +136,7 @@ void write_model_figure(const std::filesystem::path& bemPath, const mne::Transfo
     snapshot.set_surface("dig_static_moment", viz::MeshFactory::createCylinder(rd, rd + 0.03f * q, 0.0018f, red));
     snapshot.view().visibility.lh = snapshot.view().visibility.rh = false;
     snapshot.view().visibility.sensMeg = snapshot.view().visibility.sensMegMag = true;
-    snapshot.view().bemShader = viz::Holographic;
+    snapshot.view().bemShader = viz::ShaderMode::Holographic;
     snapshot.set_camera(r0, 0.3f);
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());

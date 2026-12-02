@@ -151,8 +151,8 @@ struct VIZSHARED_EXPORT SubView : viz::PaneCamera
 {
     // ── Per-view render configuration ──────────────────────────────────
     std::string surfaceType = "pial";
-    ShaderMode brainShader = Standard;
-    ShaderMode bemShader = Standard;
+    ShaderMode brainShader = ShaderMode::Standard;
+    ShaderMode bemShader = ShaderMode::Standard;
     VisualizationMode overlayMode = ModeSurface;
     ViewVisibilityProfile visibility;
 

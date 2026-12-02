@@ -383,7 +383,7 @@ void test_lists_in_form_view()
         const FontTextMetrics metrics(fonts);
         FormView golden(panel);
         golden.set_text_metrics(&metrics);
-        GpuFrameTarget target;
+        GPUFrameTarget target;
         target.pixel_width = 380;
         target.pixel_height = 900;
         SoftwareRenderer renderer;
@@ -532,17 +532,17 @@ void test_item_tree()
 void test_tree_in_form_view()
 {
     // The BIDS panel: its tree in FormView, clicked, expanded and collapsed, and driven with the keyboard
-    BidsTree bids;
+    BIDSTree bids;
     const int subject = bids.add_subject("01");
     const int session = bids.add_session(subject, "01");
-    const BidsTree::Placement raw = bids.add_data_to_session(session, "raw.fif", BidsTree::Functional);
+    const BIDSTree::Placement raw = bids.add_data_to_session(session, "raw.fif", BIDSTree::Functional);
     const int average = bids.add_to_data(raw.item, "average", 20);
     const int second = bids.add_subject("02");
     const int secondSession = bids.add_session(second, "02");
-    BidsPanel panel;
+    BIDSPanel panel;
     std::vector<int> picked;
     std::vector<int> removed;
-    BidsPanel::Callbacks callbacks;
+    BIDSPanel::Callbacks callbacks;
     callbacks.selection_changed = [&picked](int node) {
         picked.push_back(node);
     };
@@ -559,7 +559,7 @@ void test_tree_in_form_view()
         const FontTextMetrics metrics(fonts);
         FormView golden(panel);
         golden.set_text_metrics(&metrics);
-        GpuFrameTarget target;
+        GPUFrameTarget target;
         target.pixel_width = 360;
         target.pixel_height = 860;
         SoftwareRenderer renderer;
@@ -573,7 +573,7 @@ void test_tree_in_form_view()
     CountingSurface surface;
     view.attach(&surface);
     view.set_view_size(360, 1200);
-    const std::string key = BidsPanel::tree_key;
+    const std::string key = BIDSPanel::tree_key;
     const auto pointer = [&view](const Rect& rect, PointerEvent::Type type = PointerEvent::Type::Press) {
         PointerEvent press;
         press.type = type;
@@ -666,10 +666,10 @@ void test_panel_and_golden()
     const FontTextMetrics metrics(fonts);
     FormView view(form);
     view.set_text_metrics(&metrics);
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 420;
     target.pixel_height = 560;
-    const GpuFrame frame = view.frame(target);
+    const GPUFrame frame = view.frame(target);
     CHECK(frame.passes.size() == 1 && frame.passes[0].draws.size() == 1);
     // Focus a field so the golden shows a caret
     click(view, "name");

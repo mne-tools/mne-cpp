@@ -123,13 +123,13 @@ struct BrainScene
  */
 struct BrainScenePane
 {
-    GpuRect viewport;              /**< Pane in target pixels, top-left origin. */
+    GPURect viewport;              /**< Pane in target pixels, top-left origin. */
     CameraMatrices camera;         /**< Camera of the pane. */
     const SubView* view = nullptr; /**< Surface type, shaders, overlay mode and visibility of the pane. */
 };
 
 /**
- * @brief Describes the frames of the brain view as GpuFrame: what each pane draws in which order with which shader.
+ * @brief Describes the frames of the brain view as GPUFrame: what each pane draws in which order with which shader.
  *
  * Brain surfaces of the pane's surface type are drawn first, then the other opaque surfaces (source spaces,
  * digitizers), electrodes and MRI slices, the translucent surfaces (BEM, sensors, digitizer markers) back to front
@@ -148,7 +148,7 @@ public:
      * @param[in] target   Size, pixel ratio and clip-space correction of the target.
      * @param[in] clear    Colour the frame clears to.
      */
-    void begin(const GpuFrameTarget& target, Color clear = Color::black());
+    void begin(const GPUFrameTarget& target, Color clear = Color::black());
 
     //=========================================================================================================
     /**
@@ -184,10 +184,10 @@ public:
      *
      * @return The frame, referring to resources().
      */
-    GpuFrame finish();
+    GPUFrame finish();
 
     /** @return Buffers, textures and pipelines of the frames. */
-    const GpuResources& resources() const
+    const GPUResources& resources() const
     {
         return m_builder.resources();
     }

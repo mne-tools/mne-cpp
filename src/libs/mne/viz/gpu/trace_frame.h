@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    TraceFrameBuilder describes a frame of the trace view as a GpuFrame.
+ * @brief    TraceFrameBuilder describes a frame of the trace view as a GPUFrame.
  */
 
 #ifndef VIZ_TRACE_FRAME_H
@@ -58,7 +58,7 @@ struct TraceOverlayUniforms
 static_assert(sizeof(TraceOverlayUniforms) == 32, "TraceOverlayUniforms must match the uniform block of overlay.frag");
 
 /**
- * @brief Describes the frames of a trace view as GpuFrame for any backend.
+ * @brief Describes the frames of a trace view as GPUFrame for any backend.
  *
  * One pass clears to the background and draws one line strip per trace (shader "channeldata"), then the
  * annotations, events and epoch markers with the per-second bands (shader "overlay" over a texture that spans
@@ -117,8 +117,8 @@ public:
      *
      * @return The frame, referring to resources().
      */
-    GpuFrame build(const TraceView& view, const TraceSource& source, const TraceStyle& style, const TraceMarkers& markers,
-                   const TextMetrics& metrics, const GpuFrameTarget& target);
+    GPUFrame build(const TraceView& view, const TraceSource& source, const TraceStyle& style, const TraceMarkers& markers,
+                   const TextMetrics& metrics, const GPUFrameTarget& target);
 
     /** @return The texture of the crosshair, scalebars, ruler and annotation selection; 0 until first drawn. */
     GpuHandle hud_texture() const
@@ -127,7 +127,7 @@ public:
     }
 
     /** @return The buffers, textures and pipelines of the frames. */
-    const GpuResources& resources() const
+    const GPUResources& resources() const
     {
         return m_resources;
     }
@@ -138,16 +138,16 @@ public:
      *
      * @since 3.0.0
      */
-    GpuResources& resources()
+    GPUResources& resources()
     {
         return m_resources;
     }
 
 private:
     void upload_vertices();
-    GpuDraw overlay_draw(GpuHandle texture, const TraceOverlayUniforms& uniforms) const;
+    GPUDraw overlay_draw(GpuHandle texture, const TraceOverlayUniforms& uniforms) const;
 
-    GpuResources m_resources;
+    GPUResources m_resources;
     TraceGeometry m_geometry;
     GpuHandle m_tracePipeline = 0;
     GpuHandle m_overlayPipeline = 0;

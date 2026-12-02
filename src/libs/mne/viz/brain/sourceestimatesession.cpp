@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Ownership glue between StcLoadingWorker, SourceEstimateOverlay and RtSourceStream for static and streaming STC.
+ * @brief    Ownership glue between STCLoadingWorker, SourceEstimateOverlay and SourceStream for static and streaming STC.
  */
 
 //=============================================================================================================
@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 
 #include "brainsurface.h"
-#include "realtime/rtsourcestream.h"
-#include "realtime/stcloadingworker.h"
+#include "streams/source_stream.h"
+#include "streams/stc_loading_worker.h"
 #include "sourceestimateoverlay.h"
 #include "viewstate.h"
 
@@ -123,7 +123,7 @@ bool SourceEstimateSession::load(const std::filesystem::path& lhPath, const std:
     m_overlay = std::make_unique<SourceEstimateOverlay>();
 
     // process() runs on the loading thread; its progress and result are handled on the owner's thread
-    m_stcWorker = std::make_unique<StcLoadingWorker>(lhPath, rhPath, lhSurface, rhSurface);
+    m_stcWorker = std::make_unique<STCLoadingWorker>(lhPath, rhPath, lhSurface, rhSurface);
 
     const std::uint64_t generation = m_loadGeneration;
     m_stcWorker->setProgressCallback([this](int percent, const std::string& message) {
@@ -302,7 +302,7 @@ void SourceEstimateSession::startStreaming([[maybe_unused]] const std::map<std::
 
     // Create controller on first use
     if (!m_rtStream) {
-        m_rtStream = std::make_unique<RtSourceStream>();
+        m_rtStream = std::make_unique<SourceStream>();
         m_rtStream->setNewSmoothedDataAvailableCallback([this](const std::vector<uint32_t>& colorsLh, const std::vector<uint32_t>& colorsRh) {
             m_dispatcher([this, colorsLh, colorsRh] {
                 if (m_realtimeColorsAvailableCallback) {

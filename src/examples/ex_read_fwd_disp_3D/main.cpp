@@ -23,7 +23,7 @@
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/dataloader.h>
+#include <mne/viz/brain/brain_data_loader.h>
 #include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -87,7 +87,7 @@ namespace
  */
 bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
 {
-    const SourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+    const SourceSpaces sourceSpace = BrainDataLoader::loadSourceSpace(fwdPath);
     if (sourceSpace.size() < 2 || surfaces.size() < 2) {
         return false;
     }

@@ -10,8 +10,8 @@
  * @brief    Owns the source-time-course overlay together with its loader, real-time controller and target cortical surfaces.
  *
  * SourceEstimateSession couples @ref mne::viz::SourceEstimateOverlay (the
- * static colour-mapped renderable), @ref mne::viz::StcLoadingWorker (background
- * loader for @c .stc files) and @ref mne::viz::RtSourceStream (the
+ * static colour-mapped renderable), @ref mne::viz::STCLoadingWorker (background
+ * loader for @c .stc files) and @ref mne::viz::SourceStream (the
  * real-time pipeline) into a single object that the GUI talks to.
  * It exposes time-point scrubbing, playback, looping and threshold /
  * colormap selection without leaking the worker-thread plumbing.
@@ -68,16 +68,16 @@ class SourceEstimateOverlay;
 
 namespace mne::viz
 {
-class StcLoadingWorker;
+class STCLoadingWorker;
 } // namespace mne::viz
 
 namespace mne::viz
 {
-class RtSourceStream;
+class SourceStream;
 //=============================================================================================================
 /**
  * Manages source estimate data: async loading, time-point navigation,
- * colormap/threshold control, and real-time streaming via RtSourceStream.
+ * colormap/threshold control, and real-time streaming via SourceStream.
  *
  * BrainView delegates all source-estimate operations to this component,
  * keeping its own code free of STC lifecycle details.
@@ -287,11 +287,11 @@ private:
 
 private:
     std::unique_ptr<SourceEstimateOverlay> m_overlay; /**< Source estimate data / interpolation. */
-    std::unique_ptr<RtSourceStream> m_rtStream;       /**< Real-time source stream. */
+    std::unique_ptr<SourceStream> m_rtStream;         /**< Real-time source stream. */
     Dispatcher m_dispatcher;                          /**< Hands results to the owner's thread. */
     std::jthread m_loadingThread;                     /**< Background thread for STC file loading. */
     std::uint64_t m_loadGeneration = 0;               /**< Bumped per cancel; stale finished signals are ignored. */
-    std::unique_ptr<StcLoadingWorker> m_stcWorker;    /**< Worker performing the async STC load. */
+    std::unique_ptr<STCLoadingWorker> m_stcWorker;    /**< Worker performing the async STC load. */
     int m_currentTimePoint = 0;                       /**< Current time-point index. */
     bool m_isLoading = false;                         /**< True while async load is in progress. */
     bool m_isStreaming = false;                       /**< True while real-time streaming is active. */

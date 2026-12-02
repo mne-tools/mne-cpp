@@ -47,6 +47,12 @@ namespace mne::viz::qt
 
 static constexpr int kNumShaderModes = 6; // Standard..ShowNormals
 
+/** The pipeline slot of a shader mode. */
+static constexpr std::size_t modeIndex(ShaderMode mode)
+{
+    return static_cast<std::size_t>(mode);
+}
+
 struct BrainRenderer::Impl
 {
     void createResources(QRhi* rhi, QRhiRenderPassDescriptor* rp, int sampleCount);
@@ -73,7 +79,7 @@ struct BrainRenderer::Impl
     };
     GpuMesh& mesh(const RenderKey& key);
     const GpuMesh* findMesh(const RenderKey& key) const;
-    QRhiBuffer* upload(GpuMesh& mesh, int slot, QRhiBuffer::UsageFlags usage, const GpuStream& stream, QRhiResourceUpdateBatch* u);
+    QRhiBuffer* upload(GpuMesh& mesh, int slot, QRhiBuffer::UsageFlags usage, const GPUStream& stream, QRhiResourceUpdateBatch* u);
     bool uploadSurface(BrainSurface* surface, QRhiResourceUpdateBatch* u);
     bool uploadInstanced(const RenderKey& key, const InstancedStreams& streams, QRhiResourceUpdateBatch* u);
     void bindSurface(QRhiCommandBuffer* cb, const GpuMesh& mesh);
@@ -381,7 +387,7 @@ const BrainRenderer::Impl::GpuMesh* BrainRenderer::Impl::findMesh(const RenderKe
 
 //=============================================================================================================
 
-QRhiBuffer* BrainRenderer::Impl::upload(GpuMesh& m, int slot, QRhiBuffer::UsageFlags usage, const GpuStream& stream, QRhiResourceUpdateBatch* u)
+QRhiBuffer* BrainRenderer::Impl::upload(GpuMesh& m, int slot, QRhiBuffer::UsageFlags usage, const GPUStream& stream, QRhiResourceUpdateBatch* u)
 {
     auto& buffer = m.buffers[slot];
     if (!stream.data || stream.bytes == 0) {
@@ -451,18 +457,18 @@ void BrainRenderer::Impl::createResources(QRhi* newRhi, QRhiRenderPassDescriptor
 
 
     // List of modes to initialize
-    std::vector<ShaderMode> modes = {Standard, Holographic, Anatomical, Dipole, XRay, ShowNormals};
+    std::vector<ShaderMode> modes = {ShaderMode::Standard, ShaderMode::Holographic, ShaderMode::Anatomical, ShaderMode::Dipole, ShaderMode::XRay, ShaderMode::ShowNormals};
 
     for (ShaderMode mode : modes) {
-        QString vert = (mode == Holographic || mode == XRay) ? ":/holographic.vert.qsb" : (mode == Anatomical) ? ":/anatomical.vert.qsb"
-            : (mode == Dipole)                                                                                 ? ":/dipole.vert.qsb"
-            : (mode == ShowNormals)                                                                            ? ":/shownormals.vert.qsb"
-                                                                                                               : ":/standard.vert.qsb";
+        QString vert = (mode == ShaderMode::Holographic || mode == ShaderMode::XRay) ? ":/holographic.vert.qsb" : (mode == ShaderMode::Anatomical) ? ":/anatomical.vert.qsb"
+            : (mode == ShaderMode::Dipole)                                                                                                         ? ":/dipole.vert.qsb"
+            : (mode == ShaderMode::ShowNormals)                                                                                                    ? ":/shownormals.vert.qsb"
+                                                                                                                                                   : ":/standard.vert.qsb";
 
-        QString frag = (mode == Holographic || mode == XRay) ? ":/holographic.frag.qsb" : (mode == Anatomical) ? ":/anatomical.frag.qsb"
-            : (mode == Dipole)                                                                                 ? ":/dipole.frag.qsb"
-            : (mode == ShowNormals)                                                                            ? ":/shownormals.frag.qsb"
-                                                                                                               : ":/standard.frag.qsb";
+        QString frag = (mode == ShaderMode::Holographic || mode == ShaderMode::XRay) ? ":/holographic.frag.qsb" : (mode == ShaderMode::Anatomical) ? ":/anatomical.frag.qsb"
+            : (mode == ShaderMode::Dipole)                                                                                                         ? ":/dipole.frag.qsb"
+            : (mode == ShaderMode::ShowNormals)                                                                                                    ? ":/shownormals.frag.qsb"
+                                                                                                                                                   : ":/standard.frag.qsb";
 
         QShader vS = loadShader(vert);
         QShader fS = loadShader(frag);
@@ -476,13 +482,13 @@ void BrainRenderer::Impl::createResources(QRhi* newRhi, QRhiRenderPassDescriptor
         auto pipeline = std::unique_ptr<QRhiGraphicsPipeline>(rhi->newGraphicsPipeline());
 
         QRhiGraphicsPipeline::TargetBlend blend;
-        if (mode == Holographic || mode == XRay) {
+        if (mode == ShaderMode::Holographic || mode == ShaderMode::XRay) {
             blend.enable = true;
             blend.srcColor = QRhiGraphicsPipeline::SrcAlpha;
             blend.dstColor = QRhiGraphicsPipeline::One;
             blend.srcAlpha = QRhiGraphicsPipeline::SrcAlpha;
             blend.dstAlpha = QRhiGraphicsPipeline::One;
-        } else if (mode == Dipole) {
+        } else if (mode == ShaderMode::Dipole) {
             blend.enable = true;
             blend.srcColor = QRhiGraphicsPipeline::SrcAlpha;
             blend.dstColor = QRhiGraphicsPipeline::OneMinusSrcAlpha;
@@ -493,20 +499,20 @@ void BrainRenderer::Impl::createResources(QRhi* newRhi, QRhiRenderPassDescriptor
         auto setup = [&](QRhiGraphicsPipeline* p, QRhiGraphicsPipeline::CullMode cull) {
             p->setShaderStages({{QRhiShaderStage::Vertex, vS}, {QRhiShaderStage::Fragment, fS}});
 
-            p->setVertexInputLayout(mode == Dipole ? instancedInputLayout() : surfaceInputLayout());
+            p->setVertexInputLayout(mode == ShaderMode::Dipole ? instancedInputLayout() : surfaceInputLayout());
             p->setShaderResourceBindings(srb.get());
             p->setRenderPassDescriptor(rp);
             p->setSampleCount(sampleCount);
             p->setCullMode(cull);
-            if (mode == Holographic) {
+            if (mode == ShaderMode::Holographic) {
                 p->setTargetBlends({blend});
                 p->setDepthTest(true);
                 p->setDepthWrite(false);
-            } else if (mode == XRay) {
+            } else if (mode == ShaderMode::XRay) {
                 p->setTargetBlends({blend});
                 p->setDepthTest(false); // Disable Depth Test to see through head
                 p->setDepthWrite(false);
-            } else if (mode == Dipole) {
+            } else if (mode == ShaderMode::Dipole) {
                 p->setTargetBlends({blend});
                 p->setCullMode(QRhiGraphicsPipeline::None);
                 p->setDepthTest(true);
@@ -519,16 +525,16 @@ void BrainRenderer::Impl::createResources(QRhi* newRhi, QRhiRenderPassDescriptor
             p->create();
         };
 
-        if (mode == Holographic || mode == XRay) { // Handle XRay back-faces same as Holographic
+        if (mode == ShaderMode::Holographic || mode == ShaderMode::XRay) { // Handle XRay back-faces same as Holographic
             auto pipelineBack = std::unique_ptr<QRhiGraphicsPipeline>(rhi->newGraphicsPipeline());
             setup(pipelineBack.get(), QRhiGraphicsPipeline::Front);
-            pipelinesBackColor[mode] = std::move(pipelineBack);
+            pipelinesBackColor[modeIndex(mode)] = std::move(pipelineBack);
             setup(pipeline.get(), QRhiGraphicsPipeline::Back); // Front faces
         } else {
             // Culling: None (Double-sided) to be safe for FreeSurfer meshes
             setup(pipeline.get(), QRhiGraphicsPipeline::None);
         }
-        pipelines[mode] = std::move(pipeline);
+        pipelines[modeIndex(mode)] = std::move(pipeline);
     }
 
     // Electrodes: opaque and depth-written, unlike the translucent dipole glyphs
@@ -1557,7 +1563,7 @@ void BrainRenderer::issueSurfaceDraw(QRhiCommandBuffer* cb,
     if (!surface || uniformOffset < 0)
         return;
 
-    auto* pipeline = d->pipelines[mode].get();
+    auto* pipeline = d->pipelines[modeIndex(mode)].get();
     const Impl::GpuMesh* m = d->findMesh(surface->renderKey());
     if (!pipeline || !m)
         return;
@@ -1570,8 +1576,8 @@ void BrainRenderer::issueSurfaceDraw(QRhiCommandBuffer* cb,
         cb->drawIndexed(surface->indexCount());
     };
 
-    if (mode == Holographic && d->pipelinesBackColor[Holographic]) {
-        draw(d->pipelinesBackColor[Holographic].get());
+    if (mode == ShaderMode::Holographic && d->pipelinesBackColor[modeIndex(ShaderMode::Holographic)]) {
+        draw(d->pipelinesBackColor[modeIndex(ShaderMode::Holographic)].get());
     }
 
     draw(pipeline);
@@ -1686,7 +1692,7 @@ void BrainRenderer::Impl::issueInstanced(QRhiCommandBuffer* cb,
 void BrainRenderer::issueDipoleDraw(QRhiCommandBuffer* cb, DipoleObject* dipoles, int uniformOffset)
 {
     if (dipoles && dipoles->isVisible())
-        d->issueInstanced(cb, uniformOffset, dipoles->renderKey(), dipoles->streams(), d->pipelines[Dipole].get());
+        d->issueInstanced(cb, uniformOffset, dipoles->renderKey(), dipoles->streams(), d->pipelines[modeIndex(ShaderMode::Dipole)].get());
 }
 
 //=============================================================================================================
@@ -1695,8 +1701,8 @@ void BrainRenderer::issueNetworkDraw(QRhiCommandBuffer* cb, NetworkObject* netwo
 {
     if (!network || !network->isVisible() || !network->hasData())
         return;
-    d->issueInstanced(cb, uniformOffset, network->nodeRenderKey(), network->nodeStreams(), d->pipelines[Dipole].get());
-    d->issueInstanced(cb, uniformOffset, network->edgeRenderKey(), network->edgeStreams(), d->pipelines[Dipole].get());
+    d->issueInstanced(cb, uniformOffset, network->nodeRenderKey(), network->nodeStreams(), d->pipelines[modeIndex(ShaderMode::Dipole)].get());
+    d->issueInstanced(cb, uniformOffset, network->edgeRenderKey(), network->edgeStreams(), d->pipelines[modeIndex(ShaderMode::Dipole)].get());
 }
 
 //=============================================================================================================
@@ -1704,7 +1710,7 @@ void BrainRenderer::issueNetworkDraw(QRhiCommandBuffer* cb, NetworkObject* netwo
 void BrainRenderer::issuePolylineDraw(QRhiCommandBuffer* cb, PolylineObject* polyline, int uniformOffset)
 {
     if (polyline && polyline->isVisible() && polyline->hasData())
-        d->issueInstanced(cb, uniformOffset, polyline->renderKey(), polyline->streams(), d->pipelines[Dipole].get());
+        d->issueInstanced(cb, uniformOffset, polyline->renderKey(), polyline->streams(), d->pipelines[modeIndex(ShaderMode::Dipole)].get());
 }
 
 } // namespace mne::viz::qt

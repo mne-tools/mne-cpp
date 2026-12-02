@@ -20,7 +20,7 @@
 #include <mne/io/io.h>
 #include <mne/core/epochs.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_events_io.h>
@@ -191,7 +191,7 @@ int main(int argc, char* argv[])
         image.row(e) = row.array() - row.head(baselineEnd).mean();
     }
     const double limit = image.cwiseAbs().maxCoeff() * 0.6;
-    ImageSc epochsImage(image);
+    HeatmapPlot epochsImage(image);
     epochsImage.setColorMap("RedBlue");
     epochsImage.setColorRange(-limit, limit);
     epochsImage.setTitle(QString("%1, %2 epochs [fT/cm]").arg(raw.info.ch_names[picks(channel)]).arg(kept.size()));

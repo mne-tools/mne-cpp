@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @brief    Headless tests for mne_viz_qt library: Interpolation functions,
  *        GeometryInfo (surface distances & projection), MeshFactory geometry,
- *        DataLoader I/O paths, and RtSourceDataController / RtSensorDataController setters.
+ *        BrainDataLoader I/O paths, and SourceDataController / SensorDataController setters.
  */
 #include <QTest>
 #include <QCoreApplication>
@@ -16,12 +16,12 @@
 #include <QColor>
 #include <QFile>
 
-#include <mne/viz/brain/interpolation.h>
+#include <mne/viz/brain/mesh_interpolation.h>
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/brain/dataloader.h>
-#include <mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h>
-#include <mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h>
+#include <mne/viz/brain/brain_data_loader.h>
+#include <mne/viz/backends/qt/3d/workers/source_data_controller.h>
+#include <mne/viz/backends/qt/3d/workers/sensor_data_controller.h>
 
 #include <mne/io/io.h>
 
@@ -52,41 +52,41 @@ private slots:
     //=========================================================================
     void interpolation_linearFunction()
     {
-        QCOMPARE(Interpolation::linear(0.0), 0.0);
-        QCOMPARE(Interpolation::linear(1.5), 1.5);
-        QCOMPARE(Interpolation::linear(-2.0), -2.0);
+        QCOMPARE(MeshInterpolation::linear(0.0), 0.0);
+        QCOMPARE(MeshInterpolation::linear(1.5), 1.5);
+        QCOMPARE(MeshInterpolation::linear(-2.0), -2.0);
     }
 
     void interpolation_gaussianFunction()
     {
         // gaussian(0) should be 1 (exp(0) = 1)
-        QVERIFY(qAbs(Interpolation::gaussian(0.0) - 1.0) < 1e-10);
+        QVERIFY(qAbs(MeshInterpolation::gaussian(0.0) - 1.0) < 1e-10);
         // gaussian should always be positive
-        QVERIFY(Interpolation::gaussian(1.0) > 0.0);
-        QVERIFY(Interpolation::gaussian(-1.0) > 0.0);
+        QVERIFY(MeshInterpolation::gaussian(1.0) > 0.0);
+        QVERIFY(MeshInterpolation::gaussian(-1.0) > 0.0);
         // gaussian should be symmetric
-        QVERIFY(qAbs(Interpolation::gaussian(1.0) - Interpolation::gaussian(-1.0)) < 1e-10);
+        QVERIFY(qAbs(MeshInterpolation::gaussian(1.0) - MeshInterpolation::gaussian(-1.0)) < 1e-10);
         // gaussian should decrease with distance
-        QVERIFY(Interpolation::gaussian(0.0) > Interpolation::gaussian(1.0));
+        QVERIFY(MeshInterpolation::gaussian(0.0) > MeshInterpolation::gaussian(1.0));
     }
 
     void interpolation_squareFunction()
     {
         // square(0) should be large (1)
-        double sq0 = Interpolation::square(0.0);
+        double sq0 = MeshInterpolation::square(0.0);
         QVERIFY(qAbs(sq0 - 1.0) < 1e-10);
         // square(x) = max(-(1/9)*x^2 + 1, 0); at x=1: 8/9
         // Note: implementation uses float (1.0f/9.0f), so tolerance must account for float precision
-        double sq1 = Interpolation::square(1.0);
+        double sq1 = MeshInterpolation::square(1.0);
         QVERIFY(qAbs(sq1 - 8.0 / 9.0) < 1e-5);
     }
 
     void interpolation_cubicFunction()
     {
-        double c0 = Interpolation::cubic(0.0);
+        double c0 = MeshInterpolation::cubic(0.0);
         // At 0, result depends on specific cubic formula
         QVERIFY(std::isfinite(c0));
-        QVERIFY(Interpolation::cubic(1.0) != Interpolation::cubic(2.0));
+        QVERIFY(MeshInterpolation::cubic(1.0) != MeshInterpolation::cubic(2.0));
     }
 
     void interpolation_interpolateSignalRef()
@@ -101,7 +101,7 @@ private slots:
         VectorXf data(3);
         data << 1.0f, 2.0f, 3.0f;
 
-        VectorXf result = Interpolation::interpolateSignal(mat, data);
+        VectorXf result = MeshInterpolation::interpolateSignal(mat, data);
         QCOMPARE(result.size(), (Index)3);
         QVERIFY(result.isApprox(data, 1e-6f));
     }
@@ -118,7 +118,7 @@ private slots:
         auto data = std::make_shared<VectorXf>(3);
         (*data) << 2.0f, 4.0f, 6.0f;
 
-        VectorXf result = Interpolation::interpolateSignal(mat, data);
+        VectorXf result = MeshInterpolation::interpolateSignal(mat, data);
         QCOMPARE(result.size(), (Index)3);
         QVERIFY(qAbs(result(0) - 3.0f) < 1e-5f); // 0.5*2 + 0.5*4
         QVERIFY(qAbs(result(1) - 4.0f) < 1e-5f);
@@ -138,8 +138,8 @@ private slots:
             0.2, 0.0,
             0.3, 0.1;
 
-        auto mat = Interpolation::createInterpolationMat(
-            projectedSensors, matDist, Interpolation::linear, 0.5);
+        auto mat = MeshInterpolation::createInterpolationMat(
+            projectedSensors, matDist, MeshInterpolation::linear, 0.5);
 
         QVERIFY(mat != nullptr);
         QCOMPARE(mat->rows(), (Index)4);
@@ -265,7 +265,7 @@ private slots:
     }
 
     //=========================================================================
-    // DataLoader - I/O with sample data
+    // BrainDataLoader - I/O with sample data
     //=========================================================================
     void dataLoader_loadSensors()
     {
@@ -274,7 +274,7 @@ private slots:
             QSKIP("Raw sample file not available");
         }
 
-        auto result = DataLoader::loadSensors(rawFile.toStdU16String());
+        auto result = BrainDataLoader::loadSensors(rawFile.toStdU16String());
         QVERIFY(result.hasInfo);
         QVERIFY(result.info.nchan > 0);
 
@@ -295,7 +295,7 @@ private slots:
 
     void dataLoader_loadSensorsNonExistent()
     {
-        auto result = DataLoader::loadSensors("/nonexistent/file.fif");
+        auto result = BrainDataLoader::loadSensors("/nonexistent/file.fif");
         QVERIFY(!result.hasInfo);
     }
 
@@ -306,7 +306,7 @@ private slots:
             QSKIP("Evoked sample file not available");
         }
 
-        auto evoked = DataLoader::loadEvoked(evokedFile.toStdU16String(), 0);
+        auto evoked = BrainDataLoader::loadEvoked(evokedFile.toStdU16String(), 0);
         QVERIFY(evoked.data.rows() > 0);
     }
 
@@ -317,7 +317,7 @@ private slots:
             QSKIP("Evoked sample file not available");
         }
 
-        const std::vector<std::string> sets = DataLoader::probeEvokedSets(evokedFile.toStdU16String());
+        const std::vector<std::string> sets = BrainDataLoader::probeEvokedSets(evokedFile.toStdU16String());
         QVERIFY(sets.size() > 0);
     }
 
@@ -331,14 +331,14 @@ private slots:
             QSKIP("Forward solution file not available");
         }
 
-        auto srcSpace = DataLoader::loadSourceSpace(fwdFile.toStdU16String());
+        auto srcSpace = BrainDataLoader::loadSourceSpace(fwdFile.toStdU16String());
         // Should have loaded something if file exists
         QVERIFY(!srcSpace.empty());
     }
 
     void dataLoader_loadDipolesNonExistent()
     {
-        auto dipoles = DataLoader::loadDipoles("/nonexistent/file.dip");
+        auto dipoles = BrainDataLoader::loadDipoles("/nonexistent/file.dip");
         QCOMPARE(dipoles.size(), 0);
     }
 
@@ -350,25 +350,25 @@ private slots:
         }
 
         mne::Transform trans;
-        bool ok = DataLoader::loadHeadToMriTransform(transFile.toStdU16String(), trans);
+        bool ok = BrainDataLoader::loadHeadToMriTransform(transFile.toStdU16String(), trans);
         QVERIFY(ok);
     }
 
     //=========================================================================
-    // RtSourceDataController - setters
+    // SourceDataController - setters
     //=========================================================================
     void rtSourceDataController_defaultCtor()
     {
-        RtSourceDataController ctrl;
+        SourceDataController ctrl;
         QVERIFY(!ctrl.isStreaming());
     }
 
     //=========================================================================
-    // RtSensorDataController - setters
+    // SensorDataController - setters
     //=========================================================================
     void rtSensorDataController_defaultCtor()
     {
-        RtSensorDataController ctrl;
+        SensorDataController ctrl;
         QVERIFY(!ctrl.isStreaming());
     }
 };

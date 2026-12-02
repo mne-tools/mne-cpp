@@ -105,50 +105,6 @@
     {
       "name": "InvSparseNamedMatrix",
       "header": "src/libs/mne/inv/inv_sparse_named_matrix.h"
-    },
-    {
-      "name": "RtSensorDataWorker",
-      "header": "src/libs/mne/viz/brain/realtime/rtsensordataworker.h"
-    },
-    {
-      "name": "RtSensorInterpolationMatWorker",
-      "header": "src/libs/mne/viz/brain/realtime/rtsensorinterpolationmatworker.h"
-    },
-    {
-      "name": "RtSensorStream",
-      "header": "src/libs/mne/viz/brain/realtime/rtsensorstream.h"
-    },
-    {
-      "name": "RtSourceDataWorker",
-      "header": "src/libs/mne/viz/brain/realtime/rtsourcedataworker.h"
-    },
-    {
-      "name": "RtSourceInterpolationMatWorker",
-      "header": "src/libs/mne/viz/brain/realtime/rtsourceinterpolationmatworker.h"
-    },
-    {
-      "name": "RtSourceStream",
-      "header": "src/libs/mne/viz/brain/realtime/rtsourcestream.h"
-    },
-    {
-      "name": "RtRawBrowser",
-      "header": "src/libs/mne/viz/host/rt_raw_browser.h"
-    },
-    {
-      "name": "RtSensorStreamManager",
-      "header": "src/libs/mne/viz/backends/qt/3d/scene/rtsensorstreammanager.h"
-    },
-    {
-      "name": "RtSensorDataController",
-      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h"
-    },
-    {
-      "name": "RtSourceDataController",
-      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h"
-    },
-    {
-      "name": "MNEOperator",
-      "header": "src/libs/mne/viz/backends/qt/viewers/helpers/mneoperator.h"
     }
   ]
 }

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    SpharaPanel switches SPHARA noise reduction and chooses its basis functions.
+ * @brief    SPHARAPanel switches SPHARA noise reduction and chooses its basis functions.
  */
 
 #ifndef VIZ_SPHARA_PANEL_H
@@ -45,7 +45,7 @@ namespace mne::viz
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT SpharaPanel : public Panel
+class VIZSHARED_EXPORT SPHARAPanel : public Panel
 {
 public:
     /** What the panel reports. */
@@ -60,9 +60,9 @@ public:
     /**
      * Constructs the panel: inactive, BabyMEG with 270 and 105 basis functions.
      */
-    SpharaPanel();
+    SPHARAPanel();
 
-    ~SpharaPanel() override;
+    ~SPHARAPanel() override;
 
     //=========================================================================================================
     /**

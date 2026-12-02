@@ -747,10 +747,10 @@ void test_brain_frame()
 
     // The brain (source estimate), the electrodes, a holographic head shell and an overlay label in one pane
     BrainFrameBuilder builder;
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = width;
     target.pixel_height = height;
-    const GpuRect pane{0, 0, width, height};
+    const GPURect pane{0, 0, width, height};
     builder.begin(target, Color{20, 20, 30});
     CHECK(builder.draw_surface(1, brain.streams(), BrainShader::Standard, surface, pane));
     CHECK(builder.draw_instanced(2, electrodes, BrainShader::Electrode, instances, pane));
@@ -761,7 +761,7 @@ void test_brain_frame()
     label.set_pen(Color::white());
     label.draw_text(Point{8, 16}, "lh 120 ms");
     builder.draw_overlay(label.display_list());
-    GpuFrame frame = builder.finish();
+    GPUFrame frame = builder.finish();
     // The holographic shell draws back faces, then front faces
     CHECK(frame.passes.size() == 1 && frame.passes[0].draws.size() == 5 && builder.mesh_count() == 3);
     SoftwareRenderer renderer;
@@ -854,20 +854,20 @@ void test_brain_frame_textured()
     copy_matrix(pvm, billboard.mvp);
 
     BrainFrameBuilder builder;
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = width;
     target.pixel_height = height;
-    const GpuRect pane{0, 0, width, height};
+    const GPURect pane{0, 0, width, height};
     builder.begin(target, Color{20, 20, 30});
     CHECK(builder.draw_surface(1, brain.streams(), BrainShader::Standard, surface, pane));
     CHECK(builder.draw_slice(2, BrainTextureView{&mri, 1}, sliceQuad, slice, pane));
     CHECK(builder.draw_video_decal(1, brain.streams(), 3, BrainTextureView{&video, 1}, BrainTextureView{}, decal, pane));
     CHECK(builder.draw_video_billboard(4, 4, BrainTextureView{&video, 1}, disk, billboard, pane));
     CHECK(!builder.draw_slice(5, BrainTextureView{}, sliceQuad, slice, pane));
-    const GpuFrame frame = builder.finish();
+    const GPUFrame frame = builder.finish();
     CHECK(frame.passes[0].draws.size() == 4);
     // Without a depth frame the decal declares the uniform block of video_decal, without the depth parameters
-    const GpuDraw& decalDraw = frame.passes[0].draws[2];
+    const GPUDraw& decalDraw = frame.passes[0].draws[2];
     CHECK(builder.resources().pipeline(decalDraw.pipeline)->shader == "video_decal" && decalDraw.uniforms[0].data.size() == 160 &&
           decalDraw.textures.size() == 1);
     SoftwareRenderer renderer;
@@ -878,8 +878,8 @@ void test_brain_frame_textured()
     const std::uint64_t revision = builder.resources().texture(videoTexture)->revision;
     builder.begin(target);
     CHECK(builder.draw_video_decal(1, brain.streams(), 3, BrainTextureView{&video, 1}, BrainTextureView{&mri, 1}, decal, pane));
-    const GpuFrame relief = builder.finish();
-    const GpuDraw& reliefDraw = relief.passes[0].draws[0];
+    const GPUFrame relief = builder.finish();
+    const GPUDraw& reliefDraw = relief.passes[0].draws[0];
     CHECK(builder.resources().pipeline(reliefDraw.pipeline)->shader == "video_decal_depth" && reliefDraw.uniforms[0].data.size() == 176);
     CHECK(reliefDraw.textures.size() == 2 && builder.resources().texture(reliefDraw.textures[1].texture)->mipmaps);
     CHECK(builder.resources().texture(videoTexture)->revision == revision);
@@ -933,7 +933,7 @@ void test_brain_frame_composer()
 
     // Two panes: the pial surfaces in front with the head as a holographic shell, and from the side without slices
     SubView front;
-    front.bemShader = Holographic;
+    front.bemShader = ShaderMode::Holographic;
     front.visibility.bemHead = true;
     SubView side = front;
     side.visibility.mriSlices = false;
@@ -942,12 +942,12 @@ void test_brain_frame_composer()
     camera.set_scene_size(0.16f);
     const float aspect = static_cast<float>(width) / 2.f / static_cast<float>(height);
     const std::array<BrainScenePane, 2> panes = {
-        BrainScenePane{GpuRect{0, 0, width / 2, height}, camera.single_view(Eigen::Quaternionf::Identity(), 1.f, aspect), &front},
-        BrainScenePane{GpuRect{width / 2, 0, width / 2, height},
+        BrainScenePane{GPURect{0, 0, width / 2, height}, camera.single_view(Eigen::Quaternionf::Identity(), 1.f, aspect), &front},
+        BrainScenePane{GPURect{width / 2, 0, width / 2, height},
                        camera.single_view(Eigen::Quaternionf(Eigen::AngleAxisf(0.9f, Eigen::Vector3f::UnitY())), 1.f, aspect), &side}};
 
     BrainFrameComposer composer;
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = width;
     target.pixel_height = height;
     composer.begin(target, Color{20, 20, 30});
@@ -956,14 +956,14 @@ void test_brain_frame_composer()
     separator.set_pen(Color::white());
     separator.draw_line(Point{width / 2.0, 0}, Point{width / 2.0, static_cast<double>(height)});
     composer.draw_overlay(separator.display_list());
-    const GpuFrame frame = composer.finish();
+    const GPUFrame frame = composer.finish();
     const GpuHandle overlayTexture = frame.passes[0].draws.back().textures.at(0).texture;
     const std::uint64_t overlayRevision = composer.resources().texture(overlayTexture)->revision;
     CHECK(drawn.size() == 2 && drawn[0] == std::vector<std::string>({"lh_pial", "rh_pial"}) && drawn[1] == std::vector<std::string>({"lh_pial"}));
 
     // Pane 1: hemispheres, slice, the head (back and front faces), the decal after it, the pointer (back and front)
     std::vector<std::string> shaders;
-    for (const GpuDraw& draw : frame.passes[0].draws) {
+    for (const GPUDraw& draw : frame.passes[0].draws) {
         if (draw.viewport && draw.viewport->x == 0) {
             shaders.push_back(composer.resources().pipeline(draw.pipeline)->shader);
         }
@@ -980,14 +980,14 @@ void test_brain_frame_composer()
     composer.draw(scene, panes);
     // The unchanged overlay is drawn again without a new revision
     CHECK(composer.redraw_overlay());
-    const GpuFrame disk = composer.finish();
-    const GpuDraw& overlay = disk.passes[0].draws.back();
+    const GPUFrame disk = composer.finish();
+    const GPUDraw& overlay = disk.passes[0].draws.back();
     CHECK(overlay.textures.size() == 1 && overlay.textures[0].texture == overlayTexture);
     CHECK(composer.resources().texture(overlayTexture)->revision == overlayRevision);
     // The head is gone, each pane's disk adds a quad
     CHECK(composer.mesh_count() == meshes - 1 + 2);
     int disks = 0;
-    for (const GpuDraw& draw : disk.passes[0].draws) {
+    for (const GPUDraw& draw : disk.passes[0].draws) {
         disks += composer.resources().pipeline(draw.pipeline)->shader == "video_overlay" ? 1 : 0;
     }
     CHECK(disks == 2);
@@ -1050,7 +1050,7 @@ void test_brain_snapshot()
 
     SubView& view = snapshot.view();
     view.overlayMode = ModeSourceEstimate;
-    view.bemShader = Holographic;
+    view.bemShader = ShaderMode::Holographic;
     view.visibility.sensMeg = true;
     view.visibility.sensMegMag = true;
     view.visibility.sensEeg = true;

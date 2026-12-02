@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    HpiPanel sets up head position indicator (HPI) fitting and shows its results.
+ * @brief    HPIPanel sets up head position indicator (HPI) fitting and shows its results.
  */
 
 #ifndef VIZ_HPI_PANEL_H
@@ -59,7 +59,7 @@ class SettingsStore;
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT HpiPanel : public Panel
+class VIZSHARED_EXPORT HPIPanel : public Panel
 {
 public:
     /** What the panel reports. */
@@ -80,9 +80,9 @@ public:
     };
 
     /** Creates the panel with the Neuromag VectorView presets and four coils at 293, 307, 314 and 321 Hz. */
-    HpiPanel();
+    HPIPanel();
 
-    ~HpiPanel() override;
+    ~HPIPanel() override;
 
     /** @param[in] callbacks   What the panel reports. */
     void set_callbacks(Callbacks callbacks)

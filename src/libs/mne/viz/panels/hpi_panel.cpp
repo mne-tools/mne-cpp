@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    HpiPanel class definition.
+ * @brief    HPIPanel class definition.
  */
 
 //=============================================================================================================
@@ -125,7 +125,7 @@ std::string fixed(double value, const char* unit)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-HpiPanel::HpiPanel()
+HPIPanel::HPIPanel()
 : Panel("HpiSettingsView", "HPI Fitting")
 , m_frequencies{293, 307, 314, 321}
 , m_presets(JSONDocument::from_json(kVectorViewPresets).object())
@@ -183,14 +183,14 @@ HpiPanel::HpiPanel()
 
 //=============================================================================================================
 
-HpiPanel::~HpiPanel()
+HPIPanel::~HPIPanel()
 {
     form().remove_listener(m_listener);
 }
 
 //=============================================================================================================
 
-void HpiPanel::changed(const std::string& key)
+void HPIPanel::changed(const std::string& key)
 {
     if (key == kDigitizerFile) {
         const std::string file = form().get<std::string>(kDigitizerFile);
@@ -257,7 +257,7 @@ void HpiPanel::changed(const std::string& key)
 
 //=============================================================================================================
 
-void HpiPanel::report_frequencies() const
+void HPIPanel::report_frequencies() const
 {
     if (m_callbacks.coil_frequencies_changed) {
         m_callbacks.coil_frequencies_changed(m_frequencies);
@@ -266,7 +266,7 @@ void HpiPanel::report_frequencies() const
 
 //=============================================================================================================
 
-void HpiPanel::set_info(const std::string& key, const std::string& text, SettingField::Tone tone)
+void HPIPanel::set_info(const std::string& key, const std::string& text, SettingField::Tone tone)
 {
     const bool updating = std::exchange(m_updating, true);
     form().set_value(key, text);
@@ -276,7 +276,7 @@ void HpiPanel::set_info(const std::string& key, const std::string& text, Setting
 
 //=============================================================================================================
 
-void HpiPanel::show_frequencies()
+void HPIPanel::show_frequencies()
 {
     const bool updating = std::exchange(m_updating, true);
     form().set_value(kCoilFreqs, format_frequencies(m_frequencies));
@@ -294,7 +294,7 @@ void HpiPanel::show_frequencies()
 
 //=============================================================================================================
 
-void HpiPanel::setup_presets()
+void HPIPanel::setup_presets()
 {
     const std::vector<std::string> names = coil_presets();
     std::vector<SettingChoice> choices;
@@ -311,7 +311,7 @@ void HpiPanel::setup_presets()
 
 //=============================================================================================================
 
-std::vector<std::string> HpiPanel::coil_presets() const
+std::vector<std::string> HPIPanel::coil_presets() const
 {
     const JSONArray& presets = m_presets[std::to_string(m_frequencies.size())].to_array();
     std::vector<std::string> names;
@@ -324,7 +324,7 @@ std::vector<std::string> HpiPanel::coil_presets() const
 
 //=============================================================================================================
 
-void HpiPanel::set_errors(const std::vector<double>& errors, double meanError)
+void HPIPanel::set_errors(const std::vector<double>& errors, double meanError)
 {
     for (std::size_t i = 0; i < errors.size() && i < m_errors.size(); ++i) {
         m_errors[i] = fixed(errors[i] * 1000.0, " mm");
@@ -337,7 +337,7 @@ void HpiPanel::set_errors(const std::vector<double>& errors, double meanError)
 
 //=============================================================================================================
 
-void HpiPanel::set_goodness_of_fit(const Eigen::VectorXd& goodness, double meanGoodness)
+void HPIPanel::set_goodness_of_fit(const Eigen::VectorXd& goodness, double meanGoodness)
 {
     for (Eigen::Index i = 0; i < goodness.size() && static_cast<std::size_t>(i) < m_goodness.size(); ++i) {
         m_goodness[static_cast<std::size_t>(i)] = fixed(goodness[i] * 100.0, " %");
@@ -348,7 +348,7 @@ void HpiPanel::set_goodness_of_fit(const Eigen::VectorXd& goodness, double meanG
 
 //=============================================================================================================
 
-void HpiPanel::set_movement(double movement, double rotation)
+void HPIPanel::set_movement(double movement, double rotation)
 {
     set_info(kMoveResult, fixed(movement * 1000.0, " mm"));
     set_info(kRotResult, fixed(rotation, " °"));
@@ -358,7 +358,7 @@ void HpiPanel::set_movement(double movement, double rotation)
 
 //=============================================================================================================
 
-void HpiPanel::set_digitizers(const mne::DigPointSet& digitizers)
+void HPIPanel::set_digitizers(const mne::DigPointSet& digitizers)
 {
     int coils = 0;
     int fiducials = 0;
@@ -398,7 +398,7 @@ void HpiPanel::set_digitizers(const mne::DigPointSet& digitizers)
 
 //=============================================================================================================
 
-bool HpiPanel::load_digitizers(const std::filesystem::path& file)
+bool HPIPanel::load_digitizers(const std::filesystem::path& file)
 {
     const bool updating = std::exchange(m_updating, true);
     form().set_value(kDigitizerFile, utf8_from_path(file));
@@ -434,7 +434,7 @@ bool HpiPanel::load_digitizers(const std::filesystem::path& file)
 
 //=============================================================================================================
 
-bool HpiPanel::load_coil_presets(const std::filesystem::path& file)
+bool HPIPanel::load_coil_presets(const std::filesystem::path& file)
 {
     const Expected<std::string> text = read_text_file(file);
     if (!text) {
@@ -454,7 +454,7 @@ bool HpiPanel::load_coil_presets(const std::filesystem::path& file)
 
 //=============================================================================================================
 
-void HpiPanel::set_coil_frequencies(const std::vector<int>& frequencies)
+void HPIPanel::set_coil_frequencies(const std::vector<int>& frequencies)
 {
     const std::size_t count = m_frequencies.size();
     m_frequencies = frequencies;
@@ -466,56 +466,56 @@ void HpiPanel::set_coil_frequencies(const std::vector<int>& frequencies)
 
 //=============================================================================================================
 
-bool HpiPanel::use_ssp() const
+bool HPIPanel::use_ssp() const
 {
     return form().get<bool>(kSsp);
 }
 
 //=============================================================================================================
 
-bool HpiPanel::use_compensators() const
+bool HPIPanel::use_compensators() const
 {
     return form().get<bool>(kComp);
 }
 
 //=============================================================================================================
 
-bool HpiPanel::continuous_fitting() const
+bool HPIPanel::continuous_fitting() const
 {
     return form().get<bool>(kContinuous);
 }
 
 //=============================================================================================================
 
-int HpiPanel::fitting_window_size() const
+int HPIPanel::fitting_window_size() const
 {
     return form().get<int>(kWindow);
 }
 
 //=============================================================================================================
 
-double HpiPanel::allowed_error() const
+double HPIPanel::allowed_error() const
 {
     return form().get<double>(kMaxError);
 }
 
 //=============================================================================================================
 
-double HpiPanel::allowed_movement() const
+double HPIPanel::allowed_movement() const
 {
     return form().get<double>(kMoveThreshold);
 }
 
 //=============================================================================================================
 
-double HpiPanel::allowed_rotation() const
+double HPIPanel::allowed_rotation() const
 {
     return form().get<double>(kRotThreshold);
 }
 
 //=============================================================================================================
 
-void HpiPanel::load(const SettingsStore& store, const std::string& path)
+void HPIPanel::load(const SettingsStore& store, const std::string& path)
 {
     const bool updating = std::exchange(m_updating, true);
     Panel::load(store, path);
@@ -527,7 +527,7 @@ void HpiPanel::load(const SettingsStore& store, const std::string& path)
 
 //=============================================================================================================
 
-std::vector<int> HpiPanel::parse_frequencies(const std::string& text)
+std::vector<int> HPIPanel::parse_frequencies(const std::string& text)
 {
     std::vector<int> frequencies;
     std::size_t start = 0;
@@ -549,7 +549,7 @@ std::vector<int> HpiPanel::parse_frequencies(const std::string& text)
 
 //=============================================================================================================
 
-std::string HpiPanel::format_frequencies(const std::vector<int>& frequencies)
+std::string HPIPanel::format_frequencies(const std::vector<int>& frequencies)
 {
     std::string text;
     for (std::size_t i = 0; i < frequencies.size(); ++i) {

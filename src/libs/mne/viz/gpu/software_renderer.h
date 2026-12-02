@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    SoftwareRenderer executes a GpuFrame on the CPU, without a GPU or a window system.
+ * @brief    SoftwareRenderer executes a GPUFrame on the CPU, without a GPU or a window system.
  *
- * The software backend of the GPU frame description: it rasterizes the draws of a GpuFrame into an RGBA image with
+ * The software backend of the GPU frame description: it rasterizes the draws of a GPUFrame into an RGBA image with
  * depth testing, culling and blending, and runs C++ implementations of the shaders, so views render headless, e.g.
  * for golden-image tests, command-line tools or a host without GPU access.
  */
@@ -104,7 +104,7 @@ private:
 
     void copy_uniforms(int binding, void* target, std::size_t size) const;
 
-    const GpuDraw* m_draw = nullptr;
+    const GPUDraw* m_draw = nullptr;
     std::vector<BoundTexture> m_textures;
 };
 
@@ -145,7 +145,7 @@ struct SoftwareShader
 };
 
 /**
- * @brief Executes a GpuFrame on the CPU.
+ * @brief Executes a GPUFrame on the CPU.
  *
  * Triangles are rasterized with perspective-correct varyings, near- and far-plane clipping, depth testing and face
  * culling; lines and points are one pixel wide, as on the GPU backends. Figure textures are rasterized with
@@ -189,7 +189,7 @@ public:
      *
      * @return The target image, frame.pixel_width x frame.pixel_height, not premultiplied.
      */
-    Image render(const GpuFrame& frame, const GpuResources& resources);
+    Image render(const GPUFrame& frame, const GPUResources& resources);
 
     //=========================================================================================================
     /**
@@ -210,8 +210,8 @@ private:
 
     struct Target;
 
-    const Image* texture_image(GpuHandle handle, const GpuTexture& texture);
-    void draw(Target& target, const GpuDraw& draw, const GpuResources& resources);
+    const Image* texture_image(GpuHandle handle, const GPUTexture& texture);
+    void draw(Target& target, const GPUDraw& draw, const GPUResources& resources);
 
     std::map<std::string, SoftwareShader> m_shaders;
     std::map<GpuHandle, CachedTexture> m_textures;

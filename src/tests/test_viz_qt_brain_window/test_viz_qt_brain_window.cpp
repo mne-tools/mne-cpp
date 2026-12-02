@@ -504,10 +504,10 @@ void TestVizQtBrainWindow::frames_matchTheirShaders()
     glyphs.instance_count = 1;
 
     viz::BrainFrameBuilder builder;
-    viz::GpuFrameTarget target;
+    viz::GPUFrameTarget target;
     target.pixel_width = 64;
     target.pixel_height = 48;
-    const viz::GpuRect pane{0, 0, 64, 48};
+    const viz::GPURect pane{0, 0, 64, 48};
     builder.begin(target);
     for (const viz::BrainShader shader : {viz::BrainShader::Standard, viz::BrainShader::Holographic, viz::BrainShader::Anatomical,
                                           viz::BrainShader::XRay, viz::BrainShader::ShowNormals}) {
@@ -524,7 +524,7 @@ void TestVizQtBrainWindow::frames_matchTheirShaders()
     QVERIFY(builder.draw_video_decal(1, surface, 6, viz::BrainTextureView{&pixels, 1}, viz::BrainTextureView{&pixels, 1}, viz::BrainVideoDecalUniforms{},
                                      pane));
     builder.draw_overlay(viz::Canvas(64, 48).display_list());
-    const viz::GpuFrame frame = builder.finish();
+    const viz::GPUFrame frame = builder.finish();
 
     RhiFrameRenderer renderer;
     renderer.addShaderPrefix(":/");

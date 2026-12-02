@@ -9,9 +9,9 @@
  * @date     March, 2026
  * @brief    Tests for the mne_viz_qt BrainView, BrainTreeModel, workers and scene managers.
  *           Covers: BrainView construction and public API (without GPU rendering),
- *           BrainTreeModel item model, RtSourceInterpolationMatWorker,
- *           RtSensorInterpolationMatWorker, SourceEstimateManager,
- *           RtSensorStreamManager, MultiViewLayout, and StcLoadingWorker.
+ *           BrainTreeModel item model, SourceInterpolationMatrixWorker,
+ *           SensorInterpolationMatrixWorker, SourceEstimateManager,
+ *           SensorStreamManager, MultiViewLayout, and STCLoadingWorker.
  */
 
 //=============================================================================================================
@@ -30,19 +30,19 @@
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizertreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/surfacetreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
+#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/sourcespacetreeitem.h>
-#include <mne/viz/brain/realtime/rtsourceinterpolationmatworker.h>
-#include <mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h>
-#include <mne/viz/brain/realtime/rtsensorinterpolationmatworker.h>
-#include <mne/viz/brain/realtime/rtsourcedataworker.h>
-#include <mne/viz/brain/realtime/rtsensordataworker.h>
-#include <mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h>
+#include <mne/viz/brain/streams/source_interpolation_matrix_worker.h>
+#include <mne/viz/backends/qt/3d/workers/source_data_controller.h>
+#include <mne/viz/brain/streams/sensor_interpolation_matrix_worker.h>
+#include <mne/viz/brain/streams/source_data_worker.h>
+#include <mne/viz/brain/streams/sensor_data_worker.h>
+#include <mne/viz/backends/qt/3d/workers/sensor_data_controller.h>
 #include <mne/viz/backends/qt/3d/scene/sourceestimatemanager.h>
-#include <mne/viz/backends/qt/3d/scene/rtsensorstreammanager.h>
-#include <mne/viz/brain/realtime/stcloadingworker.h>
+#include <mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>
+#include <mne/viz/brain/streams/stc_loading_worker.h>
 #include <mne/viz/brain/sourceestimatesession.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/backends/qt/3d/input/cameracontroller.h>
@@ -58,10 +58,10 @@
 #include <mne/core/evoked.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/fwd/field_map.h>
-#include <mne/viz/backends/qt/plots/helpers/colormap.h>
+#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/figures/colormap.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/viz/brain/viewstate.h>
-#include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform_set.h>
@@ -194,14 +194,14 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that RtSourceInterpolationMatWorker constructs, setters do not crash,
+     * Verifies that SourceInterpolationMatrixWorker constructs, setters do not crash,
      * and the object survives destruction.
      */
     void rtSourceInterpolationMatWorker_basics();
 
     //=========================================================================================================
     /**
-     * Verifies that RtSensorInterpolationMatWorker constructs, setters do not crash,
+     * Verifies that SensorInterpolationMatrixWorker constructs, setters do not crash,
      * and the object survives destruction.
      */
     void rtSensorInterpolationMatWorker_basics();
@@ -214,13 +214,13 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that RtSensorStreamManager constructs without crashing.
+     * Verifies that SensorStreamManager constructs without crashing.
      */
     void rtSensorStreamManager_basics();
 
     //=========================================================================================================
     /**
-     * Verifies that StcLoadingWorker constructs without crashing.
+     * Verifies that STCLoadingWorker constructs without crashing.
      */
     void stcLoadingWorker_basics();
 
@@ -294,7 +294,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies SurfaceTreeItem, BemTreeItem, NetworkTreeItem, DipoleTreeItem, and
+     * Verifies SurfaceTreeItem, BEMTreeItem, NetworkTreeItem, DipoleTreeItem, and
      * SourceSpaceTreeItem construct correctly and their public API does not crash.
      */
     void treeItems_basics();
@@ -320,8 +320,8 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies additional setters on RtSourceInterpolationMatWorker,
-     * RtSensorInterpolationMatWorker, SourceEstimateManager, and RtSensorStreamManager.
+     * Verifies additional setters on SourceInterpolationMatrixWorker,
+     * SensorInterpolationMatrixWorker, SourceEstimateManager, and SensorStreamManager.
      */
     void rtWorkers_extended();
 
@@ -347,7 +347,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies RtSourceDataWorker and RtSensorDataWorker setters do not crash.
+     * Verifies SourceDataWorker and SensorDataWorker setters do not crash.
      */
     void rtDataWorkers_basics();
 
@@ -721,7 +721,7 @@ void TestVizQtBrainview::brainTreeModel_basics()
 
 void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
 {
-    RtSourceInterpolationMatWorker worker;
+    SourceInterpolationMatrixWorker worker;
 
     // Safe setters that don't trigger heavy computation (no surface data set)
     worker.setInterpolationFunction("linear");
@@ -751,7 +751,7 @@ void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
     Eigen::VectorXi sources(3);
     sources << 0, 1, 4;
     worker.setAnnotationInfoLeft(labelIds, {a, b}, sources);
-    worker.setVisualizationType(RtSourceInterpolationMatWorker::AnnotationBased);
+    worker.setVisualizationType(SourceInterpolationMatrixWorker::AnnotationBased);
     worker.computeInterpolationMatrix();
     QCOMPARE(nLh, 1);
     QVERIFY(lhMat);
@@ -784,7 +784,7 @@ void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
     Eigen::VectorXi ends(2);
     ends << 0, 2;
     worker.setInterpolationInfoLeft(rr, neighbors, ends);
-    worker.setVisualizationType(RtSourceInterpolationMatWorker::InterpolationBased);
+    worker.setVisualizationType(SourceInterpolationMatrixWorker::InterpolationBased);
     worker.setInterpolationFunction("linear");
     const int nBefore = nLh;
     worker.computeInterpolationMatrix();
@@ -798,26 +798,26 @@ void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
     QVERIFY(line(1) > 1.0f && line(1) < 3.0f);
 
     // The controller computes the matrices on its worker thread and streams one colour per vertex of each hemisphere
-    RtSourceDataController controller;
+    SourceDataController controller;
     int nCtrlLh = 0;
     int nCtrlRh = 0;
     std::vector<uint32_t> colorsLh;
     std::vector<uint32_t> colorsRh;
     Eigen::VectorXd rawLh;
-    connect(&controller, &RtSourceDataController::newInterpolationMatrixLeftAvailable,
+    connect(&controller, &SourceDataController::newInterpolationMatrixLeftAvailable,
             [&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) { ++nCtrlLh; });
-    connect(&controller, &RtSourceDataController::newInterpolationMatrixRightAvailable,
+    connect(&controller, &SourceDataController::newInterpolationMatrixRightAvailable,
             [&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) { ++nCtrlRh; });
-    connect(&controller, &RtSourceDataController::newSmoothedDataAvailable,
+    connect(&controller, &SourceDataController::newSmoothedDataAvailable,
             [&](const std::vector<uint32_t>& lh, const std::vector<uint32_t>& rh) {
                 colorsLh = lh;
                 colorsRh = rh;
             });
-    connect(&controller, &RtSourceDataController::newRawDataAvailable,
+    connect(&controller, &SourceDataController::newRawDataAvailable,
             [&](const Eigen::VectorXd& lh, const Eigen::VectorXd&) { rawLh = lh; });
     b.vertices = Eigen::VectorXi::LinSpaced(3, 3, 5);
     labelIds(3) = 20;
-    controller.setVisualizationType(RtSourceInterpolationMatWorker::AnnotationBased);
+    controller.setVisualizationType(SourceInterpolationMatrixWorker::AnnotationBased);
     controller.setAnnotationInfoLeft(labelIds, {a, b}, sources);
     controller.setAnnotationInfoRight(labelIds, {a, b}, sources);
     controller.recomputeInterpolation();
@@ -849,7 +849,7 @@ void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
 
 void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
 {
-    RtSensorInterpolationMatWorker worker;
+    SensorInterpolationMatrixWorker worker;
 
     // Safe setters
     worker.setMegFieldMapOnHead(true);
@@ -915,23 +915,23 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     worker.setBadChannels({});
 
     // The controller computes the same mapping on its worker thread and streams colours onto that surface
-    RtSensorDataController controller;
+    SensorDataController controller;
     std::string controllerKey;
     int controllerPicks = 0;
     std::string colorKey;
     std::vector<uint32_t> colors;
     Eigen::VectorXf raw;
-    connect(&controller, &RtSensorDataController::newEegMappingAvailable,
+    connect(&controller, &SensorDataController::newEegMappingAvailable,
             [&](const std::string& key, const std::shared_ptr<Eigen::MatrixXf>&, const std::vector<int>& picked) {
                 controllerKey = key;
                 controllerPicks = static_cast<int>(picked.size());
             });
-    connect(&controller, &RtSensorDataController::newSensorColorsAvailable,
+    connect(&controller, &SensorDataController::newSensorColorsAvailable,
             [&](const std::string& key, const std::vector<uint32_t>& vertexColors) {
                 colorKey = key;
                 colors = vertexColors;
             });
-    connect(&controller, &RtSensorDataController::newRawSensorDataAvailable,
+    connect(&controller, &SensorDataController::newRawSensorDataAvailable,
             [&](const Eigen::VectorXf& data) { raw = data; });
     controller.setEvoked(evoked);
     controller.setTransform(mne::Transform(), false);
@@ -1043,7 +1043,7 @@ void TestVizQtBrainview::sourceEstimateManager_basics()
 
 void TestVizQtBrainview::rtSensorStreamManager_basics()
 {
-    RtSensorStreamManager manager;
+    SensorStreamManager manager;
 
     // stopStreaming is safe to call even with no active stream
     manager.stopStreaming();
@@ -1069,7 +1069,7 @@ void TestVizQtBrainview::rtSensorStreamManager_basics()
     // Streaming sends colours for every vertex of the mapped surface, addressed by its key
     std::string key;
     std::vector<uint32_t> colors;
-    connect(&manager, &RtSensorStreamManager::colorsAvailable,
+    connect(&manager, &SensorStreamManager::colorsAvailable,
             [&](const std::string& surfaceKey, const std::vector<uint32_t>& vertexColors) {
                 key = surfaceKey;
                 colors = vertexColors;
@@ -1090,11 +1090,11 @@ void TestVizQtBrainview::rtSensorStreamManager_basics()
 
 void TestVizQtBrainview::stcLoadingWorker_basics()
 {
-    // BrainSurface has a default constructor; StcLoadingWorker constructor
+    // BrainSurface has a default constructor; STCLoadingWorker constructor
     // only stores its arguments — no file I/O or GPU calls happen here.
     BrainSurface lhSurface, rhSurface;
 
-    StcLoadingWorker worker("/nonexistent/lh.stc",
+    STCLoadingWorker worker("/nonexistent/lh.stc",
                             "/nonexistent/rh.stc",
                             &lhSurface,
                             &rhSurface,
@@ -1132,7 +1132,7 @@ void TestVizQtBrainview::stcLoadingWorker_basics()
     Eigen::MatrixX3i tris(2, 3);
     tris << 0, 1, 2, 1, 3, 2;
     lhSurface.createFromData(rr, tris, toColor(QColor(Qt::gray)));
-    StcLoadingWorker loader(lhPath.toStdU16String(), {}, &lhSurface, &rhSurface, 0.05);
+    STCLoadingWorker loader(lhPath.toStdU16String(), {}, &lhSurface, &rhSurface, 0.05);
     QList<QList<QVariant>> loadedSpy;
     loader.setFinishedCallback(recordInto(loadedSpy));
     QList<QList<QVariant>> progressSpy;
@@ -1169,7 +1169,7 @@ void TestVizQtBrainview::stcLoadingWorker_basics()
     }
 
     // Cancelled before it starts: no matrix, failure
-    StcLoadingWorker cancelled(lhPath.toStdU16String(), {}, &lhSurface, &rhSurface, 0.05);
+    STCLoadingWorker cancelled(lhPath.toStdU16String(), {}, &lhSurface, &rhSurface, 0.05);
     QList<QList<QVariant>> cancelledSpy;
     cancelled.setFinishedCallback(recordInto(cancelledSpy));
     cancelled.requestCancel();
@@ -1576,7 +1576,7 @@ void TestVizQtBrainview::brainRenderer_nullRhi()
 
     // The uniform buffer grows to one slot per draw (at most 16384); a whole frame must stay usable when it overflows
     QTest::failOnWarning(QRegularExpression(QStringLiteral("exhausted|uniform buffer|inside a render pass")));
-    const auto modes = {mne::viz::Standard, mne::viz::Holographic, mne::viz::Anatomical, mne::viz::XRay, mne::viz::ShowNormals};
+    const auto modes = {mne::viz::ShaderMode::Standard, mne::viz::ShaderMode::Holographic, mne::viz::ShaderMode::Anatomical, mne::viz::ShaderMode::XRay, mne::viz::ShaderMode::ShowNormals};
     for (int frameIndex = 0; frameIndex < 2; ++frameIndex) {
         QRhiCommandBuffer* cb = nullptr;
         QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
@@ -1632,8 +1632,8 @@ void TestVizQtBrainview::brainRenderer_nullRhi()
         renderer.issueElectrodeDraw(cb, &electrodes, electrodeOffset);
         renderer.issueVideoOverlayDraw(cb, &video, nullptr, quadOffset);
         renderer.issueVideoOverlayDraw(cb, &video, &surface, decalOffset);
-        renderer.issueSurfaceDraw(cb, &surface, mne::viz::Standard, last);
-        renderer.issueSurfaceDraw(cb, &surface, mne::viz::Standard, -1);
+        renderer.issueSurfaceDraw(cb, &surface, mne::viz::ShaderMode::Standard, last);
+        renderer.issueSurfaceDraw(cb, &surface, mne::viz::ShaderMode::Standard, -1);
 
         // QRhi forbids resource updates inside a pass, so preparing one there is refused
         QRhiResourceUpdateBatch* late = rhi->nextResourceUpdateBatch();
@@ -1651,7 +1651,7 @@ void TestVizQtBrainview::brainRenderer_nullRhi()
         renderer.endPass(cb);
 
         renderer.beginPreservingPass(cb);
-        renderer.issueSurfaceDraw(cb, &surface, mne::viz::Standard, surfaceOffset);
+        renderer.issueSurfaceDraw(cb, &surface, mne::viz::ShaderMode::Standard, surfaceOffset);
         renderer.endPass(cb);
         QCOMPARE(rhi->endOffscreenFrame(), QRhi::FrameOpSuccess);
     }
@@ -1734,8 +1734,8 @@ void TestVizQtBrainview::brainRenderer_uniformSlotsDoNotOverlap()
         QVERIFY2(second >= 256, qPrintable(QStringLiteral("%1: second slot at byte %2").arg(rhi->backendName()).arg(second)));
         QCOMPARE(second % rhi->ubufAlignment(), 0);
         renderer.beginFrame(cb, updates);
-        renderer.issueSurfaceDraw(cb, &left, mne::viz::Standard, first);
-        renderer.issueSurfaceDraw(cb, &right, mne::viz::Standard, second);
+        renderer.issueSurfaceDraw(cb, &left, mne::viz::ShaderMode::Standard, first);
+        renderer.issueSurfaceDraw(cb, &right, mne::viz::ShaderMode::Standard, second);
         renderer.endPass(cb);
         QRhiReadbackResult readback;
         QRhiResourceUpdateBatch* read = rhi->nextResourceUpdateBatch();
@@ -1925,10 +1925,10 @@ void TestVizQtBrainview::treeItems_basics()
         item.annotationData();
     }
 
-    // BemTreeItem
+    // BEMTreeItem
     {
         mne::BEMSurface bemSurf;
-        BemTreeItem bemItem("BEM", bemSurf);
+        BEMTreeItem bemItem("BEM", bemSurf);
         QCOMPARE(bemItem.text(), QString("BEM"));
         const mne::BEMSurface& ref = bemItem.bemSurfaceData();
         Q_UNUSED(ref);
@@ -1970,7 +1970,7 @@ void TestVizQtBrainview::brainTreeModel_extended()
     {
         mne::BEMSurface bemSurf;
         bemSurf.id = 4; // Head
-        BemTreeItem* bemItem = model.addBemSurface("SubjectA", "head", bemSurf);
+        BEMTreeItem* bemItem = model.addBemSurface("SubjectA", "head", bemSurf);
         QVERIFY(bemItem != nullptr);
         QCOMPARE(bemItem->text(), QString("head"));
 
@@ -2130,9 +2130,9 @@ void TestVizQtBrainview::dipoleObject_basics()
 
 void TestVizQtBrainview::rtWorkers_extended()
 {
-    // RtSourceInterpolationMatWorker: additional setters
+    // SourceInterpolationMatrixWorker: additional setters
     {
-        RtSourceInterpolationMatWorker worker;
+        SourceInterpolationMatrixWorker worker;
         worker.setInterpolationFunction("linear");
         worker.setInterpolationFunction("cubic");
         worker.setInterpolationFunction("gaussian");
@@ -2154,9 +2154,9 @@ void TestVizQtBrainview::rtWorkers_extended()
         worker.setAnnotationInfoRight(emptyLabelIds, emptyLabels, emptyVtx);
     }
 
-    // RtSensorInterpolationMatWorker: additional setters
+    // SensorInterpolationMatrixWorker: additional setters
     {
-        RtSensorInterpolationMatWorker worker;
+        SensorInterpolationMatrixWorker worker;
         worker.setMegFieldMapOnHead(true);
         worker.setMegFieldMapOnHead(false);
         worker.setBadChannels({"MEG 0111"});
@@ -2188,9 +2188,9 @@ void TestVizQtBrainview::rtWorkers_extended()
         QVERIFY(!manager.isLoading());
     }
 
-    // RtSensorStreamManager: additional setters
+    // SensorStreamManager: additional setters
     {
-        RtSensorStreamManager manager;
+        SensorStreamManager manager;
         manager.setInterval(50);
         manager.setLooping(true);
         manager.setLooping(false);
@@ -2326,9 +2326,9 @@ void TestVizQtBrainview::brainView_streamingApi()
 
 void TestVizQtBrainview::rtDataWorkers_basics()
 {
-    // RtSourceDataWorker
+    // SourceDataWorker
     {
-        RtSourceDataWorker worker;
+        SourceDataWorker worker;
 
         worker.setNumberAverages(4);
         worker.setColormapType("hot");
@@ -2354,9 +2354,9 @@ void TestVizQtBrainview::rtDataWorkers_basics()
         worker.setInterpolationMatrixRight(nullMat);
     }
 
-    // RtSensorDataWorker
+    // SensorDataWorker
     {
-        RtSensorDataWorker worker;
+        SensorDataWorker worker;
 
         worker.setNumberAverages(4);
         worker.setColormapType("hot");
@@ -2539,7 +2539,7 @@ void TestVizQtBrainview::sourceEstimateOverlay_colorsSurface()
     overlay.setColormap("Hot");
     overlay.applyToSurface(&surface, 0);
     const auto& colors = surface.colorsRef();
-    const QRgb top = mne::viz::qt::ColorMap::valueToColor(1.0, QStringLiteral("Hot"));
+    const QRgb top = toQColor(map_color("Hot", 1.0)).rgba();
     const uint32_t vertex2 = colors[2];
     QCOMPARE(static_cast<int>(vertex2 & 0xFFu), qRed(top));
     QCOMPARE(static_cast<int>((vertex2 >> 8) & 0xFFu), qGreen(top));

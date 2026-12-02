@@ -50,7 +50,7 @@ namespace mne::viz::qt
 class BrainView;
 class BrainTreeModel;
 class NetworkTreeItem;
-class BemTreeItem;
+class BEMTreeItem;
 class DigitizerSetTreeItem;
 }
 
@@ -199,7 +199,7 @@ protected:
     QPointer<mne::viz::qt::BrainView> m_p3DView;             /**< The Disp3D view. */
     mne::viz::qt::NetworkTreeItem* m_pRtConnectivityItem;    /**< The Disp3D real time item. */
     bool m_bRtSourceActive;                                  /**< Whether realtime source is active. */
-    mne::viz::qt::BemTreeItem* m_pBemHeadAvr;                /**< The fsaverage BEM head model. */
+    mne::viz::qt::BEMTreeItem* m_pBemHeadAvr;                /**< The fsaverage BEM head model. */
     QPointer<QAction> m_pActionQuickControl;                 /**< Show quick control widget. */
 };
 } // NAMESPACE

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    BrainFrameBuilder describes a frame of the 3-D brain view as a GpuFrame.
+ * @brief    BrainFrameBuilder describes a frame of the 3-D brain view as a GPUFrame.
  */
 
 #ifndef VIZ_BRAIN_FRAME_H
@@ -158,7 +158,7 @@ struct BrainTextureView
  *
  * @since 3.0.0
  */
-struct GpuStreamView
+struct GPUStreamView
 {
     std::span<const std::byte> bytes; /**< Contents; empty for no stream. */
     std::uint64_t generation = 0;     /**< Changes with the contents; equal generations are not uploaded again. */
@@ -171,10 +171,10 @@ struct GpuStreamView
  */
 struct BrainSurfaceStreams
 {
-    GpuStreamView geometry;        /**< Six floats per vertex: position and normal. */
-    GpuStreamView colors;          /**< RGBA bytes per vertex; alpha is the curvature grey. */
-    GpuStreamView annotations;     /**< RGBA bytes per vertex: annotation colour. */
-    GpuStreamView indices;         /**< 32-bit triangle indices. */
+    GPUStreamView geometry;        /**< Six floats per vertex: position and normal. */
+    GPUStreamView colors;          /**< RGBA bytes per vertex; alpha is the curvature grey. */
+    GPUStreamView annotations;     /**< RGBA bytes per vertex: annotation colour. */
+    GPUStreamView indices;         /**< 32-bit triangle indices. */
     std::uint32_t index_count = 0; /**< Number of indices. */
 };
 
@@ -185,15 +185,15 @@ struct BrainSurfaceStreams
  */
 struct BrainInstancedStreams
 {
-    GpuStreamView vertices;           /**< Six floats per shape vertex: position and normal. */
-    GpuStreamView instances;          /**< 21 floats per instance: four model matrix columns, RGBA, selected flag. */
-    GpuStreamView indices;            /**< 32-bit triangle indices of the shape. */
+    GPUStreamView vertices;           /**< Six floats per shape vertex: position and normal. */
+    GPUStreamView instances;          /**< 21 floats per instance: four model matrix columns, RGBA, selected flag. */
+    GPUStreamView indices;            /**< 32-bit triangle indices of the shape. */
     std::uint32_t index_count = 0;    /**< Number of shape indices. */
     std::uint32_t instance_count = 0; /**< Number of instances. */
 };
 
 /**
- * @brief Describes the frames of the brain view as GpuFrame for any backend.
+ * @brief Describes the frames of the brain view as GPUFrame for any backend.
  *
  * A frame is begun with begin(), filled pane by pane with surfaces, instanced glyphs and the screen overlay in
  * drawing order, and taken with finish(). Meshes are identified by a key of the caller; their streams are copied
@@ -221,7 +221,7 @@ public:
      * @param[in] target   Size and pixel ratio of the target.
      * @param[in] clear    Colour the frame clears to.
      */
-    void begin(const GpuFrameTarget& target, Color clear = Color::black());
+    void begin(const GPUFrameTarget& target, Color clear = Color::black());
 
     //=========================================================================================================
     /**
@@ -236,7 +236,7 @@ public:
      * @return Whether anything was drawn: false for empty streams or a glyph shader.
      */
     bool draw_surface(std::uint64_t key, const BrainSurfaceStreams& streams, BrainShader shader, const BrainSurfaceUniforms& uniforms,
-                      const GpuRect& viewport);
+                      const GPURect& viewport);
 
     //=========================================================================================================
     /**
@@ -251,7 +251,7 @@ public:
      * @return Whether anything was drawn: false for empty streams or a surface shader.
      */
     bool draw_instanced(std::uint64_t key, const BrainInstancedStreams& streams, BrainShader shader, const BrainInstanceUniforms& uniforms,
-                        const GpuRect& viewport);
+                        const GPURect& viewport);
 
     //=========================================================================================================
     /**
@@ -266,7 +266,7 @@ public:
      * @return Whether anything was drawn: false without an image.
      */
     bool draw_slice(std::uint64_t key, const BrainTextureView& image, std::span<const float, 20> quad, const BrainSliceUniforms& uniforms,
-                    const GpuRect& viewport);
+                    const GPURect& viewport);
 
     //=========================================================================================================
     /**
@@ -283,7 +283,7 @@ public:
      * @return Whether anything was drawn: false without a frame.
      */
     bool draw_video_billboard(std::uint64_t key, std::uint64_t textureKey, const BrainTextureView& frame, std::span<const float, 20> quad,
-                              const BrainVideoBillboardUniforms& uniforms, const GpuRect& viewport);
+                              const BrainVideoBillboardUniforms& uniforms, const GPURect& viewport);
 
     //=========================================================================================================
     /**
@@ -300,7 +300,7 @@ public:
      * @return Whether anything was drawn: false without streams or frame.
      */
     bool draw_video_decal(std::uint64_t key, const BrainSurfaceStreams& streams, std::uint64_t textureKey, const BrainTextureView& frame,
-                          const BrainTextureView& depth, const BrainVideoDecalUniforms& uniforms, const GpuRect& viewport);
+                          const BrainTextureView& depth, const BrainVideoDecalUniforms& uniforms, const GPURect& viewport);
 
     //=========================================================================================================
     /**
@@ -326,7 +326,7 @@ public:
      *
      * @return The frame, referring to resources().
      */
-    GpuFrame finish();
+    GPUFrame finish();
 
     //=========================================================================================================
     /**
@@ -343,7 +343,7 @@ public:
     }
 
     /** @return The buffers, textures and pipelines of the frames. */
-    const GpuResources& resources() const
+    const GPUResources& resources() const
     {
         return m_resources;
     }
@@ -364,12 +364,12 @@ private:
         std::uint64_t last_frame = 0;
     };
 
-    GpuHandle stream_buffer(Mesh& mesh, int slot, GpuBufferUsage usage, const GpuStreamView& stream);
+    GpuHandle stream_buffer(Mesh& mesh, int slot, GPUBufferUsage usage, const GPUStreamView& stream);
     GpuHandle texture(std::uint64_t key, const BrainTextureView& view, bool mipmaps);
-    bool surface_buffers(std::uint64_t key, const BrainSurfaceStreams& streams, GpuDraw& draw);
+    bool surface_buffers(std::uint64_t key, const BrainSurfaceStreams& streams, GPUDraw& draw);
     GpuHandle quad_buffer(std::uint64_t key, std::span<const float, 20> quad);
 
-    GpuResources m_resources;
+    GPUResources m_resources;
     std::unordered_map<std::uint64_t, Mesh> m_meshes;
     std::unordered_map<std::uint64_t, Texture> m_textures; /**< By key; a key's second texture (decal depth) at ~key. */
     GpuHandle m_pipelines[7] = {0, 0, 0, 0, 0, 0, 0};
@@ -381,7 +381,7 @@ private:
     GpuHandle m_videoDecalDepthPipeline = 0;
     GpuHandle m_quad = 0;
     GpuHandle m_overlayTexture = 0;
-    GpuFrame m_frame;
+    GPUFrame m_frame;
     std::uint64_t m_frameIndex = 0;
 };
 

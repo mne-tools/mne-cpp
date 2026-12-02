@@ -37,6 +37,19 @@ namespace mne::viz
 class TextMetrics;
 
 /**
+ * The threshold marker that SplinePlot::move_threshold() moves: the left, middle or right one, as the left, middle
+ * or right mouse button picks it.
+ *
+ * @since 3.0.0
+ */
+enum class SplineThreshold
+{
+    Left,   /**< The left threshold. */
+    Middle, /**< The middle threshold. */
+    Right   /**< The right threshold. */
+};
+
+/**
  * @brief A histogram as a Catmull-Rom curve through the class marks, with left, middle and right thresholds.
  *
  * Once thresholds are set, the background between them shows a colour map: its lower half from the left to
@@ -110,6 +123,32 @@ public:
      * @param[in] right    X value of the right threshold.
      */
     void set_thresholds(double left, double middle, double right);
+
+    /**
+     * Places the three thresholds at the given x values sorted into left <= middle <= right; if one of them lies
+     * outside [min_x(), max_x()], at 1 %, 50 % and 99 % of the axis span instead. Does nothing without classes.
+     *
+     * @param[in] first    First x value.
+     * @param[in] second   Second x value.
+     * @param[in] third    Third x value.
+     *
+     * @since 3.0.0
+     */
+    void place_thresholds(double first, double second, double third);
+
+    /**
+     * Moves one threshold to the x value @p x, e.g. where the user clicked (see pixel_to_data_x()): the left one only
+     * left of the middle and right ones, the middle one only between the left and right ones, the right one only
+     * right of the left and middle ones. Ignored without classes or for @p x outside [min_x(), max_x()].
+     *
+     * @param[in] which   The threshold to move.
+     * @param[in] x       Its new x value.
+     *
+     * @return Whether the threshold moved.
+     *
+     * @since 3.0.0
+     */
+    bool move_threshold(SplineThreshold which, double x);
 
     /** @return Whether thresholds are shown. */
     bool has_thresholds() const

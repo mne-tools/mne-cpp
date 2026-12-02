@@ -15,7 +15,7 @@
  * multi-source Dijkstra on the surface adjacency graph to compute
  * geodesic (surface-constrained) distances from a set of seed
  * vertices to all vertices on the mesh; the result is used by
- * @ref mne::viz::Interpolation to build a sparse weight matrix that propagates
+ * @ref mne::viz::MeshInterpolation to build a sparse weight matrix that propagates
  * source / sensor values across the cortex without crossing sulci.
  *
  * @ref mne::viz::GeometryInfo::scdcInterpolationMat "scdcInterpolationMat" fuses the Dijkstra pass and the
@@ -99,13 +99,13 @@ public:
     /**
      * @brief scdcInterpolationMat   Computes geodesic distances (SCDC) and builds the sparse interpolation
      *        matrix in a single pass, without allocating a dense nVertices x nSources distance table.
-     *        Produces identical results to scdc() + Interpolation::createInterpolationMat() but uses
+     *        Produces identical results to scdc() + MeshInterpolation::createInterpolationMat() but uses
      *        dramatically less memory (sparse representation only stores entries within cancelDist).
      *
      * @param[in] matVertices              Vertex positions (nVertices x 3).
      * @param[in] vecNeighborVertices      Adjacency list for each vertex.
      * @param[in] vecVertSubset            Source vertex indices.
-     * @param[in] interpolationFunction    Weight function (e.g. Interpolation::cubic).
+     * @param[in] interpolationFunction    Weight function (e.g. MeshInterpolation::cubic).
      * @param[in] dCancelDist             Maximum geodesic distance for interpolation.
      * @param[in] progressCallback         Optional callback reporting Dijkstra progress (current, total).
      * @param[in] cancelledFlag            Optional pointer to an atomic bool; when set to true the computation aborts early.

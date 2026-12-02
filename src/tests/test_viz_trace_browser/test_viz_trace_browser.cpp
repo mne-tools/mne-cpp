@@ -576,22 +576,22 @@ void test_client_frame()
     client.set_background_color(Color::white());
     client.resize(surface_size(640, 400));
 
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 640;
     target.pixel_height = 400;
-    const GpuFrame frame = client.frame(target);
+    const GPUFrame frame = client.frame(target);
     CHECK(frame.pixel_width == 640 && frame.pixel_height == 400 && frame.passes.size() == 1);
-    const std::vector<GpuDraw>& draws = frame.passes[0].draws;
+    const std::vector<GPUDraw>& draws = frame.passes[0].draws;
     // Six traces and the marker overlay on the traces' rectangle, then the four figures around them
     CHECK(draws.size() == 11);
     if (draws.size() == 11) {
-        const GpuRect traces{120, 44, 506, 294};
+        const GPURect traces{120, 44, 506, 294};
         CHECK(draws[0].viewport == traces && draws[0].scissor == traces && draws[6].viewport == traces);
         CHECK(client.resources().pipeline(draws[0].pipeline)->shader == "channeldata");
-        CHECK(draws[7].viewport == (GpuRect{0, 0, 120, 338}));
-        CHECK(draws[8].viewport == (GpuRect{120, 0, 520, 44}));
-        CHECK(draws[9].viewport == (GpuRect{626, 44, 14, 294}));
-        CHECK(draws[10].viewport == (GpuRect{0, 338, 640, 62}));
+        CHECK(draws[7].viewport == (GPURect{0, 0, 120, 338}));
+        CHECK(draws[8].viewport == (GPURect{120, 0, 520, 44}));
+        CHECK(draws[9].viewport == (GPURect{626, 44, 14, 294}));
+        CHECK(draws[10].viewport == (GPURect{0, 338, 640, 62}));
         for (std::size_t i = 6; i < draws.size(); ++i) {
             CHECK(client.resources().pipeline(draws[i].pipeline)->shader == "overlay");
         }
@@ -615,8 +615,8 @@ void test_client_frame()
     target.pixel_width = 1280;
     target.pixel_height = 800;
     target.device_pixel_ratio = 2.0;
-    const GpuFrame sharp = client.frame(target);
-    CHECK(!sharp.passes[0].draws.empty() && sharp.passes[0].draws[0].viewport == (GpuRect{240, 88, 1012, 588}));
+    const GPUFrame sharp = client.frame(target);
+    CHECK(!sharp.passes[0].draws.empty() && sharp.passes[0].draws[0].viewport == (GPURect{240, 88, 1012, 588}));
     CHECK(client.resources().texture(sharp.passes[0].draws.back().textures[0].texture)->pixel_width() == 1280);
 }
 

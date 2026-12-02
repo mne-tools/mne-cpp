@@ -230,8 +230,8 @@ public:
     void resize(const RenderSurfaceSize& size) override;
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
-    GpuFrame frame(const GpuFrameTarget& target) override;
-    const GpuResources& resources() const override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
 
 private:
     enum class Drag
@@ -264,7 +264,7 @@ private:
     Point m_bandStart;
     Point m_bandEnd;
     Modifier m_bandModifiers = Modifier::None;
-    GpuResources m_resources;
+    GPUResources m_resources;
     GpuHandle m_pipeline = 0;
     GpuHandle m_quad = 0;
     GpuHandle m_texture = 0;

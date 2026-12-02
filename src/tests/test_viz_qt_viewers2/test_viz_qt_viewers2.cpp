@@ -11,7 +11,7 @@
  *           Covers: PanelWidget (HPI, co-registration, forward solution, project, dipole fit, averaging,
  *           artifact rejection, trigger detection, raw view, average selection, apply to, BIDS), ItemTreeView,
  *           ChannelSelectionView, AverageLayoutPanel,
- *           ButterflyPanel, SpectrumPanel, EvokedSetModel, ChannelInfoModel, and RtRawBrowser in a SurfaceView.
+ *           ButterflyPanel, SpectrumPanel, EvokedSetModel, ChannelInfoModel, and RawStreamBrowser in a RenderSurfaceView.
  */
 
 //=============================================================================================================
@@ -40,7 +40,7 @@
 #include <mne/viz/backends/qt/kit/itemlistview.h>
 #include <mne/viz/models/item_list.h>
 #include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/viz/host/trace_browser_client.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/views/trace_geometry.h>
@@ -53,15 +53,15 @@
 #include <mne/viz/panels/average_selection_panel.h>
 #include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/spectrum_panel.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
-#include <mne/viz/host/rt_raw_browser.h>
-#include <mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
+#include <mne/viz/host/raw_stream_browser.h>
+#include <mne/viz/backends/qt/viewers/helpers/evoked_set_model.h>
+#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
 #include <mne/viz/panels/apply_to_panel.h>
 #include <mne/viz/panels/control_3d_panel.h>
-#include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
-#include <mne/viz/backends/qt/viewers/helpers/mneoperator.h>
+#include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
+#include <mne/viz/backends/qt/viewers/helpers/preprocessing_operator.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/core/info.h>
@@ -203,12 +203,12 @@ Eigen::MatrixXd createBrowserTestData()
     return data;
 }
 
-/** A TraceBrowserClient on a ChannelDataModel in a SurfaceView, wired as the applications wire them. */
+/** A TraceBrowserClient on a ChannelDataModel in a RenderSurfaceView, wired as the applications wire them. */
 struct BrowserHost
 {
     ChannelDataModel model;
     TraceBrowserClient browser;
-    SurfaceView view;
+    RenderSurfaceView view;
     std::vector<std::pair<int, bool>> badToggles;
     std::vector<std::pair<TraceBrowserClient::Toggle, bool>> toggles;
     std::vector<double> speeds;
@@ -312,7 +312,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies HpiPanel in a PanelWidget: digitizers, coil frequencies and presets, fit results and reports.
+     * Verifies HPIPanel in a PanelWidget: digitizers, coil frequencies and presets, fit results and reports.
      */
     void hpiPanel_inPanelWidget();
 
@@ -364,7 +364,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that BidsPanel in a PanelWidget constructs and survives all lifecycle transitions.
+     * Verifies that BIDSPanel in a PanelWidget constructs and survives all lifecycle transitions.
      */
     void bidsPanel_lifecycle();
 
@@ -433,14 +433,14 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies a TraceBrowserClient in a SurfaceView on a ChannelDataModel: bad channels hidden and toggled from a
+     * Verifies a TraceBrowserClient in a RenderSurfaceView on a ChannelDataModel: bad channels hidden and toggled from a
      * label, the channel filter and the sample/x mapping.
      */
     void traceBrowser_hidesFiltersAndMapsChannelData();
 
     //=========================================================================================================
     /**
-     * Verifies the keyboard shortcuts of the browser through the SurfaceView: toggles, detrend cycling, scroll
+     * Verifies the keyboard shortcuts of the browser through the RenderSurfaceView: toggles, detrend cycling, scroll
      * speed, time format, navigation and zoom.
      */
     void traceBrowser_keyboardShortcuts();
@@ -505,14 +505,14 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that BidsViewModel constructs, rowCount/columnCount return 0,
+     * Verifies that BIDSViewModel constructs, rowCount/columnCount return 0,
      * addSubject and addSessionToSubject do not crash.
      */
     void bidsViewModel_basics();
 
     //=========================================================================================================
     /**
-     * Verifies BidsPanel over a BidsViewModel: tree building, moves through the form, selection and removal.
+     * Verifies BIDSPanel over a BIDSViewModel: tree building, moves through the form, selection and removal.
      */
     void bidsPanel_treeMovesAndSelection();
 
@@ -524,13 +524,13 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that MNEOperator constructs via default, copy, and type constructors.
+     * Verifies that PreprocessingOperator constructs via default, copy, and type constructors.
      */
     void mneOperator_basics();
 
     //=========================================================================================================
     /**
-     * Verifies RtRawBrowser hosted in a SurfaceView as mne_scan shows it: streamed data move the sweep cursor, a
+     * Verifies RawStreamBrowser hosted in a RenderSurfaceView as mne_scan shows it: streamed data move the sweep cursor, a
      * label click marks a channel, a double click freezes, and the screenshot figure paints with QPainter.
      */
     void rtRawBrowser_inSurfaceView();
@@ -554,7 +554,7 @@ void TestVizQtViewers2::cleanupTestCase()
 void TestVizQtViewers2::hpiPanel_inPanelWidget()
 {
     // An empty settings path keeps the user's stored coil frequencies out of the test
-    auto panel = std::make_shared<HpiPanel>();
+    auto panel = std::make_shared<HPIPanel>();
     PanelWidget view(panel, QString());
     std::vector<std::vector<int>> frequencies;
     std::vector<bool> ssp;
@@ -562,7 +562,7 @@ void TestVizQtViewers2::hpiPanel_inPanelWidget()
     std::vector<int> windows;
     std::vector<std::filesystem::path> digitizerFiles;
     int singleFits = 0;
-    HpiPanel::Callbacks callbacks;
+    HPIPanel::Callbacks callbacks;
     callbacks.coil_frequencies_changed = [&frequencies](const std::vector<int>& coils) {
         frequencies.push_back(coils);
     };
@@ -1603,7 +1603,7 @@ void TestVizQtViewers2::rawViewPanel_widget()
 
 void TestVizQtViewers2::bidsPanel_lifecycle()
 {
-    PanelWidget view(std::make_shared<BidsPanel>(), QString());
+    PanelWidget view(std::make_shared<BIDSPanel>(), QString());
 
     view.setGuiMode(AbstractView::GuiMode::Research);
     view.setProcessingMode(AbstractView::ProcessingMode::Offline);
@@ -2407,7 +2407,7 @@ void TestVizQtViewers2::channelInfoModel_basics()
     model.layoutChanged(std::map<std::string, QPointF>());
 
     // assignedOperatorsChanged with empty map
-    QMultiMap<int, std::shared_ptr<MNEOperator>> emptyOps;
+    QMultiMap<int, std::shared_ptr<PreprocessingOperator>> emptyOps;
     model.assignedOperatorsChanged(emptyOps);
 
     // clearModel — resets to empty Info state
@@ -3340,7 +3340,7 @@ void TestVizQtViewers2::evokedSetModel_extended()
 
 void TestVizQtViewers2::bidsViewModel_basics()
 {
-    BidsViewModel model;
+    BIDSViewModel model;
 
     QVERIFY(model.rowCount() >= 0);
     QVERIFY(model.columnCount() >= 0);
@@ -3393,9 +3393,9 @@ void TestVizQtViewers2::bidsViewModel_basics()
 
 void TestVizQtViewers2::bidsPanel_treeMovesAndSelection()
 {
-    // Wired as the mne_analyze data manager: the panel mirrors the model's BidsTree and the model applies its edits
-    BidsViewModel model;
-    auto panel = std::make_shared<BidsPanel>();
+    // Wired as the mne_analyze data manager: the panel mirrors the model's BIDSTree and the model applies its edits
+    BIDSViewModel model;
+    auto panel = std::make_shared<BIDSPanel>();
     const auto indexOf = [&model](int node) {
         QModelIndex index;
         if (model.tree().contains(node)) {
@@ -3410,7 +3410,7 @@ void TestVizQtViewers2::bidsPanel_treeMovesAndSelection()
     };
     std::vector<int> picked;
     std::vector<int> removed;
-    BidsPanel::Callbacks callbacks;
+    BIDSPanel::Callbacks callbacks;
     callbacks.selection_changed = [&picked](int node) {
         picked.push_back(node);
     };
@@ -3710,16 +3710,16 @@ void TestVizQtViewers2::projectPanel_inPanelWidget()
 void TestVizQtViewers2::mneOperator_basics()
 {
     // Default constructor
-    MNEOperator op1;
-    QCOMPARE(op1.m_OperatorType, MNEOperator::UNKNOWN);
+    PreprocessingOperator op1;
+    QCOMPARE(op1.m_OperatorType, PreprocessingOperator::UNKNOWN);
 
     // Type constructor
-    MNEOperator op2(MNEOperator::FILTER);
-    QCOMPARE(op2.m_OperatorType, MNEOperator::FILTER);
+    PreprocessingOperator op2(PreprocessingOperator::FILTER);
+    QCOMPARE(op2.m_OperatorType, PreprocessingOperator::FILTER);
 
     // Copy constructor
-    MNEOperator op3(op2);
-    QCOMPARE(op3.m_OperatorType, MNEOperator::FILTER);
+    PreprocessingOperator op3(op2);
+    QCOMPARE(op3.m_OperatorType, PreprocessingOperator::FILTER);
 
     QApplication::processEvents();
 }
@@ -3728,14 +3728,14 @@ void TestVizQtViewers2::mneOperator_basics()
 
 void TestVizQtViewers2::rtRawBrowser_inSurfaceView()
 {
-    RtRawBrowser browser;
+    RawStreamBrowser browser;
     auto info = createBrowserTestInfo();
     browser.init(info);
     browser.set_window_size(1);
     int markings = 0;
     std::vector<bool> frozen;
     int triggers = 0;
-    RtRawBrowser::Callbacks callbacks;
+    RawStreamBrowser::Callbacks callbacks;
     callbacks.channel_marking_changed = [&markings] {
         ++markings;
     };
@@ -3748,7 +3748,7 @@ void TestVizQtViewers2::rtRawBrowser_inSurfaceView()
     browser.set_callbacks(std::move(callbacks));
     browser.set_trigger_info({{3.0, Color{255, 0, 0}}}, true, "STI 014", 1.0);
 
-    SurfaceView view;
+    RenderSurfaceView view;
     view.setApi(QRhiWidget::Api::Null);
     view.setClient(&browser.client());
     view.resize(800, 600);

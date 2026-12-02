@@ -40,7 +40,7 @@
 #include "../input/cameracontroller.h"
 #include "../../../../brain/sensorfieldmapper.h"
 #include "../scene/sourceestimatemanager.h"
-#include "../scene/rtsensorstreammanager.h"
+#include <mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point_set.h>
 

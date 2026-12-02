@@ -47,7 +47,7 @@ The documented classes this example uses most:
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`Plot`](../../api/viz-qt/plot.mdx) | Visualization (Qt) |
 | [`Spectrogram`](../../api/dsp/spectrogram.mdx) | Signal Processing |
-| [`TFplot`](../../api/viz-qt/t-fplot.mdx) | Visualization (Qt) |
+| [`TimeFrequencyPlot`](../../api/viz-qt/time-frequency-plot.mdx) | Visualization (Qt) |
 
 ## Used in the API reference
 
@@ -81,7 +81,7 @@ The documented classes this example uses most:
 #include <mne/dsp/tfr/spectrogram.h>
 #include <mne/base/log.h>
 
-#include <mne/viz/backends/qt/plots/tfplot.h>
+#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
@@ -139,7 +139,7 @@ int main(int argc, char* argv[])
     VectorXd dataCol = p_Evoked.data.row(83).transpose();
     MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_Evoked.info.sfreq * 0.1);
 
-    TFplot tfplot(dataSpectrum, p_Evoked.info.sfreq, 1, 50, ColorMaps::Jet, p_Evoked.times(0));
+    TimeFrequencyPlot tfplot(dataSpectrum, p_Evoked.info.sfreq, 1, 50, ColorMaps::Jet, p_Evoked.times(0));
     tfplot.setTitle(QString("%1, %2").arg(p_Evoked.info.ch_names[83], p_Evoked.comment));
     FigureExporter::save(tfplot, "spectrogram", QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the '%2' evoked response; time 0 is the stimulus.").arg(p_Evoked.info.ch_names[83], p_Evoked.comment).toStdString());
     if (!FigureExporter::directory().empty()) {

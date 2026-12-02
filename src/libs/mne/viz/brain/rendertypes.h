@@ -67,7 +67,7 @@ inline uint32_t packABGR(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 0xFF)
  *
  * Each mode corresponds to a different GPU shader program and visual style.
  */
-enum ShaderMode
+enum class ShaderMode
 {
     Standard,    /**< Default Phong-style shading. */
     Holographic, /**< Two-sided holographic effect. */
@@ -100,7 +100,7 @@ enum VisualizationMode
  *
  * @snippet ex_disp3d_scene/main.cpp render_streams_usage
  */
-struct GpuStream
+struct GPUStream
 {
     const void* data = nullptr;   /**< First byte, or nullptr when the stream is empty. */
     std::uint32_t bytes = 0;      /**< Size in bytes. */
@@ -115,9 +115,9 @@ struct GpuStream
  */
 struct InstancedStreams
 {
-    GpuStream vertices;    /**< Shape vertices. */
-    GpuStream indices;     /**< Shape triangle indices (uint32). */
-    GpuStream instances;   /**< Per-instance data. */
+    GPUStream vertices;    /**< Shape vertices. */
+    GPUStream indices;     /**< Shape triangle indices (uint32). */
+    GPUStream instances;   /**< Per-instance data. */
     int indexCount = 0;    /**< Number of indices of the shape. */
     int instanceCount = 0; /**< Number of instances. */
 };

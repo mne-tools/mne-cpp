@@ -39,7 +39,7 @@
 #include "../input/cameracontroller.h"
 #include "../../../../brain/sensorfieldmapper.h"
 #include "../scene/sourceestimatemanager.h"
-#include "../scene/rtsensorstreammanager.h"
+#include <mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/viz/views/brain_view_interaction.h>
@@ -1605,17 +1605,17 @@ private:
     int m_visualizationEditTarget = -1;             /**< Active pane for UI edits (-1 = single, 0..N-1 = multi). */
 
     // ── Active (runtime) copies — kept in sync with selected SubView ──
-    ShaderMode m_brainShaderMode = Standard;          /**< Current brain shader mode. */
-    ShaderMode m_bemShaderMode = Standard;            /**< Current BEM shader mode. */
-    VisualizationMode m_currentVisMode = ModeSurface; /**< Current overlay mode. */
-    bool m_lightingEnabled = true;                    /**< Whether per-fragment lighting is active. */
+    ShaderMode m_brainShaderMode = ShaderMode::Standard; /**< Current brain shader mode. */
+    ShaderMode m_bemShaderMode = ShaderMode::Standard;   /**< Current BEM shader mode. */
+    VisualizationMode m_currentVisMode = ModeSurface;    /**< Current overlay mode. */
+    bool m_lightingEnabled = true;                       /**< Whether per-fragment lighting is active. */
 
     // ── Extracted components ───────────────────────────────────────────
-    viz::OrbitCamera m_camera;                   /**< Camera maths. */
-    viz::BrainViewInteraction m_interaction;     /**< Mouse / wheel / key state machine and pane layout. */
-    SensorFieldMapper m_fieldMapper;             /**< Sensor → surface field mapping helper. */
-    SourceEstimateManager m_sourceManager;       /**< Source estimate lifecycle (load, stream, navigate). */
-    RtSensorStreamManager m_sensorStreamManager; /**< Real-time sensor streaming lifecycle. */
+    viz::OrbitCamera m_camera;                 /**< Camera maths. */
+    viz::BrainViewInteraction m_interaction;   /**< Mouse / wheel / key state machine and pane layout. */
+    SensorFieldMapper m_fieldMapper;           /**< Sensor → surface field mapping helper. */
+    SourceEstimateManager m_sourceManager;     /**< Source estimate lifecycle (load, stream, navigate). */
+    SensorStreamManager m_sensorStreamManager; /**< Real-time sensor streaming lifecycle. */
 
     // ── Camera state (the single-view rotation is m_singleView.rotation) ──
     QVector3D m_sceneCenter = QVector3D(0, 0, 0); /**< Bounding-box centre of the scene. */

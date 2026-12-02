@@ -72,7 +72,7 @@ The documented classes this example uses most:
 - [SettingField](../../api/viz/setting-field.mdx)
 - [SettingsForm](../../api/viz/settings-form.mdx)
 - [SplinePlot](../../api/viz/spline-plot.mdx)
-- [SvgOptions](../../api/viz/svg-options.mdx)
+- [SVGOptions](../../api/viz/svg-options.mdx)
 - [SystemFonts](../../api/viz/system-fonts.mdx)
 - [TextMetrics](../../api/viz/text-metrics.mdx)
 - [TopoInterpolatorOptions](../../api/viz/topo-interpolator-options.mdx)
@@ -368,7 +368,7 @@ int main()
     // As a pane of the brain view: source estimate colours, the head as a translucent shell, the perspective
     // camera a little closer than the fitted distance
     brain.view().overlayMode = ModeSourceEstimate;
-    brain.view().bemShader = Holographic;
+    brain.view().bemShader = ShaderMode::Holographic;
     brain.view().preset = static_cast<int>(ViewPreset::Perspective);
     brain.view().zoom = 6.f;
     const Image picture = brain.render(480, 360, 2.0);

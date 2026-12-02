@@ -7,23 +7,26 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March, 2026
- * @brief    Tests for disp plot widgets — ColorMap verification,
- *           LinePlot, ImageSc, Plot, Spline, Bar, TFplot and Graph.
+ * @brief    Tests for disp plot widgets — Colormap verification,
+ *           LinePlot, HeatmapPlot, Plot, BarChart and SplinePlot painted with Qt, TimeFrequencyPlot and AxesWidget.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/plots/helpers/colormap.h>
+#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/figures/colormap.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/spline.h>
-#include <mne/viz/backends/qt/plots/bar.h>
-#include <mne/viz/backends/qt/plots/tfplot.h>
-#include <mne/viz/backends/qt/plots/graph.h>
+#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/figures/bar_chart.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/spline_plot.h>
+#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
+#include <mne/viz/backends/qt/plots/axes_widget.h>
 #include <mne/viz/figures/figure_writer.h>
 
 //=============================================================================================================
@@ -35,8 +38,9 @@
 #include <QObject>
 #include <QtTest>
 #include <QVector>
-#include <QVector3D>
-#include <QSignalSpy>
+#include <QFont>
+#include <QImage>
+#include <QPainter>
 #include <QFileInfo>
 #include <QImageReader>
 #include <QTemporaryDir>
@@ -71,7 +75,7 @@ class TestVizQtPlots : public QObject
     Q_OBJECT
 
 private slots:
-    // ── ColorMap thorough tests ───────────────────────────────────────
+    // ── Colormap thorough tests ───────────────────────────────────────
     void testJetMonotonicity();
     void testHotMonotonicity();
     void testBoneMonotonicity();
@@ -95,35 +99,33 @@ private slots:
     // ── FigureExporter ──────────────────────────────────────────────────────────────
     void testFigureExporter();
 
-    // ── Graph base class ──────────────────────────────────────────────
-    void testGraphInit();
+    // ── AxesWidget base class ──────────────────────────────────────────────
+    void testAxesWidgetInit();
 
-    // ── ImageSc ───────────────────────────────────────────────────────
-    void testImageScDefaultCtor();
-    void testImageScDoubleMatrix();
-    void testImageScFloatMatrix();
-    void testImageScIntMatrix();
-    void testImageScUpdateData();
-    void testImageScColorRangeAndExtent();
+    // ── HeatmapPlot ───────────────────────────────────────────────────────
+    void testHeatmapPlotDefaultCtor();
+    void testHeatmapPlotDoubleMatrix();
+    void testHeatmapPlotFloatMatrix();
+    void testHeatmapPlotIntMatrix();
+    void testHeatmapPlotUpdateData();
+    void testHeatmapPlotColorRangeAndExtent();
 
     // ── Plot ──────────────────────────────────────────────────────────
     void testPlotDefaultCtor();
     void testPlotWithVector();
     void testPlotUpdateData();
 
-    // ── Spline ────────────────────────────────────────────────────────
-    void testSplineThreshold();
+    // ── BarChart and SplinePlot painted with Qt ──────────────────────
+    void testSplinePlotPainted();
+    void testBarChartPainted();
 
-    // ── Bar ───────────────────────────────────────────────────────────
-    void testBarSetData();
-
-    // ── TFplot ────────────────────────────────────────────────────────
-    void testTFplotConstruction();
-    void testTFplotWithFreqRange();
+    // ── TimeFrequencyPlot ────────────────────────────────────────────────────────
+    void testTimeFrequencyPlotConstruction();
+    void testTimeFrequencyPlotWithFreqRange();
 };
 
 //=============================================================================================================
-// ColorMap thorough tests
+// Colormap thorough tests
 //=============================================================================================================
 
 void TestVizQtPlots::testJetMonotonicity()
@@ -134,7 +136,7 @@ void TestVizQtPlots::testJetMonotonicity()
     bool generallyIncreasing = true;
     for (int step = 0; step <= 10; ++step) {
         const double v = 0.375 + 0.05 * step;
-        QRgb c = ColorMap::valueToJet(v);
+        QRgb c = toQColor(map_color(Colormap::Jet, v)).rgba();
         int r = qRed(c);
         if (r < prevR - 10) { // Allow small dips due to interpolation
             generallyIncreasing = false;
@@ -153,7 +155,7 @@ void TestVizQtPlots::testHotMonotonicity()
     bool increasing = true;
     for (int step = 0; step <= 10; ++step) {
         const double v = 0.1 * step;
-        QRgb c = ColorMap::valueToHot(v);
+        QRgb c = toQColor(map_color(Colormap::Hot, v)).rgba();
         double brightness = (qRed(c) + qGreen(c) + qBlue(c)) / 3.0;
         if (brightness < prevBrightness - 5) {
             increasing = false;
@@ -172,7 +174,7 @@ void TestVizQtPlots::testBoneMonotonicity()
     bool increasing = true;
     for (int step = 0; step <= 10; ++step) {
         const double v = 0.1 * step;
-        QRgb c = ColorMap::valueToBone(v);
+        QRgb c = toQColor(map_color(Colormap::Bone, v)).rgba();
         double brightness = (qRed(c) + qGreen(c) + qBlue(c)) / 3.0;
         if (brightness < prevBrightness - 5) {
             increasing = false;
@@ -187,8 +189,8 @@ void TestVizQtPlots::testBoneMonotonicity()
 void TestVizQtPlots::testCoolTransitions()
 {
     // Cool: at 0 should be cyan-ish (high G, high B), at 1 should be magenta-ish (high R, high B)
-    QRgb c0 = ColorMap::valueToCool(0.0);
-    QRgb c1 = ColorMap::valueToCool(1.0);
+    QRgb c0 = toQColor(map_color(Colormap::Cool, 0.0)).rgba();
+    QRgb c1 = toQColor(map_color(Colormap::Cool, 1.0)).rgba();
 
     // At 0: expect low red, high blue
     QVERIFY(qBlue(c0) >= qRed(c0));
@@ -201,8 +203,8 @@ void TestVizQtPlots::testCoolTransitions()
 void TestVizQtPlots::testViridisLUT()
 {
     // Viridis at 0 should be dark purple, at 1 should be bright yellow
-    QRgb c0 = ColorMap::valueToViridis(0.0);
-    QRgb c1 = ColorMap::valueToViridis(1.0);
+    QRgb c0 = toQColor(map_color(Colormap::Viridis, 0.0)).rgba();
+    QRgb c1 = toQColor(map_color(Colormap::Viridis, 1.0)).rgba();
 
     // At 0: relatively dark
     double b0 = (qRed(c0) + qGreen(c0) + qBlue(c0)) / 3.0;
@@ -222,22 +224,22 @@ void TestVizQtPlots::testViridisNegatedInverse()
     // Due to floor-based discretization, floor(v*255)+floor((1-v)*255)
     // can equal 254 instead of 255, producing ±1 index offset.
     // Verify exact equality at endpoints and near-equality elsewhere.
-    QRgb v0 = ColorMap::valueToViridis(0.0);
-    QRgb n1 = ColorMap::valueToViridisNegated(1.0);
+    QRgb v0 = toQColor(map_color(Colormap::Viridis, 0.0)).rgba();
+    QRgb n1 = toQColor(map_color(Colormap::ViridisNegated, 1.0)).rgba();
     QCOMPARE(qRed(v0), qRed(n1));
     QCOMPARE(qGreen(v0), qGreen(n1));
     QCOMPARE(qBlue(v0), qBlue(n1));
 
-    QRgb v1 = ColorMap::valueToViridis(1.0);
-    QRgb n0 = ColorMap::valueToViridisNegated(0.0);
+    QRgb v1 = toQColor(map_color(Colormap::Viridis, 1.0)).rgba();
+    QRgb n0 = toQColor(map_color(Colormap::ViridisNegated, 0.0)).rgba();
     QCOMPARE(qRed(v1), qRed(n0));
     QCOMPARE(qGreen(v1), qGreen(n0));
     QCOMPARE(qBlue(v1), qBlue(n0));
 
     for (int step = 1; step < 10; ++step) {
         const double v = 0.1 * step;
-        QRgb normal = ColorMap::valueToViridis(v);
-        QRgb negated = ColorMap::valueToViridisNegated(1.0 - v);
+        QRgb normal = toQColor(map_color(Colormap::Viridis, v)).rgba();
+        QRgb negated = toQColor(map_color(Colormap::ViridisNegated, 1.0 - v)).rgba();
         QVERIFY(std::abs(qRed(normal) - qRed(negated)) <= 3);
         QVERIFY(std::abs(qGreen(normal) - qGreen(negated)) <= 3);
         QVERIFY(std::abs(qBlue(normal) - qBlue(negated)) <= 3);
@@ -252,7 +254,7 @@ void TestVizQtPlots::testValueToColorDispatcher()
     QStringList maps = {"Jet", "Hot", "HotNegative1", "HotNegative2",
                         "Bone", "RedBlue", "Cool", "Viridis"};
     for (const auto& name : maps) {
-        QRgb c = ColorMap::valueToColor(0.5, name);
+        QRgb c = toQColor(map_color(name.toStdString(), 0.5)).rgba();
         QVERIFY2(qRed(c) >= 0 && qRed(c) <= 255,
                  qPrintable(QString("Invalid red for map %1").arg(name)));
         QVERIFY(qGreen(c) >= 0 && qGreen(c) <= 255);
@@ -265,8 +267,8 @@ void TestVizQtPlots::testValueToColorDispatcher()
 void TestVizQtPlots::testValueToColorUnknownMap()
 {
     // Unknown map name should fall back to Jet
-    QRgb cUnknown = ColorMap::valueToColor(0.5, "NonExistentMap");
-    QRgb cJet = ColorMap::valueToJet(0.5);
+    QRgb cUnknown = toQColor(map_color("NonExistentMap", 0.5)).rgba();
+    QRgb cJet = toQColor(map_color(Colormap::Jet, 0.5)).rgba();
     QCOMPARE(cUnknown, cJet);
 }
 
@@ -276,13 +278,13 @@ void TestVizQtPlots::testColormapBoundaryClamp()
 {
     // Test that extreme values don't cause crashes
     for (double v : {-100.0, -1.0, 0.0, 1.0, 100.0}) {
-        QRgb jet = ColorMap::valueToJet(v);
+        QRgb jet = toQColor(map_color(Colormap::Jet, v)).rgba();
         QVERIFY(qRed(jet) >= 0 && qRed(jet) <= 255);
 
-        QRgb hot = ColorMap::valueToHot(v);
+        QRgb hot = toQColor(map_color(Colormap::Hot, v)).rgba();
         QVERIFY(qRed(hot) >= 0 && qRed(hot) <= 255);
 
-        QRgb bone = ColorMap::valueToBone(v);
+        QRgb bone = toQColor(map_color(Colormap::Bone, v)).rgba();
         QVERIFY(qRed(bone) >= 0 && qRed(bone) <= 255);
     }
 }
@@ -292,17 +294,17 @@ void TestVizQtPlots::testColormapBoundaryClamp()
 void TestVizQtPlots::testRedBlueSymmetry()
 {
     // RedBlue should be symmetric: R channel at +v ≈ B channel at -v
-    QRgb cPos = ColorMap::valueToRedBlue(0.8);
-    QRgb cNeg = ColorMap::valueToRedBlue(-0.8);
+    QRgb cPos = toQColor(map_color(Colormap::RedBlue, 0.8)).rgba();
+    QRgb cNeg = toQColor(map_color(Colormap::RedBlue, -0.8)).rgba();
     // At +0.8 should be reddish, at -0.8 should be bluish
     QVERIFY(qRed(cPos) > qBlue(cPos));
     QVERIFY(qBlue(cNeg) > qRed(cNeg));
 
     // valueToColor takes [0, 1] for every map: RedBlue runs from blue through white to red
-    QCOMPARE(ColorMap::valueToColor(0.0, "RedBlue"), ColorMap::valueToRedBlue(-1.0));
-    QCOMPARE(ColorMap::valueToColor(0.5, "RedBlue"), qRgb(255, 255, 255));
-    QCOMPARE(ColorMap::valueToColor(1.0, "RedBlue"), ColorMap::valueToRedBlue(1.0));
-    QVERIFY(qBlue(ColorMap::valueToColor(0.0, "RedBlue")) > qRed(ColorMap::valueToColor(0.0, "RedBlue")));
+    QCOMPARE(toQColor(map_color("RedBlue", 0.0)).rgba(), toQColor(map_color(Colormap::RedBlue, -1.0)).rgba());
+    QCOMPARE(toQColor(map_color("RedBlue", 0.5)).rgba(), qRgb(255, 255, 255));
+    QCOMPARE(toQColor(map_color("RedBlue", 1.0)).rgba(), toQColor(map_color(Colormap::RedBlue, 1.0)).rgba());
+    QVERIFY(qBlue(toQColor(map_color("RedBlue", 0.0)).rgba()) > qRed(toQColor(map_color("RedBlue", 0.0)).rgba()));
 }
 
 //=============================================================================================================
@@ -310,7 +312,7 @@ void TestVizQtPlots::testRedBlueSymmetry()
 void TestVizQtPlots::testJetGreenAtCenter()
 {
     // Jet colormap should have high green at the center (0.5)
-    QRgb c = ColorMap::valueToJet(0.5);
+    QRgb c = toQColor(map_color(Colormap::Jet, 0.5)).rgba();
     QVERIFY(qGreen(c) >= 200);
 }
 
@@ -524,64 +526,64 @@ void TestVizQtPlots::testFigureExporter()
 }
 
 //=============================================================================================================
-// Graph base class
+// AxesWidget base class
 //=============================================================================================================
 
-void TestVizQtPlots::testGraphInit()
+void TestVizQtPlots::testAxesWidgetInit()
 {
-    Graph graph;
+    AxesWidget graph;
     QVERIFY(graph.minimumWidth() > 0);
     QVERIFY(graph.minimumHeight() > 0);
 }
 
 //=============================================================================================================
-// ImageSc
+// HeatmapPlot
 //=============================================================================================================
 
-void TestVizQtPlots::testImageScDefaultCtor()
+void TestVizQtPlots::testHeatmapPlotDefaultCtor()
 {
-    ImageSc img;
+    HeatmapPlot img;
     QVERIFY(img.minimumWidth() > 0);
 }
 
 //=============================================================================================================
 
-void TestVizQtPlots::testImageScDoubleMatrix()
+void TestVizQtPlots::testHeatmapPlotDoubleMatrix()
 {
     MatrixXd mat(3, 4);
     mat << 1, 2, 3, 4,
         5, 6, 7, 8,
         9, 10, 11, 12;
-    ImageSc img(mat);
+    HeatmapPlot img(mat);
     QVERIFY(img.minimumWidth() > 0);
 }
 
 //=============================================================================================================
 
-void TestVizQtPlots::testImageScFloatMatrix()
+void TestVizQtPlots::testHeatmapPlotFloatMatrix()
 {
     MatrixXf mat(2, 3);
     mat << 1.0f, 2.0f, 3.0f,
         4.0f, 5.0f, 6.0f;
-    ImageSc img(mat);
+    HeatmapPlot img(mat);
     QVERIFY(img.minimumWidth() > 0);
 }
 
 //=============================================================================================================
 
-void TestVizQtPlots::testImageScIntMatrix()
+void TestVizQtPlots::testHeatmapPlotIntMatrix()
 {
     MatrixXi mat(2, 2);
     mat << 1, 2, 3, 4;
-    ImageSc img(mat);
+    HeatmapPlot img(mat);
     QVERIFY(img.minimumWidth() > 0);
 }
 
 //=============================================================================================================
 
-void TestVizQtPlots::testImageScUpdateData()
+void TestVizQtPlots::testHeatmapPlotUpdateData()
 {
-    ImageSc img;
+    HeatmapPlot img;
     MatrixXd mat(3, 3);
     mat << 1, 0, 0, 0, 1, 0, 0, 0, 1;
     img.updateData(mat);
@@ -599,22 +601,22 @@ void TestVizQtPlots::testImageScUpdateData()
     QImage image = img.grab().toImage();
     const QColor low = image.pixelColor(110, 150);
     const QColor high = image.pixelColor(240, 150);
-    QCOMPARE(low.rgb(), ColorMap::valueToColor(0.0, QStringLiteral("Jet")));
-    QCOMPARE(high.rgb(), ColorMap::valueToColor(1.0, QStringLiteral("Jet")));
+    QCOMPARE(low.rgb(), toQColor(map_color("Jet", 0.0)).rgba());
+    QCOMPARE(high.rgb(), toQColor(map_color("Jet", 1.0)).rgba());
 
     // A constant matrix has no range: it maps to one colour instead of NaN
     MatrixXd constant = MatrixXd::Constant(2, 2, 7.0);
     img.updateData(constant);
     image = img.grab().toImage();
     QCOMPARE(image.pixelColor(110, 150), image.pixelColor(240, 150));
-    QCOMPARE(image.pixelColor(110, 150).rgb(), ColorMap::valueToColor(0.0, QStringLiteral("Jet")));
+    QCOMPARE(image.pixelColor(110, 150).rgb(), toQColor(map_color("Jet", 0.0)).rgba());
 }
 
 //=============================================================================================================
 
-void TestVizQtPlots::testImageScColorRangeAndExtent()
+void TestVizQtPlots::testHeatmapPlotColorRangeAndExtent()
 {
-    ImageSc img;
+    HeatmapPlot img;
     img.resize(400, 300);
     img.setColorMap(QStringLiteral("Jet"));
     MatrixXd values(1, 3);
@@ -626,13 +628,13 @@ void TestVizQtPlots::testImageScColorRangeAndExtent()
     QList<QRgb> colors;
     for (int x = 0; x < image.width(); ++x) {
         const QRgb c = image.pixel(x, 150);
-        if (colors.isEmpty() ? c == ColorMap::valueToColor(0.0, QStringLiteral("Jet")) : c != colors.last()) {
+        if (colors.isEmpty() ? c == toQColor(map_color("Jet", 0.0)).rgba() : c != colors.last()) {
             colors.append(c);
         }
     }
     QVERIFY(colors.size() >= 3);
-    QCOMPARE(colors[1], ColorMap::valueToColor(0.5, QStringLiteral("Jet")));
-    QCOMPARE(colors[2], ColorMap::valueToColor(1.0, QStringLiteral("Jet")));
+    QCOMPARE(colors[1], toQColor(map_color("Jet", 0.5)).rgba());
+    QCOMPARE(colors[2], toQColor(map_color("Jet", 1.0)).rgba());
 
     // Axis ticks follow the extent: the plot gains a label wider than any column index
     QImage indices = img.grab().toImage();
@@ -703,60 +705,36 @@ void TestVizQtPlots::testPlotUpdateData()
 }
 
 //=============================================================================================================
-// Spline
+// BarChart and SplinePlot painted with Qt
 //=============================================================================================================
 
-void TestVizQtPlots::testSplineThreshold()
+namespace
 {
-    Spline spline;
-    spline.resize(320, 250);
-    // No data yet: thresholds are ignored
-    spline.setThreshold(QVector3D(1.0f, 2.0f, 3.0f));
-    QCOMPARE(spline.getThreshold(), QVector3D());
 
-    // Class limits 0..4 with frequencies per class
-    VectorXd limits(5);
-    limits << 0.0, 1.0, 2.0, 3.0, 4.0;
-    VectorXi freq(4);
-    freq << 10, 25, 15, 30;
-    spline.setData(limits, freq);
+/** Paints @p figure at @p width x @p height on white with Qt's text, as a widget shows it. */
+template<typename Figure>
+QImage paintFigure(const Figure& figure, int width, int height)
+{
+    QImage image(width, height, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    const QFont font;
+    const QtTextMetrics metrics(font);
+    Canvas canvas(width, height);
+    figure.draw(canvas, metrics, toSceneFont(font));
+    paintScene(painter, canvas.display_list(), font);
+    return image;
+}
 
-    // In-range thresholds are sorted into left <= middle <= right
-    spline.setThreshold(QVector3D(3.0f, 1.0f, 2.0f));
-    QCOMPARE(spline.getThreshold(), QVector3D(1.0f, 2.0f, 3.0f));
+} // namespace
 
-    // Out of range: fall back to thresholds inside the axis range [min, max]
-    spline.setThreshold(QVector3D(-5.0f, 2.0f, 3.0f));
-    QVector3D fallback = spline.getThreshold();
-    QVERIFY(fallback.x() >= 0.0f && fallback.x() < fallback.y() && fallback.y() < fallback.z() && fallback.z() <= 4.0f);
-
-    // Negative limits: the fallback must stay inside [-4, -1]
-    VectorXd negative(4);
-    negative << -4.0, -3.0, -2.0, -1.0;
-    VectorXi negativeFreq(3);
-    negativeFreq << 1, 2, 3;
-    spline.setData(negative, negativeFreq);
-    spline.setThreshold(QVector3D(10.0f, 20.0f, 30.0f));
-    fallback = spline.getThreshold();
-    QVERIFY2(fallback.x() >= -4.0f && fallback.x() < fallback.y() && fallback.y() < fallback.z() && fallback.z() <= -1.0f,
-             qPrintable(QStringLiteral("%1 %2 %3").arg(fallback.x()).arg(fallback.y()).arg(fallback.z())));
-
-    // Clicking sets a threshold at the clicked data value: left button sets the left one
-    spline.setData(limits, freq);
-    QSignalSpy borderSpy(&spline, &Spline::borderChanged);
-    const double plotWidth = spline.width() - 60 - 20;
-    const QPointF at1(60 + plotWidth / 4.0, 100);
-    QMouseEvent press(QEvent::MouseButtonPress, at1, spline.mapToGlobal(at1), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(&spline, &press);
-    QCOMPARE(borderSpy.size(), 1);
-    QVERIFY(std::fabs(borderSpy.at(0).at(0).toDouble() - 1.0) < 1e-6);
-    QVERIFY(!spline.grab().isNull());
-
+void TestVizQtPlots::testSplinePlotPainted()
+{
     // The title is drawn above the plot area
-    Spline titled(nullptr, QStringLiteral("Amplitudes"));
-    titled.resize(320, 250);
-    titled.setData(limits, freq);
-    const QImage top = titled.grab().toImage().copy(80, 0, 200, 24);
+    SplinePlot titled;
+    titled.set_title("Amplitudes");
+    titled.set_classes({{0.5, 10}, {1.5, 25}, {2.5, 15}, {3.5, 30}}, 0.0, 4.0);
+    const QImage top = paintFigure(titled, 320, 250).copy(80, 0, 200, 24);
     int dark = 0;
     for (int y = 0; y < top.height(); ++y) {
         for (int x = 0; x < top.width(); ++x) {
@@ -767,21 +745,14 @@ void TestVizQtPlots::testSplineThreshold()
 }
 
 //=============================================================================================================
-// Bar
-//=============================================================================================================
 
-void TestVizQtPlots::testBarSetData()
+void TestVizQtPlots::testBarChartPainted()
 {
-    Bar bar("Histogram");
-    bar.resize(380, 300);
-
-    // Four class limits bound three classes; the fourth frequency has no class
-    VectorXd limits(4);
-    limits << 0.0, 1.0, 2.0, 3.0;
-    VectorXi freq(4);
-    freq << 5, 15, 10, 20;
-    bar.setData(limits, freq, 2);
-    const QImage image = bar.grab().toImage();
+    // Three classes 0 to 1, 1 to 2, 2 to 3
+    BarChart bar;
+    bar.set_title("Histogram");
+    bar.set_bars({"0 to 1", "1 to 2", "2 to 3"}, {5, 15, 10});
+    const QImage image = paintFigure(bar, 380, 300);
 
     // Plot area x 60..360, y 40..200: bar heights relative to the largest class (15)
     const auto isBar = [&](double x, int y) {
@@ -796,14 +767,14 @@ void TestVizQtPlots::testBarSetData()
 }
 
 //=============================================================================================================
-// TFplot
+// TimeFrequencyPlot
 //=============================================================================================================
 
 namespace
 {
-struct TFplotProbe : public TFplot
+struct TFplotProbe : public TimeFrequencyPlot
 {
-    using TFplot::TFplot;
+    using TimeFrequencyPlot::TimeFrequencyPlot;
     MatrixXd data() const
     {
         MatrixXd matrix(m_plot.rows(), m_plot.cols());
@@ -826,7 +797,7 @@ struct TFplotProbe : public TFplot
 };
 } // namespace
 
-void TestVizQtPlots::testTFplotConstruction()
+void TestVizQtPlots::testTimeFrequencyPlotConstruction()
 {
     // Spectrogram shape: N/2 frequency rows of an N-point FFT x N time samples
     MatrixXd tfMatrix = MatrixXd::Random(10, 20).cwiseAbs();
@@ -839,7 +810,7 @@ void TestVizQtPlots::testTFplotConstruction()
 
 //=============================================================================================================
 
-void TestVizQtPlots::testTFplotWithFreqRange()
+void TestVizQtPlots::testTimeFrequencyPlotWithFreqRange()
 {
     // 100 samples at 100 Hz: row k is k Hz
     MatrixXd tfMatrix = MatrixXd::Zero(50, 100);

@@ -27,7 +27,7 @@
 #include <Models/virtualchannelmodel.h>
 #include <Windows/virtualchannelwindow.h>
 #include <Views/rawview.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>

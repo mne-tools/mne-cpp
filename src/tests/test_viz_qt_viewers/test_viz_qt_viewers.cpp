@@ -874,10 +874,10 @@ void TestVizQtViewers::timeFrequencyPanel_widget()
 
 void TestVizQtViewers::spharaPanel_widget()
 {
-    auto panel = std::make_shared<SpharaPanel>();
+    auto panel = std::make_shared<SPHARAPanel>();
     std::vector<bool> activations;
     std::vector<std::tuple<std::string, int, int>> options;
-    SpharaPanel::Callbacks callbacks;
+    SPHARAPanel::Callbacks callbacks;
     callbacks.activation_changed = [&activations](bool active) {
         activations.push_back(active);
     };

@@ -231,7 +231,7 @@ void TestVizQtViewstate::testSubViewLoadSave()
         QtSettingsStore store(settings);
         SubView sv;
         sv.surfaceType = "inflated";
-        sv.brainShader = Holographic;
+        sv.brainShader = ShaderMode::Holographic;
         sv.zoom = 1.5f;
         sv.preset = 3;
         sv.visibility.dipoles = false;
@@ -242,7 +242,7 @@ void TestVizQtViewstate::testSubViewLoadSave()
     SubView sv;
     sv.load(store, "multi2_");
     QCOMPARE(sv.surfaceType, std::string("inflated"));
-    QCOMPARE(sv.brainShader, Holographic);
+    QCOMPARE(sv.brainShader, ShaderMode::Holographic);
     QCOMPARE(sv.zoom, 1.5f);
     QCOMPARE(sv.preset, 3);
     QVERIFY(!sv.visibility.dipoles);
@@ -295,7 +295,7 @@ void TestVizQtViewstate::testSubViewDefaults()
 {
     SubView sv;
     QCOMPARE(sv.surfaceType, QString("pial"));
-    QCOMPARE(sv.brainShader, Standard);
+    QCOMPARE(sv.brainShader, ShaderMode::Standard);
     QCOMPARE(sv.overlayMode, ModeSurface);
     QCOMPARE(sv.zoom, 0.0f);
     QCOMPARE(sv.preset, 1);
@@ -379,19 +379,19 @@ void TestVizQtViewstate::testDefaultForIndex()
 
 void TestVizQtViewstate::testShaderModeFromName()
 {
-    QCOMPARE(shaderModeFromName("Standard"), Standard);
-    QCOMPARE(shaderModeFromName("Holographic"), Holographic);
-    QCOMPARE(shaderModeFromName("Anatomical"), Anatomical);
-    QCOMPARE(shaderModeFromName("XRay"), XRay);
+    QCOMPARE(shaderModeFromName("Standard"), ShaderMode::Standard);
+    QCOMPARE(shaderModeFromName("Holographic"), ShaderMode::Holographic);
+    QCOMPARE(shaderModeFromName("Anatomical"), ShaderMode::Anatomical);
+    QCOMPARE(shaderModeFromName("XRay"), ShaderMode::XRay);
 }
 
 //=============================================================================================================
 
 void TestVizQtViewstate::testShaderModeName()
 {
-    QCOMPARE(shaderModeName(Standard), QString("Standard"));
-    QCOMPARE(shaderModeName(Holographic), QString("Holographic"));
-    QCOMPARE(shaderModeName(Anatomical), QString("Anatomical"));
+    QCOMPARE(shaderModeName(ShaderMode::Standard), QString("Standard"));
+    QCOMPARE(shaderModeName(ShaderMode::Holographic), QString("Holographic"));
+    QCOMPARE(shaderModeName(ShaderMode::Anatomical), QString("Anatomical"));
 }
 
 //=============================================================================================================

@@ -47,7 +47,7 @@ class TextMetrics;
  *
  * @since 3.0.0
  */
-struct SvgOptions
+struct SVGOptions
 {
     std::string title;                      /**< Text of the title element, none if empty. */
     std::string font_family = "sans-serif"; /**< Family of fonts without one. */
@@ -69,7 +69,7 @@ struct SvgOptions
  *
  * @since 3.0.0
  */
-VIZSHARED_EXPORT std::string to_svg(const DisplayList& list, const SvgOptions& options = {});
+VIZSHARED_EXPORT std::string to_svg(const DisplayList& list, const SVGOptions& options = {});
 
 /**
  * Writes @p list as an SVG file, see to_svg().
@@ -83,7 +83,7 @@ VIZSHARED_EXPORT std::string to_svg(const DisplayList& list, const SvgOptions& o
  * @since 3.0.0
  */
 [[nodiscard]] VIZSHARED_EXPORT Expected<void> write_svg(const DisplayList& list, const std::filesystem::path& path,
-                                                        const SvgOptions& options = {});
+                                                        const SVGOptions& options = {});
 
 } // namespace mne::viz
 

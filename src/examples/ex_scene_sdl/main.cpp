@@ -115,7 +115,7 @@ Eigen::MatrixXd synthetic_block(int first, int samples)
  *
  * @return The number of frames drawn.
  */
-int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
+int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
 {
     constexpr int kSensors = 16;
     constexpr int kSamples = 300;
@@ -177,7 +177,7 @@ int run_average_layout(sdl::SdlHost& host, const TextMetrics& metrics)
  *
  * @return The number of frames drawn.
  */
-int run_spectrum(sdl::SdlHost& host, const TextMetrics& metrics)
+int run_spectrum(sdl::SDLHost& host, const TextMetrics& metrics)
 {
     constexpr int kSpectrumChannels = 8;
     constexpr int kBins = 256;
@@ -219,7 +219,7 @@ int run_spectrum(sdl::SdlHost& host, const TextMetrics& metrics)
  *
  * @return The number of frames drawn.
  */
-int run_channel_selection(sdl::SdlHost& host, const TextMetrics& metrics)
+int run_channel_selection(sdl::SDLHost& host, const TextMetrics& metrics)
 {
     //! [channel_selection_panel_usage]
     // The Vectorview layout and the mne_browse_raw groups of the installed resources
@@ -249,7 +249,7 @@ int run_channel_selection(sdl::SdlHost& host, const TextMetrics& metrics)
  *
  * @return The number of frames drawn.
  */
-int run_browser(sdl::SdlHost& host, const TextMetrics& metrics)
+int run_browser(sdl::SDLHost& host, const TextMetrics& metrics)
 {
     constexpr int kSeconds = 60;
     TraceBuffer buffer;
@@ -321,7 +321,7 @@ int run_browser(sdl::SdlHost& host, const TextMetrics& metrics)
  *
  * @return The number of frames drawn.
  */
-int run_panel(sdl::SdlHost& host, const std::string& which, const TextMetrics& metrics)
+int run_panel(sdl::SDLHost& host, const std::string& which, const TextMetrics& metrics)
 {
     if (which == "average") {
         return run_average_layout(host, metrics);
@@ -377,7 +377,7 @@ int run_panel(sdl::SdlHost& host, const std::string& which, const TextMetrics& m
 
 int main(int argc, char* argv[])
 {
-    sdl::SdlHost::Options options;
+    sdl::SDLHost::Options options;
     options.title = "MNE-CPP trace view (SDL3, no Qt)";
     std::string panel;
     bool browser = false;
@@ -401,7 +401,7 @@ int main(int argc, char* argv[])
     }
 
     //! [sdl_host_usage]
-    sdl::SdlHost host(options);
+    sdl::SDLHost host(options);
     if (!host.is_open()) {
         std::fprintf(stderr, "Cannot open the window: %s\n", host.error().c_str());
         return 1;

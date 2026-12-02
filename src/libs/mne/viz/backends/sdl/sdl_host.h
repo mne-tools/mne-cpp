@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    SdlHost shows any mne_viz view in an SDL3 window.
+ * @brief    SDLHost shows any mne_viz view in an SDL3 window.
  *
- * SdlHost opens an SDL3 window, translates SDL mouse, wheel and key events to the input events of mne_viz and
+ * SDLHost opens an SDL3 window, translates SDL mouse, wheel and key events to the input events of mne_viz and
  * hands them to a SurfaceClient. Each frame the client describes is executed by the software renderer of mne_viz
  * and shown as an SDL texture, so neither Qt nor a GPU is needed; SDL's dummy video driver runs it headless.
  */
@@ -60,7 +60,7 @@ namespace mne::viz::sdl
  *
  * @since 3.0.0
  */
-class VIZSDLSHARED_EXPORT SdlHost : public RenderSurface
+class VIZSDLSHARED_EXPORT SDLHost : public RenderSurface
 {
 public:
     //=========================================================================================================
@@ -84,7 +84,7 @@ public:
      *
      * @since 3.0.0
      */
-    explicit SdlHost(Options options);
+    explicit SDLHost(Options options);
 
     //=========================================================================================================
     /**
@@ -92,10 +92,10 @@ public:
      *
      * @since 3.0.0
      */
-    ~SdlHost() override;
+    ~SDLHost() override;
 
-    SdlHost(const SdlHost&) = delete;
-    SdlHost& operator=(const SdlHost&) = delete;
+    SDLHost(const SDLHost&) = delete;
+    SDLHost& operator=(const SDLHost&) = delete;
 
     //=========================================================================================================
     /**

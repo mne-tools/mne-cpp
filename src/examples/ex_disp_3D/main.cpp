@@ -36,7 +36,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
+#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
 
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation_set.h>

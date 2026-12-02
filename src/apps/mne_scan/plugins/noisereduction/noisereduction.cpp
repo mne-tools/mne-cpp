@@ -306,8 +306,8 @@ void NoiseReduction::initPluginControlWidgets()
         this->setFilter(design->filter());
 
         // SPHARA settings
-        auto sphara = std::make_shared<SpharaPanel>();
-        SpharaPanel::Callbacks spharaCallbacks;
+        auto sphara = std::make_shared<SPHARAPanel>();
+        SPHARAPanel::Callbacks spharaCallbacks;
         spharaCallbacks.activation_changed = [this](bool active) {
             setSpharaActive(active);
         };

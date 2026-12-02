@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    BidsPanel class definition.
+ * @brief    BIDSPanel class definition.
  */
 
 //=============================================================================================================
@@ -63,10 +63,10 @@ SettingField action(const char* key, const char* label, const char* group, const
 
 bool is_movable_data(int type)
 {
-    return type == BidsTree::Functional || type == BidsTree::Anatomical || type == BidsTree::Behavioral;
+    return type == BIDSTree::Functional || type == BIDSTree::Anatomical || type == BIDSTree::Behavioral;
 }
 
-void collect(const BidsTree& tree, const ItemTree& shown, int node, std::vector<ItemTree::Item>& items)
+void collect(const BIDSTree& tree, const ItemTree& shown, int node, std::vector<ItemTree::Item>& items)
 {
     ItemTree::Item item;
     item.id = node;
@@ -85,7 +85,7 @@ void collect(const BidsTree& tree, const ItemTree& shown, int node, std::vector<
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-BidsPanel::BidsPanel()
+BIDSPanel::BIDSPanel()
 : Panel("BidsView", "Data")
 , m_items(std::make_shared<ItemTree>())
 {
@@ -133,7 +133,7 @@ BidsPanel::BidsPanel()
         }
     });
     m_items->set_remove_handler([this](int node) {
-        if (!m_tree.contains(node) || m_tree.node(node).type == BidsTree::Subject) {
+        if (!m_tree.contains(node) || m_tree.node(node).type == BIDSTree::Subject) {
             return false;
         }
         changed(kRemove);
@@ -143,7 +143,7 @@ BidsPanel::BidsPanel()
 
 //=============================================================================================================
 
-BidsPanel::~BidsPanel()
+BIDSPanel::~BIDSPanel()
 {
     m_items->set_remove_handler({});
     m_items->remove_listener(m_itemsListener);
@@ -152,14 +152,14 @@ BidsPanel::~BidsPanel()
 
 //=============================================================================================================
 
-void BidsPanel::set_callbacks(Callbacks callbacks)
+void BIDSPanel::set_callbacks(Callbacks callbacks)
 {
     m_callbacks = std::move(callbacks);
 }
 
 //=============================================================================================================
 
-void BidsPanel::set_bids_tree(const BidsTree& tree)
+void BIDSPanel::set_bids_tree(const BIDSTree& tree)
 {
     m_tree = tree;
     rebuild();
@@ -167,7 +167,7 @@ void BidsPanel::set_bids_tree(const BidsTree& tree)
 
 //=============================================================================================================
 
-void BidsPanel::select(int node)
+void BIDSPanel::select(int node)
 {
     m_updating = true;
     m_items->select(m_tree.contains(node) ? node : -1);
@@ -177,14 +177,14 @@ void BidsPanel::select(int node)
 
 //=============================================================================================================
 
-int BidsPanel::selected() const
+int BIDSPanel::selected() const
 {
     return m_items->current();
 }
 
 //=============================================================================================================
 
-void BidsPanel::rebuild()
+void BIDSPanel::rebuild()
 {
     std::vector<ItemTree::Item> items;
     for (const int subject : m_tree.subjects()) {
@@ -198,14 +198,14 @@ void BidsPanel::rebuild()
 
 //=============================================================================================================
 
-void BidsPanel::update_actions()
+void BIDSPanel::update_actions()
 {
     SettingsForm& f = form();
     const int node = selected();
     const bool has = m_tree.contains(node);
     std::vector<SettingChoice> choices;
     std::string label = "Move to";
-    if (has && m_tree.node(node).type == BidsTree::Session) {
+    if (has && m_tree.node(node).type == BIDSTree::Session) {
         label = "Move session to";
         for (const int subject : m_tree.subjects()) {
             if (subject != m_tree.node(node).subject) {
@@ -216,7 +216,7 @@ void BidsPanel::update_actions()
         label = "Move data to";
         for (const int subject : m_tree.subjects()) {
             for (const int session : m_tree.node(subject).children) {
-                if (session != m_tree.node(node).session && m_tree.node(session).type == BidsTree::Session) {
+                if (session != m_tree.node(node).session && m_tree.node(session).type == BIDSTree::Session) {
                     choices.push_back({std::to_string(session), m_tree.node(subject).name + "/" + m_tree.node(session).name});
                 }
             }
@@ -234,7 +234,7 @@ void BidsPanel::update_actions()
 
 //=============================================================================================================
 
-void BidsPanel::changed(const std::string& key)
+void BIDSPanel::changed(const std::string& key)
 {
     const std::string name = form().get<std::string>(kName);
     const int node = selected();
@@ -270,7 +270,7 @@ void BidsPanel::changed(const std::string& key)
         if (!m_tree.contains(target)) {
             return;
         }
-        if (m_tree.node(node).type == BidsTree::Session) {
+        if (m_tree.node(node).type == BIDSTree::Session) {
             if (m_callbacks.move_session) {
                 m_callbacks.move_session(node, target);
                 return;
@@ -298,7 +298,7 @@ void BidsPanel::changed(const std::string& key)
 
 //=============================================================================================================
 
-void BidsPanel::selection_changed()
+void BIDSPanel::selection_changed()
 {
     update_actions();
     if (m_callbacks.selection_changed) {
@@ -308,7 +308,7 @@ void BidsPanel::selection_changed()
 
 //=============================================================================================================
 
-void BidsPanel::picked(int node)
+void BIDSPanel::picked(int node)
 {
     // Edits of the panel's own tree select the edited node as if the user did
     select(node);

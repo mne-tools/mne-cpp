@@ -17,7 +17,7 @@
 #include "rawview.h"
 
 #include <mne/core/info.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
 #include <mne/viz/figures/canvas.h>
@@ -48,7 +48,7 @@ using namespace MNEBROWSE;
 using namespace mne::viz;
 using mne::viz::qt::ChannelDataModel;
 using mne::viz::qt::DetrendMode;
-using mne::viz::qt::SurfaceView;
+using mne::viz::qt::RenderSurfaceView;
 using mne::viz::qt::toSceneColor;
 
 //=============================================================================================================
@@ -63,7 +63,7 @@ RawView::RawView(const QString& sSettingsPath, QWidget* parent)
 {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    m_pSurfaceView = new SurfaceView(this);
+    m_pSurfaceView = new RenderSurfaceView(this);
     m_pSurfaceView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     layout->addWidget(m_pSurfaceView);
     setFocusProxy(m_pSurfaceView);

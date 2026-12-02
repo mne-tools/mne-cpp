@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    SpharaPanel class definition.
+ * @brief    SPHARAPanel class definition.
  */
 
 //=============================================================================================================
@@ -61,7 +61,7 @@ SettingField functions(const char* key, const char* label, int value)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-SpharaPanel::SpharaPanel()
+SPHARAPanel::SPHARAPanel()
 : Panel("SpharaSettingsView", "SPHARA Settings")
 {
     set_width(330);
@@ -106,42 +106,42 @@ SpharaPanel::SpharaPanel()
 
 //=============================================================================================================
 
-SpharaPanel::~SpharaPanel()
+SPHARAPanel::~SPHARAPanel()
 {
     form().remove_listener(m_listener);
 }
 
 //=============================================================================================================
 
-bool SpharaPanel::active() const
+bool SPHARAPanel::active() const
 {
     return form().get<bool>(kActive);
 }
 
 //=============================================================================================================
 
-std::string SpharaPanel::system() const
+std::string SPHARAPanel::system() const
 {
     return form().get<std::string>(kSystem);
 }
 
 //=============================================================================================================
 
-int SpharaPanel::first() const
+int SPHARAPanel::first() const
 {
     return form().get<int>(kFirst);
 }
 
 //=============================================================================================================
 
-int SpharaPanel::second() const
+int SPHARAPanel::second() const
 {
     return form().get<int>(kSecond);
 }
 
 //=============================================================================================================
 
-void SpharaPanel::update_system_fields()
+void SPHARAPanel::update_system_fields()
 {
     const bool updating = std::exchange(m_updating, true);
     SettingsForm& f = form();

@@ -3617,30 +3617,9 @@
       "python_url": null
     },
     {
-      "name": "Bar",
+      "name": "BIDSViewModel",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/bar.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
-      "example_snippet": [
-        "ex_disp_plots/main.cpp#bar_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 7,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "BidsViewModel",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/bidsviewmodel.h",
+      "header": "viz/backends/qt/viewers/helpers/bids_view_model.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3674,7 +3653,7 @@
     {
       "name": "ChannelInfoModel",
       "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/channelinfomodel.h",
+      "header": "viz/backends/qt/viewers/helpers/channel_info_model.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3684,27 +3663,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 13,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "ColorMap",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/helpers/colormap.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_colormap",
-      "example": "ex_disp_plots",
-      "example_snippet": [
-        "ex_disp_plots/main.cpp#colormap_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 17,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -3729,7 +3687,7 @@
     {
       "name": "EvokedSetModel",
       "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/evokedsetmodel.h",
+      "header": "viz/backends/qt/viewers/helpers/evoked_set_model.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3765,14 +3723,14 @@
       "python_url": null
     },
     {
-      "name": "Graph",
+      "name": "AxesWidget",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/graph.h",
+      "header": "viz/backends/qt/plots/axes_widget.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#plot_usage"
@@ -3786,9 +3744,9 @@
       "python_url": null
     },
     {
-      "name": "ImageSc",
+      "name": "HeatmapPlot",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/imagesc.h",
+      "header": "viz/backends/qt/plots/heatmap_plot.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3849,9 +3807,9 @@
       "python_url": null
     },
     {
-      "name": "SvgWriter",
+      "name": "SVGWriter",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/helpers/svgwriter.h",
+      "header": "viz/backends/qt/plots/helpers/svg_writer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3870,9 +3828,9 @@
       "python_url": null
     },
     {
-      "name": "MNEOperator",
+      "name": "PreprocessingOperator",
       "module": "viz_qt",
-      "header": "viz/backends/qt/viewers/helpers/mneoperator.h",
+      "header": "viz/backends/qt/viewers/helpers/preprocessing_operator.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3928,7 +3886,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_viz_qt_plots",
       "example": "ex_disp_plots",
       "example_snippet": [
         "ex_disp_plots/main.cpp#plot_usage"
@@ -4010,30 +3968,9 @@
       "python_url": null
     },
     {
-      "name": "Spline",
+      "name": "TimeFrequencyPlot",
       "module": "viz_qt",
-      "header": "viz/backends/qt/plots/spline.h",
-      "origin": "custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_viz_qt_plots",
-      "example": "ex_disp_plots",
-      "example_snippet": [
-        "ex_disp_plots/main.cpp#spline_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 59,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "TFplot",
-      "module": "viz_qt",
-      "header": "viz/backends/qt/plots/tfplot.h",
+      "header": "viz/backends/qt/plots/time_frequency_plot.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4111,9 +4048,9 @@
       "python_url": null
     },
     {
-      "name": "Interpolation",
+      "name": "MeshInterpolation",
       "module": "viz",
-      "header": "viz/brain/interpolation.h",
+      "header": "viz/brain/mesh_interpolation.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4139,7 +4076,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_multimodal_scene",
       "example": "ex_disp3d_scene",
       "example_snippet": [
         "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
@@ -4155,7 +4092,7 @@
     {
       "name": "PeriodicTask",
       "module": "viz",
-      "header": "viz/brain/realtime/periodictask.h",
+      "header": "viz/brain/streams/periodictask.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4170,9 +4107,9 @@
       "python_url": null
     },
     {
-      "name": "RtSensorDataWorker",
+      "name": "SensorDataWorker",
       "module": "viz",
-      "header": "viz/brain/realtime/rtsensordataworker.h",
+      "header": "viz/brain/streams/sensor_data_worker.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4187,9 +4124,9 @@
       "python_url": null
     },
     {
-      "name": "RtSensorInterpolationMatWorker",
+      "name": "SensorInterpolationMatrixWorker",
       "module": "viz",
-      "header": "viz/brain/realtime/rtsensorinterpolationmatworker.h",
+      "header": "viz/brain/streams/sensor_interpolation_matrix_worker.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4204,9 +4141,9 @@
       "python_url": null
     },
     {
-      "name": "RtSourceDataWorker",
+      "name": "SourceDataWorker",
       "module": "viz",
-      "header": "viz/brain/realtime/rtsourcedataworker.h",
+      "header": "viz/brain/streams/source_data_worker.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -4221,9 +4158,9 @@
       "python_url": null
     },
     {
-      "name": "RtSourceInterpolationMatWorker",
+      "name": "SourceInterpolationMatrixWorker",
       "module": "viz",
-      "header": "viz/brain/realtime/rtsourceinterpolationmatworker.h",
+      "header": "viz/brain/streams/source_interpolation_matrix_worker.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9233,7 +9170,7 @@
       "example_exempt_reason": "View model of the spectrum viewer; drawn by SpectrumFigure, whose panel example shows it, and exercised by test_viz_viewmodels."
     },
     {
-      "name": "BidsTree",
+      "name": "BIDSTree",
       "module": "viz",
       "header": "viz/models/bids_tree.h",
       "origin": "custom",
@@ -9248,7 +9185,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "View model of the BIDS browser; mirrored by viz::qt::BidsViewModel and exercised by test_viz_viewmodels, it has no standalone use without a view."
+      "example_exempt_reason": "View model of the BIDS browser; mirrored by viz::qt::BIDSViewModel and exercised by test_viz_viewmodels, it has no standalone use without a view."
     },
     {
       "name": "AnnotateAmplitudeParams",
@@ -9727,9 +9664,9 @@
       "python_url": null
     },
     {
-      "name": "BemTreeItem",
+      "name": "BEMTreeItem",
       "module": "viz_qt",
-      "header": "viz/backends/qt/3d/model/items/bemtreeitem.h",
+      "header": "viz/backends/qt/3d/model/items/bem_tree_item.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9854,9 +9791,9 @@
       "python_url": null
     },
     {
-      "name": "DataLoader",
+      "name": "BrainDataLoader",
       "module": "viz",
-      "header": "viz/brain/dataloader.h",
+      "header": "viz/brain/brain_data_loader.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10097,9 +10034,9 @@
       "python_url": null
     },
     {
-      "name": "RtSensorDataController",
+      "name": "SensorDataController",
       "module": "viz_qt",
-      "header": "viz/backends/qt/3d/workers/rtsensordatacontroller.h",
+      "header": "viz/backends/qt/3d/workers/sensor_data_controller.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10113,9 +10050,9 @@
       "python_url": null
     },
     {
-      "name": "RtSensorStreamManager",
+      "name": "SensorStreamManager",
       "module": "viz_qt",
-      "header": "viz/backends/qt/3d/scene/rtsensorstreammanager.h",
+      "header": "viz/backends/qt/3d/scene/sensor_stream_manager.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10134,14 +10071,14 @@
       ]
     },
     {
-      "name": "RtSourceDataController",
+      "name": "SourceDataController",
       "module": "viz_qt",
-      "header": "viz/backends/qt/3d/workers/rtsourcedatacontroller.h",
+      "header": "viz/backends/qt/3d/workers/source_data_controller.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_rt_source_streaming",
+      "test": "test_source_streaming",
       "status": "documented",
       "documented": true,
       "sidebar_position": 103,
@@ -10245,9 +10182,9 @@
       "python_url": null
     },
     {
-      "name": "StcLoadingWorker",
+      "name": "STCLoadingWorker",
       "module": "viz",
-      "header": "viz/brain/realtime/stcloadingworker.h",
+      "header": "viz/brain/streams/stc_loading_worker.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10340,7 +10277,7 @@
       "example_mode": "run"
     },
     {
-      "name": "GpuStream",
+      "name": "GPUStream",
       "module": "viz",
       "header": "viz/brain/rendertypes.h",
       "origin": "custom",
@@ -10764,7 +10701,7 @@
       "python_url": null
     },
     {
-      "name": "SvgOptions",
+      "name": "SVGOptions",
       "module": "viz",
       "header": "viz/figures/svg_renderer.h",
       "origin": "custom",
@@ -11832,7 +11769,7 @@
       "example_exempt_reason": "Sweeping window of the real-time raw-data view; driven by viz::qt::RtFiffRawViewModel and exercised by test_viz_trace_buffer, it has no standalone use without a real-time host."
     },
     {
-      "name": "GpuResources",
+      "name": "GPUResources",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11850,7 +11787,7 @@
       "example_exempt_reason": "Store of buffers, textures and pipelines filled by frame producers such as TraceFrameBuilder; exercised by test_viz_gpu_frame."
     },
     {
-      "name": "GpuFrame",
+      "name": "GPUFrame",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11868,7 +11805,7 @@
       "example_exempt_reason": "Value type of one frame's passes and draws, built by TraceFrameBuilder and executed by SoftwareRenderer or viz::qt::RhiFrameRenderer."
     },
     {
-      "name": "GpuFrameTarget",
+      "name": "GPUFrameTarget",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11886,7 +11823,7 @@
       "example_exempt_reason": "Value type of the target size, pixel ratio and clip-space correction a backend hands to a frame producer."
     },
     {
-      "name": "GpuPass",
+      "name": "GPUPass",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11901,10 +11838,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of a render pass inside a GpuFrame."
+      "example_exempt_reason": "Value type of a render pass inside a GPUFrame."
     },
     {
-      "name": "GpuDraw",
+      "name": "GPUDraw",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11919,10 +11856,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of one draw call inside a GpuPass."
+      "example_exempt_reason": "Value type of one draw call inside a GPUPass."
     },
     {
-      "name": "GpuPipeline",
+      "name": "GPUPipeline",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11937,10 +11874,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of a pipeline description stored in GpuResources."
+      "example_exempt_reason": "Value type of a pipeline description stored in GPUResources."
     },
     {
-      "name": "GpuBuffer",
+      "name": "GPUBuffer",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11955,10 +11892,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of buffer contents stored in GpuResources."
+      "example_exempt_reason": "Value type of buffer contents stored in GPUResources."
     },
     {
-      "name": "GpuTexture",
+      "name": "GPUTexture",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11973,10 +11910,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of texture contents stored in GpuResources."
+      "example_exempt_reason": "Value type of texture contents stored in GPUResources."
     },
     {
-      "name": "GpuVertexAttribute",
+      "name": "GPUVertexAttribute",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -11991,10 +11928,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of one vertex attribute of a GpuPipeline."
+      "example_exempt_reason": "Value type of one vertex attribute of a GPUPipeline."
     },
     {
-      "name": "GpuVertexBinding",
+      "name": "GPUVertexBinding",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -12009,10 +11946,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of one vertex buffer layout of a GpuPipeline."
+      "example_exempt_reason": "Value type of one vertex buffer layout of a GPUPipeline."
     },
     {
-      "name": "GpuUniformBlock",
+      "name": "GPUUniformBlock",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -12027,10 +11964,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of the bytes of one uniform block of a GpuDraw."
+      "example_exempt_reason": "Value type of the bytes of one uniform block of a GPUDraw."
     },
     {
-      "name": "GpuTextureBinding",
+      "name": "GPUTextureBinding",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -12045,10 +11982,10 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type binding a texture to a sampler of a GpuDraw."
+      "example_exempt_reason": "Value type binding a texture to a sampler of a GPUDraw."
     },
     {
-      "name": "GpuRect",
+      "name": "GPURect",
       "module": "viz",
       "header": "viz/gpu/gpu_frame.h",
       "origin": "custom",
@@ -12063,7 +12000,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Value type of a viewport or scissor rectangle of a GpuDraw."
+      "example_exempt_reason": "Value type of a viewport or scissor rectangle of a GPUDraw."
     },
     {
       "name": "SoftwareRenderer",
@@ -12390,7 +12327,7 @@
       "example_exempt_reason": "Plain description of the video overlay, filled by the brain view host each frame."
     },
     {
-      "name": "GpuStreamView",
+      "name": "GPUStreamView",
       "module": "viz",
       "header": "viz/gpu/brain_frame.h",
       "origin": "custom",
@@ -12816,7 +12753,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Interface a backend implements to host a view; mne::viz::sdl::SdlHost implements it and ex_scene_sdl uses it."
+      "example_exempt_reason": "Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_scene_sdl uses it."
     },
     {
       "name": "RenderSurfaceClient",
@@ -12858,7 +12795,7 @@
       ]
     },
     {
-      "name": "SdlHost",
+      "name": "SDLHost",
       "module": "viz_sdl",
       "header": "viz/backends/sdl/sdl_host.h",
       "origin": "custom",
@@ -12886,10 +12823,10 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_viz_qt_surface_view",
+      "test": "test_viz_qt_render_surface_view",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "QRhi backend of viz::GpuFrame used by qt::SurfaceView and the brain view; exercised by test_viz_qt_surface_view.",
+      "example_exempt_reason": "QRhi backend of viz::GPUFrame used by qt::RenderSurfaceView and the brain view; exercised by test_viz_qt_render_surface_view.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 124,
@@ -13050,9 +12987,9 @@
       "example_exempt_reason": "Adapter of viz::SettingsStore onto QSettings that BrainView persists through; the example shows the store interface with MemorySettingsStore."
     },
     {
-      "name": "RtSensorStream",
+      "name": "SensorStream",
       "module": "viz",
-      "header": "viz/brain/realtime/rtsensorstream.h",
+      "header": "viz/brain/streams/sensor_stream.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13067,14 +13004,14 @@
       "python_url": null
     },
     {
-      "name": "RtSourceStream",
+      "name": "SourceStream",
       "module": "viz",
-      "header": "viz/brain/realtime/rtsourcestream.h",
+      "header": "viz/brain/streams/source_stream.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_rt_source_streaming",
+      "test": "test_source_streaming",
       "example": null,
       "status": "documented",
       "documented": true,
@@ -13086,7 +13023,7 @@
     {
       "name": "SensorStreamSession",
       "module": "viz",
-      "header": "viz/brain/realtime/sensorstreamsession.h",
+      "header": "viz/brain/streams/sensorstreamsession.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13497,7 +13434,7 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "name": "SpharaPanel",
+      "name": "SPHARAPanel",
       "module": "viz",
       "header": "viz/panels/sphara_panel.h",
       "test": "test_viz_settings_form",
@@ -13706,7 +13643,7 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "name": "HpiPanel",
+      "name": "HPIPanel",
       "module": "viz",
       "header": "viz/panels/hpi_panel.h",
       "test": "test_viz_settings_form",
@@ -13883,7 +13820,7 @@
       "test": "test_viz_form_view",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Tree model of panels such as BidsPanel, shown by ItemTreeView and FormView; covered by test_viz_form_view.",
+      "example_exempt_reason": "Tree model of panels such as BIDSPanel, shown by ItemTreeView and FormView; covered by test_viz_form_view.",
       "sidebar_position": 195
     },
     {
@@ -13896,7 +13833,7 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "name": "BidsPanel",
+      "name": "BIDSPanel",
       "module": "viz",
       "header": "viz/panels/bids_panel.h",
       "test": "test_viz_form_view",
@@ -14088,13 +14025,13 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "name": "SurfaceView",
+      "name": "RenderSurfaceView",
       "module": "viz_qt",
-      "header": "viz/backends/qt/kit/surfaceview.h",
-      "test": "test_viz_qt_surface_view",
+      "header": "viz/backends/qt/kit/render_surface_view.h",
+      "test": "test_viz_qt_render_surface_view",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.",
+      "example_exempt_reason": "Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_render_surface_view and used by the raw data browsers.",
       "sidebar_position": 132
     },
     {
@@ -14110,10 +14047,10 @@
       "name": "SweepTraceSource",
       "module": "viz",
       "header": "viz/models/sweep_trace_source.h",
-      "test": "test_viz_rt_sweep",
+      "test": "test_viz_raw_stream_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Live-stream source of RtRawBrowser for mne_scan's real-time raw display; covered by test_viz_rt_sweep.",
+      "example_exempt_reason": "Live-stream source of RawStreamBrowser for mne_scan's real-time raw display; covered by test_viz_raw_stream_browser.",
       "sidebar_position": 205
     },
     {
@@ -14126,13 +14063,13 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "name": "RtRawBrowser",
+      "name": "RawStreamBrowser",
       "module": "viz",
-      "header": "viz/host/rt_raw_browser.h",
-      "test": "test_viz_rt_sweep",
+      "header": "viz/host/raw_stream_browser.h",
+      "test": "test_viz_raw_stream_browser",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Real-time raw browser of mne_scan's display widget, hosted in qt::SurfaceView; covered by test_viz_rt_sweep and test_viz_qt_viewers2.",
+      "example_exempt_reason": "Real-time raw browser of mne_scan's display widget, hosted in qt::RenderSurfaceView; covered by test_viz_raw_stream_browser and test_viz_qt_viewers2.",
       "sidebar_position": 206
     }
   ],

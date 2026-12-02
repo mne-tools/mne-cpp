@@ -7,13 +7,13 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    BidsTree is the view model of a BIDS browser: subjects, sessions, data-type folders and data items.
+ * @brief    BIDSTree is the view model of a BIDS browser: subjects, sessions, data-type folders and data items.
  *
  * A BIDS browser shows a tree of subjects ("sub-01"), their sessions ("ses-01"), a folder per data type ("func",
  * "anat", "beh") and the data items in it, which can carry sub-items such as averages, events or dipoles.
- * BidsTree holds that structure and its rules without a GUI toolkit: BIDS prefixes, folder per data type,
+ * BIDSTree holds that structure and its rules without a GUI toolkit: BIDS prefixes, folder per data type,
  * renaming of subjects with the same name, and removing a folder when its last item moves away.
- * viz::qt::BidsViewModel mirrors it in a Qt item model.
+ * viz::qt::BIDSViewModel mirrors it in a Qt item model.
  */
 
 #ifndef VIZ_BIDS_TREE_H
@@ -45,12 +45,12 @@ namespace mne::viz
  * @brief Subjects, sessions, data-type folders and data items of a BIDS browser.
  *
  * Nodes are addressed by ids that stay valid until the node is removed. The item types use the values of the
- * BIDS_* constants of viz::qt::BidsViewModel (subject 1, session 2, folder 3, functional 10, anatomical 11,
+ * BIDS_* constants of viz::qt::BIDSViewModel (subject 1, session 2, folder 3, functional 10, anatomical 11,
  * behavioral 12, iEEG 13, average 20, event 21, dipole 22, electrodes 23, coordinate system 24, unknown 99).
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT BidsTree
+class VIZSHARED_EXPORT BIDSTree
 {
 public:
     static constexpr int Subject = 1;     /**< Subject node. */

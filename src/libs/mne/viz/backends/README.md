@@ -1,11 +1,11 @@
 # Backends of mne_viz
 
 `mne_viz` (`src/libs/mne/viz`) describes what the viewers show and how they behave without a GUI toolkit:
-figures as display lists, the logic of the trace and brain views, GPU frame descriptions (`gpu/GpuFrame`)
+figures as display lists, the logic of the trace and brain views, GPU frame descriptions (`gpu/GPUFrame`)
 with a built-in software renderer, settings forms and view models. A backend makes that visible with one
 toolkit or graphics API. It provides one or both of:
 
-- **a renderer** that executes `mne::viz::GpuFrame`s (and draws display lists) on a GPU API, and
+- **a renderer** that executes `mne::viz::GPUFrame`s (and draws display lists) on a GPU API, and
 - **a host**: windows, input translated to `mne::viz` input events, timers, and widgets built from
   `mne::viz::SettingsForm`s and the view models. A host implements `mne::viz::RenderSurface` (host/render_surface.h) and drives
   any `mne::viz::RenderSurfaceClient`, e.g. the trace view's `TraceViewClient` (host/trace_view_client.h).

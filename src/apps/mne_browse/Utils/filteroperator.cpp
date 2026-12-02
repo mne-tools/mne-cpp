@@ -38,7 +38,7 @@ using namespace MNEBROWSE;
 //=============================================================================================================
 
 FilterOperator::FilterOperator()
-: MNEOperator(OperatorType::FILTER)
+: PreprocessingOperator(OperatorType::FILTER)
 , m_designMethod()
 , m_Type(FilterType::HPF)
 , m_sFreq(1024)
@@ -53,7 +53,7 @@ FilterOperator::FilterOperator()
 //*************************************************************************************************************
 
 FilterOperator::FilterOperator(QString unique_name, FilterType type, int order, double centerfreq, double bandwidth, double parkswidth, double sFreq, qint32 fftlength, DesignMethod designMethod)
-: MNEOperator(OperatorType::FILTER)
+: PreprocessingOperator(OperatorType::FILTER)
 , m_designMethod(designMethod)
 , m_Type(type)
 , m_sFreq(sFreq)

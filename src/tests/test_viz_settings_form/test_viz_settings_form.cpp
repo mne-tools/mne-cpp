@@ -382,9 +382,9 @@ void test_processing_panels()
     CHECK(trialRows.size() == 1 && trialRows.back().second == 4 && timeFrequency.row() == 4);
 
     // SPHARA: the system sets labels and limits and reports clamped values
-    SpharaPanel sphara;
+    SPHARAPanel sphara;
     std::vector<std::tuple<std::string, int, int>> options;
-    SpharaPanel::Callbacks spharaCallbacks;
+    SPHARAPanel::Callbacks spharaCallbacks;
     spharaCallbacks.options_changed = [&options](const std::string& system, int first, int second) {
         options.emplace_back(system, first, second);
     };
@@ -699,14 +699,14 @@ void test_filter_settings_panel()
 
 void test_hpi_panel()
 {
-    CHECK((HpiPanel::parse_frequencies("293, 307;none 0 -5 12x 321") == std::vector<int>{293, 307, -1, -1, -1, -1, 321}));
-    CHECK(HpiPanel::parse_frequencies(" , ").empty());
-    CHECK(HpiPanel::format_frequencies({154, -1, 166}) == "154, none, 166");
+    CHECK((HPIPanel::parse_frequencies("293, 307;none 0 -5 12x 321") == std::vector<int>{293, 307, -1, -1, -1, -1, 321}));
+    CHECK(HPIPanel::parse_frequencies(" , ").empty());
+    CHECK(HPIPanel::format_frequencies({154, -1, 166}) == "154, none, 166");
 
     // Stored settings are restored without reports; an unreadable frequency list keeps the current one
-    HpiPanel panel;
+    HPIPanel panel;
     std::vector<std::vector<int>> reported;
-    HpiPanel::Callbacks callbacks;
+    HPIPanel::Callbacks callbacks;
     callbacks.coil_frequencies_changed = [&reported](const std::vector<int>& frequencies) {
         reported.push_back(frequencies);
     };
@@ -1087,14 +1087,14 @@ void test_control_3d_panel()
 
 void test_bids_panel()
 {
-    BidsPanel panel;
-    CHECK(panel.id() == "BidsView" && panel.tree(BidsPanel::tree_key) == &panel.items());
+    BIDSPanel panel;
+    CHECK(panel.id() == "BidsView" && panel.tree(BIDSPanel::tree_key) == &panel.items());
     SettingsForm& f = panel.form();
     CHECK(f.field("name") && !f.field("name")->persistent && !f.is_enabled("addSession") && !f.is_visible("move"));
 
     // Without callbacks the panel edits its own tree and selects what it added
     std::vector<int> picked;
-    BidsPanel::Callbacks callbacks;
+    BIDSPanel::Callbacks callbacks;
     callbacks.selection_changed = [&picked](int node) {
         picked.push_back(node);
     };
@@ -1116,12 +1116,12 @@ void test_bids_panel()
     CHECK(panel.bids_tree().node(pre).name == "ses-post" && panel.items().node(pre).text == "ses-post");
 
     // A tree of the owner: data move to other sessions, sessions to other subjects
-    BidsTree bids;
+    BIDSTree bids;
     const int s1 = bids.add_subject("01");
     const int ses1 = bids.add_session(s1, "01");
-    const BidsTree::Placement raw = bids.add_data_to_session(ses1, "raw.fif", BidsTree::Functional);
+    const BIDSTree::Placement raw = bids.add_data_to_session(ses1, "raw.fif", BIDSTree::Functional);
     bids.add_to_data(raw.item, "average", 20);
-    const BidsTree::Placement t1 = bids.add_data_to_session(ses1, "T1.mgz", BidsTree::Anatomical);
+    const BIDSTree::Placement t1 = bids.add_data_to_session(ses1, "T1.mgz", BIDSTree::Anatomical);
     const int s2 = bids.add_subject("02");
     const int ses2 = bids.add_session(s2, "02");
     panel.select(-1);

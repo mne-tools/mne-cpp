@@ -97,7 +97,7 @@ OrbitCamera BrainSnapshot::camera() const
 Image BrainSnapshot::render(int width, int height, double scale)
 {
     const double pixelRatio = scale > 0.0 ? scale : 1.0;
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = std::max(1, static_cast<int>(std::lround(std::max(width, 1) * pixelRatio)));
     target.pixel_height = std::max(1, static_cast<int>(std::lround(std::max(height, 1) * pixelRatio)));
     target.device_pixel_ratio = pixelRatio;
@@ -106,10 +106,10 @@ Image BrainSnapshot::render(int width, int height, double scale)
     scene.surfaces = &m_surfaces;
     const float aspect = static_cast<float>(target.pixel_width) / static_cast<float>(target.pixel_height);
     const std::array<BrainScenePane, 1> panes = {
-        BrainScenePane{GpuRect{0, 0, target.pixel_width, target.pixel_height}, camera().pane_view(m_view, aspect), &m_view}};
+        BrainScenePane{GPURect{0, 0, target.pixel_width, target.pixel_height}, camera().pane_view(m_view, aspect), &m_view}};
 
     m_composer.begin(target, m_background);
     m_composer.draw(scene, panes);
-    const GpuFrame frame = m_composer.finish();
+    const GPUFrame frame = m_composer.finish();
     return m_renderer.render(frame, m_composer.resources());
 }

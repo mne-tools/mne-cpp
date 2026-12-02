@@ -21,10 +21,13 @@
 #include <mne/base/log.h>
 #include "eegosportsimpedancewidget.h"
 
+#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/figures/colormap.h>
+
 #include "ui_eegosportsimpedancewidget.h"
 #include "../eegosports.h"
 #include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 #include <mne/channels/asa_electrode_reader.h>
 #include <mne/channels/layout_maker.h>
 
@@ -52,6 +55,8 @@
 //=============================================================================================================
 
 using namespace EEGOSPORTSPLUGIN;
+using namespace mne::viz;
+using namespace mne::viz::qt;
 
 //=============================================================================================================
 // STATIC HELPERS
@@ -78,9 +83,6 @@ EEGoSportsImpedanceWidget::EEGoSportsImpedanceWidget(EEGoSports* pEEGoSports, QW
 , m_dMaxImpedance(20000)
 {
     m_pUi->setupUi(this);
-
-    // Init colormap object
-    m_cbColorMap = std::make_shared<ColorMap>();
 
     // Init GUI stuff
     m_qGScene = new EEGoSportsImpedanceScene(m_pUi->m_graphicsView_impedanceView);
@@ -144,7 +146,7 @@ void EEGoSportsImpedanceWidget::updateGraphicScene(const VectorXd& matValue)
                 thresholdColor.setRed(255);
             item->setColor(thresholdColor);
         } else if (m_pUi->m_radioButton_Colormap->isChecked())
-            item->setColor(m_cbColorMap->valueToJet(std::min(colormapmax, impedanceValue / colormapmax)));
+            item->setColor(mne::viz::qt::toQColor(mne::viz::map_color(mne::viz::Colormap::Jet, std::min(colormapmax, impedanceValue / colormapmax))).rgba());
 
         item->setImpedanceValue(impedanceValue);
     }
@@ -175,7 +177,7 @@ void EEGoSportsImpedanceWidget::initGraphicScene()
 
 void EEGoSportsImpedanceWidget::addElectrodeItem(const QString& electrodeName, const QVector2D& position)
 {
-    EEGoSportsElectrodeItem* item = new EEGoSportsElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(m_cbColorMap->valueToJet(1)), m_qmElectrodeNameIndex[electrodeName]);
+    EEGoSportsElectrodeItem* item = new EEGoSportsElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(mne::viz::qt::toQColor(mne::viz::map_color(mne::viz::Colormap::Jet, 1)).rgba()), m_qmElectrodeNameIndex[electrodeName]);
     item->setPos(QPointF(position.x(), position.y()));
     m_qGScene->addItem(item);
 }
@@ -237,7 +239,7 @@ void EEGoSportsImpedanceWidget::takeScreenshot()
     if (!fileName.isEmpty()) {
         // Generate screenshot
         if (fileName.contains(".svg")) {
-            mne::viz::qt::SvgWriter svgGen;
+            mne::viz::qt::SVGWriter svgGen;
 
             svgGen.setFileName(fileName.toStdString());
             QRectF rect = m_qGScene->itemsBoundingRect();

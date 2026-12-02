@@ -61,7 +61,7 @@ namespace mne::viz::qt
 
 class NetworkTreeItem;
 class SurfaceTreeItem;
-class BemTreeItem;
+class BEMTreeItem;
 
 /**
  * @brief Hierarchical item model organizing all 3-D scene objects (surfaces, sensors, sources, networks) for QTreeView.
@@ -82,7 +82,7 @@ public:
     bool addAnnotation(const QString& subject, const QString& hemi, const mne::FreeSurferAnnotation& annotation);
 
     // Add BEM surface
-    BemTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::BEMSurface& bemSurf);
+    BEMTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::BEMSurface& bemSurf);
 
     // Helpers to populate the tree
     // Takes ownership of the sensor items and files them under a new checkable group item named @p type

@@ -29,14 +29,14 @@
 #include "../renderable/videooverlay.h"
 #include "../renderable/sliceobject.h"
 #include "../../../../brain/surfacekeys.h"
-#include "../../../../brain/dataloader.h"
+#include <mne/viz/brain/brain_data_loader.h>
 #include "../input/raypicker.h"
 #include "../../qtconversions.h"
 #include "../../qtsettingsstore.h"
 #include "../../../../brain/meshfactory.h"
 #include "../model/braintreemodel.h"
 #include "../model/items/surfacetreeitem.h"
-#include "../model/items/bemtreeitem.h"
+#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
 #include "../model/items/sensortreeitem.h"
 #include "../model/items/dipoletreeitem.h"
 #include "../model/items/sourcespacetreeitem.h"
@@ -309,8 +309,8 @@ BrainViewCore::BrainViewCore(BrainViewHost* host, QObject* parent)
     connect(&m_sourceManager, &SourceEstimateManager::realtimeColorsAvailable,
             this, &BrainViewCore::onRealtimeColorsAvailable);
 
-    // RtSensorStreamManager → BrainView
-    connect(&m_sensorStreamManager, &RtSensorStreamManager::colorsAvailable,
+    // SensorStreamManager → BrainView
+    connect(&m_sensorStreamManager, &SensorStreamManager::colorsAvailable,
             this, &BrainViewCore::onSensorStreamColorsAvailable);
 
     // Video overlay starts disabled with a default focus point near the
@@ -581,7 +581,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
             }
         }
         // Check for BEM Item (using dynamic_cast for safety)
-        BemTreeItem* bemItem = dynamic_cast<BemTreeItem*>(absItem);
+        BEMTreeItem* bemItem = dynamic_cast<BEMTreeItem*>(absItem);
         if (bemItem) {
             const mne::BEMSurface& bemSurfData = bemItem->bemSurfaceData();
 
@@ -1715,7 +1715,7 @@ void BrainViewCore::renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCommand
         }
     }
 
-    const viz::GpuFrame frame = composer.finish();
+    const viz::GPUFrame frame = composer.finish();
     m_frame->renderer.render(rhi, target, cb, frame, composer.resources());
     m_inRender = false;
 }
@@ -1837,7 +1837,7 @@ void BrainViewCore::composeScene(QSize outputSize)
         const viz::PixelRect pixels = (m_viewMode == MultiView)
             ? layout.inset_for_separator(layout.slot_rect(slot, numEnabled, toPixelSize(outputSize)), slot, numEnabled)
             : viz::PixelRect{0, 0, outputSize.width(), outputSize.height()};
-        const viz::GpuRect viewport{pixels.x, pixels.y, std::max(1, pixels.width), std::max(1, pixels.height)};
+        const viz::GPURect viewport{pixels.x, pixels.y, std::max(1, pixels.width), std::max(1, pixels.height)};
         const float aspectRatio = static_cast<float>(viewport.width) / static_cast<float>(viewport.height);
         const viz::CameraMatrices camera = (m_viewMode == MultiView) ? m_camera.pane_view(sv, aspectRatio)
                                                                      : m_camera.single_view(m_singleView.rotation, m_singleView.zoom, aspectRatio);
@@ -2036,7 +2036,7 @@ void BrainViewCore::onRealtimeColorsAvailable(const std::vector<uint32_t>& color
 
 bool BrainViewCore::loadSensorField(const std::filesystem::path& evokedPath, int aveIndex)
 {
-    auto evoked = DataLoader::loadEvoked(evokedPath, aveIndex);
+    auto evoked = BrainDataLoader::loadEvoked(evokedPath, aveIndex);
     if (evoked.empty())
         return false;
 
@@ -2071,7 +2071,7 @@ bool BrainViewCore::loadSensorField(const std::filesystem::path& evokedPath, int
 
 std::vector<std::string> BrainViewCore::probeEvokedSets(const std::filesystem::path& evokedPath)
 {
-    return DataLoader::probeEvokedSets(evokedPath);
+    return BrainDataLoader::probeEvokedSets(evokedPath);
 }
 
 //=============================================================================================================
@@ -2309,7 +2309,7 @@ bool BrainViewCore::loadSensors(const std::filesystem::path& fifPath)
     if (!m_model)
         return false;
 
-    auto r = DataLoader::loadSensors(fifPath, m_megHelmetOverridePath);
+    auto r = BrainDataLoader::loadSensors(fifPath, m_megHelmetOverridePath);
     if (!r.hasInfo && !r.hasDigitizer)
         return false;
 
@@ -2318,10 +2318,10 @@ bool BrainViewCore::loadSensors(const std::filesystem::path& fifPath)
     m_hasDevHead = r.hasDevHead;
 
     // MEG coils carry their orientation (plates and barbells), EEG electrodes are small spheres
-    const auto toItems = [](const std::vector<DataLoader::SensorPlacement>& sensors, const QColor& color, float scale, bool oriented) {
+    const auto toItems = [](const std::vector<BrainDataLoader::SensorPlacement>& sensors, const QColor& color, float scale, bool oriented) {
         std::vector<std::unique_ptr<QStandardItem>> items;
         items.reserve(sensors.size());
-        for (const DataLoader::SensorPlacement& sensor : sensors) {
+        for (const BrainDataLoader::SensorPlacement& sensor : sensors) {
             auto item = std::make_unique<SensorTreeItem>(QString::fromStdString(sensor.name), toQVector3D(sensor.position), color, scale);
             if (oriented) {
                 item->setOrientation(toQMatrix(sensor.orientation));
@@ -2340,7 +2340,7 @@ bool BrainViewCore::loadSensors(const std::filesystem::path& fifPath)
     if (r.helmetSurface) {
         m_surfaces["sens_surface_meg"] = r.helmetSurface;
     } else {
-        mne::Log::warning("BrainView::loadSensors: NO helmet surface returned from DataLoader!");
+        mne::Log::warning("BrainView::loadSensors: NO helmet surface returned from BrainDataLoader!");
     }
 
     if (!r.digitizerPoints.empty())
@@ -2398,9 +2398,9 @@ bool BrainViewCore::bemTopVertexInMri(QVector3D& pos) const
 
 bool BrainViewCore::loadMegHelmetSurface(const std::filesystem::path& helmetFilePath)
 {
-    auto surface = DataLoader::loadHelmetSurface(helmetFilePath, m_devHeadTrans, m_hasDevHead);
+    auto surface = BrainDataLoader::loadHelmetSurface(helmetFilePath, m_devHeadTrans, m_hasDevHead);
     if (!surface) {
-        mne::Log::warning("BrainView::loadMegHelmetSurface: DataLoader returned nullptr!");
+        mne::Log::warning("BrainView::loadMegHelmetSurface: BrainDataLoader returned nullptr!");
         return false;
     }
 
@@ -2419,7 +2419,7 @@ bool BrainViewCore::loadDipoles(const std::filesystem::path& dipPath)
     if (!m_model)
         return false;
 
-    auto ecdSet = DataLoader::loadDipoles(dipPath);
+    auto ecdSet = BrainDataLoader::loadDipoles(dipPath);
     if (ecdSet.size() == 0)
         return false;
     m_model->addDipoles(ecdSet);
@@ -2489,7 +2489,7 @@ bool BrainViewCore::loadSourceSpace(const std::filesystem::path& fwdPath)
     if (!m_model)
         return false;
 
-    auto srcSpace = DataLoader::loadSourceSpace(fwdPath);
+    auto srcSpace = BrainDataLoader::loadSourceSpace(fwdPath);
     if (srcSpace.empty())
         return false;
     m_model->addSourceSpace(srcSpace);
@@ -2512,7 +2512,7 @@ void BrainViewCore::setSourceSpaceVisible(bool visible)
 bool BrainViewCore::loadTransformation(const std::filesystem::path& transPath)
 {
     mne::Transform trans;
-    if (!DataLoader::loadHeadToMriTransform(transPath, trans))
+    if (!BrainDataLoader::loadHeadToMriTransform(transPath, trans))
         return false;
 
     m_headToMriTrans = trans;

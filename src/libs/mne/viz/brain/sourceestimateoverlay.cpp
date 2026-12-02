@@ -20,7 +20,7 @@
 
 #include "brainsurface.h"
 #include "rendertypes.h"
-#include "interpolation.h"
+#include "mesh_interpolation.h"
 #include "geometryinfo.h"
 #include "../figures/colormap.h"
 
@@ -149,7 +149,7 @@ void SourceEstimateOverlay::applyToSurface(BrainSurface* surface, int timeIndex)
         interpMat->cols() == sourceData.size()) {
         // Use interpolation to spread values to all vertices
         // Note: interpolateSignal returns by value, not a shared pointer, so assignment matches
-        interpolatedData = mne::viz::Interpolation::interpolateSignal(interpMat, std::make_shared<Eigen::VectorXf>(sourceData));
+        interpolatedData = mne::viz::MeshInterpolation::interpolateSignal(interpMat, std::make_shared<Eigen::VectorXf>(sourceData));
     } else {
         // Fall back to sparse visualization (direct mapping)
         interpolatedData = Eigen::VectorXf::Zero(vertexCount);
@@ -351,10 +351,10 @@ void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, in
 
     // 2. Create Interpolation Matrix
     mne::Log::debug("SourceEstimateOverlay: Creating interpolation matrix...");
-    *pMatPtr = mne::viz::Interpolation::createInterpolationMat(
+    *pMatPtr = mne::viz::MeshInterpolation::createInterpolationMat(
         vecSourceVertices,
         distTable,
-        mne::viz::Interpolation::cubic, // Use cubic interpolation function
+        mne::viz::MeshInterpolation::cubic, // Use cubic interpolation function
         cancelDist);
 
     if (*pMatPtr && (*pMatPtr)->rows() > 0) {

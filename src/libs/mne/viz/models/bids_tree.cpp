@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Implementation of BidsTree.
+ * @brief    Implementation of BIDSTree.
  */
 
 //=============================================================================================================
@@ -50,21 +50,21 @@ std::string with_prefix(std::string_view name, std::string_view prefix)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::string BidsTree::subject_name(std::string_view name)
+std::string BIDSTree::subject_name(std::string_view name)
 {
     return with_prefix(name, "sub-");
 }
 
 //=============================================================================================================
 
-std::string BidsTree::session_name(std::string_view name)
+std::string BIDSTree::session_name(std::string_view name)
 {
     return with_prefix(name, "ses-");
 }
 
 //=============================================================================================================
 
-std::string BidsTree::folder_name(int type)
+std::string BIDSTree::folder_name(int type)
 {
     switch (type) {
         case Functional:
@@ -80,7 +80,7 @@ std::string BidsTree::folder_name(int type)
 
 //=============================================================================================================
 
-int BidsTree::add_subject(std::string_view name)
+int BIDSTree::add_subject(std::string_view name)
 {
     const int id = create(subject_name(name), Subject, -1);
     m_nodes[static_cast<std::size_t>(id)].subject = id;
@@ -89,7 +89,7 @@ int BidsTree::add_subject(std::string_view name)
 
 //=============================================================================================================
 
-std::vector<int> BidsTree::add_session(std::string_view subject, std::string_view session)
+std::vector<int> BIDSTree::add_session(std::string_view subject, std::string_view session)
 {
     std::vector<int> matches;
     for (int id : m_subjects) {
@@ -111,7 +111,7 @@ std::vector<int> BidsTree::add_session(std::string_view subject, std::string_vie
 
 //=============================================================================================================
 
-int BidsTree::add_session(int subject, std::string_view session)
+int BIDSTree::add_session(int subject, std::string_view session)
 {
     const int id = create(session_name(session), Session, subject);
     set_owner(id, subject, id);
@@ -120,7 +120,7 @@ int BidsTree::add_session(int subject, std::string_view session)
 
 //=============================================================================================================
 
-BidsTree::Placement BidsTree::add_data_to_session(int session, std::string_view name, int type)
+BIDSTree::Placement BIDSTree::add_data_to_session(int session, std::string_view name, int type)
 {
     Placement placement;
     const std::string folderName = folder_name(type);
@@ -144,7 +144,7 @@ BidsTree::Placement BidsTree::add_data_to_session(int session, std::string_view 
 
 //=============================================================================================================
 
-int BidsTree::add_to_data(int parent, std::string_view name, int type)
+int BIDSTree::add_to_data(int parent, std::string_view name, int type)
 {
     const int id = create(std::string(name), type, parent);
     set_owner(id, node(parent).subject, node(parent).session);
@@ -153,7 +153,7 @@ int BidsTree::add_to_data(int parent, std::string_view name, int type)
 
 //=============================================================================================================
 
-void BidsTree::move_session(int session, int subject)
+void BIDSTree::move_session(int session, int subject)
 {
     std::erase(siblings(session), session);
     m_nodes[static_cast<std::size_t>(session)].parent = subject;
@@ -163,7 +163,7 @@ void BidsTree::move_session(int session, int subject)
 
 //=============================================================================================================
 
-BidsTree::Placement BidsTree::move_data(int item, int session)
+BIDSTree::Placement BIDSTree::move_data(int item, int session)
 {
     const int folder = node(item).parent;
     std::erase(siblings(item), item);
@@ -188,7 +188,7 @@ BidsTree::Placement BidsTree::move_data(int item, int session)
 
 //=============================================================================================================
 
-void BidsTree::remove(int id)
+void BIDSTree::remove(int id)
 {
     if (!contains(id)) {
         return;
@@ -199,7 +199,7 @@ void BidsTree::remove(int id)
 
 //=============================================================================================================
 
-void BidsTree::rename(int id, std::string name)
+void BIDSTree::rename(int id, std::string name)
 {
     if (contains(id)) {
         m_nodes[static_cast<std::size_t>(id)].name = std::move(name);
@@ -208,24 +208,24 @@ void BidsTree::rename(int id, std::string name)
 
 //=============================================================================================================
 
-bool BidsTree::contains(int id) const
+bool BIDSTree::contains(int id) const
 {
     return id >= 0 && id < std::ssize(m_nodes) && m_alive[static_cast<std::size_t>(id)];
 }
 
 //=============================================================================================================
 
-const BidsTree::Node& BidsTree::node(int id) const
+const BIDSTree::Node& BIDSTree::node(int id) const
 {
     if (!contains(id)) {
-        throw std::out_of_range("BidsTree: no node " + std::to_string(id));
+        throw std::out_of_range("BIDSTree: no node " + std::to_string(id));
     }
     return m_nodes[static_cast<std::size_t>(id)];
 }
 
 //=============================================================================================================
 
-std::vector<int> BidsTree::path(int id) const
+std::vector<int> BIDSTree::path(int id) const
 {
     std::vector<int> rows;
     for (int current = id; current >= 0; current = node(current).parent) {
@@ -239,7 +239,7 @@ std::vector<int> BidsTree::path(int id) const
 
 //=============================================================================================================
 
-int BidsTree::create(std::string name, int type, int parent)
+int BIDSTree::create(std::string name, int type, int parent)
 {
     const int id = static_cast<int>(m_nodes.size());
     Node created;
@@ -259,7 +259,7 @@ int BidsTree::create(std::string name, int type, int parent)
 
 //=============================================================================================================
 
-std::vector<int>& BidsTree::siblings(int id)
+std::vector<int>& BIDSTree::siblings(int id)
 {
     const int parent = node(id).parent;
     return parent < 0 ? m_subjects : m_nodes[static_cast<std::size_t>(parent)].children;
@@ -267,7 +267,7 @@ std::vector<int>& BidsTree::siblings(int id)
 
 //=============================================================================================================
 
-void BidsTree::set_owner(int id, int subject, int session)
+void BIDSTree::set_owner(int id, int subject, int session)
 {
     Node& current = m_nodes[static_cast<std::size_t>(id)];
     current.subject = subject;
@@ -279,7 +279,7 @@ void BidsTree::set_owner(int id, int subject, int session)
 
 //=============================================================================================================
 
-void BidsTree::erase_subtree(int id)
+void BIDSTree::erase_subtree(int id)
 {
     for (int child : m_nodes[static_cast<std::size_t>(id)].children) {
         erase_subtree(child);

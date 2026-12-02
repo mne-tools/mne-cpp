@@ -25,7 +25,7 @@
 #include "../Model/abstractmodel.h"
 #include "../Utils/types.h"
 #include <mne/base/log.h>
-#include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
+#include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -158,7 +158,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Add subject with name sSubjectName to BidsViewModel singleton
+     * Add subject with name sSubjectName to BIDSViewModel singleton
      *
      * @param[in] sSubjectName     Name of the new subject item.
      *
@@ -300,15 +300,15 @@ public:
 private:
     //=========================================================================================================
     /**
-     * Returns a list of all items (including child items) in the BidsViewModel;
+     * Returns a list of all items (including child items) in the BIDSViewModel;
      *
      * @param[in] parent   index of parent to search under. QModelIndex() by default.
      *
-     * @return list of all items in BidsViewModel
+     * @return list of all items in BIDSViewModel
      */
     QList<QStandardItem*> getAllItems(QModelIndex parent = QModelIndex()) const;
 
-    QPointer<mne::viz::qt::BidsViewModel> m_pData; /**< The BidsViewModel that holds all the subject, session, and data items. */
+    QPointer<mne::viz::qt::BIDSViewModel> m_pData; /**< The BIDSViewModel that holds all the subject, session, and data items. */
 
     std::unique_ptr<mne::analyze::Communicator> m_pCommu; /**< Used to send events. */
 

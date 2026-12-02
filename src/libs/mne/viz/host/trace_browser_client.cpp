@@ -116,7 +116,7 @@ std::string elided(const TextMetrics& metrics, const Font& font, std::string lab
     return label;
 }
 
-GpuRect to_pixels(const Rect& rect, double scale)
+GPURect to_pixels(const Rect& rect, double scale)
 {
     const auto x0 = static_cast<int>(std::lround(rect.x * scale));
     const auto y0 = static_cast<int>(std::lround(rect.y * scale));
@@ -204,15 +204,15 @@ TraceBrowserClient::TraceBrowserClient()
     install_effects();
 
     // The labels, rulers and bars are figure textures drawn 1:1 on their rectangles by the overlay shader
-    GpuResources& resources = m_trace.builder().resources();
-    GpuPipeline overlay;
+    GPUResources& resources = m_trace.builder().resources();
+    GPUPipeline overlay;
     overlay.shader = "overlay";
     overlay.bindings = {{4 * sizeof(float), false}};
-    overlay.attributes = {{0, 0, GpuVertexFormat::Float2, 0}, {1, 0, GpuVertexFormat::Float2, 2 * sizeof(float)}};
-    overlay.topology = GpuTopology::TriangleStrip;
-    overlay.blend = GpuBlend::Alpha;
+    overlay.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 0, GPUVertexFormat::Float2, 2 * sizeof(float)}};
+    overlay.topology = GPUTopology::TriangleStrip;
+    overlay.blend = GPUBlend::Alpha;
     m_chromePipeline = resources.create_pipeline(std::move(overlay));
-    m_chromeQuad = resources.create_buffer(GpuBufferUsage::Vertex);
+    m_chromeQuad = resources.create_buffer(GPUBufferUsage::Vertex);
     resources.set_buffer_values(m_chromeQuad, std::span<const float>(kQuad));
 }
 
@@ -1221,14 +1221,14 @@ bool TraceBrowserClient::tick(std::int64_t now_ms)
 
 //=============================================================================================================
 
-const GpuResources& TraceBrowserClient::resources() const
+const GPUResources& TraceBrowserClient::resources() const
 {
     return m_trace.resources();
 }
 
 //=============================================================================================================
 
-GpuFrame TraceBrowserClient::frame(const GpuFrameTarget& target)
+GPUFrame TraceBrowserClient::frame(const GPUFrameTarget& target)
 {
     refresh_rows();
     const double scale = m_size.width > 0 && target.pixel_width > 0
@@ -1236,22 +1236,22 @@ GpuFrame TraceBrowserClient::frame(const GpuFrameTarget& target)
         : (target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0);
 
     // The traces, drawn into their rectangle
-    const GpuRect traceRect = to_pixels(m_layout.traces, scale);
-    GpuFrameTarget traceTarget = target;
+    const GPURect traceRect = to_pixels(m_layout.traces, scale);
+    GPUFrameTarget traceTarget = target;
     traceTarget.pixel_width = traceRect.width;
     traceTarget.pixel_height = traceRect.height;
     traceTarget.device_pixel_ratio = scale;
-    GpuFrame frame = m_trace.frame(traceTarget);
+    GPUFrame frame = m_trace.frame(traceTarget);
     frame.pixel_width = target.pixel_width;
     frame.pixel_height = target.pixel_height;
     frame.device_pixel_ratio = scale;
     if (frame.passes.empty()) {
-        GpuPass& pass = frame.passes.emplace_back();
+        GPUPass& pass = frame.passes.emplace_back();
         pass.clear_color = m_trace.style().background;
         pass.clear_depth = false;
     }
-    GpuPass& pass = frame.passes.front();
-    for (GpuDraw& draw : pass.draws) {
+    GPUPass& pass = frame.passes.front();
+    for (GPUDraw& draw : pass.draws) {
         draw.viewport = traceRect;
         draw.scissor = traceRect;
     }
@@ -1298,19 +1298,19 @@ GpuFrame TraceBrowserClient::frame(const GpuFrameTarget& target)
 
 //=============================================================================================================
 
-GpuDraw TraceBrowserClient::chrome_draw(std::size_t index, const Rect& rect, DisplayList list, double scale)
+GPUDraw TraceBrowserClient::chrome_draw(std::size_t index, const Rect& rect, DisplayList list, double scale)
 {
-    GpuResources& resources = m_trace.builder().resources();
+    GPUResources& resources = m_trace.builder().resources();
     GpuHandle& texture = m_chromeTextures[index];
     if (texture == 0) {
-        texture = resources.create_texture(GpuTexture{std::move(list), scale});
+        texture = resources.create_texture(GPUTexture{std::move(list), scale});
     } else {
         resources.set_texture(texture, std::move(list), scale);
     }
     TraceOverlayUniforms uniforms;
     uniforms.view_width = static_cast<float>(rect.width);
     uniforms.overlay_total_samples = static_cast<float>(rect.width);
-    GpuDraw draw;
+    GPUDraw draw;
     draw.pipeline = m_chromePipeline;
     draw.vertex_buffers = {m_chromeQuad};
     draw.count = 4;

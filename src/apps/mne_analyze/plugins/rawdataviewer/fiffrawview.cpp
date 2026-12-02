@@ -26,7 +26,7 @@
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Model/eventmodel.h>
 
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 #include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
@@ -334,7 +334,7 @@ void FiffRawView::onMakeScreenshot(const QString& imageType)
     if (imageType.contains("SVG")) {
         fileName = QString("./Screenshots/%1-%2-AnalyzeDataView.svg").arg(sDate).arg(sTime);
 
-        mne::viz::qt::SvgWriter svgGen;
+        mne::viz::qt::SVGWriter svgGen;
         svgGen.setFileName(fileName.toStdString());
         svgGen.setSize(m_pTableView->size());
         svgGen.setViewBox(m_pTableView->rect());

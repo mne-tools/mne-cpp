@@ -104,7 +104,7 @@ public:
      * Contacts without a value keep the colour of their lead.
      *
      * @param[in] values    Map of contact name -> scalar value.
-     * @param[in] colormap  mne::viz::ColorMap name.
+     * @param[in] colormap  mne::viz::Colormap name.
      */
     void setContactValues(const std::map<std::string, float>& values, const std::string& colormap = "Hot");
 

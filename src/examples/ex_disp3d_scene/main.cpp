@@ -22,9 +22,9 @@
 //=============================================================================================================
 
 #include <mne/viz/brain/geometryinfo.h>
-#include <mne/viz/brain/interpolation.h>
+#include <mne/viz/brain/mesh_interpolation.h>
 #include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/dataloader.h>
+#include <mne/viz/brain/brain_data_loader.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/brain/rendertypes.h>
@@ -260,12 +260,12 @@ int main(int argc, char* argv[])
                  "GeometryInfo projects the sensors onto vertices 0 and 15; geodesic distances match scipy");
 
     //! [interpolation_usage]
-    std::shared_ptr<SparseMatrix<float>> weights = Interpolation::createInterpolationMat(projected, distances, Interpolation::linear); // inverse-distance weights
-    const VectorXf atVertices = Interpolation::interpolateSignal(*weights, Vector2f(1.0f, 4.0f));                                      // one value per sensor
+    std::shared_ptr<SparseMatrix<float>> weights = MeshInterpolation::createInterpolationMat(projected, distances, MeshInterpolation::linear); // inverse-distance weights
+    const VectorXf atVertices = MeshInterpolation::interpolateSignal(*weights, Vector2f(1.0f, 4.0f));                                          // one value per sensor
     //! [interpolation_usage]
     // vertex 5: weights 1/2 and 1/4, normalised to 2/3 and 1/3 -> 1 * 2/3 + 4 * 1/3 = 2; vertex 3 is equidistant -> 2.5
     ok &= expect(std::fabs(atVertices(0) - 1.0f) < 1e-6f && std::fabs(atVertices(15) - 4.0f) < 1e-6f && std::fabs(atVertices(5) - 2.0f) < 1e-6f && std::fabs(atVertices(3) - 2.5f) < 1e-6f,
-                 std::format("Interpolation: sensors kept, vertex 5 = {:g}, vertex 3 = {:g}", atVertices(5), atVertices(3)));
+                 std::format("MeshInterpolation: sensors kept, vertex 5 = {:g}, vertex 3 = {:g}", atVertices(5), atVertices(3)));
 
     //! [electrode_object_usage]
     std::vector<IEEGContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
@@ -405,7 +405,7 @@ int main(int argc, char* argv[])
                  "SourceEstimateOverlay: the peak is white on Hot, sub-threshold vertices keep the cortex grey");
 
     //! [dipole_object_usage]
-    mne::Dipole dipoles;
+    Dipole dipoles;
     ECD strong;
     strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
     strong.Q = Vector3f(0.0f, 0.0f, 20e-9f);
@@ -424,7 +424,7 @@ int main(int argc, char* argv[])
 
     //! [render_streams_usage]
     // What a renderer uploads: CPU streams with generations, cached under the renderable's key
-    const GpuStream patchGeometry = patch.geometryStream();
+    const GPUStream patchGeometry = patch.geometryStream();
     const InstancedStreams glyphStreams = dipoleGlyphs.streams();
     const RenderKey& patchKey = patch.renderKey();
     //! [render_streams_usage]
@@ -472,8 +472,8 @@ int main(int argc, char* argv[])
     // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
     Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
     devToHead(2, 3) = 0.04f;
-    const auto helmet = DataLoader::loadHelmetSurface(mne::resource_path("general/sensorSurfaces/306m.fif"), devToHead, true);
-    const DataLoader::SensorLoadResult noSensors = DataLoader::loadSensors("missing.fif"); // reports, never throws
+    const auto helmet = BrainDataLoader::loadHelmetSurface(mne::resource_path("general/sensorSurfaces/306m.fif"), devToHead, true);
+    const BrainDataLoader::SensorLoadResult noSensors = BrainDataLoader::loadSensors("missing.fif"); // reports, never throws
     //! [data_loader_usage]
     Eigen::Vector3f helmetMin;
     Eigen::Vector3f helmetMax;
@@ -481,7 +481,7 @@ int main(int argc, char* argv[])
         helmet->boundingBox(helmetMin, helmetMax);
     }
     ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !noSensors.hasInfo,
-                 "DataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
+                 "BrainDataLoader: the helmet loads and moves with the transform; a missing file yields no sensors");
 
     //! [multi_view_layout_usage]
     MultiViewLayout layout;

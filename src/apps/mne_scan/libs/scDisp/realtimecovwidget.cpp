@@ -22,7 +22,7 @@
 #include <scMeas/realtimecov.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/modality_selection_panel.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/core/info.h>
 
 //=============================================================================================================
@@ -82,7 +82,7 @@ RealTimeCovWidget::RealTimeCovWidget(QSharedPointer<QTime>& pTime,
     m_pRtcLayout->addWidget(m_pLabelInit);
     m_pRtcLayout->setContentsMargins(3, 0, 3, 0);
 
-    m_pImageSc = new ImageSc(this);
+    m_pImageSc = new HeatmapPlot(this);
     m_pRtcLayout->addWidget(m_pImageSc);
 
     //set layouts

@@ -48,14 +48,14 @@
 namespace mne::viz
 {
 class ChannelSelectionPanel;
-class RtRawBrowser;
+class RawStreamBrowser;
 }
 
 namespace mne::viz::qt
 {
 class PanelWidget;
 class ChannelInfoModel;
-class SurfaceView;
+class RenderSurfaceView;
 }
 
 namespace mne
@@ -163,8 +163,8 @@ private:
     std::shared_ptr<mne::viz::qt::ChannelInfoModel> m_pChannelInfoModel;  /**< channel info model. */
     std::shared_ptr<mne::viz::ChannelSelectionPanel> m_pChannelSelection; /**< Picks the channels to show. */
     std::shared_ptr<mne::viz::qt::PanelWidget> m_pChannelSelectionView;   /**< Window of the channel selection. */
-    std::unique_ptr<mne::viz::RtRawBrowser> m_pRawBrowser;                /**< The sweep of the streamed data and its browser. */
-    QPointer<mne::viz::qt::SurfaceView> m_pChannelDataView;               /**< Shows the browser of m_pRawBrowser. */
+    std::unique_ptr<mne::viz::RawStreamBrowser> m_pRawBrowser;            /**< The sweep of the streamed data and its browser. */
+    QPointer<mne::viz::qt::RenderSurfaceView> m_pChannelDataView;         /**< Shows the browser of m_pRawBrowser. */
 
     std::shared_ptr<mne::Info> m_pInfo; /**< Info, which is used insteadd of ListChInfo*/
 

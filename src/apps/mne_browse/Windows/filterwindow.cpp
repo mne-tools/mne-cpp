@@ -18,7 +18,7 @@
 
 #include "filterwindow.h"
 
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -443,7 +443,7 @@ void FilterWindow::exportFilterPlot()
     if (!fileName.isEmpty()) {
         // Generate screenshot
         if (fileName.contains(".svg")) {
-            SvgWriter svgGen;
+            SVGWriter svgGen;
 
             svgGen.setFileName(fileName.toStdString());
             QRectF rect = m_pFilterPlotScene->itemsBoundingRect();

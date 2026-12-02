@@ -19,7 +19,7 @@
 #include "channelselection.h"
 
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
+#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/kit/sceneviewport.h>
 #include <mne/viz/panels/channel_selection_panel.h>

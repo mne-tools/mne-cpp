@@ -111,10 +111,10 @@ std::vector<double> dashPattern(LineStyle style)
     }
 }
 
-class SvgWriter
+class SVGWriter
 {
 public:
-    explicit SvgWriter(const SvgOptions& options)
+    explicit SVGWriter(const SVGOptions& options)
     : m_options(options)
     , m_metrics(options.metrics ? *options.metrics : m_fallbackMetrics)
     {
@@ -337,7 +337,7 @@ private:
                              image.smooth ? "" : " style=\"image-rendering:pixelated\"", transformAttribute(command), data);
     }
 
-    const SvgOptions& m_options;
+    const SVGOptions& m_options;
     ApproximateTextMetrics m_fallbackMetrics;
     const TextMetrics& m_metrics;
     std::string m_out;
@@ -352,14 +352,14 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::string mne::viz::to_svg(const DisplayList& list, const SvgOptions& options)
+std::string mne::viz::to_svg(const DisplayList& list, const SVGOptions& options)
 {
-    return SvgWriter(options).write(list);
+    return SVGWriter(options).write(list);
 }
 
 //=============================================================================================================
 
-Expected<void> mne::viz::write_svg(const DisplayList& list, const std::filesystem::path& path, const SvgOptions& options)
+Expected<void> mne::viz::write_svg(const DisplayList& list, const std::filesystem::path& path, const SVGOptions& options)
 {
     const std::string svg = to_svg(list, options);
     std::ofstream out(path, std::ios::binary | std::ios::trunc);

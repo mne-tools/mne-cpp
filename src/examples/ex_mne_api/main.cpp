@@ -191,7 +191,7 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
     snapshot.set_surface("srcsp_dropped", viz::MeshFactory::createBatchedSpheres(dropped, 0.0018f, red));
     snapshot.view().visibility.lh = snapshot.view().visibility.rh = false;
     snapshot.view().visibility.sourceSpace = true;
-    snapshot.view().bemShader = viz::Holographic;
+    snapshot.view().bemShader = viz::ShaderMode::Holographic;
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};

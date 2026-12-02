@@ -97,7 +97,7 @@ The documented classes this example uses most:
 #include <mne/dsp/tfr/spectrogram.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
 
 //=============================================================================================================
@@ -313,7 +313,7 @@ int main(int argc, char* argv[])
     const RowVectorXd scanFreqs = RowVectorXd::LinSpaced(46, 5.0, 95.0);
     const AverageTFR scan = AverageTFR::morlet(signal, kSFreq, scanFreqs, 7.0);
     MatrixXd morletPower = scan.tfrData[0].colwise().reverse(); // highest frequency in the first row, drawn at the top
-    ImageSc tfrImage(morletPower);
+    HeatmapPlot tfrImage(morletPower);
     tfrImage.setColorMap("Viridis");
     tfrImage.setTitle("Morlet power, 7 cycles");
     tfrImage.setXLabel("Time [s]");

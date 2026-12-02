@@ -16,7 +16,7 @@
 
 #include "acq_view.h"
 
-#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -52,7 +52,7 @@ int runAcqView(int& argc, char** argv, AcquisitionDevice& device, double window,
         std::print(stderr, "mne_acq: {}\n", error);
         return 2;
     }
-    SurfaceView surface;
+    RenderSurfaceView surface;
     surface.setWindowTitle(QString::fromStdString(view.title()));
     surface.resize(1200, 700);
     surface.setClient(&view.browser());

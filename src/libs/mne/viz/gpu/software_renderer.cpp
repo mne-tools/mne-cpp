@@ -118,7 +118,7 @@ bool top_left(const ScreenVertex& a, const ScreenVertex& b)
     return (a.y == b.y && b.x > a.x) || b.y < a.y;
 }
 
-Eigen::Vector4f fetch(const GpuBuffer& buffer, std::size_t offset, GpuVertexFormat format)
+Eigen::Vector4f fetch(const GPUBuffer& buffer, std::size_t offset, GPUVertexFormat format)
 {
     Eigen::Vector4f value(0.f, 0.f, 0.f, 1.f);
     const auto read = [&](std::size_t count) {
@@ -132,19 +132,19 @@ Eigen::Vector4f fetch(const GpuBuffer& buffer, std::size_t offset, GpuVertexForm
         }
     };
     switch (format) {
-        case GpuVertexFormat::Float:
+        case GPUVertexFormat::Float:
             read(1);
             break;
-        case GpuVertexFormat::Float2:
+        case GPUVertexFormat::Float2:
             read(2);
             break;
-        case GpuVertexFormat::Float3:
+        case GPUVertexFormat::Float3:
             read(3);
             break;
-        case GpuVertexFormat::Float4:
+        case GPUVertexFormat::Float4:
             read(4);
             break;
-        case GpuVertexFormat::UNormByte4:
+        case GPUVertexFormat::UNormByte4:
             if (offset + 4 <= buffer.data.size()) {
                 for (Eigen::Index i = 0; i < 4; ++i) {
                     value[i] = static_cast<float>(std::to_integer<int>(buffer.data[offset + static_cast<std::size_t>(i)])) / 255.f;
@@ -155,12 +155,12 @@ Eigen::Vector4f fetch(const GpuBuffer& buffer, std::size_t offset, GpuVertexForm
     return value;
 }
 
-std::uint32_t index_at(const GpuBuffer* indices, std::uint32_t position)
+std::uint32_t index_at(const GPUBuffer* indices, std::uint32_t position)
 {
     if (!indices) {
         return position;
     }
-    if (indices->usage == GpuBufferUsage::Index16) {
+    if (indices->usage == GPUBufferUsage::Index16) {
         std::uint16_t index = 0;
         if (std::size_t{position} * 2 + 2 <= indices->data.size()) {
             std::memcpy(&index, indices->data.data() + std::size_t{position} * 2, 2);
@@ -190,7 +190,7 @@ void SoftwareBindings::copy_uniforms(int binding, void* target, std::size_t size
     if (!m_draw) {
         return;
     }
-    for (const GpuUniformBlock& block : m_draw->uniforms) {
+    for (const GPUUniformBlock& block : m_draw->uniforms) {
         if (block.binding == binding) {
             std::memcpy(target, block.data.data(), std::min(size, block.data.size()));
             return;
@@ -262,7 +262,7 @@ bool SoftwareRenderer::has_shader(const std::string& id) const
 
 //=============================================================================================================
 
-const Image* SoftwareRenderer::texture_image(GpuHandle handle, const GpuTexture& texture)
+const Image* SoftwareRenderer::texture_image(GpuHandle handle, const GPUTexture& texture)
 {
     CachedTexture& cached = m_textures[handle];
     if (cached.revision != texture.revision || cached.image.width != texture.pixel_width()) {
@@ -288,7 +288,7 @@ void SoftwareRenderer::set_fonts(std::shared_ptr<const FontSource> fonts)
 
 //=============================================================================================================
 
-Image SoftwareRenderer::render(const GpuFrame& frame, const GpuResources& resources)
+Image SoftwareRenderer::render(const GPUFrame& frame, const GPUResources& resources)
 {
     Target target;
     target.width = std::max(frame.pixel_width, 0);
@@ -297,7 +297,7 @@ Image SoftwareRenderer::render(const GpuFrame& frame, const GpuResources& resour
     target.color.assign(pixels, Eigen::Vector4f::Zero());
     target.depth.assign(pixels, 1.f);
 
-    for (const GpuPass& pass : frame.passes) {
+    for (const GPUPass& pass : frame.passes) {
         if (pass.clear_color) {
             const Color c = *pass.clear_color;
             std::fill(target.color.begin(), target.color.end(), Eigen::Vector4f(c.r, c.g, c.b, c.a) / 255.f);
@@ -305,7 +305,7 @@ Image SoftwareRenderer::render(const GpuFrame& frame, const GpuResources& resour
         if (pass.clear_depth) {
             std::fill(target.depth.begin(), target.depth.end(), 1.f);
         }
-        for (const GpuDraw& d : pass.draws) {
+        for (const GPUDraw& d : pass.draws) {
             draw(target, d, resources);
         }
     }
@@ -322,9 +322,9 @@ Image SoftwareRenderer::render(const GpuFrame& frame, const GpuResources& resour
 
 //=============================================================================================================
 
-void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResources& resources)
+void SoftwareRenderer::draw(Target& target, const GPUDraw& draw, const GPUResources& resources)
 {
-    const GpuPipeline* pipeline = resources.pipeline(draw.pipeline);
+    const GPUPipeline* pipeline = resources.pipeline(draw.pipeline);
     if (!pipeline || draw.count == 0) {
         return;
     }
@@ -337,14 +337,14 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
 
     SoftwareBindings bindings;
     bindings.m_draw = &draw;
-    for (const GpuTextureBinding& binding : draw.textures) {
-        if (const GpuTexture* texture = resources.texture(binding.texture)) {
+    for (const GPUTextureBinding& binding : draw.textures) {
+        if (const GPUTexture* texture = resources.texture(binding.texture)) {
             bindings.m_textures.push_back({binding.binding, texture_image(binding.texture, *texture), texture->linear_filter});
         }
     }
 
     // Viewport and the pixels that may be written
-    const GpuRect viewport = draw.viewport.value_or(GpuRect{0, 0, target.width, target.height});
+    const GPURect viewport = draw.viewport.value_or(GPURect{0, 0, target.width, target.height});
     PixelRect clipRect{std::max(viewport.x, 0), std::max(viewport.y, 0), std::min(viewport.x + viewport.width, target.width),
                        std::min(viewport.y + viewport.height, target.height)};
     if (draw.scissor) {
@@ -357,12 +357,12 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
         return;
     }
 
-    std::vector<const GpuBuffer*> vertexBuffers;
+    std::vector<const GPUBuffer*> vertexBuffers;
     vertexBuffers.reserve(draw.vertex_buffers.size());
     for (const GpuHandle handle : draw.vertex_buffers) {
         vertexBuffers.push_back(resources.buffer(handle));
     }
-    const GpuBuffer* indices = draw.index_buffer != 0 ? resources.buffer(draw.index_buffer) : nullptr;
+    const GPUBuffer* indices = draw.index_buffer != 0 ? resources.buffer(draw.index_buffer) : nullptr;
     if (draw.index_buffer != 0 && !indices) {
         return;
     }
@@ -382,7 +382,7 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
         const std::size_t pixel = static_cast<std::size_t>(y) * static_cast<std::size_t>(target.width) + static_cast<std::size_t>(x);
         if (pipeline->depth_test) {
             const float stored = target.depth[pixel];
-            const bool pass = pipeline->depth_compare == GpuDepthCompare::Always || (pipeline->depth_compare == GpuDepthCompare::Less && depth < stored) || (pipeline->depth_compare == GpuDepthCompare::LessOrEqual && depth <= stored);
+            const bool pass = pipeline->depth_compare == GPUDepthCompare::Always || (pipeline->depth_compare == GPUDepthCompare::Less && depth < stored) || (pipeline->depth_compare == GPUDepthCompare::LessOrEqual && depth <= stored);
             if (!pass) {
                 return;
             }
@@ -404,14 +404,14 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
         Eigen::Vector4f& dst = target.color[pixel];
         const float a = std::clamp(color->w(), 0.f, 1.f);
         switch (pipeline->blend) {
-            case GpuBlend::None:
+            case GPUBlend::None:
                 dst = *color;
                 break;
-            case GpuBlend::Alpha:
+            case GPUBlend::Alpha:
                 dst.head<3>() = color->head<3>() * a + dst.head<3>() * (1.f - a);
                 dst.w() = a + dst.w() * (1.f - a);
                 break;
-            case GpuBlend::Additive:
+            case GPUBlend::Additive:
                 dst.head<3>() += color->head<3>() * a;
                 dst.w() += a;
                 break;
@@ -431,7 +431,7 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
             }
             // Counter-clockwise in clip space (y up) is clockwise on the target (y down), i.e. a negative area
             const bool frontFacing = pipeline->front_counter_clockwise ? area < 0.f : area > 0.f;
-            if ((pipeline->cull == GpuCull::Back && !frontFacing) || (pipeline->cull == GpuCull::Front && frontFacing)) {
+            if ((pipeline->cull == GPUCull::Back && !frontFacing) || (pipeline->cull == GPUCull::Front && frontFacing)) {
                 continue;
             }
             if (area < 0.f) {
@@ -528,15 +528,15 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
             const std::uint32_t vertex = index_at(indices, draw.first + k);
             SoftwareAttributes attributes;
             attributes.fill(Eigen::Vector4f(0.f, 0.f, 0.f, 1.f));
-            for (const GpuVertexAttribute& attribute : pipeline->attributes) {
+            for (const GPUVertexAttribute& attribute : pipeline->attributes) {
                 if (attribute.location < 0 || attribute.location >= SoftwareBindings::kMaxAttributes || attribute.binding < 0 || attribute.binding >= std::ssize(vertexBuffers) || attribute.binding >= std::ssize(pipeline->bindings)) {
                     continue;
                 }
-                const GpuBuffer* buffer = vertexBuffers[static_cast<std::size_t>(attribute.binding)];
+                const GPUBuffer* buffer = vertexBuffers[static_cast<std::size_t>(attribute.binding)];
                 if (!buffer) {
                     continue;
                 }
-                const GpuVertexBinding& layout = pipeline->bindings[static_cast<std::size_t>(attribute.binding)];
+                const GPUVertexBinding& layout = pipeline->bindings[static_cast<std::size_t>(attribute.binding)];
                 const std::size_t element = layout.per_instance ? instance : vertex;
                 attributes[static_cast<std::size_t>(attribute.location)] = fetch(*buffer, element * layout.stride + attribute.offset, attribute.format);
             }
@@ -545,12 +545,12 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
         }
 
         switch (pipeline->topology) {
-            case GpuTopology::Triangles:
+            case GPUTopology::Triangles:
                 for (std::size_t k = 0; k + 2 < shaded.size(); k += 3) {
                     drawTriangle(shaded[k], shaded[k + 1], shaded[k + 2]);
                 }
                 break;
-            case GpuTopology::TriangleStrip:
+            case GPUTopology::TriangleStrip:
                 for (std::size_t k = 0; k + 2 < shaded.size(); ++k) {
                     // Every other triangle is reversed to keep the strip's winding
                     if (k % 2 == 0) {
@@ -560,17 +560,17 @@ void SoftwareRenderer::draw(Target& target, const GpuDraw& draw, const GpuResour
                     }
                 }
                 break;
-            case GpuTopology::Lines:
+            case GPUTopology::Lines:
                 for (std::size_t k = 0; k + 1 < shaded.size(); k += 2) {
                     drawLine(shaded[k], shaded[k + 1]);
                 }
                 break;
-            case GpuTopology::LineStrip:
+            case GPUTopology::LineStrip:
                 for (std::size_t k = 0; k + 1 < shaded.size(); ++k) {
                     drawLine(shaded[k], shaded[k + 1]);
                 }
                 break;
-            case GpuTopology::Points:
+            case GPUTopology::Points:
                 for (const ShadedVertex& v : shaded) {
                     drawPoint(v);
                 }

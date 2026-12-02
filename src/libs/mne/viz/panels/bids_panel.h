@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    BidsPanel browses and edits the subjects, sessions and data items of a BidsTree.
+ * @brief    BIDSPanel browses and edits the subjects, sessions and data items of a BIDSTree.
  */
 
 #ifndef VIZ_BIDS_PANEL_H
@@ -40,11 +40,11 @@ class ItemTree;
 
 //=============================================================================================================
 /**
- * @brief Tool panel of a BIDS browser: the subjects, sessions, data-type folders and data items of a BidsTree as an
+ * @brief Tool panel of a BIDS browser: the subjects, sessions, data-type folders and data items of a BIDSTree as an
  * item tree, with actions to add subjects and sessions, rename, move and remove nodes.
  *
  * The panel shows a copy of the tree, which its owner hands over with set_bids_tree() after every change. Selecting a node
- * and the actions report through the callbacks with BidsTree node ids; the owner edits its tree and hands it over
+ * and the actions report through the callbacks with BIDSTree node ids; the owner edits its tree and hands it over
  * again. Without a callback for an action the panel edits its own copy instead. "Add Subject" adds a subject called
  * as the name field, "Add Session" adds such a session to the subject of the selected node, "Rename" renames the
  * selected node. Sessions move to another subject and functional, anatomical and behavioral data to another session
@@ -52,7 +52,7 @@ class ItemTree;
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT BidsPanel : public Panel
+class VIZSHARED_EXPORT BIDSPanel : public Panel
 {
 public:
     /** Key of the item tree. */
@@ -74,9 +74,9 @@ public:
     /**
      * Constructs the panel with an empty tree.
      */
-    BidsPanel();
+    BIDSPanel();
 
-    ~BidsPanel() override;
+    ~BIDSPanel() override;
 
     //=========================================================================================================
     /**
@@ -91,13 +91,13 @@ public:
      *
      * @param[in] tree   The tree, copied.
      */
-    void set_bids_tree(const BidsTree& tree);
+    void set_bids_tree(const BIDSTree& tree);
 
     //=========================================================================================================
     /**
      * @return The tree shown.
      */
-    const BidsTree& bids_tree() const
+    const BIDSTree& bids_tree() const
     {
         return m_tree;
     }
@@ -118,7 +118,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @return The item tree the hosts show; its node ids are those of the BidsTree.
+     * @return The item tree the hosts show; its node ids are those of the BIDSTree.
      */
     ItemTree& items() const
     {
@@ -132,7 +132,7 @@ private:
     void selection_changed();
     void picked(int node);
 
-    BidsTree m_tree;                   /**< The tree shown. */
+    BIDSTree m_tree;                   /**< The tree shown. */
     std::shared_ptr<ItemTree> m_items; /**< The tree as hosts show it. */
     Callbacks m_callbacks;             /**< What to call on user actions. */
     int m_formListener = 0;            /**< Listener on the form. */

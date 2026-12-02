@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    GpuFrame describes what a view draws on a GPU (buffers, pipelines, passes, draws) without a graphics API.
+ * @brief    GPUFrame describes what a view draws on a GPU (buffers, pipelines, passes, draws) without a graphics API.
  *
- * A view keeps its buffers, textures and pipelines in a GpuResources store across frames and builds one GpuFrame
+ * A view keeps its buffers, textures and pipelines in a GPUResources store across frames and builds one GPUFrame
  * per frame that lists the passes and draws referring to them. A backend executes the frame: the QRhi backend of
  * mne_disp uploads changed resources and records the draws, SoftwareRenderer rasterizes them into an image.
  * Shaders are named by an id; every backend implements the id (precompiled .qsb for QRhi, C++ for software).
@@ -53,11 +53,11 @@
 namespace mne::viz
 {
 
-/** Identifies a buffer, texture or pipeline in a @ref GpuResources store; 0 is no resource. */
+/** Identifies a buffer, texture or pipeline in a @ref GPUResources store; 0 is no resource. */
 using GpuHandle = std::uint32_t;
 
 /** Format of a vertex attribute. */
-enum class GpuVertexFormat : std::uint8_t
+enum class GPUVertexFormat : std::uint8_t
 {
     Float,     /**< One 32-bit float. */
     Float2,    /**< Two 32-bit floats. */
@@ -71,14 +71,14 @@ enum class GpuVertexFormat : std::uint8_t
  *
  * @since 3.0.0
  */
-struct GpuVertexAttribute
+struct GPUVertexAttribute
 {
     int location = 0;                                /**< Shader input location. */
-    int binding = 0;                                 /**< Index of the vertex buffer in GpuDraw::vertex_buffers. */
-    GpuVertexFormat format = GpuVertexFormat::Float; /**< Format. */
+    int binding = 0;                                 /**< Index of the vertex buffer in GPUDraw::vertex_buffers. */
+    GPUVertexFormat format = GPUVertexFormat::Float; /**< Format. */
     std::uint32_t offset = 0;                        /**< Byte offset in the vertex. */
 
-    friend bool operator==(const GpuVertexAttribute&, const GpuVertexAttribute&) = default;
+    friend bool operator==(const GPUVertexAttribute&, const GPUVertexAttribute&) = default;
 };
 
 /**
@@ -86,16 +86,16 @@ struct GpuVertexAttribute
  *
  * @since 3.0.0
  */
-struct GpuVertexBinding
+struct GPUVertexBinding
 {
     std::uint32_t stride = 0;  /**< Bytes from one vertex (or instance) to the next. */
     bool per_instance = false; /**< Whether the buffer advances per instance rather than per vertex. */
 
-    friend bool operator==(const GpuVertexBinding&, const GpuVertexBinding&) = default;
+    friend bool operator==(const GPUVertexBinding&, const GPUVertexBinding&) = default;
 };
 
 /** Primitive topology. */
-enum class GpuTopology : std::uint8_t
+enum class GPUTopology : std::uint8_t
 {
     Triangles,     /**< Independent triangles. */
     TriangleStrip, /**< A triangle strip. */
@@ -105,7 +105,7 @@ enum class GpuTopology : std::uint8_t
 };
 
 /** Colour blending of a fragment with the target. */
-enum class GpuBlend : std::uint8_t
+enum class GPUBlend : std::uint8_t
 {
     None,    /**< The fragment replaces the target. */
     Alpha,   /**< Colour src * a + dst * (1 - a), alpha a + dst_a * (1 - a). */
@@ -113,7 +113,7 @@ enum class GpuBlend : std::uint8_t
 };
 
 /** Which triangle faces are skipped. */
-enum class GpuCull : std::uint8_t
+enum class GPUCull : std::uint8_t
 {
     None, /**< None. */
     Back, /**< Back faces. */
@@ -121,7 +121,7 @@ enum class GpuCull : std::uint8_t
 };
 
 /** When a fragment passes the depth test. */
-enum class GpuDepthCompare : std::uint8_t
+enum class GPUDepthCompare : std::uint8_t
 {
     Less,        /**< When it is closer than the stored depth. */
     LessOrEqual, /**< When it is closer or equally close. */
@@ -131,30 +131,30 @@ enum class GpuDepthCompare : std::uint8_t
 /**
  * @brief A graphics pipeline: shader, vertex layout and fixed-function state.
  *
- * The uniform blocks and textures the shader reads are given per draw (@ref GpuDraw) by the binding numbers of
+ * The uniform blocks and textures the shader reads are given per draw (@ref GPUDraw) by the binding numbers of
  * the shader.
  *
  * @since 3.0.0
  */
-struct GpuPipeline
+struct GPUPipeline
 {
     std::string shader;                                    /**< Shader id, e.g. "channeldata" for channeldata.vert/.frag. */
-    std::vector<GpuVertexBinding> bindings;                /**< Vertex buffer layouts. */
-    std::vector<GpuVertexAttribute> attributes;            /**< Vertex attributes. */
-    GpuTopology topology = GpuTopology::Triangles;         /**< Primitive topology. */
-    GpuBlend blend = GpuBlend::None;                       /**< Colour blending. */
-    GpuCull cull = GpuCull::None;                          /**< Face culling. */
+    std::vector<GPUVertexBinding> bindings;                /**< Vertex buffer layouts. */
+    std::vector<GPUVertexAttribute> attributes;            /**< Vertex attributes. */
+    GPUTopology topology = GPUTopology::Triangles;         /**< Primitive topology. */
+    GPUBlend blend = GPUBlend::None;                       /**< Colour blending. */
+    GPUCull cull = GPUCull::None;                          /**< Face culling. */
     bool front_counter_clockwise = true;                   /**< Whether counter-clockwise triangles (y up) face the viewer. */
     bool depth_test = false;                               /**< Whether fragments are depth tested. */
     bool depth_write = false;                              /**< Whether fragments write their depth. */
-    GpuDepthCompare depth_compare = GpuDepthCompare::Less; /**< Depth comparison of the test. */
+    GPUDepthCompare depth_compare = GPUDepthCompare::Less; /**< Depth comparison of the test. */
     bool color_write = true;                               /**< Whether fragments write colour. */
 
-    friend bool operator==(const GpuPipeline&, const GpuPipeline&) = default;
+    friend bool operator==(const GPUPipeline&, const GPUPipeline&) = default;
 };
 
 /** What a buffer holds. */
-enum class GpuBufferUsage : std::uint8_t
+enum class GPUBufferUsage : std::uint8_t
 {
     Vertex,  /**< Vertex or instance data. */
     Index16, /**< 16-bit indices. */
@@ -166,9 +166,9 @@ enum class GpuBufferUsage : std::uint8_t
  *
  * @since 3.0.0
  */
-struct GpuBuffer
+struct GPUBuffer
 {
-    GpuBufferUsage usage = GpuBufferUsage::Vertex; /**< What the buffer holds. */
+    GPUBufferUsage usage = GPUBufferUsage::Vertex; /**< What the buffer holds. */
     std::vector<std::byte> data;                   /**< Contents. */
     std::uint64_t revision = 0;                    /**< Changes with the contents; backends upload again on change. */
 };
@@ -181,7 +181,7 @@ struct GpuBuffer
  *
  * @since 3.0.0
  */
-struct GpuTexture
+struct GPUTexture
 {
     std::variant<Image, DisplayList> content; /**< Pixels (not premultiplied) or a figure. */
     double scale = 1.0;                       /**< Texture pixels per figure pixel of a figure. */
@@ -216,7 +216,7 @@ struct GpuTexture
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT GpuResources
+class VIZSHARED_EXPORT GPUResources
 {
 public:
     //=========================================================================================================
@@ -227,7 +227,7 @@ public:
      *
      * @return The handle.
      */
-    GpuHandle create_buffer(GpuBufferUsage usage);
+    GpuHandle create_buffer(GPUBufferUsage usage);
 
     //=========================================================================================================
     /**
@@ -260,7 +260,7 @@ public:
      *
      * @return The handle.
      */
-    GpuHandle create_texture(GpuTexture texture);
+    GpuHandle create_texture(GPUTexture texture);
 
     //=========================================================================================================
     /**
@@ -280,7 +280,7 @@ public:
      *
      * @return The handle.
      */
-    GpuHandle create_pipeline(GpuPipeline pipeline);
+    GpuHandle create_pipeline(GPUPipeline pipeline);
 
     //=========================================================================================================
     /**
@@ -296,7 +296,7 @@ public:
      *
      * @return The buffer, or nullptr if @p handle is no buffer of this store.
      */
-    const GpuBuffer* buffer(GpuHandle handle) const;
+    const GPUBuffer* buffer(GpuHandle handle) const;
 
     //=========================================================================================================
     /**
@@ -304,7 +304,7 @@ public:
      *
      * @return The texture, or nullptr if @p handle is no texture of this store.
      */
-    const GpuTexture* texture(GpuHandle handle) const;
+    const GPUTexture* texture(GpuHandle handle) const;
 
     //=========================================================================================================
     /**
@@ -312,10 +312,10 @@ public:
      *
      * @return The pipeline, or nullptr if @p handle is no pipeline of this store.
      */
-    const GpuPipeline* pipeline(GpuHandle handle) const;
+    const GPUPipeline* pipeline(GpuHandle handle) const;
 
 private:
-    using Resource = std::variant<std::monostate, GpuBuffer, GpuTexture, GpuPipeline>;
+    using Resource = std::variant<std::monostate, GPUBuffer, GPUTexture, GPUPipeline>;
 
     std::vector<Resource> m_resources; /**< Resource of handle h at index h - 1. */
     std::uint64_t m_revision = 0;      /**< Last revision handed out. */
@@ -326,7 +326,7 @@ private:
  *
  * @since 3.0.0
  */
-struct GpuUniformBlock
+struct GPUUniformBlock
 {
     int binding = 0;             /**< Binding number in the shader. */
     std::vector<std::byte> data; /**< Contents. */
@@ -337,7 +337,7 @@ struct GpuUniformBlock
  *
  * @since 3.0.0
  */
-struct GpuTextureBinding
+struct GPUTextureBinding
 {
     int binding = 0;       /**< Binding number in the shader. */
     GpuHandle texture = 0; /**< Texture. */
@@ -348,14 +348,14 @@ struct GpuTextureBinding
  *
  * @since 3.0.0
  */
-struct GpuRect
+struct GPURect
 {
     int x = 0;      /**< Left edge. */
     int y = 0;      /**< Top edge. */
     int width = 0;  /**< Width. */
     int height = 0; /**< Height. */
 
-    friend bool operator==(const GpuRect&, const GpuRect&) = default;
+    friend bool operator==(const GPURect&, const GPURect&) = default;
 };
 
 /**
@@ -363,7 +363,7 @@ struct GpuRect
  *
  * @since 3.0.0
  */
-struct GpuDraw
+struct GPUDraw
 {
     GpuHandle pipeline = 0;                  /**< Pipeline. */
     std::vector<GpuHandle> vertex_buffers;   /**< Vertex buffers in the order of the pipeline's bindings. */
@@ -371,10 +371,10 @@ struct GpuDraw
     std::uint32_t first = 0;                 /**< First vertex or index. */
     std::uint32_t count = 0;                 /**< Number of vertices or indices. */
     std::uint32_t instance_count = 1;        /**< Number of instances. */
-    std::vector<GpuUniformBlock> uniforms;   /**< Uniform blocks. */
-    std::vector<GpuTextureBinding> textures; /**< Textures. */
-    std::optional<GpuRect> viewport;         /**< Viewport; the whole target if absent. */
-    std::optional<GpuRect> scissor;          /**< Scissor rectangle, if any. */
+    std::vector<GPUUniformBlock> uniforms;   /**< Uniform blocks. */
+    std::vector<GPUTextureBinding> textures; /**< Textures. */
+    std::optional<GPURect> viewport;         /**< Viewport; the whole target if absent. */
+    std::optional<GPURect> scissor;          /**< Scissor rectangle, if any. */
 
     //=========================================================================================================
     /**
@@ -387,7 +387,7 @@ struct GpuDraw
     void set_uniforms(int binding, const T& value)
     {
         static_assert(std::is_trivially_copyable_v<T>);
-        GpuUniformBlock block;
+        GPUUniformBlock block;
         block.binding = binding;
         block.data.resize(sizeof(T));
         std::memcpy(block.data.data(), &value, sizeof(T));
@@ -400,28 +400,28 @@ struct GpuDraw
  *
  * @since 3.0.0
  */
-struct GpuPass
+struct GPUPass
 {
     std::optional<Color> clear_color = Color::black(); /**< Colour the pass clears to, or none to keep the target. */
     bool clear_depth = true;                           /**< Whether the depth buffer is cleared to the far plane. */
-    std::vector<GpuDraw> draws;                        /**< Draws in order. */
+    std::vector<GPUDraw> draws;                        /**< Draws in order. */
 };
 
 /**
  * @brief Everything drawn in one frame.
  *
  * Clip space is that of OpenGL: x and y from -1 to 1 with y up, depth from -1 (near) to 1 (far). A backend with
- * another convention tells the producer through @ref GpuFrameTarget::clip_correction, which the producer applies
+ * another convention tells the producer through @ref GPUFrameTarget::clip_correction, which the producer applies
  * to its projections, as the shaders take the final positions from their uniforms.
  *
  * @since 3.0.0
  */
-struct GpuFrame
+struct GPUFrame
 {
     int pixel_width = 0;             /**< Width of the target in pixels. */
     int pixel_height = 0;            /**< Height of the target in pixels. */
     double device_pixel_ratio = 1.0; /**< Pixels per logical pixel. */
-    std::vector<GpuPass> passes;     /**< Passes in order. */
+    std::vector<GPUPass> passes;     /**< Passes in order. */
 };
 
 /**
@@ -429,7 +429,7 @@ struct GpuFrame
  *
  * @since 3.0.0
  */
-struct GpuFrameTarget
+struct GPUFrameTarget
 {
     int pixel_width = 0;                                           /**< Width in pixels. */
     int pixel_height = 0;                                          /**< Height in pixels. */

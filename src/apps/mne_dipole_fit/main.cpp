@@ -105,7 +105,7 @@ int main(int argc, char* argv[])
     }
 
     DipoleFit dipFit(&settings);
-    mne::Dipole set = dipFit.calculateFit();
+    Dipole set = dipFit.calculateFit();
     if (set.size() == 0) {
         Log::critical("Dipole fitting failed: no dipoles were fitted.");
         return 1;

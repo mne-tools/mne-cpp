@@ -10,7 +10,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     June 2013
- * @brief    MATLAB-style line plot for an Eigen vector, built on @ref mne::viz::qt::Graph.
+ * @brief    MATLAB-style line plot for an Eigen vector, built on @ref mne::viz::qt::AxesWidget.
  *
  * Plot turns an @c Eigen::VectorXd into an axis-labelled 2-D line
  * drawing inside a @c QWidget, mirroring the basic behaviour of
@@ -28,7 +28,7 @@
 //=============================================================================================================
 
 #include "../viz_qt_global.h"
-#include "graph.h"
+#include "axes_widget.h"
 #include <mne/viz/figures/vector_plot.h>
 
 //=============================================================================================================
@@ -60,14 +60,14 @@ namespace mne::viz::qt
 
 //=============================================================================================================
 /**
- * @brief MATLAB-style line plot for an Eigen vector, derived from @ref Graph.
+ * @brief MATLAB-style line plot for an Eigen vector, derived from @ref AxesWidget.
  *
  * Draws an mne::viz::VectorPlot, which renders without Qt as well.
  * @c updateData() replaces the visible curve in place.
  *
  * @snippet ex_disp_plots/main.cpp plot_usage
  */
-class VIZQTSHARED_EXPORT Plot : public Graph
+class VIZQTSHARED_EXPORT Plot : public AxesWidget
 {
     Q_OBJECT
 

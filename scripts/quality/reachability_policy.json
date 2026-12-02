@@ -45,13 +45,13 @@
       "reason": "T13.10 pending"
     },
     {
-      "name": "RtSensorDataController",
-      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h",
+      "name": "SensorDataController",
+      "header": "src/libs/mne/viz/backends/qt/3d/workers/sensor_data_controller.h",
       "reason": "T13.10 pending"
     },
     {
-      "name": "RtSourceDataController",
-      "header": "src/libs/mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h",
+      "name": "SourceDataController",
+      "header": "src/libs/mne/viz/backends/qt/3d/workers/source_data_controller.h",
       "reason": "T13.10 pending"
     },
     {

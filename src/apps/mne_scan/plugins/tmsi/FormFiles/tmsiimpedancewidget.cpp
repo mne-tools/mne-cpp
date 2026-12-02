@@ -19,10 +19,13 @@
 #include <mne/base/log.h>
 #include "tmsiimpedancewidget.h"
 
+#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/figures/colormap.h>
+
 #include "ui_tmsiimpedancewidget.h"
 #include "../tmsi.h"
 #include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -77,9 +80,6 @@ TMSIImpedanceWidget::TMSIImpedanceWidget(TMSI* pTMSI, QWidget* parent)
 {
     ui->setupUi(this);
 
-    // Init colormap object
-    m_cbColorMap = std::make_shared<ColorMap>();
-
     // Init GUI stuff
     m_qGScene = new TMSIImpedanceScene(ui->m_graphicsView_impedanceView);
     ui->m_graphicsView_impedanceView->setScene(m_qGScene);
@@ -124,7 +124,7 @@ void TMSIImpedanceWidget::updateGraphicScene(const VectorXd& matValue)
         const double impedanceValue = matValue[matIndex];
         const double valueScaledNormalized = (scale * impedanceValue) / (scale * impedanceValue + 1);
 
-        item->setColor(m_cbColorMap->valueToJet(valueScaledNormalized));
+        item->setColor(toQColor(map_color(Colormap::Jet, valueScaledNormalized)).rgba());
         item->setImpedanceValue(impedanceValue);
     }
 
@@ -153,7 +153,7 @@ void TMSIImpedanceWidget::initGraphicScene()
 
 void TMSIImpedanceWidget::addElectrodeItem(const QString& electrodeName, QVector2D position)
 {
-    TMSIElectrodeItem* item = new TMSIElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(m_cbColorMap->valueToJet(1)), m_qmElectrodeNameIndex[electrodeName]);
+    TMSIElectrodeItem* item = new TMSIElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(toQColor(map_color(Colormap::Jet, 1)).rgba()), m_qmElectrodeNameIndex[electrodeName]);
     item->setPos(QPointF(position.x(), position.y()));
     m_qGScene->addItem(item);
 }
@@ -212,7 +212,7 @@ void TMSIImpedanceWidget::takeScreenshot()
     if (!fileName.isEmpty()) {
         // Generate screenshot
         if (fileName.contains(".svg")) {
-            mne::viz::qt::SvgWriter svgGen;
+            mne::viz::qt::SVGWriter svgGen;
 
             svgGen.setFileName(fileName.toStdString());
             QRectF rect = m_qGScene->itemsBoundingRect();

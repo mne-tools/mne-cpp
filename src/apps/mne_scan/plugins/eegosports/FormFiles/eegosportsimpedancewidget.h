@@ -24,7 +24,6 @@
 #include "../eegosports_global.h"
 #include "../eegosportselectrodeitem.h"
 #include "../eegosportsimpedancescene.h"
-#include "../../../../../libs/mne/viz/backends/qt/plots/helpers/colormap.h"
 #include <mne/channels/asa_electrode_reader.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -64,8 +63,6 @@ namespace EEGOSPORTSPLUGIN
 //=============================================================================================================
 
 using namespace Eigen;
-using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 // EEGOSPORTSPLUGIN FORWARD DECLARATIONS
@@ -175,7 +172,6 @@ private:
 
     std::unique_ptr<Ui::EEGoSportsImpedanceWidget> m_pUi; /**< The user interface for the EEGoSportsImpedanceWidget.*/
 
-    std::shared_ptr<ColorMap> m_cbColorMap; /**< The pointer the colormap object.*/
 
     double m_dMaxImpedance; /**< Maximum impedance value. This is a fixed value to scale the color map.*/
 };

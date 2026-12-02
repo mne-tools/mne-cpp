@@ -65,7 +65,7 @@ void copy_vector(const Eigen::Vector3f& vector, float* out)
     std::copy(vector.data(), vector.data() + 3, out);
 }
 
-GpuStreamView stream_view(const GpuStream& stream)
+GPUStreamView stream_view(const GPUStream& stream)
 {
     return {std::span(static_cast<const std::byte*>(stream.data), stream.data ? stream.bytes : 0), stream.generation};
 }
@@ -222,7 +222,7 @@ const BrainSurface* video_target(const std::map<std::string, std::shared_ptr<Bra
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void BrainFrameComposer::begin(const GpuFrameTarget& target, Color clear)
+void BrainFrameComposer::begin(const GPUFrameTarget& target, Color clear)
 {
     // Renderables destroyed since the last frame release their buffers
     for (auto it = m_keys.begin(); it != m_keys.end();) {
@@ -266,7 +266,7 @@ bool BrainFrameComposer::redraw_overlay()
 
 //=============================================================================================================
 
-GpuFrame BrainFrameComposer::finish()
+GPUFrame BrainFrameComposer::finish()
 {
     return m_builder.finish();
 }
@@ -292,7 +292,7 @@ std::uint64_t BrainFrameComposer::key_of(const RenderKey& key)
 void BrainFrameComposer::draw_pane(const BrainScene& scene, const BrainScenePane& pane, std::size_t index, std::vector<std::string>& drawn)
 {
     const SubView& view = *pane.view;
-    const GpuRect& viewport = pane.viewport;
+    const GPURect& viewport = pane.viewport;
     PaneFrame frame;
     const Eigen::Matrix4f pvm = pane.camera.pvm();
     frame.mvp = m_clipCorrection * pvm;
@@ -345,7 +345,7 @@ void BrainFrameComposer::draw_pane(const BrainScene& scene, const BrainScenePane
         }
         if (key.starts_with("srcsp_") || key.starts_with("dig_")) {
             if (key.starts_with("dig_live_t_") || key.starts_with("dig_ray_") || key.starts_with("dig_probe_")) {
-                translucent.push_back({surface.get(), Holographic, scientific, distanceTo(*surface)});
+                translucent.push_back({surface.get(), ShaderMode::Holographic, scientific, distanceTo(*surface)});
             } else {
                 drawSurface(*surface, view.brainShader, scientific);
             }
@@ -355,7 +355,7 @@ void BrainFrameComposer::draw_pane(const BrainScene& scene, const BrainScenePane
             if ((key == scene.meg_field_key && !view.visibility.megFieldMap) || (key == scene.eeg_field_key && !view.visibility.eegFieldMap)) {
                 overlay = static_cast<float>(ModeSurface);
             }
-            translucent.push_back({surface.get(), key.starts_with("bem_") ? view.bemShader : Holographic, overlay, distanceTo(*surface)});
+            translucent.push_back({surface.get(), key.starts_with("bem_") ? view.bemShader : ShaderMode::Holographic, overlay, distanceTo(*surface)});
         }
     }
 

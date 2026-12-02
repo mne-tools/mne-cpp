@@ -147,7 +147,7 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
         }
     }
     snapshot.view().surfaceType = "inflated";
-    snapshot.view().brainShader = Holographic;
+    snapshot.view().brainShader = ShaderMode::Holographic;
     snapshot.view().visibility.network = true;
     snapshot.view().preset = static_cast<int>(ViewPreset::Top);
     snapshot.scene().network = &glyphs;

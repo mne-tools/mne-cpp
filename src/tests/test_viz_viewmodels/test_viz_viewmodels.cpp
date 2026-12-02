@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests the toolkit-independent view models ChannelTable, SpectrumTable and BidsTree without Qt.
+ * @brief    Tests the toolkit-independent view models ChannelTable, SpectrumTable and BIDSTree without Qt.
  */
 
 //=============================================================================================================
@@ -147,18 +147,18 @@ void test_spectrum_table()
 
 void test_bids_tree()
 {
-    CHECK(BidsTree::subject_name("01 a") == "sub-01a" && BidsTree::subject_name("sub-02") == "sub-02");
-    CHECK(BidsTree::session_name("x") == "ses-x");
-    CHECK(BidsTree::folder_name(BidsTree::Behavioral) == "beh" && BidsTree::folder_name(20) == "unknown");
+    CHECK(BIDSTree::subject_name("01 a") == "sub-01a" && BIDSTree::subject_name("sub-02") == "sub-02");
+    CHECK(BIDSTree::session_name("x") == "ses-x");
+    CHECK(BIDSTree::folder_name(BIDSTree::Behavioral) == "beh" && BIDSTree::folder_name(20) == "unknown");
 
-    BidsTree tree;
+    BIDSTree tree;
     const int subject = tree.add_subject("01");
     const int session = tree.add_session(subject, "01");
     CHECK(tree.node(session).subject == subject && tree.node(session).parent == subject);
 
-    const BidsTree::Placement raw = tree.add_data_to_session(session, "raw.fif", BidsTree::Functional);
+    const BIDSTree::Placement raw = tree.add_data_to_session(session, "raw.fif", BIDSTree::Functional);
     CHECK(raw.folder_created && tree.node(raw.folder).name == "func");
-    const BidsTree::Placement raw2 = tree.add_data_to_session(session, "raw2.fif", BidsTree::Functional);
+    const BIDSTree::Placement raw2 = tree.add_data_to_session(session, "raw2.fif", BIDSTree::Functional);
     CHECK(!raw2.folder_created && raw2.folder == raw.folder);
     CHECK((tree.path(raw2.item) == std::vector<int>{0, 0, 0, 1}));
 
@@ -172,7 +172,7 @@ void test_bids_tree()
     CHECK(tree.add_session("sub-01", "03").empty());
 
     // Moving the last item out of a folder removes the folder; the item keeps its id and sub-items
-    const BidsTree::Placement moved = tree.move_data(raw.item, sessions[1]);
+    const BIDSTree::Placement moved = tree.move_data(raw.item, sessions[1]);
     CHECK(moved.item == raw.item && moved.folder_created);
     CHECK(tree.node(raw.item).session == sessions[1] && tree.node(average).subject == other);
     CHECK(tree.contains(raw.folder));

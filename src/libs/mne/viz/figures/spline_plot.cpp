@@ -24,6 +24,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 //=============================================================================================================
@@ -76,6 +77,58 @@ void SplinePlot::set_thresholds(double left, double middle, double right)
     m_middle = middle;
     m_right = right;
     m_hasThresholds = true;
+}
+
+//=============================================================================================================
+
+void SplinePlot::place_thresholds(double first, double second, double third)
+{
+    if (m_marks.empty()) {
+        return;
+    }
+    std::array<double, 3> values = {first, second, third};
+    if (std::ranges::any_of(values, [&](double v) { return v < m_minX || v > m_maxX; })) {
+        // 1 % inside each end of the span; scaling the limits themselves leaves the axis for negative values
+        const double span = m_maxX - m_minX;
+        set_thresholds(m_minX + 0.01 * span, m_minX + 0.5 * span, m_maxX - 0.01 * span);
+        return;
+    }
+    std::ranges::sort(values);
+    set_thresholds(values[0], values[1], values[2]);
+}
+
+//=============================================================================================================
+
+bool SplinePlot::move_threshold(SplineThreshold which, double x)
+{
+    if (m_marks.empty() || x < m_minX || x > m_maxX) {
+        return false;
+    }
+    double left = m_left;
+    double middle = m_middle;
+    double right = m_right;
+    switch (which) {
+        case SplineThreshold::Left:
+            if (!(x < middle && x < right)) {
+                return false;
+            }
+            left = x;
+            break;
+        case SplineThreshold::Middle:
+            if (!(x > left && x < right)) {
+                return false;
+            }
+            middle = x;
+            break;
+        case SplineThreshold::Right:
+            if (!(x > left && x > middle)) {
+                return false;
+            }
+            right = x;
+            break;
+    }
+    set_thresholds(left, middle, right);
+    return true;
 }
 
 //=============================================================================================================

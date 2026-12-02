@@ -58,70 +58,70 @@ namespace
 
 constexpr auto kAllStages = QRhiShaderResourceBinding::VertexStage | QRhiShaderResourceBinding::FragmentStage;
 
-QRhiVertexInputAttribute::Format toRhi(GpuVertexFormat format)
+QRhiVertexInputAttribute::Format toRhi(GPUVertexFormat format)
 {
     switch (format) {
-        case GpuVertexFormat::Float:
+        case GPUVertexFormat::Float:
             return QRhiVertexInputAttribute::Float;
-        case GpuVertexFormat::Float2:
+        case GPUVertexFormat::Float2:
             return QRhiVertexInputAttribute::Float2;
-        case GpuVertexFormat::Float3:
+        case GPUVertexFormat::Float3:
             return QRhiVertexInputAttribute::Float3;
-        case GpuVertexFormat::Float4:
+        case GPUVertexFormat::Float4:
             return QRhiVertexInputAttribute::Float4;
-        case GpuVertexFormat::UNormByte4:
+        case GPUVertexFormat::UNormByte4:
             return QRhiVertexInputAttribute::UNormByte4;
     }
     return QRhiVertexInputAttribute::Float;
 }
 
-QRhiGraphicsPipeline::Topology toRhi(GpuTopology topology)
+QRhiGraphicsPipeline::Topology toRhi(GPUTopology topology)
 {
     switch (topology) {
-        case GpuTopology::Triangles:
+        case GPUTopology::Triangles:
             return QRhiGraphicsPipeline::Triangles;
-        case GpuTopology::TriangleStrip:
+        case GPUTopology::TriangleStrip:
             return QRhiGraphicsPipeline::TriangleStrip;
-        case GpuTopology::Lines:
+        case GPUTopology::Lines:
             return QRhiGraphicsPipeline::Lines;
-        case GpuTopology::LineStrip:
+        case GPUTopology::LineStrip:
             return QRhiGraphicsPipeline::LineStrip;
-        case GpuTopology::Points:
+        case GPUTopology::Points:
             return QRhiGraphicsPipeline::Points;
     }
     return QRhiGraphicsPipeline::Triangles;
 }
 
-QRhiGraphicsPipeline::CompareOp toRhi(GpuDepthCompare compare)
+QRhiGraphicsPipeline::CompareOp toRhi(GPUDepthCompare compare)
 {
     switch (compare) {
-        case GpuDepthCompare::Less:
+        case GPUDepthCompare::Less:
             return QRhiGraphicsPipeline::Less;
-        case GpuDepthCompare::LessOrEqual:
+        case GPUDepthCompare::LessOrEqual:
             return QRhiGraphicsPipeline::LessOrEqual;
-        case GpuDepthCompare::Always:
+        case GPUDepthCompare::Always:
             return QRhiGraphicsPipeline::Always;
     }
     return QRhiGraphicsPipeline::Less;
 }
 
-QRhiGraphicsPipeline::TargetBlend toRhi(GpuBlend blend, bool colorWrite)
+QRhiGraphicsPipeline::TargetBlend toRhi(GPUBlend blend, bool colorWrite)
 {
     QRhiGraphicsPipeline::TargetBlend target;
     if (!colorWrite) {
         target.colorWrite = {};
     }
     switch (blend) {
-        case GpuBlend::None:
+        case GPUBlend::None:
             break;
-        case GpuBlend::Alpha:
+        case GPUBlend::Alpha:
             target.enable = true;
             target.srcColor = QRhiGraphicsPipeline::SrcAlpha;
             target.dstColor = QRhiGraphicsPipeline::OneMinusSrcAlpha;
             target.srcAlpha = QRhiGraphicsPipeline::One;
             target.dstAlpha = QRhiGraphicsPipeline::OneMinusSrcAlpha;
             break;
-        case GpuBlend::Additive:
+        case GPUBlend::Additive:
             target.enable = true;
             target.srcColor = QRhiGraphicsPipeline::SrcAlpha;
             target.dstColor = QRhiGraphicsPipeline::One;
@@ -212,20 +212,20 @@ struct RhiFrameRenderer::Impl
         rhi = nullptr;
     }
 
-    QRhiBuffer* buffer(GpuHandle handle, const GpuResources& resources, QRhiResourceUpdateBatch* batch);
-    QRhiTexture* texture(GpuHandle handle, const GpuResources& resources, QRhiResourceUpdateBatch* batch);
+    QRhiBuffer* buffer(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch);
+    QRhiTexture* texture(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch);
     const std::pair<QShader, QShader>* shaderPair(const std::string& id);
-    QRhiShaderResourceBindings* shaderBindings(const GpuDraw& draw, const std::vector<quint32>& blockSizes,
-                                               const GpuResources& resources, QRhiResourceUpdateBatch* batch);
-    QRhiGraphicsPipeline* pipeline(GpuHandle handle, const GpuResources& resources, QRhiRenderTarget* target,
+    QRhiShaderResourceBindings* shaderBindings(const GPUDraw& draw, const std::vector<quint32>& blockSizes,
+                                               const GPUResources& resources, QRhiResourceUpdateBatch* batch);
+    QRhiGraphicsPipeline* pipeline(GpuHandle handle, const GPUResources& resources, QRhiRenderTarget* target,
                                    QRhiShaderResourceBindings* layout);
 };
 
 //=============================================================================================================
 
-QRhiBuffer* RhiFrameRenderer::Impl::buffer(GpuHandle handle, const GpuResources& resources, QRhiResourceUpdateBatch* batch)
+QRhiBuffer* RhiFrameRenderer::Impl::buffer(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch)
 {
-    const GpuBuffer* source = resources.buffer(handle);
+    const GPUBuffer* source = resources.buffer(handle);
     if (!source || source->data.empty()) {
         return nullptr;
     }
@@ -234,7 +234,7 @@ QRhiBuffer* RhiFrameRenderer::Impl::buffer(GpuHandle handle, const GpuResources&
         return cached.buffer.get();
     }
     const auto size = static_cast<quint32>(source->data.size());
-    const QRhiBuffer::UsageFlags usage = source->usage == GpuBufferUsage::Vertex ? QRhiBuffer::VertexBuffer : QRhiBuffer::IndexBuffer;
+    const QRhiBuffer::UsageFlags usage = source->usage == GPUBufferUsage::Vertex ? QRhiBuffer::VertexBuffer : QRhiBuffer::IndexBuffer;
     // Buffers that change after their first upload become dynamic, e.g. streamed trace vertices
     const QRhiBuffer::Type type = cached.uploads > 0 ? QRhiBuffer::Dynamic : QRhiBuffer::Static;
     if (!cached.buffer || cached.buffer->size() < size || cached.buffer->type() != type) {
@@ -257,9 +257,9 @@ QRhiBuffer* RhiFrameRenderer::Impl::buffer(GpuHandle handle, const GpuResources&
 
 //=============================================================================================================
 
-QRhiTexture* RhiFrameRenderer::Impl::texture(GpuHandle handle, const GpuResources& resources, QRhiResourceUpdateBatch* batch)
+QRhiTexture* RhiFrameRenderer::Impl::texture(GpuHandle handle, const GPUResources& resources, QRhiResourceUpdateBatch* batch)
 {
-    const GpuTexture* source = resources.texture(handle);
+    const GPUTexture* source = resources.texture(handle);
     if (!source) {
         return nullptr;
     }
@@ -331,8 +331,8 @@ const std::pair<QShader, QShader>* RhiFrameRenderer::Impl::shaderPair(const std:
 
 //=============================================================================================================
 
-QRhiShaderResourceBindings* RhiFrameRenderer::Impl::shaderBindings(const GpuDraw& draw, const std::vector<quint32>& blockSizes,
-                                                                   const GpuResources& resources, QRhiResourceUpdateBatch* batch)
+QRhiShaderResourceBindings* RhiFrameRenderer::Impl::shaderBindings(const GPUDraw& draw, const std::vector<quint32>& blockSizes,
+                                                                   const GPUResources& resources, QRhiResourceUpdateBatch* batch)
 {
     std::string key = std::to_string(draw.pipeline) + "|b" + std::to_string(uniformsSerial);
     std::vector<QRhiShaderResourceBinding> list;
@@ -340,9 +340,9 @@ QRhiShaderResourceBindings* RhiFrameRenderer::Impl::shaderBindings(const GpuDraw
         key += "|u" + std::to_string(draw.uniforms[i].binding) + ":" + std::to_string(blockSizes[i]);
         list.push_back(QRhiShaderResourceBinding::uniformBufferWithDynamicOffset(draw.uniforms[i].binding, kAllStages, uniforms.get(), blockSizes[i]));
     }
-    for (const GpuTextureBinding& binding : draw.textures) {
+    for (const GPUTextureBinding& binding : draw.textures) {
         QRhiTexture* tex = texture(binding.texture, resources, batch);
-        const GpuTexture* source = resources.texture(binding.texture);
+        const GPUTexture* source = resources.texture(binding.texture);
         if (!tex || !source) {
             return nullptr;
         }
@@ -368,10 +368,10 @@ QRhiShaderResourceBindings* RhiFrameRenderer::Impl::shaderBindings(const GpuDraw
 
 //=============================================================================================================
 
-QRhiGraphicsPipeline* RhiFrameRenderer::Impl::pipeline(GpuHandle handle, const GpuResources& resources, QRhiRenderTarget* target,
+QRhiGraphicsPipeline* RhiFrameRenderer::Impl::pipeline(GpuHandle handle, const GPUResources& resources, QRhiRenderTarget* target,
                                                        QRhiShaderResourceBindings* layout)
 {
-    const GpuPipeline* source = resources.pipeline(handle);
+    const GPUPipeline* source = resources.pipeline(handle);
     if (!source) {
         return nullptr;
     }
@@ -391,12 +391,12 @@ QRhiGraphicsPipeline* RhiFrameRenderer::Impl::pipeline(GpuHandle handle, const G
     QRhiVertexInputLayout inputLayout;
     std::vector<QRhiVertexInputBinding> inputBindings;
     inputBindings.reserve(source->bindings.size());
-    for (const GpuVertexBinding& binding : source->bindings) {
+    for (const GPUVertexBinding& binding : source->bindings) {
         inputBindings.emplace_back(binding.stride, binding.per_instance ? QRhiVertexInputBinding::PerInstance : QRhiVertexInputBinding::PerVertex);
     }
     std::vector<QRhiVertexInputAttribute> attributes;
     attributes.reserve(source->attributes.size());
-    for (const GpuVertexAttribute& attribute : source->attributes) {
+    for (const GPUVertexAttribute& attribute : source->attributes) {
         attributes.emplace_back(attribute.binding, attribute.location, toRhi(attribute.format), attribute.offset);
     }
     inputLayout.setBindings(inputBindings.begin(), inputBindings.end());
@@ -404,8 +404,8 @@ QRhiGraphicsPipeline* RhiFrameRenderer::Impl::pipeline(GpuHandle handle, const G
     created->setVertexInputLayout(inputLayout);
     created->setTopology(toRhi(source->topology));
     created->setTargetBlends({toRhi(source->blend, source->color_write)});
-    created->setCullMode(source->cull == GpuCull::Back        ? QRhiGraphicsPipeline::Back
-                             : source->cull == GpuCull::Front ? QRhiGraphicsPipeline::Front
+    created->setCullMode(source->cull == GPUCull::Back        ? QRhiGraphicsPipeline::Back
+                             : source->cull == GPUCull::Front ? QRhiGraphicsPipeline::Front
                                                               : QRhiGraphicsPipeline::None);
     created->setFrontFace(source->front_counter_clockwise ? QRhiGraphicsPipeline::CCW : QRhiGraphicsPipeline::CW);
     created->setDepthTest(source->depth_test);
@@ -462,9 +462,9 @@ void RhiFrameRenderer::setFont(const QFont& font)
 
 //=============================================================================================================
 
-GpuFrameTarget RhiFrameRenderer::frameTarget(QRhi* rhi, QRhiRenderTarget* target, double devicePixelRatio)
+GPUFrameTarget RhiFrameRenderer::frameTarget(QRhi* rhi, QRhiRenderTarget* target, double devicePixelRatio)
 {
-    GpuFrameTarget result;
+    GPUFrameTarget result;
     if (target) {
         result.pixel_width = target->pixelSize().width();
         result.pixel_height = target->pixelSize().height();
@@ -483,7 +483,7 @@ GpuFrameTarget RhiFrameRenderer::frameTarget(QRhi* rhi, QRhiRenderTarget* target
 
 //=============================================================================================================
 
-void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb, const GpuFrame& frame, const GpuResources& resources)
+void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb, const GPUFrame& frame, const GPUResources& resources)
 {
     Impl& d = *m_pImpl;
     if (d.rhi != rhi) {
@@ -509,9 +509,9 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
         return (size + alignment - 1) & ~(alignment - 1);
     };
     quint32 uniformBytes = 0;
-    for (const GpuPass& pass : frame.passes) {
-        for (const GpuDraw& draw : pass.draws) {
-            for (const GpuUniformBlock& block : draw.uniforms) {
+    for (const GPUPass& pass : frame.passes) {
+        for (const GPUDraw& draw : pass.draws) {
+            for (const GPUUniformBlock& block : draw.uniforms) {
                 uniformBytes += align(std::max<quint32>(static_cast<quint32>(block.data.size()), 16));
             }
         }
@@ -535,7 +535,7 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
     // Upload everything and resolve the QRhi objects of the draws before the passes start
     struct Prepared
     {
-        const GpuDraw* draw = nullptr;
+        const GPUDraw* draw = nullptr;
         QRhiGraphicsPipeline* pipeline = nullptr;
         QRhiShaderResourceBindings* srb = nullptr;
         std::vector<QRhiCommandBuffer::DynamicOffset> offsets;
@@ -545,11 +545,11 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
     std::vector<std::vector<Prepared>> passes(frame.passes.size());
     quint32 uniformOffset = 0;
     for (std::size_t p = 0; p < frame.passes.size(); ++p) {
-        for (const GpuDraw& draw : frame.passes[p].draws) {
+        for (const GPUDraw& draw : frame.passes[p].draws) {
             Prepared prepared;
             prepared.draw = &draw;
             std::vector<quint32> blockSizes;
-            for (const GpuUniformBlock& block : draw.uniforms) {
+            for (const GPUUniformBlock& block : draw.uniforms) {
                 const auto size = static_cast<quint32>(block.data.size());
                 blockSizes.push_back(std::max<quint32>(size, 16));
                 if (d.uniforms && size > 0) {
@@ -579,7 +579,7 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
     const QSize size = target->pixelSize();
     bool inPass = false;
     for (std::size_t p = 0; p < frame.passes.size(); ++p) {
-        const GpuPass& pass = frame.passes[p];
+        const GPUPass& pass = frame.passes[p];
         if (!inPass || pass.clear_color) {
             if (inPass) {
                 cb->endPass();
@@ -589,19 +589,19 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
             inPass = true;
         }
         for (const Prepared& prepared : passes[p]) {
-            const GpuDraw& draw = *prepared.draw;
+            const GPUDraw& draw = *prepared.draw;
             cb->setGraphicsPipeline(prepared.pipeline);
-            const GpuRect viewport = draw.viewport.value_or(GpuRect{0, 0, size.width(), size.height()});
+            const GPURect viewport = draw.viewport.value_or(GPURect{0, 0, size.width(), size.height()});
             // QRhi viewports and scissors have their origin at the bottom left
             cb->setViewport(QRhiViewport(static_cast<float>(viewport.x), static_cast<float>(size.height() - viewport.y - viewport.height),
                                          static_cast<float>(viewport.width), static_cast<float>(viewport.height)));
-            const GpuRect scissor = draw.scissor.value_or(GpuRect{0, 0, size.width(), size.height()});
+            const GPURect scissor = draw.scissor.value_or(GPURect{0, 0, size.width(), size.height()});
             cb->setScissor(QRhiScissor(scissor.x, size.height() - scissor.y - scissor.height, scissor.width, scissor.height));
             cb->setShaderResources(prepared.srb, static_cast<int>(prepared.offsets.size()), prepared.offsets.data());
             if (prepared.indices) {
-                const GpuBuffer* indices = resources.buffer(draw.index_buffer);
+                const GPUBuffer* indices = resources.buffer(draw.index_buffer);
                 cb->setVertexInput(0, static_cast<int>(prepared.inputs.size()), prepared.inputs.data(), prepared.indices, 0,
-                                   indices->usage == GpuBufferUsage::Index16 ? QRhiCommandBuffer::IndexUInt16 : QRhiCommandBuffer::IndexUInt32);
+                                   indices->usage == GPUBufferUsage::Index16 ? QRhiCommandBuffer::IndexUInt16 : QRhiCommandBuffer::IndexUInt32);
                 cb->drawIndexed(draw.count, draw.instance_count, draw.first);
             } else {
                 cb->setVertexInput(0, static_cast<int>(prepared.inputs.size()), prepared.inputs.data());
@@ -617,12 +617,12 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
 
 //=============================================================================================================
 
-std::vector<std::string> RhiFrameRenderer::checkShaders(const GpuFrame& frame, const GpuResources& resources) const
+std::vector<std::string> RhiFrameRenderer::checkShaders(const GPUFrame& frame, const GPUResources& resources) const
 {
     std::vector<std::string> problems;
-    for (const GpuPass& pass : frame.passes) {
-        for (const GpuDraw& draw : pass.draws) {
-            const GpuPipeline* pipeline = resources.pipeline(draw.pipeline);
+    for (const GPUPass& pass : frame.passes) {
+        for (const GPUDraw& draw : pass.draws) {
+            const GPUPipeline* pipeline = resources.pipeline(draw.pipeline);
             if (!pipeline) {
                 problems.emplace_back("draw without pipeline");
                 continue;
@@ -647,7 +647,7 @@ std::vector<std::string> RhiFrameRenderer::checkShaders(const GpuFrame& frame, c
                     samplers[sampler.binding] = 1;
                 }
             }
-            for (const GpuUniformBlock& block : draw.uniforms) {
+            for (const GPUUniformBlock& block : draw.uniforms) {
                 const auto found = blocks.find(block.binding);
                 if (found == blocks.end()) {
                     problems.push_back(std::format("{}: no uniform block at binding {}", id, block.binding));
@@ -659,7 +659,7 @@ std::vector<std::string> RhiFrameRenderer::checkShaders(const GpuFrame& frame, c
             for (const auto& [binding, size] : blocks) {
                 problems.push_back(std::format("{}: uniform block {} not set", id, binding));
             }
-            for (const GpuTextureBinding& texture : draw.textures) {
+            for (const GPUTextureBinding& texture : draw.textures) {
                 if (samplers.erase(texture.binding) == 0) {
                     problems.push_back(std::format("{}: no sampler at binding {}", id, texture.binding));
                 }
@@ -682,10 +682,10 @@ std::vector<std::string> RhiFrameRenderer::checkShaders(const GpuFrame& frame, c
                                                                                : 0;
                 inputs[input.location] = components;
             }
-            for (const GpuVertexAttribute& attribute : pipeline->attributes) {
-                const int components = attribute.format == GpuVertexFormat::Float ? 1
-                    : attribute.format == GpuVertexFormat::Float2                 ? 2
-                    : attribute.format == GpuVertexFormat::Float3                 ? 3
+            for (const GPUVertexAttribute& attribute : pipeline->attributes) {
+                const int components = attribute.format == GPUVertexFormat::Float ? 1
+                    : attribute.format == GPUVertexFormat::Float2                 ? 2
+                    : attribute.format == GPUVertexFormat::Float3                 ? 3
                                                                                   : 4;
                 const auto found = inputs.find(attribute.location);
                 if (found == inputs.end()) {

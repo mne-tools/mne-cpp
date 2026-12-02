@@ -50,26 +50,26 @@ constexpr std::array<float, 16> kQuad = {-1.f, -1.f, 0.f, 1.f, -1.f, 1.f, 0.f, 0
 
 TraceFrameBuilder::TraceFrameBuilder()
 {
-    GpuPipeline traces;
+    GPUPipeline traces;
     traces.shader = "channeldata";
     traces.bindings = {{2 * sizeof(float), false}};
-    traces.attributes = {{0, 0, GpuVertexFormat::Float2, 0}};
-    traces.topology = GpuTopology::LineStrip;
-    traces.blend = GpuBlend::Alpha;
+    traces.attributes = {{0, 0, GPUVertexFormat::Float2, 0}};
+    traces.topology = GPUTopology::LineStrip;
+    traces.blend = GPUBlend::Alpha;
     m_tracePipeline = m_resources.create_pipeline(std::move(traces));
 
-    GpuPipeline overlay;
+    GPUPipeline overlay;
     overlay.shader = "overlay";
     overlay.bindings = {{4 * sizeof(float), false}};
-    overlay.attributes = {{0, 0, GpuVertexFormat::Float2, 0}, {1, 0, GpuVertexFormat::Float2, 2 * sizeof(float)}};
-    overlay.topology = GpuTopology::TriangleStrip;
-    overlay.blend = GpuBlend::Alpha;
+    overlay.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 0, GPUVertexFormat::Float2, 2 * sizeof(float)}};
+    overlay.topology = GPUTopology::TriangleStrip;
+    overlay.blend = GPUBlend::Alpha;
     m_overlayPipeline = m_resources.create_pipeline(std::move(overlay));
 
-    m_quad = m_resources.create_buffer(GpuBufferUsage::Vertex);
+    m_quad = m_resources.create_buffer(GPUBufferUsage::Vertex);
     m_resources.set_buffer_values(m_quad, std::span<const float>(kQuad));
 
-    m_overlayTexture = m_resources.create_texture(GpuTexture{Image::transparent(1, 1)});
+    m_overlayTexture = m_resources.create_texture(GPUTexture{Image::transparent(1, 1)});
 }
 
 //=============================================================================================================
@@ -78,7 +78,7 @@ void TraceFrameBuilder::upload_vertices()
 {
     const std::vector<TraceVertices>& channels = m_geometry.channels();
     while (m_channelBuffers.size() < channels.size()) {
-        m_channelBuffers.push_back(m_resources.create_buffer(GpuBufferUsage::Vertex));
+        m_channelBuffers.push_back(m_resources.create_buffer(GPUBufferUsage::Vertex));
     }
     for (std::size_t channel = 0; channel < channels.size(); ++channel) {
         m_resources.set_buffer_values(m_channelBuffers[channel], std::span<const float>(channels[channel].xy));
@@ -90,9 +90,9 @@ void TraceFrameBuilder::upload_vertices()
 
 //=============================================================================================================
 
-GpuDraw TraceFrameBuilder::overlay_draw(GpuHandle texture, const TraceOverlayUniforms& uniforms) const
+GPUDraw TraceFrameBuilder::overlay_draw(GpuHandle texture, const TraceOverlayUniforms& uniforms) const
 {
-    GpuDraw draw;
+    GPUDraw draw;
     draw.pipeline = m_overlayPipeline;
     draw.vertex_buffers = {m_quad};
     draw.count = 4;
@@ -103,14 +103,14 @@ GpuDraw TraceFrameBuilder::overlay_draw(GpuHandle texture, const TraceOverlayUni
 
 //=============================================================================================================
 
-GpuFrame TraceFrameBuilder::build(const TraceView& view, const TraceSource& source, const TraceStyle& style, const TraceMarkers& markers,
-                                  const TextMetrics& metrics, const GpuFrameTarget& target)
+GPUFrame TraceFrameBuilder::build(const TraceView& view, const TraceSource& source, const TraceStyle& style, const TraceMarkers& markers,
+                                  const TextMetrics& metrics, const GPUFrameTarget& target)
 {
-    GpuFrame frame;
+    GPUFrame frame;
     frame.pixel_width = target.pixel_width;
     frame.pixel_height = target.pixel_height;
     frame.device_pixel_ratio = target.device_pixel_ratio;
-    GpuPass& pass = frame.passes.emplace_back();
+    GPUPass& pass = frame.passes.emplace_back();
     pass.clear_color = style.background;
     pass.clear_depth = false;
 
@@ -133,7 +133,7 @@ GpuFrame TraceFrameBuilder::build(const TraceView& view, const TraceSource& sour
             if (channel >= m_channelBuffers.size() || channel >= m_geometry.channels().size() || m_geometry.channels()[channel].vertex_count() < 2) {
                 continue;
             }
-            GpuDraw& draw = pass.draws.emplace_back();
+            GPUDraw& draw = pass.draws.emplace_back();
             draw.pipeline = m_tracePipeline;
             draw.vertex_buffers = {m_channelBuffers[channel]};
             draw.count = static_cast<std::uint32_t>(m_geometry.channels()[channel].vertex_count());
@@ -174,7 +174,7 @@ GpuFrame TraceFrameBuilder::build(const TraceView& view, const TraceSource& sour
     // Crosshair, scalebars, ruler and annotation selection, mapped 1:1 to the screen without bands
     if (view.overlays_visible()) {
         if (m_hudTexture == 0) {
-            m_hudTexture = m_resources.create_texture(GpuTexture{view.render_overlays(metrics), scale});
+            m_hudTexture = m_resources.create_texture(GPUTexture{view.render_overlays(metrics), scale});
         } else {
             m_resources.set_texture(m_hudTexture, view.render_overlays(metrics), scale);
         }

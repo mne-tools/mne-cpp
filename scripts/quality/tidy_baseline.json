@@ -1076,7 +1076,7 @@
     "src/libs/mne/viz/backends/qt/3d/model/items/abstracttreeitem.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/viz/backends/qt/3d/model/items/bemtreeitem.h": {
+    "src/libs/mne/viz/backends/qt/3d/model/items/bem_tree_item.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h": {
@@ -1100,20 +1100,17 @@
     "src/libs/mne/viz/backends/qt/3d/view/brainview.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/viz/backends/qt/3d/workers/rtsensordatacontroller.cpp": {
+    "src/libs/mne/viz/backends/qt/3d/workers/sensor_data_controller.cpp": {
       "performance-unnecessary-value-param": 3
     },
-    "src/libs/mne/viz/backends/qt/plots/graph.cpp": {
+    "src/libs/mne/viz/backends/qt/plots/axes_widget.cpp": {
       "bugprone-integer-division": 6
     },
-    "src/libs/mne/viz/backends/qt/plots/graph.h": {
+    "src/libs/mne/viz/backends/qt/plots/axes_widget.h": {
       "modernize-use-nullptr": 1,
       "modernize-use-override": 1
     },
-    "src/libs/mne/viz/backends/qt/plots/helpers/colormap.h": {
-      "bugprone-throwing-static-initialization": 1
-    },
-    "src/libs/mne/viz/backends/qt/plots/imagesc.h": {
+    "src/libs/mne/viz/backends/qt/plots/heatmap_plot.h": {
       "bugprone-derived-method-shadowing-base-method": 1,
       "modernize-use-nullptr": 4,
       "modernize-use-override": 2
@@ -1132,31 +1129,28 @@
       "modernize-use-nullptr": 1,
       "modernize-use-override": 2
     },
-    "src/libs/mne/viz/backends/qt/plots/spline.cpp": {
+    "src/libs/mne/viz/backends/qt/plots/time_frequency_plot.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/viz/backends/qt/plots/tfplot.cpp": {
-      "performance-unnecessary-value-param": 1
-    },
-    "src/libs/mne/viz/backends/qt/plots/tfplot.h": {
+    "src/libs/mne/viz/backends/qt/plots/time_frequency_plot.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/viz/backends/qt/viewers/abstractview.h": {
       "modernize-use-nullptr": 1
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/bidsviewmodel.cpp": {
+    "src/libs/mne/viz/backends/qt/viewers/helpers/bids_view_model.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h": {
+    "src/libs/mne/viz/backends/qt/viewers/helpers/bids_view_model.h": {
       "bugprone-macro-parentheses": 3,
       "modernize-use-override": 1
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/channelinfomodel.cpp": {
+    "src/libs/mne/viz/backends/qt/viewers/helpers/channel_info_model.cpp": {
       "bugprone-switch-missing-default-case": 16,
       "performance-unnecessary-copy-initialization": 1,
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/channelinfomodel.h": {
+    "src/libs/mne/viz/backends/qt/viewers/helpers/channel_info_model.h": {
       "modernize-use-nullptr": 2,
       "modernize-use-override": 8
     },
@@ -1164,10 +1158,10 @@
       "modernize-use-nullptr": 1,
       "modernize-use-override": 5
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/evokedsetmodel.cpp": {
+    "src/libs/mne/viz/backends/qt/viewers/helpers/evoked_set_model.cpp": {
       "bugprone-switch-missing-default-case": 5
     },
-    "src/libs/mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h": {
+    "src/libs/mne/viz/backends/qt/viewers/helpers/evoked_set_model.h": {
       "modernize-use-nullptr": 1,
       "modernize-use-override": 5
     },
@@ -1186,11 +1180,11 @@
     "src/libs/mne/viz/backends/qt/viewers/quickcontrolview.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/viz/brain/realtime/rtsensordataworker.cpp": {
+    "src/libs/mne/viz/brain/streams/sensor_data_worker.cpp": {
       "performance-unnecessary-copy-initialization": 1,
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/viz/brain/realtime/stcloadingworker.h": {
+    "src/libs/mne/viz/brain/streams/stc_loading_worker.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/viz/brain/sensorfieldmapper.cpp": {
@@ -1344,7 +1338,7 @@
     "src/tests/test_picard_ica/test_picard_ica.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_rt_source_streaming/test_rt_source_streaming.cpp": {
+    "src/tests/test_source_streaming/test_source_streaming.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
     "src/tests/test_scdisp_widgets/test_scdisp_widgets.cpp": {

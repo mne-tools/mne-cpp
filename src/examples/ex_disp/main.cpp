@@ -17,9 +17,9 @@
 //=============================================================================================================
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/tfplot.h>
+#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
 
 #include <mne/io/io.h>
 
@@ -153,7 +153,7 @@ int main(int argc, char* argv[])
 
     printf("Read %d samples.\n", (qint32)data.cols());
 
-    //ImageSc example: one row per gradiometer, one column per sample, in fT/cm
+    //HeatmapPlot example: one row per gradiometer, one column per sample, in fT/cm
     QVector<int> grads;
     for (int c = 0; c < data.rows(); ++c) {
         if (raw.info.chs[picks(c)].unit == FIFF_UNIT_T_M) {
@@ -165,7 +165,7 @@ int main(int argc, char* argv[])
         gradData.row(i) = 1e13 * data.row(grads[i]);
     }
     const double limit = gradData.cwiseAbs().maxCoeff();
-    ImageSc imagesc(gradData);
+    HeatmapPlot imagesc(gradData);
     imagesc.setTitle(QString("%1 gradiometers").arg(grads.size()));
     imagesc.setXLabel("Time [s]");
     imagesc.setYLabel("Gradiometer");
@@ -185,11 +185,11 @@ int main(int argc, char* argv[])
 
     //tf plot example: spectrogram of the same channel
     MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
-    TFplot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0));
+    TimeFrequencyPlot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0));
 
-    FigureExporter::save(imagesc, "image_sc", QString("ImageSc of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
+    FigureExporter::save(imagesc, "image_sc", QString("HeatmapPlot of %1 MEG channels from %2 s to %3 s.").arg(data.rows()).arg(from).arg(to).toStdString());
     FigureExporter::save(plot, "plot", QString("Plot of %1 over the same segment.").arg(raw.info.ch_names[picks(0)]).toStdString());
-    FigureExporter::save(tfplot, "tf_plot", QString("TFplot: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
+    FigureExporter::save(tfplot, "tf_plot", QString("TimeFrequencyPlot: spectrogram (0-100 Hz) of %1.").arg(raw.info.ch_names[picks(0)]).toStdString());
     if (!FigureExporter::directory().empty()) {
         return 0;
     }

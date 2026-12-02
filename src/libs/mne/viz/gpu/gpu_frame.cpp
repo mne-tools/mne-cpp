@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    GpuResources definitions.
+ * @brief    GPUResources definitions.
  */
 
 //=============================================================================================================
@@ -43,9 +43,9 @@ auto find(Resources& resources, GpuHandle handle) -> decltype(std::get_if<T>(res
 
 //=============================================================================================================
 
-GpuHandle GpuResources::create_buffer(GpuBufferUsage usage)
+GpuHandle GPUResources::create_buffer(GPUBufferUsage usage)
 {
-    GpuBuffer buffer;
+    GPUBuffer buffer;
     buffer.usage = usage;
     buffer.revision = ++m_revision;
     m_resources.emplace_back(std::move(buffer));
@@ -54,9 +54,9 @@ GpuHandle GpuResources::create_buffer(GpuBufferUsage usage)
 
 //=============================================================================================================
 
-void GpuResources::set_buffer_data(GpuHandle buffer, std::span<const std::byte> bytes)
+void GPUResources::set_buffer_data(GpuHandle buffer, std::span<const std::byte> bytes)
 {
-    if (GpuBuffer* target = find<GpuBuffer>(m_resources, buffer)) {
+    if (GPUBuffer* target = find<GPUBuffer>(m_resources, buffer)) {
         target->data.assign(bytes.begin(), bytes.end());
         target->revision = ++m_revision;
     }
@@ -64,7 +64,7 @@ void GpuResources::set_buffer_data(GpuHandle buffer, std::span<const std::byte> 
 
 //=============================================================================================================
 
-GpuHandle GpuResources::create_texture(GpuTexture texture)
+GpuHandle GPUResources::create_texture(GPUTexture texture)
 {
     texture.revision = ++m_revision;
     m_resources.emplace_back(std::move(texture));
@@ -73,9 +73,9 @@ GpuHandle GpuResources::create_texture(GpuTexture texture)
 
 //=============================================================================================================
 
-void GpuResources::set_texture(GpuHandle texture, std::variant<Image, DisplayList> content, double scale)
+void GPUResources::set_texture(GpuHandle texture, std::variant<Image, DisplayList> content, double scale)
 {
-    if (GpuTexture* target = find<GpuTexture>(m_resources, texture)) {
+    if (GPUTexture* target = find<GPUTexture>(m_resources, texture)) {
         target->content = std::move(content);
         target->scale = scale;
         target->revision = ++m_revision;
@@ -84,7 +84,7 @@ void GpuResources::set_texture(GpuHandle texture, std::variant<Image, DisplayLis
 
 //=============================================================================================================
 
-GpuHandle GpuResources::create_pipeline(GpuPipeline pipeline)
+GpuHandle GPUResources::create_pipeline(GPUPipeline pipeline)
 {
     m_resources.emplace_back(std::move(pipeline));
     return static_cast<GpuHandle>(m_resources.size());
@@ -92,7 +92,7 @@ GpuHandle GpuResources::create_pipeline(GpuPipeline pipeline)
 
 //=============================================================================================================
 
-void GpuResources::release(GpuHandle handle)
+void GPUResources::release(GpuHandle handle)
 {
     if (handle != 0 && handle <= m_resources.size()) {
         m_resources[handle - 1] = std::monostate{};
@@ -101,21 +101,21 @@ void GpuResources::release(GpuHandle handle)
 
 //=============================================================================================================
 
-const GpuBuffer* GpuResources::buffer(GpuHandle handle) const
+const GPUBuffer* GPUResources::buffer(GpuHandle handle) const
 {
-    return find<GpuBuffer>(m_resources, handle);
+    return find<GPUBuffer>(m_resources, handle);
 }
 
 //=============================================================================================================
 
-const GpuTexture* GpuResources::texture(GpuHandle handle) const
+const GPUTexture* GPUResources::texture(GpuHandle handle) const
 {
-    return find<GpuTexture>(m_resources, handle);
+    return find<GPUTexture>(m_resources, handle);
 }
 
 //=============================================================================================================
 
-const GpuPipeline* GpuResources::pipeline(GpuHandle handle) const
+const GPUPipeline* GPUResources::pipeline(GpuHandle handle) const
 {
-    return find<GpuPipeline>(m_resources, handle);
+    return find<GPUPipeline>(m_resources, handle);
 }

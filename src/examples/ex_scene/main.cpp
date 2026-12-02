@@ -281,7 +281,7 @@ int main()
     // As a pane of the brain view: source estimate colours, the head as a translucent shell, the perspective
     // camera a little closer than the fitted distance
     brain.view().overlayMode = ModeSourceEstimate;
-    brain.view().bemShader = Holographic;
+    brain.view().bemShader = ShaderMode::Holographic;
     brain.view().preset = static_cast<int>(ViewPreset::Perspective);
     brain.view().zoom = 6.f;
     const Image picture = brain.render(480, 360, 2.0);

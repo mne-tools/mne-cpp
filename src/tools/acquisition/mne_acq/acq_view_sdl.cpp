@@ -45,11 +45,11 @@ int runAcqView(int& /*argc*/, char** /*argv*/, AcquisitionDevice& device, double
         std::print(stderr, "mne_acq: {}\n", error);
         return 2;
     }
-    sdl::SdlHost::Options options;
+    sdl::SDLHost::Options options;
     options.title = view.title();
     options.width = 1200;
     options.height = 700;
-    sdl::SdlHost host(options);
+    sdl::SDLHost host(options);
     if (!host.is_open()) {
         std::print(stderr, "mne_acq: cannot open the window: {}\n", host.error());
         return 2;

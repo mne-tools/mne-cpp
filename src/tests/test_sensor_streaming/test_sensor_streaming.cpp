@@ -7,17 +7,17 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February, 2026
- * @brief    Tests for RtSensorDataWorker and RtSensorDataController.
+ * @brief    Tests for SensorDataWorker and SensorDataController.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/brain/realtime/rtsensordataworker.h>
-#include <mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h>
-#include <mne/viz/brain/realtime/periodictask.h>
-#include <mne/viz/brain/realtime/rtsensorstream.h>
+#include <mne/viz/brain/streams/sensor_data_worker.h>
+#include <mne/viz/backends/qt/3d/workers/sensor_data_controller.h>
+#include <mne/viz/brain/streams/periodictask.h>
+#include <mne/viz/brain/streams/sensor_stream.h>
 #include <mne/viz/brain/rendertypes.h>
 #include <mne/viz/brain/viewstate.h>
 
@@ -144,7 +144,7 @@ static std::shared_ptr<Eigen::MatrixXf> createUniformMapping(int nVertices, int 
 void TestSensorStreaming::testWorkerAddData()
 {
     // Unsmoothed streaming hands out the queued measurements in arrival order
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     worker.setStreamSmoothedData(false);
     worker.setLoopState(false);
     QList<QList<QVariant>> spy;
@@ -162,7 +162,7 @@ void TestSensorStreaming::testWorkerAddData()
 
 void TestSensorStreaming::testWorkerClear()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     Eigen::VectorXf data(10);
     data.setRandom();
 
@@ -181,7 +181,7 @@ void TestSensorStreaming::testWorkerClear()
 
 void TestSensorStreaming::testWorkerStreamDataNoMapping()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     Eigen::VectorXf data(10);
     data.setRandom();
 
@@ -198,7 +198,7 @@ void TestSensorStreaming::testWorkerStreamDataNoMapping()
 
 void TestSensorStreaming::testWorkerStreamDataWithMapping()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 5;
     const int nVertices = 20;
 
@@ -231,7 +231,7 @@ void TestSensorStreaming::testWorkerStreamDataWithMapping()
 
 void TestSensorStreaming::testWorkerAveraging()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 3;
     const int nVertices = 6;
 
@@ -274,7 +274,7 @@ void TestSensorStreaming::testWorkerAveraging()
 
 void TestSensorStreaming::testWorkerLooping()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 3;
     const int nVertices = 6;
 
@@ -306,7 +306,7 @@ void TestSensorStreaming::testWorkerLooping()
 void TestSensorStreaming::testWorkerQueueCap()
 {
     // The queue holds at most one second of data
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     worker.setStreamSmoothedData(false);
     worker.setLoopState(false);
     worker.setSFreq(10.0);
@@ -324,7 +324,7 @@ void TestSensorStreaming::testWorkerQueueCap()
 
 void TestSensorStreaming::testWorkerMappingMatrixDimensionMismatch()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 5;
     const int nVertices = 10;
 
@@ -348,7 +348,7 @@ void TestSensorStreaming::testWorkerMappingMatrixDimensionMismatch()
 
 void TestSensorStreaming::testWorkerColorOutput()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 2;
     const int nVertices = 4;
 
@@ -387,7 +387,7 @@ void TestSensorStreaming::testWorkerColorOutput()
 
 void TestSensorStreaming::testWorkerSymmetricNormalization()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 1;
     const int nVertices = 3;
 
@@ -424,7 +424,7 @@ void TestSensorStreaming::testWorkerSymmetricNormalization()
 
 void TestSensorStreaming::testWorkerColormapChange()
 {
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     const int nSensors = 1;
     const int nVertices = 3;
 
@@ -471,7 +471,7 @@ void TestSensorStreaming::testWorkerColormapChange()
 void TestSensorStreaming::testWorkerSFreq()
 {
     // Sampling frequencies below 1 Hz still keep one sample
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     worker.setStreamSmoothedData(false);
     worker.setLoopState(false);
     worker.setSFreq(0.5);
@@ -490,7 +490,7 @@ void TestSensorStreaming::testWorkerSFreq()
 
 void TestSensorStreaming::testControllerConstruction()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
     QVERIFY(!controller.isStreaming());
 }
 
@@ -498,7 +498,7 @@ void TestSensorStreaming::testControllerConstruction()
 
 void TestSensorStreaming::testControllerStreamingState()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
 
     QVERIFY(!controller.isStreaming());
 
@@ -513,7 +513,7 @@ void TestSensorStreaming::testControllerStreamingState()
 
 void TestSensorStreaming::testControllerSignalForwarding()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
 
     const int nSensors = 3;
     const int nVertices = 6;
@@ -527,7 +527,7 @@ void TestSensorStreaming::testControllerSignalForwarding()
     data << 1.0f, 0.5f, -0.5f;
     controller.addData(data);
 
-    QSignalSpy spy(&controller, &RtSensorDataController::newSensorColorsAvailable);
+    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
 
     // Start streaming and wait for at least one emission
     controller.setStreamingState(true);
@@ -547,14 +547,14 @@ void TestSensorStreaming::testControllerSignalForwarding()
 
 void TestSensorStreaming::testControllerClearData()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
     controller.setMappingMatrix("head", createUniformMapping(6, 5));
     controller.addData(Eigen::VectorXf::Constant(5, 1.0f));
     controller.addData(Eigen::VectorXf::Constant(5, 2.0f));
 
     // Cleared data is never streamed
     controller.clearData();
-    QSignalSpy spy(&controller, &RtSensorDataController::newSensorColorsAvailable);
+    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
     controller.setStreamingState(true);
     QVERIFY(!spy.wait(300));
     controller.setStreamingState(false);
@@ -566,7 +566,7 @@ void TestSensorStreaming::testControllerClearData()
 
 void TestSensorStreaming::testEndToEndStreaming()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
 
     const int nSensors = 4;
     const int nVertices = 12;
@@ -585,7 +585,7 @@ void TestSensorStreaming::testEndToEndStreaming()
         controller.addData(data);
     }
 
-    QSignalSpy spy(&controller, &RtSensorDataController::newSensorColorsAvailable);
+    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
 
     controller.setStreamingState(true);
 
@@ -610,7 +610,7 @@ void TestSensorStreaming::testEndToEndStreaming()
 
 void TestSensorStreaming::testMultipleStreamCycles()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
 
     const int nSensors = 3;
     const int nVertices = 6;
@@ -625,14 +625,14 @@ void TestSensorStreaming::testMultipleStreamCycles()
     controller.addData(data);
 
     // First streaming cycle
-    QSignalSpy spy1(&controller, &RtSensorDataController::newSensorColorsAvailable);
+    QSignalSpy spy1(&controller, &SensorDataController::newSensorColorsAvailable);
     controller.setStreamingState(true);
     QVERIFY(spy1.wait(300));
     controller.setStreamingState(false);
     QVERIFY(spy1.count() >= 1);
 
     // Second streaming cycle
-    QSignalSpy spy2(&controller, &RtSensorDataController::newSensorColorsAvailable);
+    QSignalSpy spy2(&controller, &SensorDataController::newSensorColorsAvailable);
     controller.setStreamingState(true);
     QVERIFY(spy2.wait(300));
     controller.setStreamingState(false);
@@ -643,7 +643,7 @@ void TestSensorStreaming::testMultipleStreamCycles()
 
 void TestSensorStreaming::testEmptyQueueBehavior()
 {
-    RtSensorDataController controller;
+    SensorDataController controller;
 
     const int nSensors = 3;
     const int nVertices = 6;
@@ -654,7 +654,7 @@ void TestSensorStreaming::testEmptyQueueBehavior()
 
     // Don't add any data
 
-    QSignalSpy spy(&controller, &RtSensorDataController::newSensorColorsAvailable);
+    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
 
     controller.setStreamingState(true);
     QTest::qWait(100); // Wait 100ms
@@ -715,7 +715,7 @@ void TestSensorStreaming::testPeriodicTaskDestroyDuringTick()
 void TestSensorStreaming::testStreamCallbacksWithoutEventLoop()
 {
     // The Qt-free stream delivers colours on its streaming thread; no event loop is involved
-    RtSensorStream stream;
+    SensorStream stream;
     std::atomic<int> delivered{0};
     std::atomic<std::size_t> vertexCount{0};
     stream.setNewSensorColorsAvailableCallback([&](const std::string& key, const std::vector<uint32_t>& colors) {
@@ -740,7 +740,7 @@ void TestSensorStreaming::testStreamCallbacksWithoutEventLoop()
 void TestSensorStreaming::testWorkerMneColormapIsDiverging()
 {
     // The default "MNE" map is the diverging map of the static field map: zero field is grey, not Jet's green
-    RtSensorDataWorker worker;
+    SensorDataWorker worker;
     auto mapping = std::make_shared<Eigen::MatrixXf>(3, 1);
     *mapping << 1.0f, 0.0f, -1.0f;
     worker.setMappingMatrix("head", mapping);

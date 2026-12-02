@@ -45,7 +45,7 @@ using namespace Eigen;
 //=============================================================================================================
 
 Plot::Plot(QWidget* parent)
-: Graph(parent)
+: AxesWidget(parent)
 {
     init();
 }
@@ -53,7 +53,7 @@ Plot::Plot(QWidget* parent)
 //=============================================================================================================
 
 Plot::Plot(VectorXd& p_dVec, QWidget* parent)
-: Graph(parent)
+: AxesWidget(parent)
 {
     init();
     updateData(p_dVec);
@@ -70,7 +70,7 @@ Plot::~Plot()
 void Plot::init()
 {
     //Parent init
-    Graph::init();
+    AxesWidget::init();
 
     setBackgroundRole(QPalette::Base);
     setAutoFillBackground(true);

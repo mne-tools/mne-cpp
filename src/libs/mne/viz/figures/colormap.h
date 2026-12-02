@@ -13,7 +13,7 @@
  * @date     March 2013
  * @brief    Colour maps (Jet, Hot, Bone, RedBlue, Cool, Viridis, ...) from values in [0, 1] to colours.
  *
- * The maps of mne::viz::qt::ColorMap, moved here so figures can be coloured without Qt.
+ * The colour maps of figures and of the Qt widgets (with qt::toQColor()), without Qt.
  */
 
 #ifndef VIZ_COLORMAP_H

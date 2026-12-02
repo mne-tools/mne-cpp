@@ -262,22 +262,22 @@ public:
     /**
      * @return Geometry stream (@ref mne::viz::VertexData per vertex).
      */
-    GpuStream geometryStream() const;
+    GPUStream geometryStream() const;
 
     /**
      * @return Colour stream (packed ABGR per vertex; alpha carries the curvature grey on cortex).
      */
-    GpuStream colorStream() const;
+    GPUStream colorStream() const;
 
     /**
      * @return Annotation colour stream (packed ABGR per vertex, 0 where unlabelled).
      */
-    GpuStream annotationStream() const;
+    GPUStream annotationStream() const;
 
     /**
      * @return Triangle index stream (three uint32 per triangle).
      */
-    GpuStream indexStream() const;
+    GPUStream indexStream() const;
 
     /**
      * @return Identity of this surface in the renderer's GPU cache.

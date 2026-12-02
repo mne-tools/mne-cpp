@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    RhiFrameRenderer executes a viz::GpuFrame with QRhi.
+ * @brief    RhiFrameRenderer executes a viz::GPUFrame with QRhi.
  *
  * The QRhi backend of the GPU frame description of mne_scene: it keeps one QRhi buffer, texture and pipeline per
  * resource handle, uploads what changed, packs the uniform blocks of all draws into one dynamic uniform buffer and
@@ -47,7 +47,7 @@ namespace mne::viz::qt
 {
 
 /**
- * @brief Executes viz::GpuFrame descriptions with QRhi.
+ * @brief Executes viz::GPUFrame descriptions with QRhi.
  *
  * Use one renderer per QRhi and resource store; call releaseResources() before the QRhi goes away.
  *
@@ -87,7 +87,7 @@ public:
      *
      * @return What a producer needs to know about the target, with QRhi's clip-space correction.
      */
-    static viz::GpuFrameTarget frameTarget(QRhi* rhi, QRhiRenderTarget* target, double devicePixelRatio);
+    static viz::GPUFrameTarget frameTarget(QRhi* rhi, QRhiRenderTarget* target, double devicePixelRatio);
 
     //=========================================================================================================
     /**
@@ -102,8 +102,8 @@ public:
      * @param[in] frame       Passes and draws.
      * @param[in] resources   Buffers, textures and pipelines the frame refers to.
      */
-    void render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb, const viz::GpuFrame& frame,
-                const viz::GpuResources& resources);
+    void render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb, const viz::GPUFrame& frame,
+                const viz::GPUResources& resources);
 
     //=========================================================================================================
     /**
@@ -116,7 +116,7 @@ public:
      *
      * @return The mismatches, empty if the frame fits its shaders.
      */
-    std::vector<std::string> checkShaders(const viz::GpuFrame& frame, const viz::GpuResources& resources) const;
+    std::vector<std::string> checkShaders(const viz::GPUFrame& frame, const viz::GPUResources& resources) const;
 
     //=========================================================================================================
     /**

@@ -266,7 +266,7 @@ bool AcqView::save_screenshot(const std::string& path, int width, int height)
     surface.pixel_width = width;
     surface.pixel_height = height;
     m_browser.resize(surface);
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = width;
     target.pixel_height = height;
     SoftwareRenderer renderer;

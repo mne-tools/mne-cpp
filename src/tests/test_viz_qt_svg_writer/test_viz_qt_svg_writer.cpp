@@ -7,14 +7,14 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests for SvgWriter: well-formed SVG with the painted primitives, text, images and escaping.
+ * @brief    Tests for SVGWriter: well-formed SVG with the painted primitives, text, images and escaping.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -86,7 +86,7 @@ QList<SvgElement> named(const QList<SvgElement>& elements, const QString& name)
 
 //=============================================================================================================
 /**
- * Tests the SVG output of SvgWriter.
+ * Tests the SVG output of SVGWriter.
  */
 class TestVizQtSvgWriter : public QObject
 {
@@ -106,7 +106,7 @@ private slots:
 void TestVizQtSvgWriter::writesPrimitives()
 {
     QBuffer buffer;
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setOutputDevice(&buffer);
     svg.setSize(QSize(200, 100));
     QCOMPARE(svg.viewBox(), QRectF(0, 0, 200, 100));
@@ -178,7 +178,7 @@ void TestVizQtSvgWriter::writesAndEscapesText()
     const QString text = QStringLiteral("a < b & \"c\" > 'd'");
 
     QBuffer buffer;
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setOutputDevice(&buffer);
     svg.setSize(QSize(300, 50));
     svg.setTitle("Title <&>");
@@ -226,7 +226,7 @@ void TestVizQtSvgWriter::writesAndEscapesText()
 void TestVizQtSvgWriter::writesImagesClipsAndTransforms()
 {
     QBuffer buffer;
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setOutputDevice(&buffer);
     svg.setSize(QSize(100, 100));
     svg.setViewBox(QRect(0, 0, 50, 50));
@@ -278,7 +278,7 @@ void TestVizQtSvgWriter::writesFile()
     QVERIFY(dir.isValid());
     const QString fileName = dir.filePath(QStringLiteral("figure.svg"));
 
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setFileName(fileName.toStdString());
     QCOMPARE(svg.fileName(), fileName.toStdString());
     QVERIFY(!svg.outputDevice());
@@ -304,7 +304,7 @@ void TestVizQtSvgWriter::rendersWidget()
     label.resize(120, 40);
 
     QBuffer buffer;
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setOutputDevice(&buffer);
     svg.setSize(label.size());
     QPainter painter(&svg);
@@ -325,7 +325,7 @@ void TestVizQtSvgWriter::rendersWidget()
 
 void TestVizQtSvgWriter::failsWithoutOutput()
 {
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setSize(QSize(10, 10));
     QPainter painter;
     QVERIFY(!painter.begin(&svg));

@@ -26,7 +26,7 @@ are unique across the SDK) and fails
 * when a name is defined in two different headers (both locations are listed), and
 * when a name starts with a library abbreviation (``library_abbreviations`` in
   ``scripts/quality/class_name_policy.json``) as a CamelCase prefix: ``InvOperator`` starts with ``Inv``,
-  ``InverseOperator`` does not; the all-capitals form counts too (``MNEOperator``). Real names of formats, standards
+  ``InverseOperator`` does not; the all-capitals form counts too (``PreprocessingOperator``). Real names of formats, standards
   and tools (``Fiff``, ``Edf``, ``BrainVision``, ``Bids``, ``Lsl``, ``FreeSurfer``) are not abbreviations.
 
 Today's prefix offenders are listed in ``prefix_offenders``; the list may only shrink. A class that is not listed

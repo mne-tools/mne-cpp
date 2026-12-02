@@ -10,7 +10,7 @@
  * @brief    RenderSurface and RenderSurfaceClient connect a view of mne_viz to the window of a backend.
  *
  * A backend hosts a view in a window: it measures the window, translates its input to the events of
- * views/input_event.h, asks the view for a GpuFrame and executes it with its renderer. The view in turn asks the
+ * views/input_event.h, asks the view for a GPUFrame and executes it with its renderer. The view in turn asks the
  * host for a clock, a redraw and a pointer shape. RenderSurface is the host's side of that contract, RenderSurfaceClient the
  * view's, so any view runs in any backend (Qt, SDL, ...) without knowing which.
  */
@@ -231,7 +231,7 @@ public:
      *
      * @since 3.0.0
      */
-    virtual GpuFrame frame(const GpuFrameTarget& target) = 0;
+    virtual GPUFrame frame(const GPUFrameTarget& target) = 0;
 
     //=========================================================================================================
     /**
@@ -239,7 +239,7 @@ public:
      *
      * @since 3.0.0
      */
-    virtual const GpuResources& resources() const = 0;
+    virtual const GPUResources& resources() const = 0;
 
 private:
     RenderSurface* m_surface = nullptr;

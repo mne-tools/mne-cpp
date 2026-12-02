@@ -31,17 +31,14 @@ find_package(Qt6 REQUIRED COMPONENTS GuiPrivate ShaderTools)
 
 set(SOURCES
     qtsettingsstore.cpp
-    plots/imagesc.cpp
+    plots/heatmap_plot.cpp
     plots/plot.cpp
-    plots/graph.cpp
-    plots/tfplot.cpp
-    plots/bar.cpp
-    plots/spline.cpp
+    plots/axes_widget.cpp
+    plots/time_frequency_plot.cpp
     plots/lineplot.cpp
     plots/filterplot.cpp
-    plots/helpers/colormap.cpp
     plots/helpers/figureexporter.cpp
-    plots/helpers/svgwriter.cpp
+    plots/helpers/svg_writer.cpp
     plots/helpers/sceneinput.cpp
     plots/helpers/scenepainter.cpp
     plots/helpers/rhiframerenderer.cpp
@@ -60,20 +57,20 @@ set(SOURCES
     kit/qttheme.cpp
     kit/sceneviewport.cpp
     kit/settingspanel.cpp
-    kit/surfaceview.cpp
+    kit/render_surface_view.cpp
     viewers/helpers/channeldatamodel.cpp
     viewers/helpers/timerulerwidget.cpp
-    viewers/helpers/evokedsetmodel.cpp
-    viewers/helpers/channelinfomodel.cpp
-    viewers/helpers/mneoperator.cpp
+    viewers/helpers/evoked_set_model.cpp
+    viewers/helpers/channel_info_model.cpp
+    viewers/helpers/preprocessing_operator.cpp
     viewers/helpers/draggableframelesswidget.cpp
-    viewers/helpers/bidsviewmodel.cpp
+    viewers/helpers/bids_view_model.cpp
     3d/input/cameracontroller.cpp
     3d/input/raypicker.cpp
     3d/model/braintreemodel.cpp
     3d/model/items/abstracttreeitem.cpp
     3d/model/items/surfacetreeitem.cpp
-    3d/model/items/bemtreeitem.cpp
+    3d/model/items/bem_tree_item.cpp
     3d/model/items/sensortreeitem.cpp
     3d/model/items/dipoletreeitem.cpp
     3d/model/items/sourcespacetreeitem.cpp
@@ -82,30 +79,27 @@ set(SOURCES
     3d/model/items/networktreeitem.cpp
     3d/renderable/sliceobject.cpp
     3d/scene/multimodalscene.cpp
-    3d/scene/rtsensorstreammanager.cpp
+    3d/scene/sensor_stream_manager.cpp
     3d/scene/sourceestimatemanager.cpp
     3d/view/brainview.cpp
     3d/view/brainviewcore.cpp
     3d/view/brainwindow.cpp
     3d/view/brainrenderer.cpp
     3d/view/multiviewlayout.cpp
-    3d/workers/rtsourcedatacontroller.cpp
-    3d/workers/rtsensordatacontroller.cpp
+    3d/workers/source_data_controller.cpp
+    3d/workers/sensor_data_controller.cpp
 )
 
 set(HEADERS
     viz_qt_global.h
-    plots/imagesc.h
+    plots/heatmap_plot.h
     plots/plot.h
-    plots/graph.h
-    plots/tfplot.h
-    plots/bar.h
-    plots/spline.h
+    plots/axes_widget.h
+    plots/time_frequency_plot.h
     plots/lineplot.h
     plots/filterplot.h
-    plots/helpers/colormap.h
     plots/helpers/figureexporter.h
-    plots/helpers/svgwriter.h
+    plots/helpers/svg_writer.h
     plots/helpers/sceneinput.h
     plots/helpers/scenepainter.h
     plots/helpers/rhiframerenderer.h
@@ -121,21 +115,21 @@ set(HEADERS
     kit/qttheme.h
     kit/sceneviewport.h
     kit/settingspanel.h
-    kit/surfaceview.h
+    kit/render_surface_view.h
     viewers/helpers/channeldatamodel.h
     viewers/helpers/timerulerwidget.h
-    viewers/helpers/evokedsetmodel.h
+    viewers/helpers/evoked_set_model.h
     viewers/helpers/selectionitem.h
-    viewers/helpers/channelinfomodel.h
-    viewers/helpers/mneoperator.h
+    viewers/helpers/channel_info_model.h
+    viewers/helpers/preprocessing_operator.h
     viewers/helpers/draggableframelesswidget.h
-    viewers/helpers/bidsviewmodel.h
+    viewers/helpers/bids_view_model.h
     3d/input/cameracontroller.h
     3d/input/raypicker.h
     3d/model/braintreemodel.h
     3d/model/items/abstracttreeitem.h
     3d/model/items/surfacetreeitem.h
-    3d/model/items/bemtreeitem.h
+    3d/model/items/bem_tree_item.h
     3d/model/items/sensortreeitem.h
     3d/model/items/dipoletreeitem.h
     3d/model/items/sourcespacetreeitem.h
@@ -145,15 +139,15 @@ set(HEADERS
     3d/renderable/sliceobject.h
     3d/renderable/videooverlay.h
     3d/scene/multimodalscene.h
-    3d/scene/rtsensorstreammanager.h
+    3d/scene/sensor_stream_manager.h
     3d/scene/sourceestimatemanager.h
     3d/view/brainview.h
     3d/view/brainviewcore.h
     3d/view/brainwindow.h
     3d/view/brainrenderer.h
     3d/view/multiviewlayout.h
-    3d/workers/rtsourcedatacontroller.h
-    3d/workers/rtsensordatacontroller.h
+    3d/workers/source_data_controller.h
+    3d/workers/sensor_data_controller.h
     qtconversions.h
     qtdispatcher.h
     qtsettingsstore.h

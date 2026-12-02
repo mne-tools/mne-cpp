@@ -89,22 +89,22 @@ void BrainSurface::markGeometryDirty()
 
 //=============================================================================================================
 
-GpuStream BrainSurface::geometryStream() const
+GPUStream BrainSurface::geometryStream() const
 {
     return {m_vertexData.data(), static_cast<std::uint32_t>(m_vertexData.size() * sizeof(VertexData)), m_geometryGeneration};
 }
 
-GpuStream BrainSurface::colorStream() const
+GPUStream BrainSurface::colorStream() const
 {
     return {m_colors.data(), static_cast<std::uint32_t>(m_colors.size() * sizeof(uint32_t)), m_colorGeneration};
 }
 
-GpuStream BrainSurface::annotationStream() const
+GPUStream BrainSurface::annotationStream() const
 {
     return {m_annotationColors.data(), static_cast<std::uint32_t>(m_annotationColors.size() * sizeof(uint32_t)), m_annotationGeneration};
 }
 
-GpuStream BrainSurface::indexStream() const
+GPUStream BrainSurface::indexStream() const
 {
     return {m_indexData.data(), static_cast<std::uint32_t>(m_indexData.size() * sizeof(uint32_t)), m_indexGeneration};
 }

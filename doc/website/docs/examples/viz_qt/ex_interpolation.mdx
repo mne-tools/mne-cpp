@@ -51,7 +51,7 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
-| [`Interpolation`](../../api/viz/interpolation.mdx) | Visualization |
+| [`MeshInterpolation`](../../api/viz/mesh-interpolation.mdx) | Visualization |
 | [`GeometryInfo`](../../api/viz/geometry-info.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
@@ -62,7 +62,7 @@ The documented classes this example uses most:
 
 - [BEMSurface](../../api/fwd/bem-surface.mdx)
 - [GeometryInfo](../../api/viz/geometry-info.mdx)
-- [Interpolation](../../api/viz/interpolation.mdx)
+- [MeshInterpolation](../../api/viz/mesh-interpolation.mdx)
 
 ## Source
 
@@ -98,7 +98,7 @@ The documented classes this example uses most:
 #include <mne/inv/source_estimate.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/viz/brain/geometryinfo.h>
-#include <mne/viz/brain/interpolation.h>
+#include <mne/viz/brain/mesh_interpolation.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
@@ -194,7 +194,7 @@ void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const Vect
     snapshot.scene().meg_field_key = "bem_head";
     snapshot.view().visibility.megFieldMap = true;
     snapshot.view().visibility.dig = true;
-    snapshot.view().bemShader = Standard;
+    snapshot.view().bemShader = ShaderMode::Standard;
     snapshot.set_background(Color::white());
 
     const FontTextMetrics metrics(FontLibrary::shared());
@@ -332,16 +332,16 @@ int main(int argc, char* argv[])
 
     //weight matrix
     qint64 startTimeWMat = QDateTime::currentMSecsSinceEpoch();
-    std::shared_ptr<SparseMatrix<float>> interpolationMatrix = Interpolation::createInterpolationMat(mappedSubSet,
-                                                                                                     distanceMatrix,
-                                                                                                     Interpolation::linear,
-                                                                                                     FLOAT_INFINITY);
+    std::shared_ptr<SparseMatrix<float>> interpolationMatrix = MeshInterpolation::createInterpolationMat(mappedSubSet,
+                                                                                                         distanceMatrix,
+                                                                                                         MeshInterpolation::linear,
+                                                                                                         FLOAT_INFINITY);
     std::cout << "Weight matrix duration: " << QDateTime::currentMSecsSinceEpoch() - startTimeWMat << " ms " << std::endl;
 
     //realtime interpolation (1 iteration)
     VectorXd signal = VectorXd::Random(megSensors.rows());
     qint64 startTimeRTI = QDateTime::currentMSecsSinceEpoch();
-    Interpolation::interpolateSignal(*interpolationMatrix, signal.cast<float>());
+    MeshInterpolation::interpolateSignal(*interpolationMatrix, signal.cast<float>());
     std::cout << "Real time interpol. : " << QDateTime::currentMSecsSinceEpoch() - startTimeRTI << " ms " << std::endl;
 
     // The magnetometer values at the peak of their RMS between 50 and 200 ms, interpolated onto the head surface
@@ -372,7 +372,7 @@ int main(int argc, char* argv[])
         for (Index i = 0; i < measured.size(); ++i) {
             measured(i) = static_cast<float>(evoked.data(magnetometers[static_cast<std::size_t>(i)], peak));
         }
-        const VectorXf field = Interpolation::interpolateSignal(*interpolationMatrix, measured);
+        const VectorXf field = MeshInterpolation::interpolateSignal(*interpolationMatrix, measured);
         if (field.size() == t_sensorSurfaceVV[0].rr.rows()) {
             writeFieldFigure(t_sensorSurfaceVV[0], field, mappedSubSet,
                              std::format("'{}' at {:.0f} ms: the {} magnetometer values interpolated onto the {} vertices of the head surface by inverse "

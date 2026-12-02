@@ -292,8 +292,8 @@ void Hpi::initPluginControlWidgets()
         std::vector<std::unique_ptr<QWidget>> controlWidgets;
 
         // HPI Settings
-        auto panel = std::make_shared<mne::viz::HpiPanel>();
-        mne::viz::HpiPanel::Callbacks callbacks;
+        auto panel = std::make_shared<mne::viz::HPIPanel>();
+        mne::viz::HPIPanel::Callbacks callbacks;
         callbacks.coil_frequencies_changed = [this](const std::vector<int>& frequencies) {
             onCoilFrequenciesChanged(frequencies);
         };

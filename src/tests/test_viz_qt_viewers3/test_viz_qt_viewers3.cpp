@@ -133,7 +133,7 @@ void TestVizQtViewers3::construct_dipoleFitPanel()
 
 void TestVizQtViewers3::construct_bidsPanel()
 {
-    auto* pView = new PanelWidget(std::make_shared<BidsPanel>(), QString(), m_pHolder.data());
+    auto* pView = new PanelWidget(std::make_shared<BIDSPanel>(), QString(), m_pHolder.data());
     QVERIFY(pView != nullptr);
 
     pView->resize(320, 240);

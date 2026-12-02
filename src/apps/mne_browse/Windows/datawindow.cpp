@@ -94,15 +94,15 @@ QColor markerColorForIndex(int index)
     return kMarkerColors.at(index % kMarkerColors.size());
 }
 
-QMultiMap<int, std::shared_ptr<MNEOperator>> browserAssignedOperators(const std::shared_ptr<mne::Info>& info,
-                                                                      const QSharedPointer<SessionFilter>& filterDefinition)
+QMultiMap<int, std::shared_ptr<PreprocessingOperator>> browserAssignedOperators(const std::shared_ptr<mne::Info>& info,
+                                                                                const QSharedPointer<SessionFilter>& filterDefinition)
 {
-    QMultiMap<int, std::shared_ptr<MNEOperator>> assignedOperators;
+    QMultiMap<int, std::shared_ptr<PreprocessingOperator>> assignedOperators;
     if (!info || filterDefinition.isNull()) {
         return assignedOperators;
     }
 
-    const std::shared_ptr<MNEOperator> operatorBase = std::make_shared<MNEOperator>(MNEOperator::FILTER);
+    const std::shared_ptr<PreprocessingOperator> operatorBase = std::make_shared<PreprocessingOperator>(PreprocessingOperator::FILTER);
     operatorBase->m_sName = filterDefinition->displayName();
     for (int channelIndex = 0; channelIndex < info->nchan; ++channelIndex) {
         if (filterDefinition->appliesToChannel(*info, channelIndex)) {
@@ -1703,7 +1703,7 @@ void DataWindow::customContextMenuRequested(QPoint pos)
     //**************** FilterOperators ****************
     //selected channels
     QMenu* filtOpSubMenu = new QMenu("Apply FilterOperator to selected channel", menu);
-    QMutableMapIterator<QString, std::shared_ptr<MNEOperator>> it(m_pRawModel->operators());
+    QMutableMapIterator<QString, std::shared_ptr<PreprocessingOperator>> it(m_pRawModel->operators());
     while (it.hasNext()) {
         it.next();
         QAction* doApplyFilter = filtOpSubMenu->addAction(tr("%1").arg(it.key()));

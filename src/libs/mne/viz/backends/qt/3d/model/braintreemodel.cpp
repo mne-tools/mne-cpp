@@ -17,7 +17,7 @@
 #include "braintreemodel.h"
 
 #include "items/surfacetreeitem.h"
-#include "items/bemtreeitem.h"
+#include "items/bem_tree_item.h"
 #include "items/sensortreeitem.h"
 #include "items/dipoletreeitem.h"
 #include "items/sourcespacetreeitem.h"
@@ -115,14 +115,14 @@ QStandardItem* BrainTreeModel::getSubjectItem(const QString& subject)
     return this->item(rowCount() - 1);
 }
 
-BemTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString& bemName, const mne::BEMSurface& bemSurf)
+BEMTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString& bemName, const mne::BEMSurface& bemSurf)
 {
     QStandardItem* subjItem = getSubjectItem(subject);
 
     // Check if BEM item already exists to avoid duplicates?
     // Usually BEM is added once.
 
-    auto bemItem = std::make_unique<BemTreeItem>(bemName, bemSurf);
+    auto bemItem = std::make_unique<BEMTreeItem>(bemName, bemSurf);
     bemItem->setVisible(true); // Default to visible
 
     // Set default colors based on type/name
@@ -138,7 +138,7 @@ BemTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString
         bemItem->setColor(QColor(100, 100, 100)); // Grey default
     }
 
-    BemTreeItem* pBemItem = bemItem.get();
+    BEMTreeItem* pBemItem = bemItem.get();
     subjItem->appendRow(bemItem.release());
 
     return pBemItem;

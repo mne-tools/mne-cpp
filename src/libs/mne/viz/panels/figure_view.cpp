@@ -74,14 +74,14 @@ FigureView::FigureView(SceneFigure& figure, Theme theme)
         figure_changed(change);
     });
 
-    GpuPipeline overlay;
+    GPUPipeline overlay;
     overlay.shader = "screen_overlay";
     overlay.bindings = {{4 * sizeof(float), false}};
-    overlay.attributes = {{0, 0, GpuVertexFormat::Float2, 0}, {1, 0, GpuVertexFormat::Float2, 2 * sizeof(float)}};
-    overlay.topology = GpuTopology::TriangleStrip;
-    overlay.blend = GpuBlend::Alpha;
+    overlay.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 0, GPUVertexFormat::Float2, 2 * sizeof(float)}};
+    overlay.topology = GPUTopology::TriangleStrip;
+    overlay.blend = GPUBlend::Alpha;
     m_pipeline = m_resources.create_pipeline(std::move(overlay));
-    m_quad = m_resources.create_buffer(GpuBufferUsage::Vertex);
+    m_quad = m_resources.create_buffer(GPUBufferUsage::Vertex);
     m_resources.set_buffer_values(m_quad, std::span<const float>(kQuad));
 }
 
@@ -338,23 +338,23 @@ bool FigureView::handle_wheel(const WheelEvent& event)
 
 //=============================================================================================================
 
-GpuFrame FigureView::frame(const GpuFrameTarget& target)
+GPUFrame FigureView::frame(const GPUFrameTarget& target)
 {
     const double ratio = target.device_pixel_ratio > 0.0 ? target.device_pixel_ratio : 1.0;
     if (m_width <= 0.0 || m_height <= 0.0) {
         set_view_size(target.pixel_width / ratio, target.pixel_height / ratio);
     }
 
-    GpuFrame frame;
+    GPUFrame frame;
     frame.pixel_width = target.pixel_width;
     frame.pixel_height = target.pixel_height;
     frame.device_pixel_ratio = ratio;
-    GpuPass pass;
+    GPUPass pass;
     pass.clear_color = m_background;
 
     DisplayList list = draw();
     if (m_texture == 0) {
-        GpuTexture texture;
+        GPUTexture texture;
         texture.content = std::move(list);
         texture.scale = ratio;
         texture.linear_filter = false;
@@ -362,7 +362,7 @@ GpuFrame FigureView::frame(const GpuFrameTarget& target)
     } else {
         m_resources.set_texture(m_texture, std::move(list), ratio);
     }
-    GpuDraw quad;
+    GPUDraw quad;
     quad.pipeline = m_pipeline;
     quad.vertex_buffers = {m_quad};
     quad.count = 4;
@@ -374,7 +374,7 @@ GpuFrame FigureView::frame(const GpuFrameTarget& target)
 
 //=============================================================================================================
 
-const GpuResources& FigureView::resources() const
+const GPUResources& FigureView::resources() const
 {
     return m_resources;
 }

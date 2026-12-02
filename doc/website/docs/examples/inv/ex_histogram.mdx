@@ -88,9 +88,10 @@ The documented classes this example uses most:
 #include <mne/inv/inverse_operator.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
-#include <mne/viz/backends/qt/plots/bar.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/spline.h>
+#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/spline_plot.h>
 //includes for source localization data
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
@@ -114,6 +115,11 @@ The documented classes this example uses most:
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QFile>
+#include <QFont>
+#include <QImage>
+#include <QLabel>
+#include <QPainter>
+#include <QPixmap>
 #include <QSet>
 
 //=============================================================================================================
@@ -132,6 +138,7 @@ The documented classes this example uses most:
 #include <ctime>
 #include <cstdlib>
 #include <string>
+#include <vector>
 #include <numbers>
 
 //=============================================================================================================
@@ -274,32 +281,48 @@ int main(int argc, char* argv[])
     std::cout << "resultFrequency = " << resultFrequency << std::endl;
     Log::debug("HistCounts timer: {}", myTimerHistCounts.elapsed());
 
-    //displayObj can be in either Bar or Spline form; uncomment the preferred one and comment the other
-    Spline* displayObj = new Spline(0, QString("%1 of %2 clustered sources at 100 ms").arg(method).arg(sourceEstimateData.size()));
-    //Bar* displayObj = new Bar("MNE-CPP Histogram Example (Bar)");
-
+    // The histogram as a curve through its class marks (centre, count)
     QElapsedTimer myTimerHistogram;
     myTimerHistogram.start();
-    displayObj->setData(resultClassLimit, resultFrequency);
-    displayObj->setXLabel(method);
-    displayObj->setYLabel("Sources");
+    SplinePlot histogram;
+    histogram.set_title(QString("%1 of %2 clustered sources at 100 ms").arg(method).arg(sourceEstimateData.size()).toStdString());
+    const int classes = std::min(static_cast<int>(resultFrequency.size()), static_cast<int>(resultClassLimit.size()) - 1);
+    std::vector<viz::Point> classMarks;
+    classMarks.reserve(classes);
+    for (int c = 0; c < classes; ++c) {
+        classMarks.push_back({(resultClassLimit(c) + resultClassLimit(c + 1)) / 2.0, static_cast<double>(resultFrequency(c))});
+    }
+    histogram.set_classes(std::move(classMarks), resultClassLimit(0), resultClassLimit(classes));
+    histogram.set_x_label(method.toStdString());
+    histogram.set_y_label("Sources");
     // Markers at the 50th, 90th and 99th percentile, e.g. as the limits of a colour map
     VectorXd sorted = sourceEstimateData;
     std::sort(sorted.data(), sorted.data() + sorted.size());
     const auto percentile = [&](double q) {
-        return static_cast<float>(sorted(static_cast<Index>(q * (sorted.size() - 1))));
+        return sorted(static_cast<Index>(q * static_cast<double>(sorted.size() - 1)));
     };
-    displayObj->setThreshold(QVector3D(percentile(0.5), percentile(0.9), percentile(0.99)));
+    histogram.place_thresholds(percentile(0.5), percentile(0.9), percentile(0.99));
 
+    // Painted at 800 x 600 with Qt's text
+    QImage image(800, 600, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    {
+        QPainter painter(&image);
+        const QFont font;
+        const QtTextMetrics metrics(font);
+        viz::Canvas canvas(image.width(), image.height());
+        histogram.draw(canvas, metrics, toSceneFont(font));
+        paintScene(painter, canvas.display_list(), font);
+    }
     Log::debug("Histogram timer: {}", myTimerHistogram.elapsed());
 
-    FigureExporter::save(*displayObj, "histogram", QString("Distribution of the %1 values of the %2 clustered sources at 100 ms in %3 classes, with markers at the 50th, 90th and 99th percentile.").arg(method).arg(sourceEstimateData.size()).arg(classAmount).toStdString());
+    FigureExporter::save(image, "histogram", QString("Distribution of the %1 values of the %2 clustered sources at 100 ms in %3 classes, with markers at the 50th, 90th and 99th percentile.").arg(method).arg(sourceEstimateData.size()).arg(classAmount).toStdString());
     if (!FigureExporter::directory().empty()) {
-        delete displayObj;
         return 0;
     }
-    displayObj->resize(800, 600);
-    displayObj->show();
+    QLabel view;
+    view.setPixmap(QPixmap::fromImage(image));
+    view.show();
 
     //std::cout << data.block(0,0,10,10);
     return a.exec();

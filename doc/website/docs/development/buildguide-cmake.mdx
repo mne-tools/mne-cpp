@@ -227,7 +227,7 @@ src/libs/mne/viz/                 mne_viz       what the viewers show and how th
 fonts, transforms and clips, recorded through `mne::viz::Canvas`, whose calls follow `QPainter`. It renders
 display lists to SVG (`to_svg`, `write_svg`) and, through `mne::RasterImage`, to PNG (`to_raster`), and it holds
 the plot models: `LineChart`, `BarChart`, `SplinePlot`, `ImagePlot`, `VectorPlot`, `ButterflyPlot` and
-`AverageTile` (`figures/`). The widgets of `mne_viz_qt` (`LinePlot`, `Bar`, `Spline`, `ImageSc`, `TFplot`,
+`AverageTile` (`figures/`). The widgets of `mne_viz_qt` (`LinePlot`, `HeatmapPlot`, `TimeFrequencyPlot`,
 `Plot`, `ButterflyView` and the channel tiles of `AverageLayoutView`) keep such a model and paint it through the
 QPainter backend in `viz/backends/qt/plots/helpers/scenepainter.h`, so a figure looks the same on screen, in an
 SVG file and in a PNG written by a tool without Qt. `test_viz_render` compares each plot's SVG and PNG output
@@ -237,7 +237,7 @@ an intended change.
 The interactive views keep their state in `mne_viz` as well (`views/`), driven by toolkit-neutral input events
 (`views/input_event.h`): `TraceView` for the raw-data traces, and for the 3-D brain view `OrbitCamera` (camera
 matrices and view presets), `BrainViewInteraction` (orbit, pan, zoom and pane splitters), the pick rays of
-`views/ray_picking.h` and the head-up display `BrainViewOverlay`. Their frames are described as `GpuFrame`s
+`views/ray_picking.h` and the head-up display `BrainViewOverlay`. Their frames are described as `GPUFrame`s
 (`gpu/`), which the built-in `SoftwareRenderer` draws headless and `mne_viz_qt` draws with QRhi. Settings panels
 are described as `SettingsForm`s (`forms/`) and the table, spectrum and BIDS browser data as view models
 (`models/`). `test_viz_trace_view` and `test_viz_brain_view` test them without Qt.

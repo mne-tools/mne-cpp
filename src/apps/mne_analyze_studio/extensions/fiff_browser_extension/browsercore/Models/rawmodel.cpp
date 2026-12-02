@@ -672,7 +672,7 @@ void RawModel::markChBad(QModelIndexList chlist, bool status)
 
 //*************************************************************************************************************
 
-void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<MNEOperator>& operatorPtr, const QString& chType)
+void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<PreprocessingOperator>& operatorPtr, const QString& chType)
 {
     m_filterChType = chType;
 
@@ -711,7 +711,7 @@ void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<MNEOp
 
 //*************************************************************************************************************
 
-void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<MNEOperator>& operatorPtr)
+void RawModel::applyOperator(QModelIndexList chlist, const std::shared_ptr<PreprocessingOperator>& operatorPtr)
 {
     //filter all when chlist is empty
     if (chlist.empty()) {
@@ -755,21 +755,21 @@ void RawModel::applyOperatorsConcurrently(QPair<int, RowVectorXd>& chdata) const
 
     //QList<int> listFilteredChs = m_assignedOperators.keys();
 
-    QList<std::shared_ptr<MNEOperator>> ops = m_assignedOperators.values(chdata.first);
+    QList<std::shared_ptr<PreprocessingOperator>> ops = m_assignedOperators.values(chdata.first);
     for (qint32 i = 0; i < ops.size(); ++i) {
         switch (ops[i]->m_OperatorType) {
-            case MNEOperator::FILTER: {
+            case PreprocessingOperator::FILTER: {
                 filter = std::static_pointer_cast<FilterOperator>(ops[i]);
                 RowVectorXd tmp = filter->applyFFTFilter(chdata.second);
                 chdata.second = tmp;
                 break;
             }
-            case MNEOperator::PCA: {
+            case PreprocessingOperator::PCA: {
                 //do something
                 break;
             }
-            case MNEOperator::AVERAGE:
-            case MNEOperator::UNKNOWN:
+            case PreprocessingOperator::AVERAGE:
+            case PreprocessingOperator::UNKNOWN:
                 break;
         }
     }
@@ -839,11 +839,11 @@ void RawModel::updateOperators()
 
 //*************************************************************************************************************
 
-void RawModel::undoFilter(QModelIndexList chlist, const std::shared_ptr<MNEOperator>& filterPtr)
+void RawModel::undoFilter(QModelIndexList chlist, const std::shared_ptr<PreprocessingOperator>& filterPtr)
 {
     for (qint32 i = 0; i < chlist.size(); ++i) {
         if (m_assignedOperators.contains(chlist[i].row()) && m_assignedOperators.values(chlist[i].row()).contains(filterPtr)) {
-            QMutableMultiMapIterator<int, std::shared_ptr<MNEOperator>> it(m_assignedOperators);
+            QMutableMultiMapIterator<int, std::shared_ptr<PreprocessingOperator>> it(m_assignedOperators);
             while (it.hasNext()) {
                 it.next();
                 if (it.key() == chlist[i].row() && it.value() == filterPtr) {

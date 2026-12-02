@@ -35,29 +35,25 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`ColorMap`](../../api/viz-qt/color-map.mdx) | Visualization (Qt) |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
-| [`Bar`](../../api/viz-qt/bar.mdx) | Visualization (Qt) |
+| [`BarChart`](../../api/viz/bar-chart.mdx) | Visualization |
 | [`FilterPlot`](../../api/viz-qt/filter-plot.mdx) | Visualization (Qt) |
-| [`ImageSc`](../../api/viz-qt/image-sc.mdx) | Visualization (Qt) |
-| [`Spline`](../../api/viz-qt/spline.mdx) | Visualization (Qt) |
-| [`TFplot`](../../api/viz-qt/t-fplot.mdx) | Visualization (Qt) |
+| [`HeatmapPlot`](../../api/viz-qt/heatmap-plot.mdx) | Visualization (Qt) |
+| [`SplinePlot`](../../api/viz/spline-plot.mdx) | Visualization |
+| [`TimeFrequencyPlot`](../../api/viz-qt/time-frequency-plot.mdx) | Visualization (Qt) |
 
 ## Used in the API reference
 
 - [FilterKernel](../../api/dsp/filter-kernel.mdx)
-- [Bar](../../api/viz-qt/bar.mdx)
-- [ColorMap](../../api/viz-qt/color-map.mdx)
 - [FigureExporter](../../api/viz-qt/figure-exporter.mdx)
 - [FilterPlot](../../api/viz-qt/filter-plot.mdx)
-- [Graph](../../api/viz-qt/graph.mdx)
-- [ImageSc](../../api/viz-qt/image-sc.mdx)
+- [AxesWidget](../../api/viz-qt/axes-widget.mdx)
+- [HeatmapPlot](../../api/viz-qt/heatmap-plot.mdx)
 - [LinePlot](../../api/viz-qt/line-plot.mdx)
 - [Plot](../../api/viz-qt/plot.mdx)
-- [Spline](../../api/viz-qt/spline.mdx)
-- [SvgWriter](../../api/viz-qt/svg-writer.mdx)
-- [TFplot](../../api/viz-qt/t-fplot.mdx)
+- [SVGWriter](../../api/viz-qt/svg-writer.mdx)
+- [TimeFrequencyPlot](../../api/viz-qt/time-frequency-plot.mdx)
 
 ## Source
 
@@ -84,17 +80,20 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/plots/bar.h>
 #include <mne/viz/backends/qt/plots/filterplot.h>
-#include <mne/viz/backends/qt/plots/graph.h>
-#include <mne/viz/backends/qt/plots/helpers/colormap.h>
+#include <mne/viz/backends/qt/plots/axes_widget.h>
+#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/viz/figures/bar_chart.h>
+#include <mne/viz/figures/canvas.h>
+#include <mne/viz/figures/colormap.h>
+#include <mne/viz/figures/spline_plot.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
-#include <mne/viz/backends/qt/plots/imagesc.h>
+#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
+#include <mne/viz/backends/qt/plots/heatmap_plot.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
 #include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/spline.h>
-#include <mne/viz/backends/qt/plots/tfplot.h>
+#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
 #include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
@@ -103,9 +102,9 @@ The documented classes this example uses most:
 
 #include <QApplication>
 #include <QBuffer>
+#include <QFont>
 #include <QImage>
 #include <QPainter>
-#include <QVector3D>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -168,6 +167,21 @@ QImage render(QWidget& widget)
     return widget.grab().toImage();
 }
 
+/** Paints @p figure at 400 x 300 on white with Qt's text, as a widget shows it. */
+template<typename Figure>
+QImage renderFigure(const Figure& figure)
+{
+    QImage image(400, 300, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    const QFont font;
+    const QtTextMetrics metrics(font);
+    viz::Canvas canvas(image.width(), image.height());
+    figure.draw(canvas, metrics, toSceneFont(font));
+    paintScene(painter, canvas.display_list(), font);
+    return image;
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -181,25 +195,23 @@ int main(int argc, char* argv[])
     const QRgb steelBlue = qRgb(70, 130, 180);
 
     //! [colormap_usage]
-    const QRgb low = ColorMap::valueToColor(0.0, "Viridis"); // v in [0, 1]
-    const QRgb mid = ColorMap::valueToColor(0.5, "Viridis");
-    const QRgb jet = ColorMap::valueToJet(0.25);
+    const QRgb low = toQColor(map_color("Viridis", 0.0)).rgba(); // v in [0, 1]
+    const QRgb mid = toQColor(map_color("Viridis", 0.5)).rgba();
+    const QRgb jet = toQColor(map_color(Colormap::Jet, 0.25)).rgba();
     //! [colormap_usage]
     // matplotlib.colormaps["viridis"](0, 0.5, 1) and ["jet"](0.25, 0.5), ["cool"](0.5); bone is MNE-C's piecewise ramp, not matplotlib's
-    ok &= expect(close(low, qRgb(68, 1, 84), 1) && close(mid, qRgb(33, 145, 140), 1) && close(ColorMap::valueToColor(1.0, "Viridis"), qRgb(253, 231, 37), 1) && close(jet, qRgb(0, 128, 255), 1) && close(ColorMap::valueToJet(0.5), qRgb(125, 255, 122), 5) && close(ColorMap::valueToCool(0.5), qRgb(128, 127, 255), 1),
-                 "ColorMap viridis, jet and cool match matplotlib to 1-5 levels");
+    ok &= expect(close(low, qRgb(68, 1, 84), 1) && close(mid, qRgb(33, 145, 140), 1) && close(toQColor(map_color("Viridis", 1.0)).rgba(), qRgb(253, 231, 37), 1) && close(jet, qRgb(0, 128, 255), 1) && close(toQColor(map_color(Colormap::Jet, 0.5)).rgba(), qRgb(125, 255, 122), 5) && close(toQColor(map_color(Colormap::Cool, 0.5)).rgba(), qRgb(128, 127, 255), 1),
+                 "Colormap viridis, jet and cool match matplotlib to 1-5 levels");
 
     //! [bar_usage]
-    Bar bar("Amplitude histogram");
-    VectorXd classLimits(5); // class edges
-    classLimits << 0.0, 1.0, 2.0, 3.0, 4.0;
-    VectorXi counts(4); // counts per class
-    counts << 5, 20, 10, 15;
-    bar.setData(classLimits, counts, 2); // 2 digits on the axis labels
-    bar.setXLabel("Amplitude");
-    bar.setYLabel("Count");
+    // The counts of four amplitude classes with edges 0, 1, 2, 3, 4
+    BarChart bar;
+    bar.set_title("Amplitude histogram");
+    bar.set_bars({"0 to 1", "1 to 2", "2 to 3", "3 to 4"}, {5, 20, 10, 15});
+    bar.set_x_label("Amplitude");
+    bar.set_y_label("Count");
     //! [bar_usage]
-    const QImage barImage = render(bar);
+    const QImage barImage = renderFigure(bar);
     // Plot height 300 - 40 - 100 = 160 px and the tallest bar (20 counts) fills it, so heights follow the counts
     QList<int> heights;
     for (int b = 0; b < 4; ++b) {
@@ -210,16 +222,19 @@ int main(int argc, char* argv[])
         heights.append(h);
     }
     ok &= expect(std::abs(heights[1] - 160) <= 2 && std::abs(heights[0] - 40) <= 2 && std::abs(heights[2] - 80) <= 2 && std::abs(heights[3] - 120) <= 2,
-                 std::format("Bar heights {}, {}, {}, {} px for counts 5, 20, 10, 15", heights[0], heights[1], heights[2], heights[3]));
+                 std::format("BarChart heights {}, {}, {}, {} px for counts 5, 20, 10, 15", heights[0], heights[1], heights[2], heights[3]));
 
     //! [spline_usage]
-    Spline spline(nullptr, "Amplitude spline");
-    spline.setData(classLimits, counts);
-    spline.setThreshold(QVector3D(1.0f, 2.0f, 3.0f)); // three vertical marker lines
-    spline.setXLabel("Amplitude");
-    spline.setYLabel("Count");
+    // The same histogram through its class marks (centre, count), three vertical marker lines
+    SplinePlot spline;
+    spline.set_title("Amplitude spline");
+    spline.set_classes({{0.5, 5}, {1.5, 20}, {2.5, 10}, {3.5, 15}}, 0.0, 4.0);
+    spline.place_thresholds(1.0, 2.0, 3.0);
+    spline.set_x_label("Amplitude");
+    spline.set_y_label("Count");
     //! [spline_usage]
-    ok &= expect(countColor(render(spline), steelBlue, 30) > 50, "Spline draws its curve");
+    const QImage splineImage = renderFigure(spline);
+    ok &= expect(countColor(splineImage, steelBlue, 30) > 50, "SplinePlot draws its curve");
 
     //! [line_plot_usage]
     std::vector<double> x;
@@ -252,7 +267,7 @@ int main(int argc, char* argv[])
             ramp(r, c) = c; // rises left to right
         }
     }
-    ImageSc image(ramp); // min..max mapped to 0..1, "Hot" by default
+    HeatmapPlot image(ramp); // min..max mapped to 0..1, "Hot" by default
     image.setColorMap("Viridis");
     image.setTitle("ramp");
     image.setExtent(0.0, 0.7, 4.0, 1.0); // columns at 0 .. 0.7 s, rows 1 .. 4 from the top
@@ -272,11 +287,11 @@ int main(int argc, char* argv[])
             brightX = px;
         }
     }
-    ok &= expect(darkX >= 0 && brightX > darkX + 150, std::format("ImageSc maps the first and last columns to the ends of viridis (x {} and {})", darkX, brightX));
+    ok &= expect(darkX >= 0 && brightX > darkX + 150, std::format("HeatmapPlot maps the first and last columns to the ends of viridis (x {} and {})", darkX, brightX));
 
     //! [plot_usage]
     VectorXd samples = VectorXd::LinSpaced(50, -1.0, 1.0);
-    Plot plot(samples); // Plot is a Graph with title and axis labels
+    Plot plot(samples); // Plot is an AxesWidget with title and axis labels
     plot.setTitle("ramp");
     plot.setXLabel("sample");
     plot.setYLabel("value");
@@ -287,11 +302,11 @@ int main(int argc, char* argv[])
     //! [tf_plot_usage]
     MatrixXd tf = MatrixXd::Zero(50, 100);  // 100 samples at 100 Hz: 50 frequency rows of 1 Hz x 100 times
     tf.middleRows(20, 10).setConstant(1.0); // power in the 20-29 Hz bins
-    TFplot tfPlot(tf, 100.0, 0.0, 50.0, Jet);
+    TimeFrequencyPlot tfPlot(tf, 100.0, 0.0, 50.0, Jet);
     //! [tf_plot_usage]
     const QImage tfImage = render(tfPlot);
-    ok &= expect(countColor(tfImage, ColorMap::valueToJet(1.0), 10) > 100 && countColor(tfImage, ColorMap::valueToJet(0.0), 10) > countColor(tfImage, ColorMap::valueToJet(1.0), 10),
-                 "TFplot draws the 20-30 Hz band in the top colour over a bottom-colour background");
+    ok &= expect(countColor(tfImage, toQColor(map_color(Colormap::Jet, 1.0)).rgba(), 10) > 100 && countColor(tfImage, toQColor(map_color(Colormap::Jet, 0.0)).rgba(), 10) > countColor(tfImage, toQColor(map_color(Colormap::Jet, 1.0)).rgba(), 10),
+                 "TimeFrequencyPlot draws the 20-30 Hz band in the top colour over a bottom-colour background");
 
     //! [filter_plot_usage]
     // Band pass 1-40 Hz at 250 Hz, 256 taps; frequencies are normed to the Nyquist frequency of 125 Hz
@@ -307,15 +322,15 @@ int main(int argc, char* argv[])
     // Written only when MNE_CPP_FIGURE_DIR names a directory
     FigureExporter::save(line, "line_plot", "LinePlot: one period of a sine wave.");
     //! [figure_export]
-    FigureExporter::save(bar, "bar", "Bar: counts of four amplitude classes.");
-    FigureExporter::save(spline, "spline", "Spline: the same histogram as a smooth curve with three threshold markers.");
-    FigureExporter::save(image, "image_sc", "ImageSc: a left-to-right ramp in the viridis colour map.");
-    FigureExporter::save(tfPlot, "tf_plot", "TFplot: power confined to the 20-29 Hz bins.");
+    FigureExporter::save(barImage, "bar", "BarChart: counts of four amplitude classes.");
+    FigureExporter::save(splineImage, "spline", "SplinePlot: the same histogram as a smooth curve with three threshold markers.");
+    FigureExporter::save(image, "image_sc", "HeatmapPlot: a left-to-right ramp in the viridis colour map.");
+    FigureExporter::save(tfPlot, "tf_plot", "TimeFrequencyPlot: power confined to the 20-29 Hz bins.");
     FigureExporter::save(filterPlot, "filter_plot", "FilterPlot: magnitude response of a 1-40 Hz band pass.");
 
     //! [svg_export]
     QBuffer svgBuffer; // or svg.setFileName("line_plot.svg")
-    SvgWriter svg;
+    SVGWriter svg;
     svg.setOutputDevice(&svgBuffer);
     svg.setSize(line.size());
     svg.setTitle("LinePlot");
@@ -324,7 +339,7 @@ int main(int argc, char* argv[])
     svgPainter.end();
     //! [svg_export]
     ok &= expect(svgBuffer.data().startsWith("<?xml") && svgBuffer.data().contains("<path") && svgBuffer.data().trimmed().endsWith("</svg>"),
-                 "SvgWriter writes the line plot as an SVG document with paths");
+                 "SVGWriter writes the line plot as an SVG document with paths");
 
     std::println("{}", ok ? "All disp plot checks passed." : "disp plot checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

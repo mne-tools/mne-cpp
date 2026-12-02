@@ -1071,13 +1071,13 @@ void test_trace_frame()
 
     // One pass cleared to the background: four traces, the marker overlay with the bands and the scalebars
     TraceFrameBuilder builder;
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 240;
     target.pixel_height = 120;
-    GpuFrame frame = builder.build(view, source, style, markers, metrics, target);
+    GPUFrame frame = builder.build(view, source, style, markers, metrics, target);
     CHECK(frame.pixel_width == 240 && frame.passes.size() == 1 && frame.passes[0].clear_color == style.background);
     CHECK(frame.passes[0].draws.size() == 6 && builder.hud_texture() != 0);
-    const GpuResources& resources = builder.resources();
+    const GPUResources& resources = builder.resources();
     CHECK(resources.pipeline(frame.passes[0].draws[0].pipeline)->shader == "channeldata");
     CHECK(resources.pipeline(frame.passes[0].draws[4].pipeline)->shader == "overlay");
     CHECK(frame.passes[0].draws[5].textures[0].texture == builder.hud_texture());
@@ -1142,7 +1142,7 @@ public:
 void test_trace_view_client()
 {
     TraceViewClient client;
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 240;
     target.pixel_height = 120;
     CHECK(client.frame(target).passes.empty());
@@ -1167,7 +1167,7 @@ void test_trace_view_client()
         zoomed = spp;
     };
     client.set_effects(std::move(effects));
-    GpuFrame frame = client.frame(target);
+    GPUFrame frame = client.frame(target);
     CHECK(frame.passes.size() == 1 && !frame.passes[0].draws.empty());
     const GpuHandle vertices = frame.passes[0].draws[0].vertex_buffers[0];
     const std::uint64_t revision = client.resources().buffer(vertices)->revision;

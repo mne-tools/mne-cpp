@@ -11,23 +11,23 @@ set(SOURCES
   brain/brain_snapshot.cpp
   brain/brainframecomposer.cpp
   brain/brainsurface.cpp
-  brain/dataloader.cpp
+  brain/brain_data_loader.cpp
   brain/dipoleobject.cpp
   brain/electrodeobject.cpp
   brain/geometryinfo.cpp
-  brain/interpolation.cpp
+  brain/mesh_interpolation.cpp
   brain/meshfactory.cpp
   brain/networkobject.cpp
   brain/polylineobject.cpp
-  brain/realtime/periodictask.cpp
-  brain/realtime/rtsensordataworker.cpp
-  brain/realtime/sensorstreamsession.cpp
-  brain/realtime/rtsensorstream.cpp
-  brain/realtime/rtsourcestream.cpp
-  brain/realtime/rtsensorinterpolationmatworker.cpp
-  brain/realtime/rtsourcedataworker.cpp
-  brain/realtime/rtsourceinterpolationmatworker.cpp
-  brain/realtime/stcloadingworker.cpp
+  brain/streams/periodictask.cpp
+  brain/streams/sensor_data_worker.cpp
+  brain/streams/sensorstreamsession.cpp
+  brain/streams/sensor_stream.cpp
+  brain/streams/source_stream.cpp
+  brain/streams/sensor_interpolation_matrix_worker.cpp
+  brain/streams/source_data_worker.cpp
+  brain/streams/source_interpolation_matrix_worker.cpp
+  brain/streams/stc_loading_worker.cpp
   brain/sensorfieldmapper.cpp
   brain/scenestate.cpp
   brain/sourceestimatesession.cpp
@@ -102,7 +102,7 @@ set(SOURCES
   gpu/gpu_frame.cpp
   gpu/software_renderer.cpp
   gpu/trace_frame.cpp
-  host/rt_raw_browser.cpp
+  host/raw_stream_browser.cpp
   host/settings_store.cpp
   host/render_surface.cpp
   host/trace_browser_client.cpp
@@ -133,25 +133,25 @@ set(HEADERS
   brain/brain_snapshot.h
   brain/brainframecomposer.h
   brain/brainsurface.h
-  brain/dataloader.h
+  brain/brain_data_loader.h
   brain/dipoleobject.h
   brain/electrodeobject.h
   brain/geometryinfo.h
   brain/instancing.h
-  brain/interpolation.h
+  brain/mesh_interpolation.h
   brain/meshfactory.h
   brain/networkobject.h
   brain/pickresult.h
   brain/polylineobject.h
-  brain/realtime/periodictask.h
-  brain/realtime/rtsensordataworker.h
-  brain/realtime/rtsensorinterpolationmatworker.h
-  brain/realtime/rtsensorstream.h
-  brain/realtime/rtsourcedataworker.h
-  brain/realtime/rtsourceinterpolationmatworker.h
-  brain/realtime/rtsourcestream.h
-  brain/realtime/sensorstreamsession.h
-  brain/realtime/stcloadingworker.h
+  brain/streams/periodictask.h
+  brain/streams/sensor_data_worker.h
+  brain/streams/sensor_interpolation_matrix_worker.h
+  brain/streams/sensor_stream.h
+  brain/streams/source_data_worker.h
+  brain/streams/source_interpolation_matrix_worker.h
+  brain/streams/source_stream.h
+  brain/streams/sensorstreamsession.h
+  brain/streams/stc_loading_worker.h
   brain/rendertypes.h
   brain/sensorfieldmapper.h
   brain/scenestate.h
@@ -231,7 +231,7 @@ set(HEADERS
   gpu/software_renderer.h
   gpu/trace_frame.h
   host/dispatcher.h
-  host/rt_raw_browser.h
+  host/raw_stream_browser.h
   host/settings_store.h
   host/render_surface.h
   host/trace_browser_client.h

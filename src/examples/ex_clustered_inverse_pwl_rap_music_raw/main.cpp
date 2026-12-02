@@ -305,7 +305,7 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
         brainSurface->applySourceEstimateColors(colors);
         surfaceType = surface.surf().empty() ? "inflated" : surface.surf();
 
-        mne::Dipole ecds;
+        Dipole ecds;
         for (const auto& [vertex, moment] : moments[h]) {
             if (vertex < surface.rr().rows()) {
                 ECD ecd;

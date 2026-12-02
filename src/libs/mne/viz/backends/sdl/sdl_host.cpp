@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Implementation of SdlHost.
+ * @brief    Implementation of SDLHost.
  */
 
 //=============================================================================================================
@@ -181,7 +181,7 @@ SDL_SystemCursor system_cursor_of(CursorShape shape)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-SdlHost::SdlHost(Options options)
+SDLHost::SDLHost(Options options)
 : m_options(std::move(options))
 {
     m_software.set_fonts(m_options.fonts);
@@ -202,7 +202,7 @@ SdlHost::SdlHost(Options options)
 
 //=============================================================================================================
 
-SdlHost::~SdlHost()
+SDLHost::~SDLHost()
 {
     for (SDL_Cursor* cursor : m_cursors) {
         SDL_DestroyCursor(cursor);
@@ -215,14 +215,14 @@ SdlHost::~SdlHost()
 
 //=============================================================================================================
 
-void SdlHost::set_key_handler(std::function<bool(const KeyEvent&)> handler)
+void SDLHost::set_key_handler(std::function<bool(const KeyEvent&)> handler)
 {
     m_keyHandler = std::move(handler);
 }
 
 //=============================================================================================================
 
-int SdlHost::run(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame)
+int SDLHost::run(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame)
 {
     if (!is_open()) {
         return 0;
@@ -277,14 +277,14 @@ int SdlHost::run(RenderSurfaceClient& client, const std::function<void(std::int6
 
 //=============================================================================================================
 
-void SdlHost::request_update()
+void SDLHost::request_update()
 {
     m_updateRequested = true;
 }
 
 //=============================================================================================================
 
-void SdlHost::set_cursor(CursorShape shape)
+void SDLHost::set_cursor(CursorShape shape)
 {
     const auto index = static_cast<std::size_t>(shape);
     if (index >= m_cursors.size()) {
@@ -298,14 +298,14 @@ void SdlHost::set_cursor(CursorShape shape)
 
 //=============================================================================================================
 
-std::int64_t SdlHost::now_ms() const
+std::int64_t SDLHost::now_ms() const
 {
     return static_cast<std::int64_t>(SDL_GetTicks());
 }
 
 //=============================================================================================================
 
-bool SdlHost::dispatch(RenderSurfaceClient& client)
+bool SDLHost::dispatch(RenderSurfaceClient& client)
 {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -388,9 +388,9 @@ bool SdlHost::dispatch(RenderSurfaceClient& client)
 
 //=============================================================================================================
 
-void SdlHost::present(RenderSurfaceClient& client)
+void SDLHost::present(RenderSurfaceClient& client)
 {
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = m_size.pixel_width;
     target.pixel_height = m_size.pixel_height;
     target.device_pixel_ratio = m_size.device_pixel_ratio;

@@ -29,7 +29,7 @@
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/sensortreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/surfacetreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
+#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/control_3d_panel.h>

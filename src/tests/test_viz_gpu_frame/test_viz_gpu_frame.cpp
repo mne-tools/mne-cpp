@@ -77,27 +77,27 @@ SoftwareShader flat_shader()
 /** A store with one vertex buffer of (x, y) positions and a "flat" pipeline. */
 struct Scene
 {
-    GpuResources resources;
+    GPUResources resources;
     GpuHandle vertices = 0;
     GpuHandle offsets = 0;
     GpuHandle pipeline = 0;
 
-    explicit Scene(std::span<const float> xy, GpuPipeline state = {})
+    explicit Scene(std::span<const float> xy, GPUPipeline state = {})
     {
-        vertices = resources.create_buffer(GpuBufferUsage::Vertex);
+        vertices = resources.create_buffer(GPUBufferUsage::Vertex);
         resources.set_buffer_values(vertices, xy);
-        offsets = resources.create_buffer(GpuBufferUsage::Vertex);
+        offsets = resources.create_buffer(GPUBufferUsage::Vertex);
         const std::array<float, 2> none = {0.f, 0.f};
         resources.set_buffer_values(offsets, std::span<const float>(none));
         state.shader = "flat";
         state.bindings = {{2 * sizeof(float), false}, {2 * sizeof(float), true}};
-        state.attributes = {{0, 0, GpuVertexFormat::Float2, 0}, {1, 1, GpuVertexFormat::Float2, 0}};
+        state.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 1, GPUVertexFormat::Float2, 0}};
         pipeline = resources.create_pipeline(std::move(state));
     }
 
-    GpuDraw draw(std::uint32_t count, Color color = Color{255, 0, 0}, float depth = 0.f) const
+    GPUDraw draw(std::uint32_t count, Color color = Color{255, 0, 0}, float depth = 0.f) const
     {
-        GpuDraw draw;
+        GPUDraw draw;
         draw.pipeline = pipeline;
         draw.vertex_buffers = {vertices, offsets};
         draw.count = count;
@@ -112,19 +112,19 @@ struct Scene
     }
 };
 
-GpuFrame frame_of(int width, int height, std::vector<GpuDraw> draws, std::optional<Color> clear = Color::black())
+GPUFrame frame_of(int width, int height, std::vector<GPUDraw> draws, std::optional<Color> clear = Color::black())
 {
-    GpuFrame frame;
+    GPUFrame frame;
     frame.pixel_width = width;
     frame.pixel_height = height;
-    GpuPass pass;
+    GPUPass pass;
     pass.clear_color = clear;
     pass.draws = std::move(draws);
     frame.passes.push_back(std::move(pass));
     return frame;
 }
 
-Image render(const GpuFrame& frame, const GpuResources& resources)
+Image render(const GPUFrame& frame, const GPUResources& resources)
 {
     SoftwareRenderer renderer;
     renderer.set_shader("flat", flat_shader());
@@ -149,12 +149,12 @@ constexpr std::array<float, 12> kQuad = {-1.f, -1.f, 1.f, -1.f, 1.f, 1.f, -1.f, 
 
 void test_resources()
 {
-    GpuResources resources;
-    const GpuHandle buffer = resources.create_buffer(GpuBufferUsage::Index16);
-    const GpuHandle texture = resources.create_texture(GpuTexture{Image::transparent(3, 2)});
-    const GpuHandle pipeline = resources.create_pipeline(GpuPipeline{});
+    GPUResources resources;
+    const GpuHandle buffer = resources.create_buffer(GPUBufferUsage::Index16);
+    const GpuHandle texture = resources.create_texture(GPUTexture{Image::transparent(3, 2)});
+    const GpuHandle pipeline = resources.create_pipeline(GPUPipeline{});
     CHECK(buffer != 0 && texture != 0 && pipeline != 0 && buffer != texture && texture != pipeline);
-    CHECK(resources.buffer(buffer) && resources.buffer(buffer)->usage == GpuBufferUsage::Index16);
+    CHECK(resources.buffer(buffer) && resources.buffer(buffer)->usage == GPUBufferUsage::Index16);
     CHECK(!resources.buffer(texture) && !resources.texture(pipeline) && !resources.pipeline(buffer) && !resources.buffer(0));
     CHECK(resources.texture(texture)->pixel_width() == 3 && resources.texture(texture)->pixel_height() == 2);
 
@@ -172,14 +172,14 @@ void test_resources()
     // Released handles are gone and not reused
     resources.release(buffer);
     CHECK(!resources.buffer(buffer));
-    CHECK(resources.create_buffer(GpuBufferUsage::Vertex) != buffer);
+    CHECK(resources.create_buffer(GPUBufferUsage::Vertex) != buffer);
 }
 
 void test_coverage_and_blending()
 {
     // Additive blending at half opacity: a pixel covered twice would be brighter, an uncovered one black
-    GpuPipeline state;
-    state.blend = GpuBlend::Additive;
+    GPUPipeline state;
+    state.blend = GPUBlend::Additive;
     Scene scene(kQuad, state);
     const Image image = render(frame_of(16, 9, {scene.draw(6, Color{255, 0, 0, 128})}), scene.resources);
     CHECK(image.width == 16 && image.height == 9);
@@ -187,18 +187,18 @@ void test_coverage_and_blending()
 
     // The clear colour stays where nothing is drawn; a viewport limits the draw
     Scene opaque(kQuad);
-    GpuDraw draw = opaque.draw(6, Color{0, 255, 0});
-    draw.viewport = GpuRect{2, 1, 4, 3};
+    GPUDraw draw = opaque.draw(6, Color{0, 255, 0});
+    draw.viewport = GPURect{2, 1, 4, 3};
     const Image partial = render(frame_of(16, 9, {draw}, Color{0, 0, 255}), opaque.resources);
     CHECK(count_pixels(partial, Color{0, 255, 0}) == 12);
     CHECK(partial.pixel(2, 1) == (Color{0, 255, 0}) && partial.pixel(5, 3) == (Color{0, 255, 0}) && partial.pixel(6, 3) == (Color{0, 0, 255}));
     // A scissor cuts it further
-    draw.scissor = GpuRect{0, 0, 3, 9};
+    draw.scissor = GPURect{0, 0, 3, 9};
     CHECK(count_pixels(render(frame_of(16, 9, {draw}), opaque.resources), Color{0, 255, 0}) == 3);
 
     // Alpha blending over the clear colour
-    GpuPipeline alpha;
-    alpha.blend = GpuBlend::Alpha;
+    GPUPipeline alpha;
+    alpha.blend = GPUBlend::Alpha;
     Scene blended(kQuad, alpha);
     const Image mixed = render(frame_of(4, 4, {blended.draw(6, Color{255, 255, 255, 51})}, Color{0, 0, 0}), blended.resources);
     CHECK(mixed.pixel(1, 1) == (Color{51, 51, 51, 255}));
@@ -208,21 +208,21 @@ void test_culling()
 {
     // A triangle in the lower left half, counter-clockwise, and the same clockwise
     const std::vector<float> triangles = {-1.f, -1.f, 1.f, -1.f, -1.f, 1.f, -1.f, -1.f, -1.f, 1.f, 1.f, -1.f};
-    GpuPipeline back;
-    back.cull = GpuCull::Back;
+    GPUPipeline back;
+    back.cull = GPUCull::Back;
     Scene scene(triangles, back);
-    GpuDraw ccw = scene.draw(3);
-    GpuDraw cw = scene.draw(3, Color{0, 255, 0});
+    GPUDraw ccw = scene.draw(3);
+    GPUDraw cw = scene.draw(3, Color{0, 255, 0});
     cw.first = 3;
     const Image image = render(frame_of(8, 8, {ccw, cw}), scene.resources);
     CHECK(count_pixels(image, Color{255, 0, 0}) > 20 && count_pixels(image, Color{0, 255, 0}) == 0);
     // The lower left corner (y up) is the last row on the target
     CHECK(image.pixel(0, 7) == (Color{255, 0, 0}) && image.pixel(7, 0) == Color::black());
 
-    GpuPipeline front = back;
+    GPUPipeline front = back;
     front.front_counter_clockwise = false;
     Scene flipped(triangles, front);
-    GpuDraw second = flipped.draw(3, Color{0, 255, 0});
+    GPUDraw second = flipped.draw(3, Color{0, 255, 0});
     second.first = 3;
     const Image flippedImage = render(frame_of(8, 8, {flipped.draw(3), second}), flipped.resources);
     CHECK(count_pixels(flippedImage, Color{255, 0, 0}) == 0 && count_pixels(flippedImage, Color{0, 255, 0}) > 20);
@@ -230,7 +230,7 @@ void test_culling()
 
 void test_depth()
 {
-    GpuPipeline state;
+    GPUPipeline state;
     state.depth_test = true;
     state.depth_write = true;
     Scene scene(kQuad, state);
@@ -245,8 +245,8 @@ void test_depth()
 void test_lines_points_and_strips()
 {
     // A horizontal line through the middle of an 8 x 4 target: one pixel per column in row 2
-    GpuPipeline lines;
-    lines.topology = GpuTopology::LineStrip;
+    GPUPipeline lines;
+    lines.topology = GPUTopology::LineStrip;
     Scene line(std::vector<float>{-1.f, 0.f, 0.f, 0.f, 1.f, 0.f}, lines);
     const Image image = render(frame_of(8, 4, {line.draw(3)}), line.resources);
     CHECK(count_pixels(image, Color{255, 0, 0}) == 8);
@@ -254,17 +254,17 @@ void test_lines_points_and_strips()
         CHECK(image.pixel(x, 2) == (Color{255, 0, 0}));
     }
 
-    GpuPipeline points;
-    points.topology = GpuTopology::Points;
+    GPUPipeline points;
+    points.topology = GPUTopology::Points;
     Scene point(std::vector<float>{-0.75f, 0.75f, 0.25f, -0.25f}, points);
     const Image dots = render(frame_of(8, 8, {point.draw(2)}), point.resources);
     CHECK(count_pixels(dots, Color{255, 0, 0}) == 2 && dots.pixel(1, 1) == (Color{255, 0, 0}) && dots.pixel(5, 5) == (Color{255, 0, 0}));
 
     // The full-screen quad as a triangle strip covers everything once
-    GpuPipeline strip;
-    strip.topology = GpuTopology::TriangleStrip;
-    strip.blend = GpuBlend::Additive;
-    strip.cull = GpuCull::Back;
+    GPUPipeline strip;
+    strip.topology = GPUTopology::TriangleStrip;
+    strip.blend = GPUBlend::Additive;
+    strip.cull = GPUCull::Back;
     Scene quad(std::vector<float>{-1.f, -1.f, 1.f, -1.f, -1.f, 1.f, 1.f, 1.f}, strip);
     CHECK(count_pixels(render(frame_of(6, 6, {quad.draw(4, Color{255, 0, 0, 128})}), quad.resources), Color{128, 0, 0, 255}) == 36);
 }
@@ -275,17 +275,17 @@ void test_indices_and_instances()
     Scene scene(std::vector<float>{-1.f, -1.f, 0.f, -1.f, -1.f, 0.f});
     const std::array<float, 4> offsets = {0.f, 0.f, 1.f, 1.f};
     scene.resources.set_buffer_values(scene.offsets, std::span<const float>(offsets));
-    const GpuHandle indices = scene.resources.create_buffer(GpuBufferUsage::Index16);
+    const GpuHandle indices = scene.resources.create_buffer(GPUBufferUsage::Index16);
     const std::array<std::uint16_t, 3> order = {0, 1, 2};
     scene.resources.set_buffer_values(indices, std::span<const std::uint16_t>(order));
-    GpuDraw draw = scene.draw(3);
+    GPUDraw draw = scene.draw(3);
     draw.index_buffer = indices;
     draw.instance_count = 2;
     const Image image = render(frame_of(8, 8, {draw}), scene.resources);
     CHECK(image.pixel(0, 7) == (Color{255, 0, 0}) && image.pixel(4, 3) == (Color{255, 0, 0}));
     CHECK(image.pixel(7, 0) == Color::black() && image.pixel(0, 0) == Color::black());
     // 32-bit indices, too
-    const GpuHandle wide = scene.resources.create_buffer(GpuBufferUsage::Index32);
+    const GpuHandle wide = scene.resources.create_buffer(GPUBufferUsage::Index32);
     const std::array<std::uint32_t, 3> wideOrder = {0, 1, 2};
     scene.resources.set_buffer_values(wide, std::span<const std::uint32_t>(wideOrder));
     draw.index_buffer = wide;
@@ -299,25 +299,25 @@ void test_indices_and_instances()
 void test_textures()
 {
     // The overlay shader shows a texture over the screen; with grid_enabled = 0 it is a plain blit
-    GpuResources resources;
-    GpuPipeline state;
+    GPUResources resources;
+    GPUPipeline state;
     state.shader = "overlay";
     state.bindings = {{4 * sizeof(float), false}};
-    state.attributes = {{0, 0, GpuVertexFormat::Float2, 0}, {1, 0, GpuVertexFormat::Float2, 2 * sizeof(float)}};
-    state.topology = GpuTopology::TriangleStrip;
-    state.blend = GpuBlend::Alpha;
+    state.attributes = {{0, 0, GPUVertexFormat::Float2, 0}, {1, 0, GPUVertexFormat::Float2, 2 * sizeof(float)}};
+    state.topology = GPUTopology::TriangleStrip;
+    state.blend = GPUBlend::Alpha;
     const GpuHandle pipeline = resources.create_pipeline(state);
     const std::array<float, 16> quad = {-1.f, -1.f, 0.f, 1.f, -1.f, 1.f, 0.f, 0.f, 1.f, -1.f, 1.f, 1.f, 1.f, 1.f, 1.f, 0.f};
-    const GpuHandle vertices = resources.create_buffer(GpuBufferUsage::Vertex);
+    const GpuHandle vertices = resources.create_buffer(GPUBufferUsage::Vertex);
     resources.set_buffer_values(vertices, std::span<const float>(quad));
     Image pixels = Image::transparent(2, 2);
     pixels.set_pixel(0, 0, Color{255, 0, 0});
     pixels.set_pixel(1, 1, Color{0, 0, 255});
-    GpuTexture texture{pixels};
+    GPUTexture texture{pixels};
     texture.linear_filter = false;
     const GpuHandle handle = resources.create_texture(texture);
 
-    GpuDraw draw;
+    GPUDraw draw;
     draw.pipeline = pipeline;
     draw.vertex_buffers = {vertices};
     draw.count = 4;
@@ -364,15 +364,15 @@ void test_near_plane_clipping()
     shader.fragment = [](const SoftwareVaryings&, const SoftwareFragment&, const SoftwareBindings&) -> std::optional<Eigen::Vector4f> {
         return Eigen::Vector4f(1.f, 1.f, 1.f, 1.f);
     };
-    GpuResources resources;
-    GpuPipeline state;
+    GPUResources resources;
+    GPUPipeline state;
     state.shader = "tilted";
     state.bindings = {{2 * sizeof(float), false}};
-    state.attributes = {{0, 0, GpuVertexFormat::Float2, 0}};
+    state.attributes = {{0, 0, GPUVertexFormat::Float2, 0}};
     const GpuHandle pipeline = resources.create_pipeline(state);
-    const GpuHandle vertices = resources.create_buffer(GpuBufferUsage::Vertex);
+    const GpuHandle vertices = resources.create_buffer(GPUBufferUsage::Vertex);
     resources.set_buffer_values(vertices, std::span<const float>(kQuad));
-    GpuDraw draw;
+    GPUDraw draw;
     draw.pipeline = pipeline;
     draw.vertex_buffers = {vertices};
     draw.count = 6;

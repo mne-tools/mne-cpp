@@ -22,7 +22,7 @@
 
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>
+#include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
 #include <mne/viz/panels/bids_panel.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/communicator.h>
@@ -45,8 +45,8 @@
 
 using namespace DATAMANAGERPLUGIN;
 using namespace mne::analyze;
-using mne::viz::BidsPanel;
-using mne::viz::qt::BidsViewModel;
+using mne::viz::BIDSPanel;
+using mne::viz::qt::BIDSViewModel;
 using mne::viz::qt::PanelWidget;
 
 //=============================================================================================================
@@ -104,11 +104,11 @@ QMenu* DataManager::getMenu()
 QDockWidget* DataManager::getControl()
 {
     auto pControlDock = std::make_unique<QDockWidget>(getName());
-    m_pModel = qobject_cast<BidsViewModel*>(m_pAnalyzeData->getDataModel());
-    m_pPanel = std::make_shared<BidsPanel>();
+    m_pModel = qobject_cast<BIDSViewModel*>(m_pAnalyzeData->getDataModel());
+    m_pPanel = std::make_shared<BIDSPanel>();
 
-    // The panel reports node ids of the model's BidsTree; the model applies the edits
-    BidsPanel::Callbacks callbacks;
+    // The panel reports node ids of the model's BIDSTree; the model applies the edits
+    BIDSPanel::Callbacks callbacks;
     callbacks.selection_changed = [this](int node) {
         onNodeSelected(node);
     };
@@ -156,7 +156,7 @@ QDockWidget* DataManager::getControl()
         // After the model renamed its tree node
         connect(m_pModel, &QAbstractItemModel::dataChanged, pDataManagerView, refresh);
         // New items are selected, as if the user picked them
-        connect(m_pModel, &BidsViewModel::newItemIndex, pDataManagerView, [this](const QModelIndex& index) {
+        connect(m_pModel, &BIDSViewModel::newItemIndex, pDataManagerView, [this](const QModelIndex& index) {
             const QVariant node = index.data(BIDS_ITEM_NODE);
             if (m_pModel && node.isValid()) {
                 m_pPanel->set_bids_tree(m_pModel->tree());

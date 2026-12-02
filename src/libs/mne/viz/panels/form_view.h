@@ -276,8 +276,8 @@ public:
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
-    GpuFrame frame(const GpuFrameTarget& target) override;
-    const GpuResources& resources() const override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
 
 private:
     struct Row
@@ -348,7 +348,7 @@ private:
     mutable std::map<std::string, double> m_listScroll;
     std::string m_editText;
     std::string m_editOriginal;
-    GpuResources m_resources;
+    GPUResources m_resources;
     GpuHandle m_pipeline = 0;
     GpuHandle m_quad = 0;
     GpuHandle m_texture = 0;

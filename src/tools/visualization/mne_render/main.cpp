@@ -239,11 +239,11 @@ int render_raw(const CommandLineParser& parser, const std::string& outFile, int 
         }
     } else {
         TraceFrameBuilder builder;
-        GpuFrameTarget target;
+        GPUFrameTarget target;
         target.pixel_width = static_cast<int>(std::lround(width * scale));
         target.pixel_height = static_cast<int>(std::lround(height * scale));
         target.device_pixel_ratio = scale;
-        const GpuFrame frame = builder.build(view, buffer, style, markers, metrics, target);
+        const GPUFrame frame = builder.build(view, buffer, style, markers, metrics, target);
         SoftwareRenderer renderer;
         if (fonts) {
             renderer.set_fonts(FontLibrary::shared());
@@ -410,14 +410,14 @@ int render_brain(const CommandLineParser& parser, const std::string& outFile, in
     std::copy(light.data(), light.data() + 3, uniforms.light_dir);
     uniforms.overlay_mode = 3.f;
 
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = static_cast<int>(std::lround(width * scale));
     target.pixel_height = static_cast<int>(std::lround(height * scale));
     target.device_pixel_ratio = scale;
     BrainFrameBuilder builder;
     builder.begin(target, Color::black());
-    builder.draw_surface(1, streams, BrainShader::Standard, uniforms, GpuRect{0, 0, target.pixel_width, target.pixel_height});
-    const GpuFrame frame = builder.finish();
+    builder.draw_surface(1, streams, BrainShader::Standard, uniforms, GPURect{0, 0, target.pixel_width, target.pixel_height});
+    const GPUFrame frame = builder.finish();
     SoftwareRenderer renderer;
     const Expected<void> written = to_rgb(renderer.render(frame, builder.resources())).save_png(path_from_utf8(outFile));
     if (!written) {

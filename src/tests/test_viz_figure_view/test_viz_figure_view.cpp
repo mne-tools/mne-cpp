@@ -559,7 +559,7 @@ void test_spectrum_panel()
     const auto fonts = std::make_shared<FontLibrary>();
     const FontTextMetrics metrics(fonts);
     view.set_text_metrics(&metrics);
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 480;
     target.pixel_height = 280;
     view.set_view_size(480, 280);
@@ -690,7 +690,7 @@ void test_butterfly_panel()
     const auto fonts = std::make_shared<FontLibrary>();
     const FontTextMetrics metrics(fonts);
     view.set_text_metrics(&metrics);
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 320;
     target.pixel_height = 160;
     view.set_view_size(320, 160);
@@ -723,10 +723,10 @@ void test_golden()
     const FontTextMetrics metrics(fonts);
     FigureView view(figure);
     view.set_text_metrics(&metrics);
-    GpuFrameTarget target;
+    GPUFrameTarget target;
     target.pixel_width = 320;
     target.pixel_height = 240;
-    const GpuFrame frame = view.frame(target);
+    const GPUFrame frame = view.frame(target);
     CHECK(frame.passes.size() == 1 && frame.passes[0].draws.size() == 1);
     // A band from the gap between the sensors over the lower right ones
     const Point from = view.map_from_scene({40, 120});

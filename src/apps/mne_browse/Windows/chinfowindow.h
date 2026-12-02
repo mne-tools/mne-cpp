@@ -21,7 +21,7 @@
 
 #include "ui_chinfowindow.h"
 #include <mne/io/io.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
+#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
 
 //=============================================================================================================
 // QT INCLUDES

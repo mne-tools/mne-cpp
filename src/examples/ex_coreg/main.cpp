@@ -29,7 +29,7 @@
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bemtreeitem.h>
+#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
@@ -189,7 +189,7 @@ bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface
             snapshot.set_surface(std::format("dig_extra_{}", c), MeshFactory::createBatchedSpheres(inClass, 0.0025f, kDistanceClasses[c].color));
         }
         snapshot.view().visibility.dig = snapshot.view().visibility.digExtra = true;
-        snapshot.view().bemShader = Holographic;
+        snapshot.view().bemShader = ShaderMode::Holographic;
         snapshot.set_camera((low + high) * 0.5f, (high - low).maxCoeff());
 
         const double top = kLegend + static_cast<double>(row) * (kTitle + kHeight);

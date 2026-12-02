@@ -323,6 +323,7 @@ private slots:
     void sensorLayoutSelectsLikeAGraphicsScene();
     void averageLayoutPlacesTilesOnTheLayout();
     void splinePlotMapsPixelsAndData();
+    void splinePlotPlacesAndMovesThresholds();
 };
 
 //=============================================================================================================
@@ -458,7 +459,7 @@ void TestVizRender::ticksFallOnRoundNumbers()
 
 void TestVizRender::svgMatchesGoldenFile()
 {
-    SvgOptions options;
+    SVGOptions options;
     options.title = "Scene sample";
     QVERIFY2(golden::matches_svg(to_svg(sampleFigure(), options), GOLDEN_DIR "/sample.svg"), golden::last_message().constData());
 }
@@ -719,6 +720,48 @@ void TestVizRender::splinePlotMapsPixelsAndData()
     // 300 pixels high: 210 pixels of plot below a margin of 30, the largest count at 1 / 1.1 of it
     QCOMPARE(plot.data_to_pixel_y(0.0, 300), 240.0);
     QVERIFY(std::abs(plot.data_to_pixel_y(8.8, 300) - 30.0) < 1e-9);
+}
+
+//=============================================================================================================
+
+void TestVizRender::splinePlotPlacesAndMovesThresholds()
+{
+    SplinePlot plot;
+    // No classes yet: thresholds are ignored
+    plot.place_thresholds(1.0, 2.0, 3.0);
+    QVERIFY(!plot.has_thresholds());
+    QVERIFY(!plot.move_threshold(SplineThreshold::Left, 1.0));
+
+    // Class limits 0..4: in-range thresholds are sorted into left <= middle <= right
+    plot.set_classes({{0.5, 10}, {1.5, 25}, {2.5, 15}, {3.5, 30}}, 0.0, 4.0);
+    plot.place_thresholds(3.0, 1.0, 2.0);
+    QVERIFY(plot.has_thresholds());
+    QCOMPARE(plot.left_threshold(), 1.0);
+    QCOMPARE(plot.middle_threshold(), 2.0);
+    QCOMPARE(plot.right_threshold(), 3.0);
+
+    // Out of range: 1 %, 50 % and 99 % of the axis span
+    plot.place_thresholds(-5.0, 2.0, 3.0);
+    QCOMPARE(plot.left_threshold(), 0.04);
+    QCOMPARE(plot.middle_threshold(), 2.0);
+    QCOMPARE(plot.right_threshold(), 3.96);
+
+    // Negative limits: the fallback stays inside [-4, -1]
+    SplinePlot negative;
+    negative.set_classes({{-3.5, 1}, {-2.5, 2}, {-1.5, 3}}, -4.0, -1.0);
+    negative.place_thresholds(10.0, 20.0, 30.0);
+    QVERIFY(negative.left_threshold() >= -4.0 && negative.left_threshold() < negative.middle_threshold() && negative.middle_threshold() < negative.right_threshold() && negative.right_threshold() <= -1.0);
+
+    // A pick moves one threshold only where it keeps the order, and never outside the axis
+    plot.place_thresholds(1.0, 2.0, 3.0);
+    QVERIFY(plot.move_threshold(SplineThreshold::Left, plot.pixel_to_data_x(60 + 320 / 4.0 * 0.5, 400)));
+    QCOMPARE(plot.left_threshold(), 0.5);
+    QVERIFY(!plot.move_threshold(SplineThreshold::Left, 2.5));
+    QVERIFY(plot.move_threshold(SplineThreshold::Middle, 2.5));
+    QVERIFY(!plot.move_threshold(SplineThreshold::Middle, 3.5));
+    QVERIFY(plot.move_threshold(SplineThreshold::Right, 3.5));
+    QVERIFY(!plot.move_threshold(SplineThreshold::Right, 4.5));
+    QCOMPARE(plot.right_threshold(), 3.5);
 }
 
 //=============================================================================================================

@@ -50,12 +50,12 @@ class Communicator;
 
 namespace mne::viz
 {
-class BidsPanel;
+class BIDSPanel;
 }
 
 namespace mne::viz::qt
 {
-class BidsViewModel;
+class BIDSViewModel;
 }
 
 //=============================================================================================================
@@ -106,7 +106,7 @@ public:
 private:
     //=========================================================================================================
     /**
-     * @param[in] node   A node of the data model's BidsTree.
+     * @param[in] node   A node of the data model's BIDSTree.
      *
      * @return Its index in the data model; invalid for unknown nodes.
      */
@@ -116,13 +116,13 @@ private:
     /**
      * Stores the selected item in AnalyzeData and publishes the model it carries.
      *
-     * @param[in] node   The selected node of the data model's BidsTree.
+     * @param[in] node   The selected node of the data model's BIDSTree.
      */
     void onNodeSelected(int node);
 
     QPointer<mne::analyze::Communicator> m_pCommu;
-    QPointer<mne::viz::qt::BidsViewModel> m_pModel; /**< The data model of AnalyzeData. */
-    std::shared_ptr<mne::viz::BidsPanel> m_pPanel;  /**< The panel browsing the data model. */
+    QPointer<mne::viz::qt::BIDSViewModel> m_pModel; /**< The data model of AnalyzeData. */
+    std::shared_ptr<mne::viz::BIDSPanel> m_pPanel;  /**< The panel browsing the data model. */
 };
 
 //=============================================================================================================

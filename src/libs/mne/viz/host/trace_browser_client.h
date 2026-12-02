@@ -11,7 +11,7 @@
  *
  * The browser shows the traces of a TraceViewClient with the column of channel labels, the time ruler with its
  * stimulus lane, the overview bar of the whole recording and the scroll bars around them, all drawn into the same
- * GpuFrame: the traces with a viewport on their rectangle, every other part as a figure texture on its own
+ * GPUFrame: the traces with a viewport on their rectangle, every other part as a figure texture on its own
  * rectangle. Pointer and wheel events are routed to the part under the pointer; a press keeps its part until the
  * buttons are released.
  */
@@ -850,8 +850,8 @@ public:
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
     bool tick(std::int64_t now_ms) override;
-    GpuFrame frame(const GpuFrameTarget& target) override;
-    const GpuResources& resources() const override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
 
 private:
     class ForwardSurface;
@@ -904,7 +904,7 @@ private:
     void draw_overview(Canvas& canvas);
     void draw_bottom_bar(Canvas& canvas) const;
     void rebuild_envelope();
-    GpuDraw chrome_draw(std::size_t index, const Rect& rect, DisplayList list, double scale);
+    GPUDraw chrome_draw(std::size_t index, const Rect& rect, DisplayList list, double scale);
 
     std::unique_ptr<ForwardSurface> m_forward;
     TraceViewClient m_trace;

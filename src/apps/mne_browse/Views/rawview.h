@@ -56,7 +56,7 @@ class Info;
 namespace mne::viz::qt
 {
 class ChannelDataModel;
-class SurfaceView;
+class RenderSurfaceView;
 } // namespace mne::viz::qt
 
 //=============================================================================================================
@@ -68,7 +68,7 @@ namespace MNEBROWSE
 
 //=============================================================================================================
 /**
- * @brief The raw-data browser of mne_browse: a qt::SurfaceView showing a toolkit-free viz::TraceBrowserClient.
+ * @brief The raw-data browser of mne_browse: a qt::RenderSurfaceView showing a toolkit-free viz::TraceBrowserClient.
  *
  * The view owns the ChannelDataModel whose TraceBuffer the browser draws, keeps the window size, zoom and colours
  * under "<settings path>/..." and turns the browser's callbacks into Qt signals; the right-click menu of the time
@@ -151,7 +151,7 @@ public:
     /**
      * @return The QRhiWidget the browser is drawn in.
      */
-    mne::viz::qt::SurfaceView* surfaceView() const
+    mne::viz::qt::RenderSurfaceView* surfaceView() const
     {
         return m_pSurfaceView;
     }
@@ -448,7 +448,7 @@ private:
     QString m_sSettingsPath;
     std::unique_ptr<mne::viz::qt::ChannelDataModel> m_pModel;
     std::unique_ptr<mne::viz::TraceBrowserClient> m_browser;
-    mne::viz::qt::SurfaceView* m_pSurfaceView = nullptr;
+    mne::viz::qt::RenderSurfaceView* m_pSurfaceView = nullptr;
 
     float m_windowSizeSeconds = 10.f;
     double m_zoomFactor = 1.0;

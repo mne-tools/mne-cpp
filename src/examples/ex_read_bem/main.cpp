@@ -99,7 +99,7 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
         return;
     }
     snapshot.view().visibility.lh = snapshot.view().visibility.rh = false;
-    snapshot.view().bemShader = viz::Holographic;
+    snapshot.view().bemShader = viz::ShaderMode::Holographic;
 
     const viz::Font font{"", 0.0, 13.0};
     constexpr double kView = 320.0;

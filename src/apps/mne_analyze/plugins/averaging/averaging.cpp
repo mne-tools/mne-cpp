@@ -24,8 +24,8 @@
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Model/eventmodel.h>
 #include <anShared/Model/averagingdatamodel.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
-#include <mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h>
+#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
+#include <mne/viz/backends/qt/viewers/helpers/evoked_set_model.h>
 #include <mne/viz/panels/averaging_panel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/kit/sceneviewport.h>

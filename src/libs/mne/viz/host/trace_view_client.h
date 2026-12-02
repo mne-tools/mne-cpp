@@ -198,8 +198,8 @@ public:
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool tick(std::int64_t now_ms) override;
-    GpuFrame frame(const GpuFrameTarget& target) override;
-    const GpuResources& resources() const override;
+    GPUFrame frame(const GPUFrameTarget& target) override;
+    const GPUResources& resources() const override;
 
 private:
     void install_effects();

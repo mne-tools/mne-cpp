@@ -24,12 +24,12 @@
 #include <mne/viz/panels/channel_selection_panel.h>
 #include <mne/viz/panels/raw_view_panel.h>
 #include <mne/viz/panels/scaling_panel.h>
-#include <mne/viz/backends/qt/kit/surfaceview.h>
+#include <mne/viz/backends/qt/kit/render_surface_view.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>
+#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
 #include <mne/viz/figures/svg_renderer.h>
-#include <mne/viz/host/rt_raw_browser.h>
+#include <mne/viz/host/raw_stream_browser.h>
 #include <mne/viz/panels/trigger_detection_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <mne/dsp/filter/filter_kernel.h>
@@ -127,8 +127,8 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
 {
     if (m_pInfo) {
         //Create the sweep view and set layout
-        m_pRawBrowser = std::make_unique<viz::RtRawBrowser>();
-        m_pChannelDataView = new SurfaceView(this);
+        m_pRawBrowser = std::make_unique<viz::RawStreamBrowser>();
+        m_pChannelDataView = new RenderSurfaceView(this);
         m_pChannelDataView->setClient(&m_pRawBrowser->client());
         m_pChannelDataView->hide();
 
@@ -203,7 +203,7 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
         // The control widgets may outlive this widget in the quick control view
         const QPointer<RealTimeMultiSampleArrayWidget> self(this);
 
-        viz::RtRawBrowser::Callbacks browserCallbacks;
+        viz::RawStreamBrowser::Callbacks browserCallbacks;
         browserCallbacks.channel_marking_changed = [self]() {
             if (self) {
                 self->m_pChannelSelection->update_bad_channels();
@@ -358,7 +358,7 @@ void RealTimeMultiSampleArrayWidget::onMakeScreenshot(const QString& imageType)
     const QString fileName = QString("./Screenshots/%1-%2-DataView.%3").arg(sDate, sTime, sSuffix);
 
     if (sSuffix == "svg") {
-        viz::SvgOptions options;
+        viz::SVGOptions options;
         options.metrics = &metrics;
         if (const mne::Expected<void> written = viz::write_svg(figure, fileName.toStdString(), options); !written) {
             mne::Log::warning("[RealTimeMultiSampleArrayWidget::onMakeScreenshot] Could not write {}.", fileName.toStdString());

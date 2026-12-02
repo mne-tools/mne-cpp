@@ -20,7 +20,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/plots/helpers/svgwriter.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/kit/sceneviewport.h>
 #include <mne/viz/figures/svg_renderer.h>
@@ -1094,7 +1094,7 @@ void AverageWindow::exportAverageButterflyPlot()
     if (!fileName.isEmpty()) {
         // Generate screenshot
         if (fileName.contains(".svg")) {
-            mne::viz::qt::SvgWriter svgGen;
+            mne::viz::qt::SVGWriter svgGen;
 
             svgGen.setFileName(fileName.toStdString());
             QRectF rect = m_pButterflyScene->itemsBoundingRect();
