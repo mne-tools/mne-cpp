@@ -14,7 +14,7 @@
  * The FIFF matrix tag format supports three storage modes encoded in the
  * type word (see @ref fiff_tag.h): dense, column-compressed sparse
  * (@c MATRIX_CODING_CCS) and row-compressed sparse (@c MATRIX_CODING_RCS).
- * @ref mne::FiffSparseMatrix is the in-memory representation of the two sparse
+ * @ref mne::FIFFSparseMatrix is the in-memory representation of the two sparse
  * forms. It owns the value array, the index array and the pointer array
  * in the layout the FIFF stream produced, and exposes a conversion to
  * @c Eigen::SparseMatrix so downstream linear-algebra code can operate
@@ -56,7 +56,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Sparse FIFF matrix: CCS or RCS storage with the value / index / pointer triple as written by FiffStream::write_float_sparse_*.
+ * @brief Sparse FIFF matrix: CCS or RCS storage with the value / index / pointer triple as written by FIFFStream::write_float_sparse_*.
  *
  * Holds the three arrays the FIFF sparse-matrix tag stores on disk
  * (values, inner indices, outer pointers) and the (nrow, ncol, nnz)
@@ -65,23 +65,23 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_sparse_matrix_usage
  */
-class IOSHARED_EXPORT FiffSparseMatrix
+class IOSHARED_EXPORT FIFFSparseMatrix
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs an empty FiffSparseMatrix.
+     * Constructs an empty FIFFSparseMatrix.
      */
-    FiffSparseMatrix();
+    FIFFSparseMatrix();
 
     //=========================================================================================================
     /**
-     * Constructs a FiffSparseMatrix wrapping an existing Eigen sparse matrix.
+     * Constructs a FIFFSparseMatrix wrapping an existing Eigen sparse matrix.
      *
      * @param[in] mat     Eigen sparse matrix to wrap (moved in).
      * @param[in] storage FIFF storage coding (FIFFTS_MC_RCS or FIFFTS_MC_CCS).
      */
-    explicit FiffSparseMatrix(Eigen::SparseMatrix<float>&& mat,
+    explicit FIFFSparseMatrix(Eigen::SparseMatrix<float>&& mat,
                               mne::fiff_int_t storage = FIFFTS_MC_RCS);
 
     //=========================================================================================================
@@ -90,7 +90,7 @@ public:
      *
      * @param[in] mat   Sparse matrix to copy.
      */
-    FiffSparseMatrix(const FiffSparseMatrix& mat) = default;
+    FIFFSparseMatrix(const FIFFSparseMatrix& mat) = default;
 
     //=========================================================================================================
     /**
@@ -98,7 +98,7 @@ public:
      *
      * @param[in] mat   Sparse matrix to move from; left in a valid but unspecified state.
      */
-    FiffSparseMatrix(FiffSparseMatrix&& mat) = default;
+    FIFFSparseMatrix(FIFFSparseMatrix&& mat) = default;
 
     //=========================================================================================================
     /**
@@ -106,7 +106,7 @@ public:
      *
      * @return Reference to this object.
      */
-    FiffSparseMatrix& operator=(const FiffSparseMatrix&) = default;
+    FIFFSparseMatrix& operator=(const FIFFSparseMatrix&) = default;
 
     //=========================================================================================================
     /**
@@ -114,13 +114,13 @@ public:
      *
      * @return Reference to this object.
      */
-    FiffSparseMatrix& operator=(FiffSparseMatrix&&) = default;
+    FIFFSparseMatrix& operator=(FIFFSparseMatrix&&) = default;
 
     //=========================================================================================================
     /**
      * Default destructor.
      */
-    ~FiffSparseMatrix() = default;
+    ~FIFFSparseMatrix() = default;
 
     //============================= Eigen access =============================
 
@@ -186,16 +186,16 @@ public:
      *
      * @return A vector with the matrix dimension info, or empty on error.
      */
-    static std::vector<int> fiff_get_matrix_sparse_dims(const mne::FiffTag& tag);
+    static std::vector<int> fiff_get_matrix_sparse_dims(const mne::FIFFTag& tag);
 
     /**
      * Conversion of tag data into the standard sparse representation.
      *
      * @param[in] tag   The tag containing sparse matrix data.
      *
-     * @return A unique pointer to the newly constructed FiffSparseMatrix, or nullptr on error.
+     * @return A unique pointer to the newly constructed FIFFSparseMatrix, or nullptr on error.
      */
-    static std::unique_ptr<FiffSparseMatrix> fiff_get_float_sparse_matrix(const mne::FiffTag& tag);
+    static std::unique_ptr<FIFFSparseMatrix> fiff_get_float_sparse_matrix(const mne::FIFFTag& tag);
 
     //============================= mne_sparse_matop.c =============================
 
@@ -208,9 +208,9 @@ public:
      * @param[in] colindex  Column indices of non-zero elements on each row.
      * @param[in] vals      Values of non-zero elements on each row.
      *
-     * @return A unique pointer to the newly constructed FiffSparseMatrix, or nullptr on error.
+     * @return A unique pointer to the newly constructed FIFFSparseMatrix, or nullptr on error.
      */
-    static std::unique_ptr<FiffSparseMatrix> create_sparse_rcs(int nrow,
+    static std::unique_ptr<FIFFSparseMatrix> create_sparse_rcs(int nrow,
                                                                int ncol,
                                                                int* nnz,
                                                                int** colindex,
@@ -219,16 +219,16 @@ public:
     /**
      * Add the upper triangle to a lower-triangular sparse RCS matrix.
      *
-     * @return A unique pointer to the newly constructed FiffSparseMatrix with both triangles.
+     * @return A unique pointer to the newly constructed FIFFSparseMatrix with both triangles.
      */
-    std::unique_ptr<FiffSparseMatrix> mne_add_upper_triangle_rcs();
+    std::unique_ptr<FIFFSparseMatrix> mne_add_upper_triangle_rcs();
 
     /**
      * Extract only the lower triangle (including diagonal) from a square RCS matrix.
      *
-     * @return A unique pointer to the newly constructed FiffSparseMatrix with lower-triangle elements.
+     * @return A unique pointer to the newly constructed FIFFSparseMatrix with lower-triangle elements.
      */
-    std::unique_ptr<FiffSparseMatrix> pickLowerTriangleRcs() const;
+    std::unique_ptr<FIFFSparseMatrix> pickLowerTriangleRcs() const;
 
     /**
      * Check whether this sparse matrix is empty (no non-zero elements).
@@ -245,23 +245,23 @@ public:
     inline Eigen::SparseMatrix<double> toEigenSparse() const;
 
     /**
-     * Create a FiffSparseMatrix from an Eigen::SparseMatrix<double>.
+     * Create a FIFFSparseMatrix from an Eigen::SparseMatrix<double>.
      * The data is cast to float for internal storage.
      *
      * @param[in] mat  The Eigen sparse matrix to convert.
      *
-     * @return The equivalent FiffSparseMatrix.
+     * @return The equivalent FIFFSparseMatrix.
      */
-    static FiffSparseMatrix fromEigenSparse(const Eigen::SparseMatrix<double>& mat);
+    static FIFFSparseMatrix fromEigenSparse(const Eigen::SparseMatrix<double>& mat);
 
     /**
-     * Create a FiffSparseMatrix from an Eigen::SparseMatrix<float>.
+     * Create a FIFFSparseMatrix from an Eigen::SparseMatrix<float>.
      *
      * @param[in] mat  The Eigen sparse matrix to wrap.
      *
-     * @return The equivalent FiffSparseMatrix.
+     * @return The equivalent FIFFSparseMatrix.
      */
-    static FiffSparseMatrix fromEigenSparse(const Eigen::SparseMatrix<float>& mat);
+    static FIFFSparseMatrix fromEigenSparse(const Eigen::SparseMatrix<float>& mat);
 
 public:
     mne::fiff_int_t coding; /**< FIFF coding type (FIFFTS_MC_RCS or FIFFTS_MC_CCS). Used for serialization only. */
@@ -274,12 +274,12 @@ private:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool FiffSparseMatrix::empty() const
+inline bool FIFFSparseMatrix::empty() const
 {
     return m_eigen.nonZeros() <= 0;
 }
 
-inline Eigen::SparseMatrix<double> FiffSparseMatrix::toEigenSparse() const
+inline Eigen::SparseMatrix<double> FIFFSparseMatrix::toEigenSparse() const
 {
     return m_eigen.cast<double>();
 }

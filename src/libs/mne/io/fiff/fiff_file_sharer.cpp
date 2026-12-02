@@ -9,7 +9,7 @@
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>
  * @since    2.0.0
  * @date     March 2021
- * @brief    Implementation of @ref FiffFileSharer.
+ * @brief    Implementation of @ref FIFFFileSharer.
  */
 
 //=============================================================================================================
@@ -40,28 +40,28 @@ using mne::fail;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffFileSharer::FiffFileSharer(const std::filesystem::path& directory)
+FIFFFileSharer::FIFFFileSharer(const std::filesystem::path& directory)
 : m_directory(std::filesystem::absolute(directory))
 {
 }
 
 //=============================================================================================================
 
-const std::filesystem::path& FiffFileSharer::directory() const
+const std::filesystem::path& FIFFFileSharer::directory() const
 {
     return m_directory;
 }
 
 //=============================================================================================================
 
-std::filesystem::path FiffFileSharer::fileAt(int index) const
+std::filesystem::path FIFFFileSharer::fileAt(int index) const
 {
     return m_directory / std::format("realtime_file{}_raw.fif", index);
 }
 
 //=============================================================================================================
 
-mne::Expected<std::filesystem::path> FiffFileSharer::copy_realtime_file(const std::filesystem::path& source)
+mne::Expected<std::filesystem::path> FIFFFileSharer::copy_realtime_file(const std::filesystem::path& source)
 {
     std::error_code ec;
     std::filesystem::create_directories(m_directory, ec);
@@ -75,7 +75,7 @@ mne::Expected<std::filesystem::path> FiffFileSharer::copy_realtime_file(const st
     // The copy is cut mid-recording: close its raw data blocks so it reads as a complete file
     if (auto bytes = mne::FileByteStream::open(part, mne::FileByteStream::Mode::ReadWrite)) {
         bytes->seek(bytes->size());
-        FiffStream(std::move(bytes)).finish_writing_raw();
+        FIFFStream(std::move(bytes)).finish_writing_raw();
     }
     std::filesystem::rename(part, target, ec);
     if (ec) {
@@ -88,7 +88,7 @@ mne::Expected<std::filesystem::path> FiffFileSharer::copy_realtime_file(const st
 
 //=============================================================================================================
 
-std::vector<std::filesystem::path> FiffFileSharer::new_files()
+std::vector<std::filesystem::path> FIFFFileSharer::new_files()
 {
     std::vector<std::filesystem::path> files;
     std::error_code ec;
@@ -100,7 +100,7 @@ std::vector<std::filesystem::path> FiffFileSharer::new_files()
 
 //=============================================================================================================
 
-bool FiffFileSharer::clear()
+bool FIFFFileSharer::clear()
 {
     std::error_code ec;
     std::filesystem::create_directories(m_directory, ec);

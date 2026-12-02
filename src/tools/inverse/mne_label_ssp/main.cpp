@@ -235,7 +235,7 @@ int main(int argc, char* argv[])
     //
     Log::info("Writing {} projector(s) to {}...", static_cast<long long>(projectors.size()), outFile);
 
-    auto stream = FiffStream::start_file(path_from_utf8(outFile));
+    auto stream = FIFFStream::start_file(path_from_utf8(outFile));
 
     if (!stream) {
         Log::critical("Could not open {} for writing.", outFile);

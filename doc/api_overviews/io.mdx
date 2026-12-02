@@ -28,15 +28,15 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_io)
 ```mermaid
 flowchart TD
     subgraph File["FIFF File on Disk"]
-        Tags["FiffTag stream"]
+        Tags["FIFFTag stream"]
     end
     subgraph IO["I/O Layer"]
-        FS[FiffStream]
-        FIO[FiffIO]
+        FS[FIFFStream]
+        FIO[FIFFFile]
     end
     subgraph Tree["Directory Tree"]
-        DN[FiffDirNode]
-        DE[FiffDirEntry]
+        DN[FIFFDirNode]
+        DE[FIFFDirEntry]
     end
     subgraph Data["Data Model (mne_core)"]
         Raw[Raw]
@@ -65,12 +65,12 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffStream` | Low-level tag-based FIFF file reader/writer — open, read/write individual tags, navigate directory tree | `mne._fiff.open.fiff_open()` | `fiffFile` |
-| `FiffIO` | High-level convenience reader/writer for complete measurement files | `mne.io.read_raw_fif()` | `mne_read_*()` family |
-| `FiffTag` | Single data tag: kind, type, size, position, and typed payload | `mne._fiff.tag.Tag` | `fiffTag` |
-| `FiffDirEntry` | Directory entry describing a tag's location within the file | `mne._fiff.tree` | `fiffDirEntry` |
-| `FiffDirNode` | Tree node representing a block in the FIFF directory hierarchy (e.g., `FIFFB_MEAS`, `FIFFB_MNE_ENV`) | `mne._fiff.tree.dir_tree_find()` | `fiffDirTree` |
-| `FiffId` | Universally unique file/block identifier (UUID + timestamp) | `mne._fiff.tag` | `fiffId` |
+| `FIFFStream` | Low-level tag-based FIFF file reader/writer — open, read/write individual tags, navigate directory tree | `mne._fiff.open.fiff_open()` | `fiffFile` |
+| `FIFFFile` | High-level convenience reader/writer for complete measurement files | `mne.io.read_raw_fif()` | `mne_read_*()` family |
+| `FIFFTag` | Single data tag: kind, type, size, position, and typed payload | `mne._fiff.tag.Tag` | `fiffTag` |
+| `FIFFDirEntry` | Directory entry describing a tag's location within the file | `mne._fiff.tree` | `fiffDirEntry` |
+| `FIFFDirNode` | Tree node representing a block in the FIFF directory hierarchy (e.g., `FIFFB_MEAS`, `FIFFB_MNE_ENV`) | `mne._fiff.tree.dir_tree_find()` | `fiffDirTree` |
+| `FIFFId` | Universally unique file/block identifier (UUID + timestamp) | `mne._fiff.tag` | `fiffId` |
 
 ### Reading and Writing the Data Model in FIFF (`io/fiff`)
 
@@ -84,10 +84,10 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_trans_chain()`, `write_trans_chain()` | `fiff/fiff_trans_io.h` | The head → MRI → MNI → Talairach chain of a `TransformSet` | — |
 | `read_dig_fif()`, `write_dig()` | `fiff/fiff_dig_io.h` | Digitizer points (the `FIFFB_ISOTRAK` block) | `mne.channels.read_dig_fif()`, `mne.io.write_dig()` |
 | `read_digitizer_data()` | `fiff/fiff_dig_io.h` | Digitizer points with MRI fiducials and the head → MRI transform | — |
-| `write_meas_info()` | `fiff/fiff_info_io.h` | The measurement info as the `FIFFB_MEAS_INFO` block (`FiffStream::read_meas_info()` reads it) | `mne._fiff.meas_info.write_meas_info()` |
+| `write_meas_info()` | `fiff/fiff_info_io.h` | The measurement info as the `FIFFB_MEAS_INFO` block (`FIFFStream::read_meas_info()` reads it) | `mne._fiff.meas_info.write_meas_info()` |
 | `read_meg_eeg_channels()`, `read_bad_channels_file()` | `fiff/fiff_info_io.h` | The good MEG and EEG channels of a FIFF file; a text file of bad channel names | — |
-| `read_annotations()`, `write_annotations()` and their `_json`, `_csv` variants | `fiff/fiff_annotations_io.h` | Annotations as JSON or CSV files (`FiffStream::read_annotations()` and `write_annotations()` read and write them in FIFF) | `mne.read_annotations()`, `Annotations.save()` |
-| `read_raw_fif()`, `write_raw_fif()` | `fiff/fiff_raw_io.h` | Raw data of a FIFF file, read lazily through a `FiffRawSource` that seeks to the data buffers of a segment; writing with channel picks, a sample range and decimation | `mne.io.read_raw_fif()`, `Raw.save()` |
+| `read_annotations()`, `write_annotations()` and their `_json`, `_csv` variants | `fiff/fiff_annotations_io.h` | Annotations as JSON or CSV files (`FIFFStream::read_annotations()` and `write_annotations()` read and write them in FIFF) | `mne.read_annotations()`, `Annotations.save()` |
+| `read_raw_fif()`, `write_raw_fif()` | `fiff/fiff_raw_io.h` | Raw data of a FIFF file, read lazily through a `FIFFRawSource` that seeks to the data buffers of a segment; writing with channel picks, a sample range and decimation | `mne.io.read_raw_fif()`, `Raw.save()` |
 | `read_events()`, `write_events()` and their `_fif`, `_ascii` variants | `fiff/fiff_events_io.h` | Events as `-eve.fif` files (the `FIFFB_MNE_EVENTS` block) or MNE-C text files, chosen by the file name | `mne.read_events()`, `mne.write_events()` |
 | `read_evoked()` | `fiff/fiff_evoked_io.h` | One evoked response of a FIFF file by condition, with baseline correction and projection | `mne.read_evokeds(condition=...)` |
 | `read_evokeds()`, `write_evokeds()` | `fiff/fiff_evoked_io.h` | All or selected evoked responses of a FIFF file as an `EvokedSet`, and writing one | `mne.read_evokeds()`, `mne.write_evokeds()` |
@@ -98,7 +98,7 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | Class | Header | Description | MNE-Python |
 |---|---|---|---|
 | `RawReader` | `raw_reader.h` | Interface of the raw-data readers: open a file, its `Info`, sample count and rate, a segment in physical units, and `to_raw()` for a `Raw` | `mne.io.BaseRaw` |
-| `EdfReader`, `EdfChannelInfo` | `edf/edf_reader.h` | EDF, EDF+ and BDF files: header, per-signal scaling to physical units, annotations channel, mixed sampling rates | `mne.io.read_raw_edf()`, `mne.io.read_raw_bdf()` |
+| `EDFReader`, `EDFChannelInfo` | `edf/edf_reader.h` | EDF, EDF+ and BDF files: header, per-signal scaling to physical units, annotations channel, mixed sampling rates | `mne.io.read_raw_edf()`, `mne.io.read_raw_bdf()` |
 | `BrainVisionReader`, `BrainVisionMarker`, `BrainVisionChannelInfo` | `brainvision/brainvision_reader.h` | BrainVision header, marker and binary data files (INT_16, INT_32, IEEE_FLOAT_32; multiplexed or vectorized) | `mne.io.read_raw_brainvision()` |
 | `RawReaderSource` | `raw_reader.h` | The `RawSource` of a `Raw` opened by a reader: segments in physical units, with the compensator and projector of the `Raw` applied | — |
 
@@ -117,18 +117,11 @@ All return `Expected<Raw>` (or `Expected<Info>`): `Io` if the file cannot be ope
 format or the extension is not supported. The `Raw` reads its segments lazily from the file, so
 `Raw::read_raw_segment()` works the same for every format.
 
-### MNE-C Description Files
-
-| Class | Header | Description | MNE-C |
-|---|---|---|---|
-| `DescriptionParser` | `description_parser.h` | Parser of the `.ave` and `.cov` description files of `mne_process_raw` | `interpret.c` |
-| `CovDefinition`, `CovDescription`, `FilterSettings`, `ProcessingSettings` | `process_description.h` | The parsed covariance description, filter and processing settings (averaging descriptions are `AverageDescription` of `mne_core`) | — |
-
 ### Data Containers
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FiffSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
+| `FIFFSparseMatrix` | Sparse matrix in Compressed Column/Row Storage | `scipy.sparse` equivalent | `mneSparseMatrix` |
 
 ### Constants & Types
 
@@ -136,7 +129,7 @@ format or the extension is not supported. The `Raw` reads its segments lazily fr
 |---|---|---|---|
 | `fiff/fiff_constants.h` | All FIFF block, tag, and value identifiers (`FIFFB_*`, `FIFF_*`, `FIFFV_*`) | `mne._fiff.constants.FIFF` | `mne_fiff.h` |
 | `fiff/fiff_types.h` | Primitive FIFF types: `fiff_int_t`, `fiff_float_t`, `fiff_byte_t`, DAU pack types | — | `mne_types.h` |
-| `fiff/fiff_explain.h` | `FiffExplain`: names of FIFF tag kinds, block kinds, units, unit multipliers and channel kinds | — | — |
+| `fiff/fiff_explain.h` | `FIFFExplain`: names of FIFF tag kinds, block kinds, units, unit multipliers and channel kinds | — | — |
 
 ## Usage Example
 

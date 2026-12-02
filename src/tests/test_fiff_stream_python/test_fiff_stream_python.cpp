@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Round-trips FiffStream tag writers through the readers and mne-python.
+ * @brief    Round-trips FIFFStream tag writers through the readers and mne-python.
  *
  * The existing writer tests only check that a tag was written. Here every
  * structure is written to one file, read back by MNE-CPP and compared field by
@@ -94,7 +94,7 @@ MatrixXf sparseReference()
 
 //=============================================================================================================
 /**
- * Round-trips FiffStream tag writers through their readers.
+ * Round-trips FIFFStream tag writers through their readers.
  */
 class TestFiffStreamPython : public QObject
 {
@@ -118,11 +118,11 @@ private slots:
     void writesAnnotationsAndDevice();
 
 private:
-    std::shared_ptr<FiffDirNode> findBlock(int kind) const;
+    std::shared_ptr<FIFFDirNode> findBlock(int kind) const;
 
     QTemporaryDir m_dir;
     QString m_path;
-    std::unique_ptr<FiffStream> m_stream;
+    std::unique_ptr<FIFFStream> m_stream;
     Matrix3f m_rot;
     Vector3f m_move;
 };
@@ -138,7 +138,7 @@ void TestFiffStreamPython::initTestCase()
     m_move = Vector3f(0.01f, 0.02f, 0.03f);
 
     {
-        auto w = FiffStream::start_file(m_path.toStdU16String());
+        auto w = FIFFStream::start_file(m_path.toStdU16String());
         QVERIFY(w);
         const SparseMatrix<float> sp = sparseReference().sparseView();
         w->write_float_sparse_ccs(FIFF_MNE_FORWARD_SOLUTION, sp);
@@ -177,16 +177,16 @@ void TestFiffStreamPython::initTestCase()
         w->end_file();
     }
 
-    m_stream = std::make_unique<FiffStream>(m_path.toStdU16String());
+    m_stream = std::make_unique<FIFFStream>(m_path.toStdU16String());
     QVERIFY(m_stream->open());
 }
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> TestFiffStreamPython::findBlock(int kind) const
+std::shared_ptr<FIFFDirNode> TestFiffStreamPython::findBlock(int kind) const
 {
-    const std::vector<std::shared_ptr<FiffDirNode>> nodes = m_stream->dirtree()->dir_tree_find(kind);
-    return nodes.empty() ? std::shared_ptr<FiffDirNode>() : nodes.front();
+    const std::vector<std::shared_ptr<FIFFDirNode>> nodes = m_stream->dirtree()->dir_tree_find(kind);
+    return nodes.empty() ? std::shared_ptr<FIFFDirNode>() : nodes.front();
 }
 
 //=============================================================================================================
@@ -201,7 +201,7 @@ void TestFiffStreamPython::sparseMatrices_data()
 void TestFiffStreamPython::sparseMatrices()
 {
     QFETCH(int, kind);
-    const std::optional<FiffTag> tag = m_stream->dirtree()->find_tag(*m_stream, kind);
+    const std::optional<FIFFTag> tag = m_stream->dirtree()->find_tag(*m_stream, kind);
     QVERIFY(tag);
     QVERIFY(tag->is_matrix());
     const MatrixXd back = MatrixXd(tag->to_sparse_float_matrix());
@@ -215,7 +215,7 @@ void TestFiffStreamPython::sparseMatrices()
 
 void TestFiffStreamPython::intMatrix()
 {
-    const std::optional<FiffTag> tag = m_stream->dirtree()->find_tag(*m_stream, FIFF_MNE_SOURCE_SPACE_TRIANGLES);
+    const std::optional<FIFFTag> tag = m_stream->dirtree()->find_tag(*m_stream, FIFF_MNE_SOURCE_SPACE_TRIANGLES);
     QVERIFY(tag);
     MatrixXi expected(2, 3);
     expected << 1, 2, 3, 4, 5, 6;
@@ -261,7 +261,7 @@ void TestFiffStreamPython::projectors()
 
 void TestFiffStreamPython::coordTrans()
 {
-    const std::optional<FiffTag> tag = m_stream->dirtree()->find_tag(*m_stream, FIFF_COORD_TRANS);
+    const std::optional<FIFFTag> tag = m_stream->dirtree()->find_tag(*m_stream, FIFF_COORD_TRANS);
     QVERIFY(tag);
     const mne::Transform t = tag->to_coord_trans();
     QCOMPARE(t.from, static_cast<fiff_int_t>(FIFFV_COORD_DEVICE));
@@ -272,14 +272,14 @@ void TestFiffStreamPython::coordTrans()
     QVERIFY((t.trans * t.invtrans - Matrix4f::Identity()).cwiseAbs().maxCoeff() < 1e-6f);
 
     // A truncated struct payload must yield the default value, not read past the tag data.
-    FiffTag truncated;
+    FIFFTag truncated;
     truncated.assign(tag->bytes().first(8));
     truncated.type = FIFFT_COORD_TRANS_STRUCT;
     QCOMPARE(truncated.to_coord_trans().from, mne::Transform().from);
     truncated.type = FIFFT_DIG_POINT_STRUCT;
     QCOMPARE(truncated.to_dig_point().kind, DigPoint().kind);
     truncated.type = FIFFT_ID_STRUCT;
-    QCOMPARE(truncated.to_fiff_id().version, FiffId().version);
+    QCOMPARE(truncated.to_fiff_id().version, FIFFId().version);
     truncated.type = FIFFT_CH_INFO_STRUCT;
     QCOMPARE(truncated.to_ch_info().ch_name, ChannelInfo().ch_name);
 }
@@ -292,32 +292,32 @@ void TestFiffStreamPython::copiesProcessingHistory()
     // runs; mne-python reads 10th-order SSS info for the first two and cross-talk
     // compensation (5 entries) for the second.
     const QString src = QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/sss_history_raw.fif");
-    auto historyOf = [](const QString& path, std::vector<std::shared_ptr<FiffDirNode>>& runs) {
-        FiffStream stream(path.toStdU16String());
+    auto historyOf = [](const QString& path, std::vector<std::shared_ptr<FIFFDirNode>>& runs) {
+        FIFFStream stream(path.toStdU16String());
         if (!stream.open())
             return false;
-        const std::vector<std::shared_ptr<FiffDirNode>> hist = stream.dirtree()->dir_tree_find(FIFFB_PROCESSING_HISTORY);
+        const std::vector<std::shared_ptr<FIFFDirNode>> hist = stream.dirtree()->dir_tree_find(FIFFB_PROCESSING_HISTORY);
         if (hist.empty())
             return false;
         runs = hist[0]->dir_tree_find(FIFFB_PROCESSING_RECORD);
         stream.close();
         return true;
     };
-    std::vector<std::shared_ptr<FiffDirNode>> srcRuns;
+    std::vector<std::shared_ptr<FIFFDirNode>> srcRuns;
     QVERIFY(historyOf(src, srcRuns));
     QCOMPARE(srcRuns.size(), 3);
 
     const QString dst = m_dir.filePath("history-copy.fif");
     {
-        auto w = FiffStream::start_file(dst.toStdU16String());
+        auto w = FIFFStream::start_file(dst.toStdU16String());
         QVERIFY(w);
         fiff_int_t nchan = 3;
         w->write_int(FIFF_NCHAN, &nchan);
         w->end_file();
     }
-    QVERIFY(FiffStream::copy_processing_history(src.toStdU16String(), dst.toStdU16String()));
+    QVERIFY(FIFFStream::copy_processing_history(src.toStdU16String(), dst.toStdU16String()));
 
-    std::vector<std::shared_ptr<FiffDirNode>> dstRuns;
+    std::vector<std::shared_ptr<FIFFDirNode>> dstRuns;
     QVERIFY(historyOf(dst, dstRuns));
     QCOMPARE(dstRuns.size(), srcRuns.size());
     for (int k = 0; k < std::ssize(srcRuns); ++k) {
@@ -332,17 +332,17 @@ void TestFiffStreamPython::copiesProcessingHistory()
         QFile f(dst);
         return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
     }();
-    QVERIFY(!FiffStream::copy_processing_history(m_dir.filePath("missing.fif").toStdU16String(), dst.toStdU16String()));
+    QVERIFY(!FIFFStream::copy_processing_history(m_dir.filePath("missing.fif").toStdU16String(), dst.toStdU16String()));
     const QString plain = m_dir.filePath("history-none.fif");
     {
-        auto w = FiffStream::start_file(plain.toStdU16String());
+        auto w = FIFFStream::start_file(plain.toStdU16String());
         QVERIFY(w);
         fiff_int_t nchan = 1;
         w->write_int(FIFF_NCHAN, &nchan);
         w->end_file();
     }
-    QVERIFY(!FiffStream::copy_processing_history(plain.toStdU16String(), dst.toStdU16String()));
-    QVERIFY(!FiffStream::copy_processing_history(src.toStdU16String(), m_dir.filePath("missing-dst.fif").toStdU16String()));
+    QVERIFY(!FIFFStream::copy_processing_history(plain.toStdU16String(), dst.toStdU16String()));
+    QVERIFY(!FIFFStream::copy_processing_history(src.toStdU16String(), m_dir.filePath("missing-dst.fif").toStdU16String()));
     QVERIFY(!QFile::exists(m_dir.filePath("missing-dst.fif")));
     QFile after(dst);
     QVERIFY(after.open(QIODevice::ReadOnly));
@@ -355,7 +355,7 @@ void TestFiffStreamPython::attachesEnvironment()
 {
     const QString path = m_dir.filePath("env.fif");
     {
-        auto w = FiffStream::start_file(path.toStdU16String());
+        auto w = FIFFStream::start_file(path.toStdU16String());
         QVERIFY(w);
         w->start_block(FIFFB_MEAS);
         fiff_int_t nchan = 3;
@@ -364,15 +364,15 @@ void TestFiffStreamPython::attachesEnvironment()
         w->end_file();
     }
     {
-        auto u = FiffStream::open_update(path.toStdU16String());
+        auto u = FIFFStream::open_update(path.toStdU16String());
         QVERIFY(u);
         QVERIFY(u->attach_env(QStringLiteral("/data/stüdy").toStdString(), QStringLiteral("mne_process --raw a.fif").toStdString()));
         u->close();
     }
 
-    FiffStream r(path.toStdU16String());
+    FIFFStream r(path.toStdU16String());
     QVERIFY(r.open());
-    const std::vector<std::shared_ptr<FiffDirNode>> env = r.dirtree()->dir_tree_find(FIFFB_MNE_ENV);
+    const std::vector<std::shared_ptr<FIFFDirNode>> env = r.dirtree()->dir_tree_find(FIFFB_MNE_ENV);
     QCOMPARE(env.size(), 1);
     const auto workingDir = env[0]->find_tag(r, FIFF_MNE_ENV_WORKING_DIR);
     QVERIFY(workingDir);
@@ -382,7 +382,7 @@ void TestFiffStreamPython::attachesEnvironment()
     QVERIFY(commandLine);
     QCOMPARE(commandLine->to_string(), QString("mne_process --raw a.fif"));
     // The measurement block written before is still there.
-    const std::vector<std::shared_ptr<FiffDirNode>> meas = r.dirtree()->dir_tree_find(FIFFB_MEAS);
+    const std::vector<std::shared_ptr<FIFFDirNode>> meas = r.dirtree()->dir_tree_find(FIFFB_MEAS);
     QCOMPARE(meas.size(), 1);
     const auto nchan = meas[0]->find_tag(r, FIFF_NCHAN);
     QVERIFY(nchan);
@@ -393,7 +393,7 @@ void TestFiffStreamPython::attachesEnvironment()
 void TestFiffStreamPython::readsFloatCovariance()
 {
     // data/float_cov.fif (make_float_cov_fixture.py): single-precision covariances as MNE-C writes them.
-    FiffStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/float_cov.fif")).toStdU16String());
+    FIFFStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/float_cov.fif")).toStdU16String());
     QVERIFY(stream.open());
 
     Covariance noise;
@@ -435,10 +435,10 @@ void TestFiffStreamPython::readsFloatCovariance()
 void TestFiffStreamPython::readsMeasInfo()
 {
     // data/meas_info.fif (make_meas_info_fixture.py); expected values are mne-python's read_info.
-    FiffStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/meas_info.fif")).toStdU16String());
+    FIFFStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/meas_info.fif")).toStdU16String());
     QVERIFY(stream.open());
     Info info;
-    std::shared_ptr<FiffDirNode> meas;
+    std::shared_ptr<FIFFDirNode> meas;
     QVERIFY(stream.read_meas_info(stream.dirtree(), info, meas));
 
     // The Isotrak's own FIFF_MNE_COORD_FRAME overrides the head-frame default.
@@ -482,15 +482,15 @@ void TestFiffStreamPython::readsTagTypes()
 {
     // data/tag_types.fif (make_tag_types_fixture.py): big-endian payloads of every swapped type.
     QFile file(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/tag_types.fif"));
-    FiffStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/tag_types.fif")).toStdU16String());
+    FIFFStream stream(QString(QStringLiteral(MNE_FIFF_STREAM_DATA_DIR "/tag_types.fif")).toStdU16String());
     QVERIFY(stream.open());
     auto tag = [&](int kind) {
-        std::optional<FiffTag> t;
+        std::optional<FIFFTag> t;
         t = stream.dirtree()->find_tag(stream, kind);
         return t;
     };
 
-    std::optional<FiffTag> t = tag(901);
+    std::optional<FIFFTag> t = tag(901);
     QVERIFY(t);
     QCOMPARE(t->to_double()[0], 1.25);
     QCOMPARE(t->to_double()[1], -2.5e-12);
@@ -507,7 +507,7 @@ void TestFiffStreamPython::readsTagTypes()
     QCOMPARE(t->to_dau_pack16()[0], qint16(-7));
     QCOMPARE(t->to_dau_pack16()[1], qint16(12345));
     // Complex and matrix payloads have no typed accessor; read the swapped data directly.
-    auto floats = [](const FiffTag& x) {
+    auto floats = [](const FIFFTag& x) {
         return reinterpret_cast<const float*>(x.data());
     };
     t = tag(906);
@@ -539,25 +539,25 @@ void TestFiffStreamPython::readsTagTypes()
     const QList<QPair<int, QString>> infos{{901, "Simple type FIFFT_DOUBLE"}, {902, "Simple type FIFFT_SHORT"}, {903, "Simple type FIFFT_USHORT"}, {904, "Simple type FIFFT_JULIAN"}, {905, "Simple type FIFFT_DAU_PACK16"}, {906, "Simple type FIFFT_COMPLEX_FLOAT"}, {907, "Matrix of type FIFFT_DOUBLE"}, {908, "Matrix of type FIFFT_COMPLEX_FLOAT"}, {909, "Matrix of type FIFFT_FLOAT"}};
     for (const auto& [kind, info] : infos)
         QCOMPARE(tag(kind)->info(), info);
-    FiffTag unknown;
+    FIFFTag unknown;
     unknown.type = 9999;
     QCOMPARE(unknown.info(), QString("Structure unknown"));
 
     // write_tag must turn every payload back into file byte order.
     const QString copyPath = m_dir.filePath("tag-types-copy.fif");
     {
-        auto w = FiffStream::start_file(copyPath.toStdU16String());
+        auto w = FIFFStream::start_file(copyPath.toStdU16String());
         QVERIFY(w);
         for (int kind = 901; kind <= 910; ++kind)
             w->write_tag(*tag(kind));
         w->end_file();
     }
-    FiffStream copy(copyPath.toStdU16String());
+    FIFFStream copy(copyPath.toStdU16String());
     QVERIFY(copy.open());
     for (int kind = 901; kind <= 910; ++kind) {
-        const std::optional<FiffTag> back = copy.dirtree()->find_tag(copy, kind);
+        const std::optional<FIFFTag> back = copy.dirtree()->find_tag(copy, kind);
         QVERIFY(back);
-        const std::optional<FiffTag> orig = tag(kind);
+        const std::optional<FIFFTag> orig = tag(kind);
         QVERIFY2(back->size() == orig->size() && std::memcmp(back->data(), orig->data(), static_cast<size_t>(orig->size())) == 0,
                  qPrintable(QStringLiteral("tag %1 changed in write_tag").arg(kind)));
     }
@@ -571,7 +571,7 @@ void TestFiffStreamPython::printsDirectoryTree()
 {
     // mne-python fiff_open on test_fwd_ctf_comp_python/data/ctf_grade0_raw.fif: blocks depth-first (its root 0 is
     // MNE-CPP's FIFFB_ROOT), with a run of 36 FIFF_CH_INFO (203) tags in the meas info block.
-    FiffStream stream(QString(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade0_raw.fif")).toStdU16String());
+    FIFFStream stream(QString(QStringLiteral(MNE_CTF_COMP_DATA_DIR "/ctf_grade0_raw.fif")).toStdU16String());
     QVERIFY(stream.open());
 
     std::ostringstream out;
@@ -591,11 +591,11 @@ void TestFiffStreamPython::printsDirectoryTree()
         const QRegularExpressionMatch tag = tagLine.match(line);
         if (block.hasMatch()) {
             QCOMPARE(block.captured(1).size(), 5 * depth++);
-            QCOMPARE(block.captured(3), FiffExplain::block(block.captured(2).toInt()));
+            QCOMPARE(block.captured(3), FIFFExplain::block(block.captured(2).toInt()));
             printedBlocks << block.captured(2).toInt();
         } else if (tag.hasMatch()) {
             QCOMPARE(tag.captured(1).size(), 5 * (depth - 1) + 2);
-            QCOMPARE(tag.captured(3), FiffExplain::tag(tag.captured(2).toInt()));
+            QCOMPARE(tag.captured(3), FIFFExplain::tag(tag.captured(2).toInt()));
             ++printedTags;
         } else {
             QCOMPARE(line, QString(5 * --depth, QLatin1Char(' ')) + QLatin1Char('}'));
@@ -607,15 +607,15 @@ void TestFiffStreamPython::printsDirectoryTree()
     // One line per run of equal tag kinds: mne-python's tree has 50; the root's FIFF_FILE_ID entry is its id here.
     QCOMPARE(printedTags, 49);
 
-    QCOMPARE(FiffExplain::tag(FIFF_CH_INFO), QStringLiteral("channel"));
-    QCOMPARE(FiffExplain::block(FIFFB_XFIT_AUX), QStringLiteral("xfit aux"));
-    QCOMPARE(FiffExplain::tag(FIFF_CH_POS), QStringLiteral("channel pos"));
-    QCOMPARE(FiffExplain::tag(-5), QString());
-    QCOMPARE(FiffExplain::unit(FIFF_UNIT_T), QStringLiteral("T"));
-    QCOMPARE(FiffExplain::unit(FIFF_UNIT_T_M), QStringLiteral("T/m"));
-    QCOMPARE(FiffExplain::unit(FIFF_UNIT_NONE), QString());
-    QCOMPARE(FiffExplain::unitMultiplier(FIFF_UNITM_F), QStringLiteral("f"));
-    QCOMPARE(FiffExplain::channelKind(FIFFV_EEG_CH), QStringLiteral("EEG"));
+    QCOMPARE(FIFFExplain::tag(FIFF_CH_INFO), QStringLiteral("channel"));
+    QCOMPARE(FIFFExplain::block(FIFFB_XFIT_AUX), QStringLiteral("xfit aux"));
+    QCOMPARE(FIFFExplain::tag(FIFF_CH_POS), QStringLiteral("channel pos"));
+    QCOMPARE(FIFFExplain::tag(-5), QString());
+    QCOMPARE(FIFFExplain::unit(FIFF_UNIT_T), QStringLiteral("T"));
+    QCOMPARE(FIFFExplain::unit(FIFF_UNIT_T_M), QStringLiteral("T/m"));
+    QCOMPARE(FIFFExplain::unit(FIFF_UNIT_NONE), QString());
+    QCOMPARE(FIFFExplain::unitMultiplier(FIFF_UNITM_F), QStringLiteral("f"));
+    QCOMPARE(FIFFExplain::channelKind(FIFFV_EEG_CH), QStringLiteral("EEG"));
 }
 
 //=============================================================================================================
@@ -635,7 +635,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     info.nchan = 1;
     info.sfreq = 100.0f;
     RowVectorXd cals;
-    QVERIFY(!FiffStream::start_writing_raw(path.toStdString(), info, cals));
+    QVERIFY(!FIFFStream::start_writing_raw(path.toStdString(), info, cals));
     QVERIFY(!write_trans(path.toStdString(), mne::Transform()));
     QVERIFY(!write_dig(path.toStdString(), DigPointSet()));
     QVERIFY(!QFileInfo::exists(path));
@@ -659,7 +659,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     ctf(0, 3) = 0.004f;
     info.ctf_head_t = mne::Transform(FIFFV_MNE_COORD_CTF_HEAD, FIFFV_COORD_HEAD, ctf);
     QFile written(dir.filePath(QStringLiteral("one_channel_raw.fif")));
-    auto stream = FiffStream::start_writing_raw(dir.filePath(QStringLiteral("one_channel_raw.fif")).toStdString(), info, cals);
+    auto stream = FIFFStream::start_writing_raw(dir.filePath(QStringLiteral("one_channel_raw.fif")).toStdString(), info, cals);
     QVERIFY(stream);
     QCOMPARE(cals.size(), Eigen::Index(1));
     stream->write_raw_buffer(MatrixXd::Constant(1, 10, 2e-6), cals);
@@ -677,7 +677,7 @@ void TestFiffStreamPython::refusesUnwritablePath()
     // A source file that has gone away only loses the blocks copied from it, not the measurement info.
     info.filename = (dir.filePath(QStringLiteral("deleted_raw.fif"))).toStdString();
     QFile orphan(dir.filePath(QStringLiteral("orphan_raw.fif")));
-    auto orphanStream = FiffStream::start_writing_raw(dir.filePath(QStringLiteral("orphan_raw.fif")).toStdString(), info, cals);
+    auto orphanStream = FIFFStream::start_writing_raw(dir.filePath(QStringLiteral("orphan_raw.fif")).toStdString(), info, cals);
     QVERIFY(orphanStream);
     orphanStream->write_raw_buffer(MatrixXd::Constant(1, 10, 2e-6), cals);
     orphanStream->finish_writing_raw();
@@ -721,7 +721,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
     const QString path = dir.filePath(QStringLiteral("annotated_raw.fif"));
     RowVectorXd cals;
-    auto stream = FiffStream::start_writing_raw(path.toStdString(), info, cals);
+    auto stream = FIFFStream::start_writing_raw(path.toStdString(), info, cals);
     QVERIFY(stream);
     stream->write_raw_buffer(MatrixXd::Constant(1, 400, 1e-6), cals);
     stream->end_block(FIFFB_RAW_DATA);
@@ -737,7 +737,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     QVERIFY(raw.info.device_info.site.empty());
     QCOMPARE(raw.info.meas_date[1], 250000);
 
-    FiffStream reader(path.toStdU16String());
+    FIFFStream reader(path.toStdU16String());
     QVERIFY(reader.open());
     Annotations back;
     fiff_int_t origTime[2] = {0, 0};
@@ -755,7 +755,7 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
 
     // Without devices and orig_time nothing of either is written.
     info.device_info = DeviceInfo();
-    FiffStream plain(std::make_unique<mne::MemoryByteStream>());
+    FIFFStream plain(std::make_unique<mne::MemoryByteStream>());
     QCOMPARE(plain.write_device_info(info.device_info), fiff_long_t(-1));
     QCOMPARE(plain.byte_stream().size(), std::uint64_t(0));
 
@@ -763,16 +763,16 @@ void TestFiffStreamPython::writesAnnotationsAndDevice()
     // info["line_freq"] stays None instead of reading -1).
     info.linefreq = -1.0f;
     QFile packedFile(dir.filePath(QStringLiteral("packed_raw.fif")));
-    auto packed = FiffStream::start_writing_raw(dir.filePath(QStringLiteral("packed_raw.fif")).toStdString(), info, cals, defaultMatrixXi, false,
+    auto packed = FIFFStream::start_writing_raw(dir.filePath(QStringLiteral("packed_raw.fif")).toStdString(), info, cals, defaultMatrixXi, false,
                                                 FIFFT_DAU_PACK16);
     QVERIFY(packed);
     packed->finish_writing_raw();
-    FiffStream packedReader(packedFile.fileName().toStdU16String());
+    FIFFStream packedReader(packedFile.fileName().toStdU16String());
     QVERIFY(packedReader.open());
-    const std::optional<FiffTag> pack = packedReader.dirtree()->dir_tree_find(FIFFB_MEAS_INFO).front()->find_tag(packedReader, FIFF_DATA_PACK);
+    const std::optional<FIFFTag> pack = packedReader.dirtree()->dir_tree_find(FIFFB_MEAS_INFO).front()->find_tag(packedReader, FIFF_DATA_PACK);
     QVERIFY(pack);
     QCOMPARE(*pack->to_int(), FIFFT_DAU_PACK16);
-    const std::optional<FiffTag> lineFreq = packedReader.dirtree()->dir_tree_find(FIFFB_MEAS_INFO).front()->find_tag(packedReader, FIFF_LINE_FREQ);
+    const std::optional<FIFFTag> lineFreq = packedReader.dirtree()->dir_tree_find(FIFFB_MEAS_INFO).front()->find_tag(packedReader, FIFF_LINE_FREQ);
     QVERIFY(!lineFreq);
 }
 

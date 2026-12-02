@@ -80,7 +80,7 @@ QByteArray tagBytes(Write&& write)
 {
     auto bytes = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *bytes;
-    FiffStream stream(std::move(bytes));
+    FIFFStream stream(std::move(bytes));
     write(stream);
     return QByteArray(reinterpret_cast<const char*>(written.data().data()), static_cast<qsizetype>(written.size()));
 }
@@ -139,7 +139,7 @@ class MeasInfoServer
 public:
     explicit MeasInfoServer(const Info& info)
     {
-        m_info = tagBytes([&info](FiffStream& out) { write_meas_info(out, info); });
+        m_info = tagBytes([&info](FIFFStream& out) { write_meas_info(out, info); });
         for (quint16 port = 40217; port < 40417 && m_port == 0; port += 2) {
             auto commands = mne::TCPServer::listen("127.0.0.1", port);
             if (!commands) {
@@ -172,7 +172,7 @@ public:
         // The id request: a command tag of 20 bytes; then the alias tag
         std::array<std::byte, 20> request{};
         QVERIFY(!m_data_socket.read(request, std::chrono::milliseconds(5000)));
-        QVERIFY(writeAll(m_data_socket, tagBytes([](FiffStream& out) {
+        QVERIFY(writeAll(m_data_socket, tagBytes([](FIFFStream& out) {
                              const fiff_int_t id = 1;
                              out.write_int(FIFF_MNE_RT_CLIENT_ID, &id);
                          })));
@@ -780,7 +780,7 @@ void TestRtServerFiffReplay::servesTheDataPort()
     const QString selected = "\tconvert alias '" + name + "' => 0\r\n\tselect FiffStreamClient 0\r\n";
     QCOMPARE(send(command, "measinfo " + name), selected + "\tsend measurement info to FiffStreamClient (ID: 0)\r\n\n");
     Raw raw = read_raw_fif(file.toStdString()).value();
-    const QByteArray expectedInfo = tagBytes([&raw](FiffStream& out) { write_meas_info(out, raw.info); });
+    const QByteArray expectedInfo = tagBytes([&raw](FIFFStream& out) { write_meas_info(out, raw.info); });
     // Tag by tag the bytes of write_meas_info(), but for the time of the new block id, taken when written
     QByteArray info;
     while (info.size() < expectedInfo.size()) {

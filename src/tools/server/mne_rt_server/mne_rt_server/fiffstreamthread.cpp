@@ -62,7 +62,7 @@ void appendTags(std::vector<std::byte>& block, Write&& write)
 {
     auto bytes = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *bytes;
-    FiffStream stream(std::move(bytes));
+    FIFFStream stream(std::move(bytes));
     write(stream);
     const auto data = written.data();
     block.insert(block.end(), data.begin(), data.begin() + static_cast<std::ptrdiff_t>(written.size()));
@@ -141,7 +141,7 @@ void FiffStreamThread::startMeas(std::int32_t ID)
         Log::debug("Activate raw buffer sending.");
 
         const std::scoped_lock lock(m_qMutex);
-        appendTags(m_qSendBlock, [](FiffStream& out) { out.start_block(FIFFB_RAW_DATA); });
+        appendTags(m_qSendBlock, [](FIFFStream& out) { out.start_block(FIFFB_RAW_DATA); });
         m_bIsSendingRawBuffer = true;
     }
 }
@@ -155,14 +155,14 @@ void FiffStreamThread::stopMeas(std::int32_t ID)
         Log::debug("stop raw buffer sending.");
 
         const std::scoped_lock lock(m_qMutex);
-        appendTags(m_qSendBlock, [](FiffStream& out) { out.end_block(FIFFB_RAW_DATA); });
+        appendTags(m_qSendBlock, [](FIFFStream& out) { out.end_block(FIFFB_RAW_DATA); });
         m_bIsSendingRawBuffer = false;
     }
 }
 
 //=============================================================================================================
 
-void FiffStreamThread::parseCommand(const FiffTag& p_pTag)
+void FiffStreamThread::parseCommand(const FIFFTag& p_pTag)
 {
     if (p_pTag.size() >= 4) {
         std::int32_t t_iCmd = 0;
@@ -199,7 +199,7 @@ void FiffStreamThread::sendRawBuffer(const std::shared_ptr<const Eigen::MatrixXf
 {
     const std::scoped_lock locker(m_qMutex);
     if (m_bIsSendingRawBuffer) {
-        appendTags(m_qSendBlock, [&m_pMatRawData](FiffStream& out) {
+        appendTags(m_qSendBlock, [&m_pMatRawData](FIFFStream& out) {
             out.write_float(FIFF_DATA_BUFFER, m_pMatRawData->data(), m_pMatRawData->rows() * m_pMatRawData->cols());
         });
     }
@@ -211,7 +211,7 @@ void FiffStreamThread::sendMeasurementInfo(std::int32_t ID, const Info& p_fiffIn
 {
     if (ID == m_iDataClientId) {
         const std::scoped_lock locker(m_qMutex);
-        appendTags(m_qSendBlock, [&p_fiffInfo](FiffStream& out) { write_meas_info(out, p_fiffInfo); });
+        appendTags(m_qSendBlock, [&p_fiffInfo](FIFFStream& out) { write_meas_info(out, p_fiffInfo); });
     }
 }
 
@@ -220,7 +220,7 @@ void FiffStreamThread::sendMeasurementInfo(std::int32_t ID, const Info& p_fiffIn
 void FiffStreamThread::writeClientId()
 {
     const std::scoped_lock locker(m_qMutex);
-    appendTags(m_qSendBlock, [this](FiffStream& out) { out.write_int(FIFF_MNE_RT_CLIENT_ID, &m_iDataClientId); });
+    appendTags(m_qSendBlock, [this](FIFFStream& out) { out.write_int(FIFF_MNE_RT_CLIENT_ID, &m_iDataClientId); });
 }
 
 //=============================================================================================================
@@ -267,9 +267,9 @@ void FiffStreamThread::run()
             if (t_received.size() < t_tagBytes) {
                 break;
             }
-            FiffStream in(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(t_received.begin(), t_received.begin() + static_cast<std::ptrdiff_t>(t_tagBytes))));
+            FIFFStream in(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(t_received.begin(), t_received.begin() + static_cast<std::ptrdiff_t>(t_tagBytes))));
             t_received.erase(t_received.begin(), t_received.begin() + static_cast<std::ptrdiff_t>(t_tagBytes));
-            if (const std::optional<FiffTag> tag = in.read_tag(); tag && tag->kind == FIFF_MNE_RT_COMMAND) {
+            if (const std::optional<FIFFTag> tag = in.read_tag(); tag && tag->kind == FIFF_MNE_RT_COMMAND) {
                 parseCommand(*tag);
             }
         }

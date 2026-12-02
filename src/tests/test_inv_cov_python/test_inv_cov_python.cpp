@@ -39,7 +39,6 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
@@ -314,11 +313,11 @@ void TestMneCovPython::rejectsBadInput()
     // Hand-written covariance blocks, read as MNE-C mne_read_cov does: float data is accepted, all-zero
     // double data, a data tag of another type, missing data, a wrong name count or eigenvalues without
     // eigenvectors are not
-    const auto covFile = [this](const QString& name, const std::function<void(FiffStream&)>& body, bool block = true) -> std::filesystem::path {
+    const auto covFile = [this](const QString& name, const std::function<void(FIFFStream&)>& body, bool block = true) -> std::filesystem::path {
         QFile file(m_dir.filePath(name));
         if (!file.open(QIODevice::WriteOnly))
             return {};
-        auto stream = FiffStream::start_file(m_dir.filePath(name).toStdU16String());
+        auto stream = FIFFStream::start_file(m_dir.filePath(name).toStdU16String());
         if (block)
             stream->start_block(FIFFB_MNE_COV);
         const fiff_int_t kind = FIFFV_MNE_NOISE_COV;
@@ -333,19 +332,19 @@ void TestMneCovPython::rejectsBadInput()
     const float floats[6] = {1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 3.0f};
     const double zeros[6] = {};
     const fiff_int_t ints[6] = {1, 0, 2, 0, 0, 3};
-    const auto dim = [&](FiffStream& s) {
+    const auto dim = [&](FIFFStream& s) {
         s.write_int(FIFF_MNE_COV_DIM, &three);
     };
     QVERIFY(!InvCovMatrix::read(covFile("nocov.fif", dim, false), FIFFV_MNE_NOISE_COV));
-    QVERIFY(!InvCovMatrix::read(covFile("nodim.fif", [](FiffStream&) {}), FIFFV_MNE_NOISE_COV));
+    QVERIFY(!InvCovMatrix::read(covFile("nodim.fif", [](FIFFStream&) {}), FIFFV_MNE_NOISE_COV));
     QVERIFY(!InvCovMatrix::read(covFile("nodata.fif", dim), FIFFV_MNE_NOISE_COV));
-    QVERIFY(!InvCovMatrix::read(covFile("names.fif", [&](FiffStream& s) {
+    QVERIFY(!InvCovMatrix::read(covFile("names.fif", [&](FIFFStream& s) {
                                     dim(s);
                                     s.write_name_list(FIFF_MNE_ROW_NAMES, {"A", "B"});
                                 }),
                                 FIFFV_MNE_NOISE_COV));
     for (const fiff_int_t tag : {FIFF_MNE_COV_DIAG, FIFF_MNE_COV}) {
-        auto floatCov = InvCovMatrix::read(covFile("float.fif", [&](FiffStream& s) {
+        auto floatCov = InvCovMatrix::read(covFile("float.fif", [&](FIFFStream& s) {
                                                dim(s);
                                                s.write_float(tag, floats, tag == FIFF_MNE_COV ? 6 : 3);
                                            }),
@@ -353,13 +352,13 @@ void TestMneCovPython::rejectsBadInput()
         QVERIFY(floatCov);
         QCOMPARE(bool(floatCov->is_diag()), tag == FIFF_MNE_COV_DIAG);
         QCOMPARE(floatCov->ncov, 3);
-        QVERIFY(!InvCovMatrix::read(covFile("zero.fif", [&](FiffStream& s) {
+        QVERIFY(!InvCovMatrix::read(covFile("zero.fif", [&](FIFFStream& s) {
                                         dim(s);
                                         s.write_double(tag, zeros, tag == FIFF_MNE_COV ? 6 : 3);
                                     }),
                                     FIFFV_MNE_NOISE_COV));
         if (tag == FIFF_MNE_COV_DIAG) {
-            QVERIFY(!InvCovMatrix::read(covFile("int.fif", [&](FiffStream& s) {
+            QVERIFY(!InvCovMatrix::read(covFile("int.fif", [&](FIFFStream& s) {
                                             dim(s);
                                             s.write_int(tag, ints, 3);
                                         }),
@@ -367,7 +366,7 @@ void TestMneCovPython::rejectsBadInput()
         }
     }
     // An EEG, a magnetometer and an unclassified channel; a user-selected rank of one keeps the largest component
-    auto named = InvCovMatrix::read(covFile("named.fif", [&](FiffStream& s) {
+    auto named = InvCovMatrix::read(covFile("named.fif", [&](FIFFStream& s) {
                                         dim(s);
                                         s.write_name_list(FIFF_MNE_ROW_NAMES, {"E", "M", "X"});
                                         s.write_float(FIFF_MNE_COV, floats, 6);
@@ -388,7 +387,7 @@ void TestMneCovPython::rejectsBadInput()
     QCOMPARE(named->nzero, 2);
 
     const double lambda[3] = {0.0, 1.0, 2.0};
-    QVERIFY(!InvCovMatrix::read(covFile("noeigvec.fif", [&](FiffStream& s) {
+    QVERIFY(!InvCovMatrix::read(covFile("noeigvec.fif", [&](FIFFStream& s) {
                                     dim(s);
                                     s.write_float(FIFF_MNE_COV, floats, 6);
                                     s.write_double(FIFF_MNE_COV_EIGENVALUES, lambda, 3);

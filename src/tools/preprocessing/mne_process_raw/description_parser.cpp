@@ -8,7 +8,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Implementation of @ref mne::DescriptionParser.
+ * @brief    Implementation of @ref MNEPROCESSRAWAPP::DescriptionParser.
  *
  * Implements the tokeniser, the @c { ... } stanza state machine and the
  * per-keyword field assignment used to populate one
@@ -39,6 +39,7 @@
 // USED NAMESPACES
 //=============================================================================================================
 
+using namespace MNEPROCESSRAWAPP;
 using namespace mne;
 
 //=============================================================================================================

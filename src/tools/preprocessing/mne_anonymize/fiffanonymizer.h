@@ -501,9 +501,9 @@ private:
 
     //=========================================================================================================
 
-    std::unique_ptr<mne::FiffStream> m_pInStream;  /**< Pointer to FiffStream object for reading.*/
-    std::unique_ptr<mne::FiffStream> m_pOutStream; /**< Pointer to FiffStream object for writing the result.*/
-    std::optional<mne::FiffTag> m_pTag;            /**< Pointer to FiffTag used for reading and writing each tag.*/
+    std::unique_ptr<mne::FIFFStream> m_pInStream;  /**< Pointer to FIFFStream object for reading.*/
+    std::unique_ptr<mne::FIFFStream> m_pOutStream; /**< Pointer to FIFFStream object for writing the result.*/
+    std::optional<mne::FIFFTag> m_pTag;            /**< Pointer to FIFFTag used for reading and writing each tag.*/
 
     mne::fiff_int_t m_BDfltMAC[2]; /**< MAC addresss substitutor.*/
 

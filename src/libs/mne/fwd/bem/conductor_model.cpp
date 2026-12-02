@@ -546,12 +546,12 @@ const std::string& ConductorModel::fwd_bem_explain_method(int method)
 
 //=============================================================================================================
 
-int ConductorModel::get_int(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, int what, int* res)
+int ConductorModel::get_int(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& node, int what, int* res)
 /*
      * Wrapper to get int's
      */
 {
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     if (t_pTag = node->find_tag(stream, what); t_pTag) {
         if (t_pTag->data_type() != FIFFT_INT) {
             mne::Log::warning("Expected an integer tag : {} (found data type {} instead)", what, t_pTag->data_type());
@@ -667,11 +667,11 @@ int ConductorModel::fwd_bem_load_solution(const std::filesystem::path& name, int
      * Load the potential solution matrix and attach it to the model
      */
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
-    std::shared_ptr<FiffDirNode> bem_node;
+    std::shared_ptr<FIFFDirNode> bem_node;
     int method;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     int nSolutions;
 
     if (!stream.open()) {
@@ -683,7 +683,7 @@ int ConductorModel::fwd_bem_load_solution(const std::filesystem::path& name, int
        * Find the BEM data
        */
     {
-        std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_BEM);
+        std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_BEM);
 
         if (nodes.size() == 0) {
             mne::Log::warning("No BEM data in {}", mne::utf8_from_path(name));
@@ -1426,7 +1426,7 @@ int ConductorModel::fwd_bem_save_model(const std::filesystem::path& name) const
         mne::Log::warning("[ConductorModel::fwd_bem_save_model] Unknown BEM method : {}", bem_method);
         return FAIL;
     }
-    auto stream = FiffStream::start_file(name);
+    auto stream = FIFFStream::start_file(name);
     if (!stream) {
         return FAIL;
     }

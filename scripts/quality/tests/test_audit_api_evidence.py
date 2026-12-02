@@ -72,7 +72,7 @@ class AuditTests(unittest.TestCase):
 
     def test_exports_and_free_functions_are_found(self) -> None:
         classes, functions = audit.exported_symbols(Path(__file__).resolve().parents[3] / "src" / "libs" / "mne")
-        self.assertTrue(any(c["name"] == "FiffStream" for c in classes))
+        self.assertTrue(any(c["name"] == "FIFFStream" for c in classes))
         self.assertTrue(any(f["name"] == "apply_inverse_raw" for f in functions))
 
     def test_records_are_classified_by_kind(self) -> None:

@@ -23,7 +23,7 @@
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
 #include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/epochs.h>
 
@@ -101,7 +101,7 @@ bool mne::filterFile(const std::filesystem::path& path,
     RowVectorXd cals;
     SparseMatrix<double> mult;
     RowVectorXi sel;
-    auto outfid = FiffStream::start_writing_raw(path, pRaw->info, cals);
+    auto outfid = FIFFStream::start_writing_raw(path, pRaw->info, cals);
     if (!outfid) {
         return false;
     }

@@ -20,6 +20,8 @@ set(SOURCES
     test_batch_processor.cpp
     ../../tools/preprocessing/mne_process_raw/batchprocessor.cpp
     ../../tools/preprocessing/mne_process_raw/batchprocessor.h
+    ../../tools/preprocessing/mne_process_raw/description_parser.cpp
+    ../../tools/preprocessing/mne_process_raw/description_parser.h
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)

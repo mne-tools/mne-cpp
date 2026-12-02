@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/endian.h>
@@ -147,7 +147,7 @@ static bool writeMriDescription(const std::string& filename,
                                 const std::vector<std::vector<unsigned char>>& slices,
                                 int width, int height, int nslice)
 {
-    auto stream = FiffStream::start_file(mne::path_from_utf8(filename));
+    auto stream = FIFFStream::start_file(mne::path_from_utf8(filename));
     if (!stream) {
         Log::critical("Cannot create output FIFF file: {}", filename);
         return false;
@@ -194,7 +194,7 @@ static bool writeMriDescription(const std::string& filename,
     // Write slices
     for (int k = 0; k < nslice; k++) {
         // Write as FIFF_MRI_PIXEL_DATA
-        FiffTag tag;
+        FIFFTag tag;
         tag.kind = FIFF_MRI_PIXEL_DATA;
         tag.type = FIFFT_BYTE;
         tag.resize(slices[k].size());

@@ -11,7 +11,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffId: streaming of the 20-byte FIFF identifier record (version + machid + creation time).
+ * @brief    Implementation of @ref FIFFId: streaming of the 20-byte FIFF identifier record (version + machid + creation time).
  *
  * The @c machid is filled from the host MAC address when generating new
  * IDs so written files keep parity with the Neuromag acquisition stack
@@ -24,7 +24,7 @@
 
 #include "fiff_id.h"
 
-#include "fiff_file.h"
+#include "fiff_constants.h"
 #include <mne/base/log.h>
 #include <mne/base/process.h>
 
@@ -53,7 +53,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffId::FiffId()
+FIFFId::FIFFId()
 : version(-1)
 {
     machid[0] = -1;
@@ -64,7 +64,7 @@ FiffId::FiffId()
 
 //=============================================================================================================
 
-FiffId::FiffId(const FiffId& p_FiffId)
+FIFFId::FIFFId(const FIFFId& p_FiffId)
 : version(p_FiffId.version)
 {
     machid[0] = p_FiffId.machid[0];
@@ -75,7 +75,7 @@ FiffId::FiffId(const FiffId& p_FiffId)
 
 //=============================================================================================================
 
-FiffId::FiffId(const InfoId& id)
+FIFFId::FIFFId(const InfoId& id)
 : version(id.version)
 {
     machid[0] = id.machid[0];
@@ -86,7 +86,7 @@ FiffId::FiffId(const InfoId& id)
 
 //=============================================================================================================
 
-InfoId FiffId::to_info_id() const
+InfoId FIFFId::to_info_id() const
 {
     InfoId id;
     id.version = version;
@@ -99,15 +99,15 @@ InfoId FiffId::to_info_id() const
 
 //=============================================================================================================
 
-FiffId::~FiffId()
+FIFFId::~FIFFId()
 {
 }
 
 //=============================================================================================================
 
-FiffId FiffId::new_file_id()
+FIFFId FIFFId::new_file_id()
 {
-    FiffId id;
+    FIFFId id;
     id.version = FIFFC_VERSION;
 
     int fixed_id[2];
@@ -135,7 +135,7 @@ FiffId FiffId::new_file_id()
 
 //=============================================================================================================
 
-void FiffId::clear()
+void FIFFId::clear()
 {
     version = -1;
     machid[0] = -1;
@@ -146,7 +146,7 @@ void FiffId::clear()
 
 //=============================================================================================================
 
-bool FiffId::get_machid(int* fixed_id)
+bool FIFFId::get_machid(int* fixed_id)
 {
     fixed_id[0] = 0;
     fixed_id[1] = 0;
@@ -162,7 +162,7 @@ bool FiffId::get_machid(int* fixed_id)
 
 //=============================================================================================================
 
-void FiffId::print() const
+void FIFFId::print() const
 {
     if (!empty()) {
         mne::Log::info("\t{}.{} 0x{:x}{:x} {} {}\n", this->version >> 16, this->version & 0xFFFF, this->machid[0], this->machid[1], this->time.secs, this->time.usecs);
@@ -171,7 +171,7 @@ void FiffId::print() const
 
 //=============================================================================================================
 
-std::string FiffId::toMachidString() const
+std::string FIFFId::toMachidString() const
 {
     // Two 32-bit words as 16 upper-case hex digits, colon after every pair: XX:XX:...:XX
     const std::string hex = std::format("{:08X}{:08X}", static_cast<std::uint32_t>(machid[0]), static_cast<std::uint32_t>(machid[1]));
@@ -188,15 +188,15 @@ std::string FiffId::toMachidString() const
 
 //=============================================================================================================
 
-FiffId& FiffId::getDefault()
+FIFFId& FIFFId::getDefault()
 {
-    static FiffId defaultFiffId;
+    static FIFFId defaultFiffId;
     return defaultFiffId;
 }
 
 //=============================================================================================================
 
-std::string FiffId::to_string() const
+std::string FIFFId::to_string() const
 {
     time_t secs = time.secs;
 

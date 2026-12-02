@@ -74,7 +74,7 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
       * one for MEG, one for MEG compensation channels, and one for EEG
       */
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     std::vector<mne::ChannelInfo> chs;
     int nchan = 0;
@@ -84,9 +84,9 @@ int mne_read_meg_comp_eeg_ch_info_32(const std::filesystem::path& name,
     int nmeg_comp = 0;
     std::vector<mne::ChannelInfo> eeg;
     int neeg = 0;
-    std::vector<std::shared_ptr<FiffDirNode>> nodes;
-    std::shared_ptr<FiffDirNode> info;
-    std::optional<FiffTag> t_pTag;
+    std::vector<std::shared_ptr<FIFFDirNode>> nodes;
+    std::shared_ptr<FIFFDirNode> info;
+    std::optional<FIFFTag> t_pTag;
     mne::ChannelInfo this_ch;
     mne::Transform t;
     fiff_int_t kind, pos;
@@ -232,7 +232,7 @@ int mne_unmap_ctf_comp_kind(int ctf_comp)
     return ctf_comp;
 }
 
-std::unique_ptr<FiffSparseMatrix> mne_convert_to_sparse(const Eigen::MatrixXf& dense, /* The dense matrix to be converted */
+std::unique_ptr<FIFFSparseMatrix> mne_convert_to_sparse(const Eigen::MatrixXf& dense, /* The dense matrix to be converted */
                                                         float small)                  /* How small elements should be ignored? */
 /*
  * Convert a dense matrix to sparse using Eigen's sparseView.
@@ -254,10 +254,10 @@ std::unique_ptr<FiffSparseMatrix> mne_convert_to_sparse(const Eigen::MatrixXf& d
         return nullptr;
     }
 
-    return std::make_unique<FiffSparseMatrix>(std::move(eigenSparse), FIFFTS_MC_RCS);
+    return std::make_unique<FIFFSparseMatrix>(std::move(eigenSparse), FIFFTS_MC_RCS);
 }
 
-int mne_sparse_vec_mult2_32(FiffSparseMatrix* mat, /* The sparse matrix */
+int mne_sparse_vec_mult2_32(FIFFSparseMatrix* mat, /* The sparse matrix */
                             float* vector,         /* Vector to be multiplied */
                             float* res)            /* Result of the multiplication */
 /*
@@ -319,14 +319,14 @@ std::unique_ptr<FwdCTFCompDataSet> FwdCTFCompDataSet::read(const std::filesystem
      * Read all CTF compensation data from a given file
      */
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     std::unique_ptr<FwdCTFCompDataSet> set;
-    std::vector<std::shared_ptr<FiffDirNode>> nodes;
-    std::vector<std::shared_ptr<FiffDirNode>> comps;
+    std::vector<std::shared_ptr<FIFFDirNode>> nodes;
+    std::vector<std::shared_ptr<FIFFDirNode>> comps;
     int ncomp;
     int kind, k;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     std::vector<ChannelInfo> chs;
     int nch = 0;
     int calibrated;
@@ -441,8 +441,8 @@ int FwdCTFCompDataSet::make_comp(const std::vector<ChannelInfo>& chList,
     StringList names;
     int j, k, p;
 
-    std::unique_ptr<FiffSparseMatrix> presel;
-    std::unique_ptr<FiffSparseMatrix> postsel;
+    std::unique_ptr<FIFFSparseMatrix> presel;
+    std::unique_ptr<FIFFSparseMatrix> postsel;
     std::unique_ptr<FwdNamedMatrix> data;
 
 

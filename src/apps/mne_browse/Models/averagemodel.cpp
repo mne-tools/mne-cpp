@@ -20,7 +20,7 @@
 #include "averagemodel.h"
 
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -69,7 +69,7 @@ AverageModel::AverageModel(QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
 , m_pEvokedDataSet(std::make_shared<EvokedSet>())
-, m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
+, m_pfiffIO(QSharedPointer<FIFFFile>(new FIFFFile()))
 {
 }
 
@@ -80,7 +80,7 @@ AverageModel::AverageModel(QFile& qFile, QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
 , m_pEvokedDataSet(std::make_shared<EvokedSet>())
-, m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
+, m_pfiffIO(QSharedPointer<FIFFFile>(new FIFFFile()))
 {
     //read evoked fiff data
     loadEvokedData(qFile);

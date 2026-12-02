@@ -12,7 +12,7 @@ set(SOURCES
     fiff/fiff_stream.cpp
     fiff/fiff_evoked_file.h
     fiff/fiff_annotations_json.h
-    fiff/fiff_io.cpp
+    fiff/fiff_file.cpp
     fiff/fiff_dir_node.cpp
     fiff/fiff_explain.cpp
     fiff/fiff_sparse_matrix.cpp
@@ -28,14 +28,12 @@ set(SOURCES
     edf/edf_reader.cpp
     raw_reader.cpp
     brainvision/brainvision_reader.cpp
-    description_parser.cpp
 )
 
 set(HEADERS
     io.h
     io_global.h
     fiff/fiff_explain.h
-    fiff/fiff_file.h
     fiff/fiff_types.h
     fiff/fiff_time.h
     fiff/fiff_data_ref.h
@@ -45,7 +43,7 @@ set(HEADERS
     fiff/fiff_dir_entry.h
     fiff/fiff_raw_dir.h
     fiff/fiff_stream.h
-    fiff/fiff_io.h
+    fiff/fiff_file.h
     fiff/fiff_dir_node.h
     fiff/fiff_sparse_matrix.h
     fiff/fiff_file_sharer.h
@@ -61,11 +59,9 @@ set(HEADERS
     raw_reader.h
     edf/edf_reader.h
     brainvision/brainvision_reader.h
-    description_parser.h
-    process_description.h
 )
 
-# MNE-C's tag, block, unit and channel-kind names, behind FiffExplain, compiled in as bytes
+# MNE-C's tag, block, unit and channel-kind names, behind FIFFExplain, compiled in as bytes
 set(FIFF_EXPLANATIONS_TXT "${CMAKE_CURRENT_SOURCE_DIR}/fiff/resources/fiff_explanations.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FIFF_EXPLANATIONS_TXT}")
 file(READ "${FIFF_EXPLANATIONS_TXT}" FIFF_EXPLANATIONS_HEX HEX)

@@ -271,7 +271,7 @@ public:
      *
      * @param[in] stream  Open FIFF stream.
      */
-    void write_to_stream(mne::FiffStream& stream) const;
+    void write_to_stream(mne::FIFFStream& stream) const;
 
     //=========================================================================================================
     /**

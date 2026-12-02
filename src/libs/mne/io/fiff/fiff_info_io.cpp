@@ -19,7 +19,6 @@
 
 #include "fiff_constants.h"
 #include "fiff_dir_node.h"
-#include "fiff_file.h"
 #include "fiff_stream.h"
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
@@ -59,7 +58,7 @@ mne::Expected<Info> mne::read_info(const std::filesystem::path& path)
     if (!bytes) {
         return mne::fail(mne::ErrorCode::Io, "cannot open {}", name);
     }
-    FiffStream stream(std::move(bytes), name);
+    FIFFStream stream(std::move(bytes), name);
     if (!stream.open()) {
         return mne::fail(mne::ErrorCode::Format, "{} is not a FIFF file", name);
     }
@@ -67,7 +66,7 @@ mne::Expected<Info> mne::read_info(const std::filesystem::path& path)
         return mne::fail(mne::ErrorCode::NotFound, "no measurement in {}", name);
     }
     Info info;
-    std::shared_ptr<FiffDirNode> meas;
+    std::shared_ptr<FIFFDirNode> meas;
     if (!stream.read_meas_info(stream.dirtree(), info, meas)) {
         return mne::fail(mne::ErrorCode::Format, "cannot read the measurement info of {}", name);
     }
@@ -76,7 +75,7 @@ mne::Expected<Info> mne::read_info(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-void mne::write_meas_info(FiffStream& stream, const Info& info)
+void mne::write_meas_info(FIFFStream& stream, const Info& info)
 {
     //
     //   We will always write floats
@@ -203,13 +202,13 @@ bool mne::read_meg_eeg_channels(const std::string& name,
                                 int& nmegp,
                                 int& neegp)
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     if (!stream.open())
         return false;
 
     Info info;
-    std::shared_ptr<FiffDirNode> infoNode;
+    std::shared_ptr<FIFFDirNode> infoNode;
     if (!stream.read_meas_info(stream.dirtree(), info, infoNode)) {
         Log::critical("{} : could not read measurement info", name);
         stream.close();

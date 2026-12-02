@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/io/fiff/fiff_dir_entry.h>
@@ -73,7 +73,7 @@ struct DigPt
 static std::vector<DigPt> readFifDig(const std::string& filename)
 {
     std::vector<DigPt> points;
-    FiffStream stream(mne::path_from_utf8(filename));
+    FIFFStream stream(mne::path_from_utf8(filename));
     if (!stream.open()) {
         Log::critical("Cannot open FIFF file: {}", filename);
         return points;
@@ -81,7 +81,7 @@ static std::vector<DigPt> readFifDig(const std::string& filename)
 
     for (int k = 0; k < stream.nent(); k++) {
         if (stream.dir()[k].kind == FIFF_DIG_POINT) {
-            std::optional<FiffTag> tag;
+            std::optional<FIFFTag> tag;
             tag = stream.read_tag(stream.dir()[k].pos);
             DigPoint dp = tag->to_dig_point();
             DigPt p;
@@ -144,7 +144,7 @@ static std::vector<DigPt> readHpts(const std::string& filename)
 
 static bool writeFifDig(const std::string& filename, const std::vector<DigPt>& points)
 {
-    auto outStream = FiffStream::start_file(mne::path_from_utf8(filename));
+    auto outStream = FIFFStream::start_file(mne::path_from_utf8(filename));
     if (!outStream) {
         Log::critical("Cannot open output FIFF file: {}", filename);
         return false;

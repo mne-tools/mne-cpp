@@ -113,35 +113,35 @@ int main(int argc, char* argv[])
                  "Epochs/EpochData: 13 fixed-length epochs like mne.make_fixed_length_epochs, averaged over 13");
 
     //! [fiff_raw_dir_usage]
-    // The raw data directory: one FiffRawDir per data buffer, each pointing at its FiffDirEntry in the file.
-    const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
+    // The raw data directory: one FIFFRawDir per data buffer, each pointing at its FIFFDirEntry in the file.
+    const std::vector<FIFFRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
     int samples = 0;
-    for (const FiffRawDir& buffer : rawdir)
+    for (const FIFFRawDir& buffer : rawdir)
         samples += buffer.nsamp;
-    const FiffDirEntry firstBuffer = rawdir.front().ent;
+    const FIFFDirEntry firstBuffer = rawdir.front().ent;
     //! [fiff_raw_dir_usage]
     // mne.io.read_raw_fif: 2 buffers, 6007 samples from first_samp 12900; fiff_open lists 640 directory entries
     ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12900 && firstBuffer.kind == FIFF_DATA_BUFFER,
-                 "FiffRawDir/FiffDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
+                 "FIFFRawDir/FIFFDirEntry: 2 data buffers cover the 6007 samples from sample 12900");
 
     //! [fiff_dir_entry_usage]
-    FiffStream stream(rawPath.toStdU16String());
+    FIFFStream stream(rawPath.toStdU16String());
     ok &= stream.open();
-    const std::vector<FiffDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
-    const FiffTime created = stream.id().time;                 // seconds and microseconds since 1970
+    const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end
+    const FIFFTime created = stream.id().time;                 // seconds and microseconds since 1970
     stream.close();
     //! [fiff_dir_entry_usage]
     // mne fiff_open: 640 entries; file_id secs 1411146352, usecs 0
-    ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FiffTime::storage_size() == 8 && FiffDirEntry::storage_size() == 16,
-                 "FiffDirEntry/FiffTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
+    ok &= expect(directory.size() == 641 && directory.back().kind == -1 && created.secs == 1411146352 && created.usecs == 0 && FIFFTime::storage_size() == 8 && FIFFDirEntry::storage_size() == 16,
+                 "FIFFDirEntry/FIFFTime: the 640 tags of mne fiff_open plus the end entry; the file id was written at 1411146352 s");
 
     //! [fiff_data_ref_usage]
     // A reference to data in an external file: 2 x 32-bit type and byte order, 2 x 64-bit size and offset.
-    FiffDataRef reference;
+    FIFFDataRef reference;
     reference.size = 3LL << 31; // beyond 2 GiB
     reference.offset = 1024;
     //! [fiff_data_ref_usage]
-    ok &= expect(FiffDataRef::storage_size() == 24 && reference.size > std::numeric_limits<qint32>::max(), "FiffDataRef: 24-byte record with 64-bit size and offset");
+    ok &= expect(FIFFDataRef::storage_size() == 24 && reference.size > std::numeric_limits<qint32>::max(), "FIFFDataRef: 24-byte record with 64-bit size and offset");
 
     //! [fiff_ctf_comp_usage]
     // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
@@ -157,15 +157,15 @@ int main(int argc, char* argv[])
     //! [fiff_file_sharer_usage]
     // Hand a finished recording to another application through a shared directory.
     const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
-    FiffFileSharer consumer(shared);
+    FIFFFileSharer consumer(shared);
     consumer.clear();
-    FiffFileSharer producer(shared);
+    FIFFFileSharer producer(shared);
     producer.copy_realtime_file(rawPath.toStdU16String()).value();           // shared/realtime_file0_raw.fif
     const std::vector<std::filesystem::path> arrived = consumer.new_files(); // call it when a watcher reports a change
     //! [fiff_file_sharer_usage]
     const Raw sharedRaw = read_raw_fif(arrived.empty() ? shared : arrived.front()).value();
     ok &= expect(arrived.size() == 1 && sharedRaw.last_samp - sharedRaw.first_samp + 1 == 6007,
-                 "FiffFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
+                 "FIFFFileSharer: the consumer gets the shared recording and it reads back with all 6007 samples");
 
     //! [fiff_structure_figure]
     // The epochs of the first channel and their average, and the first CTF channel before and after compensation

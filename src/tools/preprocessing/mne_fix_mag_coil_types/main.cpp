@@ -48,7 +48,7 @@ using namespace mne;
 
 static int processFile(const std::string& name, bool doMagnes, std::string& summary)
 {
-    auto stream = FiffStream::open_update(path_from_utf8(name));
+    auto stream = FIFFStream::open_update(path_from_utf8(name));
     if (!stream) {
         Log::critical("Cannot open file for update: {}", name);
         return -1;
@@ -60,7 +60,7 @@ static int processFile(const std::string& name, bool doMagnes, std::string& summ
 
     for (int k = 0; k < stream->nent(); k++) {
         if (stream->dir()[k].kind == FIFF_CH_INFO) {
-            std::optional<FiffTag> tag;
+            std::optional<FIFFTag> tag;
             tag = stream->read_tag(stream->dir()[k].pos);
             ChannelInfo ch = tag->to_ch_info();
 

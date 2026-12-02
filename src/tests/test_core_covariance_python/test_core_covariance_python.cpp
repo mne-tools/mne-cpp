@@ -265,7 +265,7 @@ void TestCoreCovariancePython::missingKind_isReported()
 {
     // Asking for a kind the file does not contain has to fail rather than
     // return whatever covariance happens to be there first.
-    FiffStream stream(covPath().toStdU16String());
+    FIFFStream stream(covPath().toStdU16String());
     QVERIFY(stream.open());
 
     Covariance cov;

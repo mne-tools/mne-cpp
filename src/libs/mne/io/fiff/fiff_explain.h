@@ -48,7 +48,7 @@ namespace mne
  *
  * @snippet ex_fiff_api/main.cpp fiff_explain_usage
  */
-class IOSHARED_EXPORT FiffExplain
+class IOSHARED_EXPORT FIFFExplain
 {
 public:
     /**

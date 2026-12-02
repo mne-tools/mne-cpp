@@ -797,11 +797,11 @@ void compareEvents(const MatrixXi& actual, const MatrixXi& expected)
 /** @return The SSP projectors of the FIFF file @p path. */
 std::vector<Projection> readProjectors(const QString& path)
 {
-    FiffStream stream(path.toStdString());
+    FIFFStream stream(path.toStdString());
     if (!stream.open()) {
         return {};
     }
-    const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_PROJ);
+    const std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_PROJ);
     return nodes.empty() ? std::vector<Projection>() : stream.read_proj(nodes.front());
 }
 
@@ -821,17 +821,17 @@ VectorXd projectorWeights(const Projection& proj, const StringList& names)
 /** @return The number of tags of @p kind in the FIFF file @p path. */
 int countTags(const QString& path, fiff_int_t kind)
 {
-    FiffStream stream(path.toStdString());
+    FIFFStream stream(path.toStdString());
     if (!stream.open()) {
         return -1;
     }
-    return static_cast<int>(std::ranges::count_if(stream.dir(), [kind](const FiffDirEntry& entry) { return entry.kind == kind; }));
+    return static_cast<int>(std::ranges::count_if(stream.dir(), [kind](const FIFFDirEntry& entry) { return entry.kind == kind; }));
 }
 
 /** @return The integer of the tag @p kind in @p node. */
-int nodeInt(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, fiff_int_t kind)
+int nodeInt(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& node, fiff_int_t kind)
 {
-    const std::optional<FiffTag> tag = node->find_tag(stream, kind);
+    const std::optional<FIFFTag> tag = node->find_tag(stream, kind);
     return tag && tag->to_int() ? *tag->to_int() : -1;
 }
 
@@ -1366,9 +1366,9 @@ void TestToolPreprocHelpers::testAddToMeasInfoInsertsIntoMeasInfo()
     QCOMPARE(after.cols(), before.cols());
     QVERIFY(after == before);
 
-    FiffStream stream(dest.toStdString());
+    FIFFStream stream(dest.toStdString());
     QVERIFY(stream.open());
-    const std::vector<std::shared_ptr<FiffDirNode>> infos = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+    const std::vector<std::shared_ptr<FIFFDirNode>> infos = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
     QCOMPARE(infos.size(), std::size_t(1));
     QVERIFY(infos.front()->has_tag(FIFF_DESCRIPTION));
     QCOMPARE(infos.front()->dir_tree_find(FIFFB_ISOTRAK).size(), std::size_t(1));
@@ -1390,7 +1390,7 @@ void TestToolPreprocHelpers::testAddToMeasInfoErrors()
     // A file without tags adds nothing
     const QString empty = m_tmpDir.filePath("empty.fif");
     {
-        auto stream = FiffStream::start_file(empty.toStdString());
+        auto stream = FIFFStream::start_file(empty.toStdString());
         QVERIFY(stream);
         stream->end_file();
         stream->close();
@@ -1430,9 +1430,9 @@ void TestToolPreprocHelpers::testCreateCompDataMatchesMneC()
     // MNE-C read_ascii_data.c: comments skipped, the weights stored with the opposite sign and marked calibrated
     const QString out = m_tmpDir.filePath("comp.fif");
     QCOMPARE(runTool("mne_create_comp_data", {"--in", dataPath("comp_matrix.txt"), "--kind", "101", "--out", out}), 0);
-    FiffStream stream(out.toStdString());
+    FIFFStream stream(out.toStdString());
     QVERIFY(stream.open());
-    const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
+    const std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
     QCOMPARE(nodes.size(), std::size_t(1));
     QCOMPARE(nodeInt(stream, nodes.front(), FIFF_MNE_CTF_COMP_KIND), 101);
     QCOMPARE(nodeInt(stream, nodes.front(), FIFF_MNE_CTF_COMP_CALIBRATED), 1);

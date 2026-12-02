@@ -42,7 +42,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FiffStream;
+class FIFFStream;
 
 //=============================================================================================================
 /**
@@ -67,7 +67,7 @@ class FiffStream;
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigPointSet> read_dig_fif(FiffStream& stream);
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<DigPointSet> read_dig_fif(FIFFStream& stream);
 
 //=============================================================================================================
 /**
@@ -91,7 +91,7 @@ class FiffStream;
  *
  * @since 3.0.0
  */
-IOSHARED_EXPORT void write_dig(FiffStream& stream, const DigPointSet& dig);
+IOSHARED_EXPORT void write_dig(FIFFStream& stream, const DigPointSet& dig);
 
 //=============================================================================================================
 /**

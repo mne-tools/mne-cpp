@@ -48,7 +48,7 @@ private:
     QString m_filePath;
     mutable QJsonObject m_metadata;
     QFile m_file;
-    mne::FiffStream* m_stream = nullptr; // owned by m_rawData
+    mne::FIFFStream* m_stream = nullptr; // owned by m_rawData
     mne::Raw m_rawData;
 };
 

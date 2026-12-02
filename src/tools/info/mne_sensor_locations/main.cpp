@@ -85,14 +85,14 @@ int main(int argc, char* argv[])
     }
 
     // Read measurement info
-    FiffStream stream(path_from_utf8(measFile));
+    FIFFStream stream(path_from_utf8(measFile));
     if (!stream.open()) {
         Log::critical("Cannot open FIFF file: {}", measFile);
         return 1;
     }
 
     Info info;
-    std::shared_ptr<FiffDirNode> infoNode;
+    std::shared_ptr<FIFFDirNode> infoNode;
     if (!stream.read_meas_info(stream.dirtree(), info, infoNode)) {
         Log::critical("Cannot read measurement info from: {}", measFile);
         return 1;

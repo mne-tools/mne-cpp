@@ -980,7 +980,7 @@ void TestFwdLibrary::bem_readRejects()
     const auto none = BEMSurfaceSet::read(empty);
     QVERIFY(!none && none.error().code == ErrorCode::NotFound);
     QVERIFY(std::string(none.error().what()).find("no BEM surfaces") != std::string::npos);
-    FiffStream missing(std::filesystem::path(dir.filePath("missing-bem.fif").toStdU16String()));
+    FIFFStream missing(std::filesystem::path(dir.filePath("missing-bem.fif").toStdU16String()));
     const auto unopened = BEMSurfaceSet::read(missing);
     QVERIFY(!unopened && unopened.error().code == ErrorCode::Io);
 }

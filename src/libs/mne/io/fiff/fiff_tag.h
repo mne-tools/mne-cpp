@@ -22,7 +22,7 @@
  * (@c FIFFFS_MATRIX == 0x40) — and the matrix variants additionally carry
  * a coding flag in the low bits selecting dense (@c MATRIX_CODING_DENSE),
  * column-compressed sparse (@c MATRIX_CODING_CCS) or row-compressed
- * sparse (@c MATRIX_CODING_RCS) storage. @ref mne::FiffTag is the C++ wrapper
+ * sparse (@c MATRIX_CODING_RCS) storage. @ref mne::FIFFTag is the C++ wrapper
  * that holds the header fields, the raw payload bytes and a small set of
  * typed accessors (@c to_int, @c to_float, @c to_float_matrix, @c to_coord_trans,
  * @c to_ch_info, ...) that decode the payload on demand into the relevant
@@ -30,7 +30,7 @@
  *
  * The header also re-publishes the @c IS_MATRIX / @c MATRIX_CODING_*
  * bitmasks and the @c NATIVE_ENDIAN macro driven by the OS-detection
- * ladder above so callers can compare @c FiffTag::type against a
+ * ladder above so callers can compare @c FIFFTag::type against a
  * canonical mask without duplicating the bit fiddling.
  */
 
@@ -82,7 +82,6 @@
 
 #include <mne/io/io_global.h>
 #include "fiff_constants.h"
-#include "fiff_file.h"
 #include "fiff_types.h"
 #include "fiff_id.h"
 #include <mne/core/transform.h>
@@ -119,8 +118,8 @@
 namespace mne
 {
 
-class FiffStream;
-class FiffDirNode;
+class FIFFStream;
+class FIFFDirNode;
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -144,61 +143,61 @@ inline constexpr auto DATA_TYPE = 0x0000FFFF;           /**< DATA_TYPE encoding 
  * @c to_double, dense and sparse matrices via @c to_float_matrix /
  * @c to_sparse_float_matrix, and the structured FIFF records into their
  * class wrappers (@c to_fiff_id, @c to_coord_trans, @c to_ch_info,
- * @c to_dig_point, @c to_dir_entry, ...). Used by @ref FiffStream both for
+ * @c to_dig_point, @c to_dir_entry, ...). Used by @ref FIFFStream both for
  * streaming reads and for assembling tags before write_tag.
  *
  * @snippet ex_fiff_api/main.cpp fiff_stream_usage
  */
-class IOSHARED_EXPORT FiffTag
+class IOSHARED_EXPORT FIFFTag
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs a default FiffTag.
+     * Constructs a default FIFFTag.
      */
-    FiffTag();
+    FIFFTag();
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] p_FiffTag   FiffTag to copy.
+     * @param[in] p_FiffTag   FIFFTag to copy.
      */
-    FiffTag(const FiffTag& p_FiffTag) = default;
+    FIFFTag(const FIFFTag& p_FiffTag) = default;
 
     //=========================================================================================================
     /**
      * Move constructor.
      *
-     * @param[in] other   FiffTag to move from; left in a valid but unspecified state.
+     * @param[in] other   FIFFTag to move from; left in a valid but unspecified state.
      */
-    FiffTag(FiffTag&& other) = default;
+    FIFFTag(FIFFTag&& other) = default;
 
     //=========================================================================================================
     /**
      * Copy assignment operator.
      *
-     * @param[in] other   FiffTag to copy.
+     * @param[in] other   FIFFTag to copy.
      *
      * @return Reference to this object.
      */
-    FiffTag& operator=(const FiffTag& other) = default;
+    FIFFTag& operator=(const FIFFTag& other) = default;
 
     //=========================================================================================================
     /**
      * Move assignment operator.
      *
-     * @param[in] other   FiffTag to move from; left in a valid but unspecified state.
+     * @param[in] other   FIFFTag to move from; left in a valid but unspecified state.
      *
      * @return Reference to this object.
      */
-    FiffTag& operator=(FiffTag&& other) = default;
+    FIFFTag& operator=(FIFFTag&& other) = default;
 
     //=========================================================================================================
     /**
-     * Destroys the FiffTag.
+     * Destroys the FIFFTag.
      */
-    ~FiffTag() = default;
+    ~FIFFTag() = default;
 
     //=========================================================================================================
     /**
@@ -345,7 +344,7 @@ public:
      *
      * @return Fiff universially unique identifier.
      */
-    inline FiffId to_fiff_id() const;
+    inline FIFFId to_fiff_id() const;
 
     //=========================================================================================================
     /**
@@ -377,7 +376,7 @@ public:
      *
      * @return List of directory entry descriptors.
      */
-    inline std::vector<FiffDirEntry> to_dir_entry() const;
+    inline std::vector<FIFFDirEntry> to_dir_entry() const;
 
     //
     // MATRIX
@@ -407,7 +406,7 @@ public:
      * parses a sparse fiff float matrix and returns a double sparse matrix to make sure only double is used
      *
      * @return a sparse double matrix which is newly created from the parsed float; empty if the tag is
-     *         no valid sparse float matrix (see FiffSparseMatrix::fiff_get_float_sparse_matrix).
+     *         no valid sparse float matrix (see FIFFSparseMatrix::fiff_get_float_sparse_matrix).
      */
     Eigen::SparseMatrix<double> to_sparse_float_matrix() const;
 
@@ -436,7 +435,7 @@ public:
      *
      * @param[in, out] tag   Matrix tag whose dimensions, indices and data are byte-swapped in place; non-matrix tags are left untouched.
      */
-    static void convert_matrix_from_file_data(FiffTag& tag);
+    static void convert_matrix_from_file_data(FIFFTag& tag);
 
     //=========================================================================================================
     /**
@@ -444,7 +443,7 @@ public:
      *
      * @param[in, out] tag    matrix data to convert.
      */
-    static void convert_matrix_to_file_data(FiffTag& tag);
+    static void convert_matrix_to_file_data(FIFFTag& tag);
 
     //
     // Data type conversions for the little endian systems.
@@ -463,7 +462,7 @@ public:
      * @param[in] from_endian    from endian encoding.
      * @param[in] to_endian      to endian encoding.
      */
-    static void convert_tag_data(FiffTag& tag, int from_endian, int to_endian);
+    static void convert_tag_data(FIFFTag& tag, int from_endian, int to_endian);
 
     //
     // from fiff_type_spec.c
@@ -592,19 +591,19 @@ private:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffTag::storage_size()
+inline std::int32_t FIFFTag::storage_size()
 {
     // On-disk layout: kind, type, size, next (4 x fiff_int_t)
     // The on-disk size field is the payload size, size()
-    return sizeof(FiffTag::kind) + sizeof(FiffTag::type) + sizeof(fiff_int_t) /* size field on disk */
-        + sizeof(FiffTag::next);
+    return sizeof(FIFFTag::kind) + sizeof(FIFFTag::type) + sizeof(fiff_int_t) /* size field on disk */
+        + sizeof(FIFFTag::next);
 }
 
 //=============================================================================================================
 // Simple types
 //=============================================================================================================
 
-inline const std::uint8_t* FiffTag::to_byte() const
+inline const std::uint8_t* FIFFTag::to_byte() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_BYTE)
         return nullptr;
@@ -614,7 +613,7 @@ inline const std::uint8_t* FiffTag::to_byte() const
 
 //=============================================================================================================
 
-inline const std::uint16_t* FiffTag::to_unsigned_short() const
+inline const std::uint16_t* FIFFTag::to_unsigned_short() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_USHORT)
         return nullptr;
@@ -624,7 +623,7 @@ inline const std::uint16_t* FiffTag::to_unsigned_short() const
 
 //=============================================================================================================
 
-inline const std::int16_t* FiffTag::to_short() const
+inline const std::int16_t* FIFFTag::to_short() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_SHORT)
         return nullptr;
@@ -634,7 +633,7 @@ inline const std::int16_t* FiffTag::to_short() const
 
 //=============================================================================================================
 
-inline const std::uint32_t* FiffTag::to_unsigned_int() const
+inline const std::uint32_t* FIFFTag::to_unsigned_int() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_UINT)
         return nullptr;
@@ -644,7 +643,7 @@ inline const std::uint32_t* FiffTag::to_unsigned_int() const
 
 //=============================================================================================================
 
-inline const float* FiffTag::to_float() const
+inline const float* FIFFTag::to_float() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_FLOAT)
         return nullptr;
@@ -654,7 +653,7 @@ inline const float* FiffTag::to_float() const
 
 //=============================================================================================================
 
-inline const double* FiffTag::to_double() const
+inline const double* FIFFTag::to_double() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_DOUBLE)
         return nullptr;
@@ -664,7 +663,7 @@ inline const double* FiffTag::to_double() const
 
 //=============================================================================================================
 
-inline std::string FiffTag::to_string() const
+inline std::string FIFFTag::to_string() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_STRING)
         return {};
@@ -673,7 +672,7 @@ inline std::string FiffTag::to_string() const
 
 //=============================================================================================================
 
-inline const std::int16_t* FiffTag::to_dau_pack16() const
+inline const std::int16_t* FIFFTag::to_dau_pack16() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_DAU_PACK16)
         return nullptr;
@@ -685,10 +684,10 @@ inline const std::int16_t* FiffTag::to_dau_pack16() const
 // Structures
 //=============================================================================================================
 
-inline FiffId FiffTag::to_fiff_id() const
+inline FIFFId FIFFTag::to_fiff_id() const
 {
-    FiffId p_fiffID;
-    if (this->is_matrix() || this->data_type() != FIFFT_ID_STRUCT || this->size() < static_cast<std::size_t>(FiffId::storage_size()))
+    FIFFId p_fiffID;
+    if (this->is_matrix() || this->data_type() != FIFFT_ID_STRUCT || this->size() < static_cast<std::size_t>(FIFFId::storage_size()))
         return p_fiffID;
     else {
         const auto* t_pInt32 = reinterpret_cast<const std::int32_t*>(this->data());
@@ -705,7 +704,7 @@ inline FiffId FiffTag::to_fiff_id() const
 
 //=============================================================================================================
 
-inline DigPoint FiffTag::to_dig_point() const
+inline DigPoint FIFFTag::to_dig_point() const
 {
     DigPoint t_fiffDigPoint;
     if (this->is_matrix() || this->data_type() != FIFFT_DIG_POINT_STRUCT || this->size() < static_cast<std::size_t>(dig_point_struct_size))
@@ -728,7 +727,7 @@ inline DigPoint FiffTag::to_dig_point() const
 
 //=============================================================================================================
 
-inline Transform FiffTag::to_coord_trans() const
+inline Transform FIFFTag::to_coord_trans() const
 {
     Transform p_Transform;
     if (this->is_matrix() || this->data_type() != FIFFT_COORD_TRANS_STRUCT || this->size() < static_cast<std::size_t>(coord_trans_struct_size))
@@ -768,7 +767,7 @@ inline Transform FiffTag::to_coord_trans() const
 /**
  * to fiff CH INFO STRUCT
  */
-inline ChannelInfo FiffTag::to_ch_info() const
+inline ChannelInfo FIFFTag::to_ch_info() const
 {
     ChannelInfo p_ChannelInfo;
 
@@ -850,14 +849,14 @@ inline ChannelInfo FiffTag::to_ch_info() const
 
 //=============================================================================================================
 
-inline std::vector<FiffDirEntry> FiffTag::to_dir_entry() const
+inline std::vector<FIFFDirEntry> FIFFTag::to_dir_entry() const
 {
-    std::vector<FiffDirEntry> entries;
+    std::vector<FIFFDirEntry> entries;
     if (this->is_matrix() || this->data_type() != FIFFT_DIR_ENTRY_STRUCT) {
         return entries;
     }
     const auto* ints = reinterpret_cast<const std::int32_t*>(this->data());
-    const auto count = size() / static_cast<std::size_t>(FiffDirEntry::storage_size());
+    const auto count = size() / static_cast<std::size_t>(FIFFDirEntry::storage_size());
     entries.reserve(count);
     for (std::size_t k = 0; k < count; ++k) {
         entries.push_back({ints[k * 4], ints[k * 4 + 1], ints[k * 4 + 2], ints[k * 4 + 3]});

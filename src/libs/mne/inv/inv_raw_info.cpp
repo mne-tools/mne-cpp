@@ -73,9 +73,9 @@ InvRawInfo::~InvRawInfo()
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> InvRawInfo::find_meas(const std::shared_ptr<FiffDirNode>& node)
+std::shared_ptr<FIFFDirNode> InvRawInfo::find_meas(const std::shared_ptr<FIFFDirNode>& node)
 {
-    std::shared_ptr<FiffDirNode> block = node;
+    std::shared_ptr<FIFFDirNode> block = node;
     while (block && block->type != FIFFB_MEAS) {
         block = block->parent.lock();
     }
@@ -84,22 +84,22 @@ std::shared_ptr<FiffDirNode> InvRawInfo::find_meas(const std::shared_ptr<FiffDir
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> InvRawInfo::find_meas_info(const std::shared_ptr<FiffDirNode>& node)
+std::shared_ptr<FIFFDirNode> InvRawInfo::find_meas_info(const std::shared_ptr<FIFFDirNode>& node)
 {
-    const std::shared_ptr<FiffDirNode> meas = find_meas(node);
+    const std::shared_ptr<FIFFDirNode> meas = find_meas(node);
     if (!meas) {
         return {};
     }
-    const auto info = std::ranges::find(meas->children, FIFFB_MEAS_INFO, &FiffDirNode::type);
-    return info != meas->children.end() ? *info : std::shared_ptr<FiffDirNode>{};
+    const auto info = std::ranges::find(meas->children, FIFFB_MEAS_INFO, &FIFFDirNode::type);
+    return info != meas->children.end() ? *info : std::shared_ptr<FIFFDirNode>{};
 }
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> InvRawInfo::find_raw(const std::shared_ptr<FiffDirNode>& node)
+std::shared_ptr<FIFFDirNode> InvRawInfo::find_raw(const std::shared_ptr<FIFFDirNode>& node)
 {
-    std::shared_ptr<FiffDirNode> raw;
-    std::vector<std::shared_ptr<FiffDirNode>> temp;
+    std::shared_ptr<FIFFDirNode> raw;
+    std::vector<std::shared_ptr<FIFFDirNode>> temp;
     temp = node->dir_tree_find(FIFFB_RAW_DATA);
     if (temp.size() == 0) {
         temp = node->dir_tree_find(FIFFB_CONTINUOUS_DATA);
@@ -112,11 +112,11 @@ std::shared_ptr<FiffDirNode> InvRawInfo::find_raw(const std::shared_ptr<FiffDirN
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> InvRawInfo::find_maxshield(const std::shared_ptr<FiffDirNode>& node)
+std::shared_ptr<FIFFDirNode> InvRawInfo::find_maxshield(const std::shared_ptr<FIFFDirNode>& node)
 
 {
-    std::shared_ptr<FiffDirNode> raw;
-    std::vector<std::shared_ptr<FiffDirNode>> temp;
+    std::shared_ptr<FIFFDirNode> raw;
+    std::vector<std::shared_ptr<FIFFDirNode>> temp;
     temp = node->dir_tree_find(FIFFB_SMSH_RAW_DATA);
     if (temp.size() > 0)
         raw = temp[0];
@@ -125,9 +125,9 @@ std::shared_ptr<FiffDirNode> InvRawInfo::find_maxshield(const std::shared_ptr<Fi
 
 //=============================================================================================================
 
-int InvRawInfo::get_meas_info(FiffStream& stream,
-                              std::shared_ptr<FiffDirNode>& node,
-                              std::unique_ptr<FiffId>& id,
+int InvRawInfo::get_meas_info(FIFFStream& stream,
+                              std::shared_ptr<FIFFDirNode>& node,
+                              std::unique_ptr<FIFFId>& id,
                               int* nchan,
                               float* sfreq,
                               float* highpass,
@@ -135,38 +135,38 @@ int InvRawInfo::get_meas_info(FiffStream& stream,
                               std::vector<ChannelInfo>& chp,
                               mne::Transform& trans)
 {
-    FiffTime dummy;
+    FIFFTime dummy;
     return get_meas_info(stream, node, id, nchan, sfreq, highpass, lowpass, chp, trans, dummy);
 }
 
 //=============================================================================================================
 
-int InvRawInfo::get_meas_info(FiffStream& stream,
-                              std::shared_ptr<FiffDirNode>& node,
-                              std::unique_ptr<FiffId>& id,
+int InvRawInfo::get_meas_info(FIFFStream& stream,
+                              std::shared_ptr<FIFFDirNode>& node,
+                              std::unique_ptr<FIFFId>& id,
                               int* nchan,
                               float* sfreq,
                               float* highpass,
                               float* lowpass,
                               std::vector<ChannelInfo>& chp,
                               mne::Transform& trans,
-                              FiffTime& start_time)
+                              FIFFTime& start_time)
 {
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     std::vector<ChannelInfo> ch;
     ChannelInfo this_ch;
     mne::Transform t;
     int j, k;
     int to_find = 4;
-    std::vector<std::shared_ptr<FiffDirNode>> hpi;
-    std::shared_ptr<FiffDirNode> meas;
-    std::shared_ptr<FiffDirNode> meas_info;
+    std::vector<std::shared_ptr<FIFFDirNode>> hpi;
+    std::shared_ptr<FIFFDirNode> meas;
+    std::shared_ptr<FIFFDirNode> meas_info;
     fiff_int_t kind, pos;
     bool found_meas_date = false;
 
     trans = mne::Transform();
     id.reset();
-    start_time = FiffTime();
+    start_time = FIFFTime();
     /*
         * Find desired parents
         */
@@ -183,7 +183,7 @@ int InvRawInfo::get_meas_info(FiffStream& stream,
        * Is there a block id is in the FIFFB_MEAS node?
        */
     if (!meas->id.empty()) {
-        id = std::make_unique<FiffId>();
+        id = std::make_unique<FIFFId>();
         id->version = meas->id.version;
         id->machid[0] = meas->id.machid[0];
         id->machid[1] = meas->id.machid[1];
@@ -248,8 +248,8 @@ int InvRawInfo::get_meas_info(FiffStream& stream,
                 if (t_pTag = stream.read_tag(pos); !t_pTag)
                     return (-1);
                 {
-                    const FiffTime* pTime = reinterpret_cast<const FiffTime*>(t_pTag->data());
-                    start_time = FiffTime(pTime->secs, pTime->usecs);
+                    const FIFFTime* pTime = reinterpret_cast<const FIFFTime*>(t_pTag->data());
+                    start_time = FIFFTime(pTime->secs, pTime->usecs);
                     found_meas_date = true;
                 }
                 break;
@@ -306,7 +306,7 @@ int InvRawInfo::get_meas_info(FiffStream& stream,
         if (id)
             start_time = id->time;
         else
-            start_time = FiffTime();
+            start_time = FIFFTime();
     }
     return (0);
 }
@@ -315,19 +315,19 @@ int InvRawInfo::get_meas_info(FiffStream& stream,
 
 int InvRawInfo::load(const std::filesystem::path& name, int allow_maxshield, std::unique_ptr<InvRawInfo>& infop)
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     int res = FIFF_FAIL;
     std::vector<ChannelInfo> chs; /* Channel info */
     mne::Transform trans;         /* The coordinate transformation */
-    std::unique_ptr<FiffId> id;   /* Measurement id */
+    std::unique_ptr<FIFFId> id;   /* Measurement id */
     std::unique_ptr<InvRawInfo> info;
     int nchan = 0;     /* Number of channels */
     float sfreq = 0.0; /* Sampling frequency */
     float highpass;    /* Highpass filter frequency */
     float lowpass;     /* Lowpass filter frequency */
-    std::shared_ptr<FiffDirNode> raw;
-    FiffTime start_time;
+    std::shared_ptr<FIFFDirNode> raw;
+    FIFFTime start_time;
     int k;
     int maxshield_data = false;
     /*
@@ -383,7 +383,7 @@ int InvRawInfo::load(const std::filesystem::path& name, int allow_maxshield, std
     info->highpass = highpass;
     info->maxshield_data = maxshield_data;
     if (id) {
-        info->id = std::make_unique<FiffId>(*id);
+        info->id = std::make_unique<FIFFId>(*id);
     }
     /*
        * Getting starting time from measurement ID is not too accurate...

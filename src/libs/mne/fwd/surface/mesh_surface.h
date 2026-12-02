@@ -87,7 +87,7 @@ public:
      *
      * @param[in] stream  The stream to write to; the caller opens and closes the block.
      */
-    void write_to_stream(mne::FiffStream& stream) const;
+    void write_to_stream(mne::FIFFStream& stream) const;
 
     //=========================================================================================================
     // FreeSurferSurface geometry const methods

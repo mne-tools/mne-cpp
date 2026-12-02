@@ -99,7 +99,7 @@ public:
      *
      * @return The model, or why the stream cannot be read (see read(path)).
      */
-    [[nodiscard]] static mne::Expected<BEMSurfaceSet> read(mne::FiffStream& stream, bool patch_stats = true);
+    [[nodiscard]] static mne::Expected<BEMSurfaceSet> read(mne::FIFFStream& stream, bool patch_stats = true);
 
     //=========================================================================================================
     /**
@@ -117,7 +117,7 @@ public:
      *
      * @param[in] stream  The stream to write to.
      */
-    void write_to_stream(mne::FiffStream& stream) const;
+    void write_to_stream(mne::FIFFStream& stream) const;
 
     /** @return The number of surfaces. */
     std::size_t size() const noexcept

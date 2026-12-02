@@ -114,13 +114,13 @@ int main(int argc, char* argv[])
 
     // 2. Load target measurement info
     Log::info("Loading target info: {}", toFile);
-    FiffStream toStream(path_from_utf8(toFile));
+    FIFFStream toStream(path_from_utf8(toFile));
     if (!toStream.open()) {
         Log::critical("Cannot open target file: {}", toFile);
         return 1;
     }
     Info targetInfo;
-    std::shared_ptr<FiffDirNode> targetNode;
+    std::shared_ptr<FIFFDirNode> targetNode;
     if (!toStream.read_meas_info(toStream.dirtree(), targetInfo, targetNode)) {
         Log::critical("Cannot read target measurement info: {}", toFile);
         return 1;

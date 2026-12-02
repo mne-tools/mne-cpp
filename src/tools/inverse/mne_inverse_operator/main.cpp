@@ -161,7 +161,7 @@ static Info buildInfoFromForward(const Forward& forward,
 static std::vector<Projection> readProjFile(const std::string& fileName)
 {
     std::vector<Projection> projs;
-    FiffStream stream(path_from_utf8(fileName));
+    FIFFStream stream(path_from_utf8(fileName));
     if (!stream.open()) {
         Log::warning("  WARNING: Could not open projection file {}", fileName);
         return projs;

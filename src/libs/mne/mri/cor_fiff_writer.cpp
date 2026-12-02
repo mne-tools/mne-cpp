@@ -9,7 +9,7 @@
  * @date     February 2026
  * @brief    Implementation of @ref mne::CORFIFFWriter: block-and-tag serialiser that emits a FIFF MRI set from an in-memory @ref MRIVolume.
  *
- * Drives a @ref mne::FiffStream through the nested
+ * Drives a @ref mne::FIFFStream through the nested
  * @c FIFFB_MRI / @c FIFFB_MRI_SET / @c FIFFB_MRI_SLICE block
  * hierarchy declared in the header. For each slice it writes
  * the geometry tags (@c FIFF_MRI_WIDTH / @c FIFF_MRI_HEIGHT and
@@ -32,7 +32,6 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/transform.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>
 
@@ -79,7 +78,7 @@ bool CORFIFFWriter::write(const std::string& fileName,
     //   /FIFFB_MRI
     //
 
-    auto stream = FiffStream::start_file(fileName);
+    auto stream = FIFFStream::start_file(fileName);
 
     if (!stream) {
         mne::Log::critical("CORFIFFWriter::write - Could not open file for writing: {}", fileName);
@@ -131,7 +130,7 @@ bool CORFIFFWriter::write(const std::string& fileName,
         stream->write_int(FIFF_MRI_PIXEL_ENCODING, &encoding);
 
         // Pixel data
-        FiffTag pixelTag;
+        FIFFTag pixelTag;
         pixelTag.kind = FIFF_MRI_PIXEL_DATA;
 
         int nPixels = slice.width * slice.height;

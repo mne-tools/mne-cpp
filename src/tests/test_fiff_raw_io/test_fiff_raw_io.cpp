@@ -79,7 +79,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffStream: open/close, directory tree, tag reading
+    // FIFFStream: open/close, directory tree, tag reading
     //=========================================================================
     void fiffStream_openRaw()
     {
@@ -89,7 +89,7 @@ private slots:
         QFile file(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif");
         QVERIFY(file.exists());
 
-        FiffStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdU16String());
+        FIFFStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdU16String());
         QVERIFY(stream.open());
 
         // Check the directory tree was read
@@ -97,7 +97,7 @@ private slots:
         QVERIFY(stream.dir().size() > 0);
 
         // Read file ID
-        FiffId fileId = stream.id();
+        FIFFId fileId = stream.id();
         QVERIFY(fileId.version > 0 || fileId.machid[0] != 0 || fileId.machid[1] != 0);
 
         stream.close();
@@ -108,27 +108,27 @@ private slots:
         if (!hasData())
             QSKIP("No test data");
 
-        auto stream = std::make_unique<FiffStream>(QString(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdU16String());
+        auto stream = std::make_unique<FIFFStream>(QString(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdU16String());
         stream->open();
 
         // Find measurement info block
-        std::vector<std::shared_ptr<FiffDirNode>> meas = stream->dirtree()->dir_tree_find(FIFFB_MEAS);
+        std::vector<std::shared_ptr<FIFFDirNode>> meas = stream->dirtree()->dir_tree_find(FIFFB_MEAS);
         QVERIFY(meas.size() > 0);
 
-        std::vector<std::shared_ptr<FiffDirNode>> measInfo = stream->dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+        std::vector<std::shared_ptr<FIFFDirNode>> measInfo = stream->dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
         QVERIFY(measInfo.size() > 0);
 
         // Searching returns the tree's own nodes, not copies of them.
         QCOMPARE(meas.front()->dir_tree_find(FIFFB_MEAS_INFO).front(), measInfo.front());
         QCOMPARE(measInfo.front()->parent.lock(), meas.front());
 
-        std::vector<std::shared_ptr<FiffDirNode>> rawBlocks = stream->dirtree()->dir_tree_find(FIFFB_RAW_DATA);
+        std::vector<std::shared_ptr<FIFFDirNode>> rawBlocks = stream->dirtree()->dir_tree_find(FIFFB_RAW_DATA);
         QVERIFY(!rawBlocks.empty());
 
         stream->close();
 
         // The tree is released with its last owner, although children point back to their parents.
-        const std::weak_ptr<FiffDirNode> root = stream->dirtree();
+        const std::weak_ptr<FIFFDirNode> root = stream->dirtree();
         QVERIFY(!meas.front()->parent.expired());
         meas.clear();
         measInfo.clear();
@@ -143,11 +143,11 @@ private slots:
             QSKIP("No test data");
 
         QFile file(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif");
-        FiffStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdU16String());
+        FIFFStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdU16String());
         stream.open();
 
         // Read first few tags from directory
-        for (const FiffDirEntry& entry : stream.dir() | std::views::take(20)) {
+        for (const FIFFDirEntry& entry : stream.dir() | std::views::take(20)) {
             if (entry.pos < 0)
                 continue;
             const auto tag = stream.read_tag(entry.pos);
@@ -294,7 +294,7 @@ private slots:
         QFile tmpFile(dir.filePath("raw.fif"));
 
         RowVectorXd cals;
-        auto outStream = FiffStream::start_writing_raw(tmpFile.fileName().toStdU16String(), raw.info, cals);
+        auto outStream = FIFFStream::start_writing_raw(tmpFile.fileName().toStdU16String(), raw.info, cals);
         QVERIFY(outStream != nullptr);
 
         // Read and write first 1 second
@@ -404,9 +404,9 @@ private slots:
         QCOMPARE(cov.projs.size(), 4);
 
         // Try stream-based reading
-        FiffStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdU16String());
+        FIFFStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdU16String());
         if (stream.open()) {
-            std::vector<std::shared_ptr<FiffDirNode>> covNodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_COV);
+            std::vector<std::shared_ptr<FIFFDirNode>> covNodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_COV);
             QVERIFY(covNodes.size() > 0 || true);
             stream.close();
         }
@@ -445,11 +445,11 @@ private slots:
             QSKIP("No test data");
 
         // Read the head<->MRI transform
-        FiffStream stream(QString(m_sDataPath + "/MEG/sample/all-trans.fif").toStdU16String());
+        FIFFStream stream(QString(m_sDataPath + "/MEG/sample/all-trans.fif").toStdU16String());
         QVERIFY(stream.open());
 
         // Search for coordinate transforms
-        std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS);
+        std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS);
         if (nodes.empty())
             nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE);
 
@@ -479,7 +479,7 @@ private slots:
         if (!file.exists())
             QSKIP("icp-trans.fif not found");
 
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
         for (std::size_t i = 0; i < stream.dir().size(); ++i) {
@@ -500,7 +500,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffStream: read HPI file (exercises different code paths)
+    // FIFFStream: read HPI file (exercises different code paths)
     //=========================================================================
     void fiffStream_openHpiFile()
     {
@@ -523,7 +523,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffStream: open evoked file and explore tree structure
+    // FIFFStream: open evoked file and explore tree structure
     //=========================================================================
     void fiffStream_exploreEvokedTree()
     {
@@ -531,20 +531,20 @@ private slots:
             QSKIP("No test data");
 
         QFile file(m_sDataPath + "/MEG/sample/sample_audvis-ave.fif");
-        FiffStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String());
+        FIFFStream stream(QString(m_sDataPath + "/MEG/sample/sample_audvis-ave.fif").toStdU16String());
         QVERIFY(stream.open());
 
         // Find evoked blocks
-        std::vector<std::shared_ptr<FiffDirNode>> evoked = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
+        std::vector<std::shared_ptr<FIFFDirNode>> evoked = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
         QVERIFY(evoked.size() > 0);
 
         // Find measurement info
-        std::vector<std::shared_ptr<FiffDirNode>> measInfo = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+        std::vector<std::shared_ptr<FIFFDirNode>> measInfo = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
         QVERIFY(measInfo.size() > 0);
 
         // Read specific tags from measurement info
         if (measInfo.size() > 0) {
-            for (const FiffDirEntry& entry : measInfo[0]->dir) {
+            for (const FIFFDirEntry& entry : measInfo[0]->dir) {
                 const auto tag = stream.read_tag(entry.pos);
                 QVERIFY(tag);
                 if (tag->kind == FIFF_SFREQ) {
@@ -558,7 +558,7 @@ private slots:
     }
 
     //=========================================================================
-    // FiffStream: read forward solution file tree
+    // FIFFStream: read forward solution file tree
     //=========================================================================
     void fiffStream_exploreFwdTree()
     {
@@ -570,22 +570,22 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution file not found");
 
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
         // Find MNE forward solution block
-        std::vector<std::shared_ptr<FiffDirNode>> fwdBlocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
+        std::vector<std::shared_ptr<FIFFDirNode>> fwdBlocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
         QVERIFY(fwdBlocks.size() > 0);
 
         // Find source space blocks
-        std::vector<std::shared_ptr<FiffDirNode>> srcBlocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_SOURCE_SPACE);
+        std::vector<std::shared_ptr<FIFFDirNode>> srcBlocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_SOURCE_SPACE);
         QVERIFY(srcBlocks.size() > 0);
 
         stream.close();
     }
 
     //=========================================================================
-    // FiffStream: read BEM file structures
+    // FIFFStream: read BEM file structures
     //=========================================================================
     void fiffStream_exploreBemTree()
     {
@@ -597,18 +597,18 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
         // Find BEM surface blocks
-        std::vector<std::shared_ptr<FiffDirNode>> bemBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM_SURF);
+        std::vector<std::shared_ptr<FIFFDirNode>> bemBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM_SURF);
         QVERIFY(bemBlocks.size() > 0);
 
         stream.close();
     }
 
     //=========================================================================
-    // FiffStream: read source space file
+    // FIFFStream: read source space file
     //=========================================================================
     void fiffStream_exploreSourceSpaceTree()
     {
@@ -620,16 +620,16 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
         // Find source space blocks
-        std::vector<std::shared_ptr<FiffDirNode>> srcBlocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_SOURCE_SPACE);
+        std::vector<std::shared_ptr<FIFFDirNode>> srcBlocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_SOURCE_SPACE);
         QVERIFY(srcBlocks.size() > 0);
 
         // Read tags from first source space
         if (srcBlocks.size() > 0) {
-            for (const FiffDirEntry& entry : srcBlocks[0]->dir | std::views::take(30)) {
+            for (const FIFFDirEntry& entry : srcBlocks[0]->dir | std::views::take(30)) {
                 const auto tag = stream.read_tag(entry.pos);
                 QVERIFY(tag);
             }
@@ -703,11 +703,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffId: new_file_id
+    // FIFFId: new_file_id
     //=========================================================================
     void fiffId_newFileId()
     {
-        FiffId id = FiffId::new_file_id();
+        FIFFId id = FIFFId::new_file_id();
         QVERIFY(id.version > 0 || true);
     }
 
@@ -735,7 +735,7 @@ private slots:
 
     //=========================================================================
     // Regression: Raw borrows a non-owning QIODevice* via
-    // FiffStream.  The caller MUST keep the QFile alive for the entire
+    // FIFFStream.  The caller MUST keep the QFile alive for the entire
     // lifetime of Raw.  This test verifies that doing so (the
     // correct pattern used by mainwindow.cpp after the fix) allows
     // read_raw_segment to succeed.  See commit 2e2d941ac.
@@ -783,7 +783,7 @@ private slots:
 
         {
             RowVectorXd cals;
-            auto outStream = FiffStream::start_writing_raw(path, src.info, cals);
+            auto outStream = FIFFStream::start_writing_raw(path, src.info, cals);
             QVERIFY(outStream);
             // Deliberately write no raw buffers before finishing.
             outStream->finish_writing_raw();

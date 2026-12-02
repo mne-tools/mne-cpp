@@ -489,11 +489,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffDirNode — coverage tests
+    // FIFFDirNode — coverage tests
     //=========================================================================
     void dirNode_defaultCtor()
     {
-        FiffDirNode node;
+        FIFFDirNode node;
         QCOMPARE(node.type, -1);
         QCOMPARE(node.nent(), 0);
         QVERIFY(node.children.empty());

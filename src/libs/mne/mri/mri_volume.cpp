@@ -36,7 +36,7 @@
 
 #include "mgh_reader.h"
 #include "nifti_reader.h"
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

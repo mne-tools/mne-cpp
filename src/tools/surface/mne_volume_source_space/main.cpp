@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
         Log::critical("Cannot write output file: {}", outFile);
         return 1;
     }
-    auto outStream = FiffStream::start_file(path_from_utf8(outFile));
+    auto outStream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!outStream) {
         Log::critical("Cannot write output file: {}", outFile);
         return 1;

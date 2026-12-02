@@ -45,7 +45,6 @@
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 
@@ -282,7 +281,7 @@ void TestCoreDigPointPython::writeRoundTrip()
 
     // FIFF_MNE_COORD_FRAME in the isotrak block puts every point into that frame, as mne's _read_dig_fif
     const std::string framed = dir.filePath("framed.fif").toStdString();
-    auto stream = FiffStream::start_file(framed);
+    auto stream = FIFFStream::start_file(framed);
     stream->start_block(FIFFB_MEAS);
     stream->start_block(FIFFB_MEAS_INFO);
     stream->start_block(FIFFB_ISOTRAK);

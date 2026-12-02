@@ -169,7 +169,7 @@ private:
     std::vector<mne::ChannelInfo> m_listCompChs; /**< Compensator channel list. */
     int m_iNChan = 0;                            /**< Number of channels. */
 
-    mne::FiffId m_mri_id;        /**< MRI file ID. */
+    mne::FIFFId m_mri_id;        /**< MRI file ID. */
     mne::InfoId m_meas_id;       /**< Measurement ID. */
     mne::Transform m_mri_head_t; /**< MRI-to-head transform. */
     mne::Transform m_meg_head_t; /**< MEG-to-head transform. */

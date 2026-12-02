@@ -57,11 +57,11 @@ using mne::ErrorCode;
 using mne::Expected;
 using mne::fail;
 
-Expected<SourceSpaceHemisphere> read_source_space(FiffStream& stream, const std::shared_ptr<FiffDirNode>& p_Tree, const std::string& name)
+Expected<SourceSpaceHemisphere> read_source_space(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& p_Tree, const std::string& name)
 {
     SourceSpaceHemisphere p_Hemisphere;
 
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
     //=====================================================================
     // Surface unless the file says otherwise, as in MNE-Python
@@ -177,8 +177,8 @@ Expected<SourceSpaceHemisphere> read_source_space(FiffStream& stream, const std:
     //
     //   Use triangulation
     //
-    std::optional<FiffTag> t_pTag1;
-    std::optional<FiffTag> t_pTag2;
+    std::optional<FIFFTag> t_pTag1;
+    std::optional<FIFFTag> t_pTag2;
     t_pTag1 = p_Tree->find_tag(stream, FIFF_MNE_SOURCE_SPACE_NUSE_TRI);
     t_pTag2 = t_pTag1 ? p_Tree->find_tag(stream, FIFF_MNE_SOURCE_SPACE_USE_TRIANGLES) : std::nullopt;
     if (!t_pTag1 || !t_pTag2) {
@@ -214,10 +214,10 @@ Expected<SourceSpaceHemisphere> read_source_space(FiffStream& stream, const std:
     t_pTag1 = p_Tree->find_tag(stream, FIFF_MNE_SOURCE_SPACE_DIST);
     t_pTag2 = t_pTag1 ? p_Tree->find_tag(stream, FIFF_MNE_SOURCE_SPACE_DIST_LIMIT) : std::nullopt;
     if (!t_pTag1 || !t_pTag2) {
-        p_Hemisphere.dist = FiffSparseMatrix();
+        p_Hemisphere.dist = FIFFSparseMatrix();
         p_Hemisphere.dist_limit = 0;
     } else {
-        auto dist_lower = FiffSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag1);
+        auto dist_lower = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag1);
         if (dist_lower) {
             auto dist_full = dist_lower->mne_add_upper_triangle_rcs();
             if (dist_full) {
@@ -456,7 +456,7 @@ SourceSpaces SourceSpaces::pick_regions(const std::vector<Label>& p_qListLabels)
 
 Expected<SourceSpaces> SourceSpaces::read(const std::filesystem::path& path, bool add_geom)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
@@ -465,20 +465,20 @@ Expected<SourceSpaces> SourceSpaces::read(const std::filesystem::path& path, boo
 
 //=============================================================================================================
 
-Expected<SourceSpaces> SourceSpaces::read(FiffStream& stream, bool add_geom)
+Expected<SourceSpaces> SourceSpaces::read(FIFFStream& stream, bool add_geom)
 {
     const std::string name = stream.stream_name();
     if (!stream.is_open() && !stream.open()) {
         return fail(ErrorCode::Io, "cannot open {}", name);
     }
-    const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_SOURCE_SPACE);
+    const std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_SOURCE_SPACE);
     if (nodes.empty()) {
         return fail(ErrorCode::NotFound, "no source spaces in {}", name);
     }
 
     SourceSpaces spaces;
     spaces.m_sourceSpaces.reserve(nodes.size());
-    for (const std::shared_ptr<FiffDirNode>& node : nodes) {
+    for (const std::shared_ptr<FIFFDirNode>& node : nodes) {
         auto hemisphere = read_source_space(stream, node, name);
         if (!hemisphere) {
             return std::unexpected(hemisphere.error());
@@ -496,7 +496,7 @@ Expected<SourceSpaces> SourceSpaces::read(FiffStream& stream, bool add_geom)
 
 Expected<void> SourceSpaces::write(const std::filesystem::path& path) const
 {
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }
@@ -523,7 +523,7 @@ bool SourceSpaces::transform_source_space_to(fiff_int_t dest, mne::Transform& tr
 
 //=============================================================================================================
 
-void SourceSpaces::write_to_stream(FiffStream& stream) const
+void SourceSpaces::write_to_stream(FIFFStream& stream) const
 {
     for (size_t h = 0; h < m_sourceSpaces.size(); ++h) {
         Log::info("\tWrite a source space... ");

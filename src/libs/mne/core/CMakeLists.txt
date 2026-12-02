@@ -56,6 +56,7 @@ set(HEADERS
     events.h
     evoked_set.h
     covariance.h
+    covariance_description.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

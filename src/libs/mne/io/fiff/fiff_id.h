@@ -22,8 +22,8 @@
  * to their source recording. All four are physically the same record:
  * the legacy @c fiffIdRec.
  *
- * @ref mne::FiffId is the C++ wrapper for that record. It exposes the version
- * word, the 2x32-bit @c machid hardware identifier and a @ref mne::FiffTime
+ * @ref mne::FIFFId is the C++ wrapper for that record. It exposes the version
+ * word, the 2x32-bit @c machid hardware identifier and a @ref mne::FIFFTime
  * creation time, plus convenience constructors that synthesize a fresh
  * ID for a newly written file (mirroring @c mne.io.write.write_id in
  * MNE-Python).
@@ -60,22 +60,22 @@ namespace mne
  * @brief 128-bit FIFF identifier: hardware machine ID plus creation time, stamped on every file and block.
  *
  * On-disk layout is a 20-byte record (version + 2x4-byte machine ID +
- * 8-byte @ref FiffTime). The @c machid is filled from the host MAC
- * address by @c FiffStream::write_id when generating new identifiers,
+ * 8-byte @ref FIFFTime). The @c machid is filled from the host MAC
+ * address by @c FIFFStream::write_id when generating new identifiers,
  * matching the Neuromag acquisition stack so file lineage stays
  * reconstructible.
  *
  * @snippet ex_fiff_api/main.cpp fiff_stream_usage
  */
 
-class IOSHARED_EXPORT FiffId
+class IOSHARED_EXPORT FIFFId
 {
 public:
     //=========================================================================================================
     /**
      * Default Constructor
      */
-    FiffId();
+    FIFFId();
 
     //=========================================================================================================
     /**
@@ -83,7 +83,7 @@ public:
      *
      * @param[in] p_FiffId   Universially unique identifier which should be copied.
      */
-    FiffId(const FiffId& p_FiffId);
+    FIFFId(const FIFFId& p_FiffId);
 
     //=========================================================================================================
     /**
@@ -93,7 +93,7 @@ public:
      *
      * @since 3.0.0
      */
-    FiffId(const InfoId& id); // NOLINT(google-explicit-constructor): the info stores its IDs as InfoId
+    FIFFId(const InfoId& id); // NOLINT(google-explicit-constructor): the info stores its IDs as InfoId
 
     //=========================================================================================================
     /**
@@ -114,21 +114,21 @@ public:
      *
      * @return reference to this object.
      */
-    FiffId& operator=(const FiffId& other) = default;
+    FIFFId& operator=(const FIFFId& other) = default;
 
     //=========================================================================================================
     /**
      * Destroys the universially unique identifier.
      */
-    ~FiffId();
+    ~FIFFId();
 
     //=========================================================================================================
     /**
      * Constructs a (hopefully) unique file id.
      *
-     * @return A new unique FiffId.
+     * @return A new unique FIFFId.
      */
-    static FiffId new_file_id();
+    static FIFFId new_file_id();
 
     //=========================================================================================================
     /**
@@ -148,11 +148,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns a default FiffId object to be used as a mutable placeholder for a default instance of the class.
+     * Returns a default FIFFId object to be used as a mutable placeholder for a default instance of the class.
      *
-     * @return Reference to the default FiffId instance.
+     * @return Reference to the default FIFFId instance.
      */
-    static FiffId& getDefault();
+    static FIFFId& getDefault();
 
     //=========================================================================================================
     /**
@@ -195,40 +195,40 @@ public:
     std::string to_string() const;
 
     /**
-     * Compares two FiffId instances for equality.
+     * Compares two FIFFId instances for equality.
      *
-     * @param[in] a   First FiffId.
-     * @param[in] b   Second FiffId.
+     * @param[in] a   First FIFFId.
+     * @param[in] b   Second FIFFId.
      *
      * @return true if both IDs are equal, false otherwise.
      */
-    friend bool operator==(const FiffId& a, const FiffId& b);
+    friend bool operator==(const FIFFId& a, const FIFFId& b);
 
 public:
     fiff_int_t version;   /**< File version. */
     fiff_int_t machid[2]; /**< Unique machine ID. */
-    FiffTime time;        /**< Time of the ID creation. */
+    FIFFTime time;        /**< Time of the ID creation. */
 };
 
 //=============================================================================================================
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline bool FiffId::empty() const
+inline bool FIFFId::empty() const
 {
     return this->version <= 0;
 }
 
 //=============================================================================================================
 
-inline std::int32_t FiffId::storage_size()
+inline std::int32_t FIFFId::storage_size()
 {
-    return sizeof(FiffId::version) + sizeof(FiffId::machid) + FiffTime::storage_size();
+    return sizeof(FIFFId::version) + sizeof(FIFFId::machid) + FIFFTime::storage_size();
 }
 
 //=============================================================================================================
 
-inline bool operator==(const FiffId& a, const FiffId& b)
+inline bool operator==(const FIFFId& a, const FIFFId& b)
 {
     return (a.version == b.version &&
             a.machid[0] == b.machid[0] &&

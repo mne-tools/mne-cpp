@@ -97,7 +97,7 @@ void ForwardSolver::initFwd()
     m_iNChan = 0;
 
     int k;
-    m_mri_id = FiffId();
+    m_mri_id = FIFFId();
     m_meas_id = InfoId();
 
     std::ofstream filteredFile;
@@ -185,8 +185,8 @@ void ForwardSolver::initFwd()
             return;
         }
         m_mri_head_t = *mriHead;
-        auto mriStream = FiffStream::open(mne::path_from_utf8(m_pSettings->mriname));
-        m_mri_id = mriStream ? mriStream->id() : FiffId();
+        auto mriStream = FIFFStream::open(mne::path_from_utf8(m_pSettings->mriname));
+        m_mri_id = mriStream ? mriStream->id() : FIFFId();
         if (m_mri_id.empty()) {
             mne::Log::critical("Couldn't read MRI file id (How come?)");
             return;
@@ -206,12 +206,12 @@ void ForwardSolver::initFwd()
     // Read the channel information and the MEG device -> head coordinate transformation
 
     if (!m_pSettings->pInfo) {
-        auto pStream = FiffStream::open(mne::path_from_utf8(m_pSettings->measname));
+        auto pStream = FIFFStream::open(mne::path_from_utf8(m_pSettings->measname));
         if (!pStream) {
             mne::Log::critical("{}", pStream.error().what());
             return;
         }
-        std::shared_ptr<mne::FiffDirNode> DirNode;
+        std::shared_ptr<mne::FIFFDirNode> DirNode;
         mne::Info fiffInfo;
         if (!pStream->read_meas_info(pStream->dirtree(), fiffInfo, DirNode)) {
             mne::Log::critical("Could not find the channel information.");
@@ -483,7 +483,7 @@ void ForwardSolver::populateMetadata(Forward& fwd)
 
     // Bad channels
     if (!m_pSettings->measname.empty()) {
-        if (auto badStream = FiffStream::open(mne::path_from_utf8(m_pSettings->measname)))
+        if (auto badStream = FIFFStream::open(mne::path_from_utf8(m_pSettings->measname)))
             fwd.info.bads = badStream->read_bad_channels(badStream->dirtree());
     }
 }

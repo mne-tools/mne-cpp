@@ -10,9 +10,9 @@
  * @date     March 2021
  * @brief    Hands finished FIFF recordings from one application to another through a shared directory.
  *
- * The producer (e.g. MNE Scan's file writer) calls @ref mne::FiffFileSharer::copy_realtime_file, which copies
+ * The producer (e.g. MNE Scan's file writer) calls @ref mne::FIFFFileSharer::copy_realtime_file, which copies
  * a recording into the shared directory as @c realtime_file<N>_raw.fif and closes its raw block so it is a complete
- * FIFF file. The consumer (e.g. MNE Analyze) calls @ref mne::FiffFileSharer::new_files whenever it is told the
+ * FIFF file. The consumer (e.g. MNE Analyze) calls @ref mne::FIFFFileSharer::new_files whenever it is told the
  * directory changed, for instance by a file system watcher.
  */
 
@@ -46,14 +46,14 @@ namespace mne
  *
  * @snippet ex_fiff_structure/main.cpp fiff_file_sharer_usage
  */
-class IOSHARED_EXPORT FiffFileSharer
+class IOSHARED_EXPORT FIFFFileSharer
 {
 public:
     //=========================================================================================================
     /**
      * @param[in] directory   The shared directory; a relative path is taken from the current directory now.
      */
-    explicit FiffFileSharer(const std::filesystem::path& directory = "realtime_shared_files");
+    explicit FIFFFileSharer(const std::filesystem::path& directory = "realtime_shared_files");
 
     /** @return The shared directory, absolute. */
     const std::filesystem::path& directory() const;

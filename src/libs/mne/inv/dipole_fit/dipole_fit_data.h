@@ -365,7 +365,7 @@ public:
     int nmeg;                                      /**< How many MEG. */
     int neeg;                                      /**< How many EEG. */
     StringList ch_names;                           /**< List of all channel names. */
-    std::unique_ptr<mne::FiffSparseMatrix> pick;   /**< Matrix to pick data from the full data set which may contain channels we are not interested in (currently unused). */
+    std::unique_ptr<mne::FIFFSparseMatrix> pick;   /**< Matrix to pick data from the full data set which may contain channels we are not interested in (currently unused). */
     std::unique_ptr<mne::SensorCoilSet> meg_coils; /**< MEG coil definitions. */
     std::unique_ptr<mne::SensorCoilSet> eeg_els;   /**< EEG electrode definitions. */
     Eigen::Vector3f r0;                            /**< Sphere model origin. */

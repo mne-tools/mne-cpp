@@ -22,7 +22,7 @@
 #include "inv_meas_data_set.h"
 
 #include <mne/base/log.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // STL INCLUDES

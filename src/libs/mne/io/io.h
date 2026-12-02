@@ -26,9 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "description_parser.h"
 #include "io_global.h"
-#include "process_description.h"
 #include "raw_reader.h"
 
 #include "brainvision/brainvision_reader.h"
@@ -46,11 +44,10 @@
 #include "fiff/fiff_events_io.h"
 #include "fiff/fiff_evoked_io.h"
 #include "fiff/fiff_explain.h"
-#include "fiff/fiff_file.h"
 #include "fiff/fiff_file_sharer.h"
 #include "fiff/fiff_id.h"
 #include "fiff/fiff_info_io.h"
-#include "fiff/fiff_io.h"
+#include "fiff/fiff_file.h"
 #include "fiff/fiff_raw_dir.h"
 #include "fiff/fiff_raw_io.h"
 #include "fiff/fiff_sparse_matrix.h"

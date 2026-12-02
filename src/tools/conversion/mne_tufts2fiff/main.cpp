@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/endian.h>
@@ -341,7 +341,7 @@ int main(int argc, char* argv[])
     }
 
     Eigen::RowVectorXd writeCals;
-    auto stream = FiffStream::start_writing_raw(mne::path_from_utf8(outFile), info, writeCals);
+    auto stream = FIFFStream::start_writing_raw(mne::path_from_utf8(outFile), info, writeCals);
     if (!stream) {
         Log::critical("Cannot create output FIFF file.");
         return 1;

@@ -147,7 +147,7 @@ int main(int argc, char* argv[])
         Log::critical("Cannot open output file: {}", outFile);
         return 1;
     }
-    auto stream = FiffStream::start_file(path_from_utf8(outFile));
+    auto stream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!stream) {
         Log::critical("Cannot open output file: {}", outFile);
         return 1;

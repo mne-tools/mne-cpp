@@ -30,7 +30,7 @@
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
 
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 #include <mne/io/fiff/fiff_byte_swap.h>
 #include <mne/base/string_utils.h>

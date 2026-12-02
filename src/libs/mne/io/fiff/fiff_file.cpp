@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2012-2026 MNE-CPP Authors
  *
- * @file     fiff_io.cpp
+ * @file     fiff_file.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Florian Schlembach <fschlembach@web.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
@@ -14,7 +14,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     July 2012
- * @brief    Implementation of @ref FiffIO: one-call FIFF reader/writer that dispatches to the right specialized loader per top-level block.
+ * @brief    Implementation of @ref FIFFFile: one-call FIFF reader/writer that dispatches to the right specialized loader per top-level block.
  *
  * Sniffs the FIFF block tree, instantiates @ref Raw /
  * @ref EvokedSet / @ref Covariance / @ref Info as appropriate and
@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "fiff_io.h"
+#include "fiff_file.h"
 
 #include <mne/core/evoked_set.h>
 #include "fiff_evoked_io.h"
@@ -54,14 +54,14 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffIO::FiffIO(const std::filesystem::path& path)
+FIFFFile::FIFFFile(const std::filesystem::path& path)
 {
     read(path);
 }
 
 //=============================================================================================================
 
-FiffIO::FiffIO(const std::vector<std::filesystem::path>& paths)
+FIFFFile::FIFFFile(const std::vector<std::filesystem::path>& paths)
 {
     for (const std::filesystem::path& path : paths) {
         read(path);
@@ -70,31 +70,31 @@ FiffIO::FiffIO(const std::vector<std::filesystem::path>& paths)
 
 //=============================================================================================================
 
-bool FiffIO::setup_read(const std::filesystem::path& path, Info& info, std::shared_ptr<FiffDirNode>& dirTree)
+bool FIFFFile::setup_read(const std::filesystem::path& path, Info& info, std::shared_ptr<FIFFDirNode>& dirTree)
 {
     mne::Log::info("Opening fiff data {}...\n", mne::utf8_from_path(path));
-    FiffStream stream(path);
+    FIFFStream stream(path);
     return stream.open() && stream.read_meas_info(stream.dirtree(), info, dirTree);
 }
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> FiffIO::readRaw(FiffStream& stream, std::unique_ptr<mne::ByteStream> rawBytes)
+std::shared_ptr<FIFFDirNode> FIFFFile::readRaw(FIFFStream& stream, std::unique_ptr<mne::ByteStream> rawBytes)
 {
     Info info;
-    std::shared_ptr<FiffDirNode> infoNode;
+    std::shared_ptr<FIFFDirNode> infoNode;
     if (!stream.open() || !stream.read_meas_info(stream.dirtree(), info, infoNode) || !infoNode) {
-        mne::Log::warning("[FiffIO::read] Dir tree could not be read");
+        mne::Log::warning("[FIFFFile::read] Dir tree could not be read");
         return nullptr;
     }
-    const std::shared_ptr<FiffDirNode>& tree = stream.dirtree();
+    const std::shared_ptr<FIFFDirNode>& tree = stream.dirtree();
     if (tree->has_kind(FIFFB_RAW_DATA) || tree->has_kind(FIFFB_PROCESSED_DATA) || tree->has_kind(FIFFB_CONTINUOUS_DATA) ||
         tree->has_kind(FIFFB_SMSH_RAW_DATA)) {
         try {
             raw.push_back(std::make_shared<Raw>(read_raw_fif(std::move(rawBytes)).value()));
             mne::Log::info("Finished reading raw data!\n");
         } catch (const std::exception& e) {
-            mne::Log::warning("[FiffIO::read] Could not read raw data: {}", e.what());
+            mne::Log::warning("[FIFFFile::read] Could not read raw data: {}", e.what());
         }
     }
     return tree;
@@ -102,10 +102,10 @@ std::shared_ptr<FiffDirNode> FiffIO::readRaw(FiffStream& stream, std::unique_ptr
 
 //=============================================================================================================
 
-bool FiffIO::read(const std::filesystem::path& path)
+bool FIFFFile::read(const std::filesystem::path& path)
 {
-    FiffStream stream(path);
-    const std::shared_ptr<FiffDirNode> tree = readRaw(stream, mne::FileByteStream::open(path, mne::FileByteStream::Mode::Read));
+    FIFFStream stream(path);
+    const std::shared_ptr<FIFFDirNode> tree = readRaw(stream, mne::FileByteStream::open(path, mne::FileByteStream::Mode::Read));
     if (!tree) {
         return false;
     }
@@ -115,7 +115,7 @@ bool FiffIO::read(const std::filesystem::path& path)
                 evoked.push_back(std::make_shared<Evoked>(one));
             }
         } else {
-            mne::Log::warning("[FiffIO::read] {}", set.error().what());
+            mne::Log::warning("[FIFFFile::read] {}", set.error().what());
         }
     }
     return true;
@@ -123,19 +123,19 @@ bool FiffIO::read(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-bool FiffIO::read(std::vector<std::byte> bytes)
+bool FIFFFile::read(std::vector<std::byte> bytes)
 {
-    FiffStream stream(std::make_unique<mne::MemoryByteStream>(bytes));
-    const std::shared_ptr<FiffDirNode> tree = readRaw(stream, std::make_unique<mne::MemoryByteStream>(std::move(bytes)));
+    FIFFStream stream(std::make_unique<mne::MemoryByteStream>(bytes));
+    const std::shared_ptr<FIFFDirNode> tree = readRaw(stream, std::make_unique<mne::MemoryByteStream>(std::move(bytes)));
     if (tree && tree->has_kind(FIFFB_EVOKED)) {
-        mne::Log::warning("[FiffIO::read] Evoked data can only be read from a file.");
+        mne::Log::warning("[FIFFFile::read] Evoked data can only be read from a file.");
     }
     return tree != nullptr;
 }
 
 //=============================================================================================================
 
-bool FiffIO::write(const std::filesystem::path& path, fiff_int_t type, fiff_int_t idx) const
+bool FIFFFile::write(const std::filesystem::path& path, fiff_int_t type, fiff_int_t idx) const
 {
     switch (type) {
         case FIFFB_RAW_DATA: {
@@ -163,7 +163,7 @@ bool FiffIO::write(const std::filesystem::path& path, fiff_int_t type, fiff_int_
                 }
             }
             if (auto saved = write_evokeds(path, set); !saved) {
-                mne::Log::warning("[FiffIO::write] {}", saved.error().what());
+                mne::Log::warning("[FIFFFile::write] {}", saved.error().what());
                 return false;
             }
             return true;
@@ -175,14 +175,14 @@ bool FiffIO::write(const std::filesystem::path& path, fiff_int_t type, fiff_int_
 
 //=============================================================================================================
 
-bool FiffIO::write_raw(const std::filesystem::path& path, fiff_int_t idx) const
+bool FIFFFile::write_raw(const std::filesystem::path& path, fiff_int_t idx) const
 {
     if (idx < 0 || idx >= static_cast<fiff_int_t>(raw.size())) {
         return false;
     }
     const Raw& data = *raw[idx];
     RowVectorXd cals;
-    auto outfid = FiffStream::start_writing_raw(path, data.info, cals);
+    auto outfid = FIFFStream::start_writing_raw(path, data.info, cals);
     if (!outfid) {
         return false;
     }

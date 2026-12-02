@@ -476,17 +476,17 @@ private slots:
             QSKIP("BEM solution file not found");
 
         // Read via stream to exercise file parsing
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
-        std::vector<std::shared_ptr<FiffDirNode>> bemSolBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM);
+        std::vector<std::shared_ptr<FIFFDirNode>> bemSolBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM);
         if (bemSolBlocks.empty())
             bemSolBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM_SURF);
 
         QVERIFY(bemSolBlocks.size() > 0 || stream.dir().size() > 0);
 
         // Read tags to exercise parsing
-        for (const FiffDirEntry& entry : stream.dir() | std::views::take(50)) {
+        for (const FIFFDirEntry& entry : stream.dir() | std::views::take(50)) {
             if (entry.pos >= 0)
                 QVERIFY(stream.read_tag(entry.pos));
         }

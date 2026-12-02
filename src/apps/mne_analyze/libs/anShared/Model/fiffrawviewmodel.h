@@ -26,7 +26,7 @@
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 #include "abstractmodel.h"
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_file_sharer.h>
 #include <mne/dsp/filter/filter_kernel.h>
 
@@ -131,7 +131,7 @@ public:
      *
      * @return Whether @p io has raw data.
      */
-    bool initFiffData(QSharedPointer<mne::FiffIO> io);
+    bool initFiffData(QSharedPointer<mne::FIFFFile> io);
 
     //=========================================================================================================
     /**
@@ -485,11 +485,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the member FiffIO, containing a list of Raw and Evoked
+     * Returns the member FIFFFile, containing a list of Raw and Evoked
      *
      * @return m_pFiffIO, member varaible saving the Raw and Evoked parameters.
      */
-    QSharedPointer<mne::FiffIO> getFiffIO() const;
+    QSharedPointer<mne::FIFFFile> getFiffIO() const;
 
     //=========================================================================================================
     /**
@@ -626,7 +626,7 @@ private:
     mne::FilterKernel m_filterKernel;                   /**< List of currently active filters. */
 
     // fiff stuff
-    QSharedPointer<mne::FiffIO> m_pFiffIO;           /**< Fiff IO. */
+    QSharedPointer<mne::FIFFFile> m_pFiffIO;         /**< Fiff IO. */
     std::shared_ptr<mne::Info> m_pInfo;              /**< Fiff info of whole fiff file. */
     std::vector<mne::ChannelInfo> m_ChannelInfoList; /**< List of ChannelInfo objects that holds the corresponding channels information. */
 
@@ -637,7 +637,7 @@ private:
     int m_iDistanceTimerSpacer; /**< The distance for the horizontal time spacers in the view in ms. */
     int m_iScroller;
 
-    mne::FiffFileSharer m_FileSharer; /**< Lists the recordings MNE Scan shares during a realtime session. */
+    mne::FIFFFileSharer m_FileSharer; /**< Lists the recordings MNE Scan shares during a realtime session. */
     QFileSystemWatcher m_watcher;     /**< Tells when MNE Scan shared another recording. */
 
     qint32 m_iScrollPos; /**< Position of the scrollbar */

@@ -65,7 +65,7 @@ constexpr mne::fiff_int_t kFiffOrigFileGuid = 158;
 
 // The first value of @p tag if it holds values of the FIFF data type @p type
 template<typename T>
-std::optional<T> firstValue(const mne::FiffTag& tag, mne::fiff_int_t type)
+std::optional<T> firstValue(const mne::FIFFTag& tag, mne::fiff_int_t type)
 {
     if (tag.is_matrix() || tag.data_type() != type || tag.size() < sizeof(T)) {
         return std::nullopt;
@@ -76,7 +76,7 @@ std::optional<T> firstValue(const mne::FiffTag& tag, mne::fiff_int_t type)
 }
 
 // A tag whose data type does not fit its kind cannot be read; it is copied unchanged
-void warnUnexpectedType(const mne::FiffTag& tag)
+void warnUnexpectedType(const mne::FIFFTag& tag)
 {
     mne::Log::warning("Tag {} has the unexpected data type {}; it is copied unchanged.", tag.kind, tag.data_type());
 }
@@ -255,7 +255,7 @@ std::filesystem::path absolutePath(const std::string& utf8)
 //=============================================================================================================
 
 FiffAnonymizer::FiffAnonymizer()
-: m_pTag(mne::FiffTag{})
+: m_pTag(mne::FIFFTag{})
 , m_bFileInSet(false)
 , m_bFileOutSet(false)
 , m_bVerboseMode(false)
@@ -465,14 +465,14 @@ void FiffAnonymizer::censorTag()
         case FIFF_PARENT_BLOCK_ID:
         case FIFF_REF_FILE_ID:
         case FIFF_REF_BLOCK_ID: {
-            mne::FiffId inId = m_pTag->to_fiff_id();
+            mne::FIFFId inId = m_pTag->to_fiff_id();
             const std::int64_t inMeasDate = inId.time.secs;
             notify(m_callbacks.readingIdMeasurementDate, inMeasDate);
 
             const std::int64_t outMeasDate = censorMeasurementDate(inMeasDate);
             const bool outMeasDateValid = m_bUseMeasurementDateOffset || isValidDate(m_dMeasurementDate);
 
-            mne::FiffId outId(inId);
+            mne::FIFFId outId(inId);
             outId.machid[0] = m_BDfltMAC[0];
             outId.machid[1] = m_BDfltMAC[1];
             outId.time.secs = static_cast<int32_t>(outMeasDate);
@@ -853,7 +853,7 @@ void FiffAnonymizer::updateBlockTypeList()
 bool FiffAnonymizer::checkValidFiffFormatVersion()
 {
     if (m_pTag->kind == FIFF_FILE_ID) {
-        mne::FiffId fileId = m_pTag->to_fiff_id();
+        mne::FIFFId fileId = m_pTag->to_fiff_id();
         int inMayorVersion = static_cast<int>((static_cast<uint32_t>(fileId.version) & 0xFFFF0000) >> 16);
         int inMinorVersion = static_cast<int>(static_cast<uint32_t>(fileId.version) & 0x0000FFFF);
         double inVersion = inMayorVersion + inMinorVersion / 10.0;
@@ -1043,7 +1043,7 @@ int FiffAnonymizer::openInOutStreams()
         return 1;
     }
     printIfVerbose("Input file opened correctly: " + fileIn);
-    m_pInStream = std::make_unique<mne::FiffStream>(std::move(in), fileIn);
+    m_pInStream = std::make_unique<mne::FIFFStream>(std::move(in), fileIn);
 
     const std::string fileOut = getFileNameOut();
     auto out = mne::FileByteStream::open(m_fFileOut, mne::FileByteStream::Mode::Write);
@@ -1052,7 +1052,7 @@ int FiffAnonymizer::openInOutStreams()
         return 1;
     }
     printIfVerbose("Output file opened correctly: " + fileOut);
-    m_pOutStream = std::make_unique<mne::FiffStream>(std::move(out), fileOut);
+    m_pOutStream = std::make_unique<mne::FIFFStream>(std::move(out), fileOut);
     return 0;
 }
 

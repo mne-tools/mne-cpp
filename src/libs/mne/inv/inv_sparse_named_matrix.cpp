@@ -38,18 +38,18 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::unique_ptr<InvSparseNamedMatrix> InvSparseNamedMatrix::read(FiffStream& stream,
-                                                                 const std::shared_ptr<FiffDirNode>& node,
+std::unique_ptr<InvSparseNamedMatrix> InvSparseNamedMatrix::read(FIFFStream& stream,
+                                                                 const std::shared_ptr<FIFFDirNode>& node,
                                                                  int kind)
 {
-    std::shared_ptr<FiffDirNode> block;
-    std::optional<FiffTag> tag;
+    std::shared_ptr<FIFFDirNode> block;
+    std::optional<FIFFTag> tag;
     if (node->type == FIFFB_MNE_NAMED_MATRIX) {
         if (tag = node->find_tag(stream, kind); tag) {
             block = node;
         }
     } else {
-        for (const std::shared_ptr<FiffDirNode>& child : node->children) {
+        for (const std::shared_ptr<FIFFDirNode>& child : node->children) {
             if (child->type != FIFFB_MNE_NAMED_MATRIX) {
                 continue;
             }
@@ -62,7 +62,7 @@ std::unique_ptr<InvSparseNamedMatrix> InvSparseNamedMatrix::read(FiffStream& str
     if (!block) {
         return nullptr;
     }
-    std::unique_ptr<FiffSparseMatrix> data = FiffSparseMatrix::fiff_get_float_sparse_matrix(*tag);
+    std::unique_ptr<FIFFSparseMatrix> data = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*tag);
     if (!data) {
         return nullptr;
     }
@@ -77,14 +77,14 @@ std::unique_ptr<InvSparseNamedMatrix> InvSparseNamedMatrix::read(FiffStream& str
         return nullptr;
     }
     if (tag = block->find_tag(stream, FIFF_MNE_ROW_NAMES); tag) {
-        matrix->rowlist = FiffStream::split_name_list(tag->to_string());
+        matrix->rowlist = FIFFStream::split_name_list(tag->to_string());
         if (static_cast<int>(matrix->rowlist.size()) != matrix->nrow()) {
             mne::Log::critical("InvSparseNamedMatrix::read - Incorrect number of entries in the row name list.");
             return nullptr;
         }
     }
     if (tag = block->find_tag(stream, FIFF_MNE_COL_NAMES); tag) {
-        matrix->collist = FiffStream::split_name_list(tag->to_string());
+        matrix->collist = FIFFStream::split_name_list(tag->to_string());
         if (static_cast<int>(matrix->collist.size()) != matrix->ncol()) {
             mne::Log::critical("InvSparseNamedMatrix::read - Incorrect number of entries in the column name list.");
             return nullptr;
@@ -95,7 +95,7 @@ std::unique_ptr<InvSparseNamedMatrix> InvSparseNamedMatrix::read(FiffStream& str
 
 //=============================================================================================================
 
-void InvSparseNamedMatrix::write(FiffStream& stream, int kind) const
+void InvSparseNamedMatrix::write(FIFFStream& stream, int kind) const
 {
     stream.start_block(FIFFB_MNE_NAMED_MATRIX);
     const fiff_int_t rows = nrow();

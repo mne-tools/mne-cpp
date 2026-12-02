@@ -567,7 +567,7 @@ void TestMneLibrary::volumeSourceSpace_readKeepsItsType()
     QTemporaryDir dir;
     const std::string path = dir.filePath("volume-src.fif").toStdString();
     {
-        auto stream = FiffStream::start_file(path);
+        auto stream = FIFFStream::start_file(path);
         QVERIFY(stream != nullptr);
         stream->start_block(FIFFB_MNE);
         QVERIFY(space->writeToStream(*stream, false) != FIFF_FAIL);
@@ -596,20 +596,20 @@ void TestMneLibrary::volumeSourceSpace_writesItsParentMriBlock()
     QTemporaryDir dir;
     const std::string path = dir.filePath("volume-src.fif").toStdString();
     {
-        auto stream = FiffStream::start_file(path);
+        auto stream = FIFFStream::start_file(path);
         QVERIFY(stream != nullptr);
         stream->start_block(FIFFB_MNE);
         QVERIFY(space->writeToStream(*stream, false) != FIFF_FAIL);
         stream->end_block(FIFFB_MNE);
         stream->end_file();
     }
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     QVERIFY(stream.has_value());
     const auto parents = stream->dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
     QCOMPARE(parents.size(), std::size_t(1));
     bool voxelToMri = false;
     bool mriToRas = false;
-    for (const FiffDirEntry& entry : parents[0]->dir) {
+    for (const FIFFDirEntry& entry : parents[0]->dir) {
         if (entry.kind != FIFF_COORD_TRANS)
             continue;
         const auto tag = stream->read_tag(entry.pos);

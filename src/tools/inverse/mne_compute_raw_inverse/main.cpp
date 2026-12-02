@@ -81,12 +81,12 @@ constexpr auto BIG_TIME = 1e6f;
 
 static bool isRawFile(const std::string& fileName)
 {
-    FiffStream stream(path_from_utf8(fileName));
+    FIFFStream stream(path_from_utf8(fileName));
     if (!stream.open()) {
         return false;
     }
 
-    std::shared_ptr<FiffDirNode> dirTree = stream.dirtree();
+    std::shared_ptr<FIFFDirNode> dirTree = stream.dirtree();
 
     // Check for evoked data first — evoked files also use FIFFB_PROCESSED_DATA
     bool hasEvoked = dirTree->has_kind(FIFFB_EVOKED);

@@ -10,7 +10,7 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Reading and writing raw data in FIFF files: read_raw_fif(), write_raw_fif() and FiffRawSource.
+ * @brief    Reading and writing raw data in FIFF files: read_raw_fif(), write_raw_fif() and FIFFRawSource.
  */
 
 //=============================================================================================================
@@ -20,7 +20,7 @@
 #include "fiff_raw_io.h"
 
 #include "fiff_dir_node.h"
-#include "fiff_file.h"
+#include "fiff_constants.h"
 #include "fiff_stream.h"
 #include "fiff_tag.h"
 #include <mne/base/byte_stream.h>
@@ -50,7 +50,7 @@ using namespace Eigen;
 namespace
 {
 
-mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_maxshield)
+mne::Expected<Raw> readRawFif(std::unique_ptr<FIFFStream> stream, bool allow_maxshield)
 {
     using mne::ErrorCode;
     using mne::fail;
@@ -62,15 +62,15 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_max
         return fail(ErrorCode::NotFound, "no measurement in {}", name);
     }
     Raw data;
-    auto source = std::make_unique<FiffRawSource>();
+    auto source = std::make_unique<FIFFRawSource>();
     Info& info = data.info;
-    std::shared_ptr<FiffDirNode> meas;
+    std::shared_ptr<FIFFDirNode> meas;
     if (!stream->read_meas_info(stream->dirtree(), info, meas)) {
         return fail(ErrorCode::Format, "cannot read the measurement info of {}", name);
     }
 
     // The block of interest, as mne.io.read_raw_fif looks for it
-    std::vector<std::shared_ptr<FiffDirNode>> blocks = meas->dir_tree_find(FIFFB_RAW_DATA);
+    std::vector<std::shared_ptr<FIFFDirNode>> blocks = meas->dir_tree_find(FIFFB_RAW_DATA);
     if (blocks.empty()) {
         blocks = meas->dir_tree_find(FIFFB_CONTINUOUS_DATA);
     }
@@ -83,7 +83,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_max
             return fail(ErrorCode::Format, "{} holds raw Internal Active Shielding data, which must be processed with MaxFilter first", name);
         }
     }
-    const std::vector<FiffDirEntry>& dir = blocks.front()->dir;
+    const std::vector<FIFFDirEntry>& dir = blocks.front()->dir;
     // An empty directory or no channels would leave no buffer to index and no sample count to derive
     if (dir.empty()) {
         return fail(ErrorCode::Format, "the raw data block of {} is empty", name);
@@ -91,8 +91,8 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_max
     if (info.nchan <= 0) {
         return fail(ErrorCode::Format, "the measurement info of {} reports {} channels", name, info.nchan);
     }
-    const auto readInt = [&stream](const FiffDirEntry& entry) -> std::optional<fiff_int_t> {
-        const std::optional<FiffTag> tag = stream->read_tag(entry.pos);
+    const auto readInt = [&stream](const FIFFDirEntry& entry) -> std::optional<fiff_int_t> {
+        const std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         const fiff_int_t* value = tag ? tag->to_int() : nullptr;
         return value ? std::optional<fiff_int_t>(*value) : std::nullopt;
     };
@@ -119,7 +119,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_max
     data.first_samp = firstSamp;
     fiff_int_t nskip = 0;
     for (std::size_t k = first; k < dir.size(); ++k) {
-        const FiffDirEntry& ent = dir[k];
+        const FIFFDirEntry& ent = dir[k];
         if (ent.kind == FIFF_DATA_SKIP) {
             const std::optional<fiff_int_t> value = readInt(ent);
             if (!value) {
@@ -155,7 +155,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_max
         }
         if (nskip > 0) {
             // A skip has the default entry (kind -1); readers fill it with zeros
-            source->rawdir.push_back({FiffDirEntry{}, firstSamp, firstSamp + nskip * nsamp - 1, nskip * nsamp});
+            source->rawdir.push_back({FIFFDirEntry{}, firstSamp, firstSamp + nskip * nsamp - 1, nskip * nsamp});
             firstSamp += nskip * nsamp;
             nskip = 0;
         }
@@ -183,7 +183,7 @@ mne::Expected<Raw> readRawFif(std::unique_ptr<FiffStream> stream, bool allow_max
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-bool FiffRawSource::read_segment(const Raw& raw,
+bool FIFFRawSource::read_segment(const Raw& raw,
                                  MatrixXd& data,
                                  MatrixXd& times,
                                  SparseMatrix<double>& multSegment,
@@ -295,7 +295,7 @@ bool FiffRawSource::read_segment(const Raw& raw,
 
     //
 
-    FiffStream& fid = *this->file;
+    FIFFStream& fid = *this->file;
     const bool open_here = !fid.is_open();
     if (open_here && !fid.reopen()) {
         mne::Log::warning("Cannot open file {}", raw.info.filename);
@@ -304,7 +304,7 @@ bool FiffRawSource::read_segment(const Raw& raw,
 
     MatrixXd one;
     fiff_int_t first_pick, last_pick, picksamp;
-    for (const FiffRawDir& thisRawDir : this->rawdir) {
+    for (const FIFFRawDir& thisRawDir : this->rawdir) {
         //
         //  Do we need this buffer
         //
@@ -322,7 +322,7 @@ bool FiffRawSource::read_segment(const Raw& raw,
 
                 one.setZero();
             } else {
-                std::optional<FiffTag> t_pTag;
+                std::optional<FIFFTag> t_pTag;
                 t_pTag = fid.read_tag(thisRawDir.ent.pos);
                 //
                 //   Depending on the state of the projection and selection
@@ -495,7 +495,7 @@ mne::Expected<Raw> mne::read_raw_fif(const std::filesystem::path& path, bool all
     if (!bytes) {
         return mne::fail(mne::ErrorCode::Io, "cannot open {}", mne::utf8_from_path(path));
     }
-    return readRawFif(std::make_unique<FiffStream>(std::move(bytes), mne::utf8_from_path(path)), allow_maxshield);
+    return readRawFif(std::make_unique<FIFFStream>(std::move(bytes), mne::utf8_from_path(path)), allow_maxshield);
 }
 
 //=============================================================================================================
@@ -505,21 +505,21 @@ mne::Expected<Raw> mne::read_raw_fif(std::unique_ptr<mne::ByteStream> bytes, boo
     if (!bytes) {
         return mne::fail(mne::ErrorCode::Io, "no raw data bytes");
     }
-    return readRawFif(std::make_unique<FiffStream>(std::move(bytes)), allow_maxshield);
+    return readRawFif(std::make_unique<FIFFStream>(std::move(bytes)), allow_maxshield);
 }
 
 //=============================================================================================================
 
-FiffRawSource* mne::fiff_raw_source(Raw& raw)
+FIFFRawSource* mne::fiff_raw_source(Raw& raw)
 {
-    return dynamic_cast<FiffRawSource*>(raw.source.get());
+    return dynamic_cast<FIFFRawSource*>(raw.source.get());
 }
 
 //=============================================================================================================
 
-const FiffRawSource* mne::fiff_raw_source(const Raw& raw)
+const FIFFRawSource* mne::fiff_raw_source(const Raw& raw)
 {
-    return dynamic_cast<const FiffRawSource*>(raw.source.get());
+    return dynamic_cast<const FIFFRawSource*>(raw.source.get());
 }
 
 //=============================================================================================================
@@ -552,7 +552,7 @@ bool mne::write_raw_fif(const std::filesystem::path& path,
 
     // Use the standard start_writing_raw pipeline
     RowVectorXd calsOut;
-    auto pStream = FiffStream::start_writing_raw(path, outInfo, calsOut, picks);
+    auto pStream = FIFFStream::start_writing_raw(path, outInfo, calsOut, picks);
     if (!pStream) {
         mne::Log::warning("[write_raw_fif] Cannot start writing raw file.");
         return false;

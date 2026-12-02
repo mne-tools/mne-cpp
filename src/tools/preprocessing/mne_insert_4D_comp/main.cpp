@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -304,7 +304,7 @@ int main(int argc, char* argv[])
     //
     // Write output FIFF with merged channels
     //
-    auto outStream = FiffStream::start_file(path_from_utf8(outFile));
+    auto outStream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!outStream) {
         Log::critical("Cannot create output file.");
         return 1;

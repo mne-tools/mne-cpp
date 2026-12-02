@@ -12,8 +12,8 @@
  * @date     August 2012
  * @brief    Export macro of mne_io — the file formats that read and write the data model of mne_core.
  *
- * io/fiff holds the Elekta/Neuromag FIFF format: the stream layer (mne::FiffStream, mne::FiffTag,
- * mne::FiffDirNode, mne::FiffDirEntry, mne::FiffId) and the readers and writers of the data model
+ * io/fiff holds the Elekta/Neuromag FIFF format: the stream layer (mne::FIFFStream, mne::FIFFTag,
+ * mne::FIFFDirNode, mne::FIFFDirEntry, mne::FIFFId) and the readers and writers of the data model
  * (read_raw_fif(), read_evokeds(), read_cov(), read_trans(), ...). Surface-level parity with @c mne.io
  * and @c mne._fiff in MNE-Python.
  *

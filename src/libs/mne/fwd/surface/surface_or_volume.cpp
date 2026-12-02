@@ -121,7 +121,7 @@ SurfaceOrVolume::~SurfaceOrVolume()
     // vert_dist is std::vector<VectorXf> — auto-cleanup
     // nearest is std::vector<NearestSource> — auto-cleanup
     // patches is std::vector<optional<SourcePatch>> — auto-cleanup
-    // dist is FiffSparseMatrix value, interpolator/vol_geom/mgh_tags are optional — auto-cleanup
+    // dist is FIFFSparseMatrix value, interpolator/vol_geom/mgh_tags are optional — auto-cleanup
     // voxel_surf_RAS_t, MRI_voxel_surf_RAS_t, MRI_surf_RAS_RAS_t are optional — auto-cleanup
     this->MRI_volume.clear();
 }

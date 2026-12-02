@@ -34,7 +34,7 @@
 #include "mri_types.h"
 #include "mri_volume.h"
 
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 
 #include <mne/base/byte_stream.h>
 

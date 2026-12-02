@@ -19,7 +19,7 @@
  * The values are those of the FIFF format, and the names keep its @c FIFFV_ (enumerated value), @c FIFF_UNIT
  * (unit and multiplier) and @c FIFFM_ (macro) prefixes, as MNE-Python's FIFF constants do, so a value read from
  * any file format means the same here and in MNE-Python. The tag and block kinds that name parts of a FIFF file
- * stay with the FIFF format in fiff_file.h and fiff_constants.h. Never renumber a value.
+ * stay with the FIFF format in fiff_constants.h. Never renumber a value.
  */
 
 #ifndef CORE_CONSTANTS_H

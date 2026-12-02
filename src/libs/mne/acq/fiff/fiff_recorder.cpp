@@ -33,7 +33,6 @@
 #include <mne/bids/bids_raw_data.h>
 #include <mne/core/annotations.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
@@ -279,13 +278,13 @@ void putStim(std::byte* at, Pack pack, std::int32_t value)
     }
 }
 
-/** FIFF tags written by FiffStream into memory. */
+/** FIFF tags written by FIFFStream into memory. */
 template<typename Write>
 std::vector<std::byte> fiffTags(Write&& write)
 {
     auto bytes = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *bytes;
-    FiffStream stream(std::move(bytes));
+    FIFFStream stream(std::move(bytes));
     write(stream);
     return written.data();
 }
@@ -520,7 +519,7 @@ struct FIFFRecorder::Impl
         auto memory = std::make_unique<mne::MemoryByteStream>();
         const mne::MemoryByteStream& written = *memory;
         Eigen::RowVectorXd cals;
-        auto tags = FiffStream::start_writing_raw(std::move(memory), fiffInfo, cals, defaultMatrixXi, false,
+        auto tags = FIFFStream::start_writing_raw(std::move(memory), fiffInfo, cals, defaultMatrixXi, false,
                                                   fiffType(pack));
         if (firstTag != 0) {
             const auto value = static_cast<fiff_int_t>(firstTag);
@@ -560,7 +559,7 @@ struct FIFFRecorder::Impl
     /** End of a part: link to the next part, end of the raw data, and for the last part the annotations. */
     std::unique_ptr<Block> trailer(bool last)
     {
-        const std::vector<std::byte> bytes = fiffTags([&](FiffStream& tags) {
+        const std::vector<std::byte> bytes = fiffTags([&](FIFFStream& tags) {
             if (!last) {
                 tags.start_block(FIFFB_REF);
                 const fiff_int_t role = FIFFV_ROLE_NEXT_FILE;
@@ -588,7 +587,7 @@ struct FIFFRecorder::Impl
 
     std::unique_ptr<Block> firstPartAnnotations()
     {
-        const std::vector<std::byte> bytes = fiffTags([&](FiffStream& tags) {
+        const std::vector<std::byte> bytes = fiffTags([&](FIFFStream& tags) {
             tags.write_annotations(annotations(), measDate);
             tags.end_block(FIFFB_MEAS);
         });

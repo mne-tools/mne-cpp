@@ -538,9 +538,9 @@ void TestMneBrowseApp::annotatesDraggedRangeLikePython()
     // Reference values produced by t = raw.times[[600, 900]]; raw.set_annotations(mne.Annotations([t[0]],
     // [t[1] - t[0]], ["BAD_drag"])) (mne 1.11.0): onsets count from orig_time = meas_date
     QFile annotFile(annotPath);
-    mne::FiffStream stream(annotPath.toStdU16String());
+    mne::FIFFStream stream(annotPath.toStdU16String());
     QVERIFY(stream.open());
-    const std::vector<std::shared_ptr<mne::FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(3810);
+    const std::vector<std::shared_ptr<mne::FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(3810);
     QCOMPARE(blocks.size(), 1);
     QMap<int, QVector<float>> times;
     for (const auto& entry : blocks.front()->dir) {

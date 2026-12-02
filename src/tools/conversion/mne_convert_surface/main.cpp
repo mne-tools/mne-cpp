@@ -294,7 +294,7 @@ static bool readFifSurface(const std::string& filename, MatrixX3f& rr, MatrixX3i
 
 static bool writeFifSurface(const std::string& filename, const MatrixX3f& rr, const MatrixX3i& tris, int surfId)
 {
-    auto stream = FiffStream::start_file(mne::path_from_utf8(filename));
+    auto stream = FIFFStream::start_file(mne::path_from_utf8(filename));
     if (!stream) {
         Log::critical("Cannot create FIF file: {}", filename);
         return false;

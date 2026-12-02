@@ -133,7 +133,7 @@ private:
     /**
      * Helper function for initialization
      */
-    void initBemData(std::unique_ptr<mne::FiffStream> stream);
+    void initBemData(std::unique_ptr<mne::FIFFStream> stream);
 
     std::shared_ptr<mne::BEMSurfaceSet> m_pBem; /**< Data. */
 

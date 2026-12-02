@@ -566,7 +566,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    auto pStream = FiffStream::start_file(srcPath);
+    auto pStream = FIFFStream::start_file(srcPath);
     pStream->start_block(FIFFB_MNE);
     for (SourceSpaceHemisphere& hemisphere : hemispheres) {
         hemisphere.writeToStream(*pStream);

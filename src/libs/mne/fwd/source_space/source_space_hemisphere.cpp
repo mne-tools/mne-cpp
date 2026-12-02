@@ -419,7 +419,7 @@ void SourceSpaceHemisphere::clear()
     // Reset inherited value-semantic fields
     itris = TrianglesT::Zero(0, 3);
     use_itris = TrianglesT::Zero(0, 3);
-    dist = FiffSparseMatrix();
+    dist = FIFFSparseMatrix();
     nearest.clear();
 
     // Reset SourceSpaceHemisphere fields
@@ -469,7 +469,7 @@ bool SourceSpaceHemisphere::transform_hemisphere_to(fiff_int_t dest, const mne::
 
 //=============================================================================================================
 //ToDo
-void SourceSpaceHemisphere::writeToStream(FiffStream& stream) const
+void SourceSpaceHemisphere::writeToStream(FIFFStream& stream) const
 {
     if (this->type == 1 || this->type == 2)
         stream.write_int(FIFF_MNE_SOURCE_SPACE_TYPE, &this->type);

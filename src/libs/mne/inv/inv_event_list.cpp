@@ -122,11 +122,11 @@ std::string latin1_from_utf8(std::string_view text)
 
 std::optional<InvEventList> InvEventList::read_fif(const std::filesystem::path& path, int offset)
 {
-    FiffStream stream(path);
+    FIFFStream stream(path);
     if (!stream.open()) {
         return std::nullopt;
     }
-    const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_EVENTS);
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_EVENTS);
     const auto tag = blocks.empty() ? std::nullopt : blocks.front()->find_tag(stream, FIFF_MNE_EVENT_LIST);
     if (!tag) {
         mne::Log::warning("InvEventList::read_fif - No event data in {}", mne::utf8_from_path(path));
@@ -206,7 +206,7 @@ std::optional<InvEventList> InvEventList::read_text(const std::filesystem::path&
 
 bool InvEventList::write_fif(const std::filesystem::path& path, int offset) const
 {
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return false;
     }
@@ -224,7 +224,7 @@ bool InvEventList::write_fif(const std::filesystem::path& path, int offset) cons
     }
     stream->start_block(FIFFB_MNE_EVENTS);
     // Unsigned like MNE-C; trigger values are bit masks.
-    FiffTag list;
+    FIFFTag list;
     list.kind = FIFF_MNE_EVENT_LIST;
     list.type = FIFFT_UINT;
     list.next = FIFFV_NEXT_SEQ;
@@ -232,7 +232,7 @@ bool InvEventList::write_fif(const std::filesystem::path& path, int offset) cons
     stream->write_tag(list);
     if (anyComment) {
         // Latin-1 bytes, one NUL-terminated comment per event, as MNE-C writes and mne-python reads them.
-        FiffTag tag;
+        FIFFTag tag;
         tag.kind = FIFF_MNE_EVENT_COMMENTS;
         tag.type = FIFFT_BYTE;
         tag.next = FIFFV_NEXT_SEQ;

@@ -16,7 +16,6 @@
 
 #include "../../tools/preprocessing/mne_process_raw/batchprocessor.h"
 
-#include <mne/io/process_description.h>
 
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>

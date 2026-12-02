@@ -19,13 +19,12 @@
 #include <mne/base/log.h>
 #include "batchprocessor.h"
 
-#include <mne/io/description_parser.h>
 #include <mne/core/raw.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/projection.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -291,7 +290,7 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                         std::string projSaveName, projLogName;
                         composeSaveNames(rawName, settings.saveProjTag, settings.saveHere,
                                          projSaveName, projLogName);
-                        auto pProjStream = FiffStream::start_file(projSaveName);
+                        auto pProjStream = FIFFStream::start_file(projSaveName);
                         if (pProjStream) {
                             pProjStream->write_proj(newProjs);
                             pProjStream->end_file();
@@ -302,9 +301,9 @@ int BatchProcessor::run(const ProcessingSettings& settings)
                 // Load projections from files
                 std::vector<Projection> loadedProjs;
                 for (const std::string& projFile : settings.projFiles) {
-                    FiffStream pStream(projFile);
+                    FIFFStream pStream(projFile);
                     if (pStream.open()) {
-                        std::vector<std::shared_ptr<FiffDirNode>> projNodes = pStream.dirtree()->dir_tree_find(FIFFB_PROJ);
+                        std::vector<std::shared_ptr<FIFFDirNode>> projNodes = pStream.dirtree()->dir_tree_find(FIFFB_PROJ);
                         if (!projNodes.empty()) {
                             std::vector<Projection> fileProjs = pStream.read_proj(projNodes[0]);
                             std::ranges::move(fileProjs, std::back_inserter(loadedProjs));

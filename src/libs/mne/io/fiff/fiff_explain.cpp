@@ -8,7 +8,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Implementation of @ref mne::FiffExplain from the compiled-in fiff_explanations.txt table.
+ * @brief    Implementation of @ref mne::FIFFExplain from the compiled-in fiff_explanations.txt table.
  */
 
 //=============================================================================================================
@@ -123,35 +123,35 @@ std::string lookup(int exclass, int kind)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::string FiffExplain::tag(int kind)
+std::string FIFFExplain::tag(int kind)
 {
     return lookup(TagClass, kind);
 }
 
 //=============================================================================================================
 
-std::string FiffExplain::block(int kind)
+std::string FIFFExplain::block(int kind)
 {
     return lookup(BlockClass, kind);
 }
 
 //=============================================================================================================
 
-std::string FiffExplain::unit(int unit)
+std::string FIFFExplain::unit(int unit)
 {
     return lookup(UnitClass, unit);
 }
 
 //=============================================================================================================
 
-std::string FiffExplain::unitMultiplier(int unitMul)
+std::string FIFFExplain::unitMultiplier(int unitMul)
 {
     return lookup(UnitMultiplierClass, unitMul);
 }
 
 //=============================================================================================================
 
-std::string FiffExplain::channelKind(int kind)
+std::string FIFFExplain::channelKind(int kind)
 {
     return lookup(ChannelKindClass, kind);
 }

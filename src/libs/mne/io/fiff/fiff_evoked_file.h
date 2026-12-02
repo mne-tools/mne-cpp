@@ -44,14 +44,14 @@ namespace mne
 /**
  * An evoked-response file opened once, so that several of its data sets are read in one pass.
  */
-class FiffEvokedFile
+class FIFFEvokedFile
 {
 public:
     /**
      * @param[in] path   The file.
      * @return The opened file, or why it holds no evoked data.
      */
-    static mne::Expected<FiffEvokedFile> open(const std::filesystem::path& path);
+    static mne::Expected<FIFFEvokedFile> open(const std::filesystem::path& path);
 
     /** @return The number of evoked data sets. */
     std::size_t size() const
@@ -77,15 +77,15 @@ public:
     Info info; /**< The measurement info shared by all data sets. */
 
 private:
-    FiffEvokedFile(FiffStream stream, std::string file)
+    FIFFEvokedFile(FIFFStream stream, std::string file)
     : m_stream(std::move(stream))
     , m_file(std::move(file))
     {
     }
 
-    FiffStream m_stream;
+    FIFFStream m_stream;
     std::string m_file;
-    std::vector<std::shared_ptr<FiffDirNode>> m_sets;
+    std::vector<std::shared_ptr<FIFFDirNode>> m_sets;
     mne::StringList m_comments;
     std::vector<fiff_int_t> m_kinds;
 };

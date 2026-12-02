@@ -431,12 +431,12 @@ std::unique_ptr<MeshSurface> MeshSurface::read_bem_surface2(const std::filesyste
 
 std::unique_ptr<MeshSurface> MeshSurface::read_bem_surface(const std::filesystem::path& name, int which, bool add_geometry, float& sigma, bool check_too_many_neighbors)
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
-    std::vector<std::shared_ptr<FiffDirNode>> surfs;
-    std::vector<std::shared_ptr<FiffDirNode>> bems;
-    std::shared_ptr<FiffDirNode> node;
-    std::optional<FiffTag> t_pTag;
+    std::vector<std::shared_ptr<FIFFDirNode>> surfs;
+    std::vector<std::shared_ptr<FIFFDirNode>> bems;
+    std::shared_ptr<FIFFDirNode> node;
+    std::optional<FIFFTag> t_pTag;
 
     int id = -1;
     int nnode, ntri_count;
@@ -568,7 +568,7 @@ std::unique_ptr<MeshSurface> MeshSurface::read_bem_surface(const std::filesystem
 
 //=============================================================================================================
 
-void MeshSurface::write_to_stream(FiffStream& stream) const
+void MeshSurface::write_to_stream(FIFFStream& stream) const
 {
     const fiff_int_t surfaceId = this->id > 0 ? this->id : FIFFV_MNE_SURF_UNKNOWN;
     if (this->sigma > 0.0)

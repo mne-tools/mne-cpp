@@ -118,13 +118,13 @@ std::chrono::year_month_day ymd(int year, unsigned month, unsigned day)
 }
 
 // The value of the first tag of @p kind in @p file
-std::optional<FiffTag> firstTag(const QString& file, fiff_int_t kind)
+std::optional<FIFFTag> firstTag(const QString& file, fiff_int_t kind)
 {
-    FiffStream stream(file.toStdU16String());
+    FIFFStream stream(file.toStdU16String());
     if (!stream.open()) {
         return std::nullopt;
     }
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     while ((tag = stream.read_tag()) && tag->kind != kind) {
     }
     return tag;
@@ -192,11 +192,11 @@ int runTool(const QStringList& args, QString* output = nullptr, const QByteArray
 // The tags of a FIFF file: the first of each kind per innermost block, and all digitization points and data buffers
 struct FiffContent
 {
-    std::map<std::pair<fiff_int_t, fiff_int_t>, FiffTag> tags;
-    std::vector<FiffTag> digPoints;
-    std::vector<FiffTag> buffers;
+    std::map<std::pair<fiff_int_t, fiff_int_t>, FIFFTag> tags;
+    std::vector<FIFFTag> digPoints;
+    std::vector<FIFFTag> buffers;
 
-    const FiffTag* tag(fiff_int_t block, fiff_int_t kind) const
+    const FIFFTag* tag(fiff_int_t block, fiff_int_t kind) const
     {
         const auto found = tags.find({block, kind});
         return found == tags.end() ? nullptr : &found->second;
@@ -204,7 +204,7 @@ struct FiffContent
 
     QString text(fiff_int_t block, fiff_int_t kind) const
     {
-        const FiffTag* found = tag(block, kind);
+        const FIFFTag* found = tag(block, kind);
         return found ? QString::fromStdString(found->to_string()) : QString();
     }
 
@@ -212,7 +212,7 @@ struct FiffContent
     template<typename T>
     std::vector<T> values(fiff_int_t block, fiff_int_t kind, std::size_t count = 1) const
     {
-        const FiffTag* found = tag(block, kind);
+        const FIFFTag* found = tag(block, kind);
         if (!found || found->size() < count * sizeof(T)) {
             return {};
         }
@@ -229,10 +229,10 @@ std::optional<FiffContent> readContent(const QString& file)
     if (!bytes) {
         return std::nullopt;
     }
-    FiffStream stream(std::move(bytes));
+    FIFFStream stream(std::move(bytes));
     FiffContent content;
     std::vector<fiff_int_t> blocks{0};
-    while (std::optional<FiffTag> tag = stream.read_tag()) {
+    while (std::optional<FIFFTag> tag = stream.read_tag()) {
         if (tag->kind == FIFF_BLOCK_START) {
             blocks.push_back(*tag->to_int());
         } else if (tag->kind == FIFF_BLOCK_END) {
@@ -251,7 +251,7 @@ std::optional<FiffContent> readContent(const QString& file)
     return content;
 }
 
-bool sameData(const FiffTag& a, const FiffTag& b)
+bool sameData(const FIFFTag& a, const FIFFTag& b)
 {
     return a.kind == b.kind && a.type == b.type && a.size() == b.size() && std::memcmp(a.data(), b.data(), a.size()) == 0;
 }
@@ -270,7 +270,7 @@ constexpr fiff_int_t kDefaultMeasSecs = 946688460;
 // Writes a FIFF file with every tag mne_anonymize knows, a FIFF_SUBJ_ID of the wrong data type and invalid codes
 bool writeAllTagsFile(const QString& path)
 {
-    const std::unique_ptr<FiffStream> stream = FiffStream::start_file(path.toStdU16String());
+    const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(path.toStdU16String());
     if (!stream) {
         return false;
     }
@@ -281,7 +281,7 @@ bool writeAllTagsFile(const QString& path)
         stream->write_float(kind, &value);
     };
     stream->start_block(FIFFB_MEAS);
-    stream->write_id(FIFF_BLOCK_ID, FiffId::new_file_id());
+    stream->write_id(FIFF_BLOCK_ID, FIFFId::new_file_id());
     stream->write_string(FIFF_COMMENT, "comment outside the measurement info");
     stream->start_block(FIFFB_MEAS_INFO);
     stream->write_string(FIFF_EXPERIMENTER, "Dr. Alice Example");
@@ -295,7 +295,7 @@ bool writeAllTagsFile(const QString& path)
     // Invalid UTF-8 is read as QString::fromUtf8 decodes it
     stream->write_string(FIFF_SUBJ_LAST_NAME, "D\xC3\xB6\xFF"
                                               "e");
-    FiffTag birthday;
+    FIFFTag birthday;
     birthday.kind = FIFF_SUBJ_BIRTH_DAY;
     birthday.type = FIFFT_JULIAN;
     birthday.resize(sizeof(fiff_int_t));
@@ -341,8 +341,8 @@ bool writeOddHeaderFile(const QString& path, bool secondTagIsDirPointer)
     if (!bytes) {
         return false;
     }
-    FiffStream stream(std::move(bytes));
-    FiffId id = FiffId::new_file_id();
+    FIFFStream stream(std::move(bytes));
+    FIFFId id = FIFFId::new_file_id();
     id.version = 2 << 16;
     stream.write_id(FIFF_FILE_ID, id);
     const fiff_int_t minusOne = -1;
@@ -407,7 +407,7 @@ private slots:
 private:
     QSharedPointer<QStack<int32_t>> m_pBlockTypeList;
 
-    void verifyTags(mne::FiffStream& outStream,
+    void verifyTags(mne::FIFFStream& outStream,
                     QString testArg = "blank");
     int mDaysToOffsetDates;
     QDateTime mDefaultMeasDate;
@@ -513,7 +513,7 @@ void TestMneAnonymize::testNonAsciiHisId()
     const QString fileIn = tempDir.filePath("his_id.fif");
     const QString fileOut = tempDir.filePath("his_id_anonymized.fif");
     {
-        const std::unique_ptr<FiffStream> stream = FiffStream::start_file(fileIn.toStdU16String());
+        const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(fileIn.toStdU16String());
         QVERIFY(stream);
         stream->start_block(FIFFB_MEAS);
         stream->start_block(FIFFB_SUBJECT);
@@ -529,9 +529,9 @@ void TestMneAnonymize::testNonAsciiHisId()
     QCOMPARE(anonymizer.setOutFile(fileOut.toStdString()), 0);
     QCOMPARE(anonymizer.anonymizeFile(), 0);
 
-    FiffStream stream(fileOut.toStdU16String());
+    FIFFStream stream(fileOut.toStdU16String());
     QVERIFY(stream.open());
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     while ((tag = stream.read_tag()) && tag->kind != FIFF_SUBJ_HIS_ID) {
     }
     QVERIFY(tag);
@@ -660,8 +660,8 @@ void TestMneAnonymize::testMeasurementDateOffsetAcrossDst()
         toArgs({"mne_anonymize", "--in", sFileIn, "--out", sFileOut, "--measurement_date_offset", QString::number(days), "--silent"}));
     QCOMPARE(controller.run(), 0);
 
-    const std::optional<FiffTag> inTag = firstTag(sFileIn, FIFF_MEAS_DATE);
-    const std::optional<FiffTag> outTag = firstTag(sFileOut, FIFF_MEAS_DATE);
+    const std::optional<FIFFTag> inTag = firstTag(sFileIn, FIFF_MEAS_DATE);
+    const std::optional<FIFFTag> outTag = firstTag(sFileOut, FIFF_MEAS_DATE);
     QVERIFY(inTag && outTag);
     const QDateTime expected = QDateTime::fromSecsSinceEpoch(*inTag->to_int(), QTimeZone::LocalTime).addDays(-days);
     QCOMPARE(static_cast<qint64>(*outTag->to_int()), expected.toSecsSinceEpoch());
@@ -789,7 +789,7 @@ void TestMneAnonymize::testDefaultAnonymizationOfTags()
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
 
-    auto outStream = std::make_unique<FiffStream>(sFileOut.toStdU16String());
+    auto outStream = std::make_unique<FIFFStream>(sFileOut.toStdU16String());
     if (outStream->open()) {
         Log::info("output file opened correctly {}", sFileIn.toStdString());
     } else {
@@ -827,7 +827,7 @@ void TestMneAnonymize::compareBirthdayOffsetOption()
     MNEANONYMIZE::SettingsControllerCl controller(toArgs(arguments));
     controller.run();
 
-    FiffStream outStream(sFileOut.toStdU16String());
+    FIFFStream outStream(sFileOut.toStdU16String());
     if (outStream.open()) {
         Log::info("output file opened correctly {}", sFileIn.toStdString());
     } else {
@@ -866,7 +866,7 @@ void TestMneAnonymize::compareMeasureDateOffsetOption()
     controller.run();
 
 
-    FiffStream outStream(sFileOut.toStdU16String());
+    FIFFStream outStream(sFileOut.toStdU16String());
     if (outStream.open()) {
         Log::info("output file opened correctly {}", sFileIn.toStdString());
     } else {
@@ -880,10 +880,10 @@ void TestMneAnonymize::compareMeasureDateOffsetOption()
 
 //=============================================================================================================
 
-void TestMneAnonymize::verifyTags(mne::FiffStream& stream,
+void TestMneAnonymize::verifyTags(mne::FIFFStream& stream,
                                   QString testArg)
 {
-    FiffTag pTag;
+    FIFFTag pTag;
 
     stream.byte_stream().seek(0);
 
@@ -902,7 +902,7 @@ void TestMneAnonymize::verifyTags(mne::FiffStream& stream,
             case FIFF_PARENT_BLOCK_ID:
             case FIFF_REF_FILE_ID:
             case FIFF_REF_BLOCK_ID: {
-                FiffId inId = pTag.to_fiff_id();
+                FIFFId inId = pTag.to_fiff_id();
 
                 if (testArg != "MeasDateOffset") {
                     QDateTime inMeasDate(QDateTime::fromSecsSinceEpoch(inId.time.secs, QTimeZone::LocalTime));

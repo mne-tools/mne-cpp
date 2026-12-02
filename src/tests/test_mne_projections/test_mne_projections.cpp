@@ -5,7 +5,7 @@
  *
  * @file     test_mne_projections.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Unit tests for InvProjOp and its Projection items, MNECtfCompDataSet, and DescriptionParser.
+ * @brief       Unit tests for InvProjOp and its Projection items and FwdCTFCompDataSet.
  */
 //=============================================================================================================
 
@@ -32,8 +32,6 @@
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/io/description_parser.h>
-#include <mne/io/process_description.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -486,83 +484,6 @@ private slots:
         FwdCTFCompDataSet compSet;
         FwdCTFCompDataSet copy(compSet);
         QCOMPARE(copy.ncomp, 0);
-    }
-
-    // ── DescriptionParser ────────────────────────────────────────────────
-
-    void testDescriptionParserAveFile()
-    {
-        // Create a temporary .ave description file
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QString aveFile = tmpDir.path() + "/test.ave";
-
-        QFile f(aveFile);
-        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&f);
-        out << "# Test averaging description\n";
-        out << "average {\n";
-        out << "    outfile     test-ave.fif\n";
-        out << "    eventfile   test-eve.fif\n";
-        out << "    logfile     test.log\n";
-        out << "    gradReject  2000e-13\n";
-        out << "    magReject   3e-12\n";
-        out << "    eegReject   100e-6\n";
-        out << "    category {\n";
-        out << "        name    \"Auditory Left\"\n";
-        out << "        event   1\n";
-        out << "        tmin    -0.2\n";
-        out << "        tmax    0.5\n";
-        out << "        bmin    -0.2\n";
-        out << "        bmax    0.0\n";
-        out << "    }\n";
-        out << "}\n";
-        f.close();
-
-        const std::optional<AverageDescription> desc = DescriptionParser::read_average(aveFile.toStdU16String());
-        if (desc) {
-            QVERIFY(desc->categories.size() > 0);
-        } else {
-            Log::warning("parseAverageFile failed — code path exercised");
-        }
-    }
-
-    void testDescriptionParserCovFile()
-    {
-        QTemporaryDir tmpDir;
-        QVERIFY(tmpDir.isValid());
-        QString covFile = tmpDir.path() + "/test.cov";
-
-        QFile f(covFile);
-        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream out(&f);
-        out << "# Test covariance description\n";
-        out << "cov {\n";
-        out << "    outfile     test-cov.fif\n";
-        out << "    logfile     test.log\n";
-        out << "    gradReject  2000e-13\n";
-        out << "    magReject   3e-12\n";
-        out << "    eegReject   100e-6\n";
-        out << "    def {\n";
-        out << "        event   1\n";
-        out << "        tmin    -0.2\n";
-        out << "        tmax    0.0\n";
-        out << "    }\n";
-        out << "}\n";
-        f.close();
-
-        const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covFile.toStdU16String());
-        if (desc) {
-            QVERIFY(desc->defs.size() > 0);
-        } else {
-            Log::warning("parseCovarianceFile failed — code path exercised");
-        }
-    }
-
-    void testDescriptionParserNonExistentFile()
-    {
-        const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/file.ave");
-        QVERIFY(!desc);
     }
 
     void cleanupTestCase()

@@ -142,7 +142,7 @@ int main(int argc, char* argv[])
     }
 
     if (!outName.empty()) {
-        auto outStream = FiffStream::start_file(path_from_utf8(outName));
+        auto outStream = FIFFStream::start_file(path_from_utf8(outName));
         if (!outStream) {
             Log::critical("Cannot open output file: {}", outName);
             return 1;

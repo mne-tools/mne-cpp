@@ -345,7 +345,7 @@ private slots:
     {
         Info info = createSyntheticInfo(5);
         RowVectorXd cals;
-        auto pStream = FiffStream::start_writing_raw(std::make_unique<mne::MemoryByteStream>(), info, cals);
+        auto pStream = FIFFStream::start_writing_raw(std::make_unique<mne::MemoryByteStream>(), info, cals);
         QVERIFY(pStream);
         pStream->finish_writing_raw();
     }

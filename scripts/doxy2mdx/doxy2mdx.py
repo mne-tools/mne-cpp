@@ -1362,7 +1362,7 @@ def _short_module_label(mod: dict, fallback: str) -> str:
     """Return the human-readable sidebar label for a module. The label
     is taken verbatim from the registry (e.g. ``"FIFF Library"``); the
     namespace (``mne``) is exposed separately in the page header so
-    the sidebar can read like ``FIFF Library > FiffStream``."""
+    the sidebar can read like ``FIFF Library > FIFFStream``."""
     return mod.get("sidebar_label", fallback)
 
 

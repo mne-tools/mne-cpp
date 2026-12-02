@@ -19,7 +19,6 @@
 #include "mainwindow.h"
 #include "settingscontrollergui.h"
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_id.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
@@ -94,7 +93,7 @@ T* child(const char* name)
 // Writes a small FIFF file with a subject block.
 bool writeSubjectFile(const QString& path)
 {
-    const std::unique_ptr<FiffStream> stream = FiffStream::start_file(path.toStdU16String());
+    const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(path.toStdU16String());
     if (!stream) {
         return false;
     }
@@ -111,11 +110,11 @@ bool writeSubjectFile(const QString& path)
 
 std::optional<std::string> stringTag(const QString& file, fiff_int_t kind)
 {
-    FiffStream stream(file.toStdU16String());
+    FIFFStream stream(file.toStdU16String());
     if (!stream.open()) {
         return std::nullopt;
     }
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     while ((tag = stream.read_tag()) && tag->kind != kind) {
     }
     if (!tag) {
@@ -150,11 +149,11 @@ void answerNextDialog(const QString& file, QString* messageText)
 // The value of the first integer or Julian tag of @p kind in @p file
 std::optional<fiff_int_t> intTag(const QString& file, fiff_int_t kind)
 {
-    FiffStream stream(file.toStdU16String());
+    FIFFStream stream(file.toStdU16String());
     if (!stream.open()) {
         return std::nullopt;
     }
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     while ((tag = stream.read_tag()) && tag->kind != kind) {
     }
     if (!tag || tag->size() < sizeof(fiff_int_t)) {
@@ -186,7 +185,7 @@ constexpr fiff_int_t kJulianDay2000 = 2451545;
 // Writes a FIFF file with the project, MNE environment and MRI tags that MNE-Python does not write, and IDs above 99
 bool writeProjectFile(const QString& path)
 {
-    const std::unique_ptr<FiffStream> stream = FiffStream::start_file(path.toStdU16String());
+    const std::unique_ptr<FIFFStream> stream = FIFFStream::start_file(path.toStdU16String());
     if (!stream) {
         return false;
     }
@@ -505,7 +504,7 @@ void TestMneAnonymizeGui::testReadDataShowsTheInput()
 
     QCOMPARE(child<QLineEdit>("lineEditIdFileVersionExtra")->text(), QString("1.4"));
     const QJsonArray machid = input["file_id"].toObject()["machid"].toArray();
-    FiffId fileId;
+    FIFFId fileId;
     fileId.machid[0] = machid[0].toInt();
     fileId.machid[1] = machid[1].toInt();
     QCOMPARE(child<QLineEdit>("lineEditIdMACAddressExtra")->text(), QString::fromStdString(fileId.toMachidString()));

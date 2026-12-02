@@ -122,9 +122,9 @@ static std::string shortened(std::string s, int longLine)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void MNEFiffContents::print_file_id(std::FILE* out, const FiffTag& tag)
+void MNEFiffContents::print_file_id(std::FILE* out, const FIFFTag& tag)
 {
-    FiffId id = tag.to_fiff_id();
+    FIFFId id = tag.to_fiff_id();
     struct tm* ltime;
     time_t time_val;
     char buf[100];
@@ -157,14 +157,14 @@ void MNEFiffContents::print_file_id(std::FILE* out, const FiffTag& tag)
 
 //=============================================================================================================
 
-void MNEFiffContents::print_ch_info(std::FILE* out, const FiffTag& tag)
+void MNEFiffContents::print_ch_info(std::FILE* out, const FIFFTag& tag)
 {
     ChannelInfo info = tag.to_ch_info();
     // FIFF_UNIT_NONE has an empty symbol; only units the table does not know are "N/A"
-    const std::string unit = FiffExplain::unit(info.unit);
+    const std::string unit = FIFFExplain::unit(info.unit);
     const std::string text1 = info.unit == FIFF_UNIT_NONE || !unit.empty() ? unit : std::string("N/A");
-    const std::string text2 = FiffExplain::unitMultiplier(info.unit_mul);
-    const std::string kind = FiffExplain::channelKind(info.kind);
+    const std::string text2 = FIFFExplain::unitMultiplier(info.unit_mul);
+    const std::string kind = FIFFExplain::channelKind(info.kind);
     const std::string text3 = kind.empty() ? std::string("N/A") : kind;
 
     std::print(out, "\t{:3} \"{}\" ({} {:3}) [{}{}]", info.scanNo, info.ch_name.c_str(), text3, info.logNo, text2, text1);
@@ -174,7 +174,7 @@ void MNEFiffContents::print_ch_info(std::FILE* out, const FiffTag& tag)
 
 //=============================================================================================================
 
-void MNEFiffContents::print_transform(std::FILE* out, const FiffTag& tag)
+void MNEFiffContents::print_transform(std::FILE* out, const FIFFTag& tag)
 {
     mne::Transform t = tag.to_coord_trans();
     int k, p;
@@ -197,7 +197,7 @@ void MNEFiffContents::print_transform(std::FILE* out, const FiffTag& tag)
 
 //=============================================================================================================
 
-void MNEFiffContents::print_dig_point(std::FILE* out, const FiffTag& tag)
+void MNEFiffContents::print_dig_point(std::FILE* out, const FIFFTag& tag)
 {
     DigPoint point = tag.to_dig_point();
     switch (point.kind) {
@@ -222,10 +222,10 @@ void MNEFiffContents::print_dig_point(std::FILE* out, const FiffTag& tag)
 
 //=============================================================================================================
 
-void MNEFiffContents::print_matrix(std::FILE* out, [[maybe_unused]] FiffStream& stream, FiffDirEntry this_ent)
+void MNEFiffContents::print_matrix(std::FILE* out, [[maybe_unused]] FIFFStream& stream, FIFFDirEntry this_ent)
 {
     // Simplified matrix info since we don't want to read the whole tag yet if it's large,
-    // but FiffStream has some matrix reading logic.
+    // but FIFFStream has some matrix reading logic.
     std::print(out, "\tMatrix type {}, size {} bytes", this_ent.type, this_ent.size);
 }
 
@@ -242,10 +242,10 @@ bool MNEFiffContents::show_fiff_contents(std::FILE* out, const MNEShowFiffSettin
 
 bool MNEFiffContents::show_fiff_contents(std::FILE* out, const std::string& name, bool verbose, const std::vector<int>& tags, int indent_step, bool long_strings, bool blocks_only)
 {
-    FiffStream stream(mne::path_from_utf8(name));
+    FIFFStream stream(mne::path_from_utf8(name));
 
-    FiffDirEntry this_ent;
-    std::optional<FiffTag> tag;
+    FIFFDirEntry this_ent;
+    std::optional<FIFFTag> tag;
     int block;
     int count = 0;
     int prev_kind;
@@ -269,7 +269,7 @@ bool MNEFiffContents::show_fiff_contents(std::FILE* out, const std::string& name
                         std::print(out, " ");
                     if (tag = stream.read_tag(this_ent.pos); tag) {
                         block = *tag->to_int();
-                        std::print(out, "{} = {}\n", block, explained(FiffExplain::block(block)));
+                        std::print(out, "{} = {}\n", block, explained(FIFFExplain::block(block)));
                     }
                 }
                 if (this_ent.kind == FIFF_BLOCK_START)
@@ -304,10 +304,10 @@ bool MNEFiffContents::show_fiff_contents(std::FILE* out, const std::string& name
                         indent = indent - indent_step;
                     for (int k = 0; k < indent; k++)
                         std::print(out, " ");
-                    std::print(out, "{:4} = {}", this_ent.kind, explained(FiffExplain::tag(this_ent.kind)));
+                    std::print(out, "{:4} = {}", this_ent.kind, explained(FIFFExplain::tag(this_ent.kind)));
                     if (tag = stream.read_tag(this_ent.pos); tag) {
                         block = *tag->to_int();
-                        std::print(out, "\t{} = {}", block, explained(FiffExplain::block(block)));
+                        std::print(out, "\t{} = {}", block, explained(FIFFExplain::block(block)));
                     }
                     if (this_ent.kind == FIFF_BLOCK_START)
                         indent = indent + indent_step;
@@ -320,8 +320,8 @@ bool MNEFiffContents::show_fiff_contents(std::FILE* out, const std::string& name
                     if (output_taginfo) {
                         std::print(out, "{} {} ", this_ent.size, this_ent.type);
                     }
-                    std::print(out, "{:4} = {:<18}", this_ent.kind, explained(FiffExplain::tag(this_ent.kind)));
-                    if (FiffTag::fiff_type_fundamental(this_ent.type) == FIFFTS_FS_MATRIX) {
+                    std::print(out, "{:4} = {:<18}", this_ent.kind, explained(FIFFExplain::tag(this_ent.kind)));
+                    if (FIFFTag::fiff_type_fundamental(this_ent.type) == FIFFTS_FS_MATRIX) {
                         print_matrix(out, stream, this_ent);
                     } else {
                         switch (this_ent.type) {
@@ -330,7 +330,7 @@ bool MNEFiffContents::show_fiff_contents(std::FILE* out, const std::string& name
                                     if (this_ent.kind == FIFF_BLOCK_START ||
                                         this_ent.kind == FIFF_BLOCK_END) {
                                         block = *tag->to_int();
-                                        std::print(out, "\t{} = {}", block, explained(FiffExplain::block(block)));
+                                        std::print(out, "\t{} = {}", block, explained(FIFFExplain::block(block)));
                                     } else if (this_ent.kind == FIFF_MEAS_DATE) {
                                         std::print(out, "\t{}", textDate(static_cast<std::time_t>(tag->to_int()[0])));
                                     } else if (tag->size() == sizeof(fiff_int_t))
@@ -440,7 +440,7 @@ bool MNEFiffContents::show_fiff_contents(std::FILE* out, const std::string& name
                             std::print(out, "\n");
                         for (int k = 0; k < indent; k++)
                             std::print(out, " ");
-                        std::print(out, "{:4} = {}", this_ent.kind, explained(FiffExplain::tag(this_ent.kind)));
+                        std::print(out, "{:4} = {}", this_ent.kind, explained(FIFFExplain::tag(this_ent.kind)));
                         count = 1;
                     } else
                         count++;

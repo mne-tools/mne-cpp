@@ -60,7 +60,7 @@ inline constexpr auto MNE_COV_CH_EEG = 2;      /**< EEG [V]. */
 
 namespace mne
 {
-class FiffSparseMatrix;
+class FIFFSparseMatrix;
 }
 
 //=============================================================================================================
@@ -101,7 +101,7 @@ public:
      * @param[in] p_cov_diag    Diagonal data (may be empty).
      * @param[in] p_cov_sparse  Sparse covariance data (may be nullptr).
      */
-    InvCovMatrix(int p_kind, int p_ncov, const StringList& p_names, const Eigen::VectorXd& p_cov, const Eigen::VectorXd& p_cov_diag, mne::FiffSparseMatrix* p_cov_sparse);
+    InvCovMatrix(int p_kind, int p_ncov, const StringList& p_names, const Eigen::VectorXd& p_cov, const Eigen::VectorXd& p_cov_diag, mne::FIFFSparseMatrix* p_cov_sparse);
 
     //=========================================================================================================
     /**
@@ -170,7 +170,7 @@ public:
     static std::unique_ptr<InvCovMatrix> create_sparse(int kind,
                                                        int ncov,
                                                        const StringList& names,
-                                                       mne::FiffSparseMatrix* cov_sparse)
+                                                       mne::FIFFSparseMatrix* cov_sparse)
     {
         return std::unique_ptr<InvCovMatrix>(new InvCovMatrix(kind, ncov, names, Eigen::VectorXd(), Eigen::VectorXd(), cov_sparse));
     }
@@ -335,7 +335,7 @@ public:
     StringList names;                                                            /**< Channel names (optional). */
     Eigen::VectorXd cov;                                                         /**< Packed lower-triangle covariance data (ncov*(ncov+1)/2 elements). */
     Eigen::VectorXd cov_diag;                                                    /**< Diagonal covariance data (ncov elements). */
-    std::unique_ptr<mne::FiffSparseMatrix> cov_sparse;                           /**< Sparse covariance matrix (note: data are floats). */
+    std::unique_ptr<mne::FIFFSparseMatrix> cov_sparse;                           /**< Sparse covariance matrix (note: data are floats). */
     Eigen::VectorXd lambda;                                                      /**< Eigenvalues of the covariance matrix. */
     Eigen::VectorXd inv_lambda;                                                  /**< Inverse square-roots of eigenvalues (for whitening). */
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> eigen; /**< Eigenvectors of the covariance matrix (nzero columns removed). */

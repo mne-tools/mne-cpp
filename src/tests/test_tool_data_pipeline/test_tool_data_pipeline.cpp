@@ -133,7 +133,7 @@ private:
         info.nchan = static_cast<int>(names.size());
         info.sfreq = 1000.0f;
         Eigen::RowVectorXd cals;
-        auto out = mne::FiffStream::start_writing_raw(path.toStdString(), info, cals, mne::defaultMatrixXi, false, type);
+        auto out = mne::FIFFStream::start_writing_raw(path.toStdString(), info, cals, mne::defaultMatrixXi, false, type);
         if (!out) {
             return false;
         }
@@ -144,7 +144,7 @@ private:
             if (!std::exchange(first, false) && skip > 0) {
                 out->write_int(FIFF_DATA_SKIP, &skip);
             }
-            mne::FiffTag tag;
+            mne::FIFFTag tag;
             tag.kind = FIFF_DATA_BUFFER;
             tag.type = type;
             tag.next = FIFFV_NEXT_SEQ;
@@ -667,8 +667,8 @@ private slots:
         };
         const auto kinds = [&path] {
             std::vector<mne::fiff_int_t> found;
-            auto stream = mne::FiffStream::open(path.toStdString());
-            for (const mne::FiffDirEntry& entry : stream ? stream->dir() : std::vector<mne::FiffDirEntry>{}) {
+            auto stream = mne::FIFFStream::open(path.toStdString());
+            for (const mne::FIFFDirEntry& entry : stream ? stream->dir() : std::vector<mne::FIFFDirEntry>{}) {
                 if (entry.kind == FIFF_DATA_SKIP || entry.kind == FIFF_MNE_DATA_SKIP_NOP) {
                     found.push_back(entry.kind);
                 }
@@ -1829,7 +1829,7 @@ private slots:
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
 
         QFile file(outFile);
-        mne::FiffStream stream(outFile.toStdU16String());
+        mne::FIFFStream stream(outFile.toStdU16String());
         QVERIFY(stream.open());
         const std::vector<mne::Projection> projectors = stream.read_proj(stream.dirtree());
         stream.close();
@@ -2354,9 +2354,9 @@ private slots:
         // Like an MNE-C -sol.fif: the surfaces and the linear potential solution (one row per vertex)
         mne::BEMSurfaceSet bem(outPath.toStdU16String());
         QCOMPARE(bem.size(), 1);
-        mne::FiffStream stream(outPath.toStdU16String());
+        mne::FIFFStream stream(outPath.toStdU16String());
         QVERIFY(stream.open());
-        const std::vector<std::shared_ptr<mne::FiffDirNode>> bemNodes = stream.dirtree()->dir_tree_find(FIFFB_BEM);
+        const std::vector<std::shared_ptr<mne::FIFFDirNode>> bemNodes = stream.dirtree()->dir_tree_find(FIFFB_BEM);
         QCOMPARE(bemNodes.size(), 1);
         const auto approx = bemNodes[0]->find_tag(stream, FIFF_BEM_APPROX);
         QVERIFY(approx);

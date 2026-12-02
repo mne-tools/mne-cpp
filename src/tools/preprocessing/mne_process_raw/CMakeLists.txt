@@ -8,10 +8,12 @@ project(mne_process_raw LANGUAGES CXX)
 set(SOURCES
     main.cpp
     batchprocessor.cpp
+    description_parser.cpp
 )
 
 set(HEADERS
     batchprocessor.h
+    description_parser.h
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})

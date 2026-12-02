@@ -18,7 +18,6 @@
 
 #include "../detail/fiff_codes.h"
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/projection.h>
 #include <mne/io/fiff/fiff_stream.h>
 
@@ -92,18 +91,18 @@ std::vector<std::byte> serialize(const Info& info)
     auto memory = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *memory;
     Eigen::RowVectorXd cals;
-    auto stream = FiffStream::start_writing_raw(std::move(memory), copy, cals, defaultMatrixXi, false);
+    auto stream = FIFFStream::start_writing_raw(std::move(memory), copy, cals, defaultMatrixXi, false);
     stream->finish_writing_raw();
     return written.data();
 }
 
 bool deserialize(const std::vector<std::byte>& data, Info& info)
 {
-    FiffStream stream(std::make_unique<mne::MemoryByteStream>(data));
+    FIFFStream stream(std::make_unique<mne::MemoryByteStream>(data));
     if (!stream.open()) {
         return false;
     }
-    std::shared_ptr<FiffDirNode> node;
+    std::shared_ptr<FIFFDirNode> node;
     return stream.read_meas_info(stream.dirtree(), info, node);
 }
 

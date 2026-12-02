@@ -88,11 +88,11 @@ void TestFiffMneTypesIO::initTestCase()
 void TestFiffMneTypesIO::checkTransform()
 {
     QFile file(sEvokedName);
-    FiffStream stream(sEvokedName.toStdU16String());
+    FIFFStream stream(sEvokedName.toStdU16String());
     if (!stream.open())
         QFAIL("Failed to open data file.");
 
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     fiffCoordTransRec_REF refTransReference;
     mne::Transform transTest;
 

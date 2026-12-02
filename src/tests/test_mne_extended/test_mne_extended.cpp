@@ -75,7 +75,7 @@ std::filesystem::path writeSourceSpaces(const QTemporaryDir& dir, const QString&
 std::filesystem::path writeNamedMatrix(const QTemporaryDir& dir, const QString& name, int nrow, int ncol, const StringList& rows, const StringList& cols)
 {
     std::filesystem::path path = dir.filePath(name).toStdU16String();
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return {};
     }
@@ -103,7 +103,7 @@ std::filesystem::path writeNamedMatrix(const QTemporaryDir& dir, const QString& 
 // Reads the named matrix from the FIFFB_MNE block or, with fromBlock, from the named-matrix block itself
 std::unique_ptr<FwdNamedMatrix> readNamedMatrix(const std::filesystem::path& path, bool fromBlock, int kind = FIFF_MNE_FORWARD_SOLUTION)
 {
-    FiffStream stream(path);
+    FIFFStream stream(path);
     if (!stream.open()) {
         return nullptr;
     }
@@ -758,7 +758,7 @@ private slots:
         QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_MNE_SOURCE_SPACE; }));
         const auto none = SourceSpaces::read(empty);
         QVERIFY(!none && none.error().code == ErrorCode::NotFound);
-        FiffStream missing(std::filesystem::path(dir.filePath("missing-src.fif").toStdU16String()));
+        FIFFStream missing(std::filesystem::path(dir.filePath("missing-src.fif").toStdU16String()));
         const auto unopened = SourceSpaces::read(missing);
         QVERIFY(!unopened && unopened.error().code == ErrorCode::Io);
         SourceSpaces spaces;

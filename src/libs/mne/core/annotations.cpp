@@ -9,7 +9,7 @@
  * @date     April 2026
  * @brief    Implementation of @ref Annotation / @ref Annotations, including the JSON and CSV serializers.
  *
- * FiffStream reads and writes them under @c FIFFB_MNE_ANNOTATIONS. The JSON and
+ * FIFFStream reads and writes them under @c FIFFB_MNE_ANNOTATIONS. The JSON and
  * CSV paths exist so the same annotations can be exchanged with BIDS
  * sidecars and external scoring tools that do not parse FIFF.
  */

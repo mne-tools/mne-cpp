@@ -118,7 +118,7 @@ InvCovMatrix::InvCovMatrix(int p_kind,
                            const StringList& p_names,
                            const VectorXd& p_cov,
                            const VectorXd& p_cov_diag,
-                           FiffSparseMatrix* p_cov_sparse)
+                           FIFFSparseMatrix* p_cov_sparse)
 : kind(p_kind)
 , ncov(p_ncov)
 , nfree(1)
@@ -143,17 +143,17 @@ InvCovMatrix::~InvCovMatrix()
 
 std::unique_ptr<InvCovMatrix> InvCovMatrix::read(const std::filesystem::path& name, int kind)
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
-    std::optional<FiffTag> t_pTag;
-    std::vector<std::shared_ptr<FiffDirNode>> nodes;
-    std::shared_ptr<FiffDirNode> covnode;
+    std::optional<FIFFTag> t_pTag;
+    std::vector<std::shared_ptr<FIFFDirNode>> nodes;
+    std::shared_ptr<FIFFDirNode> covnode;
 
     StringList names;
     int nnames = 0;
     Eigen::VectorXd cov;
     Eigen::VectorXd cov_diag;
-    std::unique_ptr<FiffSparseMatrix> cov_sparse_owner;
+    std::unique_ptr<FIFFSparseMatrix> cov_sparse_owner;
     Eigen::VectorXd lambda;
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> eigen;
     MatrixXf tmp_eigen;
@@ -208,7 +208,7 @@ std::unique_ptr<InvCovMatrix> InvCovMatrix::read(const std::filesystem::path& na
         nfree = *t_pTag->to_int();
     }
     if (t_pTag = covnode->find_tag(stream, FIFF_MNE_ROW_NAMES); t_pTag) {
-        names = FiffStream::split_name_list(t_pTag->to_string());
+        names = FIFFStream::split_name_list(t_pTag->to_string());
         nnames = static_cast<int>(names.size());
         if (nnames != ncov) {
             mne::Log::critical("Incorrect number of channel names for a covariance matrix");
@@ -263,7 +263,7 @@ std::unique_ptr<InvCovMatrix> InvCovMatrix::read(const std::filesystem::path& na
             for (p = 0; p < nn; p++)
                 cov[p] = f[p];
         } else {
-            cov_sparse_owner = FiffSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag);
+            cov_sparse_owner = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag);
             if (!cov_sparse_owner) {
                 stream.close();
                 return nullptr;

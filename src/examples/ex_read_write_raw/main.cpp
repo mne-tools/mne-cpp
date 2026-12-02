@@ -9,7 +9,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     July, 2012
- * @brief    Copy a raw FIFF recording buffer by buffer into a new file with FiffStream.
+ * @brief    Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream.
  *
  * With MNE_CPP_FIGURE_DIR set, a segment of the source and of the copy is written as a figure.
  */
@@ -269,7 +269,7 @@ int main(int argc, char* argv[])
     }
 
     RowVectorXd cals;
-    auto outfid = FiffStream::start_writing_raw(parser.value(outputOption).toStdString(), raw.info, cals /*, picks*/);
+    auto outfid = FIFFStream::start_writing_raw(parser.value(outputOption).toStdString(), raw.info, cals /*, picks*/);
     if (!outfid) {
         printf("Cannot write %s\n", t_fileOut.fileName().toUtf8().constData());
         return -1;

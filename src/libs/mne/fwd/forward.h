@@ -399,8 +399,8 @@ private:
      *
      * @return True if succeeded, false otherwise.
      */
-    static bool read_one(mne::FiffStream& stream,
-                         const std::shared_ptr<mne::FiffDirNode>& p_Node,
+    static bool read_one(mne::FIFFStream& stream,
+                         const std::shared_ptr<mne::FIFFDirNode>& p_Node,
                          Forward& one);
 
 public:
@@ -414,7 +414,7 @@ public:
     mne::NamedMatrix sol_grad;        /**< ToDo... */
     mne::Transform mri_head_t;        /**< MRI head coordinate transformation. */
     std::string mri_filename;         /**< MRI file name (parent provenance). */
-    mne::FiffId mri_id;               /**< MRI file ID (parent provenance). */
+    mne::FIFFId mri_id;               /**< MRI file ID (parent provenance). */
     mne::SourceSpaces src;            /**< Geometric description of the source spaces (hemispheres). */
     Eigen::MatrixX3f source_rr;       /**< Source locations. */
     Eigen::MatrixX3f source_nn;       /**< Source normals (number depends on fixed or free orientation). */

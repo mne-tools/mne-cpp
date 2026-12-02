@@ -55,6 +55,7 @@ target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
 | `Raw`, `RawSource` | Continuous recording: measurement info, sample range, calibrations, SSP operator and compensator; segments are read on demand from the `RawSource` of the file format | `mne.io.Raw` | `mneRawData` |
 | `Events` | Event array (sample × 3 matrix: sample, value-before, value-after) found on a stimulus channel, selected, merged, counted and concatenated | `mne.find_events()`, `mne.pick_events()`, `mne.merge_events()` | — |
 | `AverageDescription`, `AverageCategory`, `RejectionParams` | Batch-averaging description of MNE-C: categories with trigger logic and time windows, rejection limits | — | `aveDataRec`, `aveCategRec`, `rejDataRec` |
+| `CovDescription`, `CovDefinition` | Batch-covariance description of MNE-C: time windows of the events, baseline, rejection limits | — | `covDataRec`, `covDefRec` |
 
 ## Usage Example
 

@@ -9,7 +9,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    Implementation of @ref FiffSparseMatrix: CCS / RCS storage matching the FIFF sparse-matrix tag layout, with Eigen conversion.
+ * @brief    Implementation of @ref FIFFSparseMatrix: CCS / RCS storage matching the FIFF sparse-matrix tag layout, with Eigen conversion.
  *
  * Stores values, inner indices and outer pointers exactly as the FIFF
  * stream produced them so the matrix can be re-emitted without
@@ -23,7 +23,7 @@
 #include "fiff_sparse_matrix.h"
 
 #include <mne/base/log.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
@@ -63,7 +63,7 @@ fiff_int_t fiff_type_matrix_coding(fiff_int_t type)
 
 //============================= fiff_matrix.c =============================
 
-std::vector<int> fiff_get_matrix_dims(const FiffTag& tag)
+std::vector<int> fiff_get_matrix_dims(const FIFFTag& tag)
 /*
       * Interpret dimensions from matrix data (dense and sparse)
       */
@@ -128,14 +128,14 @@ std::vector<int> fiff_get_matrix_dims(const FiffTag& tag)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffSparseMatrix::FiffSparseMatrix()
+FIFFSparseMatrix::FIFFSparseMatrix()
 : coding(0)
 {
 }
 
 //=============================================================================================================
 
-FiffSparseMatrix::FiffSparseMatrix(Eigen::SparseMatrix<float>&& mat,
+FIFFSparseMatrix::FIFFSparseMatrix(Eigen::SparseMatrix<float>&& mat,
                                    mne::fiff_int_t storage)
 : coding(storage)
 , m_eigen(std::move(mat))
@@ -144,14 +144,14 @@ FiffSparseMatrix::FiffSparseMatrix(Eigen::SparseMatrix<float>&& mat,
 
 //=============================================================================================================
 
-std::vector<int> FiffSparseMatrix::fiff_get_matrix_sparse_dims(const FiffTag& tag)
+std::vector<int> FIFFSparseMatrix::fiff_get_matrix_sparse_dims(const FIFFTag& tag)
 {
     return fiff_get_matrix_dims(tag);
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::fiff_get_float_sparse_matrix(const FiffTag& tag)
+std::unique_ptr<FIFFSparseMatrix> FIFFSparseMatrix::fiff_get_float_sparse_matrix(const FIFFTag& tag)
 {
     int m, n, nz;
     int cod;
@@ -161,7 +161,7 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::fiff_get_float_sparse_matrix
         fiff_type_base(tag.type) != FIFFT_FLOAT ||
         (fiff_type_matrix_coding(tag.type) != FIFFTS_MC_CCS &&
          fiff_type_matrix_coding(tag.type) != FIFFTS_MC_RCS)) {
-        mne::Log::warning("[FiffSparseMatrix::fiff_get_float_sparse_matrix] wrong data type!");
+        mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] wrong data type!");
         return nullptr;
     }
 
@@ -170,7 +170,7 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::fiff_get_float_sparse_matrix
         return nullptr;
 
     if (dims[0] != 2) {
-        mne::Log::warning("[FiffSparseMatrix::fiff_get_float_sparse_matrix] wrong # of dimensions!");
+        mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] wrong # of dimensions!");
         return nullptr;
     }
 
@@ -186,11 +186,11 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::fiff_get_float_sparse_matrix
         correct_size = nz * (sizeof(fiff_float_t) + sizeof(fiff_int_t)) +
             (m + 1 + dims[0] + 2) * (sizeof(fiff_int_t));
     else {
-        mne::Log::warning("[FiffSparseMatrix::fiff_get_float_sparse_matrix] Incomprehensible sparse matrix coding");
+        mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] Incomprehensible sparse matrix coding");
         return nullptr;
     }
     if (tag.size() != correct_size) {
-        mne::Log::warning("[FiffSparseMatrix::fiff_get_float_sparse_matrix] wrong data size!");
+        mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] wrong data size!");
         return nullptr;
     }
     /*
@@ -210,7 +210,7 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::fiff_get_float_sparse_matrix
     for (int j = 0; valid && j < nz; ++j)
         valid = src_inds[j] >= 0 && src_inds[j] < nInner;
     if (!valid) {
-        mne::Log::warning("[FiffSparseMatrix::fiff_get_float_sparse_matrix] index or pointer outside the matrix!");
+        mne::Log::warning("[FIFFSparseMatrix::fiff_get_float_sparse_matrix] index or pointer outside the matrix!");
         return nullptr;
     }
 
@@ -236,13 +236,13 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::fiff_get_float_sparse_matrix
     eigenMat.setFromTriplets(triplets.begin(), triplets.end());
     eigenMat.makeCompressed();
 
-    auto res = std::make_unique<FiffSparseMatrix>(std::move(eigenMat), cod);
+    auto res = std::make_unique<FIFFSparseMatrix>(std::move(eigenMat), cod);
     return res;
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::create_sparse_rcs(int nrow, int ncol, int* nnz, int** colindex, float** vals)
+std::unique_ptr<FIFFSparseMatrix> FIFFSparseMatrix::create_sparse_rcs(int nrow, int ncol, int* nnz, int** colindex, float** vals)
 {
     int j, k, totalNz;
 
@@ -250,7 +250,7 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::create_sparse_rcs(int nrow, 
         totalNz = totalNz + nnz[j];
 
     if (totalNz <= 0) {
-        mne::Log::warning("[FiffSparseMatrix::create_sparse_rcs] No nonzero elements specified.");
+        mne::Log::warning("[FIFFSparseMatrix::create_sparse_rcs] No nonzero elements specified.");
         return nullptr;
     }
 
@@ -262,7 +262,7 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::create_sparse_rcs(int nrow, 
         for (k = 0; k < nnz[j]; k++) {
             int col = colindex[j][k];
             if (col < 0 || col >= ncol) {
-                mne::Log::warning("[FiffSparseMatrix::create_sparse_rcs] Column index out of range");
+                mne::Log::warning("[FIFFSparseMatrix::create_sparse_rcs] Column index out of range");
                 return nullptr;
             }
             float val = vals ? vals[j][k] : 0.0f;
@@ -274,12 +274,12 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::create_sparse_rcs(int nrow, 
     eigenMat.setFromTriplets(triplets.begin(), triplets.end());
     eigenMat.makeCompressed();
 
-    return std::make_unique<FiffSparseMatrix>(std::move(eigenMat), FIFFTS_MC_RCS);
+    return std::make_unique<FIFFSparseMatrix>(std::move(eigenMat), FIFFTS_MC_RCS);
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::mne_add_upper_triangle_rcs()
+std::unique_ptr<FIFFSparseMatrix> FIFFSparseMatrix::mne_add_upper_triangle_rcs()
 /*
  * Fill in upper triangle with the lower triangle values
  */
@@ -288,7 +288,7 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::mne_add_upper_triangle_rcs()
     int nCols = cols();
 
     if (nRows != nCols) {
-        mne::Log::warning("[FiffSparseMatrix::mne_add_upper_triangle_rcs] input must be square");
+        mne::Log::warning("[FIFFSparseMatrix::mne_add_upper_triangle_rcs] input must be square");
         return nullptr;
     }
 
@@ -306,14 +306,14 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::mne_add_upper_triangle_rcs()
     }
 
     full.makeCompressed();
-    return std::make_unique<FiffSparseMatrix>(std::move(full), FIFFTS_MC_RCS);
+    return std::make_unique<FIFFSparseMatrix>(std::move(full), FIFFTS_MC_RCS);
 }
 
 //=============================================================================================================
 
-FiffSparseMatrix FiffSparseMatrix::fromEigenSparse(const Eigen::SparseMatrix<double>& mat)
+FIFFSparseMatrix FIFFSparseMatrix::fromEigenSparse(const Eigen::SparseMatrix<double>& mat)
 {
-    FiffSparseMatrix result;
+    FIFFSparseMatrix result;
     if (mat.nonZeros() == 0)
         return result;
 
@@ -325,9 +325,9 @@ FiffSparseMatrix FiffSparseMatrix::fromEigenSparse(const Eigen::SparseMatrix<dou
 
 //=============================================================================================================
 
-FiffSparseMatrix FiffSparseMatrix::fromEigenSparse(const Eigen::SparseMatrix<float>& mat)
+FIFFSparseMatrix FIFFSparseMatrix::fromEigenSparse(const Eigen::SparseMatrix<float>& mat)
 {
-    FiffSparseMatrix result;
+    FIFFSparseMatrix result;
     if (mat.nonZeros() == 0)
         return result;
 
@@ -339,13 +339,13 @@ FiffSparseMatrix FiffSparseMatrix::fromEigenSparse(const Eigen::SparseMatrix<flo
 
 //=============================================================================================================
 
-std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::pickLowerTriangleRcs() const
+std::unique_ptr<FIFFSparseMatrix> FIFFSparseMatrix::pickLowerTriangleRcs() const
 {
     int nRows = rows();
     int nCols = cols();
 
     if (nRows != nCols) {
-        mne::Log::warning("[FiffSparseMatrix::pickLowerTriangleRcs] input must be square");
+        mne::Log::warning("[FIFFSparseMatrix::pickLowerTriangleRcs] input must be square");
         return nullptr;
     }
 
@@ -365,5 +365,5 @@ std::unique_ptr<FiffSparseMatrix> FiffSparseMatrix::pickLowerTriangleRcs() const
     lower.setFromTriplets(triplets.begin(), triplets.end());
     lower.makeCompressed();
 
-    return std::make_unique<FiffSparseMatrix>(std::move(lower), FIFFTS_MC_RCS);
+    return std::make_unique<FIFFSparseMatrix>(std::move(lower), FIFFTS_MC_RCS);
 }

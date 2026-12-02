@@ -10,7 +10,7 @@
  * @brief    Writing the measurement info to FIFF, reading its channels from FIFF files and bad channel lists.
  *
  * The functions read and write the @ref mne::Info of mne_core, as @c mne._fiff.meas_info.write_meas_info
- * does in MNE-Python; FiffStream::read_meas_info() reads it.
+ * does in MNE-Python; FIFFStream::read_meas_info() reads it.
  */
 
 #ifndef IO_FIFF_INFO_IO_H
@@ -45,7 +45,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FiffStream;
+class FIFFStream;
 
 //=============================================================================================================
 /**
@@ -71,7 +71,7 @@ class FiffStream;
  *
  * @since 3.0.0
  */
-IOSHARED_EXPORT void write_meas_info(FiffStream& stream, const Info& info);
+IOSHARED_EXPORT void write_meas_info(FIFFStream& stream, const Info& info);
 
 //=============================================================================================================
 /**

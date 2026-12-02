@@ -40,7 +40,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_id.h>
 #include <mne/core/info.h>
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
 #include <mne/core/raw.h>
@@ -347,31 +347,31 @@ int main(int argc, char* argv[])
                  "EvokedSet/Evoked: 4 conditions; Left Auditory averages 55 epochs over 421 samples");
 
     //! [fiff_stream_usage]
-    FiffStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
+    FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
     const bool opened = stream.open();
-    const std::vector<std::shared_ptr<FiffDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
-    const std::optional<FiffTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
-    const FiffId fileId = stream.id();
+    const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
+    const std::optional<FIFFTag> nchan = measNodes.front()->find_tag(stream, FIFF_NCHAN); // raw tag access
+    const FIFFId fileId = stream.id();
     stream.close();
     //! [fiff_stream_usage]
     ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376 && !fileId.empty() && fileId.version > 0,
-                 "FiffStream/FiffDirNode/FiffTag/FiffId: the FIFF_NCHAN tag of the measurement block reads 376");
+                 "FIFFStream/FIFFDirNode/FIFFTag/FIFFId: the FIFF_NCHAN tag of the measurement block reads 376");
 
     //! [fiff_explain_usage]
     // The block tree of a transform file, as MNE-C fiff_dir_tree prints it, with the names of tags and units
-    FiffStream transStream(QString(dir + "/all-trans.fif").toStdU16String());
+    FIFFStream transStream(QString(dir + "/all-trans.fif").toStdU16String());
     transStream.open();
     std::ostringstream tree;
     transStream.dirtree()->print(tree);
     transStream.close();
-    const std::string transformTag = FiffExplain::tag(FIFF_COORD_TRANS);                                              // "transform"
-    const std::string gradiometerUnit = FiffExplain::unitMultiplier(FIFF_UNITM_F) + FiffExplain::unit(FIFF_UNIT_T_M); // "fT/m"
+    const std::string transformTag = FIFFExplain::tag(FIFF_COORD_TRANS);                                              // "transform"
+    const std::string gradiometerUnit = FIFFExplain::unitMultiplier(FIFF_UNITM_F) + FIFFExplain::unit(FIFF_UNIT_T_M); // "fT/m"
     //! [fiff_explain_usage]
     // mne.io.show_fiff(all-trans.fif): FIFFB_ROOT holding file ID (printed as the block id), dir pointer, free list,
     // 2 transforms and a NOP
     const QStringList treeLines = QString::fromStdString(tree.str()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     ok &= expect(treeLines.size() == 6 && treeLines[0].startsWith("999 = root") && treeLines[3] == "  222 = transform       [2]" && treeLines[5] == "}" && transformTag == "transform" && gradiometerUnit == "fT/m",
-                 "FiffExplain/FiffDirNode::print: the tree of all-trans.fif lists the blocks and tags mne.io.show_fiff shows");
+                 "FIFFExplain/FIFFDirNode::print: the tree of all-trans.fif lists the blocks and tags mne.io.show_fiff shows");
 
     //! [fiff_digitizer_data_usage]
     DigitizerData digData;
@@ -388,19 +388,19 @@ int main(int argc, char* argv[])
     eigen.insert(0, 1) = 2.0;
     eigen.insert(2, 3) = -1.5;
     eigen.makeCompressed();
-    const FiffSparseMatrix fiffSparse = FiffSparseMatrix::fromEigenSparse(eigen); // FIFF storage layout
+    const FIFFSparseMatrix fiffSparse = FIFFSparseMatrix::fromEigenSparse(eigen); // FIFF storage layout
     const SparseMatrix<double> backToEigen = fiffSparse.toEigenSparse();
     //! [fiff_sparse_matrix_usage]
-    ok &= expect(backToEigen.coeff(2, 3) == -1.5 && backToEigen.nonZeros() == 2, "FiffSparseMatrix round-trips an Eigen sparse matrix");
+    ok &= expect(backToEigen.coeff(2, 3) == -1.5 && backToEigen.nonZeros() == 2, "FIFFSparseMatrix round-trips an Eigen sparse matrix");
 
-    auto badsStream = FiffStream::open((dir + "/sample_audvis_trunc_raw.fif").toStdU16String());
+    auto badsStream = FIFFStream::open((dir + "/sample_audvis_trunc_raw.fif").toStdU16String());
     const StringList facadeBads = badsStream ? badsStream->read_bad_channels(badsStream->dirtree()) : StringList();
-    ok &= expect(facadeBads == info.bads, "FiffStream::read_bad_channels finds the same 2 bads as Info");
+    ok &= expect(facadeBads == info.bads, "FIFFStream::read_bad_channels finds the same 2 bads as Info");
 
     //! [fiff_io_usage]
-    FiffIO io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
+    FIFFFile io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
     //! [fiff_io_usage]
-    ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FiffIO finds the 4 evoked sets in an -ave.fif file");
+    ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FIFFFile finds the 4 evoked sets in an -ave.fif file");
 
     //! [fiff_api_figure]
     write_sensor_figure(info);

@@ -16,9 +16,9 @@
  *           Andreas Griesshammer <ag@fieldlineinc.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffStream: FIFF tag I/O, directory and block-tree construction, and the typed read_* / write_* methods.
+ * @brief    Implementation of @ref FIFFStream: FIFF tag I/O, directory and block-tree construction, and the typed read_* / write_* methods.
  *
- * Owns one byte stream. Builds the directory and @ref FiffDirNode tree
+ * Owns one byte stream. Builds the directory and @ref FIFFDirNode tree
  * on open; trades tag streams for typed mne_io objects on read; emits
  * spec-compliant FIFF on write. Files emitted here round-trip through
  * @c mne.io.fiff unchanged.
@@ -85,7 +85,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffStream::FiffStream(const std::filesystem::path& path)
+FIFFStream::FIFFStream(const std::filesystem::path& path)
 : m_path(path)
 , m_name(mne::utf8_from_path(path))
 {
@@ -93,7 +93,7 @@ FiffStream::FiffStream(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-FiffStream::FiffStream(std::unique_ptr<mne::ByteStream> bytes, std::string name)
+FIFFStream::FIFFStream(std::unique_ptr<mne::ByteStream> bytes, std::string name)
 : m_bytes(std::move(bytes))
 , m_name(std::move(name))
 {
@@ -101,14 +101,14 @@ FiffStream::FiffStream(std::unique_ptr<mne::ByteStream> bytes, std::string name)
 
 //=============================================================================================================
 
-mne::Expected<FiffStream> FiffStream::open(const std::filesystem::path& path)
+mne::Expected<FIFFStream> FIFFStream::open(const std::filesystem::path& path)
 {
     const std::string name = mne::utf8_from_path(path);
     auto bytes = mne::FileByteStream::open(path, mne::FileByteStream::Mode::Read);
     if (!bytes) {
         return fail(ErrorCode::Io, "Cannot open {}", name);
     }
-    FiffStream stream(std::move(bytes), name);
+    FIFFStream stream(std::move(bytes), name);
     if (!stream.open()) {
         return fail(ErrorCode::Format, "{} is not a FIFF file", name);
     }
@@ -117,19 +117,19 @@ mne::Expected<FiffStream> FiffStream::open(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::start_file(const std::filesystem::path& path)
+std::unique_ptr<FIFFStream> FIFFStream::start_file(const std::filesystem::path& path)
 {
     auto bytes = mne::FileByteStream::open(path, mne::FileByteStream::Mode::Write);
     if (!bytes) {
         Log::warning("Cannot write to {}", mne::utf8_from_path(path));
         return {};
     }
-    return start_file(std::make_unique<FiffStream>(std::move(bytes), mne::utf8_from_path(path)));
+    return start_file(std::make_unique<FIFFStream>(std::move(bytes), mne::utf8_from_path(path)));
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::start_file(std::unique_ptr<FiffStream> stream)
+std::unique_ptr<FIFFStream> FIFFStream::start_file(std::unique_ptr<FIFFStream> stream)
 {
     stream->write_id(FIFF_FILE_ID);
     int null_pointer = FIFFV_NEXT_NONE;
@@ -140,29 +140,29 @@ std::unique_ptr<FiffStream> FiffStream::start_file(std::unique_ptr<FiffStream> s
 
 //=============================================================================================================
 
-FiffStream::~FiffStream() = default;
+FIFFStream::~FIFFStream() = default;
 
-FiffStream::FiffStream(FiffStream&&) noexcept = default;
+FIFFStream::FIFFStream(FIFFStream&&) noexcept = default;
 
-FiffStream& FiffStream::operator=(FiffStream&&) noexcept = default;
+FIFFStream& FIFFStream::operator=(FIFFStream&&) noexcept = default;
 
 //=============================================================================================================
 
-mne::ByteStream& FiffStream::byte_stream() const
+mne::ByteStream& FIFFStream::byte_stream() const
 {
     return *m_bytes;
 }
 
 //=============================================================================================================
 
-bool FiffStream::is_open() const
+bool FIFFStream::is_open() const
 {
     return m_bytes && m_bytes->is_open();
 }
 
 //=============================================================================================================
 
-bool FiffStream::reopen()
+bool FIFFStream::reopen()
 {
     if (is_open())
         return true;
@@ -175,42 +175,42 @@ bool FiffStream::reopen()
 
 //=============================================================================================================
 
-void FiffStream::set_little_endian(bool littleEndian)
+void FIFFStream::set_little_endian(bool littleEndian)
 {
     m_littleEndian = littleEndian;
 }
 
 //=============================================================================================================
 
-bool FiffStream::is_little_endian() const
+bool FIFFStream::is_little_endian() const
 {
     return m_littleEndian;
 }
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::tell() const
+fiff_long_t FIFFStream::tell() const
 {
     return static_cast<fiff_long_t>(m_bytes->pos());
 }
 
 //=============================================================================================================
 
-bool FiffStream::seek(fiff_long_t pos)
+bool FIFFStream::seek(fiff_long_t pos)
 {
     return pos >= 0 && m_bytes->seek(static_cast<std::uint64_t>(pos));
 }
 
 //=============================================================================================================
 
-void FiffStream::seek_to_end()
+void FIFFStream::seek_to_end()
 {
     m_bytes->seek(m_bytes->size());
 }
 
 //=============================================================================================================
 
-void FiffStream::read_raw(void* data, fiff_long_t bytes)
+void FIFFStream::read_raw(void* data, fiff_long_t bytes)
 {
     if (bytes > 0 && m_bytes->read(data, static_cast<std::size_t>(bytes)) != static_cast<std::size_t>(bytes))
         m_readFailed = true;
@@ -218,7 +218,7 @@ void FiffStream::read_raw(void* data, fiff_long_t bytes)
 
 //=============================================================================================================
 
-void FiffStream::write_raw(const void* data, fiff_long_t bytes)
+void FIFFStream::write_raw(const void* data, fiff_long_t bytes)
 {
     if (bytes > 0)
         m_bytes->write(data, static_cast<std::size_t>(bytes));
@@ -226,56 +226,56 @@ void FiffStream::write_raw(const void* data, fiff_long_t bytes)
 
 //=============================================================================================================
 
-std::string FiffStream::stream_name()
+std::string FIFFStream::stream_name()
 {
     return m_name.empty() ? std::string("memory") : m_name;
 }
 
 //=============================================================================================================
 
-FiffId FiffStream::id() const
+FIFFId FIFFStream::id() const
 {
     return m_id;
 }
 
 //=============================================================================================================
 
-std::vector<FiffDirEntry>& FiffStream::dir()
+std::vector<FIFFDirEntry>& FIFFStream::dir()
 {
     return m_dir;
 }
 
 //=============================================================================================================
 
-const std::vector<FiffDirEntry>& FiffStream::dir() const
+const std::vector<FIFFDirEntry>& FIFFStream::dir() const
 {
     return m_dir;
 }
 
 //=============================================================================================================
 
-int FiffStream::nent() const
+int FIFFStream::nent() const
 {
     return static_cast<int>(m_dir.size());
 }
 
 //=============================================================================================================
 
-const std::shared_ptr<FiffDirNode>& FiffStream::dirtree() const
+const std::shared_ptr<FIFFDirNode>& FIFFStream::dirtree() const
 {
     return m_dirtree;
 }
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::end_block(fiff_int_t kind, fiff_int_t next)
+fiff_long_t FIFFStream::end_block(fiff_int_t kind, fiff_int_t next)
 {
     return this->write_int(FIFF_BLOCK_END, &kind, 1, next);
 }
 
 //=============================================================================================================
 
-void FiffStream::end_file()
+void FIFFStream::end_file()
 {
     fiff_int_t datasize = 0;
 
@@ -287,7 +287,7 @@ void FiffStream::end_file()
 
 //=============================================================================================================
 
-void FiffStream::finish_writing_raw()
+void FIFFStream::finish_writing_raw()
 {
     this->end_block(FIFFB_RAW_DATA);
     this->end_block(FIFFB_MEAS);
@@ -297,25 +297,25 @@ void FiffStream::finish_writing_raw()
 
 //=============================================================================================================
 
-bool FiffStream::get_evoked_entries(const std::vector<std::shared_ptr<FiffDirNode>>& evoked_node, StringList& comments, std::vector<fiff_int_t>& aspect_kinds, std::string& t)
+bool FIFFStream::get_evoked_entries(const std::vector<std::shared_ptr<FIFFDirNode>>& evoked_node, StringList& comments, std::vector<fiff_int_t>& aspect_kinds, std::string& t)
 {
     comments.clear();
     aspect_kinds.clear();
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     std::int32_t k;
 
-    for (const std::shared_ptr<FiffDirNode>& ev : evoked_node) {
-        for (const FiffDirEntry& entry : ev->dir) {
+    for (const std::shared_ptr<FIFFDirNode>& ev : evoked_node) {
+        for (const FIFFDirEntry& entry : ev->dir) {
             if (entry.kind == FIFF_COMMENT) {
                 t_pTag = this->read_tag(entry.pos);
                 comments.push_back(t_pTag->to_string());
             }
         }
-        const std::vector<std::shared_ptr<FiffDirNode>> aspects = ev->dir_tree_find(FIFFB_ASPECT);
+        const std::vector<std::shared_ptr<FIFFDirNode>> aspects = ev->dir_tree_find(FIFFB_ASPECT);
         if (aspects.empty()) {
             continue;
         }
-        for (const FiffDirEntry& entry : aspects.front()->dir) {
+        for (const FIFFDirEntry& entry : aspects.front()->dir) {
             if (entry.kind == FIFF_ASPECT_KIND) {
                 t_pTag = this->read_tag(entry.pos);
                 aspect_kinds.push_back(*t_pTag->to_int());
@@ -344,10 +344,10 @@ bool FiffStream::get_evoked_entries(const std::vector<std::shared_ptr<FiffDirNod
 
 //=============================================================================================================
 
-bool FiffStream::open()
+bool FIFFStream::open()
 {
     const std::string t_sFileName = this->stream_name();
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
     /*
      * Try to open...
@@ -406,7 +406,7 @@ bool FiffStream::open()
      */
     if (m_dir[m_dir.size() - 2].kind == FIFF_DIR) {
         m_dir.pop_back();
-        m_dir.back() = FiffDirEntry{};
+        m_dir.back() = FIFFDirEntry{};
     }
 
     //
@@ -426,7 +426,7 @@ bool FiffStream::open()
 
 //=============================================================================================================
 
-bool FiffStream::close()
+bool FIFFStream::close()
 {
     if (m_bytes && m_bytes->is_open())
         m_bytes->close();
@@ -435,13 +435,13 @@ bool FiffStream::close()
 
 //=============================================================================================================
 
-std::shared_ptr<FiffDirNode> FiffStream::make_subtree(const std::vector<FiffDirEntry>& dentry, std::ptrdiff_t current)
+std::shared_ptr<FIFFDirNode> FIFFStream::make_subtree(const std::vector<FIFFDirEntry>& dentry, std::ptrdiff_t current)
 {
-    std::shared_ptr<FiffDirNode> defaultNode;
-    auto node = std::make_shared<FiffDirNode>();
-    std::shared_ptr<FiffDirNode> child;
-    std::optional<FiffTag> t_pTag;
-    std::vector<FiffDirEntry> dir;
+    std::shared_ptr<FIFFDirNode> defaultNode;
+    auto node = std::make_shared<FIFFDirNode>();
+    std::shared_ptr<FIFFDirNode> child;
+    std::optional<FIFFTag> t_pTag;
+    std::vector<FIFFDirEntry> dir;
 
     node->type = FIFFB_ROOT;
 
@@ -494,10 +494,10 @@ std::shared_ptr<FiffDirNode> FiffStream::make_subtree(const std::vector<FiffDirE
 
 //=============================================================================================================
 
-StringList FiffStream::read_bad_channels(const std::shared_ptr<FiffDirNode>& p_Node)
+StringList FIFFStream::read_bad_channels(const std::shared_ptr<FIFFDirNode>& p_Node)
 {
-    std::vector<std::shared_ptr<FiffDirNode>> node = p_Node->dir_tree_find(FIFFB_MNE_BAD_CHANNELS);
-    std::optional<FiffTag> t_pTag;
+    std::vector<std::shared_ptr<FIFFDirNode>> node = p_Node->dir_tree_find(FIFFB_MNE_BAD_CHANNELS);
+    std::optional<FIFFTag> t_pTag;
 
     StringList bads;
 
@@ -510,7 +510,7 @@ StringList FiffStream::read_bad_channels(const std::shared_ptr<FiffDirNode>& p_N
 
 //=============================================================================================================
 
-void FiffStream::write_bad_channels(const StringList& bads)
+void FIFFStream::write_bad_channels(const StringList& bads)
 {
     start_block(FIFFB_MNE_BAD_CHANNELS);
     write_name_list(FIFF_MNE_CH_NAME_LIST, bads);
@@ -519,12 +519,12 @@ void FiffStream::write_bad_channels(const StringList& bads)
 
 //=============================================================================================================
 
-bool FiffStream::read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, Annotations& annotations, fiff_int_t origTime[2])
+bool FIFFStream::read_annotations(const std::shared_ptr<FIFFDirNode>& p_Node, Annotations& annotations, fiff_int_t origTime[2])
 {
     annotations.clear();
     origTime[0] = -1;
     origTime[1] = 0;
-    const std::vector<std::shared_ptr<FiffDirNode>> blocks = p_Node->dir_tree_find(FIFFB_MNE_ANNOTATIONS);
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = p_Node->dir_tree_find(FIFFB_MNE_ANNOTATIONS);
     if (blocks.empty()) {
         return false;
     }
@@ -533,8 +533,8 @@ bool FiffStream::read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, An
     std::vector<std::string> descriptions;
     mne::JsonDocument channelNames;
     mne::JsonDocument extras;
-    std::optional<FiffTag> tag;
-    for (const FiffDirEntry& entry : blocks.front()->dir) {
+    std::optional<FIFFTag> tag;
+    for (const FIFFDirEntry& entry : blocks.front()->dir) {
         if (tag = this->read_tag(entry.pos); !tag) {
             continue;
         }
@@ -590,7 +590,7 @@ bool FiffStream::read_annotations(const std::shared_ptr<FiffDirNode>& p_Node, An
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_annotations(const Annotations& annotations, const fiff_int_t* origTime)
+fiff_long_t FIFFStream::write_annotations(const Annotations& annotations, const fiff_int_t* origTime)
 {
     const fiff_long_t pos = start_block(FIFFB_MNE_ANNOTATIONS);
     const auto count = static_cast<fiff_int_t>(annotations.size());
@@ -636,7 +636,7 @@ fiff_long_t FiffStream::write_annotations(const Annotations& annotations, const 
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_device_info(const DeviceInfo& device)
+fiff_long_t FIFFStream::write_device_info(const DeviceInfo& device)
 {
     if (device.empty()) {
         return -1;
@@ -657,14 +657,14 @@ fiff_long_t FiffStream::write_device_info(const DeviceInfo& device)
 
 //=============================================================================================================
 
-bool FiffStream::attach_env(const std::string& workingDir, const std::string& command)
+bool FIFFStream::attach_env(const std::string& workingDir, const std::string& command)
 {
     int insert_blocks[] = {FIFFB_MNE, FIFFB_MEAS, FIFFB_MRI, FIFFB_BEM, -1};
 
     int b, k, insert;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
-    FiffId id(FiffId::new_file_id());
+    FIFFId id(FIFFId::new_file_id());
 
     /*
      * Find an appropriate position to insert
@@ -697,9 +697,9 @@ bool FiffStream::attach_env(const std::string& workingDir, const std::string& co
         return false;
     }
 
-    std::optional<FiffTag> t_pTagNext;
-    const std::vector<FiffDirEntry> old_dir = dir();
-    const FiffDirEntry this_ent = old_dir[static_cast<std::size_t>(where)];
+    std::optional<FIFFTag> t_pTagNext;
+    const std::vector<FIFFDirEntry> old_dir = dir();
+    const FIFFDirEntry this_ent = old_dir[static_cast<std::size_t>(where)];
 
     if (t_pTagNext = read_tag(this_ent.pos); !t_pTagNext)
         return false;
@@ -714,7 +714,7 @@ bool FiffStream::attach_env(const std::string& workingDir, const std::string& co
     /*
      * Copy the beginning of old directory
      */
-    std::vector<FiffDirEntry> new_dir(old_dir.begin(), old_dir.begin() + where + 1);
+    std::vector<FIFFDirEntry> new_dir(old_dir.begin(), old_dir.begin() + where + 1);
 
     const fiff_long_t old_end = tell();
     /*
@@ -741,14 +741,14 @@ bool FiffStream::attach_env(const std::string& workingDir, const std::string& co
 
 //=============================================================================================================
 
-bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t cov_kind, Covariance& p_covData)
+bool FIFFStream::read_cov(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t cov_kind, Covariance& p_covData)
 {
     p_covData.clear();
 
     //
     //   Find all covariance matrices
     //
-    std::vector<std::shared_ptr<FiffDirNode>> covs = p_Node->dir_tree_find(FIFFB_MNE_COV);
+    std::vector<std::shared_ptr<FIFFDirNode>> covs = p_Node->dir_tree_find(FIFFB_MNE_COV);
     if (covs.size() == 0) {
         Log::warning("No covariance matrices found");
         return false;
@@ -757,7 +757,7 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
     //   Is any of the covariance matrices a noise covariance
     //
     std::int32_t p = 0;
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     bool success = false;
     fiff_int_t dim, nfree, nn;
     StringList names;
@@ -772,7 +772,7 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
         tag = covs[p]->find_tag(*this, FIFF_MNE_COV_KIND);
         success = tag.has_value();
         if (success && *tag->to_int() == cov_kind) {
-            const std::shared_ptr<FiffDirNode>& current = covs[p];
+            const std::shared_ptr<FIFFDirNode>& current = covs[p];
             //
             //   Find all the necessary data
             //
@@ -787,7 +787,7 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
                 nfree = *tag->to_int();
 
             if (tag = current->find_tag(*this, FIFF_MNE_ROW_NAMES); tag) {
-                names = FiffStream::split_name_list(tag->to_string());
+                names = FIFFStream::split_name_list(tag->to_string());
                 if (static_cast<int>(names.size()) != dim) {
                     Log::warning("Number of names does not match covariance matrix dimension\n");
                     return false;
@@ -848,7 +848,7 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
 
                 } else {
                     diagmat = false;
-                    Log::debug("ToDo: FiffStream::read_cov - this needs to be debugged.\n");
+                    Log::debug("ToDo: FIFFStream::read_cov - this needs to be debugged.\n");
                     cov = vals;
                     Log::info("\t{} x {} sparse covariance (kind = {}) found.\n", dim, dim, cov_kind);
                 }
@@ -933,16 +933,16 @@ bool FiffStream::read_cov(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t
 
 //=============================================================================================================
 
-std::vector<Compensation> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs)
+std::vector<Compensation> FIFFStream::read_ctf_comp(const std::shared_ptr<FIFFDirNode>& p_Node, const std::vector<ChannelInfo>& p_Chs)
 {
     std::vector<Compensation> compdata;
-    std::vector<std::shared_ptr<FiffDirNode>> t_qListComps = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
+    std::vector<std::shared_ptr<FIFFDirNode>> t_qListComps = p_Node->dir_tree_find(FIFFB_MNE_CTF_COMP_DATA);
 
     std::int32_t k, p;
     fiff_int_t kind, pos;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     for (k = 0; k < std::ssize(t_qListComps); ++k) {
-        const std::shared_ptr<FiffDirNode>& node = t_qListComps[k];
+        const std::shared_ptr<FIFFDirNode>& node = t_qListComps[k];
         //
         //   Read the data we need
         //
@@ -1011,21 +1011,21 @@ std::vector<Compensation> FiffStream::read_ctf_comp(const std::shared_ptr<FiffDi
 
 //=============================================================================================================
 
-mne::Expected<DigitizerData> FiffStream::read_digitizer_data(const std::shared_ptr<FiffDirNode>& node)
+mne::Expected<DigitizerData> FIFFStream::read_digitizer_data(const std::shared_ptr<FIFFDirNode>& node)
 {
     DigitizerData dig;
-    std::vector<std::shared_ptr<FiffDirNode>> blocks = node->dir_tree_find(FIFFB_ISOTRAK);
+    std::vector<std::shared_ptr<FIFFDirNode>> blocks = node->dir_tree_find(FIFFB_ISOTRAK);
     dig.coord_frame = FIFFV_COORD_HEAD;
     if (blocks.empty()) {
         blocks = node->dir_tree_find(FIFFB_MRI_SET);
         dig.coord_frame = FIFFV_COORD_MRI;
     }
     if (!blocks.empty()) {
-        for (const FiffDirEntry& entry : blocks.front()->dir) {
+        for (const FIFFDirEntry& entry : blocks.front()->dir) {
             if (entry.kind != FIFF_DIG_POINT && entry.kind != FIFF_MNE_COORD_FRAME) {
                 continue;
             }
-            const std::optional<FiffTag> tag = this->read_tag(entry.pos);
+            const std::optional<FIFFTag> tag = this->read_tag(entry.pos);
             if (!tag) {
                 return mne::fail(mne::ErrorCode::Format, "cannot read the digitizer tag at {} of {}", entry.pos, this->stream_name());
             }
@@ -1050,21 +1050,21 @@ mne::Expected<DigitizerData> FiffStream::read_digitizer_data(const std::shared_p
 
 //=============================================================================================================
 
-bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node, InfoBase& p_InfoForward)
+bool FIFFStream::read_meas_info_base(const std::shared_ptr<FIFFDirNode>& p_Node, InfoBase& p_InfoForward)
 {
     p_InfoForward.clear();
 
     //
     //   Find the desired blocks
     //
-    std::vector<std::shared_ptr<FiffDirNode>> parent_meg = p_Node->dir_tree_find(FIFFB_MNE_PARENT_MEAS_FILE);
+    std::vector<std::shared_ptr<FIFFDirNode>> parent_meg = p_Node->dir_tree_find(FIFFB_MNE_PARENT_MEAS_FILE);
 
     if (parent_meg.size() == 0) {
         Log::warning("No parent MEG information found in operator\n");
         return false;
     }
 
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
     std::vector<ChannelInfo> chs;
     mne::Transform cand;
@@ -1114,7 +1114,7 @@ bool FiffStream::read_meas_info_base(const std::shared_ptr<FiffDirNode>& p_Node,
 
 //=============================================================================================================
 
-bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info& info, std::shared_ptr<FiffDirNode>& p_NodeInfo)
+bool FIFFStream::read_meas_info(const std::shared_ptr<FIFFDirNode>& p_Node, Info& info, std::shared_ptr<FIFFDirNode>& p_NodeInfo)
 {
     //    if (info)
     //        delete info;
@@ -1122,14 +1122,14 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
     //
     //   Find the desired blocks
     //
-    std::vector<std::shared_ptr<FiffDirNode>> meas = p_Node->dir_tree_find(FIFFB_MEAS);
+    std::vector<std::shared_ptr<FIFFDirNode>> meas = p_Node->dir_tree_find(FIFFB_MEAS);
 
     if (meas.size() == 0) {
         Log::warning("Could not find measurement data\n");
         return false;
     }
     //
-    std::vector<std::shared_ptr<FiffDirNode>> meas_info = meas[0]->dir_tree_find(FIFFB_MEAS_INFO);
+    std::vector<std::shared_ptr<FIFFDirNode>> meas_info = meas[0]->dir_tree_find(FIFFB_MEAS_INFO);
     if (meas_info.size() == 0) {
         Log::warning("Could not find measurement info\n");
         //        delete meas[0];
@@ -1138,7 +1138,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
     //
     //   Read measurement info
     //
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
     fiff_int_t nchan = -1;
     float sfreq = -1.0f;
@@ -1273,7 +1273,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
     }
 
     if (dev_head_t.empty() || ctf_head_t.empty()) {
-        std::vector<std::shared_ptr<FiffDirNode>> hpi_result = meas_info[0]->dir_tree_find(FIFFB_HPI_RESULT);
+        std::vector<std::shared_ptr<FIFFDirNode>> hpi_result = meas_info[0]->dir_tree_find(FIFFB_HPI_RESULT);
         if (hpi_result.size() == 1) {
             for (std::int32_t k = 0; k < hpi_result[0]->nent(); ++k) {
                 kind = hpi_result[0]->dir[k].kind;
@@ -1292,7 +1292,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
     //
     //   Locate the Polhemus data
     //
-    std::vector<std::shared_ptr<FiffDirNode>> isotrak = meas_info[0]->dir_tree_find(FIFFB_ISOTRAK);
+    std::vector<std::shared_ptr<FIFFDirNode>> isotrak = meas_info[0]->dir_tree_find(FIFFB_ISOTRAK);
 
     DigPointSet dig;
     fiff_int_t coord_frame = FIFFV_COORD_HEAD;
@@ -1327,7 +1327,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
     //
     //   Locate the acquisition information
     //
-    std::vector<std::shared_ptr<FiffDirNode>> acqpars = meas_info[0]->dir_tree_find(FIFFB_DACQ_PARS);
+    std::vector<std::shared_ptr<FIFFDirNode>> acqpars = meas_info[0]->dir_tree_find(FIFFB_DACQ_PARS);
     std::string acq_pars;
     std::string acq_stim;
     if (acqpars.size() == 1) {
@@ -1343,7 +1343,7 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
             }
         }
     }
-    std::vector<std::shared_ptr<FiffDirNode>> device = meas_info[0]->dir_tree_find(FIFFB_DEVICE);
+    std::vector<std::shared_ptr<FIFFDirNode>> device = meas_info[0]->dir_tree_find(FIFFB_DEVICE);
     DeviceInfo device_info;
     if (device.size() == 1) {
         for (k = 0; k < device[0]->nent(); ++k) {
@@ -1469,9 +1469,9 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
     //   FIFFB_HPI_MEAS block. Each coil block carries a FIFF_HPI_COIL_FREQ tag.
     //   Files without an HPI measurement simply leave the list empty.
     //
-    std::vector<std::shared_ptr<FiffDirNode>> hpi_meas = meas_info[0]->dir_tree_find(FIFFB_HPI_MEAS);
+    std::vector<std::shared_ptr<FIFFDirNode>> hpi_meas = meas_info[0]->dir_tree_find(FIFFB_HPI_MEAS);
     if (!hpi_meas.empty()) {
-        std::vector<std::shared_ptr<FiffDirNode>> hpi_coils = hpi_meas[0]->dir_tree_find(FIFFB_HPI_COIL);
+        std::vector<std::shared_ptr<FIFFDirNode>> hpi_coils = hpi_meas[0]->dir_tree_find(FIFFB_HPI_COIL);
 
         for (const auto& hpi_coil : hpi_coils) {
             for (std::int32_t e = 0; e < hpi_coil->nent(); ++e) {
@@ -1493,11 +1493,11 @@ bool FiffStream::read_meas_info(const std::shared_ptr<FiffDirNode>& p_Node, Info
 
 //=============================================================================================================
 
-bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, fiff_int_t matkind, NamedMatrix& mat)
+bool FIFFStream::read_named_matrix(const std::shared_ptr<FIFFDirNode>& p_Node, fiff_int_t matkind, NamedMatrix& mat)
 {
     mat.clear();
 
-    std::shared_ptr<FiffDirNode> node = p_Node;
+    std::shared_ptr<FIFFDirNode> node = p_Node;
     //
     //   Descend one level if necessary
     //
@@ -1523,7 +1523,7 @@ bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, f
         }
     }
 
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     //
     //   Read everything we need
     //
@@ -1568,11 +1568,11 @@ bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, f
         mat.col_names = split_name_list(col_names);
 
     if (static_cast<int>(mat.row_names.size()) != mat.nrow) {
-        Log::warning("FiffStream::read_named_matrix - Number of rows in matrix data and row names do not match\n");
+        Log::warning("FIFFStream::read_named_matrix - Number of rows in matrix data and row names do not match\n");
     }
 
     if (static_cast<int>(mat.col_names.size()) != mat.ncol) {
-        Log::warning("FiffStream::read_named_matrix - Number of columns in matrix data and column names do not match\n");
+        Log::warning("FIFFStream::read_named_matrix - Number of columns in matrix data and column names do not match\n");
     }
 
     return true;
@@ -1580,29 +1580,29 @@ bool FiffStream::read_named_matrix(const std::shared_ptr<FiffDirNode>& p_Node, f
 
 //=============================================================================================================
 
-std::vector<Projection> FiffStream::read_proj(const std::shared_ptr<FiffDirNode>& p_Node)
+std::vector<Projection> FIFFStream::read_proj(const std::shared_ptr<FIFFDirNode>& p_Node)
 {
     std::vector<Projection> projdata; // = struct('kind',{},'active',{},'desc',{},'data',{});
     //
     //   Locate the projection data
     //
-    std::vector<std::shared_ptr<FiffDirNode>> t_qListNodes = p_Node->dir_tree_find(FIFFB_PROJ);
+    std::vector<std::shared_ptr<FIFFDirNode>> t_qListNodes = p_Node->dir_tree_find(FIFFB_PROJ);
     if (t_qListNodes.size() == 0)
         return projdata;
 
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     t_pTag = t_qListNodes[0]->find_tag(*this, FIFF_NCHAN);
     fiff_int_t global_nchan = 0;
     if (t_pTag)
         global_nchan = *t_pTag->to_int();
 
     fiff_int_t nchan;
-    std::vector<std::shared_ptr<FiffDirNode>> t_qListItems = t_qListNodes[0]->dir_tree_find(FIFFB_PROJ_ITEM);
+    std::vector<std::shared_ptr<FIFFDirNode>> t_qListItems = t_qListNodes[0]->dir_tree_find(FIFFB_PROJ_ITEM);
     for (std::int32_t i = 0; i < std::ssize(t_qListItems); ++i) {
         //
         //   Find all desired tags in one item
         //
-        const std::shared_ptr<FiffDirNode>& t_pFiffDirTreeItem = t_qListItems[i];
+        const std::shared_ptr<FIFFDirNode>& t_pFiffDirTreeItem = t_qListItems[i];
         t_pTag = t_pFiffDirTreeItem->find_tag(*this, FIFF_NCHAN);
         if (t_pTag)
             nchan = *t_pTag->to_int();
@@ -1700,14 +1700,14 @@ std::vector<Projection> FiffStream::read_proj(const std::shared_ptr<FiffDirNode>
 
 //=============================================================================================================
 
-bool FiffStream::read_tag_data(FiffTag& tag, fiff_long_t pos)
+bool FIFFStream::read_tag_data(FIFFTag& tag, fiff_long_t pos)
 {
     if (pos >= 0) {
         seek(pos);
     }
     if (tag.size() > 0) {
         read_raw(tag.data(), tag.size());
-        FiffTag::convert_tag_data(tag, FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
+        FIFFTag::convert_tag_data(tag, FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
     }
     if (tag.next != FIFFV_NEXT_SEQ) {
         seek(tag.next);
@@ -1717,9 +1717,9 @@ bool FiffStream::read_tag_data(FiffTag& tag, fiff_long_t pos)
 
 //=============================================================================================================
 
-std::optional<FiffTag> FiffStream::read_tag_info(bool skip)
+std::optional<FIFFTag> FIFFStream::read_tag_info(bool skip)
 {
-    FiffTag tag;
+    FIFFTag tag;
     read(tag.kind);
     read(tag.type);
     std::int32_t size = 0;
@@ -1746,12 +1746,12 @@ std::optional<FiffTag> FiffStream::read_tag_info(bool skip)
 
 //=============================================================================================================
 
-std::optional<FiffTag> FiffStream::read_tag(fiff_long_t pos)
+std::optional<FIFFTag> FIFFStream::read_tag(fiff_long_t pos)
 {
     if (pos >= 0) {
         seek(pos);
     }
-    FiffTag tag;
+    FIFFTag tag;
     read(tag.kind);
     read(tag.type);
     std::int32_t size = 0;
@@ -1763,7 +1763,7 @@ std::optional<FiffTag> FiffStream::read_tag(fiff_long_t pos)
     tag.resize(size);
     if (size > 0) {
         read_raw(tag.data(), size);
-        FiffTag::convert_tag_data(tag, m_littleEndian ? FIFFV_LITTLE_ENDIAN : FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
+        FIFFTag::convert_tag_data(tag, m_littleEndian ? FIFFV_LITTLE_ENDIAN : FIFFV_BIG_ENDIAN, FIFFV_NATIVE_ENDIAN);
     }
     if (tag.next != FIFFV_NEXT_SEQ) {
         seek(tag.next);
@@ -1776,28 +1776,28 @@ std::optional<FiffTag> FiffStream::read_tag(fiff_long_t pos)
 
 //=============================================================================================================
 
-StringList FiffStream::split_name_list(std::string_view p_sNameList)
+StringList FIFFStream::split_name_list(std::string_view p_sNameList)
 {
     return mne::split(p_sNameList, ':', true);
 }
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::start_block(fiff_int_t kind)
+fiff_long_t FIFFStream::start_block(fiff_int_t kind)
 {
     return this->write_int(FIFF_BLOCK_START, &kind);
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::start_file(std::unique_ptr<mne::ByteStream> bytes)
+std::unique_ptr<FIFFStream> FIFFStream::start_file(std::unique_ptr<mne::ByteStream> bytes)
 {
-    return bytes ? start_file(std::make_unique<FiffStream>(std::move(bytes))) : nullptr;
+    return bytes ? start_file(std::make_unique<FIFFStream>(std::move(bytes))) : nullptr;
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::open_update(const std::filesystem::path& path)
+std::unique_ptr<FIFFStream> FIFFStream::open_update(const std::filesystem::path& path)
 {
     const std::string name = mne::utf8_from_path(path);
     auto bytes = mne::FileByteStream::open(path, mne::FileByteStream::Mode::ReadWrite);
@@ -1806,14 +1806,14 @@ std::unique_ptr<FiffStream> FiffStream::open_update(const std::filesystem::path&
         return nullptr;
     }
     mne::FileByteStream& file = *bytes;
-    auto stream = std::make_unique<FiffStream>(std::move(bytes), name);
+    auto stream = std::make_unique<FIFFStream>(std::move(bytes), name);
     if (!stream->open()) {
         return nullptr;
     }
 
     // The last tag ends the file, so tags appended later must be chained to it explicitly
     fiff_long_t pointerpos = stream->dir()[stream->nent() - 2].pos;
-    std::optional<FiffTag> tag = stream->read_tag(pointerpos);
+    std::optional<FIFFTag> tag = stream->read_tag(pointerpos);
     if (!tag) {
         Log::critical("Could not read last tag in the directory list!");
         return nullptr;
@@ -1842,7 +1842,7 @@ std::unique_ptr<FiffStream> FiffStream::open_update(const std::filesystem::path&
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::start_writing_raw(const std::filesystem::path& path,
+std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(const std::filesystem::path& path,
                                                           const Info& info,
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
@@ -1854,7 +1854,7 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(const std::filesystem:
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<mne::ByteStream> bytes,
+std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<mne::ByteStream> bytes,
                                                           const Info& info,
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
@@ -1863,12 +1863,12 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<mne::B
 {
     if (!bytes)
         return {};
-    return start_writing_raw(start_file(std::make_unique<FiffStream>(std::move(bytes))), info, cals, std::move(sel), bResetRange, dataType);
+    return start_writing_raw(start_file(std::make_unique<FIFFStream>(std::move(bytes))), info, cals, std::move(sel), bResetRange, dataType);
 }
 
 //=============================================================================================================
 
-std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<FiffStream> t_pStream,
+std::unique_ptr<FIFFStream> FIFFStream::start_writing_raw(std::unique_ptr<FIFFStream> t_pStream,
                                                           const Info& info,
                                                           RowVectorXd& cals,
                                                           MatrixXi sel,
@@ -1914,7 +1914,7 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<FiffSt
     bool have_hpi_result = false;
     bool have_isotrak = false;
     if (blocks.size() > 0 && !info.filename.empty()) {
-        FiffStream source(mne::path_from_utf8(info.filename));
+        FIFFStream source(mne::path_from_utf8(info.filename));
 
         if (!source.open()) {
             Log::warning("Cannot copy the measurement blocks of {} ; writing the info without them", info.filename);
@@ -1922,8 +1922,8 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<FiffSt
         }
 
         for (const fiff_int_t block : blocks) {
-            std::vector<std::shared_ptr<FiffDirNode>> nodes = source.dirtree()->dir_tree_find(block);
-            FiffDirNode::copy_tree(source, source.dirtree()->id, nodes, *t_pStream);
+            std::vector<std::shared_ptr<FIFFDirNode>> nodes = source.dirtree()->dir_tree_find(block);
+            FIFFDirNode::copy_tree(source, source.dirtree()->id, nodes, *t_pStream);
             if (block == FIFFB_HPI_RESULT && nodes.size() > 0)
                 have_hpi_result = true;
 
@@ -2033,7 +2033,7 @@ std::unique_ptr<FiffStream> FiffStream::start_writing_raw(std::unique_ptr<FiffSt
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_tag(const FiffTag& tag, fiff_long_t pos)
+fiff_long_t FIFFStream::write_tag(const FIFFTag& tag, fiff_long_t pos)
 {
     if (pos >= 0) {
         seek(pos);
@@ -2050,8 +2050,8 @@ fiff_long_t FiffStream::write_tag(const FiffTag& tag, fiff_long_t pos)
 
     if (datasize > 0) {
         // read_tag hands out host byte order; FIFF files are big-endian.
-        FiffTag fileTag(tag);
-        FiffTag::convert_tag_data(fileTag, FIFFV_NATIVE_ENDIAN, FIFFV_BIG_ENDIAN);
+        FIFFTag fileTag(tag);
+        FIFFTag::convert_tag_data(fileTag, FIFFV_NATIVE_ENDIAN, FIFFV_BIG_ENDIAN);
         write_raw(fileTag.data(), datasize);
     }
     return pos;
@@ -2059,7 +2059,7 @@ fiff_long_t FiffStream::write_tag(const FiffTag& tag, fiff_long_t pos)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_ch_info(const ChannelInfo& ch)
+fiff_long_t FIFFStream::write_ch_info(const ChannelInfo& ch)
 {
     fiff_long_t pos = tell();
 
@@ -2135,7 +2135,7 @@ fiff_long_t FiffStream::write_ch_info(const ChannelInfo& ch)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_ch_pos(const ChannelPosition& chpos)
+fiff_long_t FIFFStream::write_ch_pos(const ChannelPosition& chpos)
 {
     fiff_long_t pos = tell();
 
@@ -2163,7 +2163,7 @@ fiff_long_t FiffStream::write_ch_pos(const ChannelPosition& chpos)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_coord_trans(const mne::Transform& trans)
+fiff_long_t FIFFStream::write_coord_trans(const mne::Transform& trans)
 {
     fiff_long_t pos = tell();
 
@@ -2212,7 +2212,7 @@ fiff_long_t FiffStream::write_coord_trans(const mne::Transform& trans)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_cov(const Covariance& p_Cov)
+fiff_long_t FIFFStream::write_cov(const Covariance& p_Cov)
 {
     fiff_long_t pos = tell();
 
@@ -2285,7 +2285,7 @@ fiff_long_t FiffStream::write_cov(const Covariance& p_Cov)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_ctf_comp(const std::vector<Compensation>& comps)
+fiff_long_t FIFFStream::write_ctf_comp(const std::vector<Compensation>& comps)
 {
     fiff_long_t pos = tell();
 
@@ -2326,7 +2326,7 @@ fiff_long_t FiffStream::write_ctf_comp(const std::vector<Compensation>& comps)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_dig_point(const DigPoint& dig)
+fiff_long_t FIFFStream::write_dig_point(const DigPoint& dig)
 {
     fiff_long_t pos = tell();
 
@@ -2357,7 +2357,7 @@ fiff_long_t FiffStream::write_dig_point(const DigPoint& dig)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_dir_pointer(fiff_int_t dirpos, fiff_long_t pos, fiff_int_t next)
+fiff_long_t FIFFStream::write_dir_pointer(fiff_int_t dirpos, fiff_long_t pos, fiff_int_t next)
 {
     /*
      * Write entires to specified position
@@ -2383,7 +2383,7 @@ fiff_long_t FiffStream::write_dir_pointer(fiff_int_t dirpos, fiff_long_t pos, fi
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_dir_entries(const std::vector<FiffDirEntry>& dir, fiff_long_t pos)
+fiff_long_t FIFFStream::write_dir_entries(const std::vector<FIFFDirEntry>& dir, fiff_long_t pos)
 {
     //    /** Directories are composed of these structures. *
     //     typedef struct _fiffDirEntryRec {
@@ -2407,7 +2407,7 @@ fiff_long_t FiffStream::write_dir_entries(const std::vector<FiffDirEntry>& dir, 
     pos = tell();
 
     const auto nent = static_cast<fiff_int_t>(dir.size());
-    fiff_int_t datasize = nent * static_cast<fiff_int_t>(sizeof(FiffDirEntry));
+    fiff_int_t datasize = nent * static_cast<fiff_int_t>(sizeof(FIFFDirEntry));
 
     write(static_cast<std::int32_t>(FIFF_DIR));
     write(static_cast<std::int32_t>(FIFFT_DIR_ENTRY_STRUCT));
@@ -2429,7 +2429,7 @@ fiff_long_t FiffStream::write_dir_entries(const std::vector<FiffDirEntry>& dir, 
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_double(fiff_int_t kind, const double* data, fiff_int_t nel)
+fiff_long_t FIFFStream::write_double(fiff_int_t kind, const double* data, fiff_int_t nel)
 {
     fiff_long_t pos = tell();
 
@@ -2447,7 +2447,7 @@ fiff_long_t FiffStream::write_double(fiff_int_t kind, const double* data, fiff_i
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_float(fiff_int_t kind, const float* data, fiff_int_t nel)
+fiff_long_t FIFFStream::write_float(fiff_int_t kind, const float* data, fiff_int_t nel)
 {
     fiff_long_t pos = tell();
 
@@ -2465,7 +2465,7 @@ fiff_long_t FiffStream::write_float(fiff_int_t kind, const float* data, fiff_int
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_float_matrix(fiff_int_t kind, const MatrixXf& mat)
+fiff_long_t FIFFStream::write_float_matrix(fiff_int_t kind, const MatrixXf& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2494,7 +2494,7 @@ fiff_long_t FiffStream::write_float_matrix(fiff_int_t kind, const MatrixXf& mat)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatrix<float>& mat)
+fiff_long_t FIFFStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatrix<float>& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2585,7 +2585,7 @@ fiff_long_t FiffStream::write_float_sparse_ccs(fiff_int_t kind, const SparseMatr
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatrix<float>& mat)
+fiff_long_t FIFFStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatrix<float>& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2682,17 +2682,17 @@ fiff_long_t FiffStream::write_float_sparse_rcs(fiff_int_t kind, const SparseMatr
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_id(fiff_int_t kind, const FiffId& id)
+fiff_long_t FIFFStream::write_id(fiff_int_t kind, const FIFFId& id)
 {
     fiff_long_t pos = tell();
 
-    FiffId t_id = id;
+    FIFFId t_id = id;
 
     if (t_id.empty()) {
         //
         // Create a new one
         //
-        t_id = FiffId::new_file_id();
+        t_id = FIFFId::new_file_id();
     }
 
     //
@@ -2721,7 +2721,7 @@ fiff_long_t FiffStream::write_id(fiff_int_t kind, const FiffId& id)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_info_base(const InfoBase& p_InfoBase)
+fiff_long_t FIFFStream::write_info_base(const InfoBase& p_InfoBase)
 {
     fiff_long_t pos = tell();
 
@@ -2783,7 +2783,7 @@ fiff_long_t FiffStream::write_info_base(const InfoBase& p_InfoBase)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_int(fiff_int_t kind, const fiff_int_t* data, fiff_int_t nel, fiff_int_t next)
+fiff_long_t FIFFStream::write_int(fiff_int_t kind, const fiff_int_t* data, fiff_int_t nel, fiff_int_t next)
 {
     fiff_long_t pos = tell();
 
@@ -2801,7 +2801,7 @@ fiff_long_t FiffStream::write_int(fiff_int_t kind, const fiff_int_t* data, fiff_
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_int_matrix(fiff_int_t kind, const MatrixXi& mat)
+fiff_long_t FIFFStream::write_int_matrix(fiff_int_t kind, const MatrixXi& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2833,14 +2833,14 @@ fiff_long_t FiffStream::write_int_matrix(fiff_int_t kind, const MatrixXi& mat)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_name_list(fiff_int_t kind, const StringList& data)
+fiff_long_t FIFFStream::write_name_list(fiff_int_t kind, const StringList& data)
 {
     return this->write_string(kind, mne::join(data, ":"));
 }
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& mat)
+fiff_long_t FIFFStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& mat)
 {
     fiff_long_t pos = tell();
 
@@ -2859,7 +2859,7 @@ fiff_long_t FiffStream::write_named_matrix(fiff_int_t kind, const NamedMatrix& m
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_proj(const std::vector<Projection>& projs)
+fiff_long_t FIFFStream::write_proj(const std::vector<Projection>& projs)
 {
     fiff_long_t pos = tell();
 
@@ -2892,7 +2892,7 @@ fiff_long_t FiffStream::write_proj(const std::vector<Projection>& projs)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_evoked_set(const EvokedSet& p_EvokedSet)
+fiff_long_t FIFFStream::write_evoked_set(const EvokedSet& p_EvokedSet)
 {
     fiff_long_t pos = tell();
 
@@ -2975,7 +2975,7 @@ fiff_long_t FiffStream::write_evoked_set(const EvokedSet& p_EvokedSet)
 
 //=============================================================================================================
 
-bool FiffStream::write_raw_buffer(const MatrixXd& buf,
+bool FIFFStream::write_raw_buffer(const MatrixXd& buf,
                                   const RowVectorXd& cals)
 {
     if (buf.rows() != cals.cols()) {
@@ -2999,7 +2999,7 @@ bool FiffStream::write_raw_buffer(const MatrixXd& buf,
 
 //=============================================================================================================
 
-bool FiffStream::write_raw_buffer(const MatrixXd& buf,
+bool FIFFStream::write_raw_buffer(const MatrixXd& buf,
                                   const SparseMatrix<double>& mult)
 {
     if (buf.rows() != mult.cols()) {
@@ -3019,7 +3019,7 @@ bool FiffStream::write_raw_buffer(const MatrixXd& buf,
 
 //=============================================================================================================
 
-bool FiffStream::write_raw_buffer(const MatrixXd& buf)
+bool FIFFStream::write_raw_buffer(const MatrixXd& buf)
 {
     MatrixXf tmp = buf.cast<float>();
     this->write_float(FIFF_DATA_BUFFER, tmp.data(), tmp.rows() * tmp.cols());
@@ -3028,7 +3028,7 @@ bool FiffStream::write_raw_buffer(const MatrixXd& buf)
 
 //=============================================================================================================
 
-fiff_long_t FiffStream::write_string(fiff_int_t kind,
+fiff_long_t FIFFStream::write_string(fiff_int_t kind,
                                      std::string_view data)
 {
     fiff_long_t pos = tell();
@@ -3045,7 +3045,7 @@ fiff_long_t FiffStream::write_string(fiff_int_t kind,
 
 //=============================================================================================================
 
-void FiffStream::write_rt_command(fiff_int_t command, const std::string& data)
+void FIFFStream::write_rt_command(fiff_int_t command, const std::string& data)
 {
     const fiff_int_t datasize = static_cast<fiff_int_t>(data.size());
     write(static_cast<std::int32_t>(FIFF_MNE_RT_COMMAND));
@@ -3059,9 +3059,9 @@ void FiffStream::write_rt_command(fiff_int_t command, const std::string& data)
 
 //=============================================================================================================
 
-std::vector<FiffDirEntry> FiffStream::make_dir(bool* ok)
+std::vector<FIFFDirEntry> FIFFStream::make_dir(bool* ok)
 {
-    std::vector<FiffDirEntry> dir;
+    std::vector<FIFFDirEntry> dir;
     if (ok) {
         *ok = false;
     }
@@ -3080,7 +3080,7 @@ std::vector<FiffDirEntry> FiffStream::make_dir(bool* ok)
             break;
         }
     }
-    dir.push_back(FiffDirEntry{});
+    dir.push_back(FIFFDirEntry{});
     if (ok) {
         *ok = true;
     }
@@ -3089,19 +3089,19 @@ std::vector<FiffDirEntry> FiffStream::make_dir(bool* ok)
 
 //=============================================================================================================
 
-bool FiffStream::copy_processing_history(const std::filesystem::path& fromPath, const std::filesystem::path& toPath)
+bool FIFFStream::copy_processing_history(const std::filesystem::path& fromPath, const std::filesystem::path& toPath)
 {
-    auto opened = FiffStream::open(fromPath);
+    auto opened = FIFFStream::open(fromPath);
     if (!opened) {
-        Log::warning("FiffStream::copy_processing_history - Cannot parse source FIFF file {}", fromPath.string());
+        Log::warning("FIFFStream::copy_processing_history - Cannot parse source FIFF file {}", fromPath.string());
         return false;
     }
-    FiffStream& srcStream = *opened;
+    FIFFStream& srcStream = *opened;
 
     // Find the FIFFB_PROCESSING_HISTORY block in the directory tree
-    std::vector<std::shared_ptr<FiffDirNode>> histNodes = srcStream.dirtree()->dir_tree_find(FIFFB_PROCESSING_HISTORY);
+    std::vector<std::shared_ptr<FIFFDirNode>> histNodes = srcStream.dirtree()->dir_tree_find(FIFFB_PROCESSING_HISTORY);
     if (histNodes.empty()) {
-        Log::warning("FiffStream::copy_processing_history - No processing history block found in {}", fromPath.string());
+        Log::warning("FIFFStream::copy_processing_history - No processing history block found in {}", fromPath.string());
         srcStream.close();
         return false;
     }
@@ -3111,10 +3111,10 @@ bool FiffStream::copy_processing_history(const std::filesystem::path& fromPath, 
     {
         int blockStart = 0; // block kind to open, 0 for a tag
         int blockEnd = 0;   // block kind to close, 0 for a tag
-        std::optional<FiffTag> tag;
+        std::optional<FIFFTag> tag;
     };
     std::vector<Item> items;
-    std::function<void(const std::shared_ptr<FiffDirNode>&)> collect = [&](const std::shared_ptr<FiffDirNode>& node) {
+    std::function<void(const std::shared_ptr<FIFFDirNode>&)> collect = [&](const std::shared_ptr<FIFFDirNode>& node) {
         items.push_back({node->type, 0, std::nullopt});
         for (int i = 0; i < node->nent(); ++i) {
             const int kind = node->dir[i].kind;
@@ -3131,15 +3131,15 @@ bool FiffStream::copy_processing_history(const std::filesystem::path& fromPath, 
     srcStream.close();
 
     // Open destination file for update
-    auto dstStream = FiffStream::open_update(toPath);
+    auto dstStream = FIFFStream::open_update(toPath);
     if (!dstStream) {
-        Log::warning("FiffStream::copy_processing_history - Cannot open destination file {} for update", toPath.string());
+        Log::warning("FIFFStream::copy_processing_history - Cannot open destination file {} for update", toPath.string());
         return false;
     }
 
     // open_update marks the last tag as the end of the file; chain it to the appended block
     const fiff_long_t lastPos = dstStream->dir()[dstStream->nent() - 2].pos;
-    std::optional<FiffTag> lastTag;
+    std::optional<FIFFTag> lastTag;
     if (lastTag = dstStream->read_tag(lastPos); !lastTag) {
         dstStream->close();
         return false;
@@ -3165,7 +3165,7 @@ bool FiffStream::copy_processing_history(const std::filesystem::path& fromPath, 
 
 //=============================================================================================================
 
-std::optional<FiffTag> FiffStream::check_beginning()
+std::optional<FIFFTag> FIFFStream::check_beginning()
 {
     auto tag = read_tag();
     if (!tag || tag->kind != FIFF_FILE_ID || tag->type != FIFFT_ID_STRUCT || tag->size() != 20) {

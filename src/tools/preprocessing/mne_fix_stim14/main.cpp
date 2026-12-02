@@ -57,7 +57,7 @@ constexpr int kRangeOffset = 3 * sizeof(fiff_int_t); // scanNo, logNo, kind, the
 
 /** Rewrites sample @p channel of every frame in @p tag with @p fix; @return the number of samples changed. */
 template<typename T, typename Fix>
-int fixSamples(FiffTag& tag, int channel, int nchan, Fix fix)
+int fixSamples(FIFFTag& tag, int channel, int nchan, Fix fix)
 {
     int changed = 0;
     std::byte* data = tag.data();
@@ -78,12 +78,12 @@ int fixSamples(FiffTag& tag, int channel, int nchan, Fix fix)
 /** Fixes @p path in place; @return the error, empty on success. */
 std::string fixFile(const std::string& path, bool fix32)
 {
-    auto stream = FiffStream::open_update(path_from_utf8(path));
+    auto stream = FIFFStream::open_update(path_from_utf8(path));
     if (!stream) {
         return "cannot open the file for update";
     }
     Info info;
-    std::shared_ptr<FiffDirNode> infoNode;
+    std::shared_ptr<FIFFDirNode> infoNode;
     if (!stream->read_meas_info(stream->dirtree(), info, infoNode)) {
         return "no measurement info";
     }
@@ -94,8 +94,8 @@ std::string fixFile(const std::string& path, bool fix32)
     if (channels.front() < 0 && channels.back() < 0) {
         return fix32 ? "Neither STI101 nor STI201 found" : "Digital trigger channel STI 014 not found";
     }
-    std::vector<FiffDirEntry> buffers;
-    for (const FiffDirEntry& entry : stream->dir()) {
+    std::vector<FIFFDirEntry> buffers;
+    for (const FIFFDirEntry& entry : stream->dir()) {
         if (entry.kind != FIFF_DATA_BUFFER) {
             continue;
         }
@@ -107,11 +107,11 @@ std::string fixFile(const std::string& path, bool fix32)
     }
 
     if (!fix32) {
-        for (const FiffDirEntry& entry : stream->dir()) {
+        for (const FIFFDirEntry& entry : stream->dir()) {
             if (entry.kind != FIFF_CH_INFO) {
                 continue;
             }
-            std::optional<FiffTag> tag = stream->read_tag(entry.pos);
+            std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
             if (!tag || !same_channel(tag->to_ch_info().ch_name, "STI 014") || tag->to_ch_info().range == 1.0f) {
                 continue;
             }
@@ -123,8 +123,8 @@ std::string fixFile(const std::string& path, bool fix32)
     }
 
     int changed = 0;
-    for (const FiffDirEntry& entry : buffers) {
-        std::optional<FiffTag> tag = stream->read_tag(entry.pos);
+    for (const FIFFDirEntry& entry : buffers) {
+        std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         if (!tag) {
             return "cannot read a data buffer";
         }

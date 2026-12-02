@@ -30,6 +30,7 @@
 #include "compensation.h"
 #include "constants.h"
 #include "covariance.h"
+#include "covariance_description.h"
 #include "core_global.h"
 #include "dig_point.h"
 #include "dig_point_set.h"

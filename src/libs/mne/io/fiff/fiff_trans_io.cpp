@@ -63,9 +63,9 @@ namespace
 {
 
 // The first transform among entries from @p from to @p to, inverted if stored the other way round.
-mne::Expected<Transform> find_transform(FiffStream& stream, const std::vector<FiffDirEntry>& entries, int from, int to)
+mne::Expected<Transform> find_transform(FIFFStream& stream, const std::vector<FIFFDirEntry>& entries, int from, int to)
 {
-    for (const FiffDirEntry& entry : entries) {
+    for (const FIFFDirEntry& entry : entries) {
         if (entry.kind != FIFF_COORD_TRANS)
             continue;
         const auto tag = stream.read_tag(entry.pos);
@@ -90,11 +90,11 @@ mne::Expected<Transform> find_transform(FiffStream& stream, const std::vector<Fi
 
 mne::Expected<Transform> mne::read_trans(const std::filesystem::path& path)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
-    for (const FiffDirEntry& entry : stream->dir()) {
+    for (const FIFFDirEntry& entry : stream->dir()) {
         if (entry.kind != FIFF_COORD_TRANS) {
             continue;
         }
@@ -109,7 +109,7 @@ mne::Expected<Transform> mne::read_trans(const std::filesystem::path& path)
 
 mne::Expected<Transform> mne::read_trans(const std::filesystem::path& path, int from, int to)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
@@ -120,7 +120,7 @@ mne::Expected<Transform> mne::read_trans(const std::filesystem::path& path, int 
 
 //=============================================================================================================
 
-mne::Expected<Transform> mne::read_trans(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, int from, int to)
+mne::Expected<Transform> mne::read_trans(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& node, int from, int to)
 {
     return find_transform(stream, node->dir, from, to);
 }
@@ -162,7 +162,7 @@ mne::Expected<Transform> mne::read_trans_ascii(const std::filesystem::path& path
 
 mne::Expected<void> mne::write_trans(const std::filesystem::path& path, const Transform& trans)
 {
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return fail(ErrorCode::Io, "Cannot write {}", mne::utf8_from_path(path));
     }
@@ -213,11 +213,11 @@ Transform mne::read_mni_transform(const std::filesystem::path& path)
 
 int mne::read_trans_chain(const std::filesystem::path& path, TransformSet& chain)
 {
-    auto opened = FiffStream::open(path);
+    auto opened = FIFFStream::open(path);
     if (!opened) {
         return -1;
     }
-    FiffStream& stream = *opened;
+    FIFFStream& stream = *opened;
     int count = 0;
     for (const auto& entry : stream.dir()) {
         if (entry.kind != FIFF_COORD_TRANS) {
@@ -235,7 +235,7 @@ int mne::read_trans_chain(const std::filesystem::path& path, TransformSet& chain
 
 //=============================================================================================================
 
-void mne::write_trans_chain(FiffStream& stream, const TransformSet& chain)
+void mne::write_trans_chain(FIFFStream& stream, const TransformSet& chain)
 {
     for (const Transform& t : chain.links()) {
         stream.write_coord_trans(t);

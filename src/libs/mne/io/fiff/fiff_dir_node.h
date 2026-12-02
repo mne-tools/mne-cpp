@@ -17,14 +17,14 @@
  * @brief    Recursive node of the parsed FIFF block tree (FIFFB_* hierarchy with directory entries and children).
  *
  * A FIFF file is a flat tag stream bracketed by @c FIFFB_BLOCK_START /
- * @c FIFFB_BLOCK_END markers. @ref mne::FiffDirNode is the tree the stream
+ * @c FIFFB_BLOCK_END markers. @ref mne::FIFFDirNode is the tree the stream
  * parser produces from those brackets: each node owns its block kind,
- * its @ref mne::FiffId, the list of @ref mne::FiffDirEntry records that live
- * directly inside its block, and a list of child @ref mne::FiffDirNode
+ * its @ref mne::FIFFId, the list of @ref mne::FIFFDirEntry records that live
+ * directly inside its block, and a list of child @ref mne::FIFFDirNode
  * sub-blocks. Together with the random-access directory at the tail of
  * the file this lets every downstream reader (@ref mne::Raw,
  * @ref mne::Evoked, @ref mne::Info, @ref mne::Covariance, ...) navigate to its
- * block of interest with one call to @ref mne::FiffDirNode::dir_tree_find "FiffDirNode::dir_tree_find"
+ * block of interest with one call to @ref mne::FIFFDirNode::dir_tree_find "FIFFDirNode::dir_tree_find"
  * rather than rescanning the tag stream.
  *
  * Mirrors the @c dir_tree object returned by
@@ -62,8 +62,8 @@
 namespace mne
 {
 
-class FiffStream;
-class FiffTag;
+class FIFFStream;
+class FIFFTag;
 
 //=============================================================================================================
 /**
@@ -71,11 +71,11 @@ class FiffTag;
  *
  * Each node corresponds to one @c FIFFB_BLOCK_START ... @c FIFFB_BLOCK_END
  * pair in the on-disk tag stream. The full tree is built once by
- * @c FiffStream::make_dir_tree after the directory tag is parsed, and is
+ * @c FIFFStream::make_dir_tree after the directory tag is parsed, and is
  * then traversed by every higher-level reader (@ref Info,
  * @ref Raw, @ref Evoked, @ref Covariance, ...) via
  * @ref dir_tree_find. The static @ref copy_tree helper streams an entire
- * sub-tree from one @ref FiffStream to another preserving block IDs,
+ * sub-tree from one @ref FIFFStream to another preserving block IDs,
  * which is how MNE-CPP writes derived files that keep provenance back to
  * the source recording.
  *
@@ -83,20 +83,20 @@ class FiffTag;
  *
  * @snippet ex_fiff_api/main.cpp fiff_explain_usage
  */
-class IOSHARED_EXPORT FiffDirNode : public std::enable_shared_from_this<FiffDirNode>
+class IOSHARED_EXPORT FIFFDirNode : public std::enable_shared_from_this<FIFFDirNode>
 {
 public:
     //=========================================================================================================
     /**
      * Constructors the directory tree structure.
      */
-    FiffDirNode();
+    FIFFDirNode();
 
     //=========================================================================================================
     /**
      * Destroys the fiffDirTree.
      */
-    ~FiffDirNode();
+    ~FIFFDirNode();
 
     //=========================================================================================================
     /**
@@ -109,7 +109,7 @@ public:
      *
      * @return true if succeeded, false otherwise.
      */
-    static bool copy_tree(FiffStream& source, const FiffId& in_id, std::span<const std::shared_ptr<FiffDirNode>> p_Nodes, FiffStream& target);
+    static bool copy_tree(FIFFStream& source, const FIFFId& in_id, std::span<const std::shared_ptr<FIFFDirNode>> p_Nodes, FIFFStream& target);
 
     //=========================================================================================================
     /**
@@ -130,7 +130,7 @@ public:
      *
      * @return The blocks of the tree itself, not copies.
      */
-    std::vector<std::shared_ptr<FiffDirNode>> dir_tree_find(fiff_int_t p_kind);
+    std::vector<std::shared_ptr<FIFFDirNode>> dir_tree_find(fiff_int_t p_kind);
 
 
     //=========================================================================================================
@@ -142,7 +142,7 @@ public:
      *
      * @return The tag, or nothing if the block holds none of that kind.
      */
-    [[nodiscard]] std::optional<FiffTag> find_tag(FiffStream& stream, fiff_int_t findkind) const;
+    [[nodiscard]] std::optional<FIFFTag> find_tag(FIFFStream& stream, fiff_int_t findkind) const;
 
     //=========================================================================================================
     /**
@@ -156,7 +156,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Checks whether a FiffDirNode has a specific kind
+     * Checks whether a FIFFDirNode has a specific kind
      *
      * @param[in] p_kind kind to find.
      *
@@ -192,14 +192,14 @@ public:
 
 public:
     fiff_int_t type;                                    /**< Block type for this directory. */
-    FiffId id;                                          /**< Id of this block if any. */
-    std::vector<FiffDirEntry> dir;                      /**< Directory of tags in this node. */
-    std::weak_ptr<FiffDirNode> parent;                  /**< Parent node; weak, since the parent owns its children. */
-    FiffId parent_id;                                   /**< Newly added to stay consistent with MATLAB implementation. */
-    std::vector<std::shared_ptr<FiffDirNode>> children; /**< Child nodes. */
+    FIFFId id;                                          /**< Id of this block if any. */
+    std::vector<FIFFDirEntry> dir;                      /**< Directory of tags in this node. */
+    std::weak_ptr<FIFFDirNode> parent;                  /**< Parent node; weak, since the parent owns its children. */
+    FIFFId parent_id;                                   /**< Newly added to stay consistent with MATLAB implementation. */
+    std::vector<std::shared_ptr<FIFFDirNode>> children; /**< Child nodes. */
 
 private:
-    void collect(fiff_int_t kind, std::vector<std::shared_ptr<FiffDirNode>>& found);
+    void collect(fiff_int_t kind, std::vector<std::shared_ptr<FIFFDirNode>>& found);
 };
 
 //=============================================================================================================

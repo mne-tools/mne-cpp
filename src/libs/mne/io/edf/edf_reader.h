@@ -17,7 +17,7 @@
  * @c samples_per_record little-endian @c int16 samples (24-bit integers
  * in a @c .bdf file). The header
  * additionally lists per-channel physical / digital min / max which
- * @ref mne::EdfReader uses to derive the affine calibration that
+ * @ref mne::EDFReader uses to derive the affine calibration that
  * converts the on-disk integers back into the channel's physical unit
  * (volts, microvolts, degrees Celsius, …).
  *
@@ -77,7 +77,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp edf_channel_info
  */
-struct IOSHARED_EXPORT EdfChannelInfo
+struct IOSHARED_EXPORT EDFChannelInfo
 {
     int channelNumber{-1};
     std::string label;             /**< Signal label, Latin-1 bytes as stored. */
@@ -102,7 +102,7 @@ struct IOSHARED_EXPORT EdfChannelInfo
 
 //=============================================================================================================
 /**
- * @brief The EdfReader reads European Data Format (EDF/EDF+) files and exposes them through
+ * @brief The EDFReader reads European Data Format (EDF/EDF+) files and exposes them through
  *        the RawReader interface.
  *
  *        EDF stores data as 16-bit (BDF: 24-bit) little-endian integers in fixed-duration
@@ -110,11 +110,11 @@ struct IOSHARED_EXPORT EdfChannelInfo
  *
  * @snippet ex_bids/main.cpp edf_reader_usage
  */
-class IOSHARED_EXPORT EdfReader : public RawReader
+class IOSHARED_EXPORT EDFReader : public RawReader
 {
 public:
-    EdfReader();
-    ~EdfReader() override;
+    EDFReader();
+    ~EDFReader() override;
 
     bool open(const std::filesystem::path& path) override;
     mne::Info info() const override;
@@ -126,13 +126,13 @@ public:
     bool supports_extension(std::string_view extension) const override;
 
     /** @return Infos for every signal in the EDF header, including annotation/extra channels. */
-    const std::vector<EdfChannelInfo>& all_channel_infos() const
+    const std::vector<EDFChannelInfo>& all_channel_infos() const
     {
         return m_allChannels;
     }
 
     /** @return Infos for the measurement channels only, in channel order. */
-    const std::vector<EdfChannelInfo>& measurement_channel_infos() const
+    const std::vector<EDFChannelInfo>& measurement_channel_infos() const
     {
         return m_measChannels;
     }
@@ -154,8 +154,8 @@ private:
     long m_numDataRecords{0};
     long m_numBytesPerDataRecord{0};
 
-    std::vector<EdfChannelInfo> m_allChannels;
-    std::vector<EdfChannelInfo> m_measChannels;
+    std::vector<EDFChannelInfo> m_allChannels;
+    std::vector<EDFChannelInfo> m_measChannels;
 
     std::unique_ptr<mne::FileByteStream> m_file;
     int m_bytesPerSample{2}; // 3 for BDF

@@ -195,7 +195,7 @@ public:
      * @param[out] res    Receives the integer value on success.
      * @return OK if the tag was found and is of type FIFFT_INT, FAIL otherwise.
      */
-    static int get_int(mne::FiffStream& stream, const std::shared_ptr<mne::FiffDirNode>& node, int what, int* res);
+    static int get_int(mne::FIFFStream& stream, const std::shared_ptr<mne::FIFFDirNode>& node, int what, int* res);
 
     /**
      * @brief Find a surface of the given kind in this BEM model.

@@ -369,8 +369,8 @@ std::unique_ptr<InvFilterData> mne_create_filter_response(const InvFilterDef& fi
 //============================= mne_raw_routines.c =============================
 
 int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
-    FiffStream& stream,
-    const FiffDirEntry& ent,                  /* The directory entry to read */
+    FIFFStream& stream,
+    const FIFFDirEntry& ent,                  /* The directory entry to read */
     RowMajorMatrixXf& data,                   /* Matrix [npick x nsamp] to fill */
     int nchan,                                /* Number of channels in the data */
     int nsamp,                                /* Expected number of samples */
@@ -379,7 +379,7 @@ int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
     int npick)                                /* How many */
 
 {
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     //    fiffTagRec   tag;
     const fiff_short_t* this_samples;
     const fiff_float_t* this_samplef;
@@ -452,7 +452,7 @@ int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
     return OK;
 }
 
-int mne_sparse_vec_mult2(FiffSparseMatrix* mat, /* The sparse matrix */
+int mne_sparse_vec_mult2(FIFFSparseMatrix* mat, /* The sparse matrix */
                          float* vector,         /* Vector to be multiplied */
                          float* res)            /* Result of the multiplication */
 /*
@@ -465,7 +465,7 @@ int mne_sparse_vec_mult2(FiffSparseMatrix* mat, /* The sparse matrix */
     return 0;
 }
 
-int mne_sparse_mat_mult2(FiffSparseMatrix* mat,        /* The sparse matrix */
+int mne_sparse_mat_mult2(FIFFSparseMatrix* mat,        /* The sparse matrix */
                          const RowMajorMatrixXf& mult, /* Matrix to be multiplied */
                          RowMajorMatrixXf& res)        /* Result of the multiplication */
 /*
@@ -1225,9 +1225,9 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
     std::unique_ptr<InvRawInfo> info;
     std::unique_ptr<InvRawData> data;
 
-    auto stream = std::make_unique<FiffStream>(name);
+    auto stream = std::make_unique<FIFFStream>(name);
 
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     int k, nbuf;
     int current_dir0 = 0;
 
@@ -1315,7 +1315,7 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
     /*
        * Buffers
        */
-    const std::vector<FiffDirEntry>& dir0 = data->info->rawDir;
+    const std::vector<FIFFDirEntry>& dir0 = data->info->rawDir;
     /*
        * Take into account the first sample
        */
@@ -1374,7 +1374,7 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
         }
     data->nsamp = 0;
     for (k = 0; k < nbuf; k++) {
-        const FiffDirEntry& dir = data->bufs[k].ent;
+        const FIFFDirEntry& dir = data->bufs[k].ent;
         if (dir.kind == FIFF_DATA_BUFFER) {
             if (dir.type == FIFFT_DAU_PACK16 || dir.type == FIFFT_SHORT)
                 data->bufs[k].ns = static_cast<int>(dir.size / (data->info->nchan * sizeof(fiff_dau_pack16_t)));

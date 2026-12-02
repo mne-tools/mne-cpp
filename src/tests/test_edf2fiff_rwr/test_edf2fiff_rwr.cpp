@@ -9,7 +9,7 @@
  *           Simon Heinke <simon.heinke@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>
  * @date     August, 2019
- * @brief    Runs mne_edf2fiff and compares the FIFF it writes with mne.io.read_raw_edf and mne::EdfReader.
+ * @brief    Runs mne_edf2fiff and compares the FIFF it writes with mne.io.read_raw_edf and mne::EDFReader.
  */
 
 //=============================================================================================================
@@ -42,7 +42,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Converts test_reduced.edf with mne_edf2fiff and checks the FIFF against MNE-Python and EdfReader.
+ * @brief Converts test_reduced.edf with mne_edf2fiff and checks the FIFF against MNE-Python and EDFReader.
  */
 class TestEDF2FIFFRWR : public QObject
 {
@@ -134,8 +134,8 @@ void TestEDF2FIFFRWR::convertMatchesPython()
         QVERIFY2(std::abs(data.row(k).cwiseAbs().sum() - values[3]) < 1e-5 * values[3], qPrintable(name));
     }
 
-    // Every channel equals what EdfReader reads (float samples, float FIFF buffers)
-    EdfReader reader;
+    // Every channel equals what EDFReader reads (float samples, float FIFF buffers)
+    EDFReader reader;
     QVERIFY(reader.open(mne::path_from_utf8(m_sEdf.toStdString())));
     QVERIFY(data.isApprox(reader.read_raw_segment(0, 3072).cast<double>()));
 

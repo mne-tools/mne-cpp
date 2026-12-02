@@ -42,7 +42,7 @@
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_deriv.h>
 #include <mne/inv/inv_deriv_set.h>
-#include <mne/io/description_parser.h>
+#include <mne/core/covariance_description.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
@@ -531,59 +531,46 @@ int main(int argc, char* argv[])
     ok &= expect(comp.ncomp == 5 && grade == 0 && third && FwdCTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
                  "FwdCTFCompDataSet/FwdCTFCompData/FwdNamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
 
-    //! [mne_description_parser_usage]
-    // An MNE-C averaging description (mne_process_raw --ave), parsed and run on the raw recording
-    const QString aveDesc = tmp.filePath("audvis.ave");
-    QFile descFile(aveDesc);
-    ok &= descFile.open(QIODevice::WriteOnly | QIODevice::Text);
-    descFile.write("average {\n"
-                   "    category {\n"
-                   "        name   \"Left Auditory\"\n"
-                   "        event  1\n"
-                   "        tmin   -0.1\n"
-                   "        tmax   0.3\n"
-                   "        bmin   -0.1\n"
-                   "        bmax   0.0\n"
-                   "    }\n"
-                   "}\n");
-    descFile.close();
-    const std::optional<AverageDescription> averaging = DescriptionParser::read_average(aveDesc.toStdU16String());
-    const AverageCategory& leftCategory = averaging->categories.front(); // name, events, tmin/tmax, baseline
-    const RejectionParams& rejection = averaging->rej;                   // MNE-C defaults unless the file sets them (EEG 100 uV, ...)
+    //! [mne_average_description_usage]
+    // An MNE-C averaging description (mne_process_raw --ave): one category, run on the raw recording
+    AverageDescription averaging;
+    averaging.comment = "Average";
+    AverageCategory leftCategory; // name, events, tmin/tmax, baseline
+    leftCategory.comment = "Left Auditory";
+    leftCategory.events = {1};
+    leftCategory.tmin = -0.1f;
+    leftCategory.tmax = 0.3f;
+    leftCategory.bmin = -0.1f;
+    leftCategory.bmax = 0.0f;
+    leftCategory.doBaseline = true;
+    averaging.categories.push_back(leftCategory);
+    const RejectionParams& rejection = averaging.rej; // MNE-C defaults unless set (EEG 100 uV, ...)
     std::string log;
-    const EvokedSet averages = EvokedSet::computeAverages(raw, *averaging, events.events, log);
-    //! [mne_description_parser_usage]
+    const EvokedSet averages = EvokedSet::computeAverages(raw, averaging, events.events, log);
+    //! [mne_average_description_usage]
     // mne.Epochs(event_id=1, tmin=-0.1, tmax=0.3, baseline=(-0.1, 0)).average(): 6 epochs, |MEG| 2.01258e-13, EEG 001 at 0 s 7.77233e-10
-    const bool averaged = averaging->categories.size() == 1 && leftCategory.doBaseline && leftCategory.comment == "Left Auditory" && leftCategory.events == std::vector<unsigned int>{1} && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;
+    const bool averaged = averaging.categories.size() == 1 && rejection.eegReject == 100e-6f && averages.evoked.size() == 1;
     ok &= expect(averaged && averages.evoked[0].nave == 6 && averages.evoked[0].data.cols() == 121 && near(averages.evoked[0].data.topRows(306).norm(), 2.0125814419559757e-13, 1e-5) && near(averages.evoked[0].data(315, 30), 7.77233498919796e-10, 1e-5),
-                 "DescriptionParser: an .ave description averages like mne.Epochs with a baseline");
+                 "AverageDescription: one category averages like mne.Epochs with a baseline");
 
     //! [mne_cov_description_usage]
     // An MNE-C covariance description (mne_process_raw --cov): pre-stimulus data of events 1 and 2
-    const QString covDescPath = tmp.filePath("audvis.cov");
-    QFile covDescFile(covDescPath);
-    ok &= covDescFile.open(QIODevice::WriteOnly | QIODevice::Text);
-    covDescFile.write("cov {\n"
-                      "    eegReject 14.230782369752743e-9\n"
-                      "    def {\n"
-                      "        event 1\n"
-                      "        event 2\n"
-                      "        tmin  -0.2\n"
-                      "        tmax  0.0\n"
-                      "    }\n"
-                      "}\n");
-    covDescFile.close();
-    std::optional<CovDescription> covariance = DescriptionParser::read_covariance(covDescPath.toStdU16String());
-    covariance->rej.megGradReject = covariance->rej.megMagReject = covariance->rej.eogReject = 0.0f; // EEG limit only
-    const CovDefinition& preStim = covariance->defs.front();
+    CovDescription covariance;
+    covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
+    covariance.rej.eegReject = 14.230782369752743e-9f;
+    CovDefinition preStim;
+    preStim.events = {1, 2};
+    preStim.tmin = -0.2f;
+    preStim.tmax = 0.0f;
+    covariance.defs.push_back(preStim);
     const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, {1, 2}, preStim.tmin, preStim.tmax, preStim.bmin, preStim.bmax, preStim.doBaseline,
-                                                                covariance->removeSampleMean, preStim.ignore, preStim.delay, &covariance->rej);
+                                                                covariance.removeSampleMean, preStim.ignore, preStim.delay, &covariance.rej);
     //! [mne_cov_description_usage]
     // mne.compute_covariance(mne.Epochs(event_id=[1, 2], tmin=-0.2, tmax=0, baseline=None, reject=dict(eeg=14.23e-9)),
     // keep_sample_mean=False, rank="full"): 6 of 12 epochs kept, nfree 365, C[EEG001, EEG001] = 8.784207369943824e-18
     const int eeg001 = mne::index_of(noiseCov.names, "EEG 001");
-    ok &= expect(preStim.events == std::vector<unsigned int>({1, 2}) && noiseCov.nfree == 365 && near(noiseCov.data(eeg001, eeg001), 8.784207369943824e-18, 1e-6),
-                 std::format("DescriptionParser: a .cov description with EEG rejection gives nfree {} like mne.compute_covariance", noiseCov.nfree));
+    ok &= expect(noiseCov.nfree == 365 && near(noiseCov.data(eeg001, eeg001), 8.784207369943824e-18, 1e-6),
+                 std::format("CovDescription: pre-stimulus windows with EEG rejection give nfree {} like mne.compute_covariance", noiseCov.nfree));
 
     //! [mne_meas_data_usage]
     // MNE-C measurement container: data set 1 of the evoked file, MEG and EEG channels, time-major

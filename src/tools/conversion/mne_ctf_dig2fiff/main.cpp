@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/transform.h>
 
@@ -240,7 +240,7 @@ int main(int argc, char* argv[])
 
     // Write FIFF output
     if (!fifName.empty()) {
-        auto outStream = FiffStream::start_file(mne::path_from_utf8(fifName));
+        auto outStream = FIFFStream::start_file(mne::path_from_utf8(fifName));
         if (!outStream) {
             Log::critical("Cannot open output file: {}", fifName);
             return 1;

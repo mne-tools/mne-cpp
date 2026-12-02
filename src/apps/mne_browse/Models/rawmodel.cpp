@@ -65,7 +65,7 @@ RawModel::RawModel(QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
 , m_pInfo(std::make_shared<Info>())
-, m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
+, m_pfiffIO(QSharedPointer<FIFFFile>(new FIFFFile()))
 , m_bStartReached(false)
 , m_bEndReached(false)
 , m_bReloadBefore(0)
@@ -110,7 +110,7 @@ RawModel::RawModel(QFile& qFile, QObject* parent)
 : QAbstractTableModel(parent)
 , m_bFileloaded(false)
 , m_pInfo(std::make_shared<Info>())
-, m_pfiffIO(QSharedPointer<FiffIO>(new FiffIO()))
+, m_pfiffIO(QSharedPointer<FIFFFile>(new FIFFFile()))
 , m_bStartReached(false)
 , m_bEndReached(false)
 , m_bReloading(false)
@@ -341,7 +341,7 @@ bool RawModel::loadFiffData(QIODevice* qFile)
     }
 
     if (const QFile* sourceFile = qobject_cast<const QFile*>(qFile)) {
-        m_pfiffIO = QSharedPointer<FiffIO>::create(std::filesystem::path(sourceFile->fileName().toStdU16String()));
+        m_pfiffIO = QSharedPointer<FIFFFile>::create(std::filesystem::path(sourceFile->fileName().toStdU16String()));
     } else {
         if (!qFile->isOpen() && !qFile->open(QIODevice::ReadOnly)) {
             Log::warning("RawModel: ERROR! Could not open source device.");
@@ -355,7 +355,7 @@ bool RawModel::loadFiffData(QIODevice* qFile)
 
         const QByteArray contents = qFile->readAll();
         const auto* begin = reinterpret_cast<const std::byte*>(contents.constData());
-        m_pfiffIO = QSharedPointer<FiffIO>::create();
+        m_pfiffIO = QSharedPointer<FIFFFile>::create();
         m_pfiffIO->read(std::vector<std::byte>(begin, begin + contents.size()));
     }
     if (!m_pfiffIO->raw.empty()) {
@@ -400,7 +400,7 @@ bool RawModel::writeFiffData(const QString& path)
 {
     RowVectorXd cals;
 
-    auto outfid = FiffStream::start_writing_raw(path.toStdU16String(), *m_pInfo, cals);
+    auto outfid = FIFFStream::start_writing_raw(path.toStdU16String(), *m_pInfo, cals);
     if (!outfid) {
         return false;
     }
@@ -470,7 +470,7 @@ void RawModel::loadInfos()
 
 void RawModel::clearModel()
 {
-    //FiffIO object
+    //FIFFFile object
     m_pfiffIO.clear();
     m_pInfo = std::make_shared<Info>();
     m_bFileloaded = false;

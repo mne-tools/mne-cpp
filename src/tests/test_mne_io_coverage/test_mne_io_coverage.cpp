@@ -5,7 +5,7 @@
  *
  * @file     test_mne_io_coverage.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Coverage tests for FiffIO, InvRawInfo, SourceEstimate tokenization.
+ * @brief       Coverage tests for FIFFFile, InvRawInfo, SourceEstimate tokenization.
  */
 //=============================================================================================================
 
@@ -20,7 +20,7 @@
 
 #include <Eigen/Core>
 
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
@@ -53,11 +53,11 @@ private slots:
         m_sEvokedFile = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
     }
 
-    // ── FiffIO ──────────────────────────────────────────────────────────────
+    // ── FIFFFile ──────────────────────────────────────────────────────────────
 
     void testFiffIODefault()
     {
-        FiffIO io;
+        FIFFFile io;
         QCOMPARE(io.raw.size(), 0);
         QCOMPARE(io.evoked.size(), 0);
     }
@@ -68,7 +68,7 @@ private slots:
             QSKIP("Raw file not found");
 
         QFile file(m_sRawFile);
-        FiffIO io(m_sRawFile.toStdU16String());
+        FIFFFile io(m_sRawFile.toStdU16String());
 
         QVERIFY(io.raw.size() > 0);
     }
@@ -79,7 +79,7 @@ private slots:
             QSKIP("Evoked file not found");
 
         QFile file(m_sEvokedFile);
-        FiffIO io(m_sEvokedFile.toStdU16String());
+        FIFFFile io(m_sEvokedFile.toStdU16String());
 
         QVERIFY(io.evoked.size() > 0);
     }
@@ -91,8 +91,8 @@ private slots:
 
         QFile file(m_sRawFile);
         Info info;
-        std::shared_ptr<FiffDirNode> dirTree;
-        bool ok = FiffIO::setup_read(m_sRawFile.toStdU16String(), info, dirTree);
+        std::shared_ptr<FIFFDirNode> dirTree;
+        bool ok = FIFFFile::setup_read(m_sRawFile.toStdU16String(), info, dirTree);
         QVERIFY(ok);
         QVERIFY(info.ch_names.size() > 0);
     }
@@ -102,7 +102,7 @@ private slots:
         if (!QFile::exists(m_sRawFile))
             QSKIP("Raw file not found");
 
-        FiffIO io(m_sRawFile.toStdU16String());
+        FIFFFile io(m_sRawFile.toStdU16String());
         QCOMPARE(io.raw.size(), std::size_t(1));
         QTemporaryDir tmpDir;
         QVERIFY(tmpDir.isValid());
@@ -142,20 +142,20 @@ private slots:
             QSKIP("Raw file not found");
 
         QFile file(m_sRawFile);
-        FiffStream stream(m_sRawFile.toStdU16String());
+        FIFFStream stream(m_sRawFile.toStdU16String());
         if (!stream.open())
             QSKIP("Could not open FIFF stream");
 
-        std::shared_ptr<FiffDirNode> meas = InvRawInfo::find_meas(stream.dirtree());
+        std::shared_ptr<FIFFDirNode> meas = InvRawInfo::find_meas(stream.dirtree());
         // find_meas may return null depending on tree structure; code path exercised
 
-        std::shared_ptr<FiffDirNode> measInfo = InvRawInfo::find_meas_info(stream.dirtree());
+        std::shared_ptr<FIFFDirNode> measInfo = InvRawInfo::find_meas_info(stream.dirtree());
         // find_meas_info may return null; code path exercised
 
-        std::shared_ptr<FiffDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
+        std::shared_ptr<FIFFDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
         // Raw might be null if structure differs, but code path is exercised
 
-        std::shared_ptr<FiffDirNode> maxshield = InvRawInfo::find_maxshield(stream.dirtree());
+        std::shared_ptr<FIFFDirNode> maxshield = InvRawInfo::find_maxshield(stream.dirtree());
         // MaxShield block may not be present; code path is exercised
 
         stream.close();
@@ -166,18 +166,18 @@ private slots:
         if (!QFile::exists(m_sRawFile))
             QSKIP("Raw file not found");
 
-        FiffStream stream(m_sRawFile.toStdU16String());
+        FIFFStream stream(m_sRawFile.toStdU16String());
         if (!stream.open())
             QSKIP("Could not open FIFF stream");
 
-        std::shared_ptr<FiffDirNode> meas = InvRawInfo::find_meas(stream.dirtree());
+        std::shared_ptr<FIFFDirNode> meas = InvRawInfo::find_meas(stream.dirtree());
         if (meas) {
-            std::unique_ptr<FiffId> id;
+            std::unique_ptr<FIFFId> id;
             int nchan = 0;
             float sfreq = 0, highpass = 0, lowpass = 0;
             std::vector<ChannelInfo> chInfo;
             mne::Transform trans;
-            FiffTime startTime;
+            FIFFTime startTime;
 
             int rc = InvRawInfo::get_meas_info(stream, meas, id, &nchan, &sfreq,
                                                &highpass, &lowpass, chInfo, trans, startTime);

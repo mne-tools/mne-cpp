@@ -9,7 +9,7 @@
  * @date     November 2026
  * @brief    Reading and writing annotations as JSON and CSV files, as mne.read_annotations and Annotations.save.
  *
- * FiffStream::read_annotations() and FiffStream::write_annotations() read and write them in FIFF files.
+ * FIFFStream::read_annotations() and FIFFStream::write_annotations() read and write them in FIFF files.
  */
 
 #ifndef IO_FIFF_ANNOTATIONS_IO_H

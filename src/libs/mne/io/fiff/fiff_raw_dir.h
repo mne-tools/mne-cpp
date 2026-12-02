@@ -14,7 +14,7 @@
  * @brief    One entry of the per-buffer raw-data directory: kind, first sample, number of samples and on-disk position.
  *
  * For every @c FIFF_DATA_BUFFER tag in a continuous recording
- * @ref mne::FiffStream builds one @ref mne::FiffRawDir entry: the kind of buffer
+ * @ref mne::FIFFStream builds one @ref mne::FIFFRawDir entry: the kind of buffer
  * (int16 packed, float32, ...), the first sample index of the buffer in
  * the recording's sample timeline, the number of samples it contains, and
  * the on-disk byte position of the underlying tag header. Together those
@@ -52,15 +52,15 @@ namespace mne
  *
  * @snippet ex_fiff_structure/main.cpp fiff_raw_dir_usage
  */
-struct IOSHARED_EXPORT FiffRawDir
+struct IOSHARED_EXPORT FIFFRawDir
 {
-    FiffDirEntry ent;      /**< The data buffer; the default entry (kind -1) for a skip. */
+    FIFFDirEntry ent;      /**< The data buffer; the default entry (kind -1) for a skip. */
     fiff_int_t first = -1; /**< First sample. */
     fiff_int_t last = -1;  /**< Last sample. */
     fiff_int_t nsamp = -1; /**< Number of samples. */
 
     /** @return Whether both describe the same samples of the same buffer. */
-    bool operator==(const FiffRawDir&) const = default;
+    bool operator==(const FIFFRawDir&) const = default;
 };
 } // NAMESPACE
 

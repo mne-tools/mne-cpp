@@ -57,7 +57,7 @@ using mne::fail;
 
 //=============================================================================================================
 
-std::optional<FiffTag> find_tag(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, std::initializer_list<fiff_int_t> kinds)
+std::optional<FIFFTag> find_tag(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& node, std::initializer_list<fiff_int_t> kinds)
 {
     for (const fiff_int_t kind : kinds) {
         if (auto tag = node->find_tag(stream, kind)) {
@@ -69,7 +69,7 @@ std::optional<FiffTag> find_tag(FiffStream& stream, const std::shared_ptr<FiffDi
 
 //=============================================================================================================
 
-Expected<BEMSurface> read_surface(FiffStream& stream, const std::shared_ptr<FiffDirNode>& node, const std::string& name)
+Expected<BEMSurface> read_surface(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& node, const std::string& name)
 {
     BEMSurface surface;
     const auto id = find_tag(stream, node, {FIFF_BEM_SURF_ID});
@@ -142,7 +142,7 @@ BEMSurfaceSet::BEMSurfaceSet(const std::filesystem::path& path)
 
 Expected<BEMSurfaceSet> BEMSurfaceSet::read(const std::filesystem::path& path, bool patch_stats)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
@@ -151,7 +151,7 @@ Expected<BEMSurfaceSet> BEMSurfaceSet::read(const std::filesystem::path& path, b
 
 //=============================================================================================================
 
-Expected<BEMSurfaceSet> BEMSurfaceSet::read(FiffStream& stream, bool patch_stats)
+Expected<BEMSurfaceSet> BEMSurfaceSet::read(FIFFStream& stream, bool patch_stats)
 {
     const std::string name = stream.stream_name();
     if (!stream.is_open() && !stream.open()) {
@@ -160,14 +160,14 @@ Expected<BEMSurfaceSet> BEMSurfaceSet::read(FiffStream& stream, bool patch_stats
     if (stream.dirtree()->dir_tree_find(FIFFB_BEM).empty()) {
         return fail(ErrorCode::NotFound, "no BEM in {}", name);
     }
-    const std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_BEM_SURF);
+    const std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_BEM_SURF);
     if (nodes.empty()) {
         return fail(ErrorCode::NotFound, "no BEM surfaces in {}", name);
     }
 
     BEMSurfaceSet bem;
     bem.m_surfaces.reserve(nodes.size());
-    for (const std::shared_ptr<FiffDirNode>& node : nodes) {
+    for (const std::shared_ptr<FIFFDirNode>& node : nodes) {
         auto surface = read_surface(stream, node, name);
         if (!surface) {
             return std::unexpected(surface.error());
@@ -186,7 +186,7 @@ Expected<BEMSurfaceSet> BEMSurfaceSet::read(FiffStream& stream, bool patch_stats
 
 Expected<void> BEMSurfaceSet::write(const std::filesystem::path& path) const
 {
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }
@@ -197,7 +197,7 @@ Expected<void> BEMSurfaceSet::write(const std::filesystem::path& path) const
 
 //=============================================================================================================
 
-void BEMSurfaceSet::write_to_stream(FiffStream& stream) const
+void BEMSurfaceSet::write_to_stream(FIFFStream& stream) const
 {
     stream.start_block(FIFFB_BEM);
     for (const BEMSurface& surface : m_surfaces) {

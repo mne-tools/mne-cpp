@@ -147,7 +147,7 @@ bool writeSyntheticRaw(const QString& sourceFile, const QString& outFile, const 
     info.bads.clear();
 
     RowVectorXd cals;
-    auto stream = FiffStream::start_writing_raw(outFile.toStdString(), info, cals);
+    auto stream = FIFFStream::start_writing_raw(outFile.toStdString(), info, cals);
     if (!stream)
         return false;
     constexpr int kBuffer = 100;

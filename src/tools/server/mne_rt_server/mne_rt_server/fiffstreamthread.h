@@ -108,7 +108,7 @@ public:
      *
      * @param[in] p_pTag     The tag.
      */
-    void parseCommand(const mne::FiffTag& p_pTag);
+    void parseCommand(const mne::FIFFTag& p_pTag);
 
     //=========================================================================================================
     /**

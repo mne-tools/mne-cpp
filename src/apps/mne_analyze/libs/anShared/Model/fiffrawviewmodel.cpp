@@ -96,7 +96,7 @@ FiffRawViewModel::FiffRawViewModel(const QString& sFilePath,
 , m_iLastFileEndSample(0)
 //, m_pEventModel(QSharedPointer<EventModel>::create())
 {
-    auto io = QSharedPointer<FiffIO>::create();
+    auto io = QSharedPointer<FIFFFile>::create();
     if (byteLoadedData.isEmpty()) {
         m_file.setFileName(sFilePath);
         io->read(sFilePath.toStdU16String());
@@ -120,7 +120,7 @@ FiffRawViewModel::~FiffRawViewModel()
 
 //=============================================================================================================
 
-bool FiffRawViewModel::initFiffData(QSharedPointer<mne::FiffIO> io)
+bool FiffRawViewModel::initFiffData(QSharedPointer<mne::FIFFFile> io)
 {
     m_pFiffIO = std::move(io);
 
@@ -524,7 +524,7 @@ bool FiffRawViewModel::isFilterActive() const
 
 //=============================================================================================================
 
-QSharedPointer<mne::FiffIO> FiffRawViewModel::getFiffIO() const
+QSharedPointer<mne::FIFFFile> FiffRawViewModel::getFiffIO() const
 {
     return m_pFiffIO;
 }
@@ -1013,7 +1013,7 @@ void FiffRawViewModel::readFromRealtimeFile(const QString& path)
     m_iLastFileEndSample = this->absoluteLastSample();
     m_file.remove();
     m_file.setFileName(path);
-    if (initFiffData(QSharedPointer<FiffIO>::create(std::filesystem::path(path.toStdU16String())))) {
+    if (initFiffData(QSharedPointer<FIFFFile>::create(std::filesystem::path(path.toStdU16String())))) {
         updateEndStartFlags();
         emit newRealtimeData();
     }

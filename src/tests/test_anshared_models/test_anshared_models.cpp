@@ -193,7 +193,7 @@ void TestAnSharedModels::rawModel_emptyStateIsSafe()
     // The accessors document -1 as the answer when no raw data is loaded, so
     // that is asserted rather than merely calling them. Before the guard in
     // absoluteFirstSample and absoluteLastSample these dereferenced a null
-    // FiffIO and took the process down, which is what this case caught.
+    // FIFFFile and took the process down, which is what this case caught.
     QCOMPARE(static_cast<int>(model.absoluteFirstSample()), -1);
     QCOMPARE(static_cast<int>(model.absoluteLastSample()), -1);
 

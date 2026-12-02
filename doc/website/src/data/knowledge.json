@@ -872,8 +872,8 @@
     },
     {
       "name": "ex_fiff_io",
-      "title": "Read any FIFF file with FiffIO",
-      "brief": "Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk",
+      "title": "Read any FIFF file with FIFFFile",
+      "brief": "Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk",
       "url": "/docs/examples/viz/ex_fiff_io/",
       "library": "viz",
       "libraries": [
@@ -1752,7 +1752,7 @@
     {
       "name": "ex_read_write_raw",
       "title": "Copy a raw recording to a new FIFF file",
-      "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FiffStream",
+      "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream",
       "url": "/docs/examples/viz/ex_read_write_raw/",
       "library": "viz",
       "libraries": [
@@ -2002,7 +2002,7 @@
           ]
         },
         {
-          "name": "FiffStream",
+          "name": "FIFFStream",
           "url": "/docs/api/io/fiff-stream/",
           "methods": [
             {
@@ -2041,7 +2041,7 @@
           "name": "ex_read_write_raw",
           "start": false,
           "title": "Copy a raw recording to a new FIFF file",
-          "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FiffStream",
+          "brief": "Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream",
           "url": "/docs/examples/viz/ex_read_write_raw/"
         },
         {

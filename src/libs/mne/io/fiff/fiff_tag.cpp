@@ -11,12 +11,12 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    0.1.0
  * @date     October 2012
- * @brief    Implementation of @ref FiffTag: the 16-byte FIFF tag header plus payload, with typed decoders for every FIFFT_* type.
+ * @brief    Implementation of @ref FIFFTag: the 16-byte FIFF tag header plus payload, with typed decoders for every FIFFT_* type.
  *
  * Decoders convert the payload to the appropriate C++ representation
  * (scalars, dense and sparse matrices, structured FIFF records). Used by
- * @ref FiffStream both for streaming reads and for assembling tags
- * before @ref FiffStream::write_tag.
+ * @ref FIFFStream both for streaming reads and for assembling tags
+ * before @ref FIFFStream::write_tag.
  */
 
 //=============================================================================================================
@@ -49,7 +49,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffTag::FiffTag()
+FIFFTag::FIFFTag()
 : kind(0)
 , type(0)
 , next(0)
@@ -60,14 +60,14 @@ FiffTag::FiffTag()
 
 //=============================================================================================================
 
-fiff_int_t FiffTag::matrix_coding() const
+fiff_int_t FIFFTag::matrix_coding() const
 {
     return IS_MATRIX & this->type;
 }
 
 //=============================================================================================================
 
-bool FiffTag::is_matrix() const
+bool FIFFTag::is_matrix() const
 {
     if (this->matrix_coding() != 0)
         return true;
@@ -77,7 +77,7 @@ bool FiffTag::is_matrix() const
 
 //=============================================================================================================
 
-bool FiffTag::matrix_dimensions(std::int32_t& p_ndim, std::vector<std::int32_t>& p_Dims) const
+bool FIFFTag::matrix_dimensions(std::int32_t& p_ndim, std::vector<std::int32_t>& p_Dims) const
 {
     p_Dims.clear();
     p_ndim = 0;
@@ -123,7 +123,7 @@ bool FiffTag::matrix_dimensions(std::int32_t& p_ndim, std::vector<std::int32_t>&
 
 //=============================================================================================================
 
-fiff_int_t FiffTag::data_type() const
+fiff_int_t FIFFTag::data_type() const
 {
     if (this->is_matrix()) {
         return DATA_TYPE & this->type;
@@ -134,15 +134,15 @@ fiff_int_t FiffTag::data_type() const
 
 //=============================================================================================================
 
-Eigen::SparseMatrix<double> FiffTag::to_sparse_float_matrix() const
+Eigen::SparseMatrix<double> FIFFTag::to_sparse_float_matrix() const
 {
-    const std::unique_ptr<FiffSparseMatrix> mat = FiffSparseMatrix::fiff_get_float_sparse_matrix(*this);
+    const std::unique_ptr<FIFFSparseMatrix> mat = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*this);
     return mat ? Eigen::SparseMatrix<double>(mat->eigen().cast<double>()) : Eigen::SparseMatrix<double>();
 }
 
 //=============================================================================================================
 
-std::string FiffTag::info() const
+std::string FIFFTag::info() const
 {
     std::string t_qStringInfo;
 
@@ -250,7 +250,7 @@ std::string FiffTag::info() const
 
 //#ifdef BIG_ENDIAN_ARCH
 
-//void FiffTag::fiff_convert_tag_info(FiffTag*& tag)
+//void FIFFTag::fiff_convert_tag_info(FIFFTag*& tag)
 //{
 //    return;
 //}
@@ -261,7 +261,7 @@ std::string FiffTag::info() const
 ///*! Machine dependent data type conversions (tag info only)
 // */
 
-//void FiffTag::fiff_convert_tag_info(FiffTag*& tag)
+//void FIFFTag::fiff_convert_tag_info(FIFFTag*& tag)
 
 //{
 //    tag->kind = swap_int(tag->kind);
@@ -275,7 +275,7 @@ std::string FiffTag::info() const
 
 //=============================================================================================================
 
-void FiffTag::convert_ch_pos(ChannelPosition* pos)
+void FIFFTag::convert_ch_pos(ChannelPosition* pos)
 {
     int k;
     pos->coil_type = swap_int(pos->coil_type);
@@ -290,7 +290,7 @@ void FiffTag::convert_ch_pos(ChannelPosition* pos)
 
 //=============================================================================================================
 
-void FiffTag::convert_matrix_from_file_data(FiffTag& tag)
+void FIFFTag::convert_matrix_from_file_data(FIFFTag& tag)
 /*
  * Assumes that the input is in the non-native byte order and needs to be swapped to the other one
  */
@@ -367,7 +367,7 @@ void FiffTag::convert_matrix_from_file_data(FiffTag& tag)
 
 //=============================================================================================================
 
-void FiffTag::convert_matrix_to_file_data(FiffTag& tag)
+void FIFFTag::convert_matrix_to_file_data(FIFFTag& tag)
 /*
  * Assumes that the input is in the NATIVE_ENDIAN byte order and needs to be swapped to the other one
  */
@@ -441,7 +441,7 @@ void FiffTag::convert_matrix_to_file_data(FiffTag& tag)
 }
 
 //=============================================================================================================
-void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
+void FIFFTag::convert_tag_data(FIFFTag& tag, int from_endian, int to_endian)
 {
     // Element counts derived from tag->size(), which is a size type. A FIFF tag
     // never holds more than INT_MAX elements, so narrowing is safe, but it has
@@ -454,7 +454,7 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
     fiff_long_t* lthis;
     float* fthis;
     double* dthis;
-    FiffDataRef* drthis;
+    FIFFDataRef* drthis;
 
     if (tag.data() == nullptr || tag.size() == 0)
         return;
@@ -527,9 +527,9 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
             break;
 
         case FIFFT_DIR_ENTRY_STRUCT:
-            np = static_cast<int>(tag.size() / FiffDirEntry::storage_size());
+            np = static_cast<int>(tag.size() / FIFFDirEntry::storage_size());
             for (k = 0; k < np; k++) {
-                offset = tag.data() + k * FiffDirEntry::storage_size();
+                offset = tag.data() + k * FIFFDirEntry::storage_size();
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 ithis[0] = swap_int(ithis[0]); //kind
                 ithis[1] = swap_int(ithis[1]); //type
@@ -539,9 +539,9 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
             break;
 
         case FIFFT_ID_STRUCT:
-            np = static_cast<int>(tag.size() / FiffId::storage_size());
+            np = static_cast<int>(tag.size() / FIFFId::storage_size());
             for (k = 0; k < np; k++) {
-                offset = tag.data() + k * FiffId::storage_size();
+                offset = tag.data() + k * FIFFId::storage_size();
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 ithis[0] = swap_int(ithis[0]); //version
                 ithis[1] = swap_int(ithis[1]); //machid[0]
@@ -553,9 +553,9 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_CH_INFO_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffTag::ch_info_struct_size);
+            np = static_cast<int>(tag.size() / FIFFTag::ch_info_struct_size);
             for (k = 0; k < np; k++) {
-                offset = tag.data() + k * FiffTag::ch_info_struct_size;
+                offset = tag.data() + k * FIFFTag::ch_info_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 
@@ -575,9 +575,9 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_CH_POS_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffTag::ch_pos_struct_size);
+            np = static_cast<int>(tag.size() / FIFFTag::ch_pos_struct_size);
             for (k = 0; k < np; ++k) {
-                offset = tag.data() + k * FiffTag::ch_pos_struct_size;
+                offset = tag.data() + k * FIFFTag::ch_pos_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 
@@ -590,10 +590,10 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_DIG_POINT_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffTag::dig_point_struct_size);
+            np = static_cast<int>(tag.size() / FIFFTag::dig_point_struct_size);
 
             for (k = 0; k < np; k++) {
-                offset = tag.data() + k * FiffTag::dig_point_struct_size;
+                offset = tag.data() + k * FIFFTag::dig_point_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 
@@ -607,10 +607,10 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 
         case FIFFT_COORD_TRANS_STRUCT:
 
-            np = static_cast<int>(tag.size() / FiffTag::coord_trans_struct_size);
+            np = static_cast<int>(tag.size() / FIFFTag::coord_trans_struct_size);
 
             for (k = 0; k < np; ++k) {
-                offset = tag.data() + k * FiffTag::coord_trans_struct_size;
+                offset = tag.data() + k * FIFFTag::coord_trans_struct_size;
                 ithis = reinterpret_cast<fiff_int_t*>(offset);
                 fthis = reinterpret_cast<float*>(offset);
 
@@ -623,8 +623,8 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
             break;
 
         case FIFFT_DATA_REF_STRUCT:
-            np = static_cast<int>(tag.size() / FiffDataRef::storage_size());
-            for (drthis = reinterpret_cast<FiffDataRef*>(tag.data()), k = 0; k < np; k++, drthis++) {
+            np = static_cast<int>(tag.size() / FIFFDataRef::storage_size());
+            for (drthis = reinterpret_cast<FIFFDataRef*>(tag.data()), k = 0; k < np; k++, drthis++) {
                 drthis->type = swap_int(drthis->type);
                 drthis->endian = swap_int(drthis->endian);
                 drthis->size = swap_long(drthis->size);
@@ -641,28 +641,28 @@ void FiffTag::convert_tag_data(FiffTag& tag, int from_endian, int to_endian)
 //=============================================================================================================
 //fiff_type_spec
 
-fiff_int_t FiffTag::fiff_type_fundamental(fiff_int_t type)
+fiff_int_t FIFFTag::fiff_type_fundamental(fiff_int_t type)
 {
     return type & FIFFTS_FS_MASK;
 }
 
 //=============================================================================================================
 
-fiff_int_t FiffTag::fiff_type_base(fiff_int_t type)
+fiff_int_t FIFFTag::fiff_type_base(fiff_int_t type)
 {
     return type & FIFFTS_BASE_MASK;
 }
 
 //=============================================================================================================
 
-fiff_int_t FiffTag::fiff_type_matrix_coding(fiff_int_t type)
+fiff_int_t FIFFTag::fiff_type_matrix_coding(fiff_int_t type)
 {
     return type & FIFFTS_MC_MASK;
 }
 
 //=============================================================================================================
 
-const std::int32_t* FiffTag::to_int() const
+const std::int32_t* FIFFTag::to_int() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_INT) {
         mne::Log::warning("Expected an integer tag : {} (found data type {} instead)\n", this->kind, this->data_type());
@@ -673,7 +673,7 @@ const std::int32_t* FiffTag::to_int() const
 
 //=============================================================================================================
 
-const std::int32_t* FiffTag::to_julian() const
+const std::int32_t* FIFFTag::to_julian() const
 {
     if (this->is_matrix() || this->data_type() != FIFFT_JULIAN) {
         mne::Log::warning("Expected a julian tag : {} (found data type {} instead)\n", this->kind, this->data_type());
@@ -684,7 +684,7 @@ const std::int32_t* FiffTag::to_julian() const
 
 //=============================================================================================================
 
-Eigen::MatrixXi FiffTag::to_int_matrix() const
+Eigen::MatrixXi FIFFTag::to_int_matrix() const
 {
     if (!this->is_matrix() || this->data_type() != FIFFT_INT || this->data() == nullptr)
         return Eigen::MatrixXi();
@@ -706,13 +706,13 @@ Eigen::MatrixXi FiffTag::to_int_matrix() const
 
 //=============================================================================================================
 
-Eigen::MatrixXf FiffTag::to_float_matrix() const
+Eigen::MatrixXf FIFFTag::to_float_matrix() const
 {
     if (!this->is_matrix() || this->data_type() != FIFFT_FLOAT || this->data() == nullptr)
         return Eigen::MatrixXf(); //NULL;
 
     if (fiff_type_matrix_coding(this->type) != FIFFTS_MC_DENSE) {
-        mne::Log::warning("Error in FiffTag::to_float_matrix(): Matrix is not dense!");
+        mne::Log::warning("Error in FIFFTag::to_float_matrix(): Matrix is not dense!");
         return Eigen::MatrixXf();
     }
 

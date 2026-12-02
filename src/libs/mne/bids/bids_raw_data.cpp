@@ -652,7 +652,7 @@ std::unique_ptr<RawReader> BIDSRawData::create_reader(std::string_view sExtensio
     if (auto reader = std::make_unique<BrainVisionReader>(); reader->supports_extension(sExtension)) {
         return reader;
     }
-    if (auto reader = std::make_unique<EdfReader>(); reader->supports_extension(sExtension)) {
+    if (auto reader = std::make_unique<EDFReader>(); reader->supports_extension(sExtension)) {
         return reader;
     }
     return nullptr;

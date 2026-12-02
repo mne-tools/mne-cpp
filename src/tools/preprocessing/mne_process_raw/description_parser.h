@@ -3,106 +3,54 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     process_description.h
+ * @file     description_parser.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Plain-old-data record describing one MNE-C @c .ave / @c .cov processing entry.
+ * @brief    Parser for the legacy MNE-C @c .ave / @c .cov plain-text description files and the batch settings of
+ *           mne_process_raw.
  *
- * Mirrors the description entries used by @c mne_process_raw to declare
- * epoching and covariance computations (event id, baseline, time range,
- * rejection thresholds). Reproduced verbatim so the existing description
- * files continue to drive mne-cpp's batch processing without
- * reformatting.
+ * @ref MNEPROCESSRAWAPP::DescriptionParser tokenises the @c "average { ... }"
+ * / @c "cov { ... }" stanzas used by @c mne_process_raw and turns them
+ * into @c mne::AverageDescription / @c mne::CovDescription records that the epoch /
+ * covariance machinery downstream can act on.
  */
 
-#ifndef IO_PROCESS_DESCRIPTION_H
-#define IO_PROCESS_DESCRIPTION_H
+#ifndef MNE_PROCESS_RAW_DESCRIPTION_PARSER_H
+#define MNE_PROCESS_RAW_DESCRIPTION_PARSER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "io_global.h"
-#include <mne/core/evoked_set.h>
+#include <mne/base/string_utils.h>
+#include <mne/core/average_description.h>
+#include <mne/core/covariance_description.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <vector>
+#include <filesystem>
+#include <istream>
+#include <optional>
+#include <string>
+#include <string_view>
 
 //=============================================================================================================
-// DEFINE NAMESPACE mne
+// DEFINE NAMESPACE MNEPROCESSRAWAPP
 //=============================================================================================================
 
-namespace mne
+namespace MNEPROCESSRAWAPP
 {
-
-//=============================================================================================================
-/**
- * Covariance matrix computation definition.
- * Ported from covDefRec (MNE-C browser_types.h).
- *
- * @snippet ex_mne_api/main.cpp mne_cov_description_usage
- */
-struct IOSHARED_EXPORT CovDefinition
-{
-    std::vector<unsigned int> events; /**< The interesting events. */
-    unsigned int ignore = 0;          /**< Which trigger lines to ignore. */
-    float delay = 0.0f;               /**< Apply this delay to the stimulus time point. */
-    float tmin = -0.2f;               /**< Minimum time (s). */
-    float tmax = 0.0f;                /**< Maximum time (s). */
-    float bmin = 0.0f;                /**< Baseline min (s). */
-    float bmax = 0.0f;                /**< Baseline max (s). */
-    bool doBaseline = false;          /**< Should we baseline first? */
-};
-
-//=============================================================================================================
-/**
- * Covariance matrix computation specification.
- * Ported from covDataRec (MNE-C browser_types.h).
- *
- * @snippet ex_mne_api/main.cpp mne_cov_description_usage
- */
-struct IOSHARED_EXPORT CovDescription
-{
-    std::vector<CovDefinition> defs; /**< Definition sections. */
-    mne::RejectionParams rej;        /**< Rejection limits. */
-    bool removeSampleMean = true;    /**< Remove the mean at each sample. */
-    bool fixSkew = false;            /**< Fix skew on trigger lines. */
-    std::string filename;            /**< Output file. */
-    std::string eventFile;           /**< Read events from here. */
-    std::string logFile;             /**< Save log here. */
-};
-
-//=============================================================================================================
-/**
- * Filter settings.
- * Ported from mneFilterDefRec (MNE-C mne_types.h).
- */
-struct IOSHARED_EXPORT FilterSettings
-{
-    bool filterOn = true;          /**< Filter active? */
-    int filterSize = 4096;         /**< FFT size. */
-    int taperSize = 2048;          /**< Taper size. */
-    float highpass = 0.0f;         /**< Highpass corner (Hz). */
-    float highpassWidth = 0.0f;    /**< Highpass transition width (Hz). */
-    float lowpass = 40.0f;         /**< Lowpass corner (Hz). */
-    float lowpassWidth = 5.0f;     /**< Lowpass transition width (Hz). */
-    float eogHighpass = 0.0f;      /**< EOG highpass corner (Hz). */
-    float eogHighpassWidth = 0.0f; /**< EOG highpass transition width (Hz). */
-    float eogLowpass = 40.0f;      /**< EOG lowpass corner (Hz). */
-    float eogLowpassWidth = 5.0f;  /**< EOG lowpass transition width (Hz). */
-};
 
 //=============================================================================================================
 /**
  * Complete batch processing settings.
  * Combines all parameters for an MNE-C style batch processing pipeline.
  */
-struct IOSHARED_EXPORT ProcessingSettings
+struct ProcessingSettings
 {
     // Working directory
     std::string workingDir;
@@ -112,9 +60,6 @@ struct IOSHARED_EXPORT ProcessingSettings
     mne::StringList eventFiles;  /**< Event file(s) to read. */
     int compensateTo = -1;       /**< Desired software gradient compensation (-1 = from file). */
     bool allowMaxShield = false; /**< Allow unprocessed MaxShield data. */
-
-    // Filter
-    FilterSettings filter;
 
     // Events output
     mne::StringList eventsOutFiles;  /**< Save events to these files. */
@@ -158,6 +103,73 @@ struct IOSHARED_EXPORT ProcessingSettings
     bool saveHere = false; /**< Save auto-generated files in CWD instead of raw data dir. */
 };
 
-} // namespace mne
 
-#endif // IO_PROCESS_DESCRIPTION_H
+//=============================================================================================================
+/**
+ * Parses MNE-C style averaging (.ave) and covariance (.cov) description files.
+ *
+ * File format is a keyword-value text format with nested blocks:
+ *   average { ... category { ... } ... }
+ *   cov { ... def { ... } ... }
+ *
+ * Lines starting with '#' are comments.
+
+ */
+class DescriptionParser
+{
+public:
+    /**
+     * Reads an averaging description file.
+     *
+     * @param[in] path   The .ave file.
+     *
+     * @return The description, or no value if the file cannot be read or is malformed.
+     */
+    static std::optional<mne::AverageDescription> read_average(const std::filesystem::path& path);
+
+    /**
+     * Reads a covariance description file.
+     *
+     * @param[in] path   The .cov file.
+     *
+     * @return The description, or no value if the file cannot be read or is malformed.
+     */
+    static std::optional<mne::CovDescription> read_covariance(const std::filesystem::path& path);
+
+private:
+    static bool parse_average(std::istream& in, const std::filesystem::path& path, mne::AverageDescription& desc);
+
+    static bool parse_covariance(std::istream& in, const std::filesystem::path& path, mne::CovDescription& desc);
+
+    /**
+     * Skip comment lines (starting with '#') and whitespace.
+     */
+    static void skip_comments(std::istream& in);
+
+    /**
+     * Read the next whitespace-delimited word, handling quoted strings.
+     * Returns empty string on EOF.
+     */
+    static std::string next_word(std::istream& in);
+
+    /**
+     * Read and parse an integer value.
+     */
+    static bool get_int(std::istream& in, int& val);
+
+    /**
+     * Read and parse a float value.
+     */
+    static bool get_float(std::istream& in, float& val);
+
+    /**
+     * Parse rejection parameters common to both .ave and .cov files.
+     * Returns true if the keyword was handled, false otherwise (unrecognized keyword).
+     */
+    static bool parse_rejection_param(std::string_view keyword, std::istream& in,
+                                      mne::RejectionParams& rej, bool& ok);
+};
+
+} // namespace MNEPROCESSRAWAPP
+
+#endif // MNE_PROCESS_RAW_DESCRIPTION_PARSER_H

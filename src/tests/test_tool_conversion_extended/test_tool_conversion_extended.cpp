@@ -723,14 +723,14 @@ struct MriSet
 
 bool readMriSet(const QString& path, MriSet& set)
 {
-    auto stream = FiffStream::open(path.toStdString());
+    auto stream = FIFFStream::open(path.toStdString());
     if (!stream)
         return false;
     const auto nodes = stream->dirtree()->dir_tree_find(FIFFB_MRI);
     if (nodes.size() != 1)
         return false;
-    for (const FiffDirEntry& entry : nodes[0]->dir) {
-        const std::optional<FiffTag> tag = stream->read_tag(entry.pos);
+    for (const FIFFDirEntry& entry : nodes[0]->dir) {
+        const std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         if (!tag)
             return false;
         switch (entry.kind) {

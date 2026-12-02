@@ -156,7 +156,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
     const int nave = evoked.nave;
     const int aspect_kind = evoked.aspect_kind;
     const std::vector<ChannelInfo>& chs = evoked.info.chs;
-    const FiffId& id = evoked.info.meas_id;
+    const FIFFId& id = evoked.info.meas_id;
     const MatrixXf data = evoked.data.cast<float>(); /* nchan × nsamp, already calibrated */
     const mne::Transform& devHeadT = evoked.info.dev_head_t;
 
@@ -254,7 +254,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
          * Getting starting time from measurement ID is not too accurate...
          */
         {
-            FiffTime md;
+            FIFFTime md;
             md.secs = evoked.info.meas_date[0];
             md.usecs = evoked.info.meas_date[1];
             if (md.secs != 0)
@@ -313,7 +313,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                 mne::Log::info("\tRead {} compensation data sets from {}\n", target.comp->ncomp, mne::utf8_from_path(name));
         }
         /*
-         * Bad channels — already read by Evoked via FiffStream::read_meas_info()
+         * Bad channels — already read by Evoked via FIFFStream::read_meas_info()
          */
         {
             target.badlist = evoked.info.bads;

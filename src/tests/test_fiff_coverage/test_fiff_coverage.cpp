@@ -72,32 +72,32 @@ class TestFiffCoverage : public QObject
 private slots:
     void initTestCase();
 
-    // --- FiffStream: get_evoked_entries ---
+    // --- FIFFStream: get_evoked_entries ---
     void testGetEvokedEntries();
     void testGetEvokedEntriesCount();
 
-    // --- FiffStream: read_digitizer_data ---
+    // --- FIFFStream: read_digitizer_data ---
     void testReadDigitizerData();
     void testReadDigitizerDataPoints();
 
-    // --- FiffStream: read_meas_info_base ---
+    // --- FIFFStream: read_meas_info_base ---
     void testReadMeasInfoBase();
     void testReadMeasInfoBaseChannels();
 
-    // --- FiffStream: write_evoked_set + read round-trip ---
+    // --- FIFFStream: write_evoked_set + read round-trip ---
     void testWriteReadEvokedSetRoundTrip();
     void testWriteReadEvokedSetPreserveData();
 
-    // --- FiffStream: write_bad_channels ---
+    // --- FIFFStream: write_bad_channels ---
     void testWriteBadChannels();
 
-    // --- FiffStream: open_update + attach_env ---
+    // --- FIFFStream: open_update + attach_env ---
     void testOpenUpdateAttachEnv();
 
-    // --- FiffStream: read_named_matrix ---
+    // --- FIFFStream: read_named_matrix ---
     void testReadNamedMatrix();
 
-    // --- FiffStream: read_ctf_comp + write_ctf_comp round-trip ---
+    // --- FIFFStream: read_ctf_comp + write_ctf_comp round-trip ---
     void testCtfCompRoundTrip();
 
     // --- Transform ---
@@ -156,11 +156,11 @@ void TestFiffCoverage::testGetEvokedEntries()
     QVERIFY2(QFile::exists(avePath()),
              qPrintable(QString("Evoked test data not found: %1").arg(avePath())));
 
-    FiffStream stream(avePath().toStdU16String());
+    FIFFStream stream(avePath().toStdU16String());
     QVERIFY(stream.open());
 
     // Find evoked nodes in the directory tree
-    std::vector<std::shared_ptr<FiffDirNode>> evoked_nodes = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
+    std::vector<std::shared_ptr<FIFFDirNode>> evoked_nodes = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
     mne::StringList comments;
     std::vector<fiff_int_t> aspect_kinds;
     std::string t;
@@ -177,10 +177,10 @@ void TestFiffCoverage::testGetEvokedEntriesCount()
              qPrintable(QString("Evoked test data not found: %1").arg(avePath())));
 
     QFile file(avePath());
-    FiffStream stream(avePath().toStdU16String());
+    FIFFStream stream(avePath().toStdU16String());
     QVERIFY(stream.open());
 
-    std::vector<std::shared_ptr<FiffDirNode>> evoked_nodes = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
+    std::vector<std::shared_ptr<FIFFDirNode>> evoked_nodes = stream.dirtree()->dir_tree_find(FIFFB_EVOKED);
     mne::StringList comments;
     std::vector<fiff_int_t> aspect_kinds;
     std::string t;
@@ -201,7 +201,7 @@ void TestFiffCoverage::testGetEvokedEntriesCount()
 
 void TestFiffCoverage::testReadDigitizerData()
 {
-    FiffStream stream(rawPath().toStdU16String());
+    FIFFStream stream(rawPath().toStdU16String());
     QVERIFY(stream.open());
 
     const auto digData = stream.read_digitizer_data(stream.dirtree());
@@ -237,7 +237,7 @@ void TestFiffCoverage::testReadMeasInfoBase()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    FiffStream stream(fwdPath().toStdU16String());
+    FIFFStream stream(fwdPath().toStdU16String());
     QVERIFY(stream.open());
 
     InfoBase infoBase;
@@ -253,7 +253,7 @@ void TestFiffCoverage::testReadMeasInfoBaseChannels()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    FiffStream stream(fwdPath().toStdU16String());
+    FIFFStream stream(fwdPath().toStdU16String());
     QVERIFY(stream.open());
 
     InfoBase infoBase;
@@ -317,7 +317,7 @@ void TestFiffCoverage::testWriteBadChannels()
     // Write bad channels to a FIFF file and verify
     QString tmpPath = m_tmpDir.path() + "/bads.fif";
     {
-        auto stream = FiffStream::start_file(tmpPath.toStdU16String());
+        auto stream = FIFFStream::start_file(tmpPath.toStdU16String());
         QVERIFY(stream != nullptr);
 
         StringList bads;
@@ -344,7 +344,7 @@ void TestFiffCoverage::testOpenUpdateAttachEnv()
     // Create a minimal FIFF file first
     QString tmpPath = m_tmpDir.path() + "/update_test.fif";
     {
-        auto s = FiffStream::start_file(tmpPath.toStdU16String());
+        auto s = FIFFStream::start_file(tmpPath.toStdU16String());
         QVERIFY(s != nullptr);
         fiff_int_t val = 42;
         s->write_int(FIFF_NCHAN, &val);
@@ -353,7 +353,7 @@ void TestFiffCoverage::testOpenUpdateAttachEnv()
     }
 
     // Open for update
-    auto stream = FiffStream::open_update(tmpPath.toStdU16String());
+    auto stream = FIFFStream::open_update(tmpPath.toStdU16String());
     QVERIFY2(stream != nullptr, "open_update returned null");
     // Should be able to read the file
     QVERIFY(stream->nent() > 0);
@@ -370,13 +370,13 @@ void TestFiffCoverage::testReadNamedMatrix()
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
     QFile file(fwdPath());
-    FiffStream stream(fwdPath().toStdU16String());
+    FIFFStream stream(fwdPath().toStdU16String());
     QVERIFY(stream.open());
 
     // The forward solution file should contain named matrices
     // Search for a named matrix in the directory tree
-    std::shared_ptr<FiffDirNode> megNode;
-    std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
+    std::shared_ptr<FIFFDirNode> megNode;
+    std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
     if (!nodes.empty()) {
         megNode = nodes[0];
         NamedMatrix namedMat;
@@ -399,12 +399,12 @@ void TestFiffCoverage::testReadNamedMatrix()
 void TestFiffCoverage::testCtfCompRoundTrip()
 {
     // Read CTF comp data from raw file (if present)
-    FiffStream stream(rawPath().toStdU16String());
+    FIFFStream stream(rawPath().toStdU16String());
     QVERIFY(stream.open());
 
     std::vector<Compensation> comps;
     Info info;
-    std::shared_ptr<FiffDirNode> nodeInfo;
+    std::shared_ptr<FIFFDirNode> nodeInfo;
     stream.read_meas_info(stream.dirtree(), info, nodeInfo);
     comps = info.comps;
     stream.close();
@@ -430,7 +430,7 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     // Write to temp file
     QString tmpPath = m_tmpDir.path() + "/ctf_comp.fif";
     {
-        auto outStream = FiffStream::start_file(tmpPath.toStdU16String());
+        auto outStream = FIFFStream::start_file(tmpPath.toStdU16String());
         QVERIFY(outStream != nullptr);
         outStream->write_ctf_comp(comps);
         outStream->end_file();
@@ -457,13 +457,13 @@ void TestFiffCoverage::testCtfCompRoundTrip()
     raw.save_calibrated = false;
     raw.data = NamedMatrix(2, 3, {"MEG 0111", "MEG 0121"}, {"REF01", "REF02", "REF03"}, MatrixXd::Constant(2, 3, 1.0));
     const auto writeComps = [](const QString& path, const std::vector<Compensation>& list) {
-        auto w = FiffStream::start_file(path.toStdU16String());
+        auto w = FIFFStream::start_file(path.toStdU16String());
         w->write_ctf_comp(list);
         w->end_file();
         w->close();
     };
     const auto readComps = [&chs](const QString& path) {
-        FiffStream r(path.toStdU16String());
+        FIFFStream r(path.toStdU16String());
         std::vector<Compensation> read;
         if (r.open())
             read = r.read_ctf_comp(r.dirtree(), chs);

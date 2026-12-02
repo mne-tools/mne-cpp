@@ -25,7 +25,6 @@
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_name.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -127,7 +126,7 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
 StreamExpected<SampleFormat> nativeFormat(const Raw& raw)
 {
     fiff_int_t type = -1;
-    for (const FiffRawDir& dir : fiff_raw_source(raw)->rawdir) {
+    for (const FIFFRawDir& dir : fiff_raw_source(raw)->rawdir) {
         if (dir.ent.kind == -1) {
             continue; // skip
         }
@@ -280,7 +279,7 @@ private:
         m_sfreq = static_cast<double>(m_raw.info.sfreq);
         m_length = static_cast<std::uint64_t>(static_cast<std::int64_t>(m_raw.last_samp) - m_raw.first_samp + 1);
         std::size_t largest = 0;
-        for (const FiffRawDir& dir : fiff_raw_source(m_raw)->rawdir) {
+        for (const FIFFRawDir& dir : fiff_raw_source(m_raw)->rawdir) {
             m_starts.push_back(static_cast<std::uint64_t>(dir.first - m_raw.first_samp));
             largest = std::max(largest, static_cast<std::size_t>(dir.nsamp));
         }
@@ -324,7 +323,7 @@ private:
         if (index == m_loaded) {
             return {};
         }
-        const FiffRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
+        const FIFFRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
         if (dir.ent.kind != -1) {
             const auto bytes = static_cast<std::size_t>(dir.nsamp) * m_frameBytes;
             if (!m_file.is_open()) {
@@ -358,7 +357,7 @@ private:
             if (const StreamError error = loadBuffer(index); !error.ok()) {
                 return error;
             }
-            const FiffRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
+            const FIFFRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
             const std::uint64_t offset = sample - m_starts[index];
             const std::size_t take = static_cast<std::size_t>(
                 std::min<std::uint64_t>(count, static_cast<std::uint64_t>(dir.nsamp) - offset));
@@ -385,7 +384,7 @@ private:
             if (const StreamError error = loadBuffer(index); !error.ok()) {
                 return error;
             }
-            const FiffRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
+            const FIFFRawDir& dir = fiff_raw_source(m_raw)->rawdir[index];
             for (std::size_t i = 0; i < static_cast<std::size_t>(dir.nsamp); ++i, ++sample) {
                 std::int64_t value = 0;
                 if (dir.ent.kind != -1) {

@@ -66,7 +66,7 @@ namespace
  */
 bool containsBemSurfaces(const QString& sFilePath)
 {
-    mne::FiffStream pStream(sFilePath.toStdU16String());
+    mne::FIFFStream pStream(sFilePath.toStdU16String());
 
     if (!pStream.open()) {
         return false;

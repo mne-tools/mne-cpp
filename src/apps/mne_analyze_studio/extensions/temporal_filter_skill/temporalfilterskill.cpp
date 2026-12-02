@@ -169,7 +169,7 @@ QJsonObject TemporalFilterSkill::executeSkill(const WorkflowNode& nodeState)
     // calibration scalings; write_raw_buffer divides the calibrated data by cals
     // before writing so the stored samples are in raw ADC units.
     RowVectorXd cals;
-    auto outStream = FiffStream::start_writing_raw(outputPath.toStdU16String(), raw.info, cals);
+    auto outStream = FIFFStream::start_writing_raw(outputPath.toStdU16String(), raw.info, cals);
     if (!outStream) {
         return QJsonObject{
             {"status", "error"},

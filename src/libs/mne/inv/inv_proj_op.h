@@ -191,8 +191,8 @@ public:
      * @return A populated projection operator (possibly with zero items),
      *         or NULL on error. Caller takes ownership.
      */
-    static std::unique_ptr<InvProjOp> read_from_node(mne::FiffStream& stream,
-                                                     const std::shared_ptr<mne::FiffDirNode>& start);
+    static std::unique_ptr<InvProjOp> read_from_node(mne::FIFFStream& stream,
+                                                     const std::shared_ptr<mne::FIFFDirNode>& start);
 
     /**
      * Read a projection operator from a FIFF file by path.

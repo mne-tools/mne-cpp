@@ -17,9 +17,9 @@
  * the Neuromag acquisition system splits very long recordings across
  * multiple physical files while keeping a single logical FIFF tree, and
  * how MNE-Python's @c mne.io.Raw chains @c .fif fragments through the
- * @c next_fname mechanism. @ref mne::FiffDataRef is the in-memory representation
- * of that record; @ref mne::FiffDataRef::storage_size "FiffDataRef::storage_size" matches the on-disk size
- * exactly so @ref mne::FiffStream can stream the data ref directly into a
+ * @c next_fname mechanism. @ref mne::FIFFDataRef is the in-memory representation
+ * of that record; @ref mne::FIFFDataRef::storage_size "FIFFDataRef::storage_size" matches the on-disk size
+ * exactly so @ref mne::FIFFStream can stream the data ref directly into a
  * buffer with no per-field marshalling.
  */
 
@@ -58,14 +58,14 @@ namespace mne
  * @snippet ex_fiff_structure/main.cpp fiff_data_ref_usage
  */
 
-class IOSHARED_EXPORT FiffDataRef
+class IOSHARED_EXPORT FIFFDataRef
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor. Initializes all fields to zero.
      */
-    FiffDataRef()
+    FIFFDataRef()
     : type(0)
     , endian(0)
     , size(0)
@@ -75,9 +75,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Destroys the FiffDataRef.
+     * Destroys the FIFFDataRef.
      */
-    ~FiffDataRef() = default;
+    ~FIFFDataRef() = default;
 
     //=========================================================================================================
     /**
@@ -98,9 +98,9 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffDataRef::storage_size()
+inline std::int32_t FIFFDataRef::storage_size()
 {
-    return sizeof(FiffDataRef::type) + sizeof(FiffDataRef::endian) + sizeof(FiffDataRef::size) + sizeof(FiffDataRef::offset);
+    return sizeof(FIFFDataRef::type) + sizeof(FIFFDataRef::endian) + sizeof(FIFFDataRef::size) + sizeof(FIFFDataRef::offset);
 }
 
 } // NAMESPACE mne_io

@@ -998,12 +998,12 @@
       ]
     },
     {
-      "name": "FiffStream",
+      "name": "FIFFStream",
       "module": "io",
       "header": "io/fiff/fiff_stream.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (fiff_stream.c)",
-      "mne_python": "mne.io.fiff.FiffStream",
+      "mne_python": "mne.io.fiff.FIFFStream",
       "sklearn": null,
       "test": "test_fiff_raw_io",
       "example": "ex_fiff_api",
@@ -1018,7 +1018,7 @@
       "documented": true,
       "sidebar_position": 1,
       "guide": null,
-      "python_equiv": "mne.io.fiff.FiffStream",
+      "python_equiv": "mne.io.fiff.FIFFStream",
       "python_url": null,
       "equivalence": "equivalent"
     },
@@ -3300,7 +3300,7 @@
       ]
     },
     {
-      "name": "EdfReader",
+      "name": "EDFReader",
       "module": "io",
       "header": "io/edf/edf_reader.h",
       "origin": "mne-bids",
@@ -4537,7 +4537,7 @@
       "python_url": null
     },
     {
-      "name": "FiffDataRef",
+      "name": "FIFFDataRef",
       "module": "io",
       "header": "io/fiff/fiff_data_ref.h",
       "origin": "mne-c",
@@ -4657,7 +4657,7 @@
       "python_url": null
     },
     {
-      "name": "FiffDirEntry",
+      "name": "FIFFDirEntry",
       "module": "io",
       "header": "io/fiff/fiff_dir_entry.h",
       "origin": "mne-c",
@@ -4682,7 +4682,7 @@
       "python_url": null
     },
     {
-      "name": "FiffDirNode",
+      "name": "FIFFDirNode",
       "module": "io",
       "header": "io/fiff/fiff_dir_node.h",
       "origin": "mne-c",
@@ -4731,7 +4731,7 @@
       "python_url": null
     },
     {
-      "name": "FiffFileSharer",
+      "name": "FIFFFileSharer",
       "module": "io",
       "header": "io/fiff/fiff_file_sharer.h",
       "origin": "mne-c",
@@ -4755,7 +4755,7 @@
       "python_url": null
     },
     {
-      "name": "FiffId",
+      "name": "FIFFId",
       "module": "io",
       "header": "io/fiff/fiff_id.h",
       "origin": "mne-c",
@@ -4845,7 +4845,7 @@
       "python_url": null
     },
     {
-      "name": "FiffRawDir",
+      "name": "FIFFRawDir",
       "module": "io",
       "header": "io/fiff/fiff_raw_dir.h",
       "origin": "mne-c",
@@ -4869,7 +4869,7 @@
       "python_url": null
     },
     {
-      "name": "FiffRawSource",
+      "name": "FIFFRawSource",
       "module": "io",
       "header": "io/fiff/fiff_raw_io.h",
       "origin": "mne-c",
@@ -4890,7 +4890,7 @@
       "python_url": null
     },
     {
-      "name": "FiffSparseMatrix",
+      "name": "FIFFSparseMatrix",
       "module": "io",
       "header": "io/fiff/fiff_sparse_matrix.h",
       "origin": "mne-c",
@@ -4914,7 +4914,7 @@
       "python_url": null
     },
     {
-      "name": "FiffTag",
+      "name": "FIFFTag",
       "module": "io",
       "header": "io/fiff/fiff_tag.h",
       "origin": "mne-c",
@@ -4938,7 +4938,7 @@
       "python_url": null
     },
     {
-      "name": "FiffTime",
+      "name": "FIFFTime",
       "module": "io",
       "header": "io/fiff/fiff_time.h",
       "origin": "mne-c",
@@ -5681,30 +5681,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 65,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "DescriptionParser",
-      "module": "io",
-      "header": "io/description_parser.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 17,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -7612,9 +7588,9 @@
       "python_url": null
     },
     {
-      "name": "FiffIO",
+      "name": "FIFFFile",
       "module": "io",
-      "header": "io/fiff/fiff_io.h",
+      "header": "io/fiff/fiff_file.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8281,7 +8257,7 @@
       "python_url": null
     },
     {
-      "name": "EdfChannelInfo",
+      "name": "EDFChannelInfo",
       "module": "io",
       "header": "io/edf/edf_reader.h",
       "origin": "mne-bids",
@@ -8510,7 +8486,7 @@
       "test": null,
       "example": "ex_mne_api",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
+        "ex_mne_api/main.cpp#mne_average_description_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8534,7 +8510,7 @@
       "test": null,
       "example": "ex_mne_api",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
+        "ex_mne_api/main.cpp#mne_average_description_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -8596,7 +8572,7 @@
       "python_url": null
     },
     {
-      "name": "FiffExplain",
+      "name": "FIFFExplain",
       "module": "io",
       "header": "io/fiff/fiff_explain.h",
       "origin": "mne-c",
@@ -8630,7 +8606,7 @@
       "test": null,
       "example": "ex_mne_api",
       "example_snippet": [
-        "ex_mne_api/main.cpp#mne_description_parser_usage"
+        "ex_mne_api/main.cpp#mne_average_description_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -9138,8 +9114,8 @@
     },
     {
       "name": "CovDefinition",
-      "module": "io",
-      "header": "io/process_description.h",
+      "module": "core",
+      "header": "core/covariance_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9159,8 +9135,8 @@
     },
     {
       "name": "CovDescription",
-      "module": "io",
-      "header": "io/process_description.h",
+      "module": "core",
+      "header": "core/covariance_description.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9174,40 +9150,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 60,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "FilterSettings",
-      "module": "io",
-      "header": "io/process_description.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 61,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "ProcessingSettings",
-      "module": "io",
-      "header": "io/process_description.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 62,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -15305,7 +15247,7 @@
         "python": "mne.io.read_info",
         "status": "implemented",
         "mne_cpp": "read_info",
-        "note": "the FIFFB_MEAS_INFO block through FiffStream::read_meas_info",
+        "note": "the FIFFB_MEAS_INFO block through FIFFStream::read_meas_info",
         "test": "test_io_read_raw",
         "equivalence": "equivalent"
       },
@@ -15331,7 +15273,7 @@
       {
         "python": "mne.io.read_raw_bdf",
         "status": "implemented",
-        "mne_cpp": "read_raw_bdf (EdfReader) / mne_edf2fiff (CLI)",
+        "mne_cpp": "read_raw_bdf (EDFReader) / mne_edf2fiff (CLI)",
         "note": "24-bit BDF samples",
         "test": "test_io_read_raw",
         "equivalence": "equivalent"
@@ -15378,7 +15320,7 @@
       {
         "python": "mne.io.read_raw_edf",
         "status": "implemented",
-        "mne_cpp": "read_raw_edf (EdfReader) / mne_edf2fiff (CLI)",
+        "mne_cpp": "read_raw_edf (EDFReader) / mne_edf2fiff (CLI)",
         "note": "",
         "test": "test_io_read_raw",
         "equivalence": "equivalent"
@@ -17181,13 +17123,13 @@
         ],
         "classes": [
           "Raw",
-          "FiffStream",
+          "FIFFStream",
           "Info",
           "Evoked"
         ],
         "methods": [
           "Raw::read_raw_segment",
-          "FiffStream::start_writing_raw"
+          "FIFFStream::start_writing_raw"
         ],
         "examples": [
           "ex_read_raw",
@@ -17988,7 +17930,7 @@
         "level": "start"
       },
       "ex_fiff_io": {
-        "title": "Read any FIFF file with FiffIO",
+        "title": "Read any FIFF file with FIFFFile",
         "tasks": [
           "io"
         ],

@@ -174,7 +174,7 @@ public:
      *
      * @param[in] stream  The stream to write to.
      */
-    void writeToStream(mne::FiffStream& stream) const;
+    void writeToStream(mne::FIFFStream& stream) const;
 
     //=========================================================================================================
     /**
@@ -221,7 +221,7 @@ public:
     // tris / use_tris removed: now use inherited itris / use_itris (TrianglesT, row-major)
     // nearest / nearest_dist removed: now use inherited vector<NearestSource> nearest
     //   + nearestVertIdx() / nearestDistVec() accessors
-    // dist removed: now use inherited FiffSparseMatrix dist + toEigenSparse() / fromEigenSparse()
+    // dist removed: now use inherited FIFFSparseMatrix dist + toEigenSparse() / fromEigenSparse()
     std::vector<Eigen::VectorXi> pinfo; /**< Patch information (using option -cps during mne_setup_source_space). */
     Eigen::VectorXi patch_inds;         /**< List of neighboring vertices in the high resolution triangulation. */
 

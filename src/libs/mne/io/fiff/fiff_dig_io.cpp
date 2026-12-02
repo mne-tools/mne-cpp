@@ -44,7 +44,7 @@ using namespace mne;
 
 mne::Expected<DigPointSet> mne::read_dig_fif(const std::filesystem::path& path)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
@@ -53,7 +53,7 @@ mne::Expected<DigPointSet> mne::read_dig_fif(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-mne::Expected<DigPointSet> mne::read_dig_fif(FiffStream& stream)
+mne::Expected<DigPointSet> mne::read_dig_fif(FIFFStream& stream)
 {
     const bool openHere = !stream.is_open();
     if (openHere && !stream.open()) {
@@ -62,13 +62,13 @@ mne::Expected<DigPointSet> mne::read_dig_fif(FiffStream& stream)
 
     DigPointSet dig;
     fiff_int_t coordFrame = FIFFV_COORD_HEAD;
-    const std::vector<std::shared_ptr<FiffDirNode>> isotrak = stream.dirtree()->dir_tree_find(FIFFB_ISOTRAK);
+    const std::vector<std::shared_ptr<FIFFDirNode>> isotrak = stream.dirtree()->dir_tree_find(FIFFB_ISOTRAK);
     if (isotrak.size() == 1) {
-        for (const FiffDirEntry& entry : isotrak[0]->dir) {
+        for (const FIFFDirEntry& entry : isotrak[0]->dir) {
             if (entry.kind != FIFF_DIG_POINT && entry.kind != FIFF_MNE_COORD_FRAME) {
                 continue;
             }
-            const std::optional<FiffTag> tag = stream.read_tag(entry.pos);
+            const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
             if (!tag) {
                 return mne::fail(mne::ErrorCode::Format, "cannot read the digitizer tag at {}", entry.pos);
             }
@@ -102,7 +102,7 @@ mne::Expected<void> mne::write_dig(const std::filesystem::path& path, const DigP
     if (!std::filesystem::is_directory(dir, ec)) {
         return mne::fail(mne::ErrorCode::NotFound, "the directory {} does not exist", mne::utf8_from_path(dir));
     }
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return mne::fail(mne::ErrorCode::Io, "cannot open {} for writing", mne::utf8_from_path(path));
     }
@@ -114,7 +114,7 @@ mne::Expected<void> mne::write_dig(const std::filesystem::path& path, const DigP
 
 //=============================================================================================================
 
-void mne::write_dig(FiffStream& stream, const DigPointSet& dig)
+void mne::write_dig(FIFFStream& stream, const DigPointSet& dig)
 {
     stream.start_block(FIFFB_MEAS);
     stream.start_block(FIFFB_MEAS_INFO);
@@ -131,7 +131,7 @@ void mne::write_dig(FiffStream& stream, const DigPointSet& dig)
 
 mne::Expected<DigitizerData> mne::read_digitizer_data(const std::filesystem::path& path)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }

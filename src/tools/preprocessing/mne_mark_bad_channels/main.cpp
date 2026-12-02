@@ -147,7 +147,7 @@ int main(int argc, char* argv[])
     // Write to temp file, then replace
     const std::string tmpName = fifName + ".tmp";
     Eigen::RowVectorXd cals;
-    auto outStream = FiffStream::start_writing_raw(path_from_utf8(tmpName), raw.info, cals);
+    auto outStream = FIFFStream::start_writing_raw(path_from_utf8(tmpName), raw.info, cals);
     if (!outStream) {
         Log::critical("Cannot open temp file for writing.");
         return 1;

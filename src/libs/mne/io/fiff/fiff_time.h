@@ -53,14 +53,14 @@ namespace mne
  * @snippet ex_fiff_structure/main.cpp fiff_dir_entry_usage
  */
 
-class IOSHARED_EXPORT FiffTime
+class IOSHARED_EXPORT FIFFTime
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor. Initializes both fields to zero.
      */
-    FiffTime()
+    FIFFTime()
     : secs(0)
     , usecs(0)
     {
@@ -73,7 +73,7 @@ public:
      * @param[in] p_secs    GMT time in seconds since epoch.
      * @param[in] p_usecs   Fraction of seconds in microseconds.
      */
-    FiffTime(std::int32_t p_secs, std::int32_t p_usecs)
+    FIFFTime(std::int32_t p_secs, std::int32_t p_usecs)
     : secs(p_secs)
     , usecs(p_usecs)
     {
@@ -81,9 +81,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Destroys the FiffTime.
+     * Destroys the FIFFTime.
      */
-    ~FiffTime() = default;
+    ~FIFFTime() = default;
 
     //=========================================================================================================
     /**
@@ -102,22 +102,22 @@ public:
 // INLINE DEFINITIONS
 //=============================================================================================================
 
-inline std::int32_t FiffTime::storage_size()
+inline std::int32_t FIFFTime::storage_size()
 {
-    return sizeof(FiffTime::secs) + sizeof(FiffTime::usecs);
+    return sizeof(FIFFTime::secs) + sizeof(FIFFTime::usecs);
 }
 
 //=============================================================================================================
 
 /**
- * Compares two FiffTime instances for equality.
+ * Compares two FIFFTime instances for equality.
  *
  * @param[in] a   First time value.
  * @param[in] b   Second time value.
  *
  * @return true if both secs and usecs are equal.
  */
-inline bool operator==(const FiffTime& a, const FiffTime& b)
+inline bool operator==(const FIFFTime& a, const FIFFTime& b)
 {
     return (a.secs == b.secs && a.usecs == b.usecs);
 }
@@ -125,14 +125,14 @@ inline bool operator==(const FiffTime& a, const FiffTime& b)
 //=============================================================================================================
 
 /**
- * Compares two FiffTime instances for inequality.
+ * Compares two FIFFTime instances for inequality.
  *
  * @param[in] a   First time value.
  * @param[in] b   Second time value.
  *
  * @return true if secs or usecs differ.
  */
-inline bool operator!=(const FiffTime& a, const FiffTime& b)
+inline bool operator!=(const FIFFTime& a, const FIFFTime& b)
 {
     return !(a == b);
 }

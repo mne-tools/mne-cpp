@@ -5,10 +5,10 @@
 //=============================================================================================================
 // test_fiff_io_evoked_info.cpp — Tests for FIFF I/O, evoked data sets, and Info operations
 //
-// Covers: FiffIO (read/write/setup), EvokedSet (read/pick/compensate/grand average/
+// Covers: FIFFFile (read/write/setup), EvokedSet (read/pick/compensate/grand average/
 //         compute averages/artifact checks/baseline), Info (write/readMegEeg/make_compensator/
 //         get_current_comp/pick_info), DigitizerData (construction/pick fiducials),
-//         FiffFileSharer (construction)
+//         FIFFFileSharer (construction)
 //=============================================================================================================
 
 #include <algorithm>
@@ -33,7 +33,7 @@
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/io/fiff/fiff_file_sharer.h>
 #include <mne/core/transform.h>
@@ -72,7 +72,7 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
 
-    // ── FiffIO ──
+    // ── FIFFFile ──
     void fiffIO_defaultConstruction();
     void fiffIO_readRawFile();
     void fiffIO_readAveFile();
@@ -109,7 +109,7 @@ private slots:
     void digitizerData_readFromFile();
     void digitizerData_pickCardinalFiducials();
 
-    // ── FiffFileSharer ──
+    // ── FIFFFileSharer ──
     void fileSharer_withDirectory();
 };
 
@@ -127,19 +127,19 @@ void TestFiffIoEvokedInfo::cleanupTestCase()
 }
 
 //=============================================================================================================
-// FiffIO tests
+// FIFFFile tests
 //=============================================================================================================
 
 void TestFiffIoEvokedInfo::fiffIO_defaultConstruction()
 {
-    FiffIO fio;
+    FIFFFile fio;
     QVERIFY(fio.raw.empty());
     QVERIFY(fio.evoked.empty());
 }
 
 void TestFiffIoEvokedInfo::fiffIO_readRawFile()
 {
-    FiffIO fio(rawPath().toStdU16String());
+    FIFFFile fio(rawPath().toStdU16String());
     QCOMPARE(fio.raw.size(), std::size_t(1));
     QVERIFY(fio.raw.front()->info.nchan > 0);
 
@@ -148,7 +148,7 @@ void TestFiffIoEvokedInfo::fiffIO_readRawFile()
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QByteArray contents = file.readAll();
     const auto* begin = reinterpret_cast<const std::byte*>(contents.constData());
-    FiffIO inMemory;
+    FIFFFile inMemory;
     QVERIFY(inMemory.read(std::vector<std::byte>(begin, begin + contents.size())));
     QCOMPARE(inMemory.raw.size(), std::size_t(1));
     QCOMPARE(inMemory.raw.front()->last_samp, fio.raw.front()->last_samp);
@@ -157,7 +157,7 @@ void TestFiffIoEvokedInfo::fiffIO_readRawFile()
 
 void TestFiffIoEvokedInfo::fiffIO_readAveFile()
 {
-    FiffIO fio;
+    FIFFFile fio;
     QVERIFY(fio.read(avePath().toStdU16String()));
     QCOMPARE(fio.evoked.size(), std::size_t(4));
     QVERIFY(fio.raw.empty());
@@ -170,18 +170,18 @@ void TestFiffIoEvokedInfo::fiffIO_readAveFile()
     QVERIFY(fio.write(all, FIFFB_EVOKED));
     QVERIFY(fio.write(second, FIFFB_EVOKED, 1));
     QVERIFY(!fio.write(second, FIFFB_EVOKED, 4));
-    const FiffIO back(all);
+    const FIFFFile back(all);
     QCOMPARE(back.evoked.size(), std::size_t(4));
     QCOMPARE(back.evoked[2]->comment, fio.evoked[2]->comment);
     QVERIFY(back.evoked[2]->data.isApprox(fio.evoked[2]->data, 1e-6));
-    const FiffIO one(second);
+    const FIFFFile one(second);
     QCOMPARE(one.evoked.size(), std::size_t(1));
     QCOMPARE(one.evoked[0]->comment, fio.evoked[1]->comment);
 }
 
 void TestFiffIoEvokedInfo::fiffIO_writeRawRoundTrip()
 {
-    FiffIO fioIn(rawPath().toStdU16String());
+    FIFFFile fioIn(rawPath().toStdU16String());
     QVERIFY(!fioIn.raw.empty());
 
     // Write to temporary file
@@ -189,7 +189,7 @@ void TestFiffIoEvokedInfo::fiffIO_writeRawRoundTrip()
     QVERIFY(tmpDir.isValid());
     QString outPath = tmpDir.path() + "/test_write_raw.fif";
     QVERIFY(fioIn.write_raw(outPath.toStdString(), 0));
-    const FiffIO back(outPath.toStdString());
+    const FIFFFile back(outPath.toStdString());
     QCOMPARE(back.raw.size(), std::size_t(1));
     QCOMPARE(back.raw.front()->first_samp, fioIn.raw.front()->first_samp);
     QCOMPARE(back.raw.front()->last_samp, fioIn.raw.front()->last_samp);
@@ -205,9 +205,9 @@ void TestFiffIoEvokedInfo::fiffIO_writeRawRoundTrip()
 void TestFiffIoEvokedInfo::fiffIO_setupRead()
 {
     Info info;
-    std::shared_ptr<FiffDirNode> dirTree;
+    std::shared_ptr<FIFFDirNode> dirTree;
 
-    bool ok = FiffIO::setup_read(rawPath().toStdU16String(), info, dirTree);
+    bool ok = FIFFFile::setup_read(rawPath().toStdU16String(), info, dirTree);
     QVERIFY(ok);
     QVERIFY(info.nchan > 0);
     QVERIFY(dirTree != nullptr);
@@ -527,7 +527,7 @@ void TestFiffIoEvokedInfo::fiffInfo_writeToStream()
     QFile outFile(outPath);
     QVERIFY(outFile.open(QIODevice::WriteOnly));
 
-    auto pStream = FiffStream::start_file(outPath.toStdU16String());
+    auto pStream = FIFFStream::start_file(outPath.toStdU16String());
     pStream->start_block(FIFFB_MEAS);
     write_meas_info(*pStream, raw.info);
     pStream->end_block(FIFFB_MEAS);
@@ -641,7 +641,7 @@ void TestFiffIoEvokedInfo::digitizerData_pickCardinalFiducials()
 }
 
 //=============================================================================================================
-// FiffFileSharer tests
+// FIFFFileSharer tests
 //=============================================================================================================
 
 void TestFiffIoEvokedInfo::fileSharer_withDirectory()
@@ -651,10 +651,10 @@ void TestFiffIoEvokedInfo::fileSharer_withDirectory()
     QTemporaryDir tmpDir;
     QVERIFY(tmpDir.isValid());
     const std::filesystem::path shared = std::filesystem::path(tmpDir.path().toStdU16String()) / "shared";
-    FiffFileSharer consumer(shared);
+    FIFFFileSharer consumer(shared);
     QVERIFY(consumer.clear());
     QCOMPARE(consumer.directory(), shared);
-    FiffFileSharer producer(shared);
+    FIFFFileSharer producer(shared);
     QVERIFY(producer.copy_realtime_file(rawPath().toStdU16String()));
     const auto second = producer.copy_realtime_file(rawPath().toStdU16String());
     QVERIFY(second);

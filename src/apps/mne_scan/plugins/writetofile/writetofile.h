@@ -55,7 +55,7 @@ class TestWriteToFileStatus;
 namespace mne
 {
 class Info;
-class FiffStream;
+class FIFFStream;
 }
 
 namespace mne::scan
@@ -304,7 +304,7 @@ private:
     QMutex m_mutex; /**< The threads mutex.*/
 
     std::shared_ptr<mne::Info> m_pInfo;         /**< Fiff measurement info.*/
-    std::unique_ptr<mne::FiffStream> m_pOutfid; /**< FiffStream to write to.*/
+    std::unique_ptr<mne::FIFFStream> m_pOutfid; /**< FIFFStream to write to.*/
 
     QSharedPointer<QTimer> m_pUpdateTimeInfoTimer;       /**< timer to control remaining time. */
     QSharedPointer<QTimer> m_pBlinkingRecordButtonTimer; /**< timer to control blinking recording button. */
@@ -344,7 +344,7 @@ private:
 
     Eigen::RowVectorXd m_mCals; /**< Row vector with channel calibration values. */
 
-    mne::FiffFileSharer m_FileSharer; /**< Handles copying recording file and saving copy to shared directory. */
+    mne::FIFFFileSharer m_FileSharer; /**< Handles copying recording file and saving copy to shared directory. */
 
     QStringList m_lFileNames; /**< List of file names of latest recording */
 };

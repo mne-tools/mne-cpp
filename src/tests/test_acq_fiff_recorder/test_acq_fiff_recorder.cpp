@@ -27,7 +27,6 @@
 #include <mne/acq/fiff/fiff_recorder.h>
 #include <mne/core/annotations.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_annotations_io.h>
@@ -721,7 +720,7 @@ void TestFIFFRecorder::recordsNativeFormats()
             }
         }
     }
-    FiffStream stream(path.toStdU16String());
+    FIFFStream stream(path.toStdU16String());
     QVERIFY(stream.open());
     Annotations annotations;
     fiff_int_t origTime[2] = {0, 0};
@@ -768,7 +767,7 @@ void TestFIFFRecorder::recordsLostSamplesAsSkips()
     Eigen::MatrixXd data, times;
     QVERIFY(raw.read_raw_segment(data, times));
     QCOMPARE(data.cols(), static_cast<Eigen::Index>(samples));
-    FiffStream stream(path.toStdU16String());
+    FIFFStream stream(path.toStdU16String());
     QVERIFY(stream.open());
     Annotations annotations;
     fiff_int_t origTime[2] = {0, 0};

@@ -9,7 +9,7 @@
  * @date     November 2026
  * @brief    Reading and writing raw data in FIFF files, as mne.io.read_raw_fif and Raw.save.
  *
- * read_raw_fif() gives the raw data of mne_core a @ref mne::FiffRawSource, which reads segments from the data
+ * read_raw_fif() gives the raw data of mne_core a @ref mne::FIFFRawSource, which reads segments from the data
  * buffers of the file on demand.
  */
 
@@ -59,7 +59,7 @@ namespace mne
  *
  * @since 3.0.0
  */
-class IOSHARED_EXPORT FiffRawSource : public RawSource
+class IOSHARED_EXPORT FIFFRawSource : public RawSource
 {
 public:
     //=========================================================================================================
@@ -87,8 +87,8 @@ public:
                       const Eigen::RowVectorXi& sel,
                       bool do_debug) const override;
 
-    std::unique_ptr<FiffStream> file; /**< The FIFF file, closed between reads. */
-    std::vector<FiffRawDir> rawdir;   /**< The data buffers and skips, in sample order. */
+    std::unique_ptr<FIFFStream> file; /**< The FIFF file, closed between reads. */
+    std::vector<FIFFRawDir> rawdir;   /**< The data buffers and skips, in sample order. */
 };
 
 //=============================================================================================================
@@ -129,7 +129,7 @@ public:
  *
  * @since 3.0.0
  */
-IOSHARED_EXPORT FiffRawSource* fiff_raw_source(Raw& raw);
+IOSHARED_EXPORT FIFFRawSource* fiff_raw_source(Raw& raw);
 
 //=============================================================================================================
 /**
@@ -139,7 +139,7 @@ IOSHARED_EXPORT FiffRawSource* fiff_raw_source(Raw& raw);
  *
  * @since 3.0.0
  */
-IOSHARED_EXPORT const FiffRawSource* fiff_raw_source(const Raw& raw);
+IOSHARED_EXPORT const FIFFRawSource* fiff_raw_source(const Raw& raw);
 
 //=============================================================================================================
 /**

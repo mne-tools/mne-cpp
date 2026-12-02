@@ -248,7 +248,7 @@ bool writeFilteredRawFile(const QString& rawFilePath,
 
     Eigen::RowVectorXd cals;
 
-    auto outfid = mne::FiffStream::start_writing_raw(outputPath.toStdU16String(), raw.info, cals);
+    auto outfid = mne::FIFFStream::start_writing_raw(outputPath.toStdU16String(), raw.info, cals);
     if (!outfid) {
         mne::Log::warning("[MainWindow] Could not open output stream for filtered write.");
         return false;
@@ -1164,7 +1164,7 @@ bool MainWindow::openRaw(mne::Raw& raw, const QString& featureName)
         statusBar()->showMessage(tr("Load a raw FIF file before using %1.").arg(label), 5000);
         return false;
     }
-    // Re-open the member QFile so Raw's internal FiffStream holds a
+    // Re-open the member QFile so Raw's internal FIFFStream holds a
     // valid QIODevice* that outlives this function call.
     if (m_qFileRaw.isOpen())
         m_qFileRaw.close();

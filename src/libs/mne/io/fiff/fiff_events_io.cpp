@@ -23,7 +23,6 @@
 
 #include "fiff_constants.h"
 #include "fiff_dir_node.h"
-#include "fiff_file.h"
 #include "fiff_stream.h"
 #include "fiff_tag.h"
 #include <mne/base/string_utils.h>
@@ -88,19 +87,19 @@ Expected<Events> mne::read_events(const std::filesystem::path& path)
 
 Expected<Events> mne::read_events_fif(const std::filesystem::path& path)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
-    const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream->dirtree()->dir_tree_find(FIFFB_MNE_EVENTS);
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream->dirtree()->dir_tree_find(FIFFB_MNE_EVENTS);
     if (blocks.empty()) {
         return fail(ErrorCode::NotFound, "{} holds no events", mne::utf8_from_path(path));
     }
-    for (const FiffDirEntry& entry : blocks.front()->dir) {
+    for (const FIFFDirEntry& entry : blocks.front()->dir) {
         if (entry.kind != FIFF_MNE_EVENT_LIST) {
             continue;
         }
-        const std::optional<FiffTag> tag = stream->read_tag(entry.pos);
+        const std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         if (!tag || (tag->type != FIFFT_INT && tag->type != FIFFT_UINT)) {
             break;
         }
@@ -161,7 +160,7 @@ Expected<void> mne::write_events_fif(const std::filesystem::path& path, const Ev
     if (events.events.rows() == 0 || events.events.cols() < 3) {
         return fail(ErrorCode::Format, "no events to write to {}", mne::utf8_from_path(path));
     }
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", mne::utf8_from_path(path));
     }

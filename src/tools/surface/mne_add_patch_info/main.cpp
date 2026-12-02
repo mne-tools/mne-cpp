@@ -224,7 +224,7 @@ int main(int argc, char* argv[])
     // Write output
     Log::info("\nWriting source space with patch info to: {}", outFile);
 
-    auto outStream = FiffStream::start_file(path_from_utf8(outFile));
+    auto outStream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!outStream) {
         Log::critical("Cannot open output file: {}", outFile);
         return 1;

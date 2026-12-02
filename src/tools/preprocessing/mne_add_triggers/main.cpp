@@ -19,7 +19,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -171,7 +171,7 @@ int main(int argc, char* argv[])
 
     // Write output
     RowVectorXd cals;
-    auto outStream = FiffStream::start_writing_raw(path_from_utf8(outFile), raw.info, cals);
+    auto outStream = FIFFStream::start_writing_raw(path_from_utf8(outFile), raw.info, cals);
     if (!outStream) {
         Log::critical("Cannot open output file: {}", outFile);
         return 1;

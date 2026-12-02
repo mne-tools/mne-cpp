@@ -24,7 +24,6 @@
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 
@@ -390,12 +389,12 @@ QList<QByteArray> TestMneSetupMri::corFifSlices(const QString& corFif)
 {
     // The pixel data of every FIFFB_MRI_SLICE, in file order
     QList<QByteArray> slices;
-    mne::FiffStream stream(corFif.toStdU16String());
+    mne::FIFFStream stream(corFif.toStdU16String());
     if (!stream.open())
         return slices;
     stream.byte_stream().seek(0);
     while (!stream.byte_stream().at_end()) {
-        const std::optional<mne::FiffTag> tag = stream.read_tag();
+        const std::optional<mne::FIFFTag> tag = stream.read_tag();
         if (!tag)
             break;
         if (tag->kind == FIFF_MRI_PIXEL_DATA)

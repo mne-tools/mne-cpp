@@ -61,7 +61,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    if (!FiffStream::copy_processing_history(path_from_utf8(fromFile), path_from_utf8(toFile))) {
+    if (!FIFFStream::copy_processing_history(path_from_utf8(fromFile), path_from_utf8(toFile))) {
         Log::critical("Failed to copy processing history from {} to {}", fromFile, toFile);
         return 1;
     }

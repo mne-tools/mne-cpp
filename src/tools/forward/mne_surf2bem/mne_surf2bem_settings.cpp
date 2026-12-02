@@ -23,7 +23,6 @@
 #include "mne_surf2bem_settings.h"
 
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================

@@ -51,8 +51,8 @@
 
 namespace mne
 {
-class FiffStream;
-class FiffDirNode;
+class FIFFStream;
+class FIFFDirNode;
 }
 
 //=============================================================================================================
@@ -115,7 +115,7 @@ public:
      *
      * @return   The read SSS data.
      */
-    static std::unique_ptr<SSSInfo> read_from_node(mne::FiffStream& stream, const std::shared_ptr<mne::FiffDirNode>& start);
+    static std::unique_ptr<SSSInfo> read_from_node(mne::FIFFStream& stream, const std::shared_ptr<mne::FIFFDirNode>& start);
 
     //=========================================================================================================
     /**

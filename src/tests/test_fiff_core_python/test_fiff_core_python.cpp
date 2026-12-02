@@ -853,7 +853,7 @@ void TestFiffCorePython::readTransformFromNode()
     QFETCH(float, tx);
     QFETCH(float, tz);
 
-    FiffStream stream(QString(dataPath("all-trans.fif")).toStdU16String());
+    FIFFStream stream(QString(dataPath("all-trans.fif")).toStdU16String());
     QVERIFY(stream.open());
 
     const auto read = read_trans(stream, stream.dirtree(), from, to);
@@ -1030,7 +1030,7 @@ void TestFiffCorePython::transSet_headToMniMatchesPython()
     QTemporaryDir dir;
     const QString file = dir.filePath("chain-trans.fif");
     {
-        auto stream = FiffStream::start_file(file.toStdU16String());
+        auto stream = FIFFStream::start_file(file.toStdU16String());
         write_trans_chain(*stream, chain);
         stream->write_coord_trans(chain.RAS_MNI_tal_t.inverted());
         stream->end_file();
@@ -1235,7 +1235,7 @@ void TestFiffCorePython::sparse_createAndConvert()
     int* cols[2] = {row0, row1};
     float* vals[2] = {val0, val1};
 
-    const std::unique_ptr<FiffSparseMatrix> m = FiffSparseMatrix::create_sparse_rcs(2, 3, nnz, cols, vals);
+    const std::unique_ptr<FIFFSparseMatrix> m = FIFFSparseMatrix::create_sparse_rcs(2, 3, nnz, cols, vals);
     QVERIFY(m != nullptr);
     QCOMPARE(m->nonZeros(), 3);
     const MatrixXf dense = MatrixXf(m->eigen());
@@ -1245,9 +1245,9 @@ void TestFiffCorePython::sparse_createAndConvert()
     // Column out of range, and no non-zeros at all.
     int badRow[1] = {3};
     int* badCols[2] = {row0, badRow};
-    QVERIFY(FiffSparseMatrix::create_sparse_rcs(2, 3, nnz, badCols, vals) == nullptr);
+    QVERIFY(FIFFSparseMatrix::create_sparse_rcs(2, 3, nnz, badCols, vals) == nullptr);
     int none[2] = {0, 0};
-    QVERIFY(FiffSparseMatrix::create_sparse_rcs(2, 3, none, cols, vals) == nullptr);
+    QVERIFY(FIFFSparseMatrix::create_sparse_rcs(2, 3, none, cols, vals) == nullptr);
 
     // Upper triangle only makes sense for a square matrix.
     QVERIFY(m->mne_add_upper_triangle_rcs() == nullptr);
@@ -1255,13 +1255,13 @@ void TestFiffCorePython::sparse_createAndConvert()
     SparseMatrix<double> d(3, 3);
     d.insert(2, 0) = 0.25;
     d.insert(1, 1) = 3.0;
-    FiffSparseMatrix fromD = FiffSparseMatrix::fromEigenSparse(d);
+    FIFFSparseMatrix fromD = FIFFSparseMatrix::fromEigenSparse(d);
     QCOMPARE(fromD.nonZeros(), 2);
     QCOMPARE(fromD.coding, FIFFTS_MC_RCS);
     QCOMPARE(MatrixXf(fromD.eigen())(2, 0), 0.25f);
 
     // The full symmetric matrix keeps the diagonal once.
-    const std::unique_ptr<FiffSparseMatrix> full = fromD.mne_add_upper_triangle_rcs();
+    const std::unique_ptr<FIFFSparseMatrix> full = fromD.mne_add_upper_triangle_rcs();
     QVERIFY(full != nullptr);
     const MatrixXf f = MatrixXf(full->eigen());
     QCOMPARE(f(0, 2), 0.25f);
@@ -1270,16 +1270,16 @@ void TestFiffCorePython::sparse_createAndConvert()
 
     SparseMatrix<float> s(2, 2);
     s.insert(0, 1) = 7.0f;
-    QCOMPARE(MatrixXf(FiffSparseMatrix::fromEigenSparse(s).eigen())(0, 1), 7.0f);
+    QCOMPARE(MatrixXf(FIFFSparseMatrix::fromEigenSparse(s).eigen())(0, 1), 7.0f);
 
-    QVERIFY(FiffSparseMatrix::fromEigenSparse(SparseMatrix<double>(4, 4)).empty());
-    QVERIFY(FiffSparseMatrix::fromEigenSparse(SparseMatrix<float>(4, 4)).empty());
+    QVERIFY(FIFFSparseMatrix::fromEigenSparse(SparseMatrix<double>(4, 4)).empty());
+    QVERIFY(FIFFSparseMatrix::fromEigenSparse(SparseMatrix<float>(4, 4)).empty());
 
     // From a tag (values, indices, pointers, then nz, rows, cols, ndim): the same matrix in row and
     // column storage; a tag of another type or size, or with indices or pointers outside the matrix
     // (a corrupt file) gives no matrix instead of writing outside it
     const auto sparseTag = [](fiff_int_t type, const QList<float>& v, const QList<int>& inds, const QList<int>& ptrs, int ndim = 2) {
-        FiffTag tag;
+        FIFFTag tag;
         tag.type = type;
         const QList<int> tail = QList<int>(inds) << ptrs << static_cast<int>(v.size()) << 2 << 3 << ndim;
         tag.resize(v.size() * sizeof(float) + tail.size() * sizeof(int));
@@ -1288,24 +1288,24 @@ void TestFiffCorePython::sparse_createAndConvert()
         return tag;
     };
     const QList<float> values{1.5f, -2.0f, 4.0f};
-    const std::unique_ptr<FiffSparseMatrix> rcs = FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3}));
+    const std::unique_ptr<FIFFSparseMatrix> rcs = FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3}));
     QVERIFY(rcs && MatrixXf(rcs->eigen()) == dense);
-    const std::unique_ptr<FiffSparseMatrix> ccs = FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_CCS_MATRIX_FLOAT, {1.5f, 4.0f, -2.0f}, {0, 1, 0}, {0, 1, 2, 3}));
+    const std::unique_ptr<FIFFSparseMatrix> ccs = FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_CCS_MATRIX_FLOAT, {1.5f, 4.0f, -2.0f}, {0, 1, 0}, {0, 1, 2, 3}));
     QVERIFY(ccs && MatrixXf(ccs->eigen()) == dense);
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3})));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2})));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3}, 3)));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 3, 1}, {0, 2, 3})));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, -1, 1}, {0, 2, 3})));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 9})));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {2, 0, 3})));
-    QVERIFY(!FiffSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_CCS_MATRIX_FLOAT, {1.5f, 4.0f, -2.0f}, {0, 2, 0}, {0, 1, 2, 3})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3}, 3)));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 3, 1}, {0, 2, 3})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, -1, 1}, {0, 2, 3})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 9})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {2, 0, 3})));
+    QVERIFY(!FIFFSparseMatrix::fiff_get_float_sparse_matrix(sparseTag(FIFFT_CCS_MATRIX_FLOAT, {1.5f, 4.0f, -2.0f}, {0, 2, 0}, {0, 1, 2, 3})));
     QCOMPARE(MatrixXf(rcs->eigen()), MatrixXf(sparseTag(FIFFT_RCS_MATRIX_FLOAT, values, {0, 2, 1}, {0, 2, 3}).to_sparse_float_matrix().cast<float>()));
 
     // Dense tags (data, then dims and ndim) whose dimensions do not fit the data, or that are too short
     // to hold them, have none
     const auto denseTag = [](fiff_int_t type, int nValues, const QList<int>& tail) {
-        FiffTag tag;
+        FIFFTag tag;
         tag.type = type;
         tag.resize(nValues * 4 + tail.size() * sizeof(int));
         std::memcpy(tag.data() + nValues * 4, tail.constData(), tail.size() * sizeof(int));

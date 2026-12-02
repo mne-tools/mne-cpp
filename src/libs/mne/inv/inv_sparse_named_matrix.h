@@ -62,8 +62,8 @@ public:
      *
      * @return The matrix, or nullptr if it is missing or its name lists do not fit.
      */
-    static std::unique_ptr<InvSparseNamedMatrix> read(mne::FiffStream& stream,
-                                                      const std::shared_ptr<mne::FiffDirNode>& node,
+    static std::unique_ptr<InvSparseNamedMatrix> read(mne::FIFFStream& stream,
+                                                      const std::shared_ptr<mne::FIFFDirNode>& node,
                                                       int kind);
 
     //=========================================================================================================
@@ -73,7 +73,7 @@ public:
      * @param[in] stream   A FIFF stream open for writing.
      * @param[in] kind     The tag for the sparse matrix.
      */
-    void write(mne::FiffStream& stream, int kind) const;
+    void write(mne::FIFFStream& stream, int kind) const;
 
     //=========================================================================================================
     /**
@@ -95,7 +95,7 @@ public:
 
     StringList rowlist;         /**< Name list for the rows. */
     StringList collist;         /**< Name list for the columns. */
-    mne::FiffSparseMatrix data; /**< The data itself (sparse). */
+    mne::FIFFSparseMatrix data; /**< The data itself (sparse). */
 };
 
 } // namespace mne

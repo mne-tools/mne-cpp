@@ -72,9 +72,9 @@ FwdCTFCompData::FwdCTFCompData(const FwdCTFCompData& comp)
     if (comp.data)
         data = std::make_unique<FwdNamedMatrix>(*comp.data);
     if (comp.presel)
-        presel = std::make_unique<FiffSparseMatrix>(*comp.presel);
+        presel = std::make_unique<FIFFSparseMatrix>(*comp.presel);
     if (comp.postsel)
-        postsel = std::make_unique<FiffSparseMatrix>(*comp.postsel);
+        postsel = std::make_unique<FIFFSparseMatrix>(*comp.postsel);
 }
 
 //=============================================================================================================

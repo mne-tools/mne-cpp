@@ -14,7 +14,7 @@
 
 #include "inspect_demo_fixtures.h"
 
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <mne/mri/mri_types.h>
 
 #include <QString>

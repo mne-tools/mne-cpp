@@ -8,7 +8,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Reading and writing evoked responses of a FIFF file: read_evoked(), read_evokeds(), write_evokeds() and FiffEvokedFile.
+ * @brief    Reading and writing evoked responses of a FIFF file: read_evoked(), read_evokeds(), write_evokeds() and FIFFEvokedFile.
  */
 
 //=============================================================================================================
@@ -55,7 +55,7 @@ Expected<Evoked> mne::read_evoked(const std::filesystem::path& path,
                                   bool proj,
                                   fiff_int_t kind)
 {
-    auto file = FiffEvokedFile::open(path);
+    auto file = FIFFEvokedFile::open(path);
     if (!file) {
         return std::unexpected(file.error());
     }
@@ -73,7 +73,7 @@ Expected<EvokedSet> mne::read_evokeds(const std::filesystem::path& path,
                                       const Evoked::Baseline& baseline,
                                       bool proj)
 {
-    auto file = FiffEvokedFile::open(path);
+    auto file = FIFFEvokedFile::open(path);
     if (!file) {
         return std::unexpected(file.error());
     }
@@ -106,7 +106,7 @@ Expected<EvokedSet> mne::read_evokeds(const std::filesystem::path& path,
 
 Expected<void> mne::write_evokeds(const std::filesystem::path& path, const EvokedSet& evokeds)
 {
-    auto pStream = path.empty() ? nullptr : FiffStream::start_file(path);
+    auto pStream = path.empty() ? nullptr : FIFFStream::start_file(path);
     if (!pStream) {
         return fail(ErrorCode::Io, "Cannot write the evoked data to '{}'", utf8_from_path(path));
     }
@@ -121,17 +121,17 @@ Expected<void> mne::write_evokeds(const std::filesystem::path& path, const Evoke
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Expected<FiffEvokedFile> FiffEvokedFile::open(const std::filesystem::path& path)
+Expected<FIFFEvokedFile> FIFFEvokedFile::open(const std::filesystem::path& path)
 {
-    auto opened = FiffStream::open(path);
+    auto opened = FIFFStream::open(path);
     if (!opened) {
         return std::unexpected(opened.error());
     }
-    FiffEvokedFile file(std::move(*opened), utf8_from_path(path));
-    FiffStream& stream = file.m_stream;
+    FIFFEvokedFile file(std::move(*opened), utf8_from_path(path));
+    FIFFStream& stream = file.m_stream;
     Log::info("Reading {} ...\n", file.m_file);
 
-    std::shared_ptr<FiffDirNode> meas;
+    std::shared_ptr<FIFFDirNode> meas;
     if (stream.dirtree()->dir_tree_find(FIFFB_MEAS).empty()) {
         return fail(ErrorCode::NotFound, "No measurement in {}", file.m_file);
     }
@@ -153,7 +153,7 @@ Expected<FiffEvokedFile> FiffEvokedFile::open(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-Expected<int> FiffEvokedFile::find(const Evoked::Condition& condition, fiff_int_t kind) const
+Expected<int> FIFFEvokedFile::find(const Evoked::Condition& condition, fiff_int_t kind) const
 {
     if (const int* index = std::get_if<int>(&condition)) {
         if (*index >= 0 && *index < std::ssize(m_sets)) {
@@ -173,17 +173,17 @@ Expected<int> FiffEvokedFile::find(const Evoked::Condition& condition, fiff_int_
 
 //=============================================================================================================
 
-Expected<Evoked> FiffEvokedFile::read(int set, const Evoked::Baseline& baseline, bool proj)
+Expected<Evoked> FIFFEvokedFile::read(int set, const Evoked::Baseline& baseline, bool proj)
 {
     Info evokedInfo = this->info;
     const std::string& file = m_file;
     Evoked p_Evoked;
-    std::shared_ptr<FiffDirNode> my_evoked = m_sets[set];
+    std::shared_ptr<FIFFDirNode> my_evoked = m_sets[set];
 
     //
     //   Identify the aspects
     //
-    std::vector<std::shared_ptr<FiffDirNode>> aspects = my_evoked->dir_tree_find(FIFFB_ASPECT);
+    std::vector<std::shared_ptr<FIFFDirNode>> aspects = my_evoked->dir_tree_find(FIFFB_ASPECT);
     if (aspects.empty()) {
         return fail(ErrorCode::Format, "Evoked data set {} without data in {}", set, file);
     }
@@ -191,7 +191,7 @@ Expected<Evoked> FiffEvokedFile::read(int set, const Evoked::Baseline& baseline,
     if (aspects.size() > 1)
         Log::info("\tMultiple ({}) aspects found. Taking first one.\n", aspects.size());
 
-    const std::shared_ptr<FiffDirNode>& my_aspect = aspects[0];
+    const std::shared_ptr<FIFFDirNode>& my_aspect = aspects[0];
 
     //
     //   Now find the data in the evoked block
@@ -200,7 +200,7 @@ Expected<Evoked> FiffEvokedFile::read(int set, const Evoked::Baseline& baseline,
     float sfreq = -1.0f;
     std::vector<ChannelInfo> chs;
     fiff_int_t tag_kind, pos, first = 0, last = 0;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     std::string comment;
     std::int32_t k;
     for (k = 0; k < my_evoked->nent(); ++k) {
@@ -263,7 +263,7 @@ Expected<Evoked> FiffEvokedFile::read(int set, const Evoked::Baseline& baseline,
     //
     fiff_int_t aspect_kind = -1;
     fiff_int_t nave = -1;
-    std::vector<FiffTag> epoch;
+    std::vector<FIFFTag> epoch;
     for (k = 0; k < my_aspect->nent(); ++k) {
         tag_kind = my_aspect->dir[k].kind;
         pos = my_aspect->dir[k].pos;

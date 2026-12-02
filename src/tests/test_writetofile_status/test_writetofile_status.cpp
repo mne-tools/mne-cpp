@@ -193,7 +193,7 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
 
     // A split whose next file cannot be created stops writing instead of crashing
     QFile first(tmpDir.filePath(QStringLiteral("rec_raw.fif")));
-    plugin.m_pOutfid = mne::FiffStream::start_writing_raw(tmpDir.filePath(QStringLiteral("rec_raw.fif")).toStdString(), *plugin.m_pInfo, plugin.m_mCals);
+    plugin.m_pOutfid = mne::FIFFStream::start_writing_raw(tmpDir.filePath(QStringLiteral("rec_raw.fif")).toStdString(), *plugin.m_pInfo, plugin.m_mCals);
     QVERIFY(plugin.m_pOutfid);
     plugin.m_bWriteToFile = true;
     ScopedLogCapture capture;
@@ -201,7 +201,7 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
     QVERIFY2(capture.contains(mne::Log::Level::Critical, "Cannot write"), capture.dump().c_str());
     QVERIFY(!plugin.m_pOutfid);
     QVERIFY(!plugin.m_bWriteToFile);
-    mne::FiffStream finished(QString(tmpDir.filePath(QStringLiteral("rec_raw.fif"))).toStdU16String()); // the first file was finished and links to the next one
+    mne::FIFFStream finished(QString(tmpDir.filePath(QStringLiteral("rec_raw.fif"))).toStdU16String()); // the first file was finished and links to the next one
     QVERIFY(finished.open());
     QVERIFY(finished.dirtree()->has_kind(FIFFB_REF));
 
@@ -210,7 +210,7 @@ void TestWriteToFileStatus::recording_refusesUnwritableFile()
     plugin.m_sRecordFileName = recordFileName;
     plugin.m_iSplitCount = 0;
     plugin.m_qFileOut.setFileName(recordFileName);
-    plugin.m_pOutfid = mne::FiffStream::start_writing_raw(plugin.m_qFileOut.fileName().toStdU16String(), *plugin.m_pInfo, plugin.m_mCals);
+    plugin.m_pOutfid = mne::FIFFStream::start_writing_raw(plugin.m_qFileOut.fileName().toStdU16String(), *plugin.m_pInfo, plugin.m_mCals);
     plugin.m_bWriteToFile = true;
     plugin.splitRecordingFile();
     QVERIFY(plugin.m_pOutfid);

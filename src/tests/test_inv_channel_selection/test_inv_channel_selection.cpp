@@ -20,7 +20,7 @@
 #include <mne/inv/inv_deriv.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/inv_filter_def.h>
-#include <mne/io/process_description.h>
+#include <mne/core/covariance_description.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -17,7 +17,7 @@
  * @ref mne::DigPointSet holds the head-coordinate point cloud associated
  * with one recording: cardinal fiducials, HPI coil positions, EEG
  * electrodes and the extra head-shape samples. It is what
- * @ref mne::FiffStream returns when asked for the contents of an
+ * @ref mne::FIFFStream returns when asked for the contents of an
  * @c FIFFB_ISOTRAK / @c FIFFB_HPI_MEAS block, and what
  * @ref mne::DigitizerData consumes when constructing a digitization
  * view for the registration GUIs. Round-trips with the @c info['dig']

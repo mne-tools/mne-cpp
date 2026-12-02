@@ -478,7 +478,7 @@ int main(int argc, char* argv[])
 
     // Write FIFF output
     Eigen::RowVectorXd cals;
-    auto stream = FiffStream::start_writing_raw(mne::path_from_utf8(outFile), fiffInfo, cals);
+    auto stream = FIFFStream::start_writing_raw(mne::path_from_utf8(outFile), fiffInfo, cals);
     if (!stream) {
         Log::critical("Cannot open output: {}", outFile);
         return 1;

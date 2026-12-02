@@ -40,7 +40,7 @@ class MNEShowFiffSettings;
 
 //=============================================================================================================
 /**
- * Prints the tags of a FIFF file, named by @ref mne::FiffExplain (MNE-C mne_show_fiff.c).
+ * Prints the tags of a FIFF file, named by @ref mne::FIFFExplain (MNE-C mne_show_fiff.c).
  *
  * @brief Listing of the contents of a FIFF file.
  */
@@ -74,15 +74,15 @@ public:
     static bool show_fiff_contents(std::FILE* out, const std::string& name, bool verbose, const std::vector<int>& tags, int indent_step, bool long_strings, bool blocks_only);
 
 private:
-    static void print_file_id(std::FILE* out, const mne::FiffTag& tag);
+    static void print_file_id(std::FILE* out, const mne::FIFFTag& tag);
 
-    static void print_ch_info(std::FILE* out, const mne::FiffTag& tag);
+    static void print_ch_info(std::FILE* out, const mne::FIFFTag& tag);
 
-    static void print_transform(std::FILE* out, const mne::FiffTag& tag);
+    static void print_transform(std::FILE* out, const mne::FIFFTag& tag);
 
-    static void print_dig_point(std::FILE* out, const mne::FiffTag& tag);
+    static void print_dig_point(std::FILE* out, const mne::FIFFTag& tag);
 
-    static void print_matrix(std::FILE* out, mne::FiffStream& stream, mne::FiffDirEntry this_ent);
+    static void print_matrix(std::FILE* out, mne::FIFFStream& stream, mne::FIFFDirEntry this_ent);
 };
 
 } // NAMESPACE SHOWFIFF

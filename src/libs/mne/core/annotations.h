@@ -84,8 +84,8 @@ struct CORESHARED_EXPORT Annotation
 /**
  * @brief Container for @ref Annotation entries with FIFF, JSON and CSV serializers.
  *
- * Read and written under @c FIFFB_MNE_ANNOTATIONS by FiffStream::read_annotations()
- * and FiffStream::write_annotations(), so the annotation list travels with the
+ * Read and written under @c FIFFB_MNE_ANNOTATIONS by FIFFStream::read_annotations()
+ * and FIFFStream::write_annotations(), so the annotation list travels with the
  * FIFF file. The JSON and CSV files let the same annotations be consumed by
  * BIDS sidecars and by external scoring tools that do not understand FIFF.
  *

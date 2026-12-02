@@ -21,7 +21,6 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/surface/coregistration.h>
 

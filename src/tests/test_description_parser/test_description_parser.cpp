@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_io_description_parser.cpp
+ * @file     test_description_parser.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
@@ -19,8 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/description_parser.h>
-#include <mne/io/process_description.h>
+#include "../../tools/preprocessing/mne_process_raw/description_parser.h"
 #include <mne/core/evoked_set.h>
 
 //=============================================================================================================
@@ -28,6 +27,8 @@
 //=============================================================================================================
 
 #include <QtTest>
+#include <QDir>
+#include <QFile>
 #include <QTemporaryDir>
 #include <QTextStream>
 
@@ -35,15 +36,16 @@
 // USED NAMESPACES
 //=============================================================================================================
 
+using namespace MNEPROCESSRAWAPP;
 using namespace mne;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestMneDescriptionParser
+ * DECLARE CLASS TestDescriptionParser
  *
  * @brief Checks DescriptionParser against the MNE-C description-file rules.
  */
-class TestMneDescriptionParser : public QObject
+class TestDescriptionParser : public QObject
 {
     Q_OBJECT
 
@@ -64,13 +66,19 @@ private slots:
     void covariance_full();
     void covariance_rejected_data();
     void covariance_rejected();
+
+    void average_sample_file();
+    void covariance_sample_file();
+    void covariance_sample_file_ernoise();
+    void average_missing_file();
+    void covariance_missing_file();
 };
 
 //=============================================================================================================
 // DEFINE METHODS
 //=============================================================================================================
 
-QString TestMneDescriptionParser::write(const QString& content)
+QString TestDescriptionParser::write(const QString& content)
 {
     const QString path = m_dir.filePath(QString("desc%1.txt").arg(++m_count));
     QFile f(path);
@@ -82,14 +90,14 @@ QString TestMneDescriptionParser::write(const QString& content)
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::initTestCase()
+void TestDescriptionParser::initTestCase()
 {
     QVERIFY(m_dir.isValid());
 }
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::average_full()
+void TestDescriptionParser::average_full()
 {
     // Layout of MNE-sample-data/MEG/sample/audvis.ave plus every optional keyword.
     const QString path = write(R"(# comment
@@ -201,7 +209,7 @@ average {
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::average_masks()
+void TestDescriptionParser::average_masks()
 {
     const QString path = write(R"(average {
     category {
@@ -231,7 +239,7 @@ void TestMneDescriptionParser::average_masks()
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::average_rejected_data()
+void TestDescriptionParser::average_rejected_data()
 {
     QTest::addColumn<QString>("content");
 
@@ -294,7 +302,7 @@ void TestMneDescriptionParser::average_rejected_data()
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::average_rejected()
+void TestDescriptionParser::average_rejected()
 {
     QFETCH(QString, content);
 
@@ -303,7 +311,7 @@ void TestMneDescriptionParser::average_rejected()
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::covariance_full()
+void TestDescriptionParser::covariance_full()
 {
     // Layout of MNE-sample-data/MEG/sample/audvis.cov plus every optional keyword.
     const QString path = write(R"(cov {
@@ -356,7 +364,7 @@ void TestMneDescriptionParser::covariance_full()
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::covariance_rejected_data()
+void TestDescriptionParser::covariance_rejected_data()
 {
     QTest::addColumn<QString>("content");
 
@@ -398,7 +406,7 @@ void TestMneDescriptionParser::covariance_rejected_data()
 
 //=============================================================================================================
 
-void TestMneDescriptionParser::covariance_rejected()
+void TestDescriptionParser::covariance_rejected()
 {
     QFETCH(QString, content);
 
@@ -406,8 +414,91 @@ void TestMneDescriptionParser::covariance_rejected()
 }
 
 //=============================================================================================================
+
+void TestDescriptionParser::average_sample_file()
+{
+    QString avePath = QDir::homePath() + "/mne_data/MNE-sample-data/MEG/sample/audvis.ave";
+    if (!QFile::exists(avePath))
+        QSKIP("audvis.ave not found");
+
+    const std::optional<AverageDescription> desc = DescriptionParser::read_average(avePath.toStdU16String());
+    QVERIFY(desc);
+
+    // audvis.ave has 4 categories: Left Auditory, Right Auditory, Left Visual, Right Visual
+    QVERIFY(desc->categories.size() >= 4);
+
+    // Check first category
+    QVERIFY(!desc->categories[0].comment.empty());
+    QVERIFY(desc->categories[0].events.size() > 0);
+    QVERIFY(desc->categories[0].tmin < 0.0f);
+    QVERIFY(desc->categories[0].tmax > 0.0f);
+
+    // Check rejection params were parsed
+    QVERIFY(desc->rej.megGradReject > 0.0f);
+    QVERIFY(desc->rej.megMagReject > 0.0f);
+    QVERIFY(desc->rej.eogReject > 0.0f);
+}
+
+//=============================================================================================================
+
+void TestDescriptionParser::covariance_sample_file()
+{
+    QString covPath = QDir::homePath() + "/mne_data/MNE-sample-data/MEG/sample/audvis.cov";
+    if (!QFile::exists(covPath))
+        QSKIP("audvis.cov not found");
+
+    const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covPath.toStdU16String());
+    QVERIFY(desc);
+
+    // audvis.cov has def sections for each category
+    QVERIFY(desc->defs.size() >= 4);
+
+    // Check first def
+    QVERIFY(desc->defs[0].events.size() > 0);
+    QVERIFY(desc->defs[0].tmin < 0.0f);
+
+    // Check output filename was parsed
+    QVERIFY(!desc->filename.empty());
+
+    // Check rejection params
+    QVERIFY(desc->rej.megGradReject > 0.0f);
+    QVERIFY(desc->rej.megMagReject > 0.0f);
+    QVERIFY(desc->rej.eegReject > 0.0f);
+    QVERIFY(desc->rej.eogReject > 0.0f);
+}
+
+//=============================================================================================================
+
+void TestDescriptionParser::covariance_sample_file_ernoise()
+{
+    QString covPath = QDir::homePath() + "/mne_data/MNE-sample-data/MEG/sample/ernoise.cov";
+    if (!QFile::exists(covPath))
+        QSKIP("ernoise.cov not found");
+
+    const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covPath.toStdU16String());
+    QVERIFY(desc);
+    QVERIFY(desc->defs.size() > 0);
+}
+
+//=============================================================================================================
+
+void TestDescriptionParser::average_missing_file()
+{
+    const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/file.ave");
+    QVERIFY(!desc);
+}
+
+//=============================================================================================================
+
+void TestDescriptionParser::covariance_missing_file()
+{
+    const std::optional<CovDescription> desc = DescriptionParser::read_covariance("/nonexistent/file.cov");
+    QVERIFY(!desc);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMneDescriptionParser)
-#include "test_io_description_parser.moc"
+QTEST_GUILESS_MAIN(TestDescriptionParser)
+#include "test_description_parser.moc"

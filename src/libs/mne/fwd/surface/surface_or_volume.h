@@ -69,7 +69,7 @@ inline constexpr auto TAG_OLD_SURF_GEOM = 20;
 namespace mne
 {
 class DigitizerData;
-class FiffStream;
+class FIFFStream;
 }
 
 //=============================================================================================================
@@ -328,7 +328,7 @@ public:
     std::vector<NearestSource> nearest;              /**< Nearest in-use vertex info for each vertex (np elements). */
     std::vector<std::optional<SourcePatch>> patches; /**< Patch information for each in-use vertex (nuse elements). */
 
-    mne::FiffSparseMatrix dist; /**< Distances between (used) vertices along the surface. */
+    mne::FIFFSparseMatrix dist; /**< Distances between (used) vertices along the surface. */
     float dist_limit;           /**< Distance limit: values above this were not computed. Negative means only used vertices were considered. */
 
     Eigen::VectorXf curv; /**< The FreeSurfer curvature values (np elements). */
@@ -339,7 +339,7 @@ public:
     std::optional<mne::Transform> voxel_surf_RAS_t;     /**< Transform from voxel coordinates to surface RAS (MRI) coordinates. */
     int vol_dims[3];                                    /**< Dimensions of the volume grid (width x height x depth). Present only for complete rectangular grids including unused vertices. */
     float voxel_size[3];                                /**< Voxel size in meters, derived from the voxel transform. */
-    std::optional<mne::FiffSparseMatrix> interpolator;  /**< Sparse matrix to interpolate from source space into an MRI volume. */
+    std::optional<mne::FIFFSparseMatrix> interpolator;  /**< Sparse matrix to interpolate from source space into an MRI volume. */
     std::string MRI_volume;                             /**< Path to the MRI volume file the interpolator is based on. */
     std::optional<mne::Transform> MRI_voxel_surf_RAS_t; /**< Voxel-to-surface-RAS transform for the associated MRI volume. */
     std::optional<mne::Transform> MRI_surf_RAS_RAS_t;   /**< Transform from surface RAS to scanner RAS in the associated MRI volume. */

@@ -61,7 +61,7 @@
 
 namespace mne
 {
-class FiffIO;
+class FIFFFile;
 }
 
 
@@ -156,7 +156,7 @@ public:
 protected:
     bool m_bFileloaded;                          /**< true when a Fiff evoked file is loaded. */
     std::shared_ptr<EvokedSet> m_pEvokedDataSet; /**< std::vector<Evoked> that holds the evoked data sets which are to be organised and handled by this model. */
-    QSharedPointer<FiffIO> m_pfiffIO;            /**< FiffIO objects, which holds all the information of the fiff data (excluding the samples!). */
+    QSharedPointer<FIFFFile> m_pfiffIO;          /**< FIFFFile objects, which holds all the information of the fiff data (excluding the samples!). */
 
     //=========================================================================================================
     /**

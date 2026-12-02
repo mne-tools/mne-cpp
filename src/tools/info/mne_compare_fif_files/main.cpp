@@ -108,8 +108,8 @@ int main(int argc, char* argv[])
     }
 
     // Open both files
-    FiffStream stream1(path_from_utf8(file1));
-    FiffStream stream2(path_from_utf8(file2));
+    FIFFStream stream1(path_from_utf8(file1));
+    FIFFStream stream2(path_from_utf8(file2));
 
     if (!stream1.open()) {
         Log::critical("Cannot parse FIFF: {}", file1);
@@ -121,8 +121,8 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    const std::vector<FiffDirEntry>& dir1 = stream1.dir();
-    const std::vector<FiffDirEntry>& dir2 = stream2.dir();
+    const std::vector<FIFFDirEntry>& dir1 = stream1.dir();
+    const std::vector<FIFFDirEntry>& dir2 = stream2.dir();
 
     Log::info("File 1: {} ({} directory entries)", file1, static_cast<int>(dir1.size()));
     Log::info("File 2: {} ({} directory entries)", file2, static_cast<int>(dir2.size()));
@@ -136,8 +136,8 @@ int main(int argc, char* argv[])
         if (dir1[i].pos < 0 && dir2[i].pos < 0) {
             continue;
         }
-        const std::optional<FiffTag> tag1 = stream1.read_tag(dir1[i].pos);
-        const std::optional<FiffTag> tag2 = stream2.read_tag(dir2[i].pos);
+        const std::optional<FIFFTag> tag1 = stream1.read_tag(dir1[i].pos);
+        const std::optional<FIFFTag> tag2 = stream2.read_tag(dir2[i].pos);
 
         bool kindMatch = (dir1[i].kind == dir2[i].kind);
         bool typeMatch = (dir1[i].type == dir2[i].type);

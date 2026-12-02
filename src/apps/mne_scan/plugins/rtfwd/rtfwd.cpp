@@ -153,7 +153,7 @@ bool RtFwd::start()
         {&m_pFwdSettings->measname, "The meaurement file cannot be opend. Chosse another file."},
     };
     for (const auto& [path, message] : inputs) {
-        if (!FiffStream::open(mne::path_from_utf8(*path))) {
+        if (!FIFFStream::open(mne::path_from_utf8(*path))) {
             QMessageBox msgBox;
             msgBox.setText(message);
             msgBox.setInformativeText(QString::fromStdString(*path));

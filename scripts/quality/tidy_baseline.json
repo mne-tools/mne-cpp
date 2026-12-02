@@ -807,7 +807,7 @@
       "performance-unnecessary-value-param": 5
     },
     "src/libs/mne/io/fiff/fiff_constants.h": {
-      "bugprone-macro-parentheses": 18
+      "bugprone-macro-parentheses": 19
     },
     "src/libs/mne/core/transform.cpp": {
       "bugprone-reserved-identifier": 1
@@ -827,9 +827,6 @@
     "src/libs/mne/io/fiff/fiff_evoked_io.cpp": {
       "bugprone-switch-missing-default-case": 2
     },
-    "src/libs/mne/io/fiff/fiff_file.h": {
-      "bugprone-macro-parentheses": 1
-    },
     "src/libs/mne/core/info.h": {
       "bugprone-derived-method-shadowing-base-method": 1,
       "modernize-use-override": 1
@@ -838,10 +835,10 @@
       "bugprone-switch-missing-default-case": 1,
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/io/fiff/fiff_io.cpp": {
+    "src/libs/mne/io/fiff/fiff_file.cpp": {
       "bugprone-switch-missing-default-case": 2
     },
-    "src/libs/mne/io/fiff/fiff_io.h": {
+    "src/libs/mne/io/fiff/fiff_file.h": {
       "modernize-use-override": 1
     },
     "src/libs/mne/core/projection.cpp": {
@@ -1008,7 +1005,7 @@
       "bugprone-switch-missing-default-case": 1,
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/io/description_parser.cpp": {
+    "src/tools/preprocessing/mne_process_raw/description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
     },
     "src/libs/mne/fwd/forward.cpp": {

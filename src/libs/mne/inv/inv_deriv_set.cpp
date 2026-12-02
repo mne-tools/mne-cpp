@@ -89,7 +89,7 @@ std::unique_ptr<InvDeriv> makeDeriv(const std::vector<InvDerivSet::Definition>& 
     deriv->deriv_data = std::make_unique<InvSparseNamedMatrix>();
     deriv->deriv_data->rowlist = outputs;
     deriv->deriv_data->collist = inputs;
-    deriv->deriv_data->data = FiffSparseMatrix(std::move(data));
+    deriv->deriv_data->data = FIFFSparseMatrix(std::move(data));
     return deriv;
 }
 
@@ -101,13 +101,13 @@ std::unique_ptr<InvDeriv> makeDeriv(const std::vector<InvDerivSet::Definition>& 
 
 std::optional<InvDerivSet> InvDerivSet::read(const std::filesystem::path& path)
 {
-    FiffStream stream(path);
+    FIFFStream stream(path);
     if (!stream.open()) {
         return std::nullopt;
     }
     InvDerivSet set;
-    for (const std::shared_ptr<FiffDirNode>& block : stream.dirtree()->dir_tree_find(FIFFB_MNE_DERIVATIONS)) {
-        for (const std::shared_ptr<FiffDirNode>& matrix : block->dir_tree_find(FIFFB_MNE_NAMED_MATRIX)) {
+    for (const std::shared_ptr<FIFFDirNode>& block : stream.dirtree()->dir_tree_find(FIFFB_MNE_DERIVATIONS)) {
+        for (const std::shared_ptr<FIFFDirNode>& matrix : block->dir_tree_find(FIFFB_MNE_NAMED_MATRIX)) {
             auto data = InvSparseNamedMatrix::read(stream, matrix, FIFF_MNE_DERIVATION_DATA);
             if (!data) {
                 mne::Log::warning("InvDerivSet::read - Bad derivation data in {}", mne::utf8_from_path(path));
@@ -157,7 +157,7 @@ bool InvDerivSet::write(const std::filesystem::path& path) const
         mne::Log::warning("InvDerivSet::write - No derivations to write");
         return false;
     }
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return false;
     }
@@ -240,7 +240,7 @@ std::unique_ptr<InvDeriv> InvDerivSet::match(const StringList& chNames) const
     matched->deriv_data = std::make_unique<InvSparseNamedMatrix>();
     matched->deriv_data->rowlist = outputs;
     matched->deriv_data->collist = chNames;
-    matched->deriv_data->data = FiffSparseMatrix(std::move(data));
+    matched->deriv_data->data = FIFFSparseMatrix(std::move(data));
     return matched;
 }
 

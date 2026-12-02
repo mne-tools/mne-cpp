@@ -200,7 +200,7 @@ int main(int argc, char* argv[])
     Log::info("{} aliases read from {}", static_cast<long long>(aliases.size()), aliasName);
 
     // Open FIFF file for in-place update
-    auto stream = FiffStream::open_update(path_from_utf8(fifName));
+    auto stream = FIFFStream::open_update(path_from_utf8(fifName));
     if (!stream) {
         Log::critical("Cannot open file for update: {}", fifName);
         return 1;
@@ -209,7 +209,7 @@ int main(int argc, char* argv[])
     int nMod = 0;
     for (int k = 0; k < stream->nent(); k++) {
         if (stream->dir()[k].kind == FIFF_CH_INFO) {
-            std::optional<FiffTag> tag;
+            std::optional<FIFFTag> tag;
             tag = stream->read_tag(stream->dir()[k].pos);
             ChannelInfo ch = tag->to_ch_info();
 

@@ -57,10 +57,10 @@ BemDataModel::BemDataModel(const QString& sFilePath,
 , m_pBem(std::make_shared<BEMSurfaceSet>())
 {
     if (byteLoadedData.isEmpty()) {
-        initBemData(std::make_unique<mne::FiffStream>(sFilePath.toStdU16String()));
+        initBemData(std::make_unique<mne::FIFFStream>(sFilePath.toStdU16String()));
     } else {
         const auto* begin = reinterpret_cast<const std::byte*>(byteLoadedData.constData());
-        initBemData(std::make_unique<mne::FiffStream>(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(begin, begin + byteLoadedData.size()))));
+        initBemData(std::make_unique<mne::FIFFStream>(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(begin, begin + byteLoadedData.size()))));
     }
 }
 
@@ -72,7 +72,7 @@ BemDataModel::~BemDataModel()
 
 //=============================================================================================================
 
-void BemDataModel::initBemData(std::unique_ptr<mne::FiffStream> stream)
+void BemDataModel::initBemData(std::unique_ptr<mne::FIFFStream> stream)
 {
     auto bem = BEMSurfaceSet::read(*stream);
     if (!bem) {

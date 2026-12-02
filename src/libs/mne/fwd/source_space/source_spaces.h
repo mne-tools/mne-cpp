@@ -163,7 +163,7 @@ public:
      *
      * @return The source spaces, or why the stream cannot be read (see read(path)).
      */
-    [[nodiscard]] static mne::Expected<SourceSpaces> read(mne::FiffStream& stream, bool add_geom = true);
+    [[nodiscard]] static mne::Expected<SourceSpaces> read(mne::FIFFStream& stream, bool add_geom = true);
 
     //=========================================================================================================
     /**
@@ -251,7 +251,7 @@ public:
      *
      * @param[in] stream  The stream to write to.
      */
-    void write_to_stream(mne::FiffStream& stream) const;
+    void write_to_stream(mne::FIFFStream& stream) const;
 
     //=========================================================================================================
     /**

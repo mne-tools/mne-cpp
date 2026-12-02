@@ -61,7 +61,7 @@ int main(int argc, char* argv[])
     }
 
     // Open file for update
-    auto stream = FiffStream::open_update(path_from_utf8(rawFile));
+    auto stream = FIFFStream::open_update(path_from_utf8(rawFile));
     if (!stream) {
         Log::critical("Cannot open FIFF file for update: {}", rawFile);
         return 1;
@@ -70,11 +70,11 @@ int main(int argc, char* argv[])
     // As MNE-C: a skip is turned off by renaming it FIFF_MNE_DATA_SKIP_NOP, which readers ignore, and on again
     int turnedOff = 0;
     int turnedOn = 0;
-    for (const FiffDirEntry& entry : stream->dir()) {
+    for (const FIFFDirEntry& entry : stream->dir()) {
         if (entry.kind != FIFF_DATA_SKIP && entry.kind != FIFF_MNE_DATA_SKIP_NOP) {
             continue;
         }
-        std::optional<FiffTag> tag = stream->read_tag(entry.pos);
+        std::optional<FIFFTag> tag = stream->read_tag(entry.pos);
         if (!tag) {
             Log::critical("Cannot read the tag at position {}.", static_cast<long long>(entry.pos));
             return 1;

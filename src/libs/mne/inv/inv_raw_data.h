@@ -249,7 +249,7 @@ public:
 
 public:
     std::string filename;                         /**< Path to the raw FIFF file. */
-    std::unique_ptr<mne::FiffStream> stream;      /**< Open FIFF stream for reading. */
+    std::unique_ptr<mne::FIFFStream> stream;      /**< Open FIFF stream for reading. */
     std::unique_ptr<mne::InvRawInfo> info;        /**< Raw data information loaded using MNE routines. */
     StringList ch_names;                          /**< Channel names as a flat list. */
     StringList badlist;                           /**< Bad channel names. */

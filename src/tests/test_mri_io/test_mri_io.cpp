@@ -35,7 +35,6 @@
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -602,12 +601,12 @@ void TestMriIO::testCorFifWriteRead()
 
     // Read back and verify FIFF structure
     QFile file(corFifPath);
-    FiffStream stream(corFifPath.toStdU16String());
+    FIFFStream stream(corFifPath.toStdU16String());
     QVERIFY(stream.open());
 
     // Find and verify blocks
     // The file should have FIFFB_MRI block
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     bool foundMriBlock = false;
     bool foundMriSet = false;
     int sliceCount = 0;
@@ -968,10 +967,10 @@ void TestMriIO::testCorFifWriteReadSynthetic()
     QVERIFY(QFile::exists(corPath));
 
     // Read back and verify structure
-    FiffStream stream(corPath.toStdU16String());
+    FIFFStream stream(corPath.toStdU16String());
     QVERIFY(stream.open());
 
-    std::optional<FiffTag> tag;
+    std::optional<FIFFTag> tag;
     int sliceCount = 0;
     stream.byte_stream().seek(0);
     while (!stream.byte_stream().at_end()) {

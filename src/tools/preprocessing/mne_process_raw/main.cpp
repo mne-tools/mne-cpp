@@ -29,7 +29,6 @@
 //=============================================================================================================
 
 #include "batchprocessor.h"
-#include <mne/io/process_description.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -407,18 +406,6 @@ int main(int argc, char* argv[])
     settings.saveProjTag = parser.value("saveprojtag");
     if (!settings.saveProjTag.empty())
         settings.makeProj = true;
-
-    // Filter settings
-    settings.filter.filterSize = to_int(parser.value("filtersize")).value_or(0);
-    if (parser.is_set("highpass"))
-        settings.filter.highpass = toFloat(parser.value("highpass"));
-    if (parser.is_set("lowpass"))
-        settings.filter.lowpass = toFloat(parser.value("lowpass"));
-    if (parser.is_set("highpassw"))
-        settings.filter.highpassWidth = toFloat(parser.value("highpassw"));
-    if (parser.is_set("lowpassw"))
-        settings.filter.lowpassWidth = toFloat(parser.value("lowpassw"));
-    settings.filter.filterOn = !parser.is_set("filteroff");
 
     // Save settings
     settings.saveFiles = parser.values("save");

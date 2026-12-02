@@ -69,7 +69,7 @@ bool FiffBlockReader::open(const QString& path)
 {
     close();
 
-    // FiffStream::open() calls device->open() internally, so the QFile must NOT
+    // FIFFStream::open() calls device->open() internally, so the QFile must NOT
     // be pre-opened here. Just set the file name and pass it to Raw.
     m_file->setFileName(path);
     if (!QFile::exists(path)) {

@@ -188,17 +188,17 @@ int main(int argc, char* argv[])
                  std::format("BrainVision metadata: {} channels, {} markers, S253 at sample {} (mne 0.486 s)", bvChannels.size(), markers.size(), markers[1].position));
 
     //! [edf_reader_usage]
-    std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EdfReader directly
+    std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EDFReader directly
     const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
     const mne::Info edfInfo = edf->info();
     const MatrixXf edfHead = edf->read_raw_segment(0, 201);
     //! [edf_reader_usage]
     // mne.io.read_raw_edf: 25 channels at 128 Hz, 1228 samples, first channel "EEG Fp1"; data[3, 200] = 0.1757724
-    ok &= expect(edfOpen && dynamic_cast<EdfReader*>(edf.get()) != nullptr && edf->format_name() == "EDF" && edfInfo.nchan == 25 && edfInfo.ch_names.front() == "EEG Fp1" && edf->sample_count() == 1228 && near(edfHead(0, 0), 0.17594066, 1e-5) && near(edfHead(3, 200), 0.17577240650034331, 1e-5),
+    ok &= expect(edfOpen && dynamic_cast<EDFReader*>(edf.get()) != nullptr && edf->format_name() == "EDF" && edfInfo.nchan == 25 && edfInfo.ch_names.front() == "EEG Fp1" && edf->sample_count() == 1228 && near(edfHead(0, 0), 0.17594066, 1e-5) && near(edfHead(3, 200), 0.17577240650034331, 1e-5),
                  std::format("EDF: {} channels, {} samples, (3,200) = {:.8g} match mne", edfInfo.nchan, edf->sample_count(), edfHead(3, 200)));
 
     //! [edf_channel_info]
-    const std::vector<EdfChannelInfo>& edfChannels = static_cast<EdfReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
+    const std::vector<EDFChannelInfo>& edfChannels = static_cast<EDFReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
     //! [edf_channel_info]
     // mne.io.read_raw_edf: physical_max of the first two signals 175946, -217624
     ok &= expect(edfChannels.size() == 25 && edfChannels[0].label == "EEG Fp1" && edfChannels[0].physicalMax == 175946.0f && edfChannels[1].physicalMax == -217624.0f && edfChannels[0].frequency == 128.0f,

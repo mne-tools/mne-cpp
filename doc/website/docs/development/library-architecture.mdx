@@ -188,7 +188,7 @@ MNE-CPP 2.x, the data model is part of the FIFF library (`FiffRawData`, `FiffEvo
 | Channel kinds, coil types and units in `fiff_constants.h` | the measurement vocabulary in `core`, with the same values as FIFF |
 
 `io` groups the file formats the way `mne.io` does. `io/fiff` keeps the FIFF format
-(`FiffStream`, `FiffTag`, `FiffDirNode`, `FiffId`, the tag kinds); `io/edf` and
+(`FIFFStream`, `FIFFTag`, `FIFFDirNode`, `FIFFId`, the tag kinds); `io/edf` and
 `io/brainvision` take the readers that live in `bids/readers` in 2.x. All formats
 read into and write from the same data model, through one reader interface and
 functions named as in MNE-Python: `read_raw()` chooses the format from the file,
@@ -215,7 +215,7 @@ and the library disappears:
 | `MNERawData`, `MNECovMatrix`, `MNEProjOp` | `InvRawData`, `InvCovMatrix`, `InvProjOp` in `inv`: the operators of MNE-C's inverse tools, not duplicates of `Raw`, `Covariance` and `Projection` |
 | `MNECTFCompDataSet`, `MNECTFCompData` | `FwdCTFCompDataSet`, `FwdCTFCompData` in `fwd`, used by the forward computation |
 | `MNELayout`, `MNELayoutPort` | `Layout`, `LayoutPort` in `channels` |
-| `MNEDescriptionParser` and the process descriptions | `DescriptionParser` in `io` |
+| `MNEDescriptionParser` and the process descriptions | `DescriptionParser` and `ProcessingSettings` in the tool `mne_process_raw`, `CovDescription` and `CovDefinition` in `core` |
 | Remaining MNE-C helpers (named matrices, derivations, filter definitions, display surfaces, …) | move to the library that uses them and take its prefix (`fwd` or `inv`) |
 
 ## Consistency
@@ -287,7 +287,7 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | `mne_acq_devices`, `mne_acq_polhemus` | `acq` |
 | `FiffInfo`, `FiffRawData`, `FiffEpochs`, `FiffEvoked`, `FiffCov`, … in `fiff` | `Info`, `Raw`, `Epochs`, `Evoked`, `Covariance`, … in `core`, `<mne/core/...>` |
 | `mne_fiff`, `<mne/fiff/...>` | `io`, `<mne/io/fiff/...>` |
-| `EDFReader`, `BrainVisionReader`, `AbstractFormatReader` in `<mne/bids/readers/...>` | `EdfReader`, `BrainVisionReader` and the reader interface in `<mne/io/edf/...>`, `<mne/io/brainvision/...>`, `<mne/io/...>` |
+| `EDFReader`, `BrainVisionReader`, `AbstractFormatReader` in `<mne/bids/readers/...>` | `EDFReader`, `BrainVisionReader` and the reader interface in `<mne/io/edf/...>`, `<mne/io/brainvision/...>`, `<mne/io/...>` |
 | `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `core`, `fwd`, `inv`, `channels` and `io`, renamed as listed above |
 | `dsp/rt`, `RtAveraging`, `RtCov`, `RtHpi`, `RtInvOp`, `RtNoise`, `RtConnectivity`, `RtRawDisplay` | `engine`, `<mne/engine/nodes/...>`, `EvokedStream`, `CovarianceStream`, `HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`, `RawDisplayBuffer` |
 | `MnaGraphExecutor`, `MnaOpRegistry`, `MnaOpSchema`, `MnaRegistryLoader` in `<mne/mna/...>` | `GraphExecutor`, `OperationRegistry`, `OperationSchema`, `RegistryLoader` in `<mne/engine/...>` |

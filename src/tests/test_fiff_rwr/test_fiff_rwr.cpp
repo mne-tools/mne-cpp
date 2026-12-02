@@ -90,12 +90,12 @@ QByteArray bytesOf(const mne::MemoryByteStream& stream)
 // File bytes with the file and block IDs zeroed, since they carry the time of writing
 QByteArray stableBytes(QByteArray bytes)
 {
-    FiffStream stream(memoryOf(bytes));
+    FIFFStream stream(memoryOf(bytes));
     if (!stream.open())
         return {};
-    const std::vector<FiffDirEntry> dir = stream.dir();
+    const std::vector<FIFFDirEntry> dir = stream.dir();
     stream.close();
-    for (const FiffDirEntry& entry : dir) {
+    for (const FIFFDirEntry& entry : dir) {
         if (entry.pos >= 0 && (entry.kind == FIFF_FILE_ID || entry.kind == FIFF_BLOCK_ID || entry.kind == FIFF_PARENT_FILE_ID || entry.kind == FIFF_PARENT_BLOCK_ID))
             bytes.replace(entry.pos + 16, entry.size, QByteArray(entry.size, '\0'));
     }
@@ -105,11 +105,11 @@ QByteArray stableBytes(QByteArray bytes)
 // Kind, type and size of every tag in order: computed float data may round differently per compiler
 QByteArray tagLayout(const QByteArray& bytes)
 {
-    FiffStream stream(memoryOf(bytes));
+    FIFFStream stream(memoryOf(bytes));
     if (!stream.open())
         return {};
     QByteArray layout;
-    for (const FiffDirEntry& entry : stream.dir())
+    for (const FIFFDirEntry& entry : stream.dir())
         layout += QByteArray::number(entry.kind) + ':' + QByteArray::number(entry.type) + ':' + QByteArray::number(entry.size) + ';';
     stream.close();
     return layout;
@@ -209,7 +209,7 @@ void TestFiffRWR::initTestCase()
     //
     RowVectorXd vCals;
 
-    auto outfid = FiffStream::start_writing_raw(m_tempDir.filePath("sample_audvis_trunc_raw_test_rwr_out.fif").toStdString(), rawFirstInRaw.info, vCals /*, vPicks*/);
+    auto outfid = FIFFStream::start_writing_raw(m_tempDir.filePath("sample_audvis_trunc_raw_test_rwr_out.fif").toStdString(), rawFirstInRaw.info, vCals /*, vPicks*/);
 
     //
     //   Set up the reading parameters
@@ -378,27 +378,27 @@ void TestFiffRWR::tagsRewriteByteIdentical()
     const QByteArray original = file.readAll();
     file.close();
 
-    FiffStream stream(path.toStdU16String());
+    FIFFStream stream(path.toStdU16String());
     QVERIFY(stream.open());
     QVERIFY(!stream.dir().empty());
 
     // Every tag read and written again must reproduce the bytes in the file, header and payload
-    for (const FiffDirEntry& entry : stream.dir()) {
+    for (const FIFFDirEntry& entry : stream.dir()) {
         // The stored directory ends with a sentinel entry
         if (entry.pos < 0)
             continue;
-        const std::optional<FiffTag> tag = stream.read_tag(entry.pos);
+        const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
         QVERIFY(tag);
         QCOMPARE(tag->kind, entry.kind);
         auto memory = std::make_unique<mne::MemoryByteStream>();
         const mne::MemoryByteStream& written = *memory;
-        FiffStream out(std::move(memory));
+        FIFFStream out(std::move(memory));
         out.write_tag(*tag, 0);
         const QByteArray expected = original.mid(entry.pos, 16 + entry.size);
         if (bytesOf(written) != expected)
             QFAIL(qPrintable(QString("tag kind %1 type %2 at %3 differs").arg(entry.kind).arg(entry.type).arg(entry.pos)));
     }
-    const FiffDirEntry& first = stream.dirtree()->dir.front();
+    const FIFFDirEntry& first = stream.dirtree()->dir.front();
     const auto found = stream.dirtree()->find_tag(stream, first.kind);
     QVERIFY(found);
     QCOMPARE(found->kind, first.kind);
@@ -412,9 +412,9 @@ void TestFiffRWR::readsASegmentStartingOnTheLastSampleOfABuffer()
 {
     const QString path = testDataDir() + "/MEG/sample/sample_audvis_trunc_raw.fif";
     const Raw raw = read_raw_fif(path.toStdString()).value();
-    const std::vector<FiffRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
+    const std::vector<FIFFRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
     QVERIFY(rawdir.size() >= 2);
-    const FiffRawDir& buffer = rawdir[0];
+    const FIFFRawDir& buffer = rawdir[0];
     const fiff_int_t from = buffer.last;
     const fiff_int_t to = from + 3;
 
@@ -460,21 +460,21 @@ void TestFiffRWR::readsRawByPathAndStream()
     // Writing to a file and to bytes in memory gives the same bytes
     const std::string outPath = m_tempDir.filePath("written_raw.fif").toStdString();
     RowVectorXd cals;
-    auto toFile = FiffStream::start_writing_raw(outPath, byPath.info, cals);
+    auto toFile = FIFFStream::start_writing_raw(outPath, byPath.info, cals);
     QVERIFY(toFile);
     toFile->write_raw_buffer(expected, cals);
     toFile->finish_writing_raw();
     auto memory = std::make_unique<mne::MemoryByteStream>();
     const mne::MemoryByteStream& written = *memory;
-    auto toMemory = FiffStream::start_writing_raw(std::move(memory), byPath.info, cals);
+    auto toMemory = FIFFStream::start_writing_raw(std::move(memory), byPath.info, cals);
     QVERIFY(toMemory);
     toMemory->write_raw_buffer(expected, cals);
     toMemory->finish_writing_raw();
     QFile fileOut(QString::fromStdString(outPath));
     QVERIFY(fileOut.open(QIODevice::ReadOnly));
     QCOMPARE(stableBytes(fileOut.readAll()), stableBytes(QByteArray(reinterpret_cast<const char*>(written.data().data()), static_cast<qsizetype>(written.size()))));
-    QVERIFY(!FiffStream::start_writing_raw(std::unique_ptr<mne::ByteStream>(), byPath.info, cals));
-    QVERIFY(!FiffStream::start_writing_raw(m_tempDir.filePath("no/dir/raw.fif").toStdString(), byPath.info, cals));
+    QVERIFY(!FIFFStream::start_writing_raw(std::unique_ptr<mne::ByteStream>(), byPath.info, cals));
+    QVERIFY(!FIFFStream::start_writing_raw(m_tempDir.filePath("no/dir/raw.fif").toStdString(), byPath.info, cals));
 
     const std::string savedPath = m_tempDir.filePath("saved_raw.fif").toStdString();
     QVERIFY(write_raw_fif(savedPath, byPath, RowVectorXi(), 1, from, to));
@@ -489,24 +489,24 @@ void TestFiffRWR::readsFromAByteStream()
 {
     // A stream on a file byte stream sees the same directory and tags as one on its path
     const QString path = testDataDir() + "/MEG/sample/sample_audvis-cov.fif";
-    FiffStream byPath(path.toStdU16String());
+    FIFFStream byPath(path.toStdU16String());
     QVERIFY(byPath.open());
     QVERIFY(byPath.is_open());
 
     auto bytes = mne::FileByteStream::open(path.toStdString(), mne::FileByteStream::Mode::Read);
     QVERIFY(bytes);
-    FiffStream stream(std::move(bytes));
+    FIFFStream stream(std::move(bytes));
     QVERIFY(stream.open());
     QCOMPARE(stream.nent(), byPath.nent());
     QCOMPARE(stream.id().machid[0], byPath.id().machid[0]);
 
     for (int i = 0; i < stream.nent(); ++i) {
-        const FiffDirEntry& entry = stream.dir()[i];
+        const FIFFDirEntry& entry = stream.dir()[i];
         if (entry.pos < 0)
             continue;
-        const std::optional<FiffTag> tag = stream.read_tag(entry.pos);
+        const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
         QVERIFY(tag);
-        const std::optional<FiffTag> pathTag = byPath.read_tag(entry.pos);
+        const std::optional<FIFFTag> pathTag = byPath.read_tag(entry.pos);
         QVERIFY(pathTag);
         QCOMPARE(tag->kind, pathTag->kind);
         QVERIFY(std::ranges::equal(tag->bytes(), pathTag->bytes()));
@@ -523,35 +523,35 @@ void TestFiffRWR::readsFromAByteStream()
 void TestFiffRWR::opensAndStartsFilesByPath()
 {
     const std::string path = (testDataDir() + "/MEG/sample/all-trans.fif").toStdString();
-    auto in = FiffStream::open(path);
+    auto in = FIFFStream::open(path);
     QVERIFY(in);
     QVERIFY(in->is_open());
     QCOMPARE(in->stream_name(), QString::fromStdString(path));
     QVERIFY(in->nent() > 0);
-    const auto missing = FiffStream::open(m_tempDir.filePath("missing.fif").toStdString());
+    const auto missing = FIFFStream::open(m_tempDir.filePath("missing.fif").toStdString());
     QVERIFY(!missing);
     QCOMPARE(missing.error().code, mne::ErrorCode::Io);
     QFile text(m_tempDir.filePath("text.fif"));
     QVERIFY(text.open(QIODevice::WriteOnly));
     text.write("not a FIFF file");
     text.close();
-    const auto notFiff = FiffStream::open(text.fileName().toStdString());
+    const auto notFiff = FIFFStream::open(text.fileName().toStdString());
     QVERIFY(!notFiff);
     QCOMPARE(notFiff.error().code, mne::ErrorCode::Format);
     QVERIFY(std::string_view(notFiff.error().what()).contains("text.fif"));
 
     // The stream is a value: it moves out of the result and keeps reading.
-    FiffStream moved = std::move(*FiffStream::open(path));
+    FIFFStream moved = std::move(*FIFFStream::open(path));
     QCOMPARE(moved.nent(), in->nent());
 
     // A closed stream reopens its file and still reads by the directory it read before
-    const std::optional<FiffTag> firstTag = in->read_tag(in->dir()[1].pos);
+    const std::optional<FIFFTag> firstTag = in->read_tag(in->dir()[1].pos);
     QVERIFY(firstTag);
     in->close();
     QVERIFY(!in->is_open());
     QVERIFY(in->reopen());
     QVERIFY(in->is_open());
-    const std::optional<FiffTag> again = in->read_tag(in->dir()[1].pos);
+    const std::optional<FIFFTag> again = in->read_tag(in->dir()[1].pos);
     QVERIFY(again);
     QCOMPARE(again->kind, firstTag->kind);
     QVERIFY(std::ranges::equal(again->bytes(), firstTag->bytes()));
@@ -559,9 +559,9 @@ void TestFiffRWR::opensAndStartsFilesByPath()
 
     // A file started by path is complete on disk once the stream is closed, before the stream goes away
     const std::string outPath = m_tempDir.filePath("by-path.fif").toStdString();
-    auto out = FiffStream::start_file(outPath);
+    auto out = FIFFStream::start_file(outPath);
     QVERIFY(out);
-    for (const FiffDirEntry& entry : in->dir()) {
+    for (const FIFFDirEntry& entry : in->dir()) {
         if (entry.kind != FIFF_COORD_TRANS)
             continue;
         if (const auto tag = in->read_tag(entry.pos))
@@ -570,13 +570,13 @@ void TestFiffRWR::opensAndStartsFilesByPath()
     out->end_file();
     out->close();
     QVERIFY(!out->is_open());
-    auto back = FiffStream::open(outPath);
+    auto back = FIFFStream::open(outPath);
     QVERIFY(back);
     int transforms = 0;
-    for (const FiffDirEntry& entry : back->dir())
+    for (const FIFFDirEntry& entry : back->dir())
         transforms += entry.kind == FIFF_COORD_TRANS ? 1 : 0;
     QVERIFY(transforms > 0);
-    QVERIFY(!FiffStream::start_file(m_tempDir.filePath("no/dir/out.fif").toStdString()));
+    QVERIFY(!FIFFStream::start_file(m_tempDir.filePath("no/dir/out.fif").toStdString()));
 }
 
 //=============================================================================================================
@@ -654,7 +654,7 @@ void TestFiffRWR::writersStable()
         const Raw raw = read_raw_fif((meg + "sample_audvis_trunc_raw.fif").toStdString()).value();
         auto memory = std::make_unique<mne::MemoryByteStream>();
         const mne::MemoryByteStream& written = *memory;
-        auto stream = FiffStream::start_file(std::move(memory));
+        auto stream = FIFFStream::start_file(std::move(memory));
         QVERIFY(stream);
         if (writer == "info") {
             write_meas_info(*stream, raw.info);

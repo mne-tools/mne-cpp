@@ -18,7 +18,7 @@
 #include "fiff_cov_io.h"
 
 #include "fiff_dir_node.h"
-#include "fiff_file.h"
+#include "fiff_constants.h"
 #include "fiff_stream.h"
 #include <mne/base/string_utils.h>
 
@@ -36,7 +36,7 @@ using mne::fail;
 
 mne::Expected<Covariance> mne::read_cov(const std::filesystem::path& path)
 {
-    auto stream = FiffStream::open(path);
+    auto stream = FIFFStream::open(path);
     if (!stream) {
         return std::unexpected(stream.error());
     }
@@ -51,7 +51,7 @@ mne::Expected<Covariance> mne::read_cov(const std::filesystem::path& path)
 
 mne::Expected<void> mne::write_cov(const std::filesystem::path& path, const Covariance& cov)
 {
-    auto pStream = path.empty() ? nullptr : FiffStream::start_file(path);
+    auto pStream = path.empty() ? nullptr : FIFFStream::start_file(path);
     if (!pStream) {
         return fail(ErrorCode::Io, "Cannot write the covariance to '{}'", mne::utf8_from_path(path));
     }

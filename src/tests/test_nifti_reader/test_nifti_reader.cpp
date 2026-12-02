@@ -24,7 +24,7 @@
 #include <mne/mri/nifti_reader.h>
 #include <mne/mri/mri_types.h>
 #include <mne/mri/mri_volume.h>
-#include <mne/io/fiff/fiff_file.h>
+#include <mne/io/fiff/fiff_constants.h>
 #include <zlib.h>
 
 //=============================================================================================================

@@ -198,7 +198,7 @@ static void stripSourceSpaceGeometry(InverseOperator& inv)
         sp.nearest.clear();
 
         // Clear distances
-        sp.dist = FiffSparseMatrix();
+        sp.dist = FIFFSparseMatrix();
         sp.dist_limit = 0;
     }
 }

@@ -225,7 +225,7 @@ Expected<void> Forward::write(const std::filesystem::path& path) const
     //   Open the file, create the directory
     //
     const std::string name = utf8_from_path(path);
-    auto t_pStream = FiffStream::start_file(path);
+    auto t_pStream = FIFFStream::start_file(path);
     if (!t_pStream) {
         return fail(ErrorCode::Io, "cannot write {}", name);
     }
@@ -372,10 +372,10 @@ Expected<void> Forward::write(const std::filesystem::path& path) const
     //   Update the directory
     //
     {
-        auto t_pStreamIn = FiffStream::open_update(path);
+        auto t_pStreamIn = FIFFStream::open_update(path);
         if (t_pStreamIn) {
             const auto& dir = t_pStreamIn->dir();
-            for (const FiffDirEntry& entry : dir) {
+            for (const FIFFDirEntry& entry : dir) {
                 if (entry.kind == FIFF_DIR_POINTER) {
                     fiff_int_t dirpos = static_cast<fiff_int_t>(t_pStreamIn->write_dir_entries(dir));
                     if (dirpos >= 0)
@@ -1129,17 +1129,17 @@ Expected<Forward> Forward::read(const std::filesystem::path& path)
 
 Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOptions& options)
 {
-    auto opened = FiffStream::open(path);
+    auto opened = FIFFStream::open(path);
     if (!opened) {
         return std::unexpected(opened.error());
     }
-    FiffStream& t_pStream = *opened;
+    FIFFStream& t_pStream = *opened;
     const std::string name = utf8_from_path(path);
     Log::info("Reading forward solution from {}...", name);
     //
     //   Find all forward solutions
     //
-    std::vector<std::shared_ptr<FiffDirNode>> fwds = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
+    std::vector<std::shared_ptr<FIFFDirNode>> fwds = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_FORWARD_SOLUTION);
 
     if (fwds.size() == 0) {
         return fail(ErrorCode::NotFound, "no forward solution in {}", name);
@@ -1147,7 +1147,7 @@ Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOpt
     //
     //   Parent MRI data
     //
-    std::vector<std::shared_ptr<FiffDirNode>> parent_mri = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
+    std::vector<std::shared_ptr<FIFFDirNode>> parent_mri = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
     if (parent_mri.size() == 0) {
         return fail(ErrorCode::Format, "no parent MRI information in {}", name);
     }
@@ -1178,9 +1178,9 @@ Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOpt
     //
     //   Locate and read the forward solutions
     //
-    std::optional<FiffTag> t_pTag;
-    std::shared_ptr<FiffDirNode> megnode;
-    std::shared_ptr<FiffDirNode> eegnode;
+    std::optional<FIFFTag> t_pTag;
+    std::shared_ptr<FIFFDirNode> megnode;
+    std::shared_ptr<FIFFDirNode> eegnode;
     for (const auto& fwd : fwds) {
         if (t_pTag = fwd->find_tag(t_pStream, FIFF_MNE_INCLUDED_METHODS); !t_pTag) {
             return fail(ErrorCode::Format, "a forward solution in {} lists no methods", name);
@@ -1370,8 +1370,8 @@ Expected<Forward> Forward::read(const std::filesystem::path& path, const ReadOpt
 
 //=============================================================================================================
 
-bool Forward::read_one(FiffStream& stream,
-                       const std::shared_ptr<FiffDirNode>& p_Node,
+bool Forward::read_one(FIFFStream& stream,
+                       const std::shared_ptr<FIFFDirNode>& p_Node,
                        Forward& one)
 {
     //
@@ -1381,7 +1381,7 @@ bool Forward::read_one(FiffStream& stream,
         return false;
 
     one.clear();
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
     if (t_pTag = p_Node->find_tag(stream, FIFF_MNE_SOURCE_ORIENTATION); !t_pTag) {
         stream.close();

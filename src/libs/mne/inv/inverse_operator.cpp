@@ -886,25 +886,25 @@ InverseOperator InverseOperator::prepare_inverse_operator(std::int32_t nAve, flo
 
 Expected<InverseOperator> InverseOperator::read(const std::filesystem::path& path)
 {
-    auto opened = FiffStream::open(path);
+    auto opened = FIFFStream::open(path);
     if (!opened) {
         return std::unexpected(opened.error());
     }
-    FiffStream& t_pStream = *opened;
+    FIFFStream& t_pStream = *opened;
     const std::string name = utf8_from_path(path);
     Log::info("Reading inverse operator decomposition from {}...", name);
     //
     //   Find all inverse operators
     //
-    std::vector<std::shared_ptr<FiffDirNode>> invs_list = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_INVERSE_SOLUTION);
+    std::vector<std::shared_ptr<FIFFDirNode>> invs_list = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_INVERSE_SOLUTION);
     if (invs_list.size() == 0) {
         return fail(ErrorCode::NotFound, "no inverse solution in {}", name);
     }
-    const std::shared_ptr<FiffDirNode>& invs = invs_list[0];
+    const std::shared_ptr<FIFFDirNode>& invs = invs_list[0];
     //
     //   Parent MRI data
     //
-    std::vector<std::shared_ptr<FiffDirNode>> parent_mri = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
+    std::vector<std::shared_ptr<FIFFDirNode>> parent_mri = t_pStream.dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
     if (parent_mri.size() == 0) {
         return fail(ErrorCode::Format, "no parent MRI information in {}", name);
     }
@@ -913,7 +913,7 @@ Expected<InverseOperator> InverseOperator::read(const std::filesystem::path& pat
     //   Methods and source orientations
     //
     InverseOperator inv;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     if (t_pTag = invs->find_tag(t_pStream, FIFF_MNE_INCLUDED_METHODS); !t_pTag) {
         return fail(ErrorCode::Format, "no included methods in {}", name);
     }
@@ -1078,7 +1078,7 @@ Expected<InverseOperator> InverseOperator::read(const std::filesystem::path& pat
 
 Expected<void> InverseOperator::write(const std::filesystem::path& path) const
 {
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return fail(ErrorCode::Io, "cannot write {}", utf8_from_path(path));
     }
@@ -1089,7 +1089,7 @@ Expected<void> InverseOperator::write(const std::filesystem::path& path) const
 
 //=============================================================================================================
 
-void InverseOperator::write_to_stream(FiffStream& stream) const
+void InverseOperator::write_to_stream(FIFFStream& stream) const
 {
     stream.start_block(FIFFB_MNE_INVERSE_SOLUTION);
 

@@ -47,13 +47,13 @@
  *
  * @since 3.0.0
  */
-inline void pruneFiffNode(mne::FiffDirNode& node,
+inline void pruneFiffNode(mne::FIFFDirNode& node,
                           const std::function<bool(int, int)>& dropTag,
                           const std::function<bool(int)>& dropBlock)
 {
-    std::erase_if(node.dir, [&](const mne::FiffDirEntry& entry) { return dropTag && dropTag(node.type, entry.kind); });
-    std::erase_if(node.children, [&](const std::shared_ptr<mne::FiffDirNode>& child) { return dropBlock && dropBlock(child->type); });
-    for (const std::shared_ptr<mne::FiffDirNode>& child : node.children) {
+    std::erase_if(node.dir, [&](const mne::FIFFDirEntry& entry) { return dropTag && dropTag(node.type, entry.kind); });
+    std::erase_if(node.children, [&](const std::shared_ptr<mne::FIFFDirNode>& child) { return dropBlock && dropBlock(child->type); });
+    for (const std::shared_ptr<mne::FIFFDirNode>& child : node.children) {
         pruneFiffNode(*child, dropTag, dropBlock);
     }
 }
@@ -76,18 +76,18 @@ inline bool copyFiffWithout(const std::filesystem::path& source,
                             const std::function<bool(int, int)>& dropTag,
                             const std::function<bool(int)>& dropBlock = {})
 {
-    auto in = mne::FiffStream::open(source);
+    auto in = mne::FIFFStream::open(source);
     if (!in) {
         return false;
     }
-    const std::shared_ptr<mne::FiffDirNode>& root = in->dirtree();
+    const std::shared_ptr<mne::FIFFDirNode>& root = in->dirtree();
     pruneFiffNode(*root, dropTag, dropBlock);
-    auto out = mne::FiffStream::start_file(target);
+    auto out = mne::FIFFStream::start_file(target);
     if (!out) {
         return false;
     }
-    for (const std::shared_ptr<mne::FiffDirNode>& child : root->children) {
-        if (!mne::FiffDirNode::copy_tree(*in, in->id(), std::span(&child, 1), *out)) {
+    for (const std::shared_ptr<mne::FIFFDirNode>& child : root->children) {
+        if (!mne::FIFFDirNode::copy_tree(*in, in->id(), std::span(&child, 1), *out)) {
             return false;
         }
     }

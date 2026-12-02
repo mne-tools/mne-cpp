@@ -631,7 +631,7 @@ void TestBids::testReadEdf()
     QVERIFY(mixed.open(QIODevice::WriteOnly));
     mixed.write(edfBytes);
     mixed.close();
-    EdfReader mixedReader;
+    EDFReader mixedReader;
     QVERIFY(mixedReader.open(stdpath(mixed.fileName())));
     const Eigen::MatrixXd mixedData = mixedReader.read_raw_segment(0, 4).cast<double>();
     Eigen::MatrixXd expected(3, 4);
@@ -643,7 +643,7 @@ void TestBids::testReadEdf()
     }
 
     // Like mne read_raw_edf: unrecognised labels are EEG; "Status" is an unscaled stim channel
-    EdfReader reduced;
+    EDFReader reduced;
     QVERIFY(reduced.open(dataPath() / "EEG/test_reduced.edf"));
     const mne::Info reducedInfo = reduced.info();
     const int a4 = mne::index_of(reducedInfo.ch_names, "A4");
@@ -668,7 +668,7 @@ void TestBids::testReadEdf()
         QVERIFY(plainFile.open(QIODevice::WriteOnly));
         plainFile.write(plain);
         plainFile.close();
-        EdfReader plainReader;
+        EDFReader plainReader;
         QVERIFY(plainReader.open(stdpath(plainFile.fileName())));
         QCOMPARE(plainReader.info().meas_date[0], seconds);
         QCOMPARE(plainReader.info().meas_date[1], 0);
@@ -688,7 +688,7 @@ void TestBids::testReadEdf()
     QVERIFY(bdf.open(QIODevice::WriteOnly));
     bdf.write(bdfBytes);
     bdf.close();
-    EdfReader bdfReader;
+    EDFReader bdfReader;
     QVERIFY(bdfReader.open(stdpath(bdf.fileName())));
     QCOMPARE(bdfReader.sample_count(), 4L);
     QCOMPARE(bdfReader.info().chs[2].kind, FIFFV_STIM_CH);

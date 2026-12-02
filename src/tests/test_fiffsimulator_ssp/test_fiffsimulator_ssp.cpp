@@ -11,7 +11,7 @@
  *
  * @brief    Smoke test for the FiffSimulator → WriteToFile replay path:
  *           verifies that SSP projectors and the bad-channel list survive a full
- *           in-memory FIFF round trip through FiffStream::start_writing_raw +
+ *           in-memory FIFF round trip through FIFFStream::start_writing_raw +
  *           read_raw_fif (the exact APIs WriteToFile drives).
  *           QSKIPped when sample data is not available.
  */
@@ -106,7 +106,7 @@ void TestFiffSimulatorSsp::sspAndBadsRoundTripThroughFiffWrite()
 
     Eigen::RowVectorXd cals;
     {
-        auto pOut = FiffStream::start_writing_raw(outPath.toStdString(), infoForWrite, cals);
+        auto pOut = FIFFStream::start_writing_raw(outPath.toStdString(), infoForWrite, cals);
         QVERIFY2(pOut, "start_writing_raw returned null");
 
         const fiff_int_t firstSamp = srcRaw.first_samp;

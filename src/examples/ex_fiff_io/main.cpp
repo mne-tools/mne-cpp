@@ -9,7 +9,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     July, 2012
- * @brief     Read the data sets of a FIFF file through the generic FiffIO interface and write its raw data back to disk.
+ * @brief     Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
  *
  * With MNE_CPP_FIGURE_DIR set, the segment read from the source and the same segment of the written copy are
  * written as a figure.
@@ -22,7 +22,7 @@
 #include <mne/base/log.h>
 #include <math.h>
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -247,7 +247,7 @@ int main(int argc, char* argv[])
     const QString sample = QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/";
     const std::vector<std::filesystem::path> files{(sample + "sample_audvis_raw.fif").toStdU16String()};
 
-    FiffIO p_fiffIO(files);
+    FIFFFile p_fiffIO(files);
 
     std::cout << p_fiffIO << std::endl;
 
@@ -298,7 +298,7 @@ int main(int argc, char* argv[])
             place(figure, raw_panel("Source: sample_audvis_raw.fif", channels, sourceRows, first, 0, raw.info.sfreq, 490, 520), 0, 0);
             place(figure, raw_panel("Copy: sample_out_raw-0.fif", channels, copiedRows, first, 0, copy.info.sfreq, 490, 520), 490, 0);
             viz::FigureWriter::save(figure, "source_and_copy",
-                                    std::format("The segment from 100 to 102 s of {} channels as FiffIO read it (left) and in the copy FiffIO::write wrote (right): {}.",
+                                    std::format("The segment from 100 to 102 s of {} channels as FIFFFile read it (left) and in the copy FIFFFile::write wrote (right): {}.",
                                                 channels.size(), difference == 0.0 ? std::string("the samples are identical") : std::format("they differ by at most {:.1e} of the largest value, the precision of the float samples of the copy", difference)));
         }
     }

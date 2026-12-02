@@ -7,7 +7,7 @@
 //
 // Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
 //         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef, InvNamedVector,
-//         InvDeriv, InvDerivSet, DescriptionParser, InvMeasData, InvMeasDataSet
+//         InvDeriv, InvDerivSet, InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
 // buffer loading, projection, compensation, filtering, and data extraction.
@@ -50,7 +50,6 @@
 #include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/inv/inv_deriv_set.h>
-#include <mne/io/description_parser.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
@@ -88,7 +87,7 @@ constexpr float kRawSfreq = 600.0f;
 std::filesystem::path writeRaw(const QTemporaryDir& dir, const QString& name, const RawLayout& layout)
 {
     std::filesystem::path path = dir.filePath(name).toStdU16String();
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return {};
     }
@@ -165,7 +164,7 @@ std::filesystem::path writeSparseNamedMatrix(const QTemporaryDir& dir,
                                              bool dense = false)
 {
     std::filesystem::path path = dir.filePath(name).toStdU16String();
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return {};
     }
@@ -197,7 +196,7 @@ std::filesystem::path writeSparseNamedMatrix(const QTemporaryDir& dir,
 // Reads the sparse named matrix from the FIFFB_MNE block
 std::unique_ptr<InvSparseNamedMatrix> readSparseNamedMatrix(const std::filesystem::path& path, int kind = FIFF_MNE_DERIVATION_DATA)
 {
-    FiffStream stream(path);
+    FIFFStream stream(path);
     if (!stream.open()) {
         return nullptr;
     }
@@ -209,7 +208,7 @@ std::unique_ptr<InvSparseNamedMatrix> readSparseNamedMatrix(const std::filesyste
 std::filesystem::path writeSss(const QTemporaryDir& dir, const QString& name, int ncomp)
 {
     std::filesystem::path path = dir.filePath(name).toStdU16String();
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return {};
     }
@@ -324,11 +323,6 @@ private slots:
     void rawData_pickData();
     void rawData_setupFilterBufs();
     void rawData_compensateBuffer();
-
-    // ── DescriptionParser ──
-    void descParser_parseAverageFile();
-    void descParser_parseCovarianceFile();
-    void descParser_invalidFileReturnsError();
 
     // ── InvMeasDataSet ──
     void measDataSet_defaultConstruction();
@@ -620,7 +614,7 @@ void TestMneRawProjComp::deriv_defaultConstruction()
     bipolar.insert(0, 1) = -1.0f;
     InvSparseNamedMatrix named;
     QCOMPARE(named.nrow(), 0);
-    named.data = FiffSparseMatrix(std::move(bipolar));
+    named.data = FIFFSparseMatrix(std::move(bipolar));
     QCOMPARE(named.nrow(), 1);
     QCOMPARE(named.ncol(), 3);
     deriv.deriv_data = std::make_unique<InvSparseNamedMatrix>(named);
@@ -736,7 +730,7 @@ void TestMneRawProjComp::projOp_readFromFile()
         QFile file(dir.filePath(name));
         if (!file.open(QIODevice::WriteOnly))
             return QString();
-        auto stream = FiffStream::start_file(dir.filePath(name).toStdU16String());
+        auto stream = FIFFStream::start_file(dir.filePath(name).toStdU16String());
         if (block) {
             stream->start_block(FIFFB_PROJ);
             const fiff_int_t two = 2;
@@ -915,7 +909,7 @@ void TestMneRawProjComp::rawInfo_loadFromFile()
 
 void TestMneRawProjComp::rawInfo_findNodes()
 {
-    FiffStream stream(rawPath().toStdU16String());
+    FIFFStream stream(rawPath().toStdU16String());
     QVERIFY(stream.open());
 
     // find_raw searches from the root via dir_tree_find
@@ -937,19 +931,19 @@ void TestMneRawProjComp::rawInfo_findNodes()
 
 void TestMneRawProjComp::rawInfo_getMeasInfo()
 {
-    FiffStream stream(rawPath().toStdU16String());
+    FIFFStream stream(rawPath().toStdU16String());
     QVERIFY(stream.open());
 
     // find_raw to get a node inside the FIFFB_MEAS block
     auto rawNode = InvRawInfo::find_raw(stream.dirtree());
     QVERIFY(rawNode != nullptr);
 
-    std::unique_ptr<FiffId> id;
+    std::unique_ptr<FIFFId> id;
     int nchan = 0;
     float sfreq = 0, highpass = 0, lowpass = 0;
     std::vector<ChannelInfo> chp;
     mne::Transform trans;
-    FiffTime start_time;
+    FIFFTime start_time;
 
     int result = InvRawInfo::get_meas_info(stream, rawNode, id, &nchan,
                                            &sfreq, &highpass, &lowpass,
@@ -994,10 +988,10 @@ void TestMneRawProjComp::rawInfo_loadWrittenFiles()
     QCOMPARE(info->buf_size, kRawNsamp);
 
     // The overload without the start time
-    FiffStream stream(plain);
+    FIFFStream stream(plain);
     QVERIFY(stream.open());
-    std::shared_ptr<FiffDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
-    std::unique_ptr<FiffId> id;
+    std::shared_ptr<FIFFDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
+    std::unique_ptr<FIFFId> id;
     int nchan = 0;
     float sfreq = 0.0f;
     float highpass = 0.0f;
@@ -1247,87 +1241,6 @@ void TestMneRawProjComp::rawData_compensateBuffer()
     // Compensate buffer - should succeed even if no compensation needed
     int result = raw->compensate_buffer(&raw->bufs[0]);
     QVERIFY(result >= 0);
-}
-
-//=============================================================================================================
-// DescriptionParser tests
-//=============================================================================================================
-
-void TestMneRawProjComp::descParser_parseAverageFile()
-{
-    // Create a temporary .ave description file
-    QTemporaryDir tmpDir;
-    QVERIFY(tmpDir.isValid());
-    QString aveFile = tmpDir.path() + "/test.ave";
-    {
-        QFile f(aveFile);
-        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream ts(&f);
-        ts << "# Test average description\n"
-           << "average {\n"
-           << "    category {\n"
-           << "        name      \"Auditory Left\"\n"
-           << "        event     1\n"
-           << "        tmin      -0.2\n"
-           << "        tmax      0.5\n"
-           << "        bmin      -0.2\n"
-           << "        bmax      0.0\n"
-           << "    }\n"
-           << "    category {\n"
-           << "        name      \"Auditory Right\"\n"
-           << "        event     2\n"
-           << "        tmin      -0.2\n"
-           << "        tmax      0.5\n"
-           << "        bmin      -0.2\n"
-           << "        bmax      0.0\n"
-           << "    }\n"
-           << "}\n";
-    }
-
-    const std::optional<AverageDescription> desc = DescriptionParser::read_average(aveFile.toStdU16String());
-    QVERIFY(desc);
-    QCOMPARE(desc->categories.size(), 2);
-    QCOMPARE(desc->categories[0].comment, QString("Auditory Left"));
-    QCOMPARE(desc->categories[0].events[0], 1u);
-    QVERIFY(qAbs(desc->categories[0].tmin - (-0.2f)) < 1e-5);
-    QVERIFY(qAbs(desc->categories[0].tmax - 0.5f) < 1e-5);
-    QCOMPARE(desc->categories[1].comment, QString("Auditory Right"));
-    QCOMPARE(desc->categories[1].events[0], 2u);
-}
-
-void TestMneRawProjComp::descParser_parseCovarianceFile()
-{
-    QTemporaryDir tmpDir;
-    QVERIFY(tmpDir.isValid());
-    QString covFile = tmpDir.path() + "/test.cov";
-    {
-        QFile f(covFile);
-        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Text));
-        QTextStream ts(&f);
-        ts << "# Test covariance description\n"
-           << "cov {\n"
-           << "    def {\n"
-           << "        tmin      -0.2\n"
-           << "        tmax      0.0\n"
-           << "        bmin      -0.2\n"
-           << "        bmax      0.0\n"
-           << "        event     1\n"
-           << "    }\n"
-           << "}\n";
-    }
-
-    const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covFile.toStdU16String());
-    QVERIFY(desc);
-    QVERIFY(desc->defs.size() >= 1);
-}
-
-void TestMneRawProjComp::descParser_invalidFileReturnsError()
-{
-    const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/path.ave");
-    QVERIFY(!desc);
-
-    const std::optional<CovDescription> covDesc = DescriptionParser::read_covariance("/nonexistent/path.cov");
-    QVERIFY(!covDesc);
 }
 
 //=============================================================================================================

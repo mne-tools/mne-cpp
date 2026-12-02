@@ -203,7 +203,7 @@ struct TriangleProjection
 //=============================================================================================================
 
 MorphMap::MorphMap(const MorphMap& other)
-: map(other.map ? std::make_unique<FiffSparseMatrix>(*other.map) : nullptr)
+: map(other.map ? std::make_unique<FIFFSparseMatrix>(*other.map) : nullptr)
 , best(other.best)
 , hemi(other.hemi)
 , from_subj(other.from_subj)
@@ -272,7 +272,7 @@ MorphMap MorphMap::compute(const MatrixX3f& fromRr, const MatrixX3i& fromTris, c
     }
     SparseMatrix<float> matrix(to.rows(), from.rows());
     matrix.setFromTriplets(weights.begin(), weights.end());
-    result.map = std::make_unique<FiffSparseMatrix>(std::move(matrix));
+    result.map = std::make_unique<FIFFSparseMatrix>(std::move(matrix));
     return result;
 }
 
@@ -280,12 +280,12 @@ MorphMap MorphMap::compute(const MatrixX3f& fromRr, const MatrixX3i& fromTris, c
 
 std::optional<MorphMap> MorphMap::read(const std::filesystem::path& path, const std::string& fromSubj, const std::string& toSubj, int hemi)
 {
-    FiffStream stream(path);
+    FIFFStream stream(path);
     if (hemi < 0 || hemi > 1 || !stream.open()) {
         return std::nullopt;
     }
-    std::optional<FiffTag> tag;
-    for (const std::shared_ptr<FiffDirNode>& node : stream.dirtree()->dir_tree_find(FIFFB_MNE_MORPH_MAP)) {
+    std::optional<FIFFTag> tag;
+    for (const std::shared_ptr<FIFFDirNode>& node : stream.dirtree()->dir_tree_find(FIFFB_MNE_MORPH_MAP)) {
         const auto hemiTag = node->find_tag(stream, FIFF_MNE_HEMI);
         if (!hemiTag || *hemiTag->to_int() != kHemiKind[hemi]) {
             continue;
@@ -302,7 +302,7 @@ std::optional<MorphMap> MorphMap::read(const std::filesystem::path& path, const 
             break;
         }
         MorphMap result;
-        result.map = FiffSparseMatrix::fiff_get_float_sparse_matrix(*tag);
+        result.map = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*tag);
         if (!result.map) {
             break;
         }
@@ -319,7 +319,7 @@ std::optional<MorphMap> MorphMap::read(const std::filesystem::path& path, const 
 
 bool MorphMap::write(const std::filesystem::path& path, const std::vector<const MorphMap*>& maps)
 {
-    auto stream = FiffStream::start_file(path);
+    auto stream = FIFFStream::start_file(path);
     if (!stream) {
         return false;
     }

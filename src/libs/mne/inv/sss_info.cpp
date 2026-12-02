@@ -24,7 +24,6 @@
 #include "sss_info.h"
 
 #include <mne/base/log.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
@@ -93,7 +92,7 @@ SSSInfo::~SSSInfo() = default;
 
 std::unique_ptr<SSSInfo> SSSInfo::read(const std::filesystem::path& name)
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     std::unique_ptr<SSSInfo> s;
 
@@ -106,12 +105,12 @@ std::unique_ptr<SSSInfo> SSSInfo::read(const std::filesystem::path& name)
 
 //=============================================================================================================
 
-std::unique_ptr<SSSInfo> SSSInfo::read_from_node(FiffStream& stream, const std::shared_ptr<FiffDirNode>& start)
+std::unique_ptr<SSSInfo> SSSInfo::read_from_node(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& start)
 {
     auto s = std::make_unique<SSSInfo>();
-    std::vector<std::shared_ptr<FiffDirNode>> sss;
-    std::shared_ptr<FiffDirNode> node;
-    std::optional<FiffTag> t_pTag;
+    std::vector<std::shared_ptr<FIFFDirNode>> sss;
+    std::shared_ptr<FIFFDirNode> node;
+    std::optional<FIFFTag> t_pTag;
     const float* r0;
     int j, p, q, n;
     /*

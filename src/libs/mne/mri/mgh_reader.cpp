@@ -33,7 +33,6 @@
 #include <mne/core/transform.h>
 #include <mne/core/transform_set.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>

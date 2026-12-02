@@ -140,8 +140,8 @@ public:
     int mne_kind;                                   /**< MNE-internal compensation kind. */
     bool calibrated;                                /**< Whether the coefficients are already calibrated. */
     std::unique_ptr<FwdNamedMatrix> data;           /**< The compensation matrix. */
-    std::unique_ptr<mne::FiffSparseMatrix> presel;  /**< Sparse selector applied before compensation. */
-    std::unique_ptr<mne::FiffSparseMatrix> postsel; /**< Sparse selector applied after compensation. */
+    std::unique_ptr<mne::FIFFSparseMatrix> presel;  /**< Sparse selector applied before compensation. */
+    std::unique_ptr<mne::FIFFSparseMatrix> postsel; /**< Sparse selector applied after compensation. */
     Eigen::VectorXf presel_data;                    /**< Intermediate buffer for pre-selection results. */
     Eigen::VectorXf comp_data;                      /**< Intermediate buffer for compensation results. */
     Eigen::VectorXf postsel_data;                   /**< Intermediate buffer for post-selection results. */

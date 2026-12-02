@@ -211,7 +211,7 @@ int main(int argc, char* argv[])
     //
     // Write FIFF output with CTF compensation data
     //
-    auto stream = FiffStream::start_file(path_from_utf8(outFile));
+    auto stream = FIFFStream::start_file(path_from_utf8(outFile));
     if (!stream) {
         Log::critical("Cannot create output FIFF file.");
         return 1;

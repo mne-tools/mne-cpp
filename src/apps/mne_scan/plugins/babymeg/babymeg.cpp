@@ -109,13 +109,13 @@ std::string BabyMEG::uri() const
 void BabyMEG::addSystemInfo(Info& info)
 {
     const std::filesystem::path resources = QCoreApplication::applicationDirPath().toStdString() + "/../resources/mne_scan/plugins/babymeg";
-    if (auto header = FiffStream::open(resources / "header.fif")) {
+    if (auto header = FIFFStream::open(resources / "header.fif")) {
         info.projs = header->read_proj(header->dirtree());
         for (Projection& proj : info.projs) {
             proj.active = false;
         }
     }
-    if (auto compensators = FiffStream::open(resources / "compensator.fif")) {
+    if (auto compensators = FIFFStream::open(resources / "compensator.fif")) {
         info.comps = compensators->read_ctf_comp(compensators->dirtree(), info.chs);
     }
     std::ifstream bads(resources / "babymeg_bad_channels.txt");

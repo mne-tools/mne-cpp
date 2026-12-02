@@ -135,7 +135,7 @@ public:
     Eigen::SparseMatrix<double> toEigen() const;
 
 public:
-    std::unique_ptr<mne::FiffSparseMatrix> map; /**< Destination x source interpolation weights. */
+    std::unique_ptr<mne::FIFFSparseMatrix> map; /**< Destination x source interpolation weights. */
     Eigen::VectorXi best;                       /**< Nearest source vertex of every destination vertex (computed maps only). */
     int hemi = -1;                              /**< 0 for the left, 1 for the right hemisphere, -1 if unknown. */
     std::string from_subj;                      /**< Source subject. */

@@ -94,7 +94,7 @@ public:
      * @return Shared pointer to the enclosing FIFFB_MEAS node, or an empty
      *         shared pointer if no such node is found.
      */
-    static std::shared_ptr<mne::FiffDirNode> find_meas(const std::shared_ptr<mne::FiffDirNode>& node);
+    static std::shared_ptr<mne::FIFFDirNode> find_meas(const std::shared_ptr<mne::FIFFDirNode>& node);
 
     /**
      * Finds the FIFFB_MEAS_INFO child node within the nearest FIFFB_MEAS block.
@@ -108,7 +108,7 @@ public:
      * @return Shared pointer to the FIFFB_MEAS_INFO node, or an empty shared
      *         pointer if not found.
      */
-    static std::shared_ptr<mne::FiffDirNode> find_meas_info(const std::shared_ptr<mne::FiffDirNode>& node);
+    static std::shared_ptr<mne::FIFFDirNode> find_meas_info(const std::shared_ptr<mne::FIFFDirNode>& node);
 
     /**
      * Finds the raw data block in the FIFF directory tree.
@@ -121,7 +121,7 @@ public:
      * @return Shared pointer to the raw data directory node, or an empty shared
      *         pointer if neither raw nor continuous data blocks are found.
      */
-    static std::shared_ptr<mne::FiffDirNode> find_raw(const std::shared_ptr<mne::FiffDirNode>& node);
+    static std::shared_ptr<mne::FIFFDirNode> find_raw(const std::shared_ptr<mne::FIFFDirNode>& node);
 
     /**
      * Finds the MaxShield raw data block in the FIFF directory tree.
@@ -134,7 +134,7 @@ public:
      * @return Shared pointer to the MaxShield raw data directory node, or an
      *         empty shared pointer if no such block is found.
      */
-    static std::shared_ptr<mne::FiffDirNode> find_maxshield(const std::shared_ptr<mne::FiffDirNode>& node);
+    static std::shared_ptr<mne::FIFFDirNode> find_maxshield(const std::shared_ptr<mne::FIFFDirNode>& node);
 
     /**
      * Reads measurement information from the nearest FIFFB_MEAS_INFO parent of a node.
@@ -159,16 +159,16 @@ public:
      *
      * @return 0 on success, -1 on failure.
      */
-    static int get_meas_info(mne::FiffStream& stream,
-                             std::shared_ptr<mne::FiffDirNode>& node,
-                             std::unique_ptr<mne::FiffId>& id,
+    static int get_meas_info(mne::FIFFStream& stream,
+                             std::shared_ptr<mne::FIFFDirNode>& node,
+                             std::unique_ptr<mne::FIFFId>& id,
                              int* nchan,
                              float* sfreq,
                              float* highpass,
                              float* lowpass,
                              std::vector<mne::ChannelInfo>& chp,
                              mne::Transform& trans,
-                             mne::FiffTime& start_time);
+                             mne::FIFFTime& start_time);
 
     /**
      * @overload
@@ -186,9 +186,9 @@ public:
      *
      * @return 0 on success, -1 on failure.
      */
-    static int get_meas_info(mne::FiffStream& stream,
-                             std::shared_ptr<mne::FiffDirNode>& node,
-                             std::unique_ptr<mne::FiffId>& id,
+    static int get_meas_info(mne::FIFFStream& stream,
+                             std::shared_ptr<mne::FIFFDirNode>& node,
+                             std::unique_ptr<mne::FIFFId>& id,
                              int* nchan,
                              float* sfreq,
                              float* highpass,
@@ -216,7 +216,7 @@ public:
 
 public:
     std::string filename;                  /**< The name of the file this comes from. */
-    std::unique_ptr<mne::FiffId> id;       /**< Measurement id from the file. */
+    std::unique_ptr<mne::FIFFId> id;       /**< Measurement id from the file. */
     int nchan;                             /**< Number of channels. */
     std::vector<mne::ChannelInfo> chInfo;  /**< Channel info data . */
     int coord_frame;                       /**< Which coordinate frame are the
@@ -226,10 +226,10 @@ public:
     float sfreq;                           /**< Sampling frequency. */
     float lowpass;                         /**< Lowpass filter setting. */
     float highpass;                        /**< Highpass filter setting. */
-    mne::FiffTime start_time;              /**< Acquisition start time (from meas date or block id). */
+    mne::FIFFTime start_time;              /**< Acquisition start time (from meas date or block id). */
     int buf_size;                          /**< Buffer size in samples. */
     int maxshield_data;                    /**< Are these unprocessed MaxShield data. */
-    std::vector<mne::FiffDirEntry> rawDir; /**< Directory of raw data tags (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, etc.). */
+    std::vector<mne::FIFFDirEntry> rawDir; /**< Directory of raw data tags (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, etc.). */
 };
 
 //=============================================================================================================

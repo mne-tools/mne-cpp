@@ -272,7 +272,7 @@ public:
      *
      * @return FIFF_OK on success, FIFF_FAIL on error.
      */
-    int writeToStream(mne::FiffStream& stream, bool selected_only) const;
+    int writeToStream(mne::FIFFStream& stream, bool selected_only) const;
 
     //=========================================================================================================
     /**
@@ -314,7 +314,7 @@ private:
      *
      * @return OK on success, FAIL on error.
      */
-    int writeVolumeInfo(mne::FiffStream& stream, bool selected_only) const;
+    int writeVolumeInfo(mne::FIFFStream& stream, bool selected_only) const;
 };
 
 //=============================================================================================================

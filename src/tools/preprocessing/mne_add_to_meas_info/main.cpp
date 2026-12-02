@@ -69,7 +69,7 @@ int main(int argc, char* argv[])
     Log::info("Destination file : {}", destName);
 
     // Read all tags from the source file
-    FiffStream addStream(path_from_utf8(addName));
+    FIFFStream addStream(path_from_utf8(addName));
     if (!addStream.open()) {
         Log::critical("Cannot open source file: {}", addName);
         return 1;
@@ -77,13 +77,13 @@ int main(int argc, char* argv[])
 
     // As MNE-C: every tag but the file header and the NOPs, blocks included, chained sequentially; the directory
     // ends with a sentinel that is no tag
-    std::vector<FiffTag> tagsToAdd;
-    for (const FiffDirEntry& entry : addStream.dir()) {
+    std::vector<FIFFTag> tagsToAdd;
+    for (const FIFFDirEntry& entry : addStream.dir()) {
         if (entry.pos < 0 || entry.kind == FIFF_FILE_ID || entry.kind == FIFF_DIR_POINTER || entry.kind == FIFF_DIR ||
             entry.kind == FIFF_FREE_LIST || entry.kind == FIFF_NOP) {
             continue;
         }
-        std::optional<FiffTag> tag = addStream.read_tag(entry.pos);
+        std::optional<FIFFTag> tag = addStream.read_tag(entry.pos);
         if (!tag) {
             Log::critical("Cannot read a tag of {}", addName);
             return 1;
@@ -100,7 +100,7 @@ int main(int argc, char* argv[])
         return 0;
     }
 
-    auto destStream = FiffStream::open_update(path_from_utf8(destName));
+    auto destStream = FIFFStream::open_update(path_from_utf8(destName));
     if (!destStream) {
         Log::critical("Cannot open destination file for update: {}", destName);
         return 1;
@@ -108,13 +108,13 @@ int main(int argc, char* argv[])
 
     // As MNE-C (fiff_insert_after): the tags go to the end of the file, and the tag before the end of the
     // measurement info block points to them, the last of them back to that block end
-    const std::vector<FiffDirEntry>& dir = destStream->dir();
+    const std::vector<FIFFDirEntry>& dir = destStream->dir();
     std::ptrdiff_t blockEnd = -1;
     for (std::ptrdiff_t k = 1; k < std::ssize(dir) && blockEnd < 0; ++k) {
         if (dir[k].kind != FIFF_BLOCK_END) {
             continue;
         }
-        const std::optional<FiffTag> tag = destStream->read_tag(dir[k].pos);
+        const std::optional<FIFFTag> tag = destStream->read_tag(dir[k].pos);
         const std::int32_t* block = tag ? tag->to_int() : nullptr;
         if (block && *block == FIFFB_MEAS_INFO) {
             blockEnd = k;
@@ -126,7 +126,7 @@ int main(int argc, char* argv[])
     }
     const fiff_long_t afterPos = dir[blockEnd - 1].pos;
     const fiff_long_t blockEndPos = dir[blockEnd].pos;
-    std::optional<FiffTag> after = destStream->read_tag(afterPos);
+    std::optional<FIFFTag> after = destStream->read_tag(afterPos);
     if (!after) {
         Log::critical("Cannot read the destination file: {}", destName);
         return 1;
@@ -134,7 +134,7 @@ int main(int argc, char* argv[])
 
     fiff_long_t first = -1;
     for (std::size_t k = 0; k < tagsToAdd.size(); ++k) {
-        FiffTag& tag = tagsToAdd[k];
+        FIFFTag& tag = tagsToAdd[k];
         if (k + 1 == tagsToAdd.size()) {
             tag.next = static_cast<fiff_int_t>(blockEndPos);
         }

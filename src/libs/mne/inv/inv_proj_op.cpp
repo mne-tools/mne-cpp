@@ -245,15 +245,15 @@ bool InvProjOp::project_vector(Eigen::Ref<Eigen::VectorXf> vec, bool do_compleme
 
 //=============================================================================================================
 
-std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FiffStream& stream, const std::shared_ptr<FiffDirNode>& start)
+std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FIFFStream& stream, const std::shared_ptr<FIFFDirNode>& start)
 /*
      * Load all the linear projection data
      */
 {
-    std::vector<std::shared_ptr<FiffDirNode>> proj;
-    std::shared_ptr<FiffDirNode> start_node;
-    std::vector<std::shared_ptr<FiffDirNode>> items;
-    std::shared_ptr<FiffDirNode> node;
+    std::vector<std::shared_ptr<FIFFDirNode>> proj;
+    std::shared_ptr<FIFFDirNode> start_node;
+    std::vector<std::shared_ptr<FIFFDirNode>> items;
+    std::shared_ptr<FIFFDirNode> node;
     int k;
     std::string item_desc;
     int global_nchan, item_nchan;
@@ -261,7 +261,7 @@ std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FiffStream& stream, const s
     int item_kind;
     int item_nvec;
     int item_active;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
 
     if (!start || start->empty())
         start_node = stream.dirtree();
@@ -329,7 +329,7 @@ std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FiffStream& stream, const s
             return nullptr;
         }
 
-        item_names = FiffStream::split_name_list(t_pTag->to_string());
+        item_names = FIFFStream::split_name_list(t_pTag->to_string());
 
         if (static_cast<int>(item_names.size()) != item_nchan) {
             mne::Log::critical("Channel name list incorrectly specified for proj item # {}", k + 1);
@@ -386,12 +386,12 @@ std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FiffStream& stream, const s
 
 std::unique_ptr<InvProjOp> InvProjOp::read(const std::filesystem::path& name)
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     if (!stream.open())
         return nullptr;
 
-    std::shared_ptr<FiffDirNode> t_default;
+    std::shared_ptr<FIFFDirNode> t_default;
     auto res = read_from_node(stream, t_default);
 
     stream.close();

@@ -42,8 +42,8 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FiffDirNode;
-class FiffStream;
+class FIFFDirNode;
+class FIFFStream;
 class TransformSet;
 
 //=============================================================================================================
@@ -87,8 +87,8 @@ class TransformSet;
  *
  * @since 3.0.0
  */
-[[nodiscard]] IOSHARED_EXPORT mne::Expected<Transform> read_trans(FiffStream& stream,
-                                                                  const std::shared_ptr<FiffDirNode>& node,
+[[nodiscard]] IOSHARED_EXPORT mne::Expected<Transform> read_trans(FIFFStream& stream,
+                                                                  const std::shared_ptr<FIFFDirNode>& node,
                                                                   int from,
                                                                   int to);
 
@@ -156,7 +156,7 @@ IOSHARED_EXPORT int read_trans_chain(const std::filesystem::path& path, Transfor
  *
  * @since 3.0.0
  */
-IOSHARED_EXPORT void write_trans_chain(FiffStream& stream, const TransformSet& chain);
+IOSHARED_EXPORT void write_trans_chain(FIFFStream& stream, const TransformSet& chain);
 
 } // namespace mne
 

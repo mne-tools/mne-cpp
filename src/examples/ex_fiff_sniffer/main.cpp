@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_io.h>
+#include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/digitizer_data.h>
 ////////////////////////
@@ -230,9 +230,9 @@ viz::DisplayList raw_panel(const std::string& title, std::vector<viz::TraceBuffe
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
-void write_byte_order_figure(FiffStream& stream, const Info& info)
+void write_byte_order_figure(FIFFStream& stream, const Info& info)
 {
-    const std::vector<std::shared_ptr<FiffDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
     if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
         return;
     }
@@ -263,12 +263,12 @@ void write_byte_order_figure(FiffStream& stream, const Info& info)
     }
     int firstSample = 0;
     bool integers = true;
-    for (const FiffDirEntry& entry : blocks.front()->dir) {
+    for (const FIFFDirEntry& entry : blocks.front()->dir) {
         if (asStream.front().size() >= maxSamples) {
             break;
         }
         if (entry.kind == FIFF_FIRST_SAMPLE) {
-            if (const std::optional<FiffTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
+            if (const std::optional<FIFFTag> tag = stream.read_tag(entry.pos); tag && tag->to_int()) {
                 firstSample = *tag->to_int();
             }
             continue;
@@ -276,7 +276,7 @@ void write_byte_order_figure(FiffStream& stream, const Info& info)
         if (entry.kind != FIFF_DATA_BUFFER) {
             continue;
         }
-        const std::optional<FiffTag> tag = stream.read_tag(entry.pos);
+        const std::optional<FIFFTag> tag = stream.read_tag(entry.pos);
         if (!tag || (tag->type != FIFFT_DAU_PACK16 && tag->type != FIFFT_SHORT && tag->type != FIFFT_INT && tag->type != FIFFT_FLOAT)) {
             return;
         }
@@ -389,15 +389,15 @@ int main(int argc, char* argv[])
             bytes.insert(bytes.end(), 4 * sizeof(std::int32_t), std::byte{0xFF});
         }
 
-        mne::FiffStream stream(std::make_unique<mne::MemoryByteStream>(std::move(bytes)));
+        mne::FIFFStream stream(std::make_unique<mne::MemoryByteStream>(std::move(bytes)));
         stream.set_little_endian(littleEndian);
 
         if (stream.open()) {
             mne::Info FifInfo;
-            std::shared_ptr<mne::FiffDirNode> DirNode;
+            std::shared_ptr<mne::FIFFDirNode> DirNode;
 
             if (stream.read_meas_info(stream.dirtree(), FifInfo, DirNode)) {
-                mne::FiffIO p_fiffIO(parser.value(inputOption).toStdU16String());
+                mne::FIFFFile p_fiffIO(parser.value(inputOption).toStdU16String());
 
                 std::cout << "Num. raw dat sets: " << p_fiffIO.raw.size() << "\n";
                 std::cout << "Num. evoked sets: " << p_fiffIO.evoked.size() << "\n";

@@ -853,13 +853,13 @@ bool AnnotationModel::loadAnnotationJson(QFile& qFile)
 
 bool AnnotationModel::loadAnnotationFif(QFile& qFile)
 {
-    mne::FiffStream stream(qFile.fileName().toStdU16String());
+    mne::FIFFStream stream(qFile.fileName().toStdU16String());
     if (!stream.open()) {
         Log::warning("AnnotationModel: could not open annotation fif {}", qFile.fileName().toStdString());
         return false;
     }
 
-    const std::vector<std::shared_ptr<mne::FiffDirNode>> annotationBlocks =
+    const std::vector<std::shared_ptr<mne::FIFFDirNode>> annotationBlocks =
         stream.dirtree()->dir_tree_find(FiffBlockMneAnnotations);
 
     if (annotationBlocks.empty()) {
@@ -877,7 +877,7 @@ bool AnnotationModel::loadAnnotationFif(QFile& qFile)
 
     for (int entryIndex = 0; entryIndex < annotationBlocks.front()->nent(); ++entryIndex) {
         const auto& directoryEntry = annotationBlocks.front()->dir.at(entryIndex);
-        std::optional<mne::FiffTag> tag;
+        std::optional<mne::FIFFTag> tag;
         if (tag = stream.read_tag(directoryEntry.pos); !tag) {
             continue;
         }
@@ -1252,7 +1252,7 @@ bool AnnotationModel::saveAnnotationJson(QFile& qFile) const
 
 bool AnnotationModel::saveAnnotationFif(QFile& qFile) const
 {
-    auto stream = mne::FiffStream::start_file(std::filesystem::path(qFile.fileName().toStdU16String()));
+    auto stream = mne::FIFFStream::start_file(std::filesystem::path(qFile.fileName().toStdU16String()));
     if (!stream) {
         Log::warning("AnnotationModel: could not write annotation fif {}", qFile.fileName().toStdString());
         return false;

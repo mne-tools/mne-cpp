@@ -277,11 +277,11 @@ private slots:
     }
 
     //=========================================================================
-    // FiffId
+    // FIFFId
     //=========================================================================
     void fiffId_newFileId()
     {
-        FiffId id = FiffId::new_file_id();
+        FIFFId id = FIFFId::new_file_id();
         QVERIFY(id.version > 0 || true);
     }
 };

@@ -925,7 +925,7 @@ SourceSpace::SourceSpace(int np)
     // nearest is std::vector<NearestSource> — default-constructed empty
     // patches is std::vector<optional<SourcePatch>> — default-constructed empty
 
-    dist = mne::FiffSparseMatrix();
+    dist = mne::FIFFSparseMatrix();
     dist_limit = -1.0;
 
     voxel_surf_RAS_t.reset();
@@ -1198,7 +1198,7 @@ std::unique_ptr<SourceSpace> SourceSpace::create_source_space(int np)
     res->subject.clear();
     res->type = FIFFV_MNE_SPACE_SURFACE;
 
-    res->dist = mne::FiffSparseMatrix();
+    res->dist = mne::FIFFSparseMatrix();
     res->dist_limit = -1.0;
 
     res->voxel_surf_RAS_t.reset();
@@ -1723,13 +1723,13 @@ int SourceSpace::read_source_spaces(const std::filesystem::path& name, std::vect
  * Read source spaces from a FIFF file
  */
 {
-    FiffStream stream(name);
+    FIFFStream stream(name);
 
     std::vector<std::unique_ptr<SourceSpace>> local_spaces;
     std::unique_ptr<SourceSpace> new_space;
-    std::vector<std::shared_ptr<FiffDirNode>> sources;
-    std::shared_ptr<FiffDirNode> node;
-    std::optional<FiffTag> t_pTag;
+    std::vector<std::shared_ptr<FIFFDirNode>> sources;
+    std::shared_ptr<FIFFDirNode> node;
+    std::optional<FIFFTag> t_pTag;
     int j, k, p, q;
     int ntri;
 
@@ -1887,7 +1887,7 @@ int SourceSpace::read_source_spaces(const std::filesystem::path& name, std::vect
             if (t_pTag = node->find_tag(stream, FIFF_MNE_SOURCE_SPACE_DIST_LIMIT); t_pTag) {
                 new_space->dist_limit = *t_pTag->to_float();
                 if (t_pTag = node->find_tag(stream, FIFF_MNE_SOURCE_SPACE_DIST); t_pTag) {
-                    auto dist_lower = FiffSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag);
+                    auto dist_lower = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag);
                     if (!dist_lower) {
                         stream.close();
                         return FIFF_FAIL;
@@ -1950,7 +1950,7 @@ int SourceSpace::read_source_spaces(const std::filesystem::path& name, std::vect
                 Eigen::Map<Eigen::Vector3i>(new_space->vol_dims) = volDimsMap;
             }
             {
-                std::vector<std::shared_ptr<FiffDirNode>> mris = node->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
+                std::vector<std::shared_ptr<FIFFDirNode>> mris = node->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
 
                 if (mris.size() == 0) { /* The old way */
                     new_space->MRI_surf_RAS_RAS_t = read_trans(stream, node, FIFFV_MNE_COORD_SURFACE_RAS, FIFFV_MNE_COORD_RAS).value_or(mne::Transform());
@@ -1958,7 +1958,7 @@ int SourceSpace::read_source_spaces(const std::filesystem::path& name, std::vect
                         new_space->MRI_volume = t_pTag->to_string();
                     }
                     if (t_pTag = node->find_tag(stream, FIFF_MNE_SOURCE_SPACE_INTERPOLATOR); t_pTag) {
-                        new_space->interpolator = std::move(*FiffSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag));
+                        new_space->interpolator = std::move(*FIFFSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag));
                     }
                 } else {
                     if (t_pTag = mris[0]->find_tag(stream, FIFF_MNE_FILE_NAME); t_pTag) {
@@ -1968,7 +1968,7 @@ int SourceSpace::read_source_spaces(const std::filesystem::path& name, std::vect
                     new_space->MRI_voxel_surf_RAS_t = read_trans(stream, mris[0], FIFFV_MNE_COORD_MRI_VOXEL, FIFFV_MNE_COORD_SURFACE_RAS).value_or(mne::Transform());
 
                     if (t_pTag = mris[0]->find_tag(stream, FIFF_MNE_SOURCE_SPACE_INTERPOLATOR); t_pTag) {
-                        new_space->interpolator = std::move(*FiffSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag));
+                        new_space->interpolator = std::move(*FIFFSparseMatrix::fiff_get_float_sparse_matrix(*t_pTag));
                     }
                     if (t_pTag = mris[0]->find_tag(stream, FIFF_MRI_WIDTH); t_pTag) {
                         new_space->MRI_vol_dims[0] = *t_pTag->to_int();
@@ -2130,7 +2130,7 @@ std::optional<Eigen::VectorXi> SourceSpace::read_label(const std::filesystem::pa
 
 //=============================================================================================================
 
-int SourceSpace::writeVolumeInfo(FiffStream& stream, bool selected_only) const
+int SourceSpace::writeVolumeInfo(FIFFStream& stream, bool selected_only) const
 {
     int ntot, nvert;
     int nneigh;
@@ -2227,7 +2227,7 @@ int SourceSpace::writeVolumeInfo(FiffStream& stream, bool selected_only) const
 
 //=============================================================================================================
 
-int SourceSpace::writeToStream(FiffStream& stream, bool selected_only) const
+int SourceSpace::writeToStream(FIFFStream& stream, bool selected_only) const
 {
     int p, pp;
 

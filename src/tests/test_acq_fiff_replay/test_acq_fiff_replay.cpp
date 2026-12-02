@@ -24,7 +24,6 @@
 #include <mne/acq/fiff/fiff_replay_backend.h>
 #include <mne/acq/fiff/fiff_recorder.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
@@ -126,7 +125,7 @@ bool writeFixture(const QString& path, fiff_int_t type, fiff_int_t lastType = -1
     info->chs[0].range = 2.7F;
     info->chs[1].cal = 1e-6F;
     Eigen::RowVectorXd cals;
-    auto out = FiffStream::start_writing_raw(path.toStdString(), *info, cals, defaultMatrixXi, false, type);
+    auto out = FIFFStream::start_writing_raw(path.toStdString(), *info, cals, defaultMatrixXi, false, type);
     if (!out) {
         return false;
     }
@@ -140,7 +139,7 @@ bool writeFixture(const QString& path, fiff_int_t type, fiff_int_t lastType = -1
             out->write_int(FIFF_DATA_SKIP, &one);
             continue;
         }
-        FiffTag tag;
+        FIFFTag tag;
         tag.kind = FIFF_DATA_BUFFER;
         tag.type = type;
         tag.next = FIFFV_NEXT_SEQ;

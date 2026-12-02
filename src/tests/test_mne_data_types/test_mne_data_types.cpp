@@ -26,8 +26,6 @@
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fwd/forward_cluster_info.h>
-#include <mne/io/description_parser.h>
-#include <mne/io/process_description.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/source_space/source_patch.h>
@@ -47,7 +45,6 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/projection.h>
-#include <mne/io/fiff/fiff_file.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/inv/inv_meas_data_set.h>
@@ -641,85 +638,6 @@ private slots:
     {
         FreeSurferAnnotationSet aset;
         QVERIFY(aset.empty());
-    }
-
-    //=========================================================================
-    // DescriptionParser — .ave file parsing
-    //=========================================================================
-    void descriptionParser_parseAverageFile()
-    {
-        QString avePath = QDir::homePath() + "/mne_data/MNE-sample-data/MEG/sample/audvis.ave";
-        if (!QFile::exists(avePath))
-            QSKIP("audvis.ave not found");
-
-        const std::optional<AverageDescription> desc = DescriptionParser::read_average(avePath.toStdU16String());
-        QVERIFY(desc);
-
-        // audvis.ave has 4 categories: Left Auditory, Right Auditory, Left Visual, Right Visual
-        QVERIFY(desc->categories.size() >= 4);
-
-        // Check first category
-        QVERIFY(!desc->categories[0].comment.empty());
-        QVERIFY(desc->categories[0].events.size() > 0);
-        QVERIFY(desc->categories[0].tmin < 0.0f);
-        QVERIFY(desc->categories[0].tmax > 0.0f);
-
-        // Check rejection params were parsed
-        QVERIFY(desc->rej.megGradReject > 0.0f);
-        QVERIFY(desc->rej.megMagReject > 0.0f);
-        QVERIFY(desc->rej.eogReject > 0.0f);
-    }
-
-    //=========================================================================
-    // DescriptionParser — .cov file parsing
-    //=========================================================================
-    void descriptionParser_parseCovarianceFile()
-    {
-        QString covPath = QDir::homePath() + "/mne_data/MNE-sample-data/MEG/sample/audvis.cov";
-        if (!QFile::exists(covPath))
-            QSKIP("audvis.cov not found");
-
-        const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covPath.toStdU16String());
-        QVERIFY(desc);
-
-        // audvis.cov has def sections for each category
-        QVERIFY(desc->defs.size() >= 4);
-
-        // Check first def
-        QVERIFY(desc->defs[0].events.size() > 0);
-        QVERIFY(desc->defs[0].tmin < 0.0f);
-
-        // Check output filename was parsed
-        QVERIFY(!desc->filename.empty());
-
-        // Check rejection params
-        QVERIFY(desc->rej.megGradReject > 0.0f);
-        QVERIFY(desc->rej.megMagReject > 0.0f);
-        QVERIFY(desc->rej.eegReject > 0.0f);
-        QVERIFY(desc->rej.eogReject > 0.0f);
-    }
-
-    void descriptionParser_parseCovarianceFile_ernoise()
-    {
-        QString covPath = QDir::homePath() + "/mne_data/MNE-sample-data/MEG/sample/ernoise.cov";
-        if (!QFile::exists(covPath))
-            QSKIP("ernoise.cov not found");
-
-        const std::optional<CovDescription> desc = DescriptionParser::read_covariance(covPath.toStdU16String());
-        QVERIFY(desc);
-        QVERIFY(desc->defs.size() > 0);
-    }
-
-    void descriptionParser_parseAverageFile_invalid()
-    {
-        const std::optional<AverageDescription> desc = DescriptionParser::read_average("/nonexistent/file.ave");
-        QVERIFY(!desc);
-    }
-
-    void descriptionParser_parseCovarianceFile_invalid()
-    {
-        const std::optional<CovDescription> desc = DescriptionParser::read_covariance("/nonexistent/file.cov");
-        QVERIFY(!desc);
     }
 
     //=========================================================================

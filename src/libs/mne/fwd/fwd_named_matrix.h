@@ -50,8 +50,8 @@
 
 namespace mne
 {
-class FiffStream;
-class FiffDirNode;
+class FIFFStream;
+class FIFFDirNode;
 }
 
 //=============================================================================================================
@@ -114,8 +114,8 @@ public:
      *
      * @return A unique pointer to the read matrix, or @c nullptr on failure.
      */
-    static std::unique_ptr<FwdNamedMatrix> read(mne::FiffStream& stream,
-                                                const std::shared_ptr<mne::FiffDirNode>& node,
+    static std::unique_ptr<FwdNamedMatrix> read(mne::FIFFStream& stream,
+                                                const std::shared_ptr<mne::FIFFDirNode>& node,
                                                 int kind);
 
     //=========================================================================================================

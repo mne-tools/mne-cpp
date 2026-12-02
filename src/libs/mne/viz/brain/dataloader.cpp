@@ -82,11 +82,11 @@ DataLoader::SensorLoadResult DataLoader::loadSensors(const std::filesystem::path
 
     Info info;
     DigPointSet digSet;
-    FiffStream stream(fifPath);
+    FIFFStream stream(fifPath);
 
     if (stream.open()) {
-        std::shared_ptr<FiffDirNode> tree = stream.dirtree();
-        std::shared_ptr<FiffDirNode> nodeInfo;
+        std::shared_ptr<FIFFDirNode> tree = stream.dirtree();
+        std::shared_ptr<FIFFDirNode> nodeInfo;
         if (stream.read_meas_info(tree, info, nodeInfo)) {
             result.hasInfo = !info.empty();
         }

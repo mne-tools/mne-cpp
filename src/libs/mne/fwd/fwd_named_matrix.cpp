@@ -123,8 +123,8 @@ std::unique_ptr<FwdNamedMatrix> FwdNamedMatrix::pick(std::span<const std::string
 
 //=============================================================================================================
 
-std::unique_ptr<FwdNamedMatrix> FwdNamedMatrix::read(FiffStream& stream,
-                                                     const std::shared_ptr<FiffDirNode>& node,
+std::unique_ptr<FwdNamedMatrix> FwdNamedMatrix::read(FIFFStream& stream,
+                                                     const std::shared_ptr<FIFFDirNode>& node,
                                                      int kind)
 {
     StringList colnames;
@@ -134,10 +134,10 @@ std::unique_ptr<FwdNamedMatrix> FwdNamedMatrix::read(FiffStream& stream,
     std::int32_t ndim;
     std::vector<std::int32_t> dims;
     MatrixXf data;
-    std::optional<FiffTag> t_pTag;
+    std::optional<FIFFTag> t_pTag;
     bool dataFound = false;
 
-    std::shared_ptr<FiffDirNode> tmp_node = node;
+    std::shared_ptr<FIFFDirNode> tmp_node = node;
 
     /*
      * If the node itself is a FIFFB_MNE_NAMED_MATRIX block, read from it.
@@ -205,7 +205,7 @@ std::unique_ptr<FwdNamedMatrix> FwdNamedMatrix::read(FiffStream& stream,
      */
     if (t_pTag = tmp_node->find_tag(stream, FIFF_MNE_ROW_NAMES); t_pTag) {
         const std::string s = t_pTag->to_string();
-        rownames = FiffStream::split_name_list(s);
+        rownames = FIFFStream::split_name_list(s);
         if (static_cast<int>(rownames.size()) != nrow) {
             mne::Log::critical("FwdNamedMatrix::read - Row name count ({}) does not match nrow ({}).", rownames.size(), nrow);
             return nullptr;
@@ -214,7 +214,7 @@ std::unique_ptr<FwdNamedMatrix> FwdNamedMatrix::read(FiffStream& stream,
 
     if (t_pTag = tmp_node->find_tag(stream, FIFF_MNE_COL_NAMES); t_pTag) {
         const std::string s = t_pTag->to_string();
-        colnames = FiffStream::split_name_list(s);
+        colnames = FIFFStream::split_name_list(s);
         if (static_cast<int>(colnames.size()) != ncol) {
             mne::Log::critical("FwdNamedMatrix::read - Column name count ({}) does not match ncol ({}).", colnames.size(), ncol);
             return nullptr;

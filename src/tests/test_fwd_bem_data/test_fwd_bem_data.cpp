@@ -360,7 +360,7 @@ private slots:
     }
 
     //=========================================================================
-    // BEM solution: read tags via FiffStream
+    // BEM solution: read tags via FIFFStream
     //=========================================================================
     void bemSolution_readViaTags()
     {
@@ -372,7 +372,7 @@ private slots:
         if (!file.exists())
             QSKIP("BEM solution not found");
 
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
         // Navigate the tree
@@ -380,12 +380,12 @@ private slots:
         QVERIFY(stream.dirtree() != nullptr);
 
         // Find BEM blocks
-        std::vector<std::shared_ptr<FiffDirNode>> bemBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM);
+        std::vector<std::shared_ptr<FIFFDirNode>> bemBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM);
         if (bemBlocks.empty())
             bemBlocks = stream.dirtree()->dir_tree_find(FIFFB_BEM_SURF);
 
         // Read tags to exercise parsing
-        for (const FiffDirEntry& entry : stream.dir() | std::views::take(100)) {
+        for (const FIFFDirEntry& entry : stream.dir() | std::views::take(100)) {
             if (entry.pos < 0)
                 continue;
             const auto tag = stream.read_tag(entry.pos);
@@ -410,17 +410,17 @@ private slots:
             QSKIP("Transform file not found");
 
         mne::Transform trans;
-        FiffStream stream(path.toStdU16String());
+        FIFFStream stream(path.toStdU16String());
         QVERIFY(stream.open());
 
-        std::vector<std::shared_ptr<FiffDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
+        std::vector<std::shared_ptr<FIFFDirNode>> nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE_PARENT_MRI_FILE);
         if (nodes.empty())
             nodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
 
         // Read any coord transform tags
         for (std::size_t i = 0; i < stream.dir().size(); ++i) {
             if (stream.dir()[i].kind == FIFF_COORD_TRANS) {
-                std::optional<FiffTag> tag;
+                std::optional<FIFFTag> tag;
                 tag = stream.read_tag(stream.dir()[i].pos);
                 trans = tag->to_coord_trans();
                 break;

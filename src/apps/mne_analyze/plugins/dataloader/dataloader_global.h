@@ -9,7 +9,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     February, 2017
- * @brief    Contains the FiffIO library export/import macros.
+ * @brief    Contains the FIFFFile library export/import macros.
  */
 
 #ifndef DATALOADER_GLOBAL_H

@@ -592,7 +592,7 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
         mne::Log::info("{} bad channels read from {}.", nbad, badname);
     }
     {
-        FiffStream measStream(mne::path_from_utf8(measname));
+        FIFFStream measStream(mne::path_from_utf8(measname));
         if (measStream.open()) {
             file_bads = measStream.read_bad_channels(measStream.dirtree());
             file_nbad = static_cast<int>(file_bads.size());
@@ -678,11 +678,11 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
 
         mne::Log::info("{} compensation data sets in {}", comp_data->ncomp, measname);
         {
-            FiffStream compStream(mne::path_from_utf8(measname));
+            FIFFStream compStream(mne::path_from_utf8(measname));
             if (!compStream.open())
                 return nullptr;
             Info compInfo;
-            std::shared_ptr<FiffDirNode> compInfoNode;
+            std::shared_ptr<FIFFDirNode> compInfoNode;
             if (!compStream.read_meas_info(compStream.dirtree(), compInfo, compInfoNode)) {
                 compStream.close();
                 return nullptr;
