@@ -132,6 +132,88 @@ Numeric results and FIFF output are unchanged (`test_fiff_rwr`).
 | `<mne/mne/mne_layout.h>`, `MNELayout`, `MNELayoutPort` | `<mne/channels/layout.h>`, `Layout`, `LayoutPort` |
 | `<mne/mne/mne_description_parser.h>`, `MNEDescriptionParser`, `<mne/mne/mne_process_description.h>` | `<mne/io/description_parser.h>`, `DescriptionParser`, `<mne/io/process_description.h>` |
 
+Classes are named by meaning, as in MNE-Python (D30, D34, T13.8): no library
+abbreviation (`Inv`, `Fwd`, `Dsp`, `Stats`, `Fs`, `Ml`, `Acq`, `Rt`), acronyms in
+capitals (`ICA`, `CSP`, `IEEG`, `FIFF`), an algorithm and its result one fitted class,
+and each library's parts in subfolders (T13.9). The renames per library:
+
+Channels classes are named by meaning (T13.8) and the library takes the montages and the channel derivations
+(T13.9): `DigMontage` and the digitizer file readers move from `core`/`io` to `channels`, `ChannelDerivation`
+from `dsp`. `mne_channels` now links `mne_core`. `ChannelDerivation::readDefinitionFile()` parses MNE-C's
+derivation syntax itself (`InvDerivSet::readText()` uses it) and returns the weights as written instead of
+rounded to single precision.
+
+| Before | Now |
+|---|---|
+| `IeegImplantation`, `IeegContact`, `IeegLead`, `IeegLeadType` (`<mne/channels/ieeg/ieeg_implantation.h>`) | `IEEGImplantation`, `IEEGContact`, `IEEGLead`, `IEEGLeadType` |
+| `IeegSurfaceMap`, `IeegSurfaceMapMode` (`<mne/channels/ieeg/ieeg_surface_map.h>`) | `IEEGSurfaceMap`, `IEEGSurfaceMapMode` |
+| `<mne/channels/layoutloader.h>`, `LayoutLoader` | `<mne/channels/asa_electrode_reader.h>`, `ASAElectrodeReader` |
+| `<mne/channels/layoutmaker.h>` | `<mne/channels/layout_maker.h>` |
+| `<mne/channels/selectionio.h>`, `SelectionIO`, `ChannelSelection` | `<mne/channels/channel_selection_file.h>`, `ChannelSelectionFile`; `<mne/channels/channel_selection.h>`, `ChannelSelection` |
+| `<mne/core/dig_montage.h>`, `DigMontage` (`mne_core`) | `<mne/channels/dig_montage.h>`, `DigMontage` (`mne_channels`) |
+| `<mne/io/fiff/fiff_montage_io.h>`, `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` (`mne_io`) | `<mne/channels/dig_montage.h>`, same functions (`mne_channels`) |
+| `<mne/dsp/channel_derivation.h>`, `ChannelDerivation`, `DerivationRule` (`mne_dsp`) | `<mne/channels/channel_derivation.h>`, `ChannelDerivation`, `DerivationRule` (`mne_channels`) |
+
+Math classes are named by meaning (T13.8): the multitaper kernel behind the spectra of `dsp` and `connectivity`
+is `Multitaper`, and the per-row and cost-function workspaces are internal to their sources.
+
+| Before | Now |
+|---|---|
+| `<mne/math/spectral.h>`, `Spectral` | `<mne/math/multitaper.h>`, `Multitaper` |
+| `TaperedSpectraInputData`, `Spectral::compute(const TaperedSpectraInputData&)` | removed; `Multitaper::computeTaperedSpectraRow()` |
+| `FitUser` (`<mne/math/sphere.h>`) | removed (internal to `sphere.cpp`); `Sphere::fit_sphere_to_points()` |
+| `MatVariable` (`<mne/math/mat_file.h>`) | `MATVariable` |
+
+Statistics classes are named by meaning (T13.8), and a test holds its results (D34): `TTest::oneSample()`,
+`paired()`, `independent()` and `permutation()` return a `TTest` with `matTstat`, `matPval` and
+`degreesOfFreedom`; `FTest::oneWay()` returns an `FTest`; the cluster tests return a `ClusterPermutationTest`.
+The member names and the numbers are unchanged. The unused `StatsCorrection` enum is removed (D31).
+
+| Before | Now |
+|---|---|
+| `<mne/stats/stats_ttest.h>`, `StatsTtest`, `StatsTtestResult` | `<mne/stats/t_test.h>`, `TTest` |
+| `<mne/stats/stats_ftest.h>`, `StatsFtest`, `StatsFtestResult` | `<mne/stats/f_test.h>`, `FTest` |
+| `<mne/stats/stats_cluster.h>`, `StatsCluster`, `StatsClusterResult` | `<mne/stats/cluster_permutation_test.h>`, `ClusterPermutationTest` |
+| `<mne/stats/stats_adjacency.h>`, `StatsAdjacency` | `<mne/stats/adjacency.h>`, `Adjacency` |
+| `<mne/stats/stats_correction.h>`, `StatsMcCorrection` | `<mne/stats/multiple_comparison_correction.h>`, `MultipleComparisonCorrection` |
+| `<mne/stats/stats_cov_estimators.h>`, `StatsCovEstimators` (with `ShrunkCovariance`, `FactorAnalysisCovariance`) | `<mne/stats/covariance_estimator.h>`, `CovarianceEstimator` |
+| `StatsTailType` (`<mne/stats/stats_types.h>`) | `Tail` |
+| `StatsCorrection` | removed |
+
+Connectivity classes are named by meaning (T13.8), the headers are the class names in snake case, and the
+amplitude envelope correlation moves from `dsp` into `connectivity/metrics` (T13.9).
+
+| Before | Now |
+|---|---|
+| `<mne/connectivity/connectivitysettings.h>`, `ConnectivitySettings` | `<mne/connectivity/connectivity_data.h>`, `ConnectivityData` |
+| `<mne/connectivity/metrics/abstractmetric.h>`, `AbstractMetric` | `<mne/connectivity/metrics/connectivity_metric.h>`, `ConnectivityMetric` |
+| `MvarModel` (`<mne/connectivity/metrics/mvar_model.h>`) | `MVARModel` |
+| `<mne/connectivity/network/network.h>`, `Network`, `VisualizationInfo`, `Direction` | `<mne/connectivity/network/connectivity_network.h>`, `ConnectivityNetwork`, `NetworkStyle`, `EdgeDirection` |
+| `<mne/connectivity/network/networkedge.h>`, `<mne/connectivity/network/networknode.h>` | `<mne/connectivity/network/network_edge.h>`, `<mne/connectivity/network/network_node.h>` |
+| `<mne/connectivity/metrics/crosscorrelation.h>`, `imagcoherence.h`, `phaselagindex.h`, `phaselockingvalue.h`, `weightedphaselagindex.h`, `unbiasedsquaredphaselagindex.h`, `debiasedsquaredweightedphaselagindex.h` | `cross_correlation.h`, `imag_coherence.h`, `phase_lag_index.h`, `phase_locking_value.h`, `weighted_phase_lag_index.h`, `unbiased_squared_phase_lag_index.h`, `debiased_squared_weighted_phase_lag_index.h` (classes unchanged) |
+| `<mne/dsp/connectivity_aec.h>`, `ConnectivityAec` (`mne_dsp`) | `<mne/connectivity/metrics/amplitude_envelope_correlation.h>`, `AmplitudeEnvelopeCorrelation` (`mne_connectivity`) |
+
+Machine-learning classes are named by meaning (T13.8): the decoders as `mne.decoding` names them, the model
+interface `InferenceModel` (D34), and the ONNX Runtime model in `ml/backends/onnx` (T13.9; still built into
+`mne_ml`, the `ml_onnx` library follows). `ICALabel::classify()` returns an `ICALabel` holding the label and the
+confidence of every component (`labels()`, `confidences()`, `artifactComponents()`), as
+`mne_icalabel.label_components` returns labels and probabilities; the labels and scores are unchanged. The
+unused `MlBackend` and `MlDataType` enums are removed (D31).
+
+| Before | Now |
+|---|---|
+| `<mne/ml/decoding/decoding_csp.h>`, `DecodingCsp` | `<mne/ml/decoding/csp.h>`, `CSP` |
+| `<mne/ml/decoding/decoding_spoc.h>`, `DecodingSpoc` | `<mne/ml/decoding/spoc.h>`, `SPoC` |
+| `<mne/ml/decoding/decoding_ssd.h>`, `DecodingSsd` | `<mne/ml/decoding/ssd.h>`, `SSD` |
+| `<mne/ml/decoding/decoding_ica_label.h>`, `MlIcaLabel`, `IcaLabelResult`, `IcaComponentLabel` | `<mne/ml/decoding/ica_label.h>`, `ICALabel`, `ICAComponentLabel` |
+| `MlIcaLabel::classify()` returning `std::vector<IcaLabelResult>`, `MlIcaLabel::findArtifactComponents(labels)`, `IcaLabelResult::labelToString()` | `ICALabel::classify()` returning `ICALabel`; `labels()`, `confidences()`, `artifactComponents()`, `ICALabel::labelToString()` |
+| `<mne/ml/ml_model.h>`, `MlModel` | `<mne/ml/inference_model.h>`, `InferenceModel` |
+| `<mne/ml/ml_onnx_model.h>`, `MlOnnxModel` | `<mne/ml/backends/onnx/onnx_model.h>`, `ONNXModel` |
+| `<mne/ml/ml_tensor.h>`, `MlTensor` | `<mne/ml/tensor.h>`, `Tensor` |
+| `<mne/ml/ml_trainer.h>`, `MLTrainer` | `<mne/ml/model_trainer.h>`, `ModelTrainer` |
+| `MlTaskType` (`<mne/ml/ml_types.h>`) | `ModelTask` |
+| `MlBackend`, `MlDataType` | removed |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
