@@ -551,6 +551,96 @@ table and objective workspace of the dipole fit and the HPI sort helper are inte
 | `<mne/inv/sparse/inv_mxne.h>`, `InvMxne`, `InvMxneResult` | `<mne/inv/sparse/mxne.h>`, `MxNE` |
 | `<mne/inv/sparse/inv_tf_mxne.h>`, `InvTfMxne`, `InvTfMxneParams`, `InvTfMxneResult` | `<mne/inv/sparse/tf_mxne.h>`, `TFMxNE`, `TFMxNEParams` |
 
+File-format classes write their acronym in capitals (T13.8): `FIFFStream`, `FIFFTag`, `FIFFDirNode`, `EDFReader`, ...;
+the header names are unchanged. `FiffIO`, the raw and evoked data sets of one FIFF file read or written in one call, is
+`FIFFFile` in `<mne/io/fiff/fiff_file.h>`; the FIFF constants of the former `fiff_file.h` are in
+`<mne/io/fiff/fiff_constants.h>` beside the MNE extensions. The MNE-C covariance description (`CovDescription`,
+`CovDefinition`) is data model and moved to `<mne/core/covariance_description.h>`; the `.ave`/`.cov` description parser
+and the batch settings belong to `mne_process_raw` and left the SDK (T13.9). `FilterSettings` is removed (D31): no code
+read it. The FIFF tag and block numbers, the file contents and the numbers are unchanged.
+
+| Before | Now |
+|---|---|
+| `<mne/io/fiff/fiff_stream.h>`, `FiffStream` | `<mne/io/fiff/fiff_stream.h>`, `FIFFStream` |
+| `<mne/io/fiff/fiff_tag.h>`, `FiffTag` | `<mne/io/fiff/fiff_tag.h>`, `FIFFTag` |
+| `<mne/io/fiff/fiff_dir_node.h>`, `FiffDirNode` | `<mne/io/fiff/fiff_dir_node.h>`, `FIFFDirNode` |
+| `<mne/io/fiff/fiff_dir_entry.h>`, `FiffDirEntry` | `<mne/io/fiff/fiff_dir_entry.h>`, `FIFFDirEntry` |
+| `<mne/io/fiff/fiff_data_ref.h>`, `FiffDataRef` | `<mne/io/fiff/fiff_data_ref.h>`, `FIFFDataRef` |
+| `<mne/io/fiff/fiff_id.h>`, `FiffId` | `<mne/io/fiff/fiff_id.h>`, `FIFFId` |
+| `<mne/io/fiff/fiff_time.h>`, `FiffTime` | `<mne/io/fiff/fiff_time.h>`, `FIFFTime` |
+| `<mne/io/fiff/fiff_explain.h>`, `FiffExplain` | `<mne/io/fiff/fiff_explain.h>`, `FIFFExplain` |
+| `<mne/io/fiff/fiff_file_sharer.h>`, `FiffFileSharer` | `<mne/io/fiff/fiff_file_sharer.h>`, `FIFFFileSharer` |
+| `<mne/io/fiff/fiff_raw_dir.h>`, `FiffRawDir` | `<mne/io/fiff/fiff_raw_dir.h>`, `FIFFRawDir` |
+| `<mne/io/fiff/fiff_raw_io.h>`, `FiffRawSource` | `<mne/io/fiff/fiff_raw_io.h>`, `FIFFRawSource` |
+| `<mne/io/fiff/fiff_sparse_matrix.h>`, `FiffSparseMatrix` | `<mne/io/fiff/fiff_sparse_matrix.h>`, `FIFFSparseMatrix` |
+| `FiffEvokedFile` (internal) | `FIFFEvokedFile` |
+| `<mne/io/fiff/fiff_io.h>`, `FiffIO` | `<mne/io/fiff/fiff_file.h>`, `FIFFFile` |
+| `<mne/io/fiff/fiff_file.h>` (FIFF constants) | `<mne/io/fiff/fiff_constants.h>` |
+| `<mne/io/edf/edf_reader.h>`, `EdfReader`, `EdfChannelInfo` | `<mne/io/edf/edf_reader.h>`, `EDFReader`, `EDFChannelInfo` |
+| `<mne/io/process_description.h>`, `CovDescription`, `CovDefinition` | `<mne/core/covariance_description.h>`, `CovDescription`, `CovDefinition` |
+| `<mne/io/description_parser.h>`, `DescriptionParser`; `ProcessingSettings` | in the tool `mne_process_raw` (not SDK API) |
+| `FilterSettings` | removed |
+
+The utility classes of `base` write their acronym in capitals (T13.8): `JSONObject`, `JSONArray`, `JSONValue`,
+`JSONDocument`, `JSONParseError`, `JSONStreamParser`, `JSONHandler`, `CBORMap`, `CBORArray`, `CBORValue`,
+`CBORParseError`, `XMLElement`, `SHA256`, `PNGText` and `RGB`. The headers, the JSON keys, the CBOR and XML
+documents and the PNG files are unchanged.
+
+| Before | Now |
+|---|---|
+| `<mne/base/json.h>`, `JsonObject`, `JsonArray`, `JsonValue`, `JsonDocument`, `JsonParseError` | `<mne/base/json.h>`, `JSONObject`, `JSONArray`, `JSONValue`, `JSONDocument`, `JSONParseError` |
+| `<mne/base/json_stream_parser.h>`, `JsonStreamParser`, `JsonHandler` | `<mne/base/json_stream_parser.h>`, `JSONStreamParser`, `JSONHandler` |
+| `<mne/base/cbor.h>`, `CborMap`, `CborArray`, `CborValue`, `CborParseError` | `<mne/base/cbor.h>`, `CBORMap`, `CBORArray`, `CBORValue`, `CBORParseError` |
+| `<mne/base/xml.h>`, `XmlElement` | `<mne/base/xml.h>`, `XMLElement` |
+| `<mne/base/sha256.h>`, `Sha256` | `<mne/base/sha256.h>`, `SHA256` |
+| `<mne/base/raster_image.h>`, `PngText`, `Rgb` | `<mne/base/raster_image.h>`, `PNGText`, `RGB` |
+
+Visualization classes are named by meaning, acronyms in capitals (T13.8, D34): the live-data classes are named for
+what flows (`SensorStream`, `SourceStream`, `RawStreamBrowser`, ...) and live in `viz/brain/streams` (formerly
+`viz/brain/realtime`); renamed headers are the class name in snake case. The Qt `ColorMap`, `Bar` and `Spline`
+widgets converged onto the figures: colour a value with `viz::map_color(viz::Colormap::Jet, v)` (and
+`qt::toQColor(...).rgba()` for a `QRgb`), draw histograms with `BarChart` and `SplinePlot` (paint them with
+`qt::paintScene()` or export them with `FigureWriter`); `SplinePlot::place_thresholds()` and
+`SplinePlot::move_threshold()` take over the threshold placement and the mouse picks of the former `Spline` widget,
+which had no application user. `ShaderMode` is an `enum class` (`ShaderMode::Dipole`, ...), so its enumerators no
+longer collide with `mne::Dipole`. The two `ItemRole` enums are `ChannelInfoItemRole` and `EvokedSetItemRole`. The
+rendering is unchanged.
+
+| Before | Now |
+|---|---|
+| `<mne/viz/host/rt_raw_browser.h>`, `RtRawBrowser` | `<mne/viz/host/raw_stream_browser.h>`, `RawStreamBrowser` |
+| `<mne/viz/brain/realtime/rtsensorstream.h>`, `RtSensorStream` | `<mne/viz/brain/streams/sensor_stream.h>`, `SensorStream` |
+| `<mne/viz/brain/realtime/rtsourcestream.h>`, `RtSourceStream` | `<mne/viz/brain/streams/source_stream.h>`, `SourceStream` |
+| `<mne/viz/brain/realtime/rtsensordataworker.h>`, `RtSensorDataWorker` | `<mne/viz/brain/streams/sensor_data_worker.h>`, `SensorDataWorker` |
+| `<mne/viz/brain/realtime/rtsourcedataworker.h>`, `RtSourceDataWorker` | `<mne/viz/brain/streams/source_data_worker.h>`, `SourceDataWorker` |
+| `<mne/viz/brain/realtime/rtsensorinterpolationmatworker.h>`, `RtSensorInterpolationMatWorker` | `<mne/viz/brain/streams/sensor_interpolation_matrix_worker.h>`, `SensorInterpolationMatrixWorker` |
+| `<mne/viz/brain/realtime/rtsourceinterpolationmatworker.h>`, `RtSourceInterpolationMatWorker` | `<mne/viz/brain/streams/source_interpolation_matrix_worker.h>`, `SourceInterpolationMatrixWorker` |
+| `<mne/viz/brain/realtime/stcloadingworker.h>`, `StcLoadingWorker` | `<mne/viz/brain/streams/stc_loading_worker.h>`, `STCLoadingWorker` |
+| `<mne/viz/brain/realtime/periodictask.h>`, `<.../sensorstreamsession.h>` | `<mne/viz/brain/streams/periodictask.h>`, `<.../sensorstreamsession.h>` |
+| `<mne/viz/backends/qt/3d/scene/rtsensorstreammanager.h>`, `RtSensorStreamManager` | `<mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>`, `SensorStreamManager` |
+| `<mne/viz/backends/qt/3d/workers/rtsensordatacontroller.h>`, `RtSensorDataController` | `<mne/viz/backends/qt/3d/workers/sensor_data_controller.h>`, `SensorDataController` |
+| `<mne/viz/backends/qt/3d/workers/rtsourcedatacontroller.h>`, `RtSourceDataController` | `<mne/viz/backends/qt/3d/workers/source_data_controller.h>`, `SourceDataController` |
+| `<mne/viz/backends/qt/viewers/helpers/mneoperator.h>`, `MNEOperator` | `<mne/viz/backends/qt/viewers/helpers/preprocessing_operator.h>`, `PreprocessingOperator` |
+| `<mne/viz/backends/qt/plots/tfplot.h>`, `TFplot` | `<mne/viz/backends/qt/plots/time_frequency_plot.h>`, `TimeFrequencyPlot` |
+| `<mne/viz/backends/qt/plots/imagesc.h>`, `ImageSc` | `<mne/viz/backends/qt/plots/heatmap_plot.h>`, `HeatmapPlot` |
+| `<mne/viz/backends/qt/plots/graph.h>`, `Graph` | `<mne/viz/backends/qt/plots/axes_widget.h>`, `AxesWidget` |
+| `<mne/viz/backends/qt/plots/helpers/colormap.h>`, `qt::ColorMap` | `<mne/viz/figures/colormap.h>`, `Colormap`, `map_color()` |
+| `<mne/viz/backends/qt/plots/bar.h>`, `qt::Bar` | `<mne/viz/figures/bar_chart.h>`, `BarChart` |
+| `<mne/viz/backends/qt/plots/spline.h>`, `qt::Spline` | `<mne/viz/figures/spline_plot.h>`, `SplinePlot` |
+| `<mne/viz/backends/qt/kit/surfaceview.h>`, `SurfaceView` | `<mne/viz/backends/qt/kit/render_surface_view.h>`, `RenderSurfaceView` |
+| `<mne/viz/backends/qt/viewers/helpers/channelinfomodel.h>`, `ItemRole` | `<mne/viz/backends/qt/viewers/helpers/channel_info_model.h>`, `ChannelInfoItemRole` |
+| `<mne/viz/backends/qt/viewers/helpers/evokedsetmodel.h>`, `ItemRole` | `<mne/viz/backends/qt/viewers/helpers/evoked_set_model.h>`, `EvokedSetItemRole` |
+| `<mne/viz/brain/dataloader.h>`, `DataLoader` | `<mne/viz/brain/brain_data_loader.h>`, `BrainDataLoader` |
+| `<mne/viz/brain/interpolation.h>`, `Interpolation` | `<mne/viz/brain/mesh_interpolation.h>`, `MeshInterpolation` |
+| `<mne/viz/backends/qt/3d/model/items/bemtreeitem.h>`, `BemTreeItem` | `<mne/viz/backends/qt/3d/model/items/bem_tree_item.h>`, `BEMTreeItem` |
+| `<mne/viz/backends/qt/viewers/helpers/bidsviewmodel.h>`, `BidsViewModel` | `<mne/viz/backends/qt/viewers/helpers/bids_view_model.h>`, `BIDSViewModel` |
+| `<mne/viz/backends/qt/plots/helpers/svgwriter.h>`, `SvgWriter` | `<mne/viz/backends/qt/plots/helpers/svg_writer.h>`, `SVGWriter` |
+| `<mne/viz/panels/bids_panel.h>`, `BidsPanel`; `<mne/viz/models/bids_tree.h>`, `BidsTree` | same headers, `BIDSPanel`, `BIDSTree` |
+| `<mne/viz/panels/hpi_panel.h>`, `HpiPanel`; `<mne/viz/panels/sphara_panel.h>`, `SpharaPanel` | same headers, `HPIPanel`, `SPHARAPanel` |
+| `<mne/viz/backends/sdl/sdl_host.h>`, `SdlHost`; `<mne/viz/figures/svg_renderer.h>`, `SvgOptions` | same headers, `SDLHost`, `SVGOptions` |
+| `<mne/viz/gpu/gpu_frame.h>`, `GpuFrame`, `GpuBuffer`, `GpuPipeline`, `GpuTexture`, ... (`Gpu*`) | same header, `GPUFrame`, `GPUBuffer`, `GPUPipeline`, `GPUTexture`, ... (`GPU*`); `GpuStream`, `GpuStreamView` are `GPUStream`, `GPUStreamView` |
+| `ShaderMode` enumerators `Standard`, `Holographic`, `Anatomical`, `Dipole`, `XRay`, `ShowNormals` | `ShaderMode::Standard`, `ShaderMode::Holographic`, ... |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
