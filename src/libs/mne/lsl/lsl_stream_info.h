@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Declares stream_info, the LSL metadata descriptor that identifies and routes a stream on the network.
+ * @brief    Declares LSLStreamInfo, the LSL metadata descriptor that identifies and routes a stream on the network.
  *
- * A @ref mne::stream_info is the handshake object of the Lab
+ * A @ref mne::LSLStreamInfo is the handshake object of the Lab
  * Streaming Layer protocol: every outlet announces itself with one,
  * @ref mne::resolve_streams returns a vector of them, and every
  * inlet is constructed from one. It carries both the semantic
@@ -20,7 +20,7 @@
  * hostname, and the TCP host/port pair filled in by the discovery
  * layer) needed to actually open a connection.
  *
- * This header also defines the @ref mne::ChannelFormat enum,
+ * This header also defines the @ref mne::LSLChannelFormat enum,
  * whose integer values match the @c cf_* constants of the upstream
  * liblsl C API. @c to_string produces liblsl's shortinfo XML, so
  * outlets and inlets of this library interoperate with liblsl.
@@ -58,7 +58,7 @@ namespace mne
 /**
  * Data format of a channel (mirroring the values used in the original LSL protocol).
  */
-enum class ChannelFormat : int
+enum class LSLChannelFormat : int
 {
     Undefined = 0, /**< Undefined format. */
     Float32 = 1,   /**< 32-bit IEEE 754 floating point. */
@@ -76,7 +76,7 @@ enum class ChannelFormat : int
  *
  * @snippet ex_lsl/main.cpp lsl_channel_description_usage
  */
-struct channel_description
+struct LSLChannelDescription
 {
     std::string label; /**< Channel name, e.g. "Fz". */
     std::string type;  /**< Content type of the channel, e.g. "EEG"; empty to take the stream's type. */
@@ -85,22 +85,22 @@ struct channel_description
 
 //=============================================================================================================
 /**
- * @brief Value-type descriptor of a single LSL stream: semantic metadata plus transport endpoint, API-compatible with liblsl's stream_info.
+ * @brief Value-type descriptor of a single LSL stream: semantic metadata plus transport endpoint, with the API of liblsl's stream_info.
  *
  * @snippet ex_lsl/main.cpp lsl_stream_outlet_usage
  */
-class LSLSHARED_EXPORT stream_info
+class LSLSHARED_EXPORT LSLStreamInfo
 {
 public:
     //=========================================================================================================
     /**
-     * Default constructor. Creates an empty / invalid stream_info.
+     * Default constructor. Creates an empty / invalid LSLStreamInfo.
      */
-    stream_info();
+    LSLStreamInfo();
 
     //=========================================================================================================
     /**
-     * Construct a new stream_info object.
+     * Construct a new LSLStreamInfo object.
      *
      * @param[in] name              Name of the stream (e.g. "EEG" or "MoCap").
      * @param[in] type              Content type of the stream (e.g. "EEG", "Markers").
@@ -109,30 +109,30 @@ public:
      * @param[in] channel_format    Data format of a channel (default: cf_float32).
      * @param[in] source_id         A unique identifier for the device or source that generates the stream.
      */
-    stream_info(const std::string& name,
-                const std::string& type,
-                int channel_count = 0,
-                double nominal_srate = 0.0,
-                ChannelFormat channel_format = ChannelFormat::Float32,
-                const std::string& source_id = "");
+    LSLStreamInfo(const std::string& name,
+                  const std::string& type,
+                  int channel_count = 0,
+                  double nominal_srate = 0.0,
+                  LSLChannelFormat channel_format = LSLChannelFormat::Float32,
+                  const std::string& source_id = "");
 
     //=========================================================================================================
     /**
      * Copy constructor.
      *
-     * @param[in] other             stream_info to copy.
+     * @param[in] other             LSLStreamInfo to copy.
      */
-    stream_info(const stream_info& other) = default;
+    LSLStreamInfo(const LSLStreamInfo& other) = default;
 
     //=========================================================================================================
     /**
      * Copy assignment operator.
      *
-     * @param[in] other             stream_info to copy.
+     * @param[in] other             LSLStreamInfo to copy.
      *
      * @return Reference to this object.
      */
-    stream_info& operator=(const stream_info& other) = default;
+    LSLStreamInfo& operator=(const LSLStreamInfo& other) = default;
 
     //=========================================================================================================
     /** @name Core Stream Properties
@@ -171,7 +171,7 @@ public:
      *
      * @return The per-channel sample format.
      */
-    [[nodiscard]] ChannelFormat channel_format() const noexcept;
+    [[nodiscard]] LSLChannelFormat channel_format() const noexcept;
 
     /**
      * @brief Unique source identifier.
@@ -189,18 +189,18 @@ public:
     /**
      * @brief Per-channel description, as liblsl's desc/channels/channel elements (label, type, unit).
      *
-     * Discovery replies carry no description (as in liblsl); stream_inlet::info() fetches the full one.
+     * Discovery replies carry no description (as in liblsl); LSLStreamInlet::info() fetches the full one.
      *
      * @return One entry per described channel; empty if the stream has no channel description.
      */
-    [[nodiscard]] const std::vector<channel_description>& channels() const noexcept;
+    [[nodiscard]] const std::vector<LSLChannelDescription>& channels() const noexcept;
 
     /**
      * @brief Sets the per-channel description an outlet publishes with its full info.
      *
      * @param[in] channels          One entry per channel, in channel order.
      */
-    void set_channels(std::vector<channel_description> channels);
+    void set_channels(std::vector<LSLChannelDescription> channels);
 
     /** @} */
 
@@ -284,7 +284,7 @@ public:
      *  @{ */
 
     /**
-     * @brief Serialize stream_info into a string for network transport.
+     * @brief Serialize LSLStreamInfo into a string for network transport.
      *
      * @return Pipe-delimited string starting with the MNELSL1 header followed by all fields except data_host.
      */
@@ -298,28 +298,28 @@ public:
     [[nodiscard]] std::string as_xml() const;
 
     /**
-     * @brief Deserialize a stream_info from a network transport string.
+     * @brief Deserialize a LSLStreamInfo from a network transport string.
      *
      * A desc/channels/channel description, as in as_xml() and liblsl's full info, is read into channels().
      *
      * @param[in] data              Pipe-delimited string as produced by to_string() or as_xml().
      *
-     * @return The parsed stream_info, or a default-constructed (empty) one if the header or field count is invalid.
+     * @return The parsed LSLStreamInfo, or a default-constructed (empty) one if the header or field count is invalid.
      */
-    [[nodiscard]] static stream_info from_string(const std::string& data);
+    [[nodiscard]] static LSLStreamInfo from_string(const std::string& data);
 
     /** @} */
 
 private:
-    std::string m_name;                          /**< Stream name. */
-    std::string m_type;                          /**< Stream content type. */
-    int m_channel_count;                         /**< Number of channels. */
-    double m_nominal_srate;                      /**< Nominal sampling rate (Hz). */
-    ChannelFormat m_channel_format;              /**< Channel data format. */
-    std::string m_source_id;                     /**< Source identifier. */
-    std::string m_uid;                           /**< Unique per-instance identifier. */
-    std::string m_hostname;                      /**< Hostname of the originating machine. */
-    std::vector<channel_description> m_channels; /**< Channel description (desc/channels/channel). */
+    std::string m_name;                            /**< Stream name. */
+    std::string m_type;                            /**< Stream content type. */
+    int m_channel_count;                           /**< Number of channels. */
+    double m_nominal_srate;                        /**< Nominal sampling rate (Hz). */
+    LSLChannelFormat m_channel_format;             /**< Channel data format. */
+    std::string m_source_id;                       /**< Source identifier. */
+    std::string m_uid;                             /**< Unique per-instance identifier. */
+    std::string m_hostname;                        /**< Hostname of the originating machine. */
+    std::vector<LSLChannelDescription> m_channels; /**< Channel description (desc/channels/channel). */
 
     int m_data_port;           /**< TCP data port (set during discovery). */
     std::string m_data_host;   /**< Data host address (set during discovery). */

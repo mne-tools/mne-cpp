@@ -81,21 +81,21 @@ void sendQuery(UdpSocket& socket, std::string_view query);
  *
  * @return Bytes per value of @p format; 0 for strings and Undefined.
  */
-std::size_t valueSize(ChannelFormat format) noexcept;
+std::size_t valueSize(LSLChannelFormat format) noexcept;
 
 /**
  * @param[in] format   Channel format.
  *
  * @return liblsl's name of @p format ("float32", "double64", ...).
  */
-std::string formatName(ChannelFormat format);
+std::string formatName(LSLChannelFormat format);
 
 /**
  * @param[in] name   liblsl's name of a channel format.
  *
  * @return The format called @p name, Undefined if unknown.
  */
-ChannelFormat formatFromName(const std::string& name);
+LSLChannelFormat formatFromName(const std::string& name);
 
 /** @return True on little-endian hosts. */
 bool littleEndian() noexcept;
@@ -110,7 +110,7 @@ const char* byteOrderName() noexcept;
  *
  * @return Value of channel @p k of liblsl's test-pattern sample.
  */
-double testPatternValue(ChannelFormat format, int k, int offset) noexcept;
+double testPatternValue(LSLChannelFormat format, int k, int offset) noexcept;
 
 /**
  * Appends one sample in host byte order.
@@ -121,14 +121,14 @@ double testPatternValue(ChannelFormat format, int k, int offset) noexcept;
  * @param[in] timestamp        Timestamp in local_clock() seconds; ignored if @p deduced.
  * @param[in] deduced          Whether the receiver deduces the timestamp from the previous sample and the rate.
  */
-void appendSample(std::string& out, ChannelFormat format, const std::vector<double>& values, double timestamp, bool deduced);
+void appendSample(std::string& out, LSLChannelFormat format, const std::vector<double>& values, double timestamp, bool deduced);
 
 /** Incremental decoder of the sample stream after the response headers. */
-class SampleReader
+class LSLSampleDecoder
 {
 public:
-    SampleReader() = default;
-    SampleReader(ChannelFormat format, int channels, bool reverseBytes) noexcept;
+    LSLSampleDecoder() = default;
+    LSLSampleDecoder(LSLChannelFormat format, int channels, bool reverseBytes) noexcept;
 
     /**
      * Decodes the sample starting at @p pos in @p data.
@@ -144,7 +144,7 @@ public:
     int read(std::string_view data, std::size_t& pos, std::uint8_t& tag, double& timestamp, std::vector<double>& values) const;
 
 private:
-    ChannelFormat m_format = ChannelFormat::Undefined;
+    LSLChannelFormat m_format = LSLChannelFormat::Undefined;
     int m_channels = 0;
     bool m_reverse = false;
 };
@@ -156,7 +156,7 @@ private:
  *
  * @return Whether @p info satisfies the predicate; anything else (full XPath) is not understood and does not match.
  */
-bool matchesQuery(const stream_info& info, const std::string& predicate);
+bool matchesQuery(const LSLStreamInfo& info, const std::string& predicate);
 
 /**
  * Binds a socket for sending queries and receiving their replies on all interfaces.

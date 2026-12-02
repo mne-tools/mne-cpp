@@ -215,7 +215,7 @@ std::pair<std::string, std::string> selector(const Config& c)
 class LslLink
 {
 public:
-    LslLink(const mne::stream_info& info, AcqSampleFormat format, std::size_t channels)
+    LslLink(const mne::LSLStreamInfo& info, AcqSampleFormat format, std::size_t channels)
     : m_inlet(info)
     , m_clock(info)
     , m_format(format)
@@ -311,8 +311,8 @@ private:
         }
     }
 
-    mne::stream_inlet m_inlet; // data thread
-    mne::stream_inlet m_clock; // clock thread
+    mne::LSLStreamInlet m_inlet; // data thread
+    mne::LSLStreamInlet m_clock; // clock thread
     AcqSampleFormat m_format;
     std::size_t m_channels;
     std::vector<std::vector<double>> m_pending;
@@ -364,10 +364,10 @@ public:
 
 private:
     /** @return The outlet's info: the session's channel names, in volts, as the stream description. */
-    static mne::stream_info outletInfo(const Config& c, const AcqDevice& session)
+    static mne::LSLStreamInfo outletInfo(const Config& c, const AcqDevice& session)
     {
-        mne::stream_info info(c.name, c.type, static_cast<int>(c.channels), c.sfreq, mne::ChannelFormat::Float32, c.sourceId);
-        std::vector<mne::channel_description> channels;
+        mne::LSLStreamInfo info(c.name, c.type, static_cast<int>(c.channels), c.sfreq, mne::LSLChannelFormat::Float32, c.sourceId);
+        std::vector<mne::LSLChannelDescription> channels;
         for (const AcqChannelInfo& channel : session.stream().info()->channels) {
             channels.push_back({channel.name, "EEG", "volts"});
         }
@@ -410,7 +410,7 @@ private:
         }
     }
 
-    mne::stream_outlet m_outlet;
+    mne::LSLStreamOutlet m_outlet;
     AcqDevice m_session;
     AcqReader m_reader;
     std::vector<std::vector<float>> m_chunk;
@@ -494,7 +494,7 @@ private:
     AcqError connect()
     {
         const auto [property, value] = selector(m_config);
-        const std::vector<mne::stream_info> found = mne::resolve_stream(property, value, m_config.timeout, 1);
+        const std::vector<mne::LSLStreamInfo> found = mne::resolve_stream(property, value, m_config.timeout, 1);
         if (found.empty()) {
             return {AcqErrorCode::DeviceNotFound, "no LSL stream with " + property + "=" + value + " within " + std::to_string(m_config.timeout) + " s"};
         }
@@ -511,24 +511,24 @@ private:
     }
 
     /** Fills @p stream from the stream's full info: native format, channel names, kinds and units. */
-    AcqError describe(const mne::stream_info& resolved, AcqStreamInfo& stream)
+    AcqError describe(const mne::LSLStreamInfo& resolved, AcqStreamInfo& stream)
     {
         switch (resolved.channel_format()) {
-            case mne::ChannelFormat::Float32:
+            case mne::LSLChannelFormat::Float32:
                 stream.format = AcqSampleFormat::Float32;
                 break;
-            case mne::ChannelFormat::Double64:
-            case mne::ChannelFormat::Int64:
+            case mne::LSLChannelFormat::Double64:
+            case mne::LSLChannelFormat::Int64:
                 stream.format = AcqSampleFormat::Float64;
                 break;
-            case mne::ChannelFormat::Int32:
+            case mne::LSLChannelFormat::Int32:
                 stream.format = AcqSampleFormat::Int32;
                 break;
-            case mne::ChannelFormat::Int16:
-            case mne::ChannelFormat::Int8:
+            case mne::LSLChannelFormat::Int16:
+            case mne::LSLChannelFormat::Int8:
                 stream.format = AcqSampleFormat::Int16;
                 break;
-            case mne::ChannelFormat::String:
+            case mne::LSLChannelFormat::String:
                 return {AcqErrorCode::UnsupportedFormat, "string (marker) LSL streams are not supported yet"};
             default:
                 return {AcqErrorCode::UnsupportedFormat, "LSL channel format " + std::to_string(static_cast<int>(resolved.channel_format()))};
@@ -536,9 +536,9 @@ private:
         if (resolved.nominal_srate() <= 0.0) {
             return {AcqErrorCode::UnsupportedFormat, "irregular-rate LSL streams are not supported yet"};
         }
-        mne::stream_info info;
+        mne::LSLStreamInfo info;
         try {
-            mne::stream_inlet inlet(resolved);
+            mne::LSLStreamInlet inlet(resolved);
             info = inlet.info(std::max(m_config.timeout, 1.0));
         } catch (const std::exception& e) {
             return {AcqErrorCode::DeviceIo, std::string("cannot read the LSL stream description: ") + e.what()};
@@ -548,10 +548,10 @@ private:
         stream.sfreq = info.nominal_srate();
         stream.clockDomain = "lsl:" + info.source_id();
         m_device = info.name() + " (" + info.type() + ") on " + info.hostname();
-        const std::vector<mne::channel_description>& described = info.channels();
+        const std::vector<mne::LSLChannelDescription>& described = info.channels();
         for (std::size_t c = 0; c < static_cast<std::size_t>(std::max(0, info.channel_count())); ++c) {
-            const mne::channel_description none;
-            const mne::channel_description& d = c < described.size() ? described[c] : none;
+            const mne::LSLChannelDescription none;
+            const mne::LSLChannelDescription& d = c < described.size() ? described[c] : none;
             AcqChannelInfo ch;
             ch.name = d.label.empty() ? info.type() + " " + std::to_string(c + 1) : d.label;
             ch.kind = kindOf(d.type.empty() ? info.type() : d.type);
@@ -725,7 +725,7 @@ std::vector<AcqDiscoveredDevice> discover(std::chrono::milliseconds timeout)
 {
     std::vector<AcqDiscoveredDevice> out;
     const double seconds = static_cast<double>(timeout.count()) / 1000.0;
-    for (const mne::stream_info& info : mne::resolve_streams(seconds)) {
+    for (const mne::LSLStreamInfo& info : mne::resolve_streams(seconds)) {
         out.push_back({"lsl://" + info.name(), info.name(), "lsl",
                        std::to_string(info.channel_count()) + " ch, " +
                            std::to_string(static_cast<long long>(info.nominal_srate())) + " Hz, " + info.type(),

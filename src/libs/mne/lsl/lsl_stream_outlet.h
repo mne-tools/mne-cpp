@@ -7,13 +7,13 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Declares stream_outlet, the server side of an LSL stream that publishes samples over TCP and answers discovery queries by UDP.
+ * @brief    Declares LSLStreamOutlet, the server side of an LSL stream that publishes samples over TCP and answers discovery queries by UDP.
  *
- * A @ref mne::stream_outlet is the producer counterpart of
- * @ref mne::stream_inlet "stream_inlet": instantiating it immediately binds a
+ * A @ref mne::LSLStreamOutlet is the producer counterpart of
+ * @ref mne::LSLStreamInlet "LSLStreamInlet": instantiating it immediately binds a
  * TCP server on an OS-assigned port (which is written back into
- * the contained @ref mne::stream_info so callers can read it via
- * @ref mne::stream_outlet::info "info"), starts a background worker that answers
+ * the contained @ref mne::LSLStreamInfo so callers can read it via
+ * @ref mne::LSLStreamOutlet::info "info"), starts a background worker that answers
  * liblsl discovery and time-correction queries by UDP, and serves
  * inlets (of this library or of liblsl) over TCP with liblsl's data
  * protocol 1.10 from the outlet's internal sample queue.
@@ -58,7 +58,7 @@ namespace mne
 //=============================================================================================================
 
 /**
- * @brief PIMPL backend of stream_outlet that owns the TCP server, the UDP query responders and the producer-side sample queue.
+ * @brief PIMPL backend of LSLStreamOutlet that owns the TCP server, the UDP query responders and the producer-side sample queue.
  */
 class StreamOutletPrivate;
 
@@ -68,24 +68,24 @@ class StreamOutletPrivate;
  *
  * @snippet ex_lsl/main.cpp lsl_stream_outlet_usage
  */
-class LSLSHARED_EXPORT stream_outlet
+class LSLSHARED_EXPORT LSLStreamOutlet
 {
 public:
     //=========================================================================================================
     /**
-     * Construct a stream_outlet for the given stream_info.
+     * Construct a LSLStreamOutlet for the given LSLStreamInfo.
      *
      * This immediately starts the TCP data server and the UDP query responders.
      *
-     * @param[in] info  The stream_info describing this outlet's stream.
+     * @param[in] info  The LSLStreamInfo describing this outlet's stream.
      */
-    explicit stream_outlet(const stream_info& info);
+    explicit LSLStreamOutlet(const LSLStreamInfo& info);
 
     //=========================================================================================================
     /**
      * Destructor. Stops answering queries and closes all connections.
      */
-    ~stream_outlet();
+    ~LSLStreamOutlet();
 
     //=========================================================================================================
     /**
@@ -134,7 +134,7 @@ public:
     template<typename T>
     void push_chunk(const std::vector<std::vector<T>>& chunk)
     {
-        static_assert(std::is_arithmetic_v<T>, "mne::stream_outlet::push_chunk<T>: T must be a numeric type");
+        static_assert(std::is_arithmetic_v<T>, "mne::LSLStreamOutlet::push_chunk<T>: T must be a numeric type");
         std::vector<std::vector<double>> values;
         values.reserve(chunk.size());
         for (const std::vector<T>& sample : chunk) {
@@ -145,11 +145,11 @@ public:
 
     //=========================================================================================================
     /**
-     * Get the stream_info associated with this outlet (including the assigned data port).
+     * Get the LSLStreamInfo associated with this outlet (including the assigned data port).
      *
-     * @return The stream_info for this outlet.
+     * @return The LSLStreamInfo for this outlet.
      */
-    [[nodiscard]] stream_info info() const;
+    [[nodiscard]] LSLStreamInfo info() const;
 
     //=========================================================================================================
     /**

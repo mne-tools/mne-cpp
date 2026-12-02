@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Implements stream_info construction, accessors and its shortinfo XML, as liblsl exchanges it.
+ * @brief    Implements LSLStreamInfo construction, accessors and its shortinfo XML, as liblsl exchanges it.
  *
  * The constructors populate the transport-identity fields the caller cannot supply: a per-instance @c uid
  * (a UUID, as in liblsl), the originating @c hostname and the creation time. The data and service ports and
@@ -114,22 +114,22 @@ std::string number(double value)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-stream_info::stream_info()
+LSLStreamInfo::LSLStreamInfo()
 : m_channel_count(0)
 , m_nominal_srate(0.0)
-, m_channel_format(ChannelFormat::Undefined)
+, m_channel_format(LSLChannelFormat::Undefined)
 , m_data_port(0)
 {
 }
 
 //=============================================================================================================
 
-stream_info::stream_info(const std::string& name,
-                         const std::string& type,
-                         int channel_count,
-                         double nominal_srate,
-                         ChannelFormat channel_format,
-                         const std::string& source_id)
+LSLStreamInfo::LSLStreamInfo(const std::string& name,
+                             const std::string& type,
+                             int channel_count,
+                             double nominal_srate,
+                             LSLChannelFormat channel_format,
+                             const std::string& source_id)
 : m_name(name)
 , m_type(type)
 , m_channel_count(channel_count)
@@ -145,140 +145,140 @@ stream_info::stream_info(const std::string& name,
 
 //=============================================================================================================
 
-std::string stream_info::name() const noexcept
+std::string LSLStreamInfo::name() const noexcept
 {
     return m_name;
 }
 
 //=============================================================================================================
 
-std::string stream_info::type() const noexcept
+std::string LSLStreamInfo::type() const noexcept
 {
     return m_type;
 }
 
 //=============================================================================================================
 
-int stream_info::channel_count() const noexcept
+int LSLStreamInfo::channel_count() const noexcept
 {
     return m_channel_count;
 }
 
 //=============================================================================================================
 
-double stream_info::nominal_srate() const noexcept
+double LSLStreamInfo::nominal_srate() const noexcept
 {
     return m_nominal_srate;
 }
 
 //=============================================================================================================
 
-ChannelFormat stream_info::channel_format() const noexcept
+LSLChannelFormat LSLStreamInfo::channel_format() const noexcept
 {
     return m_channel_format;
 }
 
 //=============================================================================================================
 
-std::string stream_info::source_id() const noexcept
+std::string LSLStreamInfo::source_id() const noexcept
 {
     return m_source_id;
 }
 
 //=============================================================================================================
 
-std::string stream_info::uid() const noexcept
+std::string LSLStreamInfo::uid() const noexcept
 {
     return m_uid;
 }
 
 //=============================================================================================================
 
-std::string stream_info::hostname() const noexcept
+std::string LSLStreamInfo::hostname() const noexcept
 {
     return m_hostname;
 }
 
 //=============================================================================================================
 
-int stream_info::data_port() const noexcept
+int LSLStreamInfo::data_port() const noexcept
 {
     return m_data_port;
 }
 
 //=============================================================================================================
 
-std::string stream_info::data_host() const noexcept
+std::string LSLStreamInfo::data_host() const noexcept
 {
     return m_data_host;
 }
 
 //=============================================================================================================
 
-void stream_info::set_data_port(int port)
+void LSLStreamInfo::set_data_port(int port)
 {
     m_data_port = port;
 }
 
 //=============================================================================================================
 
-void stream_info::set_data_host(const std::string& host)
+void LSLStreamInfo::set_data_host(const std::string& host)
 {
     m_data_host = host;
 }
 
 //=============================================================================================================
 
-int stream_info::service_port() const noexcept
+int LSLStreamInfo::service_port() const noexcept
 {
     return m_service_port;
 }
 
 //=============================================================================================================
 
-void stream_info::set_service_port(int port)
+void LSLStreamInfo::set_service_port(int port)
 {
     m_service_port = port;
 }
 
 //=============================================================================================================
 
-double stream_info::created_at() const noexcept
+double LSLStreamInfo::created_at() const noexcept
 {
     return m_created_at;
 }
 
 //=============================================================================================================
 
-const std::vector<channel_description>& stream_info::channels() const noexcept
+const std::vector<LSLChannelDescription>& LSLStreamInfo::channels() const noexcept
 {
     return m_channels;
 }
 
 //=============================================================================================================
 
-void stream_info::set_channels(std::vector<channel_description> channels)
+void LSLStreamInfo::set_channels(std::vector<LSLChannelDescription> channels)
 {
     m_channels = std::move(channels);
 }
 
 //=============================================================================================================
 
-std::string stream_info::to_string() const
+std::string LSLStreamInfo::to_string() const
 {
     return xml(false);
 }
 
 //=============================================================================================================
 
-std::string stream_info::as_xml() const
+std::string LSLStreamInfo::as_xml() const
 {
     return xml(true);
 }
 
 //=============================================================================================================
 
-std::string stream_info::xml(bool full) const
+std::string LSLStreamInfo::xml(bool full) const
 {
     std::ostringstream xml;
     xml << "<?xml version=\"1.0\"?>\n<info>\n"
@@ -304,7 +304,7 @@ std::string stream_info::xml(bool full) const
         return xml.str();
     }
     xml << "\t<desc>\n\t\t<channels>\n";
-    for (const channel_description& channel : m_channels) {
+    for (const LSLChannelDescription& channel : m_channels) {
         xml << "\t\t\t<channel>\n"
             << "\t\t\t\t<label>" << escaped(channel.label) << "</label>\n"
             << "\t\t\t\t<type>" << escaped(channel.type) << "</type>\n"
@@ -317,9 +317,9 @@ std::string stream_info::xml(bool full) const
 
 //=============================================================================================================
 
-stream_info stream_info::from_string(const std::string& data)
+LSLStreamInfo LSLStreamInfo::from_string(const std::string& data)
 {
-    stream_info info;
+    LSLStreamInfo info;
     const Expected<XmlElement> root = parse_xml(data);
     if (!root || root->local_name() != "info") {
         return {};
@@ -357,7 +357,7 @@ stream_info stream_info::from_string(const std::string& data)
                     if (channel.local_name() != "channel") {
                         continue;
                     }
-                    channel_description description;
+                    LSLChannelDescription description;
                     for (const XmlElement& property : channel.children) {
                         const std::string_view tag = property.local_name();
                         if (tag == "label") {

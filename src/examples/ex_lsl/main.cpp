@@ -82,28 +82,28 @@ int main(int argc, char* argv[])
     bool ok = true;
 
     //! [lsl_stream_outlet_usage]
-    stream_info info("ex_lsl_eeg", "EEG", 3, 250.0, ChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
-    stream_outlet outlet(info);                                                        // starts serving immediately
+    LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz
+    LSLStreamOutlet outlet(info);                                                           // starts serving immediately
     //! [lsl_stream_outlet_usage]
 
     //! [lsl_channel_description_usage]
-    stream_info described("ex_lsl_labelled", "EEG", 2, 250.0, ChannelFormat::Float32, "ex_lsl_labelled");
+    LSLStreamInfo described("ex_lsl_labelled", "EEG", 2, 250.0, LSLChannelFormat::Float32, "ex_lsl_labelled");
     described.set_channels({{"Fz", "EEG", "microvolts"}, {"Cz", "EEG", "microvolts"}}); // sent with the full info
-    stream_outlet labelled(described);
+    LSLStreamOutlet labelled(described);
     //! [lsl_channel_description_usage]
-    stream_info labelledSource = labelled.info();
+    LSLStreamInfo labelledSource = labelled.info();
     labelledSource.set_data_host("127.0.0.1");
-    stream_inlet labelledInlet(labelledSource);
-    const stream_info full = labelledInlet.info(); // the full info, fetched from the outlet once
+    LSLStreamInlet labelledInlet(labelledSource);
+    const LSLStreamInfo full = labelledInlet.info(); // the full info, fetched from the outlet once
     ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",
-                 "channel_description: labels and units travel with the stream's full info");
+                 "LSLChannelDescription: labels and units travel with the stream's full info");
     ok &= expect(outlet.info().name() == "ex_lsl_eeg" && outlet.info().channel_count() == 3 && outlet.info().nominal_srate() == 250.0 && outlet.info().data_port() > 0 && !outlet.info().uid().empty(),
-                 std::format("stream_info: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));
+                 std::format("LSLStreamInfo: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));
 
     //! [lsl_stream_inlet_usage]
-    stream_info source = outlet.info(); // normally an entry of resolve_stream("name", "ex_lsl_eeg")
+    LSLStreamInfo source = outlet.info(); // normally an entry of resolve_stream("name", "ex_lsl_eeg")
     source.set_data_host("127.0.0.1");
-    stream_inlet inlet(source);
+    LSLStreamInlet inlet(source);
     inlet.open_stream();
     QElapsedTimer clock;
     clock.start();
@@ -124,10 +124,10 @@ int main(int argc, char* argv[])
     inlet.close_stream();
     //! [lsl_stream_inlet_usage]
     ok &= expect(received == std::vector<std::vector<float>>({{1.0f, 2.0f, 3.0f}, {4.0f, 5.0f, 6.0f}, {7.0f, 8.0f, 9.0f}}),
-                 std::format("stream_inlet received {} of 3 samples in order", received.size()));
+                 std::format("LSLStreamInlet received {} of 3 samples in order", received.size()));
 
     //! [lsl_resolve_stream_usage]
-    const std::vector<stream_info> found = resolve_stream("name", "ex_lsl_eeg", 1.5); // multicast discovery
+    const std::vector<LSLStreamInfo> found = resolve_stream("name", "ex_lsl_eeg", 1.5); // multicast discovery
     //! [lsl_resolve_stream_usage]
     if (found.empty()) {
         std::println("  skip  resolve_stream (multicast discovery not available here)");
@@ -140,11 +140,11 @@ int main(int argc, char* argv[])
     constexpr int kSamples = 250;
     constexpr int kChunk = 25;
     constexpr double kRate = 250.0;
-    stream_info signalInfo("ex_lsl_signal", "EEG", 3, kRate, ChannelFormat::Float32, "ex_lsl_signal");
-    stream_outlet signalOutlet(signalInfo);
-    stream_info signalSource = signalOutlet.info();
+    LSLStreamInfo signalInfo("ex_lsl_signal", "EEG", 3, kRate, LSLChannelFormat::Float32, "ex_lsl_signal");
+    LSLStreamOutlet signalOutlet(signalInfo);
+    LSLStreamInfo signalSource = signalOutlet.info();
     signalSource.set_data_host("127.0.0.1");
-    stream_inlet signalInlet(signalSource);
+    LSLStreamInlet signalInlet(signalSource);
     signalInlet.open_stream();
     clock.restart();
     while (!signalOutlet.have_consumers() && clock.elapsed() < 5000) {
@@ -170,7 +170,7 @@ int main(int argc, char* argv[])
         }
     }
     signalInlet.close_stream();
-    ok &= expect(arrived == published, std::format("stream_inlet received {} of {} published samples unchanged", arrived.size(), published.size()));
+    ok &= expect(arrived == published, std::format("LSLStreamInlet received {} of {} published samples unchanged", arrived.size(), published.size()));
 
     if (mne::viz::FigureWriter::enabled()) {
         // Each channel offset by 3; received samples dashed in black over the published ones

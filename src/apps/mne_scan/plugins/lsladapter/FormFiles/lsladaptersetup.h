@@ -74,7 +74,7 @@ public slots:
      * @param[in] vStreamInfos A vector of available LSL streams.
      * @param[in] currentStream The current LSL stream.
      */
-    void onLSLScanResults(const QVector<mne::stream_info>& vStreamInfos, const mne::stream_info& currentStream);
+    void onLSLScanResults(const QVector<mne::LSLStreamInfo>& vStreamInfos, const mne::LSLStreamInfo& currentStream);
 
 private slots:
     // auto-generated slots:
@@ -91,7 +91,7 @@ private:
      */
     void updateTextFields();
 
-    QMap<QListWidgetItem*, mne::stream_info> m_mItemToStreamInfo;
+    QMap<QListWidgetItem*, mne::LSLStreamInfo> m_mItemToStreamInfo;
     QListWidgetItem* m_pCurrentSelectedStream;
 
     Ui::LSLSetupWidget ui;
@@ -107,9 +107,9 @@ signals:
     /**
      * This tells the LSL Adapter that the user has changed the stream selection.
      *
-     * @param[in] stream The newly selected LSL stream, represented by stream_info object.
+     * @param[in] stream The newly selected LSL stream, represented by LSLStreamInfo object.
      */
-    void streamSelectionChanged(const mne::stream_info& stream);
+    void streamSelectionChanged(const mne::LSLStreamInfo& stream);
 
     //=========================================================================================================
     /**

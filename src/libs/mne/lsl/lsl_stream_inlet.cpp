@@ -70,7 +70,7 @@ std::chrono::milliseconds left(Clock::time_point deadline)
 
 std::runtime_error failure(const std::string& what)
 {
-    return std::runtime_error("[lsl::stream_inlet] " + what);
+    return std::runtime_error("[lsl::LSLStreamInlet] " + what);
 }
 
 } // namespace
@@ -80,7 +80,7 @@ std::runtime_error failure(const std::string& what)
 class mne::StreamInletPrivate
 {
 public:
-    explicit StreamInletPrivate(const stream_info& info)
+    explicit StreamInletPrivate(const LSLStreamInfo& info)
     : m_info(info)
     {
     }
@@ -101,10 +101,10 @@ public:
         const std::string& host = m_info.data_host();
         const int port = m_info.data_port();
         if (host.empty() || port <= 0 || port > 65535) {
-            throw failure("Invalid data host or port in stream_info");
+            throw failure("Invalid data host or port in LSLStreamInfo");
         }
-        if (m_info.channel_format() == ChannelFormat::Undefined || m_info.channel_count() <= 0) {
-            throw failure("stream_info has no channel format or channels");
+        if (m_info.channel_format() == LSLChannelFormat::Undefined || m_info.channel_count() <= 0) {
+            throw failure("LSLStreamInfo has no channel format or channels");
         }
         auto connection = TcpSocket::connect(host, static_cast<std::uint16_t>(port), kConnect);
         if (!connection) {
@@ -171,7 +171,7 @@ public:
             }
         }
         if (result < 0) {
-            mne::Log::warning("[lsl::stream_inlet] Malformed sample from the outlet; closing the stream");
+            mne::Log::warning("[lsl::LSLStreamInlet] Malformed sample from the outlet; closing the stream");
             closeStream();
             return chunk;
         }
@@ -182,7 +182,7 @@ public:
         return chunk;
     }
 
-    stream_info fullInfo(double timeout)
+    LSLStreamInfo fullInfo(double timeout)
     {
         if (m_hasFullInfo) {
             return m_info;
@@ -190,7 +190,7 @@ public:
         const std::string& host = m_info.data_host();
         const int port = m_info.data_port();
         if (host.empty() || port <= 0 || port > 65535) {
-            throw failure("Invalid data host or port in stream_info");
+            throw failure("Invalid data host or port in LSLStreamInfo");
         }
         const Clock::time_point deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(timeout));
         auto connection = TcpSocket::connect(host, static_cast<std::uint16_t>(port), left(deadline));
@@ -210,7 +210,7 @@ public:
             }
             xml.append(reinterpret_cast<const char*>(chunk.data()), *got);
         }
-        const stream_info full = stream_info::from_string(xml);
+        const LSLStreamInfo full = LSLStreamInfo::from_string(xml);
         if (full.name().empty()) {
             throw failure("The outlet sent no valid stream info");
         }
@@ -317,7 +317,7 @@ private:
                 throw failure("Outlet speaks data protocol " + value + "; 110 is supported");
             }
         }
-        m_reader = SampleReader(m_info.channel_format(), m_info.channel_count(), reverse);
+        m_reader = LSLSampleDecoder(m_info.channel_format(), m_info.channel_count(), reverse);
         m_buffer.erase(0, end + 4);
         m_pos = 0;
     }
@@ -338,8 +338,8 @@ private:
             bool match = result == 1 && tag == kTagTransmitted && timestamp == kTestPatternTime;
             for (std::size_t k = 0; match && k < m_values.size(); ++k) {
                 const double expected = testPatternValue(m_info.channel_format(), static_cast<int>(k), offset);
-                match = m_info.channel_format() == ChannelFormat::Float32 ? static_cast<float>(m_values[k]) == static_cast<float>(expected)
-                                                                          : m_values[k] == expected;
+                match = m_info.channel_format() == LSLChannelFormat::Float32 ? static_cast<float>(m_values[k]) == static_cast<float>(expected)
+                                                                             : m_values[k] == expected;
             }
             if (!match) {
                 throw failure("The outlet's test-pattern samples do not match; the protocol formats are incompatible");
@@ -355,9 +355,9 @@ private:
         return m_info.nominal_srate() > 0.0 ? m_lastTimestamp + 1.0 / m_info.nominal_srate() : m_lastTimestamp;
     }
 
-    stream_info m_info;           /**< The stream info for this inlet. */
+    LSLStreamInfo m_info;         /**< The stream info for this inlet. */
     TcpSocket m_socket;           /**< TCP connection of the stream feed; closed while not streaming. */
-    SampleReader m_reader;        /**< Decoder for the negotiated format and byte order. */
+    LSLSampleDecoder m_reader;    /**< Decoder for the negotiated format and byte order. */
     std::string m_buffer;         /**< Received bytes not yet decoded, from m_pos on. */
     std::size_t m_pos = 0;        /**< Read position in m_buffer. */
     std::vector<double> m_values; /**< Scratch for one decoded sample. */
@@ -369,74 +369,74 @@ private:
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-stream_inlet::stream_inlet(const stream_info& info)
+LSLStreamInlet::LSLStreamInlet(const LSLStreamInfo& info)
 : m_pImpl(std::make_unique<StreamInletPrivate>(info))
 {
 }
 
 //=============================================================================================================
 
-stream_inlet::~stream_inlet() = default;
+LSLStreamInlet::~LSLStreamInlet() = default;
 
 //=============================================================================================================
 
-void stream_inlet::open_stream()
+void LSLStreamInlet::open_stream()
 {
     m_pImpl->openStream();
 }
 
 //=============================================================================================================
 
-void stream_inlet::close_stream()
+void LSLStreamInlet::close_stream()
 {
     m_pImpl->closeStream();
 }
 
 //=============================================================================================================
 
-bool stream_inlet::samples_available()
+bool LSLStreamInlet::samples_available()
 {
     return m_pImpl->readPending();
 }
 
 //=============================================================================================================
 
-std::vector<std::vector<float>> stream_inlet::pull_chunk_float()
+std::vector<std::vector<float>> LSLStreamInlet::pull_chunk_float()
 {
     return m_pImpl->pullChunk<float>(nullptr);
 }
 
 //=============================================================================================================
 
-std::vector<std::vector<float>> stream_inlet::pull_chunk_float(std::vector<double>& timestamps)
+std::vector<std::vector<float>> LSLStreamInlet::pull_chunk_float(std::vector<double>& timestamps)
 {
     return m_pImpl->pullChunk<float>(&timestamps);
 }
 
 //=============================================================================================================
 
-std::vector<std::vector<double>> stream_inlet::pull_chunk_double()
+std::vector<std::vector<double>> LSLStreamInlet::pull_chunk_double()
 {
     return m_pImpl->pullChunk<double>(nullptr);
 }
 
 //=============================================================================================================
 
-std::vector<std::vector<double>> stream_inlet::pull_chunk_double(std::vector<double>& timestamps)
+std::vector<std::vector<double>> LSLStreamInlet::pull_chunk_double(std::vector<double>& timestamps)
 {
     return m_pImpl->pullChunk<double>(&timestamps);
 }
 
 //=============================================================================================================
 
-stream_info stream_inlet::info(double timeout)
+LSLStreamInfo LSLStreamInlet::info(double timeout)
 {
     return m_pImpl->fullInfo(timeout);
 }
 
 //=============================================================================================================
 
-double stream_inlet::time_correction(double timeout)
+double LSLStreamInlet::time_correction(double timeout)
 {
     return m_pImpl->timeCorrection(timeout);
 }

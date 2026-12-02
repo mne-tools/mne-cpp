@@ -80,7 +80,7 @@ std::span<const std::byte> bytes(std::string_view text)
 void reply(UdpSocket& socket, std::string_view text, const std::string& address, std::uint16_t port)
 {
     if (const std::error_code error = socket.send_to(bytes(text), address, port)) {
-        mne::Log::debug("[lsl::stream_outlet] Cannot answer {}:{}: {}", address, port, error.message());
+        mne::Log::debug("[lsl::LSLStreamOutlet] Cannot answer {}:{}: {}", address, port, error.message());
     }
 }
 
@@ -103,7 +103,7 @@ std::string number(double value)
 class mne::StreamOutletPrivate
 {
 public:
-    explicit StreamOutletPrivate(const stream_info& info)
+    explicit StreamOutletPrivate(const LSLStreamInfo& info)
     : m_info(info)
     {
     }
@@ -154,7 +154,7 @@ public:
         m_blocks.push_back(std::move(block));
     }
 
-    stream_info info() const
+    LSLStreamInfo info() const
     {
         return m_info;
     }
@@ -276,7 +276,7 @@ private:
     void sendInfo(Client& client, bool full) const
     {
         if (const std::error_code error = client.socket.write(bytes(full ? m_fullinfo : m_shortinfo))) {
-            mne::Log::debug("[lsl::stream_outlet] Cannot send the stream info: {}", error.message());
+            mne::Log::debug("[lsl::LSLStreamOutlet] Cannot send the stream info: {}", error.message());
         }
     }
 
@@ -293,7 +293,7 @@ private:
             if (!ours) {
                 client.closing = true;
                 if (const std::error_code error = client.socket.write(bytes("LSL/110 404 Not found\r\n\r\n"))) {
-                    mne::Log::debug("[lsl::stream_outlet] Cannot refuse a stream feed: {}", error.message());
+                    mne::Log::debug("[lsl::LSLStreamOutlet] Cannot refuse a stream feed: {}", error.message());
                 }
                 return;
             }
@@ -332,7 +332,7 @@ private:
         }
     }
 
-    stream_info m_info;                  /**< Stream description, ports set once listening. */
+    LSLStreamInfo m_info;                /**< Stream description, ports set once listening. */
     std::string m_shortinfo;             /**< m_info as XML, written by the worker before m_listening. */
     std::string m_fullinfo;              /**< m_info as XML with its description, written with m_shortinfo. */
     std::atomic<bool> m_bRunning{false}; /**< Worker running flag. */
@@ -345,7 +345,7 @@ private:
 
 //=============================================================================================================
 
-stream_outlet::stream_outlet(const stream_info& info)
+LSLStreamOutlet::LSLStreamOutlet(const LSLStreamInfo& info)
 : m_pImpl(std::make_unique<StreamOutletPrivate>(info))
 {
     m_pImpl->start();
@@ -353,39 +353,39 @@ stream_outlet::stream_outlet(const stream_info& info)
 
 //=============================================================================================================
 
-stream_outlet::~stream_outlet() = default;
+LSLStreamOutlet::~LSLStreamOutlet() = default;
 
 //=============================================================================================================
 
-void stream_outlet::push_sample(const std::vector<float>& sample)
+void LSLStreamOutlet::push_sample(const std::vector<float>& sample)
 {
     m_pImpl->enqueue(std::vector<std::vector<float>>{sample});
 }
 
 //=============================================================================================================
 
-void stream_outlet::push_chunk(const std::vector<std::vector<float>>& chunk)
+void LSLStreamOutlet::push_chunk(const std::vector<std::vector<float>>& chunk)
 {
     m_pImpl->enqueue(chunk);
 }
 
 //=============================================================================================================
 
-void stream_outlet::push_chunk_double(const std::vector<std::vector<double>>& chunk)
+void LSLStreamOutlet::push_chunk_double(const std::vector<std::vector<double>>& chunk)
 {
     m_pImpl->enqueue(chunk);
 }
 
 //=============================================================================================================
 
-stream_info stream_outlet::info() const
+LSLStreamInfo LSLStreamOutlet::info() const
 {
     return m_pImpl->info();
 }
 
 //=============================================================================================================
 
-bool stream_outlet::have_consumers() const
+bool LSLStreamOutlet::have_consumers() const
 {
     return m_pImpl->haveConsumers();
 }

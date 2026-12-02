@@ -54,9 +54,9 @@ using namespace mne;
  * @brief Comprehensive test suite for the MNE-CPP LSL library.
  *
  * Tests cover:
- *   - stream_info construction, accessors, serialization/deserialization
- *   - ChannelFormat enum class
- *   - stream_outlet / stream_inlet data flow (push/pull)
+ *   - LSLStreamInfo construction, accessors, serialization/deserialization
+ *   - LSLChannelFormat enum class
+ *   - LSLStreamOutlet / LSLStreamInlet data flow (push/pull)
  *   - Stream discovery (resolve_streams, resolve_stream)
  *   - Edge cases and error handling
  */
@@ -67,7 +67,7 @@ class TestLsl : public QObject
 private slots:
 
     //=========================================================================================================
-    // stream_info tests
+    // LSLStreamInfo tests
     //=========================================================================================================
 
     void testStreamInfoDefaultConstruction();
@@ -80,7 +80,7 @@ private slots:
     void testStreamInfoUniqueUids();
 
     //=========================================================================================================
-    // ChannelFormat tests
+    // LSLChannelFormat tests
     //=========================================================================================================
 
     void testChannelFormatValues();
@@ -102,7 +102,7 @@ private slots:
     void testStreamInfoParsesLiblslDescription();
 
     //=========================================================================================================
-    // stream_outlet tests
+    // LSLStreamOutlet tests
     //=========================================================================================================
 
     void testStreamOutletInfo();
@@ -110,7 +110,7 @@ private slots:
     void testStreamOutletNoConsumersInitially();
 
     //=========================================================================================================
-    // stream_inlet tests
+    // LSLStreamInlet tests
     //=========================================================================================================
 
     void testStreamInletOpenInvalidHost();
@@ -151,17 +151,17 @@ private slots:
 };
 
 //=============================================================================================================
-// stream_info tests
+// LSLStreamInfo tests
 //=============================================================================================================
 
 void TestLsl::testStreamInfoDefaultConstruction()
 {
-    stream_info info;
+    LSLStreamInfo info;
     QVERIFY(info.name().empty());
     QVERIFY(info.type().empty());
     QCOMPARE(info.channel_count(), 0);
     QCOMPARE(info.nominal_srate(), 0.0);
-    QCOMPARE(info.channel_format(), ChannelFormat::Undefined);
+    QCOMPARE(info.channel_format(), LSLChannelFormat::Undefined);
     QVERIFY(info.source_id().empty());
     QVERIFY(info.uid().empty());
     QVERIFY(info.hostname().empty());
@@ -173,12 +173,12 @@ void TestLsl::testStreamInfoDefaultConstruction()
 
 void TestLsl::testStreamInfoParameterizedConstruction()
 {
-    stream_info info("TestEEG", "EEG", 32, 512.0, ChannelFormat::Float32, "dev001");
+    LSLStreamInfo info("TestEEG", "EEG", 32, 512.0, LSLChannelFormat::Float32, "dev001");
     QCOMPARE(info.name(), std::string("TestEEG"));
     QCOMPARE(info.type(), std::string("EEG"));
     QCOMPARE(info.channel_count(), 32);
     QCOMPARE(info.nominal_srate(), 512.0);
-    QCOMPARE(info.channel_format(), ChannelFormat::Float32);
+    QCOMPARE(info.channel_format(), LSLChannelFormat::Float32);
     QCOMPARE(info.source_id(), std::string("dev001"));
     QVERIFY(!info.uid().empty());
     QVERIFY(!info.hostname().empty());
@@ -188,8 +188,8 @@ void TestLsl::testStreamInfoParameterizedConstruction()
 
 void TestLsl::testStreamInfoCopyConstruction()
 {
-    stream_info original("CopyTest", "Markers", 1, 0.0, ChannelFormat::String, "src1");
-    stream_info copy(original);
+    LSLStreamInfo original("CopyTest", "Markers", 1, 0.0, LSLChannelFormat::String, "src1");
+    LSLStreamInfo copy(original);
 
     QCOMPARE(copy.name(), original.name());
     QCOMPARE(copy.type(), original.type());
@@ -205,8 +205,8 @@ void TestLsl::testStreamInfoCopyConstruction()
 
 void TestLsl::testStreamInfoCopyAssignment()
 {
-    stream_info original("AssignTest", "EMG", 8, 1000.0, ChannelFormat::Int16, "emg1");
-    stream_info assigned;
+    LSLStreamInfo original("AssignTest", "EMG", 8, 1000.0, LSLChannelFormat::Int16, "emg1");
+    LSLStreamInfo assigned;
     assigned = original;
 
     QCOMPARE(assigned.name(), original.name());
@@ -222,13 +222,13 @@ void TestLsl::testStreamInfoCopyAssignment()
 
 void TestLsl::testStreamInfoAccessors()
 {
-    stream_info info("AccTest", "MEG", 306, 1000.0, ChannelFormat::Double64, "meg1");
+    LSLStreamInfo info("AccTest", "MEG", 306, 1000.0, LSLChannelFormat::Double64, "meg1");
 
     QCOMPARE(info.name(), std::string("AccTest"));
     QCOMPARE(info.type(), std::string("MEG"));
     QCOMPARE(info.channel_count(), 306);
     QCOMPARE(info.nominal_srate(), 1000.0);
-    QCOMPARE(info.channel_format(), ChannelFormat::Double64);
+    QCOMPARE(info.channel_format(), LSLChannelFormat::Double64);
     QCOMPARE(info.source_id(), std::string("meg1"));
 }
 
@@ -236,7 +236,7 @@ void TestLsl::testStreamInfoAccessors()
 
 void TestLsl::testStreamInfoNetworkEndpoint()
 {
-    stream_info info("NetTest", "EEG", 1, 100.0);
+    LSLStreamInfo info("NetTest", "EEG", 1, 100.0);
 
     QCOMPARE(info.data_port(), 0);
     QVERIFY(info.data_host().empty());
@@ -252,7 +252,7 @@ void TestLsl::testStreamInfoNetworkEndpoint()
 
 void TestLsl::testStreamInfoAutoGeneratedFields()
 {
-    stream_info info("AutoTest", "EEG", 1, 100.0);
+    LSLStreamInfo info("AutoTest", "EEG", 1, 100.0);
 
     // UID should be auto-generated (UUID format)
     QVERIFY(!info.uid().empty());
@@ -266,27 +266,27 @@ void TestLsl::testStreamInfoAutoGeneratedFields()
 
 void TestLsl::testStreamInfoUniqueUids()
 {
-    stream_info info1("Stream1", "EEG", 1, 100.0);
-    stream_info info2("Stream2", "EEG", 1, 100.0);
+    LSLStreamInfo info1("Stream1", "EEG", 1, 100.0);
+    LSLStreamInfo info2("Stream2", "EEG", 1, 100.0);
 
-    // Different stream_info instances should have different UIDs
+    // Different LSLStreamInfo instances should have different UIDs
     QVERIFY(info1.uid() != info2.uid());
 }
 
 //=============================================================================================================
-// ChannelFormat tests
+// LSLChannelFormat tests
 //=============================================================================================================
 
 void TestLsl::testChannelFormatValues()
 {
-    QCOMPARE(static_cast<int>(ChannelFormat::Undefined), 0);
-    QCOMPARE(static_cast<int>(ChannelFormat::Float32), 1);
-    QCOMPARE(static_cast<int>(ChannelFormat::Double64), 2);
-    QCOMPARE(static_cast<int>(ChannelFormat::String), 3);
-    QCOMPARE(static_cast<int>(ChannelFormat::Int32), 4);
-    QCOMPARE(static_cast<int>(ChannelFormat::Int16), 5);
-    QCOMPARE(static_cast<int>(ChannelFormat::Int8), 6);
-    QCOMPARE(static_cast<int>(ChannelFormat::Int64), 7);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Undefined), 0);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Float32), 1);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Double64), 2);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::String), 3);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Int32), 4);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Int16), 5);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Int8), 6);
+    QCOMPARE(static_cast<int>(LSLChannelFormat::Int64), 7);
 }
 
 //=============================================================================================================
@@ -294,8 +294,8 @@ void TestLsl::testChannelFormatValues()
 void TestLsl::testChannelFormatDefault()
 {
     // Default parameter should be Float32
-    stream_info info("FmtTest", "EEG", 1, 100.0);
-    QCOMPARE(info.channel_format(), ChannelFormat::Float32);
+    LSLStreamInfo info("FmtTest", "EEG", 1, 100.0);
+    QCOMPARE(info.channel_format(), LSLChannelFormat::Float32);
 }
 
 //=============================================================================================================
@@ -304,11 +304,11 @@ void TestLsl::testChannelFormatDefault()
 
 void TestLsl::testStreamInfoRoundTrip()
 {
-    stream_info original("RoundTrip", "EEG", 64, 256.0, ChannelFormat::Float32, "rt_source");
+    LSLStreamInfo original("RoundTrip", "EEG", 64, 256.0, LSLChannelFormat::Float32, "rt_source");
     original.set_data_port(9999);
 
     std::string serialized = original.to_string();
-    stream_info restored = stream_info::from_string(serialized);
+    LSLStreamInfo restored = LSLStreamInfo::from_string(serialized);
 
     QCOMPARE(restored.name(), original.name());
     QCOMPARE(restored.type(), original.type());
@@ -325,15 +325,15 @@ void TestLsl::testStreamInfoRoundTrip()
 
 void TestLsl::testStreamInfoRoundTripAllFormats()
 {
-    const ChannelFormat formats[] = {
-        ChannelFormat::Undefined, ChannelFormat::Float32, ChannelFormat::Double64,
-        ChannelFormat::String, ChannelFormat::Int32, ChannelFormat::Int16,
-        ChannelFormat::Int8, ChannelFormat::Int64};
+    const LSLChannelFormat formats[] = {
+        LSLChannelFormat::Undefined, LSLChannelFormat::Float32, LSLChannelFormat::Double64,
+        LSLChannelFormat::String, LSLChannelFormat::Int32, LSLChannelFormat::Int16,
+        LSLChannelFormat::Int8, LSLChannelFormat::Int64};
 
     for (auto fmt : formats) {
-        stream_info original("FmtRT", "Test", 1, 100.0, fmt, "src");
+        LSLStreamInfo original("FmtRT", "Test", 1, 100.0, fmt, "src");
         std::string s = original.to_string();
-        stream_info restored = stream_info::from_string(s);
+        LSLStreamInfo restored = LSLStreamInfo::from_string(s);
         QCOMPARE(restored.channel_format(), fmt);
     }
 }
@@ -342,7 +342,7 @@ void TestLsl::testStreamInfoRoundTripAllFormats()
 
 void TestLsl::testStreamInfoSerializationFormat()
 {
-    stream_info info("MyStream", "EEG", 32, 512.0, ChannelFormat::Float32, "src1");
+    LSLStreamInfo info("MyStream", "EEG", 32, 512.0, LSLChannelFormat::Float32, "src1");
     info.set_data_port(16572);
     info.set_service_port(16573);
     const QString s = QString::fromStdString(info.to_string());
@@ -360,10 +360,10 @@ void TestLsl::testStreamInfoSerializationFormat()
 
 void TestLsl::testStreamInfoDeserializationInvalidHeader()
 {
-    stream_info result = stream_info::from_string("<?xml version=\"1.0\"?><other><name>a</name></other>");
+    LSLStreamInfo result = LSLStreamInfo::from_string("<?xml version=\"1.0\"?><other><name>a</name></other>");
     QVERIFY(result.name().empty());
     QVERIFY(result.uid().empty());
-    QVERIFY(stream_info::from_string("MNELSL1|a|b|1|100|uid|host|src|0|1").name().empty());
+    QVERIFY(LSLStreamInfo::from_string("MNELSL1|a|b|1|100|uid|host|src|0|1").name().empty());
 }
 
 //=============================================================================================================
@@ -371,15 +371,15 @@ void TestLsl::testStreamInfoDeserializationInvalidHeader()
 void TestLsl::testStreamInfoDeserializationTooFewFields()
 {
     // Truncated XML and an info block without a name are both invalid.
-    QVERIFY(stream_info::from_string("<?xml version=\"1.0\"?>\n<info>\n\t<name>a</na").name().empty());
-    QVERIFY(stream_info::from_string("<info><type>EEG</type></info>").name().empty());
+    QVERIFY(LSLStreamInfo::from_string("<?xml version=\"1.0\"?>\n<info>\n\t<name>a</na").name().empty());
+    QVERIFY(LSLStreamInfo::from_string("<info><type>EEG</type></info>").name().empty());
 }
 
 //=============================================================================================================
 
 void TestLsl::testStreamInfoDeserializationEmptyString()
 {
-    stream_info result = stream_info::from_string("");
+    LSLStreamInfo result = LSLStreamInfo::from_string("");
     QVERIFY(result.name().empty());
     QVERIFY(result.uid().empty());
     QCOMPARE(result.channel_count(), 0);
@@ -390,9 +390,9 @@ void TestLsl::testStreamInfoDeserializationEmptyString()
 void TestLsl::testStreamInfoSpecialCharacters()
 {
     // Spaces and XML metacharacters survive the round trip.
-    stream_info info("My Stream Name", "EEG Data", 1, 100.0, ChannelFormat::Float32, "source <1> & 'x'");
+    LSLStreamInfo info("My Stream Name", "EEG Data", 1, 100.0, LSLChannelFormat::Float32, "source <1> & 'x'");
     std::string s = info.to_string();
-    stream_info restored = stream_info::from_string(s);
+    LSLStreamInfo restored = LSLStreamInfo::from_string(s);
 
     QCOMPARE(restored.name(), std::string("My Stream Name"));
     QCOMPARE(restored.type(), std::string("EEG Data"));
@@ -403,11 +403,11 @@ void TestLsl::testStreamInfoSpecialCharacters()
 
 void TestLsl::testStreamInfoPreservesDataPort()
 {
-    stream_info info("PortTest", "EEG", 1, 100.0);
+    LSLStreamInfo info("PortTest", "EEG", 1, 100.0);
     info.set_data_port(54321);
 
     std::string s = info.to_string();
-    stream_info restored = stream_info::from_string(s);
+    LSLStreamInfo restored = LSLStreamInfo::from_string(s);
 
     QCOMPARE(restored.data_port(), 54321);
 }
@@ -416,12 +416,12 @@ void TestLsl::testStreamInfoPreservesDataPort()
 
 void TestLsl::testStreamInfoChannelDescription()
 {
-    stream_info info("Described", "EEG", 2, 100.0, ChannelFormat::Float32, "desc_src");
+    LSLStreamInfo info("Described", "EEG", 2, 100.0, LSLChannelFormat::Float32, "desc_src");
     info.set_channels({{"Fz", "EEG", "microvolts"}, {"<Trig>", "STIM", ""}});
 
     // The shortinfo carries no description, as in liblsl; the full info does.
-    QVERIFY(stream_info::from_string(info.to_string()).channels().empty());
-    const stream_info restored = stream_info::from_string(info.as_xml());
+    QVERIFY(LSLStreamInfo::from_string(info.to_string()).channels().empty());
+    const LSLStreamInfo restored = LSLStreamInfo::from_string(info.as_xml());
     QCOMPARE(restored.channels().size(), std::size_t(2));
     QCOMPARE(restored.channels()[0].label, std::string("Fz"));
     QCOMPARE(restored.channels()[0].type, std::string("EEG"));
@@ -444,8 +444,8 @@ void TestLsl::testStreamInfoParsesLiblslDescription()
         "<channel><unit>uV</unit><label>C3</label><type>EEG</type></channel>"
         "<channel><label>EOG</label><type>EOG</type><unit>microvolts</unit><location><X>1</X></location></channel>"
         "</channels></desc></info>";
-    const stream_info info = stream_info::from_string(xml);
-    QCOMPARE(info.channel_format(), ChannelFormat::Double64);
+    const LSLStreamInfo info = LSLStreamInfo::from_string(xml);
+    QCOMPARE(info.channel_format(), LSLChannelFormat::Double64);
     QCOMPARE(info.channels().size(), std::size_t(2));
     QCOMPARE(info.channels()[0].label, std::string("C3"));
     QCOMPARE(info.channels()[0].unit, std::string("uV"));
@@ -455,15 +455,15 @@ void TestLsl::testStreamInfoParsesLiblslDescription()
 }
 
 //=============================================================================================================
-// stream_outlet tests
+// LSLStreamOutlet tests
 //=============================================================================================================
 
 void TestLsl::testStreamOutletInfo()
 {
-    stream_info info("InfoTest", "EEG", 8, 500.0, ChannelFormat::Float32, "outlet1");
-    stream_outlet outlet(info);
+    LSLStreamInfo info("InfoTest", "EEG", 8, 500.0, LSLChannelFormat::Float32, "outlet1");
+    LSLStreamOutlet outlet(info);
 
-    stream_info outInfo = outlet.info();
+    LSLStreamInfo outInfo = outlet.info();
     QCOMPARE(outInfo.name(), std::string("InfoTest"));
     QCOMPARE(outInfo.type(), std::string("EEG"));
     QCOMPARE(outInfo.channel_count(), 8);
@@ -474,11 +474,11 @@ void TestLsl::testStreamOutletInfo()
 
 void TestLsl::testStreamOutletPortAssignment()
 {
-    stream_info info("PortTest", "EEG", 1, 100.0);
-    stream_outlet outlet(info);
+    LSLStreamInfo info("PortTest", "EEG", 1, 100.0);
+    LSLStreamOutlet outlet(info);
 
     // The constructor returns only once the OS-assigned port is known
-    stream_info outInfo = outlet.info();
+    LSLStreamInfo outInfo = outlet.info();
     QVERIFY(outInfo.data_port() > 0);
 }
 
@@ -486,22 +486,22 @@ void TestLsl::testStreamOutletPortAssignment()
 
 void TestLsl::testStreamOutletNoConsumersInitially()
 {
-    stream_info info("NoConsumerTest", "EEG", 1, 100.0);
-    stream_outlet outlet(info);
+    LSLStreamInfo info("NoConsumerTest", "EEG", 1, 100.0);
+    LSLStreamOutlet outlet(info);
 
     QThread::msleep(50);
     QVERIFY(!outlet.have_consumers());
 }
 
 //=============================================================================================================
-// stream_inlet tests
+// LSLStreamInlet tests
 //=============================================================================================================
 
 void TestLsl::testStreamInletOpenInvalidHost()
 {
-    stream_info info("BadHost", "EEG", 1, 100.0);
+    LSLStreamInfo info("BadHost", "EEG", 1, 100.0);
     // No host/port set — should throw
-    stream_inlet inlet(info);
+    LSLStreamInlet inlet(info);
 
     bool threw = false;
     try {
@@ -516,8 +516,8 @@ void TestLsl::testStreamInletOpenInvalidHost()
 
 void TestLsl::testStreamInletPullWithoutOpen()
 {
-    stream_info info("NoPull", "EEG", 1, 100.0);
-    stream_inlet inlet(info);
+    LSLStreamInfo info("NoPull", "EEG", 1, 100.0);
+    LSLStreamInlet inlet(info);
 
     // Pull without opening should return empty
     auto chunk = inlet.pull_chunk_float();
@@ -563,10 +563,10 @@ void TestLsl::testTimeCorrectionOutlastsSlowReplies()
             }
         }
     });
-    stream_info info("Correction", "EEG", 1, 100.0);
+    LSLStreamInfo info("Correction", "EEG", 1, 100.0);
     info.set_data_host("127.0.0.1");
     info.set_service_port(responder->port());
-    stream_inlet inlet(info);
+    LSLStreamInlet inlet(info);
     const double correction = inlet.time_correction(5.0);
     stop = true;
     server.join();
@@ -581,17 +581,17 @@ void TestLsl::testTimeCorrectionOutlastsSlowReplies()
 void TestLsl::testOutletInletSingleSample()
 {
     const int nChannels = 3;
-    stream_info outInfo("E2E_Single", "EEG", nChannels, 100.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("E2E_Single", "EEG", nChannels, 100.0);
+    LSLStreamOutlet outlet(outInfo);
 
     // Wait for the outlet to be ready
     QThread::msleep(200);
 
     // Create inlet from outlet's info
-    stream_info resolvedInfo = outlet.info();
+    LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
 
-    stream_inlet inlet(resolvedInfo);
+    LSLStreamInlet inlet(resolvedInfo);
     inlet.open_stream();
 
     // Push a sample
@@ -625,15 +625,15 @@ void TestLsl::testOutletInletSingleSample()
 void TestLsl::testOutletInletMultipleChunks()
 {
     const int nChannels = 2;
-    stream_info outInfo("E2E_Multi", "EEG", nChannels, 100.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("E2E_Multi", "EEG", nChannels, 100.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(200);
 
-    stream_info resolvedInfo = outlet.info();
+    LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
 
-    stream_inlet inlet(resolvedInfo);
+    LSLStreamInlet inlet(resolvedInfo);
     inlet.open_stream();
 
     // Push multiple chunks
@@ -663,14 +663,14 @@ void TestLsl::testOutletInletMultipleChunks()
 void TestLsl::testOutletInletMultiChannel()
 {
     const int nChannels = 64;
-    stream_info outInfo("E2E_ManyChannels", "EEG", nChannels, 500.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("E2E_ManyChannels", "EEG", nChannels, 500.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(200);
 
-    stream_info resolvedInfo = outlet.info();
+    LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
-    stream_inlet inlet(resolvedInfo);
+    LSLStreamInlet inlet(resolvedInfo);
     inlet.open_stream();
 
     // Create a sample with sequential values
@@ -699,14 +699,14 @@ void TestLsl::testOutletInletLargeChunk()
     const int nChannels = 4;
     const int nSamples = 500;
 
-    stream_info outInfo("E2E_Large", "EEG", nChannels, 1000.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("E2E_Large", "EEG", nChannels, 1000.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(200);
 
-    stream_info resolvedInfo = outlet.info();
+    LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
-    stream_inlet inlet(resolvedInfo);
+    LSLStreamInlet inlet(resolvedInfo);
     inlet.open_stream();
 
     // Push a large chunk
@@ -743,16 +743,16 @@ void TestLsl::testOutletInletLargeChunk()
 void TestLsl::testOutletMultipleInlets()
 {
     const int nChannels = 2;
-    stream_info outInfo("E2E_MultiInlet", "EEG", nChannels, 100.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("E2E_MultiInlet", "EEG", nChannels, 100.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(200);
 
-    stream_info resolvedInfo = outlet.info();
+    LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
 
-    stream_inlet inlet1(resolvedInfo);
-    stream_inlet inlet2(resolvedInfo);
+    LSLStreamInlet inlet1(resolvedInfo);
+    LSLStreamInlet inlet2(resolvedInfo);
 
     inlet1.open_stream();
     inlet2.open_stream();
@@ -782,16 +782,16 @@ void TestLsl::testOutletMultipleInlets()
 
 void TestLsl::testInletFetchesFullInfo()
 {
-    stream_info outInfo("E2E_FullInfo", "EEG", 2, 100.0, ChannelFormat::Float32, "fullinfo_src");
+    LSLStreamInfo outInfo("E2E_FullInfo", "EEG", 2, 100.0, LSLChannelFormat::Float32, "fullinfo_src");
     outInfo.set_channels({{"Fz", "EEG", "microvolts"}, {"Cz", "EEG", "microvolts"}});
-    stream_outlet outlet(outInfo);
+    LSLStreamOutlet outlet(outInfo);
 
-    stream_info resolvedInfo = stream_info::from_string(outlet.info().to_string()); // as discovery delivers it
+    LSLStreamInfo resolvedInfo = LSLStreamInfo::from_string(outlet.info().to_string()); // as discovery delivers it
     resolvedInfo.set_data_host("127.0.0.1");
     QVERIFY(resolvedInfo.channels().empty());
 
-    stream_inlet inlet(resolvedInfo);
-    const stream_info full = inlet.info(5.0);
+    LSLStreamInlet inlet(resolvedInfo);
+    const LSLStreamInfo full = inlet.info(5.0);
     QCOMPARE(full.name(), std::string("E2E_FullInfo"));
     QCOMPARE(full.data_host(), std::string("127.0.0.1"));
     QCOMPARE(full.channels().size(), std::size_t(2));
@@ -814,21 +814,21 @@ void TestLsl::testOutletInletNativeFormats_data()
     QTest::addColumn<int>("format");
     QTest::addColumn<double>("big");
     // Values beyond float precision show that nothing goes through float.
-    QTest::newRow("double64") << int(ChannelFormat::Double64) << 16777217.123456789;
-    QTest::newRow("int32") << int(ChannelFormat::Int32) << 2147483001.0;
-    QTest::newRow("int16") << int(ChannelFormat::Int16) << -32767.0;
-    QTest::newRow("int8") << int(ChannelFormat::Int8) << -127.0;
+    QTest::newRow("double64") << int(LSLChannelFormat::Double64) << 16777217.123456789;
+    QTest::newRow("int32") << int(LSLChannelFormat::Int32) << 2147483001.0;
+    QTest::newRow("int16") << int(LSLChannelFormat::Int16) << -32767.0;
+    QTest::newRow("int8") << int(LSLChannelFormat::Int8) << -127.0;
 }
 
 void TestLsl::testOutletInletNativeFormats()
 {
     QFETCH(int, format);
     QFETCH(double, big);
-    stream_info outInfo("E2E_Native", "EEG", 2, 100.0, static_cast<ChannelFormat>(format), "native_src");
-    stream_outlet outlet(outInfo);
-    stream_info resolvedInfo = outlet.info();
+    LSLStreamInfo outInfo("E2E_Native", "EEG", 2, 100.0, static_cast<LSLChannelFormat>(format), "native_src");
+    LSLStreamOutlet outlet(outInfo);
+    LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
-    stream_inlet inlet(resolvedInfo);
+    LSLStreamInlet inlet(resolvedInfo);
     inlet.open_stream();
 
     outlet.push_sample(std::vector<double>{big, -3.0});
@@ -849,7 +849,7 @@ void TestLsl::testOutletInletNativeFormats()
     QCOMPARE(chunk[0], (std::vector<double>{big, -3.0}));
     QCOMPARE(chunk[1], (std::vector<double>{1.0, big}));
 
-    if (static_cast<ChannelFormat>(format) == ChannelFormat::Int32) {
+    if (static_cast<LSLChannelFormat>(format) == LSLChannelFormat::Int32) {
         outlet.push_sample(std::vector<std::int32_t>{2147483001, -7});
         QTRY_VERIFY_WITH_TIMEOUT(inlet.samples_available(), 2000);
         const auto ints = inlet.pull_chunk<std::int32_t>();
@@ -865,8 +865,8 @@ void TestLsl::testOutletInletNativeFormats()
 
 void TestLsl::testResolveStreamsFindsOutlet()
 {
-    stream_info outInfo("DiscoverMe", "EEG", 4, 250.0, ChannelFormat::Float32, "disc_src");
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("DiscoverMe", "EEG", 4, 250.0, LSLChannelFormat::Float32, "disc_src");
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(600); // Allow at least one broadcast
 
@@ -897,8 +897,8 @@ void TestLsl::testResolveStreamsFindsOutlet()
 
 void TestLsl::testResolveStreamByName()
 {
-    stream_info outInfo("UniqueNameXYZ", "EEG", 1, 100.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("UniqueNameXYZ", "EEG", 1, 100.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(600);
 
@@ -922,8 +922,8 @@ void TestLsl::testResolveStreamByName()
 
 void TestLsl::testResolveStreamByType()
 {
-    stream_info outInfo("TypeTest", "UniqueTypeABC", 1, 100.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("TypeTest", "UniqueTypeABC", 1, 100.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(600);
 
@@ -947,8 +947,8 @@ void TestLsl::testResolveStreamByType()
 
 void TestLsl::testResolveStreamBySourceId()
 {
-    stream_info outInfo("SrcIdTest", "EEG", 1, 100.0, ChannelFormat::Float32, "unique_src_42");
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("SrcIdTest", "EEG", 1, 100.0, LSLChannelFormat::Float32, "unique_src_42");
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(600);
 
@@ -988,8 +988,8 @@ void TestLsl::testResolveStreamsTimeout()
 
 void TestLsl::testResolveStreamNoMatch()
 {
-    stream_info outInfo("NoMatchTest", "EEG", 1, 100.0);
-    stream_outlet outlet(outInfo);
+    LSLStreamInfo outInfo("NoMatchTest", "EEG", 1, 100.0);
+    LSLStreamOutlet outlet(outInfo);
 
     QThread::msleep(600);
 
@@ -1010,11 +1010,11 @@ void TestLsl::testResolveStreamNoMatch()
 
 void TestLsl::testResolveStreamsMultipleOutlets()
 {
-    stream_info info1("Multi1", "EEG", 1, 100.0, ChannelFormat::Float32, "m1");
-    stream_info info2("Multi2", "EMG", 2, 200.0, ChannelFormat::Float32, "m2");
+    LSLStreamInfo info1("Multi1", "EEG", 1, 100.0, LSLChannelFormat::Float32, "m1");
+    LSLStreamInfo info2("Multi2", "EMG", 2, 200.0, LSLChannelFormat::Float32, "m2");
 
-    stream_outlet outlet1(info1);
-    stream_outlet outlet2(info2);
+    LSLStreamOutlet outlet1(info1);
+    LSLStreamOutlet outlet2(info2);
 
     QThread::msleep(600);
 
@@ -1041,8 +1041,8 @@ void TestLsl::testResolveStreamsMultipleOutlets()
 void TestLsl::testOutletAnswersGroupQueryOnLoopback()
 {
     // Outlets share the discovery port, so only a group query reaches all of them; loopback works on every host.
-    stream_info info("LoopGroup", "EEG", 1, 100.0, ChannelFormat::Float32, "loopgroup");
-    stream_outlet outlet(info);
+    LSLStreamInfo info("LoopGroup", "EEG", 1, 100.0, LSLChannelFormat::Float32, "loopgroup");
+    LSLStreamOutlet outlet(info);
 
     auto socket = detail::bindQuerySocket(0);
     QVERIFY(socket);

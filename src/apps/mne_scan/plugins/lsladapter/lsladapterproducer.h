@@ -89,7 +89,7 @@ public:
     /**
      * Call this to provide the stream info for the producer.
      */
-    void setStreamInfo(const mne::stream_info& stream);
+    void setStreamInfo(const mne::LSLStreamInfo& stream);
 
     //=========================================================================================================
     /**
@@ -124,8 +124,8 @@ public slots:
 
 private:
     // LSL stuff
-    mne::stream_info m_StreamInfo;
-    std::unique_ptr<mne::stream_inlet> m_StreamInlet;
+    mne::LSLStreamInfo m_StreamInfo;
+    std::unique_ptr<mne::LSLStreamInlet> m_StreamInlet;
     bool m_bHasStreamInfo;
 
     // synchronization with main thread

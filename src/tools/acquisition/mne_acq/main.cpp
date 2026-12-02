@@ -282,9 +282,9 @@ int streamLsl(AcqDevice& device, AcqReader& reader, const std::string& name, dou
     const auto streamInfo = reader.stream().info();
     const std::size_t channels = streamInfo->channels.size();
     const std::string type = channels > 0 ? kindName(streamInfo->channels.front().kind) : "unknown";
-    mne::stream_outlet outlet(mne::stream_info(name.empty() ? streamInfo->name : name, type,
-                                               static_cast<int>(channels), streamInfo->sfreq,
-                                               mne::ChannelFormat::Float32, device.description().uri));
+    mne::LSLStreamOutlet outlet(mne::LSLStreamInfo(name.empty() ? streamInfo->name : name, type,
+                                                   static_cast<int>(channels), streamInfo->sfreq,
+                                                   mne::LSLChannelFormat::Float32, device.description().uri));
     std::print("Publishing {} as LSL stream \"{}\" ({} channels, {:g} Hz, float32)\n", device.description().uri,
                outlet.info().name(), channels, streamInfo->sfreq);
     std::fflush(stdout);

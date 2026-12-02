@@ -128,7 +128,7 @@ public slots:
     /**
      * This is called by the UI, whenever the user has changed the stream to connect to.
      */
-    void onStreamSelectionChanged(const mne::stream_info& newStream);
+    void onStreamSelectionChanged(const mne::LSLStreamInfo& newStream);
 
     //=========================================================================================================
     /**
@@ -158,19 +158,19 @@ private:
     /**
      * Helper function for getting a list of LSL streams that fulfill the current filtering settings.
      */
-    static QVector<mne::stream_info> scanAvailableLSLStreams();
+    static QVector<mne::LSLStreamInfo> scanAvailableLSLStreams();
 
     //=========================================================================================================
     /**
      * Helper function that fills the Info member based on an LSL stream info.
      */
-    void prepareInfo(const mne::stream_info& stream);
+    void prepareInfo(const mne::LSLStreamInfo& stream);
 
     //=========================================================================================================
     /**
      * Helper function: simple validity check for stream infos (sometimes the resolved stream infos are empty)
      */
-    inline static bool isValid(const mne::stream_info& s);
+    inline static bool isValid(const mne::LSLStreamInfo& s);
 
     // fiff info / data output
     float m_fSamplingFrequency;
@@ -180,9 +180,9 @@ private:
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSA;
 
     // LSL stream management
-    std::future<QVector<mne::stream_info>> m_updateStreamsFuture; /**< Background stream scan; valid until its result is taken. */
-    QVector<mne::stream_info> m_vAvailableStreams;
-    mne::stream_info m_currentStream;
+    std::future<QVector<mne::LSLStreamInfo>> m_updateStreamsFuture; /**< Background stream scan; valid until its result is taken. */
+    QVector<mne::LSLStreamInfo> m_vAvailableStreams;
+    mne::LSLStreamInfo m_currentStream;
     bool m_bHasValidStream;
 
     // producer management
@@ -197,7 +197,7 @@ signals:
      * @param[in] vStreamInfos Vector of available LSL streams.
      * @param[in] currentStream The LSL stream that the Adapter would currently connect to (upon start).
      */
-    void updatedAvailableLSLStreams(const QVector<mne::stream_info>& vStreamInfos, const mne::stream_info& currentStream);
+    void updatedAvailableLSLStreams(const QVector<mne::LSLStreamInfo>& vStreamInfos, const mne::LSLStreamInfo& currentStream);
 };
 
 //=============================================================================================================
@@ -218,7 +218,7 @@ inline QString LSLAdapter::getName() const
 
 //************************************************************************************************************
 
-inline bool LSLAdapter::isValid(const mne::stream_info& s)
+inline bool LSLAdapter::isValid(const mne::LSLStreamInfo& s)
 {
     // stream with nonempty ID and name should be valid
     return (s.uid().empty() == false && s.name().empty() == false);

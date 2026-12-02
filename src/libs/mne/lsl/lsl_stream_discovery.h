@@ -11,9 +11,9 @@
  *
  * Stream discovery is the entry point of every mne_lsl consumer: an
  * acquisition plug-in or analysis tool first calls
- * @ref mne::resolve_streams to obtain the set of @ref mne::stream_info
+ * @ref mne::resolve_streams to obtain the set of @ref mne::LSLStreamInfo
  * descriptors currently being advertised on the network, then
- * constructs a @ref mne::stream_inlet from the one it is
+ * constructs a @ref mne::LSLStreamInlet from the one it is
  * interested in. @ref mne::resolve_stream layers a property
  * filter on top so that callers who already know the @c name,
  * @c type, @c source_id, @c uid or @c hostname they expect can wait
@@ -57,9 +57,9 @@ namespace mne
  * Queries the network for outlets; blocks for the specified timeout while collecting the answers.
  *
  * @param[in] timeout   Duration (in seconds) to collect answers. Default: 1.0.
- * @return              A vector of stream_info objects for all discovered streams.
+ * @return              A vector of LSLStreamInfo objects for all discovered streams.
  */
-LSLSHARED_EXPORT std::vector<stream_info> resolve_streams(double timeout = 1.0);
+LSLSHARED_EXPORT std::vector<LSLStreamInfo> resolve_streams(double timeout = 1.0);
 
 //=============================================================================================================
 /**
@@ -72,12 +72,12 @@ LSLSHARED_EXPORT std::vector<stream_info> resolve_streams(double timeout = 1.0);
  * @param[in] value     The value that the property must have.
  * @param[in] timeout   Duration (in seconds) to collect answers. Default: 1.0.
  * @param[in] minimum   Return as soon as this many matching streams answered; 0 collects for the whole timeout.
- * @return              A vector of matching stream_info objects.
+ * @return              A vector of matching LSLStreamInfo objects.
  */
-LSLSHARED_EXPORT std::vector<stream_info> resolve_stream(const std::string& prop,
-                                                         const std::string& value,
-                                                         double timeout = 1.0,
-                                                         int minimum = 0);
+LSLSHARED_EXPORT std::vector<LSLStreamInfo> resolve_stream(const std::string& prop,
+                                                           const std::string& value,
+                                                           double timeout = 1.0,
+                                                           int minimum = 0);
 
 } // namespace mne
 

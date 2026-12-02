@@ -66,8 +66,8 @@ LSLAdapter::LSLAdapter()
 , m_pProducer(std::make_unique<LSLAdapterProducer>(m_pRTMSA, m_iOutputBlockSize))
 {
     // would be better to do this on a single occasion
-    qRegisterMetaType<mne::stream_info>();
-    qRegisterMetaType<QVector<mne::stream_info>>("QVector<mne::stream_info>");
+    qRegisterMetaType<mne::LSLStreamInfo>();
+    qRegisterMetaType<QVector<mne::LSLStreamInfo>>("QVector<mne::LSLStreamInfo>");
 }
 
 //=============================================================================================================
@@ -204,7 +204,7 @@ void LSLAdapter::onRefreshAvailableStreams()
     // lsl stream scanning is time-consuming, run in background:
     if (!m_updateStreamsFuture.valid()) {
         m_updateStreamsFuture = mne::ThreadPool::global().submit([pThis = QPointer<LSLAdapter>(this)]() {
-            QVector<mne::stream_info> vStreams = scanAvailableLSLStreams();
+            QVector<mne::LSLStreamInfo> vStreams = scanAvailableLSLStreams();
             if (pThis) {
                 QMetaObject::invokeMethod(pThis, &LSLAdapter::onLSLStreamScanReady, Qt::QueuedConnection);
             }
@@ -224,11 +224,11 @@ void LSLAdapter::onLSLStreamScanReady()
     if (m_vAvailableStreams.size() == 0) {
         m_bHasValidStream = false;
         // overwrite current stream with default constructor, this will also result in correct UI display
-        m_currentStream = mne::stream_info();
+        m_currentStream = mne::LSLStreamInfo();
     } else {
         // check whether we had a valid stream, and if its still amongst the available ones
         if (m_bHasValidStream) {
-            if (!std::ranges::contains(m_vAvailableStreams, m_currentStream.uid(), &mne::stream_info::uid)) {
+            if (!std::ranges::contains(m_vAvailableStreams, m_currentStream.uid(), &mne::LSLStreamInfo::uid)) {
                 Log::debug("[LSLAdapter] Old stream no longer available, switching to first available stream");
                 m_currentStream = m_vAvailableStreams[0];
                 m_bHasValidStream = true;
@@ -247,11 +247,11 @@ void LSLAdapter::onLSLStreamScanReady()
 
 //=============================================================================================================
 
-QVector<mne::stream_info> LSLAdapter::scanAvailableLSLStreams()
+QVector<mne::LSLStreamInfo> LSLAdapter::scanAvailableLSLStreams()
 {
     // no filtering implemented so far, simply get all streams
     const auto streams = mne::resolve_streams();
-    QVector<mne::stream_info> vAvailableStreams;
+    QVector<mne::LSLStreamInfo> vAvailableStreams;
     vAvailableStreams.reserve(static_cast<int>(streams.size()));
     for (const auto& stream : streams) {
         vAvailableStreams.append(stream);
@@ -269,7 +269,7 @@ QVector<mne::stream_info> LSLAdapter::scanAvailableLSLStreams()
 
 //=============================================================================================================
 
-void LSLAdapter::onStreamSelectionChanged(const mne::stream_info& newStream)
+void LSLAdapter::onStreamSelectionChanged(const mne::LSLStreamInfo& newStream)
 {
     // no validity checks are done, since the UI only knows the streams we told it about
     m_bHasValidStream = true;
@@ -278,7 +278,7 @@ void LSLAdapter::onStreamSelectionChanged(const mne::stream_info& newStream)
 
 //=============================================================================================================
 
-void LSLAdapter::prepareInfo(const mne::stream_info& stream)
+void LSLAdapter::prepareInfo(const mne::LSLStreamInfo& stream)
 {
     // parse fiff info from lsl stream info
     QString type = QString::fromStdString(stream.type()).toUpper();

@@ -50,9 +50,9 @@ namespace
 
 constexpr std::chrono::milliseconds kResend{500};
 
-std::vector<stream_info> resolve(const std::string& predicate, double timeout, std::size_t minimum = 0)
+std::vector<LSLStreamInfo> resolve(const std::string& predicate, double timeout, std::size_t minimum = 0)
 {
-    std::vector<stream_info> results;
+    std::vector<LSLStreamInfo> results;
     auto socket = detail::bindQuerySocket(0);
     if (!socket) {
         return results;
@@ -77,7 +77,7 @@ std::vector<stream_info> resolve(const std::string& predicate, double timeout, s
         while (datagram) {
             const std::string_view data(reinterpret_cast<const char*>(buffer.data()), datagram->size);
             if (data.starts_with(prefix)) {
-                stream_info info = stream_info::from_string(std::string(data.substr(prefix.size())));
+                LSLStreamInfo info = LSLStreamInfo::from_string(std::string(data.substr(prefix.size())));
                 if (!info.uid().empty() && seen.insert(info.uid()).second) {
                     if (info.data_host().empty()) {
                         info.set_data_host(datagram->address);
@@ -97,25 +97,25 @@ std::vector<stream_info> resolve(const std::string& predicate, double timeout, s
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::vector<mne::stream_info> mne::resolve_streams(double timeout)
+std::vector<mne::LSLStreamInfo> mne::resolve_streams(double timeout)
 {
     return resolve("session_id='default'", timeout);
 }
 
 //=============================================================================================================
 
-std::vector<mne::stream_info> mne::resolve_stream(const std::string& prop,
-                                                  const std::string& value,
-                                                  double timeout,
-                                                  int minimum)
+std::vector<mne::LSLStreamInfo> mne::resolve_stream(const std::string& prop,
+                                                    const std::string& value,
+                                                    double timeout,
+                                                    int minimum)
 {
-    std::vector<stream_info> filtered;
+    std::vector<LSLStreamInfo> filtered;
     if (value.find('\'') != std::string::npos) {
         return filtered; // a quote cannot appear in an LSL predicate value
     }
     std::string test = prop;
     test.append("='").append(value).append("'");
-    for (stream_info& info : resolve("session_id='default' and " + test, timeout, static_cast<std::size_t>(std::max(minimum, 0)))) {
+    for (LSLStreamInfo& info : resolve("session_id='default' and " + test, timeout, static_cast<std::size_t>(std::max(minimum, 0)))) {
         if (matchesQuery(info, test)) {
             filtered.push_back(std::move(info));
         }

@@ -56,8 +56,8 @@ LSLAdapterSetup::LSLAdapterSetup(int initialBlockSize, QWidget* parent)
 
 //=============================================================================================================
 
-void LSLAdapterSetup::onLSLScanResults(const QVector<mne::stream_info>& vStreamInfos,
-                                       const mne::stream_info& currentStream)
+void LSLAdapterSetup::onLSLScanResults(const QVector<mne::LSLStreamInfo>& vStreamInfos,
+                                       const mne::LSLStreamInfo& currentStream)
 {
     // clear UI list
     ui.listLSLStreams->clear();
@@ -65,7 +65,7 @@ void LSLAdapterSetup::onLSLScanResults(const QVector<mne::stream_info>& vStreamI
     m_pCurrentSelectedStream = nullptr;
     // clear mapping and create items
     m_mItemToStreamInfo.clear();
-    for (mne::stream_info streamInfo : vStreamInfos) {
+    for (mne::LSLStreamInfo streamInfo : vStreamInfos) {
         std::stringstream buildString;
         buildString << streamInfo.name() << ", " << streamInfo.type() << ", " << streamInfo.hostname();
         QListWidgetItem* pItem = new QListWidgetItem;

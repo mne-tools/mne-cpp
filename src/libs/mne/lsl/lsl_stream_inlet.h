@@ -7,10 +7,10 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Declares stream_inlet, the client side of an LSL connection that pulls multichannel sample chunks from a remote outlet.
+ * @brief    Declares LSLStreamInlet, the client side of an LSL connection that pulls multichannel sample chunks from a remote outlet.
  *
- * A @ref mne::stream_inlet is constructed from a resolved
- * @ref mne::stream_info (typically obtained via
+ * A @ref mne::LSLStreamInlet is constructed from a resolved
+ * @ref mne::LSLStreamInfo (typically obtained via
  * @ref mne::resolve_streams) and represents a one-way TCP
  * connection to the corresponding outlet, of this library or of
  * liblsl, speaking liblsl's data protocol 1.10. The class wraps the
@@ -18,16 +18,16 @@
  * PIMPL so that the public header pulls in no socket headers.
  *
  * The data path is intentionally chunked rather than
- * sample-at-a-time: @ref mne::stream_inlet::samples_available "samples_available" drains pending bytes off
- * the socket in a non-blocking pass and @ref mne::stream_inlet::pull_chunk "pull_chunk" returns
+ * sample-at-a-time: @ref mne::LSLStreamInlet::samples_available "samples_available" drains pending bytes off
+ * the socket in a non-blocking pass and @ref mne::LSLStreamInlet::pull_chunk "pull_chunk" returns
  * every fully-received multichannel sample in one call, which is the
  * pattern that real-time acquisition pipelines in mne-cpp (sensor
  * plug-ins under @c src/apps/mne_scan/plugins) consume most
- * efficiently. The templated @ref mne::stream_inlet::pull_chunk "pull_chunk" mirrors liblsl's; samples
+ * efficiently. The templated @ref mne::LSLStreamInlet::pull_chunk "pull_chunk" mirrors liblsl's; samples
  * are decoded as double, which holds every float32, double64, int32, int16 and int8 value exactly, so
- * @ref mne::stream_inlet::pull_chunk_double "pull_chunk_double" delivers the native values without loss
- * (int64 beyond 2^53 excepted). @ref mne::stream_inlet::pull_chunk_float "pull_chunk_float" rounds to float.
- * @ref mne::stream_inlet::info "info" fetches the outlet's full info, including the channel description.
+ * @ref mne::LSLStreamInlet::pull_chunk_double "pull_chunk_double" delivers the native values without loss
+ * (int64 beyond 2^53 excepted). @ref mne::LSLStreamInlet::pull_chunk_float "pull_chunk_float" rounds to float.
+ * @ref mne::LSLStreamInlet::info "info" fetches the outlet's full info, including the channel description.
  */
 
 #ifndef LSL_STREAM_INLET_H
@@ -62,7 +62,7 @@ namespace mne
 //=============================================================================================================
 
 /**
- * @brief PIMPL backend of stream_inlet that owns the TCP connection and the per-sample reassembly buffer.
+ * @brief PIMPL backend of LSLStreamInlet that owns the TCP connection and the per-sample reassembly buffer.
  */
 class StreamInletPrivate;
 
@@ -74,22 +74,22 @@ class StreamInletPrivate;
  *
  * @snippet ex_lsl/main.cpp lsl_resolve_stream_usage
  */
-class LSLSHARED_EXPORT stream_inlet
+class LSLSHARED_EXPORT LSLStreamInlet
 {
 public:
     //=========================================================================================================
     /**
-     * Construct a new stream_inlet from a resolved stream_info.
+     * Construct a new LSLStreamInlet from a resolved LSLStreamInfo.
      *
-     * @param[in] info  A stream_info object (typically obtained from resolve_streams).
+     * @param[in] info  A LSLStreamInfo object (typically obtained from resolve_streams).
      */
-    explicit stream_inlet(const stream_info& info);
+    explicit LSLStreamInlet(const LSLStreamInfo& info);
 
     //=========================================================================================================
     /**
      * Destructor. Closes the connection if still open.
      */
-    ~stream_inlet();
+    ~LSLStreamInlet();
 
     //=========================================================================================================
     /**
@@ -129,7 +129,7 @@ public:
     template<typename T>
     [[nodiscard]] std::vector<std::vector<T>> pull_chunk()
     {
-        static_assert(std::is_arithmetic_v<T>, "mne::stream_inlet::pull_chunk<T>: T must be a numeric type");
+        static_assert(std::is_arithmetic_v<T>, "mne::LSLStreamInlet::pull_chunk<T>: T must be a numeric type");
         if constexpr (std::is_same_v<T, float>) {
             return pull_chunk_float();
         } else if constexpr (std::is_same_v<T, double>) {
@@ -193,7 +193,7 @@ public:
      *
      * @throws std::runtime_error if the outlet cannot be reached or sends no valid info within @p timeout.
      */
-    [[nodiscard]] stream_info info(double timeout = 5.0);
+    [[nodiscard]] LSLStreamInfo info(double timeout = 5.0);
 
     //=========================================================================================================
     /**

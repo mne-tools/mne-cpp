@@ -80,7 +80,7 @@ std::string trim(const std::string& text)
 }
 
 /** @return The text of field @p key of @p info as the shortinfo XML spells it, false if not a known field. */
-bool field(const stream_info& info, const std::string& key, std::string& value)
+bool field(const LSLStreamInfo& info, const std::string& key, std::string& value)
 {
     if (key == "name") {
         value = info.name();
@@ -161,18 +161,18 @@ void mne::detail::sendQuery(UdpSocket& socket, std::string_view query)
 
 //=============================================================================================================
 
-std::size_t mne::detail::valueSize(ChannelFormat format) noexcept
+std::size_t mne::detail::valueSize(LSLChannelFormat format) noexcept
 {
     switch (format) {
-        case ChannelFormat::Float32:
-        case ChannelFormat::Int32:
+        case LSLChannelFormat::Float32:
+        case LSLChannelFormat::Int32:
             return 4;
-        case ChannelFormat::Double64:
-        case ChannelFormat::Int64:
+        case LSLChannelFormat::Double64:
+        case LSLChannelFormat::Int64:
             return 8;
-        case ChannelFormat::Int16:
+        case LSLChannelFormat::Int16:
             return 2;
-        case ChannelFormat::Int8:
+        case LSLChannelFormat::Int8:
             return 1;
         default:
             return 0;
@@ -181,22 +181,22 @@ std::size_t mne::detail::valueSize(ChannelFormat format) noexcept
 
 //=============================================================================================================
 
-std::string mne::detail::formatName(ChannelFormat format)
+std::string mne::detail::formatName(LSLChannelFormat format)
 {
     switch (format) {
-        case ChannelFormat::Float32:
+        case LSLChannelFormat::Float32:
             return "float32";
-        case ChannelFormat::Double64:
+        case LSLChannelFormat::Double64:
             return "double64";
-        case ChannelFormat::String:
+        case LSLChannelFormat::String:
             return "string";
-        case ChannelFormat::Int32:
+        case LSLChannelFormat::Int32:
             return "int32";
-        case ChannelFormat::Int16:
+        case LSLChannelFormat::Int16:
             return "int16";
-        case ChannelFormat::Int8:
+        case LSLChannelFormat::Int8:
             return "int8";
-        case ChannelFormat::Int64:
+        case LSLChannelFormat::Int64:
             return "int64";
         default:
             return "undefined";
@@ -205,15 +205,15 @@ std::string mne::detail::formatName(ChannelFormat format)
 
 //=============================================================================================================
 
-ChannelFormat mne::detail::formatFromName(const std::string& name)
+LSLChannelFormat mne::detail::formatFromName(const std::string& name)
 {
-    for (ChannelFormat format : {ChannelFormat::Float32, ChannelFormat::Double64, ChannelFormat::String, ChannelFormat::Int32,
-                                 ChannelFormat::Int16, ChannelFormat::Int8, ChannelFormat::Int64}) {
+    for (LSLChannelFormat format : {LSLChannelFormat::Float32, LSLChannelFormat::Double64, LSLChannelFormat::String, LSLChannelFormat::Int32,
+                                    LSLChannelFormat::Int16, LSLChannelFormat::Int8, LSLChannelFormat::Int64}) {
         if (formatName(format) == name) {
             return format;
         }
     }
-    return ChannelFormat::Undefined;
+    return LSLChannelFormat::Undefined;
 }
 
 //=============================================================================================================
@@ -232,21 +232,21 @@ const char* mne::detail::byteOrderName() noexcept
 
 //=============================================================================================================
 
-double mne::detail::testPatternValue(ChannelFormat format, int k, int offset) noexcept
+double mne::detail::testPatternValue(LSLChannelFormat format, int k, int offset) noexcept
 {
     const double sign = k % 2 == 0 ? 1.0 : -1.0;
     switch (format) {
-        case ChannelFormat::Double64:
+        case LSLChannelFormat::Double64:
             return (k + offset + 16777217.0) * sign;
-        case ChannelFormat::String:
+        case LSLChannelFormat::String:
             return (k + 10) * sign;
-        case ChannelFormat::Int32:
+        case LSLChannelFormat::Int32:
             return (k + 65537.0 + offset) * sign;
-        case ChannelFormat::Int16:
+        case LSLChannelFormat::Int16:
             return (k + 257.0 + offset) * sign;
-        case ChannelFormat::Int8:
+        case LSLChannelFormat::Int8:
             return (k + 1.0 + offset) * sign;
-        case ChannelFormat::Int64:
+        case LSLChannelFormat::Int64:
             return (k + 2147483649.0 + offset) * sign;
         default:
             return (k + offset) * sign;
@@ -255,7 +255,7 @@ double mne::detail::testPatternValue(ChannelFormat format, int k, int offset) no
 
 //=============================================================================================================
 
-void mne::detail::appendSample(std::string& out, ChannelFormat format, const std::vector<double>& values, double timestamp,
+void mne::detail::appendSample(std::string& out, LSLChannelFormat format, const std::vector<double>& values, double timestamp,
                                bool deduced)
 {
     if (deduced) {
@@ -266,25 +266,25 @@ void mne::detail::appendSample(std::string& out, ChannelFormat format, const std
     }
     for (const double v : values) {
         switch (format) {
-            case ChannelFormat::Float32:
+            case LSLChannelFormat::Float32:
                 appendValue(out, static_cast<float>(v));
                 break;
-            case ChannelFormat::Double64:
+            case LSLChannelFormat::Double64:
                 appendValue(out, v);
                 break;
-            case ChannelFormat::Int32:
+            case LSLChannelFormat::Int32:
                 appendValue(out, rounded<std::int32_t>(v));
                 break;
-            case ChannelFormat::Int16:
+            case LSLChannelFormat::Int16:
                 appendValue(out, rounded<std::int16_t>(v));
                 break;
-            case ChannelFormat::Int8:
+            case LSLChannelFormat::Int8:
                 appendValue(out, rounded<std::int8_t>(v));
                 break;
-            case ChannelFormat::Int64:
+            case LSLChannelFormat::Int64:
                 appendValue(out, static_cast<std::int64_t>(std::llround(v)));
                 break;
-            case ChannelFormat::String: {
+            case LSLChannelFormat::String: {
                 std::ostringstream text;
                 text.precision(17);
                 text << v;
@@ -302,7 +302,7 @@ void mne::detail::appendSample(std::string& out, ChannelFormat format, const std
 
 //=============================================================================================================
 
-SampleReader::SampleReader(ChannelFormat format, int channels, bool reverseBytes) noexcept
+LSLSampleDecoder::LSLSampleDecoder(LSLChannelFormat format, int channels, bool reverseBytes) noexcept
 : m_format(format)
 , m_channels(channels)
 , m_reverse(reverseBytes)
@@ -311,8 +311,8 @@ SampleReader::SampleReader(ChannelFormat format, int channels, bool reverseBytes
 
 //=============================================================================================================
 
-int SampleReader::read(std::string_view data, std::size_t& pos, std::uint8_t& tag, double& timestamp,
-                       std::vector<double>& values) const
+int LSLSampleDecoder::read(std::string_view data, std::size_t& pos, std::uint8_t& tag, double& timestamp,
+                           std::vector<double>& values) const
 {
     const char* base = data.data();
     std::size_t at = pos;
@@ -333,7 +333,7 @@ int SampleReader::read(std::string_view data, std::size_t& pos, std::uint8_t& ta
         return -1;
     }
     values.resize(static_cast<std::size_t>(m_channels));
-    if (m_format == ChannelFormat::String) {
+    if (m_format == LSLChannelFormat::String) {
         for (double& v : values) {
             if (!need(1)) {
                 return 0;
@@ -370,19 +370,19 @@ int SampleReader::read(std::string_view data, std::size_t& pos, std::uint8_t& ta
         }
         for (double& v : values) {
             switch (m_format) {
-                case ChannelFormat::Float32:
+                case LSLChannelFormat::Float32:
                     v = loadValue<float>(base + at, m_reverse);
                     break;
-                case ChannelFormat::Double64:
+                case LSLChannelFormat::Double64:
                     v = loadValue<double>(base + at, m_reverse);
                     break;
-                case ChannelFormat::Int32:
+                case LSLChannelFormat::Int32:
                     v = loadValue<std::int32_t>(base + at, m_reverse);
                     break;
-                case ChannelFormat::Int16:
+                case LSLChannelFormat::Int16:
                     v = loadValue<std::int16_t>(base + at, m_reverse);
                     break;
-                case ChannelFormat::Int8:
+                case LSLChannelFormat::Int8:
                     v = loadValue<std::int8_t>(base + at, m_reverse);
                     break;
                 default:
@@ -398,7 +398,7 @@ int SampleReader::read(std::string_view data, std::size_t& pos, std::uint8_t& ta
 
 //=============================================================================================================
 
-bool mne::detail::matchesQuery(const stream_info& info, const std::string& predicate)
+bool mne::detail::matchesQuery(const LSLStreamInfo& info, const std::string& predicate)
 {
     std::string rest = trim(predicate);
     if (rest.empty()) {

@@ -407,9 +407,9 @@ void TestAcqLsl::readsInTreeOutlet()
     QFETCH(int, lslFormat);
     QFETCH(int, format);
     const std::string name = uniqueName("intree");
-    mne::stream_info outletInfo(name, "EEG", kChannels, kSfreq, static_cast<mne::ChannelFormat>(lslFormat), name);
+    mne::LSLStreamInfo outletInfo(name, "EEG", kChannels, kSfreq, static_cast<mne::LSLChannelFormat>(lslFormat), name);
     outletInfo.set_channels({{"Fz", "EEG", "microvolts"}, {"Cz", "EEG", "microvolts"}, {"Pz", "EEG", "microvolts"}});
-    mne::stream_outlet outlet(outletInfo);
+    mne::LSLStreamOutlet outlet(outletInfo);
     auto device = AcqDevice::open("lsl://" + name + "?timeout=5");
     QVERIFY2(device, device ? "" : device.error().text().c_str());
     QCOMPARE(int(device->stream().info()->format), format);
@@ -463,9 +463,9 @@ void TestAcqLsl::pylslReadsInTreeOutlet()
         QSKIP("pylsl with its liblsl not installed for the Python on the PATH");
     }
     const std::string name = uniqueName("topylsl");
-    mne::stream_info outletInfo(name, "EEG", kChannels, kSfreq, mne::ChannelFormat::Int16, name);
+    mne::LSLStreamInfo outletInfo(name, "EEG", kChannels, kSfreq, mne::LSLChannelFormat::Int16, name);
     outletInfo.set_channels({{"Fz", "EEG", "microvolts"}, {"Cz", "EEG", "microvolts"}, {"Pz", "EEG", "microvolts"}});
-    mne::stream_outlet outlet(outletInfo);
+    mne::LSLStreamOutlet outlet(outletInfo);
     // pylsl resolves the outlet by name, checks its info and description, reads 300 samples and prints them.
     const QString script = QStringLiteral(
                                "import pylsl,sys\n"
@@ -550,7 +550,7 @@ void TestAcqLsl::rejectsBadUris()
     QCOMPARE(code("lsl://" + uniqueName("absent") + "?timeout=0.2"), AcqErrorCode::DeviceNotFound);
     {
         const std::string name = uniqueName("intreemarkers");
-        mne::stream_outlet markers(mne::stream_info(name, "Markers", 1, 0.0, mne::ChannelFormat::String, name));
+        mne::LSLStreamOutlet markers(mne::LSLStreamInfo(name, "Markers", 1, 0.0, mne::LSLChannelFormat::String, name));
         QCOMPARE(code("lsl://" + name + "?timeout=5"), AcqErrorCode::UnsupportedFormat);
     }
     if (m_lsl) {

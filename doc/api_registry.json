@@ -5353,7 +5353,7 @@
       ]
     },
     {
-      "name": "stream_info",
+      "name": "LSLStreamInfo",
       "module": "lsl",
       "header": "lsl/lsl_stream_info.h",
       "origin": "custom",
@@ -5374,7 +5374,7 @@
       "python_url": null
     },
     {
-      "name": "channel_description",
+      "name": "LSLChannelDescription",
       "module": "lsl",
       "header": "lsl/lsl_stream_info.h",
       "origin": "custom",
@@ -5395,7 +5395,7 @@
       "python_url": null
     },
     {
-      "name": "stream_inlet",
+      "name": "LSLStreamInlet",
       "module": "lsl",
       "header": "lsl/lsl_stream_inlet.h",
       "origin": "custom",
@@ -5417,7 +5417,7 @@
       "python_url": null
     },
     {
-      "name": "stream_outlet",
+      "name": "LSLStreamOutlet",
       "module": "lsl",
       "header": "lsl/lsl_stream_outlet.h",
       "origin": "custom",

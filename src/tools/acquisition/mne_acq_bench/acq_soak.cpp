@@ -422,7 +422,7 @@ class LslFeed final : public ProducerHold
 {
 public:
     LslFeed(const std::string& name, std::size_t channels, double rate)
-    : m_outlet(stream_info(name, "EEG", static_cast<int>(channels), rate, ChannelFormat::Double64, name))
+    : m_outlet(LSLStreamInfo(name, "EEG", static_cast<int>(channels), rate, LSLChannelFormat::Double64, name))
     , m_channels(channels)
     , m_rate(rate)
     {
@@ -540,7 +540,7 @@ private:
         m_seconds = secondsSince(first);
     }
 
-    stream_outlet m_outlet;
+    LSLStreamOutlet m_outlet;
     std::size_t m_channels;
     double m_rate;
     AcqStream m_stream;

@@ -418,7 +418,7 @@ void TestMneAcqTool::streamPublishesLsl()
     QCOMPARE(found.front().channel_count(), 5);
     QCOMPARE(found.front().nominal_srate(), 1000.0);
 
-    mne::stream_inlet inlet(found.front());
+    mne::LSLStreamInlet inlet(found.front());
     inlet.open_stream();
     std::vector<std::vector<float>> received;
     const auto deadline = std::chrono::steady_clock::now() + 3s;
