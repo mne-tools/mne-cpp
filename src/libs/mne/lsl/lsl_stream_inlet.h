@@ -14,7 +14,7 @@
  * @ref mne::resolve_streams) and represents a one-way TCP
  * connection to the corresponding outlet, of this library or of
  * liblsl, speaking liblsl's data protocol 1.10. The class wraps the
- * TCP connection (mne_network's @c TcpSocket) and the sample decoding behind a
+ * TCP connection (mne_network's @c TCPSocket) and the sample decoding behind a
  * PIMPL so that the public header pulls in no socket headers.
  *
  * The data path is intentionally chunked rather than

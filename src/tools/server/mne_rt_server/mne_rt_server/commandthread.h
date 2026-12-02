@@ -58,7 +58,7 @@ public:
      * @param[in] p_iId      ID of the thread.
      * @param[in] onCommand  Receiver of the commands.
      */
-    CommandThread(mne::TcpSocket socket, std::int32_t p_iId, CommandCallback onCommand);
+    CommandThread(mne::TCPSocket socket, std::int32_t p_iId, CommandCallback onCommand);
 
     CommandThread(const CommandThread&) = delete;
     CommandThread& operator=(const CommandThread&) = delete;
@@ -95,7 +95,7 @@ public:
 private:
     void run();
 
-    mne::TcpSocket m_socket;         /**< The client. */
+    mne::TCPSocket m_socket;         /**< The client. */
     std::atomic<bool> m_bIsRunning;  /**< False to stop the thread. */
     std::atomic<bool> m_bIsFinished; /**< True once the thread has ended. */
     std::int32_t m_iThreadID;        /**< ID of the thread. */

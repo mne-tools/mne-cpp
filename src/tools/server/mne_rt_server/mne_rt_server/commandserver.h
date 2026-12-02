@@ -117,7 +117,7 @@ public:
     void close();
 
 private:
-    void incomingConnection(mne::TcpSocket socket);
+    void incomingConnection(mne::TCPSocket socket);
 
     void replyCommand(const std::string& p_blockReply, std::int32_t p_iID);
 

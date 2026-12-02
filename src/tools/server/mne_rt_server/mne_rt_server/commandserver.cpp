@@ -59,7 +59,7 @@ CommandServer::~CommandServer()
 
 bool CommandServer::listen(std::uint16_t port, std::string& error)
 {
-    auto server = mne::TcpServer::listen("0.0.0.0", port);
+    auto server = mne::TCPServer::listen("0.0.0.0", port);
     if (!server) {
         error = server.error().message();
         return false;
@@ -107,7 +107,7 @@ void CommandServer::incommingCommand(const std::string& p_sCommand, std::int32_t
 
 //=============================================================================================================
 
-void CommandServer::incomingConnection(mne::TcpSocket socket)
+void CommandServer::incomingConnection(mne::TCPSocket socket)
 {
     std::vector<std::unique_ptr<CommandThread>> t_finished;
     const std::scoped_lock lock(m_threadsMutex);

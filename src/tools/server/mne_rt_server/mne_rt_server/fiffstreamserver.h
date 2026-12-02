@@ -129,7 +129,7 @@ public:
     void close();
 
 private:
-    void incomingConnection(mne::TcpSocket socket);
+    void incomingConnection(mne::TCPSocket socket);
 
     void comClist(const RTSERVER::Command& p_command);
     void comMeasinfo(const RTSERVER::Command& p_command);

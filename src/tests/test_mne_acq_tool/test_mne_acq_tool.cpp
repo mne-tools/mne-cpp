@@ -137,9 +137,9 @@ Source readSource(const std::string& uri)
 /** Whether this host delivers a multicast datagram it sends on the interface BrainFlow joins groups on. */
 bool multicastLoopsBack(const std::string& group, std::uint16_t port)
 {
-    // STREAMING_BOARD joins on the interface of the default route, as mne_acq sends on it; so does mne::UdpSocket.
-    auto receiver = mne::UdpSocket::bind(group, port);
-    auto sender = mne::UdpSocket::bind("0.0.0.0", 0);
+    // STREAMING_BOARD joins on the interface of the default route, as mne_acq sends on it; so does mne::UDPSocket.
+    auto receiver = mne::UDPSocket::bind(group, port);
+    auto sender = mne::UDPSocket::bind("0.0.0.0", 0);
     if (!receiver || !sender) {
         return false;
     }

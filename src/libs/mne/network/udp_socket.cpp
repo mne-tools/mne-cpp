@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November, 2026
- * @brief    UdpSocket on BSD sockets and Winsock.
+ * @brief    UDPSocket on BSD sockets and Winsock.
  */
 
 //=============================================================================================================
@@ -71,7 +71,7 @@ in_addr default_interface() noexcept
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-UdpSocket::~UdpSocket()
+UDPSocket::~UDPSocket()
 {
     if (m_socket != kInvalidHandle) {
         close_native(static_cast<Native>(m_socket));
@@ -80,7 +80,7 @@ UdpSocket::~UdpSocket()
 
 //=============================================================================================================
 
-UdpSocket::UdpSocket(UdpSocket&& other) noexcept
+UDPSocket::UDPSocket(UDPSocket&& other) noexcept
 : m_socket(std::exchange(other.m_socket, kInvalidHandle))
 , m_multicast_out(std::exchange(other.m_multicast_out, false))
 {
@@ -88,10 +88,10 @@ UdpSocket::UdpSocket(UdpSocket&& other) noexcept
 
 //=============================================================================================================
 
-UdpSocket& UdpSocket::operator=(UdpSocket&& other) noexcept
+UDPSocket& UDPSocket::operator=(UDPSocket&& other) noexcept
 {
     if (this != &other) {
-        UdpSocket closing(std::move(*this));
+        UDPSocket closing(std::move(*this));
         m_socket = std::exchange(other.m_socket, kInvalidHandle);
         m_multicast_out = std::exchange(other.m_multicast_out, false);
     }
@@ -100,7 +100,7 @@ UdpSocket& UdpSocket::operator=(UdpSocket&& other) noexcept
 
 //=============================================================================================================
 
-std::expected<UdpSocket, std::error_code> UdpSocket::bind(const std::string& address, std::uint16_t port, bool shared)
+std::expected<UDPSocket, std::error_code> UDPSocket::bind(const std::string& address, std::uint16_t port, bool shared)
 {
     if (!started()) {
         return std::unexpected(std::make_error_code(std::errc::not_supported));
@@ -115,7 +115,7 @@ std::expected<UdpSocket, std::error_code> UdpSocket::bind(const std::string& add
     if (s == kInvalid) {
         return std::unexpected(last_error());
     }
-    UdpSocket socket;
+    UDPSocket socket;
     socket.m_socket = static_cast<Handle>(s);
     int size = 4 << 20; // a burst of datagrams must not overflow while the reader waits
     ::setsockopt(s, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&size), sizeof(size));
@@ -159,7 +159,7 @@ std::expected<UdpSocket, std::error_code> UdpSocket::bind(const std::string& add
 
 //=============================================================================================================
 
-std::uint16_t UdpSocket::port() const noexcept
+std::uint16_t UDPSocket::port() const noexcept
 {
     sockaddr_in local{};
     socklen_t length = sizeof(local);
@@ -171,7 +171,7 @@ std::uint16_t UdpSocket::port() const noexcept
 
 //=============================================================================================================
 
-std::expected<std::size_t, std::error_code> UdpSocket::receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
+std::expected<std::size_t, std::error_code> UDPSocket::receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
 {
     const auto s = static_cast<Native>(m_socket);
     const int ready = wait_for(s, POLLIN, timeout);
@@ -197,7 +197,7 @@ std::expected<std::size_t, std::error_code> UdpSocket::receive(std::span<std::by
 
 //=============================================================================================================
 
-std::error_code UdpSocket::send_to(std::span<const std::byte> datagram, const std::string& address, std::uint16_t port)
+std::error_code UDPSocket::send_to(std::span<const std::byte> datagram, const std::string& address, std::uint16_t port)
 {
     sockaddr_in to{};
     to.sin_family = AF_INET;
@@ -231,7 +231,7 @@ std::error_code UdpSocket::send_to(std::span<const std::byte> datagram, const st
 
 //=============================================================================================================
 
-std::error_code UdpSocket::join_group(const std::string& group, const std::string& interface_address)
+std::error_code UDPSocket::join_group(const std::string& group, const std::string& interface_address)
 {
     ip_mreq membership{};
     membership.imr_interface.s_addr = htonl(INADDR_ANY);
@@ -247,7 +247,7 @@ std::error_code UdpSocket::join_group(const std::string& group, const std::strin
 
 //=============================================================================================================
 
-std::error_code UdpSocket::set_multicast_interface(const std::string& interface_address)
+std::error_code UDPSocket::set_multicast_interface(const std::string& interface_address)
 {
     in_addr out = default_interface();
     if (!interface_address.empty() && ::inet_pton(AF_INET, interface_address.c_str(), &out) != 1) {
@@ -269,7 +269,7 @@ std::error_code UdpSocket::set_multicast_interface(const std::string& interface_
 
 //=============================================================================================================
 
-std::expected<UdpDatagram, std::error_code> UdpSocket::receive_from(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
+std::expected<UDPDatagram, std::error_code> UDPSocket::receive_from(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
 {
     const auto s = static_cast<Native>(m_socket);
     const int ready = wait_for(s, POLLIN, timeout);
@@ -281,7 +281,7 @@ std::expected<UdpDatagram, std::error_code> UdpSocket::receive_from(std::span<st
     }
     sockaddr_in from{};
     socklen_t length = sizeof(from);
-    UdpDatagram datagram;
+    UDPDatagram datagram;
 #ifdef _WIN32
     const int got = ::recvfrom(s, reinterpret_cast<char*>(buffer.data()), static_cast<int>(buffer.size()), 0, reinterpret_cast<sockaddr*>(&from), &length);
     if (got < 0 && WSAGetLastError() == WSAEMSGSIZE) {

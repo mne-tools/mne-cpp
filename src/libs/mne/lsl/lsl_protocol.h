@@ -66,7 +66,7 @@ LSLSHARED_EXPORT std::vector<std::string> discoveryGroups();
  *
  * @param[in, out] socket   The discovery socket, bound to the discovery port with sharing.
  */
-void joinDiscoveryGroups(UdpSocket& socket);
+void joinDiscoveryGroups(UDPSocket& socket);
 
 /**
  * Sends @p query to every discovery target and, over loopback, to a group, which reaches every local outlet.
@@ -74,7 +74,7 @@ void joinDiscoveryGroups(UdpSocket& socket);
  * @param[in, out] socket   The query socket.
  * @param[in]      query    The query datagram.
  */
-void sendQuery(UdpSocket& socket, std::string_view query);
+void sendQuery(UDPSocket& socket, std::string_view query);
 
 /**
  * @param[in] format   Channel format.
@@ -165,7 +165,7 @@ bool matchesQuery(const LSLStreamInfo& info, const std::string& predicate);
  *
  * @return The socket, or why it could not be bound.
  */
-LSLSHARED_EXPORT std::expected<UdpSocket, std::error_code> bindQuerySocket(std::uint16_t port);
+LSLSHARED_EXPORT std::expected<UDPSocket, std::error_code> bindQuerySocket(std::uint16_t port);
 
 } // namespace mne::detail
 

@@ -7069,7 +7069,7 @@
       "python_url": null
     },
     {
-      "name": "TcpSocket",
+      "name": "TCPSocket",
       "module": "network",
       "header": "network/tcp_socket.h",
       "origin": "custom",
@@ -7090,7 +7090,7 @@
       "python_url": null
     },
     {
-      "name": "UdpSocket",
+      "name": "UDPSocket",
       "module": "network",
       "header": "network/udp_socket.h",
       "origin": "custom",
@@ -7111,7 +7111,7 @@
       "python_url": null
     },
     {
-      "name": "TcpServer",
+      "name": "TCPServer",
       "module": "network",
       "header": "network/tcp_server.h",
       "origin": "custom",
@@ -7132,7 +7132,7 @@
       "python_url": null
     },
     {
-      "name": "UdpDatagram",
+      "name": "UDPDatagram",
       "module": "network",
       "header": "network/udp_socket.h",
       "origin": "custom",

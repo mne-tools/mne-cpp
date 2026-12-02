@@ -146,7 +146,7 @@ void TestNetwork::tcpExchangesBytes()
 #else
     Listener listener;
     QVERIFY(listener.port() > 0);
-    auto socket = TcpSocket::connect("127.0.0.1", listener.port(), 1s);
+    auto socket = TCPSocket::connect("127.0.0.1", listener.port(), 1s);
     QVERIFY(socket);
     const int peer = listener.accept();
     QVERIFY(peer >= 0);
@@ -178,7 +178,7 @@ void TestNetwork::tcpReadTimesOutWithoutConsuming()
     QSKIP("the peer uses POSIX sockets");
 #else
     Listener listener;
-    auto socket = TcpSocket::connect("127.0.0.1", listener.port(), 1s);
+    auto socket = TCPSocket::connect("127.0.0.1", listener.port(), 1s);
     QVERIFY(socket);
     const int peer = listener.accept();
     std::array<std::byte, 2> answer{};
@@ -198,7 +198,7 @@ void TestNetwork::tcpReportsAHalfAnswerAndAClosedPeer()
     QSKIP("the peer uses POSIX sockets");
 #else
     Listener listener;
-    auto socket = TcpSocket::connect("127.0.0.1", listener.port(), 1s);
+    auto socket = TCPSocket::connect("127.0.0.1", listener.port(), 1s);
     QVERIFY(socket);
     const int peer = listener.accept();
     ::send(peer, "ab", 2, 0);
@@ -213,10 +213,10 @@ void TestNetwork::tcpReportsAHalfAnswerAndAClosedPeer()
 
 void TestNetwork::tcpConnectFails()
 {
-    auto refused = TcpSocket::connect("127.0.0.1", 1, 5s); // Windows retries a refused connection for about 2 s
+    auto refused = TCPSocket::connect("127.0.0.1", 1, 5s); // Windows retries a refused connection for about 2 s
     QVERIFY(!refused);
     QVERIFY(refused.error() == std::errc::connection_refused);
-    auto unknown = TcpSocket::connect("no-such-host.invalid", 4217, 1s);
+    auto unknown = TCPSocket::connect("no-such-host.invalid", 4217, 1s);
     QVERIFY(!unknown);
     QVERIFY(unknown.error() == std::errc::host_unreachable);
 }
@@ -225,13 +225,13 @@ void TestNetwork::tcpConnectFails()
 
 void TestNetwork::tcpServerAcceptsAndReadsWhatArrived()
 {
-    auto server = TcpServer::listen("127.0.0.1", 0);
+    auto server = TCPServer::listen("127.0.0.1", 0);
     QVERIFY2(server, server ? "" : server.error().message().c_str());
     QVERIFY(server->port() > 0);
     QVERIFY(server->accept(0ms).error() == std::errc::timed_out);
-    QVERIFY(TcpServer::listen("localhost", 0).error() == std::errc::invalid_argument);
+    QVERIFY(TCPServer::listen("localhost", 0).error() == std::errc::invalid_argument);
 
-    auto client = TcpSocket::connect("127.0.0.1", server->port(), 1s);
+    auto client = TCPSocket::connect("127.0.0.1", server->port(), 1s);
     QVERIFY(client);
     auto peer = server->accept(1s);
     QVERIFY2(peer, peer ? "" : peer.error().message().c_str());
@@ -264,9 +264,9 @@ void TestNetwork::tcpServerAcceptsAndReadsWhatArrived()
 
 void TestNetwork::tcpWriteTimesOutWhenThePeerDoesNotRead()
 {
-    auto server = TcpServer::listen("127.0.0.1", 0);
+    auto server = TCPServer::listen("127.0.0.1", 0);
     QVERIFY(server);
-    auto client = TcpSocket::connect("127.0.0.1", server->port(), 1s);
+    auto client = TCPSocket::connect("127.0.0.1", server->port(), 1s);
     QVERIFY(client);
     auto peer = server->accept(1s);
     QVERIFY(peer);
@@ -280,7 +280,7 @@ void TestNetwork::tcpWriteTimesOutWhenThePeerDoesNotRead()
 
     // What fits is still sent at once
     std::array<std::byte, 4> small{};
-    auto reader = TcpSocket::connect("127.0.0.1", server->port(), 1s);
+    auto reader = TCPSocket::connect("127.0.0.1", server->port(), 1s);
     QVERIFY(reader);
     auto other = server->accept(1s);
     QVERIFY(other);
@@ -295,7 +295,7 @@ void TestNetwork::udpReceivesDatagrams()
 #ifdef _WIN32
     QSKIP("the sender uses POSIX sockets");
 #else
-    auto socket = UdpSocket::bind("127.0.0.1", 0);
+    auto socket = UDPSocket::bind("127.0.0.1", 0);
     QVERIFY(socket);
     QVERIFY(socket->port() > 0);
     std::array<std::byte, 8> buffer{};
@@ -329,11 +329,11 @@ void TestNetwork::udpSharesAMulticastGroup()
 {
     // Two members of a group on one port both receive what a sender on this machine sends to the group
     const std::string group = "239.255.43.21";
-    auto first = UdpSocket::bind(group, 0);
+    auto first = UDPSocket::bind(group, 0);
     QVERIFY2(first, first ? "" : first.error().message().c_str());
-    auto second = UdpSocket::bind(group, first->port());
+    auto second = UDPSocket::bind(group, first->port());
     QVERIFY2(second, second ? "" : second.error().message().c_str());
-    auto sender = UdpSocket::bind("0.0.0.0", 0);
+    auto sender = UDPSocket::bind("0.0.0.0", 0);
     QVERIFY(sender);
     const std::array datagram = {std::byte{1}, std::byte{2}, std::byte{3}};
     const std::error_code sent = sender->send_to(datagram, group, first->port());
@@ -342,7 +342,7 @@ void TestNetwork::udpSharesAMulticastGroup()
     }
     QVERIFY2(!sent, sent.message().c_str());
     std::array<std::byte, 8> buffer{};
-    for (UdpSocket* member : {&*first, &*second}) {
+    for (UDPSocket* member : {&*first, &*second}) {
         const auto size = member->receive(buffer, 1s);
         QVERIFY2(size, size ? "" : size.error().message().c_str());
         QCOMPARE(*size, datagram.size());
@@ -350,7 +350,7 @@ void TestNetwork::udpSharesAMulticastGroup()
     }
 
     // Unicast too, and a destination that is no address
-    auto plain = UdpSocket::bind("127.0.0.1", 0);
+    auto plain = UDPSocket::bind("127.0.0.1", 0);
     QVERIFY(plain);
     QVERIFY(!sender->send_to(datagram, "127.0.0.1", plain->port()));
     QVERIFY(plain->receive(buffer, 1s));
@@ -361,18 +361,18 @@ void TestNetwork::udpSharesAMulticastGroup()
 
 void TestNetwork::udpBindFails()
 {
-    QVERIFY(UdpSocket::bind("localhost", 0).error() == std::errc::invalid_argument); // an address, not a name
-    auto taken = UdpSocket::bind("127.0.0.1", 0);
+    QVERIFY(UDPSocket::bind("localhost", 0).error() == std::errc::invalid_argument); // an address, not a name
+    auto taken = UDPSocket::bind("127.0.0.1", 0);
     QVERIFY(taken);
-    QVERIFY(UdpSocket::bind("127.0.0.1", taken->port()).error() == std::errc::address_in_use);
+    QVERIFY(UDPSocket::bind("127.0.0.1", taken->port()).error() == std::errc::address_in_use);
 }
 
 //=============================================================================================================
 
 void TestNetwork::udpAnswersTheSender()
 {
-    auto server = UdpSocket::bind("127.0.0.1", 0);
-    auto client = UdpSocket::bind("127.0.0.1", 0);
+    auto server = UDPSocket::bind("127.0.0.1", 0);
+    auto client = UDPSocket::bind("127.0.0.1", 0);
     QVERIFY(server && client);
     const std::array query = {std::byte{'?'}};
     QVERIFY(!client->send_to(query, "127.0.0.1", server->port()));
@@ -397,18 +397,18 @@ void TestNetwork::udpSharesAPortAndBroadcasts()
 {
     // Services on one machine share a port they all listen on, each a member of the group
     const std::string group = "239.255.43.22";
-    auto first = UdpSocket::bind("0.0.0.0", 0, true);
+    auto first = UDPSocket::bind("0.0.0.0", 0, true);
     QVERIFY2(first, first ? "" : first.error().message().c_str());
-    auto second = UdpSocket::bind("0.0.0.0", first->port(), true);
+    auto second = UDPSocket::bind("0.0.0.0", first->port(), true);
     QVERIFY2(second, second ? "" : second.error().message().c_str());
-    QVERIFY(UdpSocket::bind("0.0.0.0", first->port()).error() == std::errc::address_in_use);
-    for (UdpSocket* member : {&*first, &*second}) {
+    QVERIFY(UDPSocket::bind("0.0.0.0", first->port()).error() == std::errc::address_in_use);
+    for (UDPSocket* member : {&*first, &*second}) {
         QVERIFY(!member->join_group(group));
     }
     QVERIFY(first->join_group("10.0.0.1") == std::errc::invalid_argument); // no group
     QVERIFY(first->join_group(group, "nowhere") == std::errc::invalid_argument);
 
-    auto sender = UdpSocket::bind("0.0.0.0", 0);
+    auto sender = UDPSocket::bind("0.0.0.0", 0);
     QVERIFY(sender);
     QVERIFY(!sender->set_multicast_interface());
     QVERIFY(sender->set_multicast_interface("nowhere") == std::errc::invalid_argument);
@@ -419,7 +419,7 @@ void TestNetwork::udpSharesAPortAndBroadcasts()
     }
     QVERIFY2(!sent, sent.message().c_str());
     std::array<std::byte, 8> buffer{};
-    for (UdpSocket* member : {&*first, &*second}) {
+    for (UDPSocket* member : {&*first, &*second}) {
         const auto got = member->receive_from(buffer, 1s);
         QVERIFY2(got, got ? "" : got.error().message().c_str());
         QCOMPARE(got->size, datagram.size());
@@ -502,16 +502,16 @@ void TestNetwork::serialDrainsOnClose()
 
 void TestNetwork::socketsMove()
 {
-    auto first = UdpSocket::bind("127.0.0.1", 0);
+    auto first = UDPSocket::bind("127.0.0.1", 0);
     QVERIFY(first);
     const std::uint16_t port = first->port();
-    UdpSocket moved = std::move(*first);
+    UDPSocket moved = std::move(*first);
     QCOMPARE(moved.port(), port);
-    UdpSocket assigned;
+    UDPSocket assigned;
     assigned = std::move(moved);
     QCOMPARE(assigned.port(), port);
     // The moved-from socket closed nothing: the port is still taken
-    QVERIFY(UdpSocket::bind("127.0.0.1", port).error() == std::errc::address_in_use);
+    QVERIFY(UDPSocket::bind("127.0.0.1", port).error() == std::errc::address_in_use);
 }
 
 //=============================================================================================================

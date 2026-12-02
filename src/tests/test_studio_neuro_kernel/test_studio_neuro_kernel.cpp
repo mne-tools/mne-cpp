@@ -38,7 +38,7 @@ namespace
 {
 
 /** @return Whether the backend closes @p socket within 5 s without having sent anything, while events run. */
-bool closedWithoutAnswer(mne::TcpSocket& socket)
+bool closedWithoutAnswer(mne::TCPSocket& socket)
 {
     std::array<std::byte, 256> buffer{};
     QElapsedTimer timer;
@@ -351,14 +351,14 @@ void TestStudioNeuroKernel::rejectsClientsWithoutTheToken()
 
     // A wrong token, or none (a request first), closes the connection without an answer
     for (const QByteArray& firstLine : {QByteArray(32, 'a') + '\n', request}) {
-        auto socket = mne::TcpSocket::connect("127.0.0.1", endpoint->port, std::chrono::milliseconds(1000));
+        auto socket = mne::TCPSocket::connect("127.0.0.1", endpoint->port, std::chrono::milliseconds(1000));
         QVERIFY(socket);
         QVERIFY(!socket->write(bytesOf(firstLine + request)));
         QVERIFY2(closedWithoutAnswer(*socket), firstLine.constData());
     }
 
     // The token is answered with the name of the service
-    auto socket = mne::TcpSocket::connect("127.0.0.1", endpoint->port, std::chrono::milliseconds(1000));
+    auto socket = mne::TCPSocket::connect("127.0.0.1", endpoint->port, std::chrono::milliseconds(1000));
     QVERIFY(socket);
     QVERIFY(!socket->write(bytesOf(endpoint->token + '\n')));
     const QByteArray hello = "hello " + m_socketName.toUtf8() + '\n';
@@ -371,7 +371,7 @@ void TestStudioNeuroKernel::failsFastOnAStalePortFile()
 {
     // The file names a port another program now listens on, which does not answer the handshake
     const QString serviceName = QStringLiteral("mne-stale-") + QUuid::createUuid().toString(QUuid::Id128).left(12);
-    auto other = mne::TcpServer::listen("127.0.0.1", 0);
+    auto other = mne::TCPServer::listen("127.0.0.1", 0);
     QVERIFY(other);
     QFile file(backendPortFile(serviceName));
     QVERIFY(file.open(QIODevice::WriteOnly));
@@ -387,7 +387,7 @@ void TestStudioNeuroKernel::failsFastOnAStalePortFile()
     QVERIFY(!client.isConnected());
 
     // Nothing listens on the port any more
-    *other = mne::TcpServer();
+    *other = mne::TCPServer();
     QVERIFY(!client.connectToService(serviceName, std::chrono::milliseconds(300)));
     QVERIFY2(client.errorString().contains(QStringLiteral("Nothing answers")), qPrintable(client.errorString()));
     QVERIFY(QFile::remove(file.fileName()));

@@ -86,7 +86,7 @@ QByteArray tagBytes(Write&& write)
 }
 
 /** Writes all of @p block to @p socket. */
-bool writeAll(mne::TcpSocket& socket, const QByteArray& block)
+bool writeAll(mne::TCPSocket& socket, const QByteArray& block)
 {
     return !socket.write(std::as_bytes(std::span(block.constData(), static_cast<std::size_t>(block.size()))));
 }
@@ -104,7 +104,7 @@ QByteArray frame(const QString& line)
 }
 
 /** @return The string of the next frame on @p socket, or nothing if none arrives within @p timeout. */
-std::optional<QString> readFrame(mne::TcpSocket& socket, std::chrono::milliseconds timeout)
+std::optional<QString> readFrame(mne::TCPSocket& socket, std::chrono::milliseconds timeout)
 {
     std::array<std::byte, 2> size{};
     if (socket.read(size, timeout)) {
@@ -122,7 +122,7 @@ std::optional<QString> readFrame(mne::TcpSocket& socket, std::chrono::millisecon
 }
 
 /** @return The reply of the server's command port to @p line, framed as mne_rt_server frames its commands. */
-QString send(mne::TcpSocket& socket, const QString& line)
+QString send(mne::TCPSocket& socket, const QString& line)
 {
     if (!writeAll(socket, frame(line))) {
         return QString();
@@ -141,11 +141,11 @@ public:
     {
         m_info = tagBytes([&info](FiffStream& out) { write_meas_info(out, info); });
         for (quint16 port = 40217; port < 40417 && m_port == 0; port += 2) {
-            auto commands = mne::TcpServer::listen("127.0.0.1", port);
+            auto commands = mne::TCPServer::listen("127.0.0.1", port);
             if (!commands) {
                 continue;
             }
-            auto data = mne::TcpServer::listen("127.0.0.1", static_cast<std::uint16_t>(port + 1));
+            auto data = mne::TCPServer::listen("127.0.0.1", static_cast<std::uint16_t>(port + 1));
             if (data) {
                 m_commands = std::move(*commands);
                 m_data = std::move(*data);
@@ -188,10 +188,10 @@ public:
     }
 
 private:
-    mne::TcpServer m_commands;
-    mne::TcpServer m_data;
-    mne::TcpSocket m_command_socket;
-    mne::TcpSocket m_data_socket;
+    mne::TCPServer m_commands;
+    mne::TCPServer m_data;
+    mne::TCPSocket m_command_socket;
+    mne::TCPSocket m_data_socket;
     QByteArray m_info;
     quint16 m_port = 0;
 };
@@ -254,7 +254,7 @@ struct WireTag
 };
 
 /** @return The next tag on @p socket, or nothing if none arrives within @p timeout. */
-std::optional<WireTag> readTag(mne::TcpSocket& socket, std::chrono::milliseconds timeout)
+std::optional<WireTag> readTag(mne::TCPSocket& socket, std::chrono::milliseconds timeout)
 {
     std::array<std::byte, 16> header{};
     if (socket.read(header, timeout)) {
@@ -350,7 +350,7 @@ public:
     }
 
     /** Sends "close" over @p command; @return the exit code of the server, -1 if it does not exit normally. */
-    int close(mne::TcpSocket& command)
+    int close(mne::TCPSocket& command)
     {
         if (!writeAll(command, frame(QStringLiteral("close"))) || !m_process.waitForFinished(20000)) {
             return -1;
@@ -372,10 +372,10 @@ private:
 };
 
 /** @return A connection to @p port of this computer. */
-std::optional<mne::TcpSocket> connectTo(quint16 port)
+std::optional<mne::TCPSocket> connectTo(quint16 port)
 {
-    auto socket = mne::TcpSocket::connect("127.0.0.1", port, std::chrono::milliseconds(5000));
-    return socket ? std::optional<mne::TcpSocket>(std::move(*socket)) : std::nullopt;
+    auto socket = mne::TCPSocket::connect("127.0.0.1", port, std::chrono::milliseconds(5000));
+    return socket ? std::optional<mne::TCPSocket>(std::move(*socket)) : std::nullopt;
 }
 
 } // namespace
@@ -517,7 +517,7 @@ void TestRtServerFiffReplay::streamsTheFile()
 
     auto connected = connectTo(port);
     QVERIFY(connected);
-    mne::TcpSocket& command = *connected;
+    mne::TCPSocket& command = *connected;
 
     // A file the simulator cannot read is refused, and the simulator still accepts the next one.
     QTemporaryDir dir;
@@ -613,7 +613,7 @@ void TestRtServerFiffReplay::answersTheCommandPort()
     QVERIFY2(server.output().contains(("Streaming file " + file).toUtf8()), server.output().constData());
     auto connected = connectTo(port);
     QVERIFY(connected);
-    mne::TcpSocket& command = *connected;
+    mne::TCPSocket& command = *connected;
 
     // The JSON help lists the vocabulary; the text help lists the same commands, parameters and descriptions in
     // aligned columns, the descriptions wrapped onto continuation lines.
@@ -758,8 +758,8 @@ void TestRtServerFiffReplay::servesTheDataPort()
     auto commandSocket = connectTo(port);
     auto dataSocket = connectTo(port + 1);
     QVERIFY(commandSocket && dataSocket);
-    mne::TcpSocket& command = *commandSocket;
-    mne::TcpSocket& data = *dataSocket;
+    mne::TCPSocket& command = *commandSocket;
+    mne::TCPSocket& data = *dataSocket;
     constexpr std::chrono::milliseconds kWait(10000);
 
     // Data port commands; what it does not know it skips: an unknown command, one without an id, another tag
@@ -850,7 +850,7 @@ void TestRtServerFiffReplay::refusesBadArguments()
     }
     {
         // A taken command port; before, the server waited forever without a port
-        auto taken = mne::TcpServer::listen("0.0.0.0", 0);
+        auto taken = mne::TCPServer::listen("0.0.0.0", 0);
         QVERIFY(taken);
         RtServer server;
         QCOMPARE(server.run({"--port", QString::number(taken->port())}), 1);
@@ -858,11 +858,11 @@ void TestRtServerFiffReplay::refusesBadArguments()
     }
     {
         // A taken data port: the next one of a free command port
-        std::optional<mne::TcpServer> taken;
+        std::optional<mne::TCPServer> taken;
         for (int attempt = 0; attempt < 20 && !taken; ++attempt) {
-            auto data = mne::TcpServer::listen("0.0.0.0", 0);
+            auto data = mne::TCPServer::listen("0.0.0.0", 0);
             QVERIFY(data);
-            if (data->port() > 1 && mne::TcpServer::listen("0.0.0.0", static_cast<std::uint16_t>(data->port() - 1))) {
+            if (data->port() > 1 && mne::TCPServer::listen("0.0.0.0", static_cast<std::uint16_t>(data->port() - 1))) {
                 taken = std::move(*data);
             }
         }

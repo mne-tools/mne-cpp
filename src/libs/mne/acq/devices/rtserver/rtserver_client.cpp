@@ -34,7 +34,7 @@
 
 using namespace mne;
 using namespace mne::detail;
-using mne::TcpSocket;
+using mne::TCPSocket;
 
 //=============================================================================================================
 // STATIC HELPERS
@@ -118,7 +118,7 @@ std::string utf8(std::span<const std::byte> text)
 class RtServerClient final : public RtServerTransport
 {
 public:
-    RtServerClient(TcpSocket commands, TcpSocket data, std::string name)
+    RtServerClient(TCPSocket commands, TCPSocket data, std::string name)
     : m_commands(std::move(commands))
     , m_data(std::move(data))
     , m_name(std::move(name))
@@ -205,8 +205,8 @@ private:
         return utf8(std::span<const std::byte>(frame).subspan(4, std::min<std::size_t>(length, frame.size() - 4)));
     }
 
-    TcpSocket m_commands;
-    TcpSocket m_data;
+    TCPSocket m_commands;
+    TCPSocket m_data;
     std::string m_name;
     NeuromagTag m_tag;
 };
@@ -223,11 +223,11 @@ AcqExpected<std::unique_ptr<RtServerTransport>> mne::detail::connect_rtserver(co
     if (port == 65535) {
         return AcqError(AcqErrorCode::InvalidParameter, "the data port follows the command port; 65535 leaves none");
     }
-    auto commands = TcpSocket::connect(host, port, timeout);
+    auto commands = TCPSocket::connect(host, port, timeout);
     if (!commands) {
         return AcqError(AcqErrorCode::DeviceNotFound, std::format("no mne_rt_server: cannot connect to {}:{} ({})", host, port, commands.error().message()));
     }
-    auto data = TcpSocket::connect(host, static_cast<std::uint16_t>(port + 1), timeout);
+    auto data = TCPSocket::connect(host, static_cast<std::uint16_t>(port + 1), timeout);
     if (!data) {
         return AcqError(AcqErrorCode::DeviceNotFound,
                         std::format("no mne_rt_server data port: cannot connect to {}:{} ({})", host, port + 1, data.error().message()));

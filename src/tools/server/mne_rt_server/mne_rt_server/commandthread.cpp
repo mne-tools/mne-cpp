@@ -131,7 +131,7 @@ std::string simplified(std::string_view text)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-CommandThread::CommandThread(mne::TcpSocket socket, std::int32_t p_iId, CommandCallback onCommand)
+CommandThread::CommandThread(mne::TCPSocket socket, std::int32_t p_iId, CommandCallback onCommand)
 : m_socket(std::move(socket))
 , m_bIsRunning(false)
 , m_bIsFinished(false)

@@ -531,7 +531,7 @@ void TestLsl::testTimeCorrectionOutlastsSlowReplies()
     // A stand-in outlet on this host (same clock, true correction 0) that holds its first replies back before
     // stamping them, like an outlet whose thread is descheduled on a loaded machine: those replies take
     // 20 ms one way only and claim a 10 ms offset. Later replies are prompt.
-    auto responder = mne::UdpSocket::bind("127.0.0.1", 0);
+    auto responder = mne::UDPSocket::bind("127.0.0.1", 0);
     QVERIFY(responder);
     constexpr int kSlowReplies = 12;
     std::atomic<bool> stop{false};

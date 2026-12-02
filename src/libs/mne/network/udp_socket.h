@@ -40,11 +40,11 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Size and sender of a datagram received with UdpSocket::receive_from().
+ * @brief Size and sender of a datagram received with UDPSocket::receive_from().
  *
  * @snippet ex_network/main.cpp udp_reply_usage
  */
-struct UdpDatagram
+struct UDPDatagram
 {
     std::size_t size = 0;   /**< Bytes received; a longer datagram was cut to the buffer. */
     std::string address;    /**< IPv4 address of the sender. */
@@ -56,16 +56,16 @@ struct UdpDatagram
  *
  * @snippet ex_network/main.cpp udp_usage
  */
-class NETWORKSHARED_EXPORT UdpSocket
+class NETWORKSHARED_EXPORT UDPSocket
 {
 public:
-    UdpSocket() = default;
-    ~UdpSocket();
+    UDPSocket() = default;
+    ~UDPSocket();
 
-    UdpSocket(UdpSocket&& other) noexcept;
-    UdpSocket& operator=(UdpSocket&& other) noexcept;
-    UdpSocket(const UdpSocket&) = delete;
-    UdpSocket& operator=(const UdpSocket&) = delete;
+    UDPSocket(UDPSocket&& other) noexcept;
+    UDPSocket& operator=(UDPSocket&& other) noexcept;
+    UDPSocket(const UDPSocket&) = delete;
+    UDPSocket& operator=(const UDPSocket&) = delete;
 
     /**
      * @param[in] address   Local IPv4 address to receive on, e.g. 0.0.0.0 for all; a multicast group (224.0.0.0 to
@@ -78,7 +78,7 @@ public:
      * @return The bound socket, invalid_argument for an address that is no IPv4 address, or the system's error
      *         (e.g. address_in_use).
      */
-    [[nodiscard]] static std::expected<UdpSocket, std::error_code> bind(const std::string& address, std::uint16_t port, bool shared = false);
+    [[nodiscard]] static std::expected<UDPSocket, std::error_code> bind(const std::string& address, std::uint16_t port, bool shared = false);
 
     /**
      * Joins a multicast group in addition to one given to bind().
@@ -121,7 +121,7 @@ public:
      *
      * @return Size and sender of the next datagram, timed_out if none arrived, or the system's error.
      */
-    [[nodiscard]] std::expected<UdpDatagram, std::error_code> receive_from(std::span<std::byte> buffer, std::chrono::milliseconds timeout);
+    [[nodiscard]] std::expected<UDPDatagram, std::error_code> receive_from(std::span<std::byte> buffer, std::chrono::milliseconds timeout);
 
     /**
      * Sends one datagram. To a multicast group it leaves through the interface of the default route, or the one

@@ -43,16 +43,16 @@ namespace mne
  *
  * @snippet ex_network/main.cpp tcp_usage
  */
-class NETWORKSHARED_EXPORT TcpSocket
+class NETWORKSHARED_EXPORT TCPSocket
 {
 public:
-    TcpSocket() = default;
-    ~TcpSocket();
+    TCPSocket() = default;
+    ~TCPSocket();
 
-    TcpSocket(TcpSocket&& other) noexcept;
-    TcpSocket& operator=(TcpSocket&& other) noexcept;
-    TcpSocket(const TcpSocket&) = delete;
-    TcpSocket& operator=(const TcpSocket&) = delete;
+    TCPSocket(TCPSocket&& other) noexcept;
+    TCPSocket& operator=(TCPSocket&& other) noexcept;
+    TCPSocket(const TCPSocket&) = delete;
+    TCPSocket& operator=(const TCPSocket&) = delete;
 
     /**
      * @param[in] host      Host name or address.
@@ -62,7 +62,7 @@ public:
      * @return The connection, or why there is none: host_unreachable for an unknown host, timed_out if nothing
      *         answers, the system's error otherwise (e.g. connection_refused).
      */
-    [[nodiscard]] static std::expected<TcpSocket, std::error_code> connect(const std::string& host, std::uint16_t port,
+    [[nodiscard]] static std::expected<TCPSocket, std::error_code> connect(const std::string& host, std::uint16_t port,
                                                                            std::chrono::milliseconds timeout);
 
     /**
@@ -113,7 +113,7 @@ public:
     void close() noexcept;
 
 private:
-    friend class TcpServer;
+    friend class TCPServer;
 
 #ifdef _WIN32
     std::uintptr_t m_socket = ~std::uintptr_t{0};

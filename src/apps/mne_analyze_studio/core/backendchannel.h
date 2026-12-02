@@ -116,13 +116,13 @@ private:
      * @param[in] token          The token the client has to send.
      * @param[in] serviceName    Name of the backend service, for the answer to the token.
      */
-    BackendConnection(mne::TcpSocket socket, QByteArray token, QString serviceName);
+    BackendConnection(mne::TCPSocket socket, QByteArray token, QString serviceName);
 
     void startReading(QByteArray pending);
     bool authenticate(QByteArray& pending, const std::stop_token& stop);
     void handleReadFailure();
 
-    mne::TcpSocket m_socket;
+    mne::TCPSocket m_socket;
     QByteArray m_expectedToken; /**< Set on the backend's side until the client sent it. */
     QString m_serviceName;
     QString m_errorString;

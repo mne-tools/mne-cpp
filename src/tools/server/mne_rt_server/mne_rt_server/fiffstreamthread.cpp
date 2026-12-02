@@ -84,7 +84,7 @@ std::int32_t bigInt32(const std::vector<std::byte>& data, std::size_t offset)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffStreamThread::FiffStreamThread(std::int32_t id, mne::TcpSocket socket)
+FiffStreamThread::FiffStreamThread(std::int32_t id, mne::TCPSocket socket)
 : m_iDataClientId(id)
 , m_socket(std::move(socket))
 , m_bIsSendingRawBuffer(false)

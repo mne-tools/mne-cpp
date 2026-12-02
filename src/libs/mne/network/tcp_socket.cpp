@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November, 2026
- * @brief    TcpSocket on BSD sockets and Winsock.
+ * @brief    TCPSocket on BSD sockets and Winsock.
  */
 
 //=============================================================================================================
@@ -64,7 +64,7 @@ auto send_some(Native s, std::span<const std::byte> data) noexcept
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-TcpSocket::~TcpSocket()
+TCPSocket::~TCPSocket()
 {
     if (m_socket != kInvalidHandle) {
         close_native(static_cast<Native>(m_socket));
@@ -73,17 +73,17 @@ TcpSocket::~TcpSocket()
 
 //=============================================================================================================
 
-TcpSocket::TcpSocket(TcpSocket&& other) noexcept
+TCPSocket::TCPSocket(TCPSocket&& other) noexcept
 : m_socket(std::exchange(other.m_socket, kInvalidHandle))
 {
 }
 
 //=============================================================================================================
 
-TcpSocket& TcpSocket::operator=(TcpSocket&& other) noexcept
+TCPSocket& TCPSocket::operator=(TCPSocket&& other) noexcept
 {
     if (this != &other) {
-        TcpSocket closing(std::move(*this));
+        TCPSocket closing(std::move(*this));
         m_socket = std::exchange(other.m_socket, kInvalidHandle);
     }
     return *this;
@@ -91,7 +91,7 @@ TcpSocket& TcpSocket::operator=(TcpSocket&& other) noexcept
 
 //=============================================================================================================
 
-std::expected<TcpSocket, std::error_code> TcpSocket::connect(const std::string& host, std::uint16_t port, std::chrono::milliseconds timeout)
+std::expected<TCPSocket, std::error_code> TCPSocket::connect(const std::string& host, std::uint16_t port, std::chrono::milliseconds timeout)
 {
     if (!started()) {
         return std::unexpected(std::make_error_code(std::errc::not_supported));
@@ -105,14 +105,14 @@ std::expected<TcpSocket, std::error_code> TcpSocket::connect(const std::string& 
         return std::unexpected(std::make_error_code(std::errc::host_unreachable));
     }
     std::error_code why = std::make_error_code(std::errc::address_not_available);
-    TcpSocket socket;
+    TCPSocket socket;
     for (const addrinfo* a = found; a != nullptr; a = a->ai_next) {
         const Native s = ::socket(a->ai_family, a->ai_socktype, a->ai_protocol);
         if (s == kInvalid) {
             why = last_error();
             continue;
         }
-        socket = TcpSocket();
+        socket = TCPSocket();
         socket.m_socket = static_cast<Handle>(s);
         if (!set_non_blocking(s)) {
             why = last_error();
@@ -152,7 +152,7 @@ std::expected<TcpSocket, std::error_code> TcpSocket::connect(const std::string& 
 
 //=============================================================================================================
 
-std::error_code TcpSocket::write(std::span<const std::byte> data)
+std::error_code TCPSocket::write(std::span<const std::byte> data)
 {
     const auto s = static_cast<Native>(m_socket);
     while (!data.empty()) {
@@ -171,7 +171,7 @@ std::error_code TcpSocket::write(std::span<const std::byte> data)
 
 //=============================================================================================================
 
-std::error_code TcpSocket::write(std::span<const std::byte> data, std::chrono::milliseconds timeout)
+std::error_code TCPSocket::write(std::span<const std::byte> data, std::chrono::milliseconds timeout)
 {
     const auto s = static_cast<Native>(m_socket);
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -202,7 +202,7 @@ std::error_code TcpSocket::write(std::span<const std::byte> data, std::chrono::m
 
 //=============================================================================================================
 
-std::error_code TcpSocket::read(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
+std::error_code TCPSocket::read(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
 {
     const auto s = static_cast<Native>(m_socket);
     bool started_reading = false;
@@ -237,7 +237,7 @@ std::error_code TcpSocket::read(std::span<std::byte> buffer, std::chrono::millis
 
 //=============================================================================================================
 
-std::expected<std::size_t, std::error_code> TcpSocket::read_some(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
+std::expected<std::size_t, std::error_code> TCPSocket::read_some(std::span<std::byte> buffer, std::chrono::milliseconds timeout)
 {
     const auto s = static_cast<Native>(m_socket);
     while (true) {
@@ -269,14 +269,14 @@ std::expected<std::size_t, std::error_code> TcpSocket::read_some(std::span<std::
 
 //=============================================================================================================
 
-bool TcpSocket::is_open() const noexcept
+bool TCPSocket::is_open() const noexcept
 {
     return m_socket != kInvalidHandle;
 }
 
 //=============================================================================================================
 
-void TcpSocket::close() noexcept
+void TCPSocket::close() noexcept
 {
     if (m_socket != kInvalidHandle) {
         close_native(static_cast<Native>(std::exchange(m_socket, kInvalidHandle)));

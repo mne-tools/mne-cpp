@@ -267,7 +267,7 @@ void BrainFlowRowWriter::publishClock(std::uint64_t sample, double timestamp)
 AcqExpected<BrainFlowStreamer> BrainFlowStreamer::open(const BrainFlowDescription& description, std::string address, std::uint16_t port,
                                                        std::size_t batch)
 {
-    auto socket = mne::UdpSocket::bind("0.0.0.0", 0);
+    auto socket = mne::UDPSocket::bind("0.0.0.0", 0);
     if (!socket) {
         return AcqError(AcqErrorCode::DeviceIo, "cannot open a UDP socket: " + socket.error().message());
     }

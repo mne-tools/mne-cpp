@@ -125,7 +125,7 @@ std::vector<std::string> mne::detail::discoveryGroups()
 
 //=============================================================================================================
 
-void mne::detail::joinDiscoveryGroups(UdpSocket& socket)
+void mne::detail::joinDiscoveryGroups(UDPSocket& socket)
 {
     // Either interface may lack a multicast route (WebAssembly has none at all); one membership is enough
     int joined = 0;
@@ -141,7 +141,7 @@ void mne::detail::joinDiscoveryGroups(UdpSocket& socket)
 
 //=============================================================================================================
 
-void mne::detail::sendQuery(UdpSocket& socket, std::string_view query)
+void mne::detail::sendQuery(UDPSocket& socket, std::string_view query)
 {
     const auto bytes = std::as_bytes(std::span(query));
     int sent = 0;
@@ -439,7 +439,7 @@ bool mne::detail::matchesQuery(const LSLStreamInfo& info, const std::string& pre
 
 //=============================================================================================================
 
-std::expected<UdpSocket, std::error_code> mne::detail::bindQuerySocket(std::uint16_t port)
+std::expected<UDPSocket, std::error_code> mne::detail::bindQuerySocket(std::uint16_t port)
 {
-    return UdpSocket::bind("0.0.0.0", port);
+    return UDPSocket::bind("0.0.0.0", port);
 }

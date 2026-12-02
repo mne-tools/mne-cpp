@@ -125,7 +125,7 @@ int main()
 
     std::println("UDP: a device sends datagrams to a port");
     //! [udp_usage]
-    auto udp = UdpSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
+    auto udp = UDPSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
     if (!udp) {
         std::println("cannot receive: {}", udp.error().message());
         return EXIT_FAILURE;
@@ -139,8 +139,8 @@ int main()
 
     std::println("TCP: serve a client and answer what it sends");
     //! [tcp_server_usage]
-    auto listening = TcpServer::listen("127.0.0.1", 0); // 0: the system chooses the port
-    auto client = TcpSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
+    auto listening = TCPServer::listen("127.0.0.1", 0); // 0: the system chooses the port
+    auto client = TCPSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);
     auto connection = listening ? listening->accept(500ms) : std::unexpected(listening.error());
     std::size_t request = 0;
     if (client && connection && !client->write(std::as_bytes(std::span(std::string_view("hello"))))) {
@@ -153,8 +153,8 @@ int main()
 
     std::println("UDP: answer whoever sent a datagram");
     //! [udp_reply_usage]
-    auto service = UdpSocket::bind("127.0.0.1", 0);
-    auto asking = UdpSocket::bind("127.0.0.1", 0);
+    auto service = UDPSocket::bind("127.0.0.1", 0);
+    auto asking = UDPSocket::bind("127.0.0.1", 0);
     std::string answer;
     if (service && asking && !asking->send_to(std::as_bytes(std::span(std::string_view("?"))), "127.0.0.1", service->port())) {
         std::array<std::byte, 64> query{};
@@ -170,13 +170,13 @@ int main()
 
     std::println("TCP: nothing serves port 1 of this machine");
     //! [tcp_usage]
-    auto server = TcpSocket::connect("127.0.0.1", 1, 500ms);
+    auto server = TCPSocket::connect("127.0.0.1", 1, 500ms);
     if (!server) {
         std::println("no server: {}", server.error().message());
     }
     //! [tcp_usage]
     ok &= expect(!server, "connecting fails with the system's reason");
-    ok &= expect(TcpSocket::connect("no-such-host.invalid", 4217, 500ms).error() == std::errc::host_unreachable,
+    ok &= expect(TCPSocket::connect("no-such-host.invalid", 4217, 500ms).error() == std::errc::host_unreachable,
                  "an unknown host is host_unreachable");
 
     std::println("Serial ports of this machine, USB-serial adapters first:");
@@ -192,8 +192,8 @@ int main()
     //! [udp_stream_figure]
     // One sample per datagram: a 4-byte sequence number and an 8-byte value, decoded as each datagram arrives
     constexpr int kMessages = 200;
-    auto receiver = UdpSocket::bind("127.0.0.1", 0);
-    auto device = UdpSocket::bind("127.0.0.1", 0);
+    auto receiver = UDPSocket::bind("127.0.0.1", 0);
+    auto device = UDPSocket::bind("127.0.0.1", 0);
     std::vector<double> sequence(kMessages);
     std::vector<double> sent(kMessages);
     std::vector<double> received(kMessages, 0.0);

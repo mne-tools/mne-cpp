@@ -65,7 +65,7 @@ public:
      * @param[in] id         ID of the client.
      * @param[in] socket     The connected client.
      */
-    FiffStreamThread(std::int32_t id, mne::TcpSocket socket);
+    FiffStreamThread(std::int32_t id, mne::TCPSocket socket);
 
     FiffStreamThread(const FiffStreamThread&) = delete;
     FiffStreamThread& operator=(const FiffStreamThread&) = delete;
@@ -154,7 +154,7 @@ private:
 
     std::int32_t m_iDataClientId;        /**< The client ID. */
     std::string m_sDataClientAlias;      /**< The client alias. */
-    mne::TcpSocket m_socket;             /**< The client. */
+    mne::TCPSocket m_socket;             /**< The client. */
     std::mutex m_qMutex;                 /**< Guards the alias, the send block and the sending flag. */
     std::vector<std::byte> m_qSendBlock; /**< Bytes not sent yet. */
     bool m_bIsSendingRawBuffer;          /**< Whether the client receives raw buffers. */

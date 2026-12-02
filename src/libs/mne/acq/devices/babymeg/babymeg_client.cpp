@@ -35,7 +35,7 @@
 
 using namespace mne;
 using namespace mne::detail;
-using mne::TcpSocket;
+using mne::TCPSocket;
 
 //=============================================================================================================
 // STATIC HELPERS
@@ -61,7 +61,7 @@ std::span<const std::byte> bytes(std::string_view text)
 }
 
 /** @return The next message on @p socket. */
-AcqExpected<Message> receive(TcpSocket& socket, std::chrono::milliseconds timeout, std::vector<std::byte>& body, const std::string& name)
+AcqExpected<Message> receive(TCPSocket& socket, std::chrono::milliseconds timeout, std::vector<std::byte>& body, const std::string& name)
 {
     std::array<std::byte, 8> header{};
     if (const std::error_code e = socket.read(header, timeout)) {
@@ -85,7 +85,7 @@ AcqExpected<Message> receive(TcpSocket& socket, std::chrono::milliseconds timeou
 class BabyMegClient final : public BabyMegTransport
 {
 public:
-    BabyMegClient(std::string host, std::uint16_t data_port, std::uint16_t command_port, std::chrono::milliseconds timeout, TcpSocket data)
+    BabyMegClient(std::string host, std::uint16_t data_port, std::uint16_t command_port, std::chrono::milliseconds timeout, TCPSocket data)
     : m_host(std::move(host))
     , m_data_port(data_port)
     , m_command_port(command_port)
@@ -111,7 +111,7 @@ public:
     AcqExpected<std::string> info(std::chrono::milliseconds timeout) override
     {
         // The command port serves one request per connection
-        auto socket = TcpSocket::connect(m_host, m_command_port, timeout);
+        auto socket = TCPSocket::connect(m_host, m_command_port, timeout);
         if (!socket) {
             return AcqError(AcqErrorCode::DeviceNotFound,
                             std::format("no BabyMEG command port: cannot connect to {}:{} ({})", m_host, m_command_port, socket.error().message()));
@@ -135,7 +135,7 @@ public:
     AcqError start() override
     {
         if (!m_data) {
-            auto socket = TcpSocket::connect(m_host, m_data_port, m_timeout);
+            auto socket = TCPSocket::connect(m_host, m_data_port, m_timeout);
             if (!socket) {
                 return {AcqErrorCode::DeviceNotFound, std::format("cannot connect to {} ({})", m_name, socket.error().message())};
             }
@@ -198,7 +198,7 @@ private:
     std::uint16_t m_data_port;
     std::uint16_t m_command_port;
     std::chrono::milliseconds m_timeout;
-    std::optional<TcpSocket> m_data;
+    std::optional<TCPSocket> m_data;
     std::string m_name;
     std::vector<std::byte> m_body;
 };
@@ -212,7 +212,7 @@ private:
 AcqExpected<std::unique_ptr<BabyMegTransport>> mne::detail::connect_babymeg(const std::string& host, std::uint16_t data_port,
                                                                             std::uint16_t command_port, std::chrono::milliseconds timeout)
 {
-    auto data = TcpSocket::connect(host, data_port, timeout);
+    auto data = TCPSocket::connect(host, data_port, timeout);
     if (!data) {
         return AcqError(AcqErrorCode::DeviceNotFound,
                         std::format("no BabyMEG server: cannot connect to {}:{} ({})", host, data_port, data.error().message()));

@@ -65,7 +65,7 @@ constexpr std::size_t kMaxRequestBytes = 65536;
 /** One accepted TCP connection: reading its request, or receiving the stream. */
 struct Client
 {
-    TcpSocket socket;
+    TCPSocket socket;
     std::string request;
     bool streaming = false;
     bool closing = false;
@@ -77,7 +77,7 @@ std::span<const std::byte> bytes(std::string_view text)
 }
 
 /** Sends a reply; a resolver or inlet that went away is not an error of the outlet. */
-void reply(UdpSocket& socket, std::string_view text, const std::string& address, std::uint16_t port)
+void reply(UDPSocket& socket, std::string_view text, const std::string& address, std::uint16_t port)
 {
     if (const std::error_code error = socket.send_to(bytes(text), address, port)) {
         mne::Log::debug("[lsl::LSLStreamOutlet] Cannot answer {}:{}: {}", address, port, error.message());
@@ -167,17 +167,17 @@ public:
 private:
     void run()
     {
-        auto server = TcpServer::listen("0.0.0.0", 0);
+        auto server = TCPServer::listen("0.0.0.0", 0);
         if (!server) {
             m_listening.set_value();
             return;
         }
         // The service port has the data port's number where it is free, as in liblsl.
-        auto service = UdpSocket::bind("0.0.0.0", server->port());
+        auto service = UDPSocket::bind("0.0.0.0", server->port());
         if (!service) {
-            service = UdpSocket::bind("0.0.0.0", 0);
+            service = UDPSocket::bind("0.0.0.0", 0);
         }
-        auto discovery = UdpSocket::bind("0.0.0.0", kDiscoveryPort, true);
+        auto discovery = UDPSocket::bind("0.0.0.0", kDiscoveryPort, true);
         if (discovery) {
             joinDiscoveryGroups(*discovery);
         }
@@ -247,7 +247,7 @@ private:
     }
 
     /** Answers shortinfo queries and, on the service port, time-correction requests. */
-    void answerQueries(UdpSocket& socket, bool timedata)
+    void answerQueries(UDPSocket& socket, bool timedata)
     {
         std::array<std::byte, 65536> buffer{};
         while (const auto datagram = socket.receive_from(buffer, std::chrono::milliseconds(0))) {

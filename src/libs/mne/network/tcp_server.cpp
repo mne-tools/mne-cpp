@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    TcpServer on BSD sockets and Winsock.
+ * @brief    TCPServer on BSD sockets and Winsock.
  */
 
 //=============================================================================================================
@@ -35,7 +35,7 @@ using namespace mne::detail;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-TcpServer::~TcpServer()
+TCPServer::~TCPServer()
 {
     if (m_socket != kInvalidHandle) {
         close_native(static_cast<Native>(m_socket));
@@ -44,17 +44,17 @@ TcpServer::~TcpServer()
 
 //=============================================================================================================
 
-TcpServer::TcpServer(TcpServer&& other) noexcept
+TCPServer::TCPServer(TCPServer&& other) noexcept
 : m_socket(std::exchange(other.m_socket, kInvalidHandle))
 {
 }
 
 //=============================================================================================================
 
-TcpServer& TcpServer::operator=(TcpServer&& other) noexcept
+TCPServer& TCPServer::operator=(TCPServer&& other) noexcept
 {
     if (this != &other) {
-        TcpServer closing(std::move(*this));
+        TCPServer closing(std::move(*this));
         m_socket = std::exchange(other.m_socket, kInvalidHandle);
     }
     return *this;
@@ -62,7 +62,7 @@ TcpServer& TcpServer::operator=(TcpServer&& other) noexcept
 
 //=============================================================================================================
 
-std::expected<TcpServer, std::error_code> TcpServer::listen(const std::string& address, std::uint16_t port)
+std::expected<TCPServer, std::error_code> TCPServer::listen(const std::string& address, std::uint16_t port)
 {
     if (!started()) {
         return std::unexpected(std::make_error_code(std::errc::not_supported));
@@ -77,7 +77,7 @@ std::expected<TcpServer, std::error_code> TcpServer::listen(const std::string& a
     if (s == kInvalid) {
         return std::unexpected(last_error());
     }
-    TcpServer server;
+    TCPServer server;
     server.m_socket = static_cast<Handle>(s);
 #ifndef _WIN32
     const int on = 1; // a restarted server gets its port back while old connections linger
@@ -92,7 +92,7 @@ std::expected<TcpServer, std::error_code> TcpServer::listen(const std::string& a
 
 //=============================================================================================================
 
-std::uint16_t TcpServer::port() const noexcept
+std::uint16_t TCPServer::port() const noexcept
 {
     sockaddr_in local{};
     socklen_t length = sizeof(local);
@@ -104,7 +104,7 @@ std::uint16_t TcpServer::port() const noexcept
 
 //=============================================================================================================
 
-std::expected<TcpSocket, std::error_code> TcpServer::accept(std::chrono::milliseconds timeout)
+std::expected<TCPSocket, std::error_code> TCPServer::accept(std::chrono::milliseconds timeout)
 {
     const auto s = static_cast<Native>(m_socket);
     while (true) {
@@ -123,7 +123,7 @@ std::expected<TcpSocket, std::error_code> TcpServer::accept(std::chrono::millise
             }
             return std::unexpected(error);
         }
-        TcpSocket socket;
+        TCPSocket socket;
         socket.m_socket = static_cast<Handle>(client);
         if (!set_non_blocking(client)) {
             return std::unexpected(last_error());

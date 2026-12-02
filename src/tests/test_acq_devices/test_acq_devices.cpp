@@ -3272,7 +3272,7 @@ void TestAcqDevices::testStreamingBoardMatchesBrainFlow()
         // drop that for unsigned programs, and hosts without a multicast route cannot join at all
         bool heard = false;
         {
-            auto member = mne::UdpSocket::bind(address.toStdString(), static_cast<std::uint16_t>(port), true);
+            auto member = mne::UDPSocket::bind(address.toStdString(), static_cast<std::uint16_t>(port), true);
             if (!member) {
                 QSKIP(qPrintable(QStringLiteral("this machine cannot join %1: %2").arg(address, QString::fromStdString(member.error().message()))));
             }

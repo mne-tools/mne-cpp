@@ -62,7 +62,7 @@ FiffStreamServer::~FiffStreamServer()
 
 bool FiffStreamServer::listen(std::uint16_t port, std::string& error)
 {
-    auto server = mne::TcpServer::listen("0.0.0.0", port);
+    auto server = mne::TCPServer::listen("0.0.0.0", port);
     if (!server) {
         error = server.error().message();
         return false;
@@ -278,7 +278,7 @@ void FiffStreamServer::removeFinishedClients()
 
 //=============================================================================================================
 
-void FiffStreamServer::incomingConnection(mne::TcpSocket socket)
+void FiffStreamServer::incomingConnection(mne::TCPSocket socket)
 {
     const std::scoped_lock lock(m_clientsMutex);
     removeFinishedClients();

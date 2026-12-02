@@ -106,7 +106,7 @@ public:
         if (m_info.channel_format() == LSLChannelFormat::Undefined || m_info.channel_count() <= 0) {
             throw failure("LSLStreamInfo has no channel format or channels");
         }
-        auto connection = TcpSocket::connect(host, static_cast<std::uint16_t>(port), kConnect);
+        auto connection = TCPSocket::connect(host, static_cast<std::uint16_t>(port), kConnect);
         if (!connection) {
             throw failure("Failed to connect to outlet: " + connection.error().message());
         }
@@ -193,7 +193,7 @@ public:
             throw failure("Invalid data host or port in LSLStreamInfo");
         }
         const Clock::time_point deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(timeout));
-        auto connection = TcpSocket::connect(host, static_cast<std::uint16_t>(port), left(deadline));
+        auto connection = TCPSocket::connect(host, static_cast<std::uint16_t>(port), left(deadline));
         if (!connection) {
             throw failure("Failed to connect to outlet: " + connection.error().message());
         }
@@ -356,7 +356,7 @@ private:
     }
 
     LSLStreamInfo m_info;         /**< The stream info for this inlet. */
-    TcpSocket m_socket;           /**< TCP connection of the stream feed; closed while not streaming. */
+    TCPSocket m_socket;           /**< TCP connection of the stream feed; closed while not streaming. */
     LSLSampleDecoder m_reader;    /**< Decoder for the negotiated format and byte order. */
     std::string m_buffer;         /**< Received bytes not yet decoded, from m_pos on. */
     std::size_t m_pos = 0;        /**< Read position in m_buffer. */

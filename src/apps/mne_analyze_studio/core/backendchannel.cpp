@@ -80,7 +80,7 @@ QByteArray helloLine(const QString& serviceName)
  *
  * @return The line without its newline, or nothing if none arrived in time or the line is too long.
  */
-std::optional<QByteArray> readLine(mne::TcpSocket& socket, QByteArray& pending, std::chrono::milliseconds timeout,
+std::optional<QByteArray> readLine(mne::TCPSocket& socket, QByteArray& pending, std::chrono::milliseconds timeout,
                                    const std::stop_token& stop = {})
 {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -142,7 +142,7 @@ BackendConnection::BackendConnection(QObject* parent)
 {
 }
 
-BackendConnection::BackendConnection(mne::TcpSocket socket, QByteArray token, QString serviceName)
+BackendConnection::BackendConnection(mne::TCPSocket socket, QByteArray token, QString serviceName)
 : m_socket(std::move(socket))
 , m_expectedToken(std::move(token))
 , m_serviceName(std::move(serviceName))
@@ -174,7 +174,7 @@ bool BackendConnection::connectToService(const QString& serviceName, std::chrono
             return false;
         }
         if (const std::optional<BackendEndpoint> endpoint = publishedBackend(serviceName)) {
-            auto socket = mne::TcpSocket::connect(kLoopback, endpoint->port, remaining);
+            auto socket = mne::TCPSocket::connect(kLoopback, endpoint->port, remaining);
             if (socket) {
                 QByteArray pending;
                 const std::optional<QByteArray> hello = !socket->write(bytesOf(endpoint->token + '\n'), std::min(remaining, kHelloTimeout))
@@ -309,7 +309,7 @@ bool BackendServer::listen(const QString& serviceName)
 {
     stop();
 
-    auto server = mne::TcpServer::listen(kLoopback, 0);
+    auto server = mne::TCPServer::listen(kLoopback, 0);
     if (!server) {
         return false;
     }

@@ -33,7 +33,7 @@
 
 using namespace mne;
 using namespace mne::detail;
-using mne::TcpSocket;
+using mne::TCPSocket;
 
 //=============================================================================================================
 // STATIC HELPERS
@@ -48,7 +48,7 @@ constexpr std::uint32_t kMaxPayload = 1U << 30; // a corrupt size must not alloc
 class FtBufferClient final : public FtBufferTransport
 {
 public:
-    FtBufferClient(TcpSocket socket, std::string name)
+    FtBufferClient(TCPSocket socket, std::string name)
     : m_socket(std::move(socket))
     , m_name(std::move(name))
     {
@@ -92,7 +92,7 @@ public:
     }
 
 private:
-    TcpSocket m_socket;
+    TCPSocket m_socket;
     std::string m_name;
 };
 
@@ -105,7 +105,7 @@ private:
 AcqExpected<std::unique_ptr<FtBufferTransport>> mne::detail::connect_ftbuffer(const std::string& host, std::uint16_t port,
                                                                               std::chrono::milliseconds timeout)
 {
-    auto socket = TcpSocket::connect(host, port, timeout);
+    auto socket = TCPSocket::connect(host, port, timeout);
     if (!socket) {
         return AcqError(AcqErrorCode::DeviceNotFound, std::format("no FieldTrip buffer: cannot connect to {}:{} ({})", host, port, socket.error().message()));
     }

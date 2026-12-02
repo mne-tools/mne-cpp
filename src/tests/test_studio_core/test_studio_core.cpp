@@ -81,7 +81,7 @@ class FakeLlmEndpoint
 public:
     FakeLlmEndpoint(int status, const QByteArray& body)
     {
-        auto server = mne::TcpServer::listen("127.0.0.1", 0);
+        auto server = mne::TCPServer::listen("127.0.0.1", 0);
         if (!server)
             return;
         m_port = server->port();

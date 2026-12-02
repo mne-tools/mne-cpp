@@ -39,20 +39,20 @@ namespace mne
 
 //=============================================================================================================
 /**
- * A listening TCP socket; move-only, closed on destruction. Accepted connections are TcpSocket objects.
+ * A listening TCP socket; move-only, closed on destruction. Accepted connections are TCPSocket objects.
  *
  * @snippet ex_network/main.cpp tcp_server_usage
  */
-class NETWORKSHARED_EXPORT TcpServer
+class NETWORKSHARED_EXPORT TCPServer
 {
 public:
-    TcpServer() = default;
-    ~TcpServer();
+    TCPServer() = default;
+    ~TCPServer();
 
-    TcpServer(TcpServer&& other) noexcept;
-    TcpServer& operator=(TcpServer&& other) noexcept;
-    TcpServer(const TcpServer&) = delete;
-    TcpServer& operator=(const TcpServer&) = delete;
+    TCPServer(TCPServer&& other) noexcept;
+    TCPServer& operator=(TCPServer&& other) noexcept;
+    TCPServer(const TCPServer&) = delete;
+    TCPServer& operator=(const TCPServer&) = delete;
 
     /**
      * @param[in] address   Local IPv4 address to listen on, e.g. 0.0.0.0 for all.
@@ -61,7 +61,7 @@ public:
      * @return The listening socket, invalid_argument for an address that is no IPv4 address, or the system's
      *         error (e.g. address_in_use).
      */
-    [[nodiscard]] static std::expected<TcpServer, std::error_code> listen(const std::string& address, std::uint16_t port);
+    [[nodiscard]] static std::expected<TCPServer, std::error_code> listen(const std::string& address, std::uint16_t port);
 
     /** @return The local port the server listens on. */
     [[nodiscard]] std::uint16_t port() const noexcept;
@@ -71,7 +71,7 @@ public:
      *
      * @return The next connection, timed_out if none came, or the system's error.
      */
-    [[nodiscard]] std::expected<TcpSocket, std::error_code> accept(std::chrono::milliseconds timeout);
+    [[nodiscard]] std::expected<TCPSocket, std::error_code> accept(std::chrono::milliseconds timeout);
 
 private:
 #ifdef _WIN32

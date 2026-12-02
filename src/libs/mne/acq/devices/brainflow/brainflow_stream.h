@@ -162,7 +162,7 @@ public:
     }
 
 private:
-    mne::UdpSocket m_socket;
+    mne::UDPSocket m_socket;
     std::string m_address;
     std::uint16_t m_port = 0;
     std::size_t m_rows = 0;

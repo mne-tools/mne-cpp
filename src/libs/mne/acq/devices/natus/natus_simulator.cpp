@@ -33,7 +33,7 @@
 
 using namespace mne;
 using namespace mne::detail;
-using mne::UdpSocket;
+using mne::UDPSocket;
 
 //=============================================================================================================
 // STATIC HELPERS
@@ -134,7 +134,7 @@ private:
 class NatusReceiver final : public NatusTransport
 {
 public:
-    NatusReceiver(UdpSocket socket, std::string name)
+    NatusReceiver(UDPSocket socket, std::string name)
     : m_socket(std::move(socket))
     , m_name(std::move(name))
     {
@@ -155,7 +155,7 @@ public:
     }
 
 private:
-    UdpSocket m_socket;
+    UDPSocket m_socket;
     std::string m_name;
 };
 
@@ -174,7 +174,7 @@ std::unique_ptr<NatusTransport> mne::detail::make_natus_simulator(const NatusSim
 
 AcqExpected<std::unique_ptr<NatusTransport>> mne::detail::open_natus_receiver(const std::string& address, std::uint16_t port)
 {
-    auto socket = UdpSocket::bind(address, port);
+    auto socket = UDPSocket::bind(address, port);
     if (!socket) {
         return transport_error(socket.error(), AcqErrorCode::DeviceIo, std::format("cannot receive on {}:{}; is another program using it?", address, port));
     }
