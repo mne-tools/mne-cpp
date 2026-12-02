@@ -183,6 +183,34 @@ private slots:
         QCOMPARE(csd.size(), int(floor(N / 2.0)) + 1); // half spectrum
     }
 
+    void testMismatchedInputsGiveEmptyResults()
+    {
+        const int N = 32;
+        const auto [tapers, weights] = Multitaper::generateTapers(N, "hanning");
+        const RowVectorXd data = RowVectorXd::Random(N);
+
+        QCOMPARE(Multitaper::computeTaperedSpectraRow(RowVectorXd::Random(N + 1), tapers, 2 * N).size(), Index(0));
+        QCOMPARE(Multitaper::computeTaperedSpectraRow(data, tapers, N - 1).size(), Index(0));
+
+        const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(data, tapers, N);
+        const MatrixXcd twoTapers = MatrixXcd::Zero(2, spectra.cols());
+        const MatrixXcd narrower = MatrixXcd::Zero(spectra.rows(), spectra.cols() - 1);
+        const VectorXd twoWeights = VectorXd::Ones(2);
+
+        QCOMPARE(Multitaper::psdFromTaperedSpectra(spectra, twoWeights, N, 1000.0).size(), Index(0));
+        QCOMPARE(Multitaper::csdFromTaperedSpectra(spectra, twoTapers, weights, weights, N, 1000.0).size(), Index(0));
+        QCOMPARE(Multitaper::csdFromTaperedSpectra(spectra, narrower, weights, weights, N, 1000.0).size(), Index(0));
+        QCOMPARE(Multitaper::csdFromTaperedSpectra(spectra, spectra, twoWeights, weights, N, 1000.0).size(), Index(0));
+        QCOMPARE(Multitaper::csdFromTaperedSpectra(spectra, spectra, weights, twoWeights, N, 1000.0).size(), Index(0));
+    }
+
+    void testUnknownWindowFallsBackToHanning()
+    {
+        const auto [tapers, weights] = Multitaper::generateTapers(16, "kaiser");
+        QVERIFY(tapers.isApprox(Multitaper::generateTapers(16, "hanning").first));
+        QCOMPARE(weights.size(), Index(1));
+    }
+
     void testPsdParseval()
     {
         // For a pure sine, PSD should have a peak at the sine frequency

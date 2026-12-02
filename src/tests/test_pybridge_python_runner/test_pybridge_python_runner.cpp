@@ -32,6 +32,8 @@
 //=============================================================================================================
 
 #include <cctype>
+#include <filesystem>
+#include <fstream>
 #include <chrono>
 #include <cmath>
 #include <string>
@@ -67,6 +69,8 @@ private slots:
     void testRunCodeEnvironmentVars();
     void testIsPackageAvailable();
     void testCallbacks();
+    void testEnsureVenvStartFailure();
+    void testEnsureVenvCreateInstallAndRun();
 
     // PythonTestHelper
     void testHelperIsAvailable();
@@ -277,6 +281,62 @@ void TestPythonRunner::testCallbacks()
     QCOMPARE(outLines.size(), std::size_t(4));
     QCOMPARE(outLines.back(), std::string("done"));
     QCOMPARE(errLines, (std::vector<std::string>{"warn"}));
+}
+
+//=============================================================================================================
+
+void TestPythonRunner::testEnsureVenvStartFailure()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    PythonRunnerConfig config;
+    config.python_exe = (std::filesystem::path(dir.path().toStdString()) / "no_such_python").string();
+    config.venv_dir = std::filesystem::path(dir.path().toStdString()) / "venv";
+    PythonRunner runner(config);
+
+    const PythonRunnerResult result = runner.ensure_venv();
+    QVERIFY(!result.success);
+    QVERIFY(result.std_err.starts_with("Failed to start venv creation"));
+    QVERIFY(!runner.run_in_venv(std::filesystem::path(dir.path().toStdString()) / "script.py").success);
+}
+
+//=============================================================================================================
+
+void TestPythonRunner::testEnsureVenvCreateInstallAndRun()
+{
+    GUARD_PYTHON(m_bPythonAvailable, "Python not available");
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const std::filesystem::path root = dir.path().toStdString();
+    PythonRunnerConfig config;
+    config.timeout = 60s;
+    config.venv_dir = root / "venv";
+    config.package_dir = root;                       // no pyproject.toml: skipped with a warning
+    config.requirements_file = root / "missing.txt"; // not found: skipped with a warning
+    PythonRunner runner(config);
+
+    const PythonRunnerResult created = runner.ensure_venv();
+    if (!created.success) {
+        QSKIP("The interpreter cannot create virtual environments (no ensurepip)");
+    }
+    QCOMPARE(std::filesystem::path(runner.config().python_exe), runner.venv_python_path());
+
+    const std::filesystem::path script = root / "prefix.py";
+    std::ofstream(script) << "import sys\nprint(sys.prefix != sys.base_prefix)\n";
+    const PythonRunnerResult inVenv = runner.run_in_venv(script);
+    QVERIFY(inVenv.success);
+    QCOMPARE(inVenv.std_out, std::string("True"));
+
+    // The venv exists now; an unparsable requirement makes pip fail without touching the network.
+    std::ofstream(root / "bad.txt") << "this is ==not a requirement\n";
+    PythonRunnerConfig badConfig = config;
+    badConfig.package_dir.clear();
+    badConfig.requirements_file = root / "bad.txt";
+    PythonRunner badRunner(badConfig);
+    const PythonRunnerResult failed = badRunner.ensure_venv();
+    QVERIFY(!failed.success);
+    QVERIFY(failed.exit_code != 0);
 }
 
 //=============================================================================================================
