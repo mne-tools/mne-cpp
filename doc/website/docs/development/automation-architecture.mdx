@@ -527,7 +527,7 @@ models who know MNE-Python can use it directly.
 
 Models used in real-time pipelines, such as decoders for neurofeedback or
 brain-computer interfaces, come from the analysis tools. They are trained in C++ or
-in Python (`MLTrainer` runs the training scripts in `scripts/ml/training` in their
+in Python (`ModelTrainer` runs the training scripts in `scripts/ml/training` in their
 own environment), exported to ONNX, evaluated on replayed recordings, and then run
 in MNE Scan or `mne_acq` with ONNX Runtime (`mne_ml_onnx`).
 

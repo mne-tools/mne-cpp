@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_ml_decoding_csp.cpp
+ * @file     test_ml_csp.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for DecodingCsp (mne.decoding.CSP equivalent).
+ * @brief    Tests for CSP (mne.decoding.CSP equivalent).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ml/decoding/decoding_csp.h>
+#include <mne/ml/decoding/csp.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -82,7 +82,7 @@ static void generateBciData(std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-class TestMlDecodingCsp : public QObject
+class TestMLCSP : public QObject
 {
     Q_OBJECT
 
@@ -101,24 +101,24 @@ private slots:
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testConstruction()
+void TestMLCSP::testConstruction()
 {
-    DecodingCsp csp;
+    CSP csp;
     QVERIFY(!csp.isFitted());
 
-    DecodingCsp csp2(6, DecodingCsp::TransformMode::CspSpace, false);
+    CSP csp2(6, CSP::TransformMode::CspSpace, false);
     QVERIFY(!csp2.isFitted());
 }
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testFitAndIsFitted()
+void TestMLCSP::testFitAndIsFitted()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
     generateBciData(epochs, y);
 
-    DecodingCsp csp(4);
+    CSP csp(4);
     csp.fit(epochs, y);
     QVERIFY(csp.isFitted());
 
@@ -132,13 +132,13 @@ void TestMlDecodingCsp::testFitAndIsFitted()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testTransformAveragePower()
+void TestMLCSP::testTransformAveragePower()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
     generateBciData(epochs, y);
 
-    DecodingCsp csp(4, DecodingCsp::TransformMode::AveragePower, true);
+    CSP csp(4, CSP::TransformMode::AveragePower, true);
     csp.fit(epochs, y);
 
     MatrixXd features = csp.transform(epochs);
@@ -151,13 +151,13 @@ void TestMlDecodingCsp::testTransformAveragePower()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testTransformCspSpace()
+void TestMLCSP::testTransformCspSpace()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
     generateBciData(epochs, y, 10, 8, 100);
 
-    DecodingCsp csp(4, DecodingCsp::TransformMode::CspSpace);
+    CSP csp(4, CSP::TransformMode::CspSpace);
     csp.fit(epochs, y);
 
     MatrixXd result = csp.transform(epochs);
@@ -168,13 +168,13 @@ void TestMlDecodingCsp::testTransformCspSpace()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testFitTransform()
+void TestMLCSP::testFitTransform()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
     generateBciData(epochs, y);
 
-    DecodingCsp csp(4);
+    CSP csp(4);
     MatrixXd features = csp.fitTransform(epochs, y);
     QVERIFY(csp.isFitted());
     QCOMPARE(features.rows(), static_cast<int>(epochs.size()));
@@ -183,13 +183,13 @@ void TestMlDecodingCsp::testFitTransform()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testInverseTransform()
+void TestMLCSP::testInverseTransform()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
     generateBciData(epochs, y);
 
-    DecodingCsp csp(4, DecodingCsp::TransformMode::AveragePower, true);
+    CSP csp(4, CSP::TransformMode::AveragePower, true);
     csp.fit(epochs, y);
 
     MatrixXd features = csp.transform(epochs);
@@ -201,13 +201,13 @@ void TestMlDecodingCsp::testInverseTransform()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testClassSeparability()
+void TestMLCSP::testClassSeparability()
 {
     std::vector<MatrixXd> epochs;
     VectorXi y;
     generateBciData(epochs, y, 30, 8, 200);
 
-    DecodingCsp csp(4, DecodingCsp::TransformMode::AveragePower, true);
+    CSP csp(4, CSP::TransformMode::AveragePower, true);
     csp.fit(epochs, y);
     MatrixXd features = csp.transform(epochs);
 
@@ -231,9 +231,9 @@ void TestMlDecodingCsp::testClassSeparability()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testNotFittedThrows()
+void TestMLCSP::testNotFittedThrows()
 {
-    DecodingCsp csp;
+    CSP csp;
     std::vector<MatrixXd> epochs = {MatrixXd::Random(8, 100)};
 
     QVERIFY_THROWS_EXCEPTION(std::runtime_error,
@@ -246,21 +246,21 @@ void TestMlDecodingCsp::testNotFittedThrows()
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testMismatchedLabelsThrows()
+void TestMLCSP::testMismatchedLabelsThrows()
 {
     std::vector<MatrixXd> epochs = {MatrixXd::Random(8, 100),
                                     MatrixXd::Random(8, 100)};
     VectorXi y(3);
     y << 0, 1, 0;
 
-    DecodingCsp csp;
+    CSP csp;
     QVERIFY_THROWS_EXCEPTION(std::invalid_argument,
                              csp.fit(epochs, y));
 }
 
 //=============================================================================================================
 
-void TestMlDecodingCsp::testNonBinaryClassThrows()
+void TestMLCSP::testNonBinaryClassThrows()
 {
     std::vector<MatrixXd> epochs = {MatrixXd::Random(8, 100),
                                     MatrixXd::Random(8, 100),
@@ -268,12 +268,12 @@ void TestMlDecodingCsp::testNonBinaryClassThrows()
     VectorXi y(3);
     y << 0, 1, 2;
 
-    DecodingCsp csp;
+    CSP csp;
     QVERIFY_THROWS_EXCEPTION(std::invalid_argument,
                              csp.fit(epochs, y));
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMlDecodingCsp)
-#include "test_ml_decoding_csp.moc"
+QTEST_GUILESS_MAIN(TestMLCSP)
+#include "test_ml_csp.moc"

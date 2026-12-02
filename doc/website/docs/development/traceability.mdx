@@ -8,7 +8,7 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-480 of 726 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+480 of 725 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
@@ -27,7 +27,7 @@ sidebar_label: Traceability
 | bids | no | 8 | 2 | 25 % |
 | connectivity | no | 21 | 11 | 52 % |
 | fs | no | 8 | 4 | 50 % |
-| ml | no | 9 | 8 | 89 % |
+| ml | no | 8 | 8 | 100 % |
 | mna | no | 22 | 0 | 0 % |
 | mri | no | 8 | 0 | 0 % |
 | pybridge | no | 4 | 4 | 100 % |
@@ -49,7 +49,6 @@ sidebar_label: Traceability
 - **bids**: `BidsChannel`, `BidsCoordinateSystem`, `BidsDatasetDescription`, `BidsElectrode`, `BidsEvent`, `BidsTsv`
 - **connectivity**: `Coherency`, `ConnectivityData`, `ConnectivityMetric`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MVARModel`, `UnbiasedSquaredPhaseLagIndex`, `WeightedPhaseLagIndex`
 - **fs**: `FsAnnotationSet`, `FsAtlasLookup`, `FsColortable`, `FsSurfaceSet`
-- **ml**: `IcaLabelResult`
 - **mna**: `MnaFileRef`, `MnaGraph`, `MnaGraphExecutor`, `MnaIO`, `MnaNode`, `MnaOpRegistry`, `MnaOpSchema`, `MnaOpSchemaAttr`, `MnaOpSchemaPort`, `MnaParamBinding`, `MnaParamTree`, `MnaPort`, `MnaProject`, `MnaProvenance`, `MnaRecording`, `MnaRegistryLoader`, `MnaScript`, `MnaSession`, `MnaSubject`, `MnaVerification`, `MnaVerificationCheck`, `MnaVerificationResult`
 - **mri**: `MriCorFifIO`, `MriCorIO`, `MriMghIO`, `MriNiftiIO`, `MriSlice`, `MriSliceImage`, `MriSlicer`, `MriVolData`
 - **viz**: `ElectrodeObject`, `GeometryInfo`, `Interpolation`, `PickResult`, `RtSensorInterpolationMatWorker`, `RtSourceDataWorker`, `RtSourceInterpolationMatWorker`, `SceneLayer`, `VertexData`

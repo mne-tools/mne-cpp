@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_ica_label.h
+ * @file     ica_label.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -25,12 +25,12 @@
  * traces is computed and compared against per-modality thresholds. A
  * spectral heuristic estimating the fraction of power above 30 Hz is
  * additionally used to flag muscle components, which dominate the
- * high-frequency end of the EEG spectrum. The output is one
- * @ref mne::IcaLabelResult per component carrying the assigned
- * @ref mne::IcaComponentLabel "IcaComponentLabel" and a confidence score in @f$[0, 1]@f$ that
- * the higher-level workflow can threshold or visualise. The class is
- * a static-only utility — there is no fitted state and no learned
- * model file — which makes the labelling fully reproducible.
+ * high-frequency end of the EEG spectrum. The output is an
+ * @ref mne::ICALabel holding the assigned
+ * @ref mne::ICAComponentLabel "ICAComponentLabel" and a confidence score in @f$[0, 1]@f$ per
+ * component that the higher-level workflow can threshold or visualise.
+ * There is no learned model file, which makes the labelling fully
+ * reproducible.
  */
 
 #ifndef ML_DECODING_ICA_LABEL_H
@@ -74,7 +74,7 @@ namespace mne
  * @c Brain is the default and means "keep this component in the
  * reconstruction".
  */
-enum class IcaComponentLabel
+enum class ICAComponentLabel
 {
     Brain,
     Eog,
@@ -85,52 +85,32 @@ enum class IcaComponentLabel
 
 //=============================================================================================================
 /**
- * @brief Outcome of labelling a single ICA component.
- *
- * Pairs a component index with its winning @ref IcaComponentLabel and a
- * confidence score in @f$[0, 1]@f$ derived from the underlying
- * correlation or spectral statistic (for EOG/ECG: the maximum absolute
- * Pearson correlation with the reference traces; for muscle: the
- * fraction of power above 30 Hz). Downstream consumers typically
- * threshold the score or render it next to the component topography so
- * the user can override the automatic decision.
- *
- * @snippet ex_decoding/main.cpp ml_ica_label_classify
- */
-struct MLSHARED_EXPORT IcaLabelResult
-{
-    int componentIndex;      /**< 0-based component index. */
-    IcaComponentLabel label; /**< Assigned label. */
-    double confidence;       /**< Confidence score in [0, 1]. */
-
-    static std::string labelToString(IcaComponentLabel label);
-};
-
-//=============================================================================================================
-/**
- * @brief Static utility that labels ICA components against EOG/ECG references and a muscle spectral heuristic.
+ * @brief Labels of ICA components against EOG/ECG references and a muscle spectral heuristic.
  *
  * @ref classify walks the rows of the source matrix and applies, in
  * order, the EOG correlation test, the ECG correlation test and the
  * high-frequency muscle test; the first one whose score exceeds its
  * threshold wins, otherwise the component is labelled @c Brain. The
  * thresholds default to the canonical 0.3 used by the MNE-Python
- * helpers and can be tightened or loosened per call. @ref findArtifactComponents
- * is the convenience that returns just the indices of the rejected
- * components in the order expected by the ICA reconstruction code,
- * making it a one-liner to wire automatic cleaning into a real-time
- * pipeline.
+ * helpers and can be tightened or loosened per call. The returned
+ * ICALabel holds, per component, the winning @ref ICAComponentLabel and
+ * a confidence score in @f$[0, 1]@f$ derived from the underlying
+ * statistic (for EOG/ECG: the maximum absolute Pearson correlation with
+ * the reference traces; for muscle: the fraction of high-frequency
+ * power), as mne_icalabel.label_components returns the labels and their
+ * probabilities. @ref artifactComponents returns the indices of the
+ * rejected components in the order expected by the ICA reconstruction
+ * code, making it a one-liner to wire automatic cleaning into a
+ * real-time pipeline.
  *
  * The two scoring primitives — @ref maxAbsCorrelation and
  * @ref muscleScore — are exposed publicly so an interactive viewer can
  * display the per-component evidence behind each decision and let the
  * user override the label without having to recompute the ICA itself.
- * The class has no state, deleted constructor, and no virtual methods;
- * it is purely a namespaced collection of pure functions.
  *
- * @snippet ex_decoding/main.cpp ml_ica_label_classify
+ * @snippet ex_decoding/main.cpp ica_label_classify
  */
-class MLSHARED_EXPORT MlIcaLabel
+class MLSHARED_EXPORT ICALabel
 {
 public:
     //=========================================================================================================
@@ -144,24 +124,71 @@ public:
      * @param[in] dEogThresh   Correlation threshold for EOG classification (default 0.3).
      * @param[in] dEcgThresh   Correlation threshold for ECG classification (default 0.3).
      *
-     * @return Label results for each component.
+     * @return The label and confidence of each component.
+     *
+     * @since 3.0.0
      */
-    static std::vector<IcaLabelResult> classify(const Eigen::MatrixXd& matSources,
-                                                const Eigen::MatrixXd& matEog,
-                                                const Eigen::MatrixXd& matEcg,
-                                                double dSFreq,
-                                                double dEogThresh = 0.3,
-                                                double dEcgThresh = 0.3);
+    static ICALabel classify(const Eigen::MatrixXd& matSources,
+                             const Eigen::MatrixXd& matEog,
+                             const Eigen::MatrixXd& matEcg,
+                             double dSFreq,
+                             double dEogThresh = 0.3,
+                             double dEcgThresh = 0.3);
+
+    //=========================================================================================================
+    /**
+     * @return The number of labelled components.
+     *
+     * @since 3.0.0
+     */
+    std::size_t size() const noexcept
+    {
+        return m_labels.size();
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The label of each component, in component order.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<ICAComponentLabel>& labels() const noexcept
+    {
+        return m_labels;
+    }
+
+    //=========================================================================================================
+    /**
+     * @return The confidence score in [0, 1] of each component's label, in component order.
+     *
+     * @since 3.0.0
+     */
+    const std::vector<double>& confidences() const noexcept
+    {
+        return m_confidences;
+    }
 
     //=========================================================================================================
     /**
      * Extract indices of artifact components (EOG, ECG, muscle).
      *
-     * @param[in] labels   Label results from classify().
-     *
      * @return 0-based indices of artifact components.
+     *
+     * @since 3.0.0
      */
-    static std::vector<int> findArtifactComponents(const std::vector<IcaLabelResult>& labels);
+    std::vector<int> artifactComponents() const;
+
+    //=========================================================================================================
+    /**
+     * The name of a label, as mne_icalabel writes it.
+     *
+     * @param[in] label   The label.
+     *
+     * @return "brain", "eog", "ecg", "muscle" or "other".
+     *
+     * @since 3.0.0
+     */
+    static std::string labelToString(ICAComponentLabel label);
 
     //=========================================================================================================
     /**
@@ -188,7 +215,8 @@ public:
     static double muscleScore(const Eigen::VectorXd& source, double dSFreq);
 
 private:
-    MlIcaLabel() = delete;
+    std::vector<ICAComponentLabel> m_labels; /**< The label of each component. */
+    std::vector<double> m_confidences;       /**< The confidence of each component's label. */
 };
 
 } // namespace mne

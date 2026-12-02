@@ -33,7 +33,7 @@
 #include <mne/inv/minimum_norm/inv_cmne.h>
 #include <mne/inv/minimum_norm/inv_cmne_settings.h>
 
-#include <mne/ml/ml_trainer.h>
+#include <mne/ml/model_trainer.h>
 #include <mne/pybridge/python_runner.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -366,7 +366,7 @@ static int doTrain(const CommandLineParser& parser, bool finetune)
     config.venv_dir = path_from_utf8(cmneDir) / ".venv";
     config.package_dir = path_from_utf8(cmneDir);
 
-    MLTrainer trainer(config);
+    ModelTrainer trainer(config);
 
     // ── Set up live progress reporting ─────────────────────────────────
     trainer.runner().set_line_callback([](PythonChannel channel, std::string_view line) {

@@ -239,9 +239,9 @@ Smaller fixes that make the libraries read as one:
   the forward computation and the raw inverse move to the data model one operator at
   a time, against their MNE-C oracle tests, and the MNE-C class is deleted. Until then
   a class with one user lives in that user's subfolder.
-- **Models through the interface.** Libraries use models through `MlModel`; a program
+- **Models through the interface.** Libraries use models through `InferenceModel`; a program
   that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
-  minimum norm in `inv`, which uses `MlOnnxModel` directly today, moves to the
+  minimum norm in `inv`, which uses `ONNXModel` directly today, moves to the
   interface, so `inv` no longer pulls in ONNX Runtime.
 - **A module page per library** in the documentation, with its purpose, its umbrella
   header, its classes and an example, as Qt has for each module.
@@ -280,7 +280,7 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | `mne_com`, `<mne/com/...>` | `network`, `<mne/network/...>`; `SerialPort` in `<mne/acq/...>` |
 | `mne_sts`, `<mne/sts/...>`, `StsCovEstimators` | `stats`, `<mne/stats/...>`, `CovarianceEstimator` |
 | `mne_decoding`, `<mne/decoding/...>` | `ml`, `<mne/ml/decoding/...>` |
-| `MlOnnxModel` in `mne_ml`, `MLTrainer` | `ml_onnx`, `<mne/ml/backends/onnx/...>`; `MlTrainer` |
+| `MlOnnxModel` in `mne_ml`, `MLTrainer` | `ONNXModel` in `ml_onnx`, `<mne/ml/backends/onnx/...>`; `ModelTrainer` |
 | `mne_ieeg`, `<mne/ieeg/...>` | `channels`, `<mne/channels/ieeg/...>`; reading from BIDS in `bids` |
 | `mne_acq_devices`, `mne_acq_polhemus` | `acq` |
 | `FiffInfo`, `FiffRawData`, `FiffEpochs`, `FiffEvoked`, `FiffCov`, … in `fiff` | `Info`, `Raw`, `Epochs`, `Evoked`, `Covariance`, … in `core`, `<mne/core/...>` |

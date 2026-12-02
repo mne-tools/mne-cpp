@@ -15,16 +15,6 @@
       "reason": "T13.10 pending"
     },
     {
-      "name": "MlBackend",
-      "header": "src/libs/mne/ml/ml_types.h",
-      "reason": "T13.10 pending"
-    },
-    {
-      "name": "MlDataType",
-      "header": "src/libs/mne/ml/ml_types.h",
-      "reason": "T13.10 pending"
-    },
-    {
       "name": "MnaContainerFormat",
       "header": "src/libs/mne/mna/mna_types.h",
       "reason": "T13.10 pending"

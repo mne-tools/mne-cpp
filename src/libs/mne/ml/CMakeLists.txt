@@ -6,26 +6,26 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_ml LANGUAGES CXX)
 
 set(SOURCES
-  ml_tensor.cpp
-  ml_onnx_model.cpp
-  ml_trainer.cpp
-  decoding/decoding_csp.cpp
-  decoding/decoding_spoc.cpp
-  decoding/decoding_ssd.cpp
-  decoding/decoding_ica_label.cpp
+  tensor.cpp
+  backends/onnx/onnx_model.cpp
+  model_trainer.cpp
+  decoding/csp.cpp
+  decoding/spoc.cpp
+  decoding/ssd.cpp
+  decoding/ica_label.cpp
 )
 
 set(HEADERS
   ml_global.h
   ml_types.h
-  ml_tensor.h
-  ml_model.h
-  ml_onnx_model.h
-  ml_trainer.h
-  decoding/decoding_csp.h
-  decoding/decoding_spoc.h
-  decoding/decoding_ssd.h
-  decoding/decoding_ica_label.h
+  tensor.h
+  inference_model.h
+  backends/onnx/onnx_model.h
+  model_trainer.h
+  decoding/csp.h
+  decoding/spoc.h
+  decoding/ssd.h
+  decoding/ica_label.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
@@ -40,7 +40,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     ${MNE_LIBS_REQUIRED}
     Eigen3::Eigen)
 
-# MLTrainer exposes PythonRunner; WebAssembly cannot start processes
+# ModelTrainer exposes PythonRunner; WebAssembly cannot start processes
 if(NOT WASM)
     target_link_libraries(${PROJECT_NAME} PUBLIC mne_pybridge)
 endif()

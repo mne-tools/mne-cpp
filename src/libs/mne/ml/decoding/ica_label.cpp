@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_ica_label.cpp
+ * @file     ica_label.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -15,9 +15,9 @@
  * statistic across ECG channels) and against a muscle spectral
  * heuristic (fraction of total power above 30 Hz estimated from a
  * Hamming-windowed periodogram); whichever score first crosses its
- * threshold determines the assigned @ref IcaComponentLabel, otherwise
+ * threshold determines the assigned @ref ICAComponentLabel, otherwise
  * the component is labelled @c Brain. Components labelled @c Eog,
- * @c Ecg or @c Muscle are reported by @ref MlIcaLabel::findArtifactComponents
+ * @c Ecg or @c Muscle are reported by @ref ICALabel::artifactComponents
  * in the order required by the ICA reconstruction code so the calling
  * pipeline can pass them straight through @c apply / @c exclude.
  */
@@ -26,7 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_ica_label.h"
+#include "ica_label.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -38,6 +38,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <cmath>
 
 //=============================================================================================================
@@ -51,18 +52,18 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::string IcaLabelResult::labelToString(IcaComponentLabel label)
+std::string ICALabel::labelToString(ICAComponentLabel label)
 {
     switch (label) {
-        case IcaComponentLabel::Brain:
+        case ICAComponentLabel::Brain:
             return "brain";
-        case IcaComponentLabel::Eog:
+        case ICAComponentLabel::Eog:
             return "eog";
-        case IcaComponentLabel::Ecg:
+        case ICAComponentLabel::Ecg:
             return "ecg";
-        case IcaComponentLabel::Muscle:
+        case ICAComponentLabel::Muscle:
             return "muscle";
-        case IcaComponentLabel::Other:
+        case ICAComponentLabel::Other:
             return "other";
     }
     return "unknown";
@@ -70,26 +71,26 @@ std::string IcaLabelResult::labelToString(IcaComponentLabel label)
 
 //=============================================================================================================
 
-std::vector<IcaLabelResult> MlIcaLabel::classify(const MatrixXd& matSources,
-                                                 const MatrixXd& matEog,
-                                                 const MatrixXd& matEcg,
-                                                 double dSFreq,
-                                                 double dEogThresh,
-                                                 double dEcgThresh)
+ICALabel ICALabel::classify(const MatrixXd& matSources,
+                            const MatrixXd& matEog,
+                            const MatrixXd& matEcg,
+                            double dSFreq,
+                            double dEogThresh,
+                            double dEcgThresh)
 {
-    std::vector<IcaLabelResult> results;
+    ICALabel result;
 
     const int nComp = static_cast<int>(matSources.rows());
     if (nComp == 0)
-        return results;
+        return result;
 
     const double dMuscleThresh = 0.7;
+    result.m_labels.reserve(static_cast<std::size_t>(nComp));
+    result.m_confidences.reserve(static_cast<std::size_t>(nComp));
 
     for (int k = 0; k < nComp; ++k) {
-        IcaLabelResult res;
-        res.componentIndex = k;
-        res.label = IcaComponentLabel::Brain;
-        res.confidence = 0.0;
+        ICAComponentLabel label = ICAComponentLabel::Brain;
+        double confidence = 0.0;
 
         VectorXd source = matSources.row(k).transpose();
 
@@ -108,36 +109,36 @@ std::vector<IcaLabelResult> MlIcaLabel::classify(const MatrixXd& matSources,
 
         // Classification logic: highest evidence wins
         if (eogCorr >= dEogThresh && eogCorr >= ecgCorr && eogCorr >= muscle) {
-            res.label = IcaComponentLabel::Eog;
-            res.confidence = eogCorr;
+            label = ICAComponentLabel::Eog;
+            confidence = eogCorr;
         } else if (ecgCorr >= dEcgThresh && ecgCorr >= eogCorr && ecgCorr >= muscle) {
-            res.label = IcaComponentLabel::Ecg;
-            res.confidence = ecgCorr;
+            label = ICAComponentLabel::Ecg;
+            confidence = ecgCorr;
         } else if (muscle >= dMuscleThresh) {
-            res.label = IcaComponentLabel::Muscle;
-            res.confidence = muscle;
+            label = ICAComponentLabel::Muscle;
+            confidence = muscle;
         } else {
             // Default to brain if no artifact criteria met
-            res.label = IcaComponentLabel::Brain;
-            res.confidence = 1.0 - std::max({eogCorr, ecgCorr, muscle});
+            confidence = 1.0 - std::max({eogCorr, ecgCorr, muscle});
         }
 
-        results.push_back(res);
+        result.m_labels.push_back(label);
+        result.m_confidences.push_back(confidence);
     }
 
-    return results;
+    return result;
 }
 
 //=============================================================================================================
 
-std::vector<int> MlIcaLabel::findArtifactComponents(const std::vector<IcaLabelResult>& labels)
+std::vector<int> ICALabel::artifactComponents() const
 {
     std::vector<int> artifacts;
-    for (const auto& res : labels) {
-        if (res.label == IcaComponentLabel::Eog ||
-            res.label == IcaComponentLabel::Ecg ||
-            res.label == IcaComponentLabel::Muscle) {
-            artifacts.push_back(res.componentIndex);
+    for (std::size_t k = 0; k < m_labels.size(); ++k) {
+        if (m_labels[k] == ICAComponentLabel::Eog ||
+            m_labels[k] == ICAComponentLabel::Ecg ||
+            m_labels[k] == ICAComponentLabel::Muscle) {
+            artifacts.push_back(static_cast<int>(k));
         }
     }
     return artifacts;
@@ -145,7 +146,7 @@ std::vector<int> MlIcaLabel::findArtifactComponents(const std::vector<IcaLabelRe
 
 //=============================================================================================================
 
-double MlIcaLabel::maxAbsCorrelation(const VectorXd& source, const MatrixXd& matRef)
+double ICALabel::maxAbsCorrelation(const VectorXd& source, const MatrixXd& matRef)
 {
     const int n = static_cast<int>(source.size());
     if (n < 2)
@@ -179,7 +180,7 @@ double MlIcaLabel::maxAbsCorrelation(const VectorXd& source, const MatrixXd& mat
 
 //=============================================================================================================
 
-double MlIcaLabel::muscleScore(const VectorXd& source, double dSFreq)
+double ICALabel::muscleScore(const VectorXd& source, double dSFreq)
 {
     // Simple time-domain approximation of HF power ratio:
     // Compute variance of first-differenced signal vs original.

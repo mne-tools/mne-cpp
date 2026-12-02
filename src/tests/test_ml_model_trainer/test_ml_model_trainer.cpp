@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_ml_trainer.cpp
+ * @file     test_ml_model_trainer.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for MLTrainer — Python training bridge wrapper.
+ * @brief    Tests for ModelTrainer — Python training bridge wrapper.
  *           Tests prerequisite checking and trivial script execution.
  *           Requires Python on the system; tests degrade gracefully if absent.
  */
@@ -18,7 +18,7 @@
 
 #include <mne/base/log.h>
 #ifndef WASMBUILD
-#include <mne/ml/ml_trainer.h>
+#include <mne/ml/model_trainer.h>
 #include <mne/pybridge/python_runner.h>
 #include <mne/pybridge/python_test_helper.h>
 
@@ -52,11 +52,11 @@ using namespace mne;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestMlTrainer
+ * DECLARE CLASS TestMLModelTrainer
  *
- * @brief Tests for MLTrainer Python bridge.
+ * @brief Tests for ModelTrainer Python bridge.
  */
-class TestMlTrainer : public QObject
+class TestMLModelTrainer : public QObject
 {
     Q_OBJECT
 
@@ -78,10 +78,10 @@ private:
 
 //=============================================================================================================
 
-void TestMlTrainer::initTestCase()
+void TestMLModelTrainer::initTestCase()
 {
 #ifndef WASMBUILD
-    MLTrainer trainer;
+    ModelTrainer trainer;
     m_pythonAvailable = trainer.runner().is_python_available();
     Log::debug("Python detection: available= {} MNE_REQUIRE_PYTHON= {}", m_pythonAvailable, PythonTestHelper::is_python_required());
 #endif
@@ -90,27 +90,27 @@ void TestMlTrainer::initTestCase()
 
 //=============================================================================================================
 
-void TestMlTrainer::testConstruction()
+void TestMLModelTrainer::testConstruction()
 {
 #ifndef WASMBUILD
     // Default construction should not crash
-    MLTrainer trainer;
+    ModelTrainer trainer;
 
     // Construction with config
     PythonRunnerConfig config;
     config.python_exe = "python3";
-    MLTrainer trainerWithConfig(config);
+    ModelTrainer trainerWithConfig(config);
 #endif
 }
 
 //=============================================================================================================
 
-void TestMlTrainer::testCheckPrerequisitesStdlib()
+void TestMLModelTrainer::testCheckPrerequisitesStdlib()
 {
 #ifndef WASMBUILD
-    GUARD_PYTHON(m_pythonAvailable, "Python not available for MLTrainer");
+    GUARD_PYTHON(m_pythonAvailable, "Python not available for ModelTrainer");
 
-    MLTrainer trainer;
+    ModelTrainer trainer;
 
     // "os" is always available in Python standard library
     const mne::StringList missing = trainer.check_prerequisites({"os"});
@@ -120,12 +120,12 @@ void TestMlTrainer::testCheckPrerequisitesStdlib()
 
 //=============================================================================================================
 
-void TestMlTrainer::testCheckPrerequisitesNonexistent()
+void TestMLModelTrainer::testCheckPrerequisitesNonexistent()
 {
 #ifndef WASMBUILD
-    GUARD_PYTHON(m_pythonAvailable, "Python not available for MLTrainer");
+    GUARD_PYTHON(m_pythonAvailable, "Python not available for ModelTrainer");
 
-    MLTrainer trainer;
+    ModelTrainer trainer;
 
     // A nonexistent package should appear in the missing list
     const mne::StringList missing = trainer.check_prerequisites({"os", "nonexistent_xyz_package_12345"});
@@ -136,10 +136,10 @@ void TestMlTrainer::testCheckPrerequisitesNonexistent()
 
 //=============================================================================================================
 
-void TestMlTrainer::testRunTrivialScript()
+void TestMLModelTrainer::testRunTrivialScript()
 {
 #ifndef WASMBUILD
-    GUARD_PYTHON(m_pythonAvailable, "Python not available for MLTrainer");
+    GUARD_PYTHON(m_pythonAvailable, "Python not available for ModelTrainer");
 
     // Write a trivial Python script
     QString scriptPath = m_tempDir.filePath("trivial.py");
@@ -149,7 +149,7 @@ void TestMlTrainer::testRunTrivialScript()
     out << "print('hello from trainer')\n";
     file.close();
 
-    MLTrainer trainer;
+    ModelTrainer trainer;
     const PythonRunnerResult result = trainer.run(scriptPath.toStdString(), {});
 
     QVERIFY2(result.success, std::format("Script failed: exit={}, stderr={}", result.exit_code, result.std_err).c_str());
@@ -159,10 +159,10 @@ void TestMlTrainer::testRunTrivialScript()
 
 //=============================================================================================================
 
-void TestMlTrainer::testRunnerAccess()
+void TestMLModelTrainer::testRunnerAccess()
 {
 #ifndef WASMBUILD
-    MLTrainer trainer;
+    ModelTrainer trainer;
 
     // The runner() accessor should return a valid reference
     PythonRunner& runner = trainer.runner();
@@ -176,11 +176,11 @@ void TestMlTrainer::testRunnerAccess()
 
 //=============================================================================================================
 
-void TestMlTrainer::cleanupTestCase()
+void TestMLModelTrainer::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMlTrainer)
-#include "test_ml_trainer.moc"
+QTEST_GUILESS_MAIN(TestMLModelTrainer)
+#include "test_ml_model_trainer.moc"

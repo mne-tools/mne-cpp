@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     ml_onnx_model.cpp
+ * @file     onnx_model.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MlOnnxModel including session creation, IO-binding cache and zero-copy predict.
+ * @brief    Implementation of @ref mne::ONNXModel including session creation, IO-binding cache and zero-copy predict.
  *
  * The translation unit isolates every direct dependency on the ONNX
  * Runtime C++ API behind @c \#ifdef @c MNE_USE_ONNXRUNTIME, so the
  * library object is buildable even when ORT is absent. The single
- * static @c Ort::Env returned by @ref mne::MlOnnxModel::ortEnv is
+ * static @c Ort::Env returned by @ref mne::ONNXModel::ortEnv is
  * shared by all sessions in the process; per-instance @c Ort::Session
  * and @c Ort::MemoryInfo are held in @c std::unique_ptr so the
  * destructor must live in this TU (the forward-declared Ort types are
@@ -23,7 +23,7 @@
  * memory patterns to keep peak RSS small, and caches input/output node
  * names and shapes once so @c predict only pays for the actual
  * @c Session::Run call. @c predict builds a zero-copy @c Ort::Value over
- * the @ref mne::MlTensor buffer, runs the session, and copies the
+ * the @ref mne::Tensor buffer, runs the session, and copies the
  * first output back into an owning tensor. @c save is intentionally a
  * no-op: ONNX graphs are produced by their training framework, not by
  * this thin inference wrapper.
@@ -33,7 +33,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "ml_onnx_model.h"
+#include "onnx_model.h"
 
 #ifdef MNE_USE_ONNXRUNTIME
 #include <onnxruntime_cxx_api.h>
@@ -59,7 +59,7 @@ using namespace mne;
 //=============================================================================================================
 
 #ifdef MNE_USE_ONNXRUNTIME
-Ort::Env& MlOnnxModel::ortEnv()
+Ort::Env& ONNXModel::ortEnv()
 {
     static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "mne-cpp");
     return env;
@@ -70,27 +70,27 @@ Ort::Env& MlOnnxModel::ortEnv()
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MlOnnxModel::MlOnnxModel()
+ONNXModel::ONNXModel()
 {
 }
 
 //=============================================================================================================
 
-MlOnnxModel::~MlOnnxModel()
+ONNXModel::~ONNXModel()
 {
     // Explicit destructor needed so unique_ptr can see the complete ORT types.
 }
 
 //=============================================================================================================
 
-MlTensor MlOnnxModel::predict(const MlTensor& input) const
+Tensor ONNXModel::predict(const Tensor& input) const
 {
 #ifdef MNE_USE_ONNXRUNTIME
     if (!m_session) {
-        throw std::runtime_error("MlOnnxModel::predict – No ONNX model loaded. Call load() first.");
+        throw std::runtime_error("ONNXModel::predict – No ONNX model loaded. Call load() first.");
     }
 
-    // Create input Ort::Value — zero-copy from MlTensor's row-major float buffer
+    // Create input Ort::Value — zero-copy from Tensor's row-major float buffer
     auto inputShape = input.shape();
     Ort::Value inputTensor = Ort::Value::CreateTensor<float>(
         *m_memoryInfo,
@@ -118,15 +118,15 @@ MlTensor MlOnnxModel::predict(const MlTensor& input) const
         outputNamePtrs.data(), outputNamePtrs.size());
 
     if (outputTensors.empty() || !outputTensors[0].IsTensor()) {
-        throw std::runtime_error("MlOnnxModel::predict – Model produced no valid output tensor.");
+        throw std::runtime_error("ONNXModel::predict – Model produced no valid output tensor.");
     }
 
-    // Extract output shape and data — copy into an owning MlTensor
+    // Extract output shape and data — copy into an owning Tensor
     auto outputInfo = outputTensors[0].GetTensorTypeAndShapeInfo();
     std::vector<int64_t> outputShape = outputInfo.GetShape();
     const float* outputData = outputTensors[0].GetTensorData<float>();
 
-    return MlTensor(outputData, std::move(outputShape));
+    return Tensor(outputData, std::move(outputShape));
 #else
     static_cast<void>(input);
     throw std::runtime_error("ONNX Runtime not available. Build with -DUSE_ONNXRUNTIME=ON");
@@ -135,15 +135,15 @@ MlTensor MlOnnxModel::predict(const MlTensor& input) const
 
 //=============================================================================================================
 
-bool MlOnnxModel::save(const std::string& /*path*/) const
+bool ONNXModel::save(const std::string& /*path*/) const
 {
-    mne::Log::warning("MlOnnxModel::save – ONNX models cannot be saved from this interface.");
+    mne::Log::warning("ONNXModel::save – ONNX models cannot be saved from this interface.");
     return false;
 }
 
 //=============================================================================================================
 
-bool MlOnnxModel::load(const std::string& path)
+bool ONNXModel::load(const std::string& path)
 {
 #ifdef MNE_USE_ONNXRUNTIME
     m_modelPath = path;
@@ -151,7 +151,7 @@ bool MlOnnxModel::load(const std::string& path)
     const std::filesystem::path file = mne::path_from_utf8(path);
     std::error_code ec;
     if (!std::filesystem::exists(file, ec)) {
-        mne::Log::warning("MlOnnxModel::load – File does not exist: {}", path);
+        mne::Log::warning("ONNXModel::load – File does not exist: {}", path);
         return false;
     }
 
@@ -197,24 +197,24 @@ bool MlOnnxModel::load(const std::string& path)
             m_outputNames.emplace_back(namePtr.get());
         }
 
-        mne::Log::debug("MlOnnxModel::load – Session created for {} ({} inputs, {} outputs)", path, numInputs, numOutputs);
+        mne::Log::debug("ONNXModel::load – Session created for {} ({} inputs, {} outputs)", path, numInputs, numOutputs);
         return true;
 
     } catch (const Ort::Exception& e) {
-        mne::Log::warning("MlOnnxModel::load – ORT error: {}", e.what());
+        mne::Log::warning("ONNXModel::load – ORT error: {}", e.what());
         m_session.reset();
         return false;
     }
 #else
     m_modelPath = path;
-    mne::Log::warning("MlOnnxModel::load – Path stored but no ONNX Runtime session created (build with -DUSE_ONNXRUNTIME=ON).");
+    mne::Log::warning("ONNXModel::load – Path stored but no ONNX Runtime session created (build with -DUSE_ONNXRUNTIME=ON).");
     return false;
 #endif
 }
 
 //=============================================================================================================
 
-bool MlOnnxModel::isLoaded() const
+bool ONNXModel::isLoaded() const
 {
 #ifdef MNE_USE_ONNXRUNTIME
     return m_session != nullptr;
@@ -225,7 +225,7 @@ bool MlOnnxModel::isLoaded() const
 
 //=============================================================================================================
 
-std::string MlOnnxModel::metadata(const std::string& key) const
+std::string ONNXModel::metadata(const std::string& key) const
 {
 #ifdef MNE_USE_ONNXRUNTIME
     if (!m_session)
@@ -241,14 +241,14 @@ std::string MlOnnxModel::metadata(const std::string& key) const
 
 //=============================================================================================================
 
-std::string MlOnnxModel::modelType() const
+std::string ONNXModel::modelType() const
 {
     return "onnx";
 }
 
 //=============================================================================================================
 
-MlTaskType MlOnnxModel::taskType() const
+ModelTask ONNXModel::taskType() const
 {
     return m_taskType;
 }

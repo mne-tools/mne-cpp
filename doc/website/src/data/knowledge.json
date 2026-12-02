@@ -1477,7 +1477,7 @@
     {
       "name": "ex_ml",
       "title": "Run ONNX models with the ML library",
-      "brief": "ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer",
+      "brief": "ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer",
       "url": "/docs/examples/ml/ex_ml/",
       "library": "ml",
       "libraries": [

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_spoc.h
+ * @file     spoc.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -24,9 +24,9 @@
  * oscillations to behaviorally relevant parameters*, NeuroImage 86,
  * 2014.
  *
- * @ref mne::DecodingSpoc mirrors @c mne.decoding.SPoC and reuses the same
+ * @ref mne::SPoC mirrors @c mne.decoding.SPoC and reuses the same
  * @c fit / @c transform / @c fitTransform scikit-learn pattern as
- * @ref mne::DecodingCsp, including the @c AveragePower vs @c CspSpace
+ * @ref mne::CSP, including the @c AveragePower vs @c CspSpace
  * @c TransformMode switch and the optional log / z-score normalisation
  * of the band-power features. Inputs are expected to be already
  * band-passed (SPoC has no spectral component of its own) and the
@@ -87,9 +87,9 @@ namespace mne
  *
  * @see mne_ml, @c mne.decoding.SPoC
  *
- * @snippet ex_decoding/main.cpp decoding_spoc_fit_transform
+ * @snippet ex_decoding/main.cpp spoc_fit_transform
  */
-class MLSHARED_EXPORT DecodingSpoc
+class MLSHARED_EXPORT SPoC
 {
 public:
     //=========================================================================================================
@@ -110,9 +110,9 @@ public:
      * @param[in] transformInto   Feature extraction mode. Default: AveragePower.
      * @param[in] useLog          If true and transformInto == AveragePower, apply log transform.
      */
-    explicit DecodingSpoc(int nComponents = 4,
-                          TransformMode transformInto = TransformMode::AveragePower,
-                          bool useLog = true);
+    explicit SPoC(int nComponents = 4,
+                  TransformMode transformInto = TransformMode::AveragePower,
+                  bool useLog = true);
 
     //=========================================================================================================
     /**

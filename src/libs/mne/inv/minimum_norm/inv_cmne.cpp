@@ -27,10 +27,10 @@
 #include <mne/base/log.h>
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
-#include <mne/ml/ml_onnx_model.h>
-#include <mne/ml/ml_tensor.h>
+#include <mne/ml/backends/onnx/onnx_model.h>
+#include <mne/ml/tensor.h>
 #ifndef WASMBUILD
-#include <mne/ml/ml_trainer.h>
+#include <mne/ml/model_trainer.h>
 #endif
 
 //=============================================================================================================
@@ -193,7 +193,7 @@ bool InvCMNE::applyCmne(const MatrixXd& matDspmData,
                         MatrixXd& prediction,
                         MatrixXd& cmne)
 {
-    mne::MlOnnxModel model;
+    mne::ONNXModel model;
     if (!model.load(onnxModelPath)) {
         mne::Log::warning("[InvCMNE] Cannot load CMNE model {}", onnxModelPath);
         return false;
@@ -219,7 +219,7 @@ bool InvCMNE::applyCmne(const MatrixXd& matDspmData,
     std::vector<float> window(static_cast<size_t>(k) * static_cast<size_t>(nSources));
     for (int t = k; t < q.cols(); ++t) {
         Map<MatrixXf>(window.data(), nSources, k) = b.middleCols(t - k, k);
-        const mne::MlTensor out = model.predict(mne::MlTensor::view(window.data(), {1, k, nSources}));
+        const mne::Tensor out = model.predict(mne::Tensor::view(window.data(), {1, k, nSources}));
         const Map<const VectorXf> p(out.data(), nSources);
         pred.col(t) = p;
         const VectorXf w = p.cwiseAbs();
@@ -317,7 +317,7 @@ mne::PythonRunnerResult InvCMNE::train_lstm(
     config.venv_dir = cmneDir / ".venv";
     config.package_dir = cmneDir;
 
-    mne::MLTrainer trainer(config);
+    mne::ModelTrainer trainer(config);
     return trainer.run(scriptPath, args);
 }
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_csp.cpp
+ * @file     csp.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -18,10 +18,10 @@
  * from the pseudoinverse computed via a thin SVD so that ill-conditioned
  * filter matrices degrade gracefully instead of throwing.
  *
- * @ref DecodingCsp::transform reduces an epoch tensor either to one
+ * @ref CSP::transform reduces an epoch tensor either to one
  * log-transformed (or z-scored) band-power value per component or to
  * the time-resolved CSP-space projection, depending on the
- * @c TransformMode selected at construction. @ref DecodingCsp::inverseTransform
+ * @c TransformMode selected at construction. @ref CSP::inverseTransform
  * maps a power-feature matrix back to sensor space by weighting the
  * patterns with the per-feature scores, which is what the application
  * layer uses to render CSP topographies side-by-side with the
@@ -32,7 +32,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_csp.h"
+#include "csp.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -59,9 +59,9 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-DecodingCsp::DecodingCsp(int nComponents,
-                         TransformMode transformInto,
-                         bool useLog)
+CSP::CSP(int nComponents,
+         TransformMode transformInto,
+         bool useLog)
 : m_nComponents(nComponents)
 , m_transformInto(transformInto)
 , m_useLog(useLog)
@@ -70,22 +70,22 @@ DecodingCsp::DecodingCsp(int nComponents,
 
 //=============================================================================================================
 
-void DecodingCsp::fit(const std::vector<MatrixXd>& epochs,
-                      const VectorXi& y)
+void CSP::fit(const std::vector<MatrixXd>& epochs,
+              const VectorXi& y)
 {
     if (epochs.empty()) {
-        throw std::invalid_argument("DecodingCsp::fit: epochs must be non-empty");
+        throw std::invalid_argument("CSP::fit: epochs must be non-empty");
     }
     if (static_cast<int>(epochs.size()) != y.size()) {
         throw std::invalid_argument(
-            "DecodingCsp::fit: epochs and y must have the same length");
+            "CSP::fit: epochs and y must have the same length");
     }
 
     // Identify unique classes
     std::set<int> classSet(y.data(), y.data() + y.size());
     if (classSet.size() != 2) {
         throw std::invalid_argument(
-            "DecodingCsp::fit: y must contain exactly 2 unique class labels");
+            "CSP::fit: y must contain exactly 2 unique class labels");
     }
 
     auto it = classSet.begin();
@@ -184,10 +184,10 @@ void DecodingCsp::fit(const std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-MatrixXd DecodingCsp::transform(const std::vector<MatrixXd>& epochs) const
+MatrixXd CSP::transform(const std::vector<MatrixXd>& epochs) const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingCsp::transform: not fitted");
+        throw std::runtime_error("CSP::transform: not fitted");
     }
 
     if (m_transformInto == TransformMode::CspSpace) {
@@ -223,8 +223,8 @@ MatrixXd DecodingCsp::transform(const std::vector<MatrixXd>& epochs) const
 
 //=============================================================================================================
 
-MatrixXd DecodingCsp::fitTransform(const std::vector<MatrixXd>& epochs,
-                                   const VectorXi& y)
+MatrixXd CSP::fitTransform(const std::vector<MatrixXd>& epochs,
+                           const VectorXi& y)
 {
     fit(epochs, y);
     return transform(epochs);
@@ -232,20 +232,20 @@ MatrixXd DecodingCsp::fitTransform(const std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-MatrixXd DecodingCsp::inverseTransform(const MatrixXd& X) const
+MatrixXd CSP::inverseTransform(const MatrixXd& X) const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingCsp::inverseTransform: not fitted");
+        throw std::runtime_error("CSP::inverseTransform: not fitted");
     }
     if (m_transformInto != TransformMode::AveragePower) {
         throw std::runtime_error(
-            "DecodingCsp::inverseTransform: only valid for AveragePower mode");
+            "CSP::inverseTransform: only valid for AveragePower mode");
     }
 
     const int nComp = static_cast<int>(m_filters.rows());
     if (X.cols() != nComp) {
         throw std::invalid_argument(
-            "DecodingCsp::inverseTransform: X must have n_components columns");
+            "CSP::inverseTransform: X must have n_components columns");
     }
 
     // patterns_ is (n_channels × n_components), X is (n_epochs × n_components)
@@ -255,54 +255,54 @@ MatrixXd DecodingCsp::inverseTransform(const MatrixXd& X) const
 
 //=============================================================================================================
 
-const MatrixXd& DecodingCsp::filters() const
+const MatrixXd& CSP::filters() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingCsp::filters: not fitted");
+        throw std::runtime_error("CSP::filters: not fitted");
     }
     return m_filters;
 }
 
 //=============================================================================================================
 
-const MatrixXd& DecodingCsp::patterns() const
+const MatrixXd& CSP::patterns() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingCsp::patterns: not fitted");
+        throw std::runtime_error("CSP::patterns: not fitted");
     }
     return m_patterns;
 }
 
 //=============================================================================================================
 
-const VectorXd& DecodingCsp::mean() const
+const VectorXd& CSP::mean() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingCsp::mean: not fitted");
+        throw std::runtime_error("CSP::mean: not fitted");
     }
     return m_mean;
 }
 
 //=============================================================================================================
 
-const VectorXd& DecodingCsp::stddev() const
+const VectorXd& CSP::stddev() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingCsp::stddev: not fitted");
+        throw std::runtime_error("CSP::stddev: not fitted");
     }
     return m_std;
 }
 
 //=============================================================================================================
 
-bool DecodingCsp::isFitted() const
+bool CSP::isFitted() const
 {
     return m_fitted;
 }
 
 //=============================================================================================================
 
-MatrixXd DecodingCsp::computePowerFeatures(
+MatrixXd CSP::computePowerFeatures(
     const std::vector<MatrixXd>& epochs) const
 {
     const int nEpochs = static_cast<int>(epochs.size());

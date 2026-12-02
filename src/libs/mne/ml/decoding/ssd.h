@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_ssd.h
+ * @file     ssd.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -24,8 +24,8 @@
  * reliable and fast extraction of neuronal EEG/MEG oscillations on the
  * basis of spatio-spectral decomposition*, NeuroImage 55, 2011.
  *
- * @ref mne::DecodingSsd mirrors @c mne.decoding.SSD and adds an explicit
- * @ref mne::DecodingSsd::apply "DecodingSsd::apply" method that reconstructs the sensor-space
+ * @ref mne::SSD mirrors @c mne.decoding.SSD and adds an explicit
+ * @ref mne::SSD::apply "SSD::apply" method that reconstructs the sensor-space
  * signal from a chosen subset of components, providing a low-rank
  * denoised version of the input that the connectivity and inverse
  * pipelines can consume without re-filtering. The covariance of the
@@ -86,9 +86,9 @@ namespace mne
  *
  * @see mne_ml, @c mne.decoding.SSD
  *
- * @snippet ex_decoding/main.cpp decoding_ssd_fit_transform
+ * @snippet ex_decoding/main.cpp ssd_fit_transform
  */
-class MLSHARED_EXPORT DecodingSsd
+class MLSHARED_EXPORT SSD
 {
 public:
     //=========================================================================================================
@@ -98,8 +98,8 @@ public:
      * @param[in] nComponents   Number of SSD components. Default: 6.
      * @param[in] regParam      Regularisation parameter for noise covariance. Default: 0.05.
      */
-    explicit DecodingSsd(int nComponents = 6,
-                         double regParam = 0.05);
+    explicit SSD(int nComponents = 6,
+                 double regParam = 0.05);
 
     //=========================================================================================================
     /**

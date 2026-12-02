@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     ml_trainer.cpp
+ * @file     model_trainer.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MLTrainer that dispatches training scripts through @ref mne::PythonRunner.
+ * @brief    Implementation of @ref mne::ModelTrainer that dispatches training scripts through @ref mne::PythonRunner.
  *
  * The class is a few-line orchestrator on top of
  * @ref mne::PythonRunner: @c run first checks that a Python
@@ -19,7 +19,7 @@
  * forwards directly to @c run and uses whatever interpreter the
  * caller's configuration points at.
  *
- * @ref mne::MLTrainer::check_prerequisites iterates the caller's
+ * @ref mne::ModelTrainer::check_prerequisites iterates the caller's
  * package list through @c is_package_available and returns the missing
  * ones so the UI can surface a single "install these to enable
  * training" message instead of failing mid-script. The whole TU is
@@ -30,7 +30,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "ml_trainer.h"
+#include "model_trainer.h"
 #include <mne/base/log.h>
 
 #ifndef WASMBUILD // QProcess (used by PythonRunner) is not available in Qt WASM
@@ -45,37 +45,37 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MLTrainer::MLTrainer()
+ModelTrainer::ModelTrainer()
 : m_runner()
 {
 }
 
 //=============================================================================================================
 
-MLTrainer::MLTrainer(const PythonRunnerConfig& config)
+ModelTrainer::ModelTrainer(const PythonRunnerConfig& config)
 : m_runner(config)
 {
 }
 
 //=============================================================================================================
 
-PythonRunner& MLTrainer::runner()
+PythonRunner& ModelTrainer::runner()
 {
     return m_runner;
 }
 
 //=============================================================================================================
 
-PythonRunnerResult MLTrainer::run(const std::filesystem::path& scriptPath, const StringList& args)
+PythonRunnerResult ModelTrainer::run(const std::filesystem::path& scriptPath, const StringList& args)
 {
     if (!m_runner.is_python_available()) {
         PythonRunnerResult result;
         result.std_err = "Python interpreter not found: " + m_runner.config().python_exe;
-        Log::warning("[MLTrainer] {}", result.std_err);
+        Log::warning("[ModelTrainer] {}", result.std_err);
         return result;
     }
 
-    Log::debug("[MLTrainer] Running training script: {}", utf8_from_path(scriptPath));
+    Log::debug("[ModelTrainer] Running training script: {}", utf8_from_path(scriptPath));
 
     // If a venv is configured, use run_in_venv (creates venv + installs deps automatically)
     if (!m_runner.config().venv_dir.empty()) {
@@ -87,7 +87,7 @@ PythonRunnerResult MLTrainer::run(const std::filesystem::path& scriptPath, const
 
 //=============================================================================================================
 
-StringList MLTrainer::check_prerequisites(const StringList& packages) const
+StringList ModelTrainer::check_prerequisites(const StringList& packages) const
 {
     StringList missing;
     for (const std::string& package : packages) {
@@ -96,7 +96,7 @@ StringList MLTrainer::check_prerequisites(const StringList& packages) const
         }
     }
     if (!missing.empty()) {
-        Log::warning("[MLTrainer] Missing Python packages: {}", join(missing, ", "));
+        Log::warning("[ModelTrainer] Missing Python packages: {}", join(missing, ", "));
     }
     return missing;
 }

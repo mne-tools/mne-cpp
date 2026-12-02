@@ -283,11 +283,9 @@
       "missing_tests": []
     },
     "ml": {
-      "classes": 9,
+      "classes": 8,
       "tested": 8,
-      "untested": [
-        "IcaLabelResult"
-      ],
+      "untested": [],
       "missing_tests": []
     },
     "mna": {

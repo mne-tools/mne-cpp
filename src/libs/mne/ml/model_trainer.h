@@ -3,15 +3,15 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     ml_trainer.h
+ * @file     model_trainer.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    @ref mne::MLTrainer convenience wrapper that drives Python training scripts via @ref mne::PythonRunner.
+ * @brief    @ref mne::ModelTrainer convenience wrapper that drives Python training scripts via @ref mne::PythonRunner.
  *
  * Inference in mne-cpp goes through ONNX Runtime, but training itself
  * stays in Python where the ecosystem lives (PyTorch, scikit-learn,
- * MNE-Python). @ref mne::MLTrainer is the thin C++ side that
+ * MNE-Python). @ref mne::ModelTrainer is the thin C++ side that
  * launches those scripts as child processes, optionally inside a
  * managed virtual environment, without embedding a Python interpreter
  * or linking against @c libpython.
@@ -27,8 +27,8 @@
  * Qt-for-WASM port.
  */
 
-#ifndef ML_TRAINER_H
-#define ML_TRAINER_H
+#ifndef ML_MODEL_TRAINER_H
+#define ML_MODEL_TRAINER_H
 
 #ifndef WASMBUILD // QProcess (used by PythonRunner) is not available in Qt WASM
 
@@ -66,24 +66,24 @@ namespace mne
  * carries a @c venv_dir, the runner creates and updates the venv before
  * each script invocation so dependencies are pinned per training job.
  *
- * @snippet ex_ml/main.cpp ml_trainer_usage
+ * @snippet ex_ml/main.cpp model_trainer_usage
  */
-class MLSHARED_EXPORT MLTrainer
+class MLSHARED_EXPORT ModelTrainer
 {
 public:
     //=========================================================================================================
     /**
-     * Construct an MLTrainer with default PythonRunner configuration.
+     * Construct an ModelTrainer with default PythonRunner configuration.
      */
-    MLTrainer();
+    ModelTrainer();
 
     //=========================================================================================================
     /**
-     * Construct an MLTrainer with explicit PythonRunner configuration.
+     * Construct an ModelTrainer with explicit PythonRunner configuration.
      *
      * @param[in] config     PythonRunner configuration to use.
      */
-    explicit MLTrainer(const mne::PythonRunnerConfig& config);
+    explicit ModelTrainer(const mne::PythonRunnerConfig& config);
 
     //=========================================================================================================
     /**
@@ -125,4 +125,4 @@ private:
 
 #endif // WASMBUILD
 
-#endif // ML_TRAINER_H
+#endif // ML_MODEL_TRAINER_H

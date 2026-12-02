@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_csp.h
+ * @file     csp.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -22,7 +22,7 @@
  * Filters for Robust EEG Single-Trial Analysis*, IEEE Signal Processing
  * Magazine 25(1), 2008.
  *
- * @ref mne::DecodingCsp mirrors the public surface of @c mne.decoding.CSP
+ * @ref mne::CSP mirrors the public surface of @c mne.decoding.CSP
  * but implements the GED inline with Eigen so no LAPACK dependency is
  * required, which matters for the WebAssembly target. Beyond the
  * upstream algorithm it provides the @c TransformMode switch
@@ -93,9 +93,9 @@ namespace mne
  *
  * @see mne_ml, @c mne.decoding.CSP
  *
- * @snippet ex_decoding/main.cpp decoding_csp_fit_transform
+ * @snippet ex_decoding/main.cpp csp_fit_transform
  */
-class MLSHARED_EXPORT DecodingCsp
+class MLSHARED_EXPORT CSP
 {
 public:
     //=========================================================================================================
@@ -117,9 +117,9 @@ public:
      * @param[in] useLog          If true (default) and transformInto == AveragePower, apply log transform;
      *                            otherwise z-score features using mean_ and std_.
      */
-    explicit DecodingCsp(int nComponents = 4,
-                         TransformMode transformInto = TransformMode::AveragePower,
-                         bool useLog = true);
+    explicit CSP(int nComponents = 4,
+                 TransformMode transformInto = TransformMode::AveragePower,
+                 bool useLog = true);
 
     //=========================================================================================================
     /**

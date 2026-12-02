@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_spoc.cpp
+ * @file     spoc.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -17,10 +17,10 @@
  * spatial filters. Activation patterns are computed as the columns of
  * the pseudoinverse of the filter matrix and stored alongside the per-
  * component mean and standard deviation of the band-power features so
- * that subsequent calls to @ref DecodingSpoc::transform can z-score on
+ * that subsequent calls to @ref SPoC::transform can z-score on
  * demand without re-fitting.
  *
- * The feature path is identical in shape to @ref DecodingCsp: epochs
+ * The feature path is identical in shape to @ref CSP: epochs
  * are filtered with the stored spatial filters, then either reduced to
  * one (optionally log- or z-scored) band-power value per component
  * (@c AveragePower) or returned in time-resolved form (@c CspSpace).
@@ -34,7 +34,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_spoc.h"
+#include "spoc.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -60,9 +60,9 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-DecodingSpoc::DecodingSpoc(int nComponents,
-                           TransformMode transformInto,
-                           bool useLog)
+SPoC::SPoC(int nComponents,
+           TransformMode transformInto,
+           bool useLog)
 : m_nComponents(nComponents)
 , m_transformInto(transformInto)
 , m_useLog(useLog)
@@ -71,15 +71,15 @@ DecodingSpoc::DecodingSpoc(int nComponents,
 
 //=============================================================================================================
 
-void DecodingSpoc::fit(const std::vector<MatrixXd>& epochs,
-                       const VectorXd& y)
+void SPoC::fit(const std::vector<MatrixXd>& epochs,
+               const VectorXd& y)
 {
     if (epochs.empty()) {
-        throw std::invalid_argument("DecodingSpoc::fit: epochs must be non-empty");
+        throw std::invalid_argument("SPoC::fit: epochs must be non-empty");
     }
     if (static_cast<int>(epochs.size()) != y.size()) {
         throw std::invalid_argument(
-            "DecodingSpoc::fit: epochs and y must have the same length");
+            "SPoC::fit: epochs and y must have the same length");
     }
 
     // Delegate core GED (SPoC algorithm)
@@ -112,7 +112,7 @@ void DecodingSpoc::fit(const std::vector<MatrixXd>& epochs,
     GeneralizedSelfAdjointEigenSolver<MatrixXd> solver(Cz, C);
     if (solver.info() != Eigen::Success) {
         throw std::runtime_error(
-            "DecodingSpoc::fit: eigenvalue decomposition failed");
+            "SPoC::fit: eigenvalue decomposition failed");
     }
 
     const VectorXd& all_evals = solver.eigenvalues();
@@ -158,10 +158,10 @@ void DecodingSpoc::fit(const std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-MatrixXd DecodingSpoc::transform(const std::vector<MatrixXd>& epochs) const
+MatrixXd SPoC::transform(const std::vector<MatrixXd>& epochs) const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSpoc::transform: not fitted");
+        throw std::runtime_error("SPoC::transform: not fitted");
     }
 
     if (m_transformInto == TransformMode::CspSpace) {
@@ -195,8 +195,8 @@ MatrixXd DecodingSpoc::transform(const std::vector<MatrixXd>& epochs) const
 
 //=============================================================================================================
 
-MatrixXd DecodingSpoc::fitTransform(const std::vector<MatrixXd>& epochs,
-                                    const VectorXd& y)
+MatrixXd SPoC::fitTransform(const std::vector<MatrixXd>& epochs,
+                            const VectorXd& y)
 {
     fit(epochs, y);
     return transform(epochs);
@@ -204,54 +204,54 @@ MatrixXd DecodingSpoc::fitTransform(const std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-const MatrixXd& DecodingSpoc::filters() const
+const MatrixXd& SPoC::filters() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSpoc::filters: not fitted");
+        throw std::runtime_error("SPoC::filters: not fitted");
     }
     return m_filters;
 }
 
 //=============================================================================================================
 
-const MatrixXd& DecodingSpoc::patterns() const
+const MatrixXd& SPoC::patterns() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSpoc::patterns: not fitted");
+        throw std::runtime_error("SPoC::patterns: not fitted");
     }
     return m_patterns;
 }
 
 //=============================================================================================================
 
-const VectorXd& DecodingSpoc::mean() const
+const VectorXd& SPoC::mean() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSpoc::mean: not fitted");
+        throw std::runtime_error("SPoC::mean: not fitted");
     }
     return m_mean;
 }
 
 //=============================================================================================================
 
-const VectorXd& DecodingSpoc::stddev() const
+const VectorXd& SPoC::stddev() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSpoc::stddev: not fitted");
+        throw std::runtime_error("SPoC::stddev: not fitted");
     }
     return m_std;
 }
 
 //=============================================================================================================
 
-bool DecodingSpoc::isFitted() const
+bool SPoC::isFitted() const
 {
     return m_fitted;
 }
 
 //=============================================================================================================
 
-MatrixXd DecodingSpoc::computePowerFeatures(
+MatrixXd SPoC::computePowerFeatures(
     const std::vector<MatrixXd>& epochs) const
 {
     const int nEpochs = static_cast<int>(epochs.size());

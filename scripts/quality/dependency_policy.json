@@ -169,7 +169,7 @@
       {"name": "stats", "level": 4, "from": ["mne_stats"], "change": "renamed from sts"},
       {
         "name": "ml_onnx", "level": 4, "from": [],
-        "parts": [{"from": "mne_ml", "what": "ONNX Runtime backend (MlOnnxModel), ml/backends/onnx"}],
+        "parts": [{"from": "mne_ml", "what": "ONNX Runtime backend (ONNXModel), ml/backends/onnx"}],
         "change": "split from ml"
       },
       {"name": "acq_fiff", "level": 5, "from": ["mne_acq_fiff"]},

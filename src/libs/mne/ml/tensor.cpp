@@ -3,24 +3,24 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     ml_tensor.cpp
+ * @file     tensor.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MlTensor including row-major/Eigen interop and shared-buffer reshape.
+ * @brief    Implementation of @ref mne::Tensor including row-major/Eigen interop and shared-buffer reshape.
  *
  * The translation unit keeps the storage rule in one place: every
  * owning constructor allocates a @c std::shared_ptr<std::vector<float>>
  * sized from the product of the shape, copies (or moves) the caller's
  * buffer in, and points @c m_data at the shared vector. The static
- * @ref mne::MlTensor::view factory bypasses that allocation and
- * leaves @c m_storage null so @ref mne::MlTensor::isView can still
+ * @ref mne::Tensor::view factory bypasses that allocation and
+ * leaves @c m_storage null so @ref mne::Tensor::isView can still
  * distinguish the two cases later.
  *
  * Eigen interop is handled with @c Eigen::Map: row-major maps over the
  * tensor's own buffer for in-place access, and assignment from a
  * column-major @c MatrixXf / @c MatrixXd transposes the layout in a
- * single Eigen expression. @ref mne::MlTensor::reshape simply
+ * single Eigen expression. @ref mne::Tensor::reshape simply
  * clones the @c shared_ptr and rewrites the shape vector, which is why
  * any number of reshaped or sliced tensors can share one allocation
  * without lifetime headaches.
@@ -30,7 +30,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "ml_tensor.h"
+#include "tensor.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -52,7 +52,7 @@ using namespace Eigen;
 // STATIC HELPERS
 //=============================================================================================================
 
-int64_t MlTensor::computeSize(const std::vector<int64_t>& shape)
+int64_t Tensor::computeSize(const std::vector<int64_t>& shape)
 {
     // An empty shape is a scalar with one element, as in ONNX and NumPy
     return std::accumulate(shape.begin(), shape.end(),
@@ -63,7 +63,7 @@ int64_t MlTensor::computeSize(const std::vector<int64_t>& shape)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MlTensor::MlTensor()
+Tensor::Tensor()
 : m_storage(nullptr)
 , m_data(nullptr)
 , m_shape()
@@ -73,12 +73,12 @@ MlTensor::MlTensor()
 
 //=============================================================================================================
 
-MlTensor::MlTensor(std::vector<float>&& data, std::vector<int64_t> shape)
+Tensor::Tensor(std::vector<float>&& data, std::vector<int64_t> shape)
 : m_shape(std::move(shape))
 , m_size(computeSize(m_shape))
 {
     if (static_cast<int64_t>(data.size()) != m_size) {
-        throw std::invalid_argument("MlTensor: buffer size does not match shape");
+        throw std::invalid_argument("Tensor: buffer size does not match shape");
     }
     m_storage = std::make_shared<std::vector<float>>(std::move(data));
     m_data = m_storage->data();
@@ -86,7 +86,7 @@ MlTensor::MlTensor(std::vector<float>&& data, std::vector<int64_t> shape)
 
 //=============================================================================================================
 
-MlTensor::MlTensor(const float* data, std::vector<int64_t> shape)
+Tensor::Tensor(const float* data, std::vector<int64_t> shape)
 : m_shape(std::move(shape))
 , m_size(computeSize(m_shape))
 {
@@ -96,7 +96,7 @@ MlTensor::MlTensor(const float* data, std::vector<int64_t> shape)
 
 //=============================================================================================================
 
-MlTensor::MlTensor(const MatrixXf& mat)
+Tensor::Tensor(const MatrixXf& mat)
 : m_shape({mat.rows(), mat.cols()})
 , m_size(mat.size())
 {
@@ -108,7 +108,7 @@ MlTensor::MlTensor(const MatrixXf& mat)
 
 //=============================================================================================================
 
-MlTensor::MlTensor(const MatrixXd& mat)
+Tensor::Tensor(const MatrixXd& mat)
 : m_shape({mat.rows(), mat.cols()})
 , m_size(mat.size())
 {
@@ -119,9 +119,9 @@ MlTensor::MlTensor(const MatrixXd& mat)
 
 //=============================================================================================================
 
-MlTensor MlTensor::view(float* data, std::vector<int64_t> shape)
+Tensor Tensor::view(float* data, std::vector<int64_t> shape)
 {
-    MlTensor t;
+    Tensor t;
     t.m_shape = std::move(shape);
     t.m_size = computeSize(t.m_shape);
     t.m_storage = nullptr; // non-owning
@@ -131,35 +131,35 @@ MlTensor MlTensor::view(float* data, std::vector<int64_t> shape)
 
 //=============================================================================================================
 
-MlTensor MlTensor::fromBuffer(const float* data, int rows, int cols)
+Tensor Tensor::fromBuffer(const float* data, int rows, int cols)
 {
-    return MlTensor(data, {static_cast<int64_t>(rows), static_cast<int64_t>(cols)});
+    return Tensor(data, {static_cast<int64_t>(rows), static_cast<int64_t>(cols)});
 }
 
 //=============================================================================================================
 
-int MlTensor::ndim() const
+int Tensor::ndim() const
 {
     return static_cast<int>(m_shape.size());
 }
 
 //=============================================================================================================
 
-int64_t MlTensor::size() const
+int64_t Tensor::size() const
 {
     return m_size;
 }
 
 //=============================================================================================================
 
-const std::vector<int64_t>& MlTensor::shape() const
+const std::vector<int64_t>& Tensor::shape() const
 {
     return m_shape;
 }
 
 //=============================================================================================================
 
-int64_t MlTensor::shape(int dim) const
+int64_t Tensor::shape(int dim) const
 {
     if (dim < 0)
         dim += ndim();
@@ -169,7 +169,7 @@ int64_t MlTensor::shape(int dim) const
 
 //=============================================================================================================
 
-int MlTensor::rows() const
+int Tensor::rows() const
 {
     assert(ndim() >= 1);
     return static_cast<int>(m_shape[0]);
@@ -177,7 +177,7 @@ int MlTensor::rows() const
 
 //=============================================================================================================
 
-int MlTensor::cols() const
+int Tensor::cols() const
 {
     assert(ndim() >= 2);
     return static_cast<int>(m_shape[1]);
@@ -185,21 +185,21 @@ int MlTensor::cols() const
 
 //=============================================================================================================
 
-float* MlTensor::data()
+float* Tensor::data()
 {
     return m_data;
 }
 
 //=============================================================================================================
 
-const float* MlTensor::data() const
+const float* Tensor::data() const
 {
     return m_data;
 }
 
 //=============================================================================================================
 
-MlTensor::RowMajorMatrixMap MlTensor::matrix()
+Tensor::RowMajorMatrixMap Tensor::matrix()
 {
     assert(ndim() == 2);
     return RowMajorMatrixMap(m_data, rows(), cols());
@@ -207,7 +207,7 @@ MlTensor::RowMajorMatrixMap MlTensor::matrix()
 
 //=============================================================================================================
 
-MlTensor::ConstRowMajorMatrixMap MlTensor::matrix() const
+Tensor::ConstRowMajorMatrixMap Tensor::matrix() const
 {
     assert(ndim() == 2);
     return ConstRowMajorMatrixMap(m_data, rows(), cols());
@@ -215,7 +215,7 @@ MlTensor::ConstRowMajorMatrixMap MlTensor::matrix() const
 
 //=============================================================================================================
 
-MatrixXf MlTensor::toMatrixXf() const
+MatrixXf Tensor::toMatrixXf() const
 {
     assert(ndim() == 2);
     // Assign row-major map to column-major MatrixXf (Eigen transposes layout)
@@ -224,7 +224,7 @@ MatrixXf MlTensor::toMatrixXf() const
 
 //=============================================================================================================
 
-MatrixXd MlTensor::toMatrixXd() const
+MatrixXd Tensor::toMatrixXd() const
 {
     assert(ndim() == 2);
     return Map<const RowMajorMatrixXf>(m_data, rows(), cols()).cast<double>();
@@ -232,14 +232,14 @@ MatrixXd MlTensor::toMatrixXd() const
 
 //=============================================================================================================
 
-MlTensor MlTensor::reshape(std::vector<int64_t> newShape) const
+Tensor Tensor::reshape(std::vector<int64_t> newShape) const
 {
     int64_t newSize = computeSize(newShape);
     if (newSize != m_size) {
-        throw std::invalid_argument("MlTensor::reshape: new shape size differs from current");
+        throw std::invalid_argument("Tensor::reshape: new shape size differs from current");
     }
 
-    MlTensor t;
+    Tensor t;
     t.m_storage = m_storage; // share ownership (or null for views)
     t.m_data = m_data;
     t.m_shape = std::move(newShape);
@@ -249,14 +249,14 @@ MlTensor MlTensor::reshape(std::vector<int64_t> newShape) const
 
 //=============================================================================================================
 
-bool MlTensor::isView() const
+bool Tensor::isView() const
 {
     return m_storage == nullptr && m_data != nullptr;
 }
 
 //=============================================================================================================
 
-bool MlTensor::empty() const
+bool Tensor::empty() const
 {
     return m_size == 0;
 }

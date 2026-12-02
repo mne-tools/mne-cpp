@@ -3,23 +3,23 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     ml_onnx_model.h
+ * @file     onnx_model.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    ONNX Runtime backed @ref mne::MlModel implementation for loading and evaluating @c .onnx graphs.
+ * @brief    ONNX Runtime backed @ref mne::InferenceModel implementation for loading and evaluating @c .onnx graphs.
  *
- * @ref mne::MlOnnxModel is the default inference backend in mne_ml:
+ * @ref mne::ONNXModel is the default inference backend in mne_ml:
  * load any model exported to the ONNX format - from PyTorch,
  * scikit-learn (via @c skl2onnx), TensorFlow, or hand-crafted - and
- * predict on @ref mne::MlTensor inputs without any framework runtime
+ * predict on @ref mne::Tensor inputs without any framework runtime
  * other than ONNX Runtime itself. The class owns the @c Ort::Session,
  * a reusable CPU @c Ort::MemoryInfo, and the cached input/output node
  * names and shapes so per-call overhead stays minimal.
  *
  * Each @c predict wraps the input tensor's row-major float buffer in
  * an @c Ort::Value zero-copy, dispatches @c Session::Run, and copies
- * the first output tensor into a fresh @ref mne::MlTensor; multi-IO
+ * the first output tensor into a fresh @ref mne::Tensor; multi-IO
  * graphs are supported by the cached name arrays but the public API
  * intentionally exposes a single-in / single-out shape until a use
  * case requires more. When mne-cpp is built without
@@ -28,15 +28,15 @@
  * gated at runtime rather than via @c \#ifdef chains.
  */
 
-#ifndef ML_ONNX_MODEL_H
-#define ML_ONNX_MODEL_H
+#ifndef ML_BACKENDS_ONNX_ONNX_MODEL_H
+#define ML_BACKENDS_ONNX_ONNX_MODEL_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "ml_global.h"
-#include "ml_model.h"
+#include <mne/ml/ml_global.h>
+#include <mne/ml/inference_model.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -69,7 +69,7 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief @ref MlModel backend that runs @c .onnx graphs through ONNX Runtime with a cached CPU session.
+ * @brief @ref InferenceModel backend that runs @c .onnx graphs through ONNX Runtime with a cached CPU session.
  *
  * When mne-cpp is configured without @c USE_ONNXRUNTIME every method
  * either throws @c std::runtime_error (@c predict) or returns false /
@@ -77,29 +77,29 @@ namespace mne
  * and links on minimal builds and on WebAssembly without conditional
  * call sites.
  *
- * @snippet ex_ml/main.cpp ml_onnx_model_usage
+ * @snippet ex_ml/main.cpp onnx_model_usage
  */
-class MLSHARED_EXPORT MlOnnxModel : public MlModel
+class MLSHARED_EXPORT ONNXModel : public InferenceModel
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor.
      */
-    MlOnnxModel();
+    ONNXModel();
 
     //=========================================================================================================
     /**
      * Destructor.
      */
-    ~MlOnnxModel() override;
+    ~ONNXModel() override;
 
     //=========================================================================================================
-    MlTensor predict(const MlTensor& input) const override;
+    Tensor predict(const Tensor& input) const override;
     bool save(const std::string& path) const override;
     bool load(const std::string& path) override;
     std::string modelType() const override;
-    MlTaskType taskType() const override;
+    ModelTask taskType() const override;
 
     //=========================================================================================================
     /**
@@ -119,8 +119,8 @@ private:
     static Ort::Env& ortEnv();
 #endif
 
-    std::string m_modelPath;                            /**< Path to ONNX model file. */
-    MlTaskType m_taskType = MlTaskType::Classification; /**< Task type.               */
+    std::string m_modelPath;                          /**< Path to ONNX model file. */
+    ModelTask m_taskType = ModelTask::Classification; /**< Task type.               */
 
 #ifdef MNE_USE_ONNXRUNTIME
     std::unique_ptr<Ort::Session> m_session;         /**< ORT inference session.              */
@@ -133,4 +133,4 @@ private:
 
 } // namespace mne
 
-#endif // ML_ONNX_MODEL_H
+#endif // ML_BACKENDS_ONNX_ONNX_MODEL_H

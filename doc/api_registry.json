@@ -2711,17 +2711,17 @@
       "python_url": null
     },
     {
-      "name": "DecodingCsp",
+      "name": "CSP",
       "module": "ml",
-      "header": "ml/decoding/decoding_csp.h",
+      "header": "ml/decoding/csp.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.decoding.CSP",
       "sklearn": null,
-      "test": "test_ml_decoding_csp",
+      "test": "test_ml_csp",
       "example": "ex_decoding",
       "example_snippet": [
-        "ex_decoding/main.cpp#decoding_csp_fit_transform"
+        "ex_decoding/main.cpp#csp_fit_transform"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2733,17 +2733,17 @@
       "python_url": null
     },
     {
-      "name": "DecodingSpoc",
+      "name": "SPoC",
       "module": "ml",
-      "header": "ml/decoding/decoding_spoc.h",
+      "header": "ml/decoding/spoc.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.decoding.SPoC",
       "sklearn": null,
-      "test": "test_ml_decoding_spoc",
+      "test": "test_ml_spoc",
       "example": "ex_decoding",
       "example_snippet": [
-        "ex_decoding/main.cpp#decoding_spoc_fit_transform"
+        "ex_decoding/main.cpp#spoc_fit_transform"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2755,17 +2755,17 @@
       "python_url": null
     },
     {
-      "name": "DecodingSsd",
+      "name": "SSD",
       "module": "ml",
-      "header": "ml/decoding/decoding_ssd.h",
+      "header": "ml/decoding/ssd.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.decoding.SSD",
       "sklearn": null,
-      "test": "test_ml_decoding_ssd",
+      "test": "test_ml_ssd",
       "example": "ex_decoding",
       "example_snippet": [
-        "ex_decoding/main.cpp#decoding_ssd_fit_transform"
+        "ex_decoding/main.cpp#ssd_fit_transform"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2777,9 +2777,9 @@
       "python_url": null
     },
     {
-      "name": "MlIcaLabel",
+      "name": "ICALabel",
       "module": "ml",
-      "header": "ml/decoding/decoding_ica_label.h",
+      "header": "ml/decoding/ica_label.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne_icalabel",
@@ -2787,7 +2787,7 @@
       "test": "test_ica_label",
       "example": "ex_decoding",
       "example_snippet": [
-        "ex_decoding/main.cpp#ml_ica_label_classify"
+        "ex_decoding/main.cpp#ica_label_classify"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2799,9 +2799,9 @@
       "python_url": null
     },
     {
-      "name": "MlTensor",
+      "name": "Tensor",
       "module": "ml",
-      "header": "ml/ml_tensor.h",
+      "header": "ml/tensor.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -2809,7 +2809,7 @@
       "test": "test_ml_models",
       "example": "ex_ml",
       "example_snippet": [
-        "ex_ml/main.cpp#ml_tensor_usage"
+        "ex_ml/main.cpp#tensor_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2821,9 +2821,9 @@
       "python_url": null
     },
     {
-      "name": "MlModel",
+      "name": "InferenceModel",
       "module": "ml",
-      "header": "ml/ml_model.h",
+      "header": "ml/inference_model.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -2831,7 +2831,7 @@
       "test": "test_ml_models",
       "example": "ex_ml",
       "example_snippet": [
-        "ex_ml/main.cpp#ml_onnx_model_usage"
+        "ex_ml/main.cpp#onnx_model_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2843,9 +2843,9 @@
       "python_url": null
     },
     {
-      "name": "MlOnnxModel",
+      "name": "ONNXModel",
       "module": "ml",
-      "header": "ml/ml_onnx_model.h",
+      "header": "ml/backends/onnx/onnx_model.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -2853,7 +2853,7 @@
       "test": "test_ml_models",
       "example": "ex_ml",
       "example_snippet": [
-        "ex_ml/main.cpp#ml_onnx_model_usage"
+        "ex_ml/main.cpp#onnx_model_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2865,17 +2865,17 @@
       "python_url": null
     },
     {
-      "name": "MLTrainer",
+      "name": "ModelTrainer",
       "module": "ml",
-      "header": "ml/ml_trainer.h",
+      "header": "ml/model_trainer.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_ml_trainer",
+      "test": "test_ml_model_trainer",
       "example": "ex_ml",
       "example_snippet": [
-        "ex_ml/main.cpp#ml_trainer_usage"
+        "ex_ml/main.cpp#model_trainer_usage"
       ],
       "example_mode": "run",
       "status": "done",
@@ -8980,27 +8980,6 @@
         "ex_ieeg/main.cpp#ieeg_surface_map_usage"
       ],
       "example_mode": "run"
-    },
-    {
-      "name": "IcaLabelResult",
-      "module": "ml",
-      "header": "ml/decoding/decoding_ica_label.h",
-      "origin": "mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_decoding",
-      "example_snippet": [
-        "ex_decoding/main.cpp#ml_ica_label_classify"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 5,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
     },
     {
       "name": "PickResult",
@@ -16064,9 +16043,9 @@
       {
         "python": "mne.decoding.CSP",
         "status": "implemented",
-        "mne_cpp": "DecodingCsp",
+        "mne_cpp": "CSP",
         "note": "",
-        "test": "test_ml_decoding_csp"
+        "test": "test_ml_csp"
       },
       {
         "python": "mne.decoding.EMS",
@@ -16108,16 +16087,16 @@
       {
         "python": "mne.decoding.SPoC",
         "status": "implemented",
-        "mne_cpp": "DecodingSpoc",
+        "mne_cpp": "SPoC",
         "note": "",
-        "test": "test_ml_decoding_spoc"
+        "test": "test_ml_spoc"
       },
       {
         "python": "mne.decoding.SSD",
         "status": "implemented",
-        "mne_cpp": "DecodingSsd",
+        "mne_cpp": "SSD",
         "note": "",
-        "test": "test_ml_decoding_ssd"
+        "test": "test_ml_ssd"
       },
       {
         "python": "mne.decoding.Scaler",
@@ -16134,9 +16113,9 @@
       {
         "python": "mne.decoding.SpatialFilter",
         "status": "partial",
-        "mne_cpp": "DecodingCsp::filters/patterns",
+        "mne_cpp": "CSP::filters/patterns",
         "note": "no shared base class; each decoder has its own filters/patterns",
-        "test": "test_ml_decoding_csp"
+        "test": "test_ml_csp"
       },
       {
         "python": "mne.decoding.TemporalFilter",

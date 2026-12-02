@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_ml_decoding_ssd.cpp
+ * @file     test_ml_ssd.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for DecodingSsd (mne.decoding.SSD equivalent).
+ * @brief    Tests for SSD (mne.decoding.SSD equivalent).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ml/decoding/decoding_ssd.h>
+#include <mne/ml/decoding/ssd.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -74,7 +74,7 @@ static MatrixXd generateSsdData(int nChannels = 6, double sfreq = 256.0,
 
 //=============================================================================================================
 
-class TestMlDecodingSsd : public QObject
+class TestMLSSD : public QObject
 {
     Q_OBJECT
 
@@ -91,22 +91,22 @@ private slots:
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testConstruction()
+void TestMLSSD::testConstruction()
 {
-    DecodingSsd ssd;
+    SSD ssd;
     QVERIFY(!ssd.isFitted());
 
-    DecodingSsd ssd2(4, 0.1);
+    SSD ssd2(4, 0.1);
     QVERIFY(!ssd2.isFitted());
 }
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testFitAndIsFitted()
+void TestMLSSD::testFitAndIsFitted()
 {
     MatrixXd data = generateSsdData();
 
-    DecodingSsd ssd(4);
+    SSD ssd(4);
     ssd.fit(data, 256.0, 8.0, 12.0, 6.0, 14.0);
     QVERIFY(ssd.isFitted());
 
@@ -119,11 +119,11 @@ void TestMlDecodingSsd::testFitAndIsFitted()
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testTransform()
+void TestMLSSD::testTransform()
 {
     MatrixXd data = generateSsdData();
 
-    DecodingSsd ssd(3);
+    SSD ssd(3);
     ssd.fit(data, 256.0, 8.0, 12.0, 6.0, 14.0);
 
     MatrixXd result = ssd.transform(data);
@@ -133,11 +133,11 @@ void TestMlDecodingSsd::testTransform()
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testFitTransform()
+void TestMLSSD::testFitTransform()
 {
     MatrixXd data = generateSsdData();
 
-    DecodingSsd ssd(4);
+    SSD ssd(4);
     MatrixXd result = ssd.fitTransform(data, 256.0, 8.0, 12.0, 6.0, 14.0);
     QVERIFY(ssd.isFitted());
     QCOMPARE(result.rows(), 4);
@@ -145,11 +145,11 @@ void TestMlDecodingSsd::testFitTransform()
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testApply()
+void TestMLSSD::testApply()
 {
     MatrixXd data = generateSsdData();
 
-    DecodingSsd ssd(3);
+    SSD ssd(3);
     ssd.fit(data, 256.0, 8.0, 12.0, 6.0, 14.0);
 
     MatrixXd denoised = ssd.apply(data);
@@ -159,11 +159,11 @@ void TestMlDecodingSsd::testApply()
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testSignalEnhancement()
+void TestMLSSD::testSignalEnhancement()
 {
     MatrixXd data = generateSsdData(6, 256.0, 4.0);
 
-    DecodingSsd ssd(2);
+    SSD ssd(2);
     ssd.fit(data, 256.0, 8.0, 12.0, 6.0, 14.0);
 
     // Top eigenvalue should indicate signal enhancement
@@ -174,9 +174,9 @@ void TestMlDecodingSsd::testSignalEnhancement()
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testNotFittedThrows()
+void TestMLSSD::testNotFittedThrows()
 {
-    DecodingSsd ssd;
+    SSD ssd;
     MatrixXd data = MatrixXd::Random(6, 500);
 
     QVERIFY_THROWS_EXCEPTION(std::runtime_error,
@@ -189,10 +189,10 @@ void TestMlDecodingSsd::testNotFittedThrows()
 
 //=============================================================================================================
 
-void TestMlDecodingSsd::testInvalidBandsThrows()
+void TestMLSSD::testInvalidBandsThrows()
 {
     MatrixXd data = generateSsdData();
-    DecodingSsd ssd;
+    SSD ssd;
 
     // noise_low > signal_low → invalid
     QVERIFY_THROWS_EXCEPTION(std::invalid_argument,
@@ -205,5 +205,5 @@ void TestMlDecodingSsd::testInvalidBandsThrows()
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMlDecodingSsd)
-#include "test_ml_decoding_ssd.moc"
+QTEST_GUILESS_MAIN(TestMLSSD)
+#include "test_ml_ssd.moc"

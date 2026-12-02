@@ -831,38 +831,6 @@
       "header": "src/libs/mne/inv/sparse/inv_tf_mxne.h"
     },
     {
-      "name": "MlIcaLabel",
-      "header": "src/libs/mne/ml/decoding/decoding_ica_label.h"
-    },
-    {
-      "name": "MlModel",
-      "header": "src/libs/mne/ml/ml_model.h"
-    },
-    {
-      "name": "MlOnnxModel",
-      "header": "src/libs/mne/ml/ml_onnx_model.h"
-    },
-    {
-      "name": "MlTensor",
-      "header": "src/libs/mne/ml/ml_tensor.h"
-    },
-    {
-      "name": "MLTrainer",
-      "header": "src/libs/mne/ml/ml_trainer.h"
-    },
-    {
-      "name": "MlBackend",
-      "header": "src/libs/mne/ml/ml_types.h"
-    },
-    {
-      "name": "MlDataType",
-      "header": "src/libs/mne/ml/ml_types.h"
-    },
-    {
-      "name": "MlTaskType",
-      "header": "src/libs/mne/ml/ml_types.h"
-    },
-    {
       "name": "MnaFileRef",
       "header": "src/libs/mne/mna/mna_file_ref.h"
     },

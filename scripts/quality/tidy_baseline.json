@@ -939,7 +939,7 @@
       "bugprone-reserved-identifier": 1,
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/ml/ml_onnx_model.cpp": {
+    "src/libs/mne/ml/backends/onnx/onnx_model.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
     "src/libs/mne/mna/mna_graph.cpp": {
@@ -1218,13 +1218,13 @@
     "src/tests/test_cortical_surface_picking/test_cortical_surface_picking.cpp": {
       "clang-analyzer-core.CallAndMessage": 1
     },
-    "src/tests/test_ml_decoding_csp/test_ml_decoding_csp.cpp": {
+    "src/tests/test_ml_csp/test_ml_csp.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_ml_decoding_spoc/test_ml_decoding_spoc.cpp": {
+    "src/tests/test_ml_spoc/test_ml_spoc.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_ml_decoding_ssd/test_ml_decoding_ssd.cpp": {
+    "src/tests/test_ml_ssd/test_ml_ssd.cpp": {
       "bugprone-random-generator-seed": 1
     },
     "src/tests/test_viz_qt_viewstate/test_viz_qt_viewstate.cpp": {

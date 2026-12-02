@@ -20,10 +20,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ml/decoding/decoding_csp.h>
-#include <mne/ml/decoding/decoding_ica_label.h>
-#include <mne/ml/decoding/decoding_spoc.h>
-#include <mne/ml/decoding/decoding_ssd.h>
+#include <mne/ml/decoding/csp.h>
+#include <mne/ml/decoding/ica_label.h>
+#include <mne/ml/decoding/spoc.h>
+#include <mne/ml/decoding/ssd.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -262,11 +262,11 @@ int main(int argc, char* argv[])
         cspEpochs.push_back(mixing * sources);
     }
 
-    //! [decoding_csp_fit_transform]
-    DecodingCsp csp(2); // one filter per class
+    //! [csp_fit_transform]
+    CSP csp(2); // one filter per class
     csp.fit(cspEpochs, classes);
     const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power
-    //! [decoding_csp_fit_transform]
+    //! [csp_fit_transform]
     // Which component favours which class depends on the eigenvector order; score both assignments
     int agree = 0;
     for (int e = 0; e < 40; ++e) {
@@ -286,11 +286,11 @@ int main(int argc, char* argv[])
         spocEpochs.push_back(mixing * sources);
     }
 
-    //! [decoding_spoc_fit_transform]
-    DecodingSpoc spoc(1);
+    //! [spoc_fit_transform]
+    SPoC spoc(1);
     spoc.fit(spocEpochs, target);
     const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power
-    //! [decoding_spoc_fit_transform]
+    //! [spoc_fit_transform]
     const double spocCorr = correlation(spocFeatures.col(0), target.array().log().matrix());
     ok &= expect(std::fabs(spocCorr) > 0.9, std::format("SPoC power follows log(target): |r| {:g} > 0.9", std::fabs(spocCorr)));
 
@@ -301,11 +301,11 @@ int main(int argc, char* argv[])
     }
     const MatrixXd continuous = mixing * ssdSources;
 
-    //! [decoding_ssd_fit_transform]
-    DecodingSsd ssd(2);
+    //! [ssd_fit_transform]
+    SSD ssd(2);
     ssd.fit(continuous, kSFreq, 8.0, 12.0, 3.0, 20.0); // signal band, flanking noise band
     const MatrixXd rhythm = ssd.transform(continuous); // components x samples, strongest SNR first
-    //! [decoding_ssd_fit_transform]
+    //! [ssd_fit_transform]
     const double ssdCorr = std::fabs(correlation(rhythm.row(0).transpose(), ssdSources.row(3).transpose()));
     ok &= expect(ssdCorr > 0.9 && ssd.eigenvalues()(0) > ssd.eigenvalues()(1),
                  std::format("SSD component 0 recovers the 10 Hz source: |r| {:g} > 0.9", ssdCorr));
@@ -323,14 +323,14 @@ int main(int argc, char* argv[])
         icaSources(3, t) = std::sin(2.0 * kPi * 6.0 * t / kSFreq);
     }
 
-    //! [ml_ica_label_classify]
-    const std::vector<IcaLabelResult> labels = MlIcaLabel::classify(icaSources, eog, ecg, kSFreq);
-    const std::vector<int> reject = MlIcaLabel::findArtifactComponents(labels); // indices to drop before back-projection
-    for (const IcaLabelResult& label : labels) {
-        std::println("component {} {} confidence {:g}", label.componentIndex, IcaLabelResult::labelToString(label.label), label.confidence);
+    //! [ica_label_classify]
+    const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
+    const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
+    for (std::size_t k = 0; k < labels.size(); ++k) {
+        std::println("component {} {} confidence {:g}", k, ICALabel::labelToString(labels.labels()[k]), labels.confidences()[k]);
     }
-    //! [ml_ica_label_classify]
-    ok &= expect(labels.size() == 4 && labels[0].label == IcaComponentLabel::Eog && labels[1].label == IcaComponentLabel::Ecg && labels[2].label == IcaComponentLabel::Muscle && labels[3].label == IcaComponentLabel::Brain,
+    //! [ica_label_classify]
+    ok &= expect(labels.size() == 4 && labels.labels()[0] == ICAComponentLabel::Eog && labels.labels()[1] == ICAComponentLabel::Ecg && labels.labels()[2] == ICAComponentLabel::Muscle && labels.labels()[3] == ICAComponentLabel::Brain,
                  "ICA labels: EOG, ECG, muscle, brain");
     ok &= expect(reject == std::vector<int>({0, 1, 2}), "components 0-2 are rejected");
 
@@ -367,21 +367,22 @@ int main(int argc, char* argv[])
     constexpr int kShown = 800;
     viz::DisplayList components;
     for (std::size_t k = 0; k < std::min<std::size_t>(labels.size(), 4); ++k) {
-        const IcaLabelResult& label = labels[k];
-        if (label.componentIndex < 0 || label.componentIndex >= icaSources.rows()) {
+        const ICAComponentLabel label = labels.labels()[k];
+        const auto component = static_cast<Index>(k);
+        if (component >= icaSources.rows()) {
             continue;
         }
-        std::vector<std::pair<std::string, VectorXd>> series{{std::format("component {}", label.componentIndex), icaSources.row(label.componentIndex).transpose()}};
-        if (label.label == IcaComponentLabel::Eog) {
+        std::vector<std::pair<std::string, VectorXd>> series{{std::format("component {}", k), icaSources.row(component).transpose()}};
+        if (label == ICAComponentLabel::Eog) {
             series.emplace_back("EOG reference", eog.row(0).transpose());
-        } else if (label.label == IcaComponentLabel::Ecg) {
+        } else if (label == ICAComponentLabel::Ecg) {
             series.emplace_back("ECG reference", ecg.row(0).transpose());
         }
         const std::size_t row = k / 2;
         const std::size_t column = k % 2;
         place(components,
-              trace_chart(std::format("component {}: {} ({:.0f} % confidence)", label.componentIndex, IcaLabelResult::labelToString(label.label),
-                                      100.0 * label.confidence),
+              trace_chart(std::format("component {}: {} ({:.0f} % confidence)", k, ICALabel::labelToString(label),
+                                      100.0 * labels.confidences()[k]),
                           series, kShown, 560, 240, metrics, font),
               560.0 * static_cast<double>(column), 240.0 * static_cast<double>(row));
     }

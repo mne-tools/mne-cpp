@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_ml_decoding_spoc.cpp
+ * @file     test_ml_spoc.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for DecodingSpoc (mne.decoding.SPoC equivalent).
+ * @brief    Tests for SPoC (mne.decoding.SPoC equivalent).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ml/decoding/decoding_spoc.h>
+#include <mne/ml/decoding/spoc.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -76,7 +76,7 @@ static void generateSpocData(std::vector<MatrixXd>& epochs,
 
 //=============================================================================================================
 
-class TestMlDecodingSpoc : public QObject
+class TestMLSPoC : public QObject
 {
     Q_OBJECT
 
@@ -92,21 +92,21 @@ private slots:
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testConstruction()
+void TestMLSPoC::testConstruction()
 {
-    DecodingSpoc spoc;
+    SPoC spoc;
     QVERIFY(!spoc.isFitted());
 }
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testFitAndIsFitted()
+void TestMLSPoC::testFitAndIsFitted()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
     generateSpocData(epochs, target);
 
-    DecodingSpoc spoc(4);
+    SPoC spoc(4);
     spoc.fit(epochs, target);
     QVERIFY(spoc.isFitted());
 
@@ -116,13 +116,13 @@ void TestMlDecodingSpoc::testFitAndIsFitted()
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testTransformAveragePower()
+void TestMLSPoC::testTransformAveragePower()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
     generateSpocData(epochs, target);
 
-    DecodingSpoc spoc(3, DecodingSpoc::TransformMode::AveragePower, true);
+    SPoC spoc(3, SPoC::TransformMode::AveragePower, true);
     spoc.fit(epochs, target);
 
     MatrixXd features = spoc.transform(epochs);
@@ -133,19 +133,19 @@ void TestMlDecodingSpoc::testTransformAveragePower()
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testFitTransform()
+void TestMLSPoC::testFitTransform()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
     generateSpocData(epochs, target);
 
-    DecodingSpoc spoc(4);
+    SPoC spoc(4);
     MatrixXd features = spoc.fitTransform(epochs, target);
     QVERIFY(spoc.isFitted());
     QCOMPARE(features.rows(), static_cast<int>(epochs.size()));
 
     // Into SPoC space each epoch becomes its filtered components, stacked; no epochs give no rows
-    DecodingSpoc space(2, DecodingSpoc::TransformMode::CspSpace);
+    SPoC space(2, SPoC::TransformMode::CspSpace);
     const MatrixXd stacked = space.fitTransform(epochs, target);
     QCOMPARE(stacked.rows(), static_cast<Eigen::Index>(2 * epochs.size()));
     QVERIFY(stacked.middleRows(2, 2).isApprox(space.filters() * epochs[1]));
@@ -157,13 +157,13 @@ void TestMlDecodingSpoc::testFitTransform()
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testCorrelationWithTarget()
+void TestMLSPoC::testCorrelationWithTarget()
 {
     std::vector<MatrixXd> epochs;
     VectorXd target;
     generateSpocData(epochs, target, 60, 6, 200);
 
-    DecodingSpoc spoc(4, DecodingSpoc::TransformMode::AveragePower, false);
+    SPoC spoc(4, SPoC::TransformMode::AveragePower, false);
     spoc.fit(epochs, target);
     MatrixXd features = spoc.transform(epochs);
 
@@ -187,9 +187,9 @@ void TestMlDecodingSpoc::testCorrelationWithTarget()
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testNotFittedThrows()
+void TestMLSPoC::testNotFittedThrows()
 {
-    DecodingSpoc spoc;
+    SPoC spoc;
     std::vector<MatrixXd> epochs = {MatrixXd::Random(6, 100)};
 
     QVERIFY_THROWS_EXCEPTION(std::runtime_error,
@@ -203,19 +203,19 @@ void TestMlDecodingSpoc::testNotFittedThrows()
 
 //=============================================================================================================
 
-void TestMlDecodingSpoc::testMismatchedSizeThrows()
+void TestMLSPoC::testMismatchedSizeThrows()
 {
     std::vector<MatrixXd> epochs = {MatrixXd::Random(6, 100),
                                     MatrixXd::Random(6, 100)};
     VectorXd target(3);
     target << 0.1, 0.5, 0.9;
 
-    DecodingSpoc spoc;
+    SPoC spoc;
     QVERIFY_THROWS_EXCEPTION(std::invalid_argument,
                              spoc.fit(epochs, target));
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMlDecodingSpoc)
-#include "test_ml_decoding_spoc.moc"
+QTEST_GUILESS_MAIN(TestMLSPoC)
+#include "test_ml_spoc.moc"

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     decoding_ssd.cpp
+ * @file     ssd.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -21,9 +21,9 @@
  * as the per-component signal-band-to-noise-band power ratio that the
  * caller uses to decide on the effective rank.
  *
- * @ref DecodingSsd::transform returns the projection of the input
+ * @ref SSD::transform returns the projection of the input
  * into the (lower-dimensional) signal subspace, while
- * @ref DecodingSsd::apply performs the low-rank back-projection
+ * @ref SSD::apply performs the low-rank back-projection
  * @f$X_{\text{clean}} = A_{:,1:k} W_{1:k,:} X@f$ to produce a sensor-
  * space denoised reconstruction with the broadband background
  * suppressed but the narrowband oscillation of interest preserved.
@@ -36,7 +36,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "decoding_ssd.h"
+#include "ssd.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,7 +62,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-DecodingSsd::DecodingSsd(int nComponents, double regParam)
+SSD::SSD(int nComponents, double regParam)
 : m_nComponents(nComponents)
 , m_regParam(regParam)
 {
@@ -70,14 +70,14 @@ DecodingSsd::DecodingSsd(int nComponents, double regParam)
 
 //=============================================================================================================
 
-void DecodingSsd::fit(const Ref<const MatrixXd>& data,
-                      double sfreq,
-                      double signalLow, double signalHigh,
-                      double noiseLow, double noiseHigh)
+void SSD::fit(const Ref<const MatrixXd>& data,
+              double sfreq,
+              double signalLow, double signalHigh,
+              double noiseLow, double noiseHigh)
 {
     if (noiseLow > signalLow || signalHigh > noiseHigh) {
         throw std::invalid_argument(
-            "DecodingSsd::fit: signal band must be within noise band");
+            "SSD::fit: signal band must be within noise band");
     }
 
     const auto n_ch = data.rows();
@@ -85,7 +85,7 @@ void DecodingSsd::fit(const Ref<const MatrixXd>& data,
 
     if (n_ch < 2 || n_times < 2) {
         throw std::invalid_argument(
-            "DecodingSsd::fit: data must have >= 2 channels and >= 2 time points");
+            "SSD::fit: data must have >= 2 channels and >= 2 time points");
     }
 
     int n_comp = std::min(m_nComponents, static_cast<int>(n_ch));
@@ -108,7 +108,7 @@ void DecodingSsd::fit(const Ref<const MatrixXd>& data,
     GeneralizedSelfAdjointEigenSolver<MatrixXd> ges(cov_signal, cov_noise);
     if (ges.info() != Eigen::Success) {
         throw std::runtime_error(
-            "DecodingSsd::fit: eigenvalue decomposition failed");
+            "SSD::fit: eigenvalue decomposition failed");
     }
 
     // Eigenvalues ascending → reverse for descending
@@ -128,20 +128,20 @@ void DecodingSsd::fit(const Ref<const MatrixXd>& data,
 
 //=============================================================================================================
 
-MatrixXd DecodingSsd::transform(const Ref<const MatrixXd>& data) const
+MatrixXd SSD::transform(const Ref<const MatrixXd>& data) const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSsd::transform: not fitted");
+        throw std::runtime_error("SSD::transform: not fitted");
     }
     return m_filters * data;
 }
 
 //=============================================================================================================
 
-MatrixXd DecodingSsd::fitTransform(const Ref<const MatrixXd>& data,
-                                   double sfreq,
-                                   double signalLow, double signalHigh,
-                                   double noiseLow, double noiseHigh)
+MatrixXd SSD::fitTransform(const Ref<const MatrixXd>& data,
+                           double sfreq,
+                           double signalLow, double signalHigh,
+                           double noiseLow, double noiseHigh)
 {
     fit(data, sfreq, signalLow, signalHigh, noiseLow, noiseHigh);
     return transform(data);
@@ -149,10 +149,10 @@ MatrixXd DecodingSsd::fitTransform(const Ref<const MatrixXd>& data,
 
 //=============================================================================================================
 
-MatrixXd DecodingSsd::apply(const Ref<const MatrixXd>& data) const
+MatrixXd SSD::apply(const Ref<const MatrixXd>& data) const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSsd::apply: not fitted");
+        throw std::runtime_error("SSD::apply: not fitted");
     }
 
     // Denoise: project to SSD space, then reconstruct using patterns
@@ -163,47 +163,47 @@ MatrixXd DecodingSsd::apply(const Ref<const MatrixXd>& data) const
 
 //=============================================================================================================
 
-const MatrixXd& DecodingSsd::filters() const
+const MatrixXd& SSD::filters() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSsd::filters: not fitted");
+        throw std::runtime_error("SSD::filters: not fitted");
     }
     return m_filters;
 }
 
 //=============================================================================================================
 
-const MatrixXd& DecodingSsd::patterns() const
+const MatrixXd& SSD::patterns() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSsd::patterns: not fitted");
+        throw std::runtime_error("SSD::patterns: not fitted");
     }
     return m_patterns;
 }
 
 //=============================================================================================================
 
-const VectorXd& DecodingSsd::eigenvalues() const
+const VectorXd& SSD::eigenvalues() const
 {
     if (!m_fitted) {
-        throw std::runtime_error("DecodingSsd::eigenvalues: not fitted");
+        throw std::runtime_error("SSD::eigenvalues: not fitted");
     }
     return m_eigenvalues;
 }
 
 //=============================================================================================================
 
-bool DecodingSsd::isFitted() const
+bool SSD::isFitted() const
 {
     return m_fitted;
 }
 
 //=============================================================================================================
 
-MatrixXd DecodingSsd::bandpassFilter(const MatrixXd& data,
-                                     double sfreq,
-                                     double lowFreq,
-                                     double highFreq)
+MatrixXd SSD::bandpassFilter(const MatrixXd& data,
+                             double sfreq,
+                             double lowFreq,
+                             double highFreq)
 {
     const auto n_ch = data.rows();
     const auto n_times = data.cols();
