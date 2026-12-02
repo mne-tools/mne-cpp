@@ -6,10 +6,10 @@ sidebar_label: Library Architecture
 # Library Architecture (3.0 Design)
 
 :::info Status
-Design for MNE-CPP 3.0, partly implemented: the renames and merges of step 2 of the
-work plan are done (`network`, `stats`, `ml/decoding`, `channels/ieeg`, and
-`acq` with its devices); `core`, `io`, `engine`, `ml_onnx` and the dissolution of `mne`
-are not yet. It describes how the libraries are organised so that programmers find
+Design for MNE-CPP 3.0, partly implemented: steps 1 to 4 of the work plan are done
+(`network`, `stats`, `ml/decoding`, `channels/ieeg`, `acq` with its devices, `core`,
+`io`, and `mne` dissolved into `fwd`, `inv`, `channels` and `io`); names by meaning,
+the `mna`/`engine` split, `viz/report`, `ml_onnx` and `engine` are not yet. It describes how the libraries are organised so that programmers find
 things where they expect them, without pulling in dependencies they do not need, and
 where the [engine](automation-architecture.mdx) fits in.
 :::
@@ -23,7 +23,7 @@ of what you need tells you where it is, what to include and what to link, and li
 it brings nothing you did not ask for.
 
 The number of libraries follows from that, not the other way round. 3.0 goes from 29
-to 27 libraries, mostly by renaming, by grouping parts that belong together, by
+to 26 libraries, mostly by renaming, by grouping parts that belong together, by
 separating the data model from file formats and by dissolving the catch-all `mne`
 library, at about the granularity of MNE-Python's 21 subpackages.
 
@@ -43,11 +43,19 @@ without aliases or forwarding headers, and the release notes list every change.
   covariances are the same whether they come from a FIFF file, an EDF file or a live
   stream. They form the data model in `core`. `io` reads and writes it in file
   formats (`io/fiff`, `io/edf`, `io/brainvision`), and `lsl` streams it live.
-- **The class tells the library.** The data model in `core` is unprefixed, as at
-  MNE-Python's top level: `mne::Raw`, `mne::Epochs`, `mne::Evoked`,
-  `mne::Covariance`, `mne::Info`. In `io`, the prefix is the format: `FiffStream` is in
-  `io/fiff`, `EdfReader` in `io/edf`. Elsewhere the prefix is the library: `BidsPath`
-  is in `bids`, `StatsTtest` in `stats`, `PythonRunner` in `pybridge`.
+- **Names by meaning, as in MNE-Python.** A class is named for what it is, in the
+  words of the field, the way MNE-Python names its classes: `Raw`, `Epochs`,
+  `Covariance`, `Forward`, `InverseOperator`, `SourceSpaces`, `ConductorModel`, `Ica`,
+  `Csp`, `DigMontage`, `Layout`. A name never carries a library abbreviation
+  (`InvOperator`, `DspIca`, `StatsTtest` follow a habit of MNE-C and Qt); the header path says where a
+  class lives (`<mne/inv/inverse_operator.h>`), as the module path does in MNE-Python.
+  A specialisation is a compound with the base type first (`RawEdf`, `EpochsTfr`,
+  `VolSourceEstimate`). A prefix is used only where it is the real name of a format,
+  standard or tool: `FiffStream`, `EdfReader`, `BidsPath`, `LslStreamInlet`,
+  `FreeSurferSurface`. Where a word would be ambiguous it is qualified by meaning
+  (`BemSurface`, `FreeSurferSurface`), never by library. Every class name is unique
+  across the SDK, checked in CI. File names are the class name in snake case. `viz`
+  keeps its own namespace, `mne::viz`, for its framework of figures, panels and views.
 - **Parts are subfolders.** A library groups its parts in subfolders, which belong to
   it: `<mne/acq/devices/...>`, `<mne/ml/decoding/...>`, `<mne/channels/ieeg/...>`.
 - **Nothing is dragged in.** Grouping parts must not give a library's users
@@ -58,6 +66,10 @@ without aliases or forwarding headers, and the release notes list every change.
   `ml/backends/onnx`, `viz/backends/qt`, `viz/backends/sdl`.
 - **A distinct capability is its own library, however small**, like `QtSerialPort` or
   `QtWebSockets`: Python interoperability, the Lab Streaming Layer.
+- **Code is reached or removed.** Every class is used by a tool, an application or an
+  example, or by library code that is. Code that nothing reaches is deleted if it has
+  no value of its own; code that has value is made reachable instead (a tool, an
+  application feature, an example), not kept as an unused API.
 - **Every library has an umbrella header**, `<mne/inv/inv.h>`, as `acq` and `lsl`
   already do.
 - **No new granular libraries.** 3.0 adds two: `core`, the data model taken out of
@@ -72,15 +84,14 @@ without aliases or forwarding headers, and the release notes list every change.
 | `network` | TCP, UDP; the engine's control channel | – | renamed from `com`; the serial port moves to `acq` |
 | `pybridge` | Running Python, managed environments, exchanging arrays | – | keeps its name: `python` would read like Python itself or like MNE-Python |
 | `lsl` | Lab Streaming Layer | MNE-LSL | – |
-| `report` | HTML reports | `mne.report` | – |
 | `core` | The data model, independent of file formats: measurement info, channels, digitisation, coordinate transforms, projections, compensation, raw data, epochs, evoked responses, covariance, events, annotations | `mne.Info`, `mne.io.Raw`, `mne.Epochs`, `mne.Evoked`, `mne.Covariance`, `mne.Annotations`, `mne.Transform` | new; the data structures of `fiff` and `mne` |
 | `acq` | Acquisition and stimulation: devices, streams, clocks, serial port | – | `acq_devices` and `acq_polhemus` join `acq` |
 | `acq_lsl` | Bridge between acquisition streams and LSL (`acq/lsl`) | – | – |
 | `io` | File formats, reading and writing the data model: FIFF (`io/fiff`), EDF (`io/edf`), BrainVision (`io/brainvision`) | `mne.io`, `mne._fiff` | renamed from `fiff`, whose data structures move to `core`; takes the EDF and BrainVision readers from `bids` |
 | `fs` | FreeSurfer surfaces, labels, annotations | surface and label modules | – |
-| `mna` | MNA projects and the operation registry | – | MNA execution moves to `engine` |
+| `mna` | MNA project documents: projects, subjects, sessions, recordings, graph descriptions and their files | – | the executor, operation registry and scripts move to `engine` |
 | `ml` | Model interface, tensors, training; `ml/decoding`, and `ml/encoding` for encoding models | `mne.decoding` | `decoding` becomes `ml/decoding`; ONNX Runtime moves to `ml_onnx` |
-| `channels` | Layouts, montages, channel selections; `channels/ieeg` for sEEG and ECoG | `mne.channels` | `ieeg` becomes `channels/ieeg` |
+| `channels` | Layouts, montages (`DigMontage`), channel selections; `channels/ieeg` for sEEG and ECoG | `mne.channels` | `ieeg` becomes `channels/ieeg`; takes `DigMontage` from `core` |
 | `ml_onnx` | ONNX Runtime backend of `ml` (`ml/backends/onnx`) | – | split from `ml` |
 | `mri` | MRI volumes and voxel geometry | transforms and volume modules | – |
 | `bids` | BIDS datasets, including iEEG implantations | MNE-BIDS | takes the BIDS reader of `ieeg`; its format readers move to `io` |
@@ -90,8 +101,8 @@ without aliases or forwarding headers, and the release notes list every change.
 | `inv` | Inverse operators and methods, beamformers, dipoles, HPI | `mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse` | takes the inverse operator from `mne` |
 | `connectivity` | Connectivity | MNE-Connectivity | – |
 | `dsp` | Filtering, artefacts, ICA, time–frequency analysis | `mne.preprocessing`, `mne.time_frequency` | real-time nodes move to `engine` |
-| `engine` | Engine, nodes (`engine/nodes`), executor, registry, setups, control channel | – | new |
-| `viz` | Toolkit-free figures, views and GPU frames | `mne.viz` | – |
+| `engine` | Engine, nodes (`engine/nodes`), executor, operation registry and schema, scripts, setups, control channel | – | new; takes the MNA execution from `mna` and the real-time nodes from `dsp` |
+| `viz` | Toolkit-free figures, views and GPU frames; HTML reports (`viz/report`) | `mne.viz`, `mne.Report` | takes `report`, so reports render figures |
 | `viz_qt` | Qt backend (`viz/backends/qt`) | MNE-Qt-Browser | – |
 | `viz_sdl` | SDL backend (`viz/backends/sdl`) | – | – |
 
@@ -103,7 +114,7 @@ A library depends only on libraries in lower levels, as today:
 |---|---|
 | 0 | `base` |
 | 1 | `math`, `network` |
-| 2 | `pybridge`, `lsl`, `report`, `acq`, `core` |
+| 2 | `pybridge`, `lsl`, `acq`, `core` |
 | 3 | `io`, `fs`, `mna`, `ml`, `channels`, `acq_lsl` |
 | 4 | `mri`, `bids`, `stats`, `ml_onnx` |
 | 5 | `fwd`, `acq_fiff` |
@@ -123,6 +134,8 @@ A library depends only on libraries in lower levels, as today:
 | Data structures of `fiff` and `mne` into `core` | none | They need only `base` and `math`; `io` depends on `core`, and code that only processes data no longer links any file format |
 | EDF and BrainVision readers from `bids` into `io` | none | They need only `core`; `bids` depends on `io` |
 | Remaining `mne` into `fwd` and `inv` | none | `fwd` and `inv` already depend on everything these structures need |
+| `report` into `viz` | `viz` for programs that write reports | `viz` is toolkit-free; a report is figures and text, and a static program takes only what it uses |
+| MNA execution from `mna` into `engine` | none | `mna` keeps only the document, on `base`, so tools that read and write projects link no engine |
 
 FIFF and BIDS recording and the LSL bridge stay in `acq_fiff` and `acq_lsl`, so a
 program that acquires without recording links neither FIFF, BIDS nor LSL.
@@ -200,9 +213,18 @@ Smaller fixes that make the libraries read as one:
 - **One capitalisation of acronyms:** `MlTrainer`, like `MlModel`.
 - **One style for free functions,** snake case as in `base`:
   `register_brainamp_scheme()` next to `register_gusbamp_scheme()`.
-- **Class prefixes that match the library:** `StsCovEstimators` becomes
-  `StatsCovEstimators`; `MlIcaLabel` moves with `decoding` into `ml`, where its prefix
-  belongs.
+- **Names by meaning** (see the principles), library by library together with its
+  inner structure, so each library is touched once; the class-name uniqueness check
+  extends `check_duplicate_symbols.py`.
+- **One inner structure:** the main API of a library flat at its root, its parts as
+  named subfolders: `fwd/bem`, `fwd/source_space`, `fwd/surface`, `fwd/compute`;
+  `dsp/filter`, `dsp/artifacts`, `dsp/ica`, `dsp/tfr`, `dsp/sss`.
+- **MNE-C operators converge onto the data model.** `InvCovMatrix`, `InvProjOp`,
+  `FwdCTFCompDataSet`, `InvRawData` and their helpers duplicate `Covariance`,
+  `Projection`, `Compensation` and `Raw` in MNE-C's single precision; the dipole fit,
+  the forward computation and the raw inverse move to the data model one operator at
+  a time, against their MNE-C oracle tests, and the MNE-C class is deleted. Until then
+  a class with one user lives in that user's subfolder.
 - **Models through the interface.** Libraries use models through `MlModel`; a program
   that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
   minimum norm in `inv`, which uses `MlOnnxModel` directly today, moves to the
@@ -272,3 +294,6 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 7. **Static builds.** Explicit registration in every library, dead-code elimination,
    and the size check in CI.
 8. **Engine.** `engine` with the nodes from `dsp/rt` and MNA execution.
+9. **Names by meaning and one inner structure**, library by library; `report` into
+   `viz`; `DigMontage` into `channels`; code that nothing reaches deleted or made
+   reachable; the MNE-C operators converged onto the data model.
