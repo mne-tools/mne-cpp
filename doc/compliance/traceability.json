@@ -33,9 +33,8 @@
     },
     "channels": {
       "classes": 14,
-      "tested": 12,
+      "tested": 13,
       "untested": [
-        "Layout",
         "LayoutPort"
       ],
       "missing_tests": []

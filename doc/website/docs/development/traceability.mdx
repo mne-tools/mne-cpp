@@ -8,13 +8,13 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-476 of 704 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+477 of 704 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
 | acq | yes | 56 | 53 | 95 % |
 | base | yes | 30 | 30 | 100 % |
-| channels | yes | 14 | 12 | 86 % |
+| channels | yes | 14 | 13 | 93 % |
 | core | yes | 28 | 12 | 43 % |
 | dsp | yes | 62 | 38 | 61 % |
 | fwd | yes | 46 | 7 | 15 % |
@@ -38,7 +38,7 @@ sidebar_label: Traceability
 ## Classes without a named test
 
 - **acq**: `AcquiredPoints`, `DigitizedPoint`, `PolhemusCoregistration`
-- **channels**: `Layout`, `LayoutPort`
+- **channels**: `LayoutPort`
 - **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
 - **dsp**: `AnnotateAmplitudeParams`, `AnnotateMuscleZscoreParams`, `BadChannelDetectorParams`, `BadChannelsLOFParams`, `BadChannelsMaxwellParams`, `BridgedElectrodeParams`, `CosineFilter`, `ECGEventParams`, `EOGEventParams`, `FilterCHPIParams`, `FilterParameter`, `FineCalibrationEntry`, `HeadPosition`, `IIRBiquad`, `MaxwellFilterParams`, `MovementCompensationParams`, `OverlapAddFilter`, `ParksMcClellan`, `PeakFinderParams`, `RtAveraging`, `RtCov`, `RtNoise`, `SimulateSTCParams`, `TriggerEdge`
 - **fwd**: `ComputeFwdSettings`, `FwdBemSolution`, `FwdBemSurface`, `FwdCTFCompData`, `FwdCTFCompDataSet`, `FwdClusterInfo`, `FwdCoil`, `FwdCoilSet`, `FwdCompData`, `FwdEegSphereLayer`, `FwdEegSphereModelSet`, `FwdFieldMap`, `FwdFilterThreadArg`, `FwdHemisphere`, `FwdMghTag`, `FwdMghTagGroup`, `FwdMorphMap`, `FwdMshColorScaleDef`, `FwdMshDisplaySurface`, `FwdMshDisplaySurfaceSet`, `FwdMshEyes`, `FwdMshLight`, `FwdMshLightSet`, `FwdMshPicked`, `FwdNamedMatrix`, `FwdNearest`, `FwdPatchInfo`, `FwdProjData`, `FwdProjectToSurface`, `FwdRegionData`, `FwdRegionDataOut`, `FwdSourceSpaces`, `FwdSurface`, `FwdSurfaceOrVolume`, `FwdSurfacePatch`, `FwdThreadArg`, `FwdTriangle`, `FwdVolGeom`, `fitUserRec`
