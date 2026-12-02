@@ -22,8 +22,8 @@
 
 #include <mne/core/channel_name.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
@@ -481,29 +481,29 @@ QString uniqueStem(const QString& stem, QSet<QString>& usedStems)
     return candidateStem;
 }
 
-mne::InvEstimateMethod estimateMethodFromString(const QString& method)
+mne::InverseMethod estimateMethodFromString(const QString& method)
 {
     if (method.compare(QStringLiteral("MNE"), Qt::CaseInsensitive) == 0) {
-        return mne::InvEstimateMethod::MNE;
+        return mne::InverseMethod::MNE;
     }
     if (method.compare(QStringLiteral("sLORETA"), Qt::CaseInsensitive) == 0) {
-        return mne::InvEstimateMethod::sLORETA;
+        return mne::InverseMethod::sLORETA;
     }
     if (method.compare(QStringLiteral("eLORETA"), Qt::CaseInsensitive) == 0) {
-        return mne::InvEstimateMethod::eLORETA;
+        return mne::InverseMethod::eLORETA;
     }
-    return mne::InvEstimateMethod::dSPM;
+    return mne::InverseMethod::dSPM;
 }
 
-mne::InvOrientationType orientationTypeFromInverse(const mne::InvOperator& inverseOperator)
+mne::SourceOrientation orientationTypeFromInverse(const mne::InverseOperator& inverseOperator)
 {
     if (inverseOperator.source_ori == FIFFV_MNE_FREE_ORI) {
-        return mne::InvOrientationType::Free;
+        return mne::SourceOrientation::Free;
     }
     if (inverseOperator.source_ori == FIFFV_MNE_FIXED_ORI) {
-        return mne::InvOrientationType::Fixed;
+        return mne::SourceOrientation::Fixed;
     }
-    return mne::InvOrientationType::Unknown;
+    return mne::SourceOrientation::Unknown;
 }
 
 QString summarizeSelectedEvokeds(const QStringList& comments)
@@ -532,8 +532,8 @@ QString summarizeSelectedEvokeds(const QStringList& comments)
         .arg(preview);
 }
 
-int sourceEstimateSplitIndex(const mne::InvSourceEstimate& sourceEstimate,
-                             const mne::InvOperator& inverseOperator)
+int sourceEstimateSplitIndex(const mne::SourceEstimate& sourceEstimate,
+                             const mne::InverseOperator& inverseOperator)
 {
     if (inverseOperator.src.size() >= 2) {
         int leftSourceCount = 0;
@@ -557,10 +557,10 @@ int sourceEstimateSplitIndex(const mne::InvSourceEstimate& sourceEstimate,
     return -1;
 }
 
-bool splitSourceEstimateByHemisphere(const mne::InvSourceEstimate& sourceEstimate,
-                                     const mne::InvOperator& inverseOperator,
-                                     mne::InvSourceEstimate& leftHemisphere,
-                                     mne::InvSourceEstimate& rightHemisphere)
+bool splitSourceEstimateByHemisphere(const mne::SourceEstimate& sourceEstimate,
+                                     const mne::InverseOperator& inverseOperator,
+                                     mne::SourceEstimate& leftHemisphere,
+                                     mne::SourceEstimate& rightHemisphere)
 {
     const int splitIndex = sourceEstimateSplitIndex(sourceEstimate, inverseOperator);
     if (splitIndex <= 0 || splitIndex >= sourceEstimate.data.rows() || splitIndex >= sourceEstimate.vertices.size()) {
@@ -2714,7 +2714,7 @@ void MainWindow::openFile()
             if (m_qInverseOperatorFile.isOpen())
                 m_qInverseOperatorFile.close();
             m_qInverseOperatorFile.setFileName(QString());
-            m_inverseOperator = mne::InvOperator();
+            m_inverseOperator = mne::InverseOperator();
             if (m_qAnnotationFile.isOpen())
                 m_qAnnotationFile.close();
             m_qAnnotationFile.setFileName(QString());
@@ -3321,7 +3321,7 @@ bool MainWindow::loadRawFile(const QString& filename)
     if (m_qInverseOperatorFile.isOpen())
         m_qInverseOperatorFile.close();
     m_qInverseOperatorFile.setFileName(QString());
-    m_inverseOperator = mne::InvOperator();
+    m_inverseOperator = mne::InverseOperator();
     if (m_qAnnotationFile.isOpen())
         m_qAnnotationFile.close();
     m_qAnnotationFile.setFileName(QString());
@@ -3473,14 +3473,14 @@ bool MainWindow::loadVirtualChannelsFile(const QString& filename, bool showWindo
 
 bool MainWindow::loadInverseOperatorFile(const QString& filename)
 {
-    auto read = mne::InvOperator::read(filename.toStdU16String());
+    auto read = mne::InverseOperator::read(filename.toStdU16String());
     if (!read || read->nsource <= 0 || read->src.empty()) {
         QMessageBox::warning(this,
                              QStringLiteral("Load Inverse Operator"),
                              read ? QStringLiteral("%1 holds no source space.").arg(filename) : QString::fromStdString(read.error().what()));
         return false;
     }
-    mne::InvOperator& inverseOperator = *read;
+    mne::InverseOperator& inverseOperator = *read;
 
     if (m_qInverseOperatorFile.isOpen()) {
         m_qInverseOperatorFile.close();
@@ -4035,8 +4035,8 @@ void MainWindow::computeSourceEstimate()
             ? QStringLiteral("set_%1").arg(row + 1)
             : trimmedComment;
 
-        mne::InvMinimumNorm minimumNorm(m_inverseOperator, lambda2, method.toStdString());
-        mne::InvSourceEstimate sourceEstimate = minimumNorm.calculateInverse(*evoked, pickNormal);
+        mne::MinimumNorm minimumNorm(m_inverseOperator, lambda2, method.toStdString());
+        mne::SourceEstimate sourceEstimate = minimumNorm.calculateInverse(*evoked, pickNormal);
 
         if (sourceEstimate.empty()) {
             failedSets.append(comment);
@@ -4054,8 +4054,8 @@ void MainWindow::computeSourceEstimate()
                                             .arg(methodToken),
                                         usedStems);
 
-        mne::InvSourceEstimate leftHemisphere;
-        mne::InvSourceEstimate rightHemisphere;
+        mne::SourceEstimate leftHemisphere;
+        mne::SourceEstimate rightHemisphere;
         if (splitSourceEstimateByHemisphere(sourceEstimate,
                                             m_inverseOperator,
                                             leftHemisphere,

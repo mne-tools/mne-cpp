@@ -53,21 +53,20 @@ The documented classes this example uses most:
 |---|---|
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`InvHpiFit`](../../api/inv/inv-hpi-fit.mdx) | Inverse |
+| [`HPIFit`](../../api/inv/hpi-fit.mdx) | Inverse |
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Error`](../../api/base/error.mdx) | Base |
 | [`Info`](../../api/core/info.mdx) | Data Model |
-| [`InvHpiModelParameters`](../../api/inv/inv-hpi-model-parameters.mdx) | Inverse |
+| [`HPIModelParameters`](../../api/inv/hpi-model-parameters.mdx) | Inverse |
 
 ## Used in the API reference
 
 - [Error](../../api/base/error.mdx)
 - [DigPointSet](../../api/core/dig-point-set.mdx)
-- [HpiFitResult](../../api/inv/hpi-fit-result.mdx)
-- [InvHpiDataUpdater](../../api/inv/inv-hpi-data-updater.mdx)
-- [InvHpiFit](../../api/inv/inv-hpi-fit.mdx)
-- [InvHpiModelParameters](../../api/inv/inv-hpi-model-parameters.mdx)
+- [HPIFit](../../api/inv/hpi-fit.mdx)
+- [HPIDataUpdater](../../api/inv/hpi-data-updater.mdx)
+- [HPIModelParameters](../../api/inv/hpi-model-parameters.mdx)
 
 ## Source
 
@@ -96,8 +95,8 @@ The documented classes this example uses most:
 #include <mne/io/io.h>
 #include <mne/core/info.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/inv/hpi/inv_hpi_fit.h>
-#include <mne/inv/hpi/inv_hpi_data_updater.h>
+#include <mne/inv/hpi/hpi_fit.h>
+#include <mne/inv/hpi/hpi_data_updater.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
 #include <mne/fwd/compute/sensor_coil_set.h>
@@ -180,7 +179,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
 
 //=============================================================================================================
 /**
- * @param[in] position   Head positions, one row per fit, in the MaxFilter layout of InvHpiFit::storeHeadPosition().
+ * @param[in] position   Head positions, one row per fit, in the MaxFilter layout of HPIFit::storeHeadPosition().
  * @param[in] row        Row of @p position.
  * @param[in] reference  Rotation the angle is measured from.
  *
@@ -199,7 +198,7 @@ double rotation_angle(const MatrixXd& position, Index row, const Quaterniond& re
  * dev_head_t of the file) over time, together with the MaxFilter head positions of the same recording, if
  * given, as a figure.
  *
- * @param[in] position    The fits, one row per fit in the layout of InvHpiFit::storeHeadPosition().
+ * @param[in] position    The fits, one row per fit in the layout of HPIFit::storeHeadPosition().
  * @param[in] times       Start of the window of each fit in s.
  * @param[in] window      Length of the windows in s.
  * @param[in] maxfilter   MaxFilter head positions in the same layout, time in s in column 0; may be empty.
@@ -381,8 +380,8 @@ int main(int argc, char* argv[])
     // if debugging files are necessary set bDoDebug = true;
     QString sHPIResourceDir = QCoreApplication::applicationDirPath() + "/HPIFittingDebug";
 
-    InvHpiDataUpdater hpiDataUpdater = InvHpiDataUpdater(pInfo);
-    InvHpiFit HPI = InvHpiFit(hpiDataUpdater.getSensors());
+    HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
+    HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 
     MatrixXd matAmplitudes;
     MatrixXd matCoilLoc(4, 3);
@@ -401,14 +400,13 @@ int main(int argc, char* argv[])
     const auto& matProjectedData = hpiDataUpdater.getProjectedData();
     const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
     const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();
-    InvHpiModelParameters hpiModelParameters(vecFreqs,
+    HPIModelParameters hpiModelParameters(vecFreqs,
                                              pInfo->sfreq,
                                              pInfo->linefreq,
                                              bFast);
 
-    HpiFitResult hpiFitResult;
-    HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true, hpiFitResult);
-    hpiModelParameters = InvHpiModelParameters(hpiFitResult.hpiFreqs,
+    HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true);
+    hpiModelParameters = HPIModelParameters(HPI.hpiFreqs,
                                                pInfo->sfreq,
                                                pInfo->linefreq,
                                                bFast);
@@ -436,19 +434,18 @@ int main(int argc, char* argv[])
         HPI.fit(matProjectedDataLoop,
                 matPreparedProjectorsLoop,
                 hpiModelParameters,
-                matCoilsHead,
-                hpiFitResult);
+                matCoilsHead);
         fTimer = timer.elapsed();
 
-        InvHpiFit::storeHeadPosition(vecTime(i), hpiFitResult.devHeadTrans.trans, matPosition, hpiFitResult.GoF, hpiFitResult.errorDistances);
+        HPIFit::storeHeadPosition(vecTime(i), HPI.devHeadTrans.trans, matPosition, HPI.GoF, HPI.errorDistances);
         matPosition(i, 9) = fTimer;
         // if big head displacement occures, update debHeadTrans
-        if (InvHpiFit::compareTransformation(transDevHead.trans, hpiFitResult.devHeadTrans.trans, fThreshRot, fThreshTrans)) {
-            transDevHead = hpiFitResult.devHeadTrans;
+        if (HPIFit::compareTransformation(transDevHead.trans, HPI.devHeadTrans.trans, fThreshRot, fThreshTrans)) {
+            transDevHead = HPI.devHeadTrans;
             Log::info("dev_head_t has been updated.");
         }
         if (bVerbose) {
-            Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, hpiFitResult.errorDistances[0] * 1000, hpiFitResult.errorDistances[1] * 1000, hpiFitResult.errorDistances[2] * 1000, hpiFitResult.errorDistances[3] * 1000, hpiFitResult.GoF[0], hpiFitResult.GoF[1], hpiFitResult.GoF[2], hpiFitResult.GoF[3]);
+            Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, HPI.errorDistances[0] * 1000, HPI.errorDistances[1] * 1000, HPI.errorDistances[2] * 1000, HPI.errorDistances[3] * 1000, HPI.GoF[0], HPI.GoF[1], HPI.GoF[2], HPI.GoF[3]);
         }
     }
     Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duration: {} ms", vecTime.size(), matPosition.col(7).mean() * 100, matPosition.col(8).mean() * 1000, matPosition.col(9).mean());

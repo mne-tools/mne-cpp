@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Tree-item holding a fitted InvEcdSet for the DipoleObject instancing pipeline.
+ * @brief    Tree-item holding a fitted Dipole for the DipoleObject instancing pipeline.
  */
 
 //=============================================================================================================
@@ -19,13 +19,13 @@
 namespace mne::viz::qt
 {
 
-DipoleTreeItem::DipoleTreeItem(const QString& text, const mne::InvEcdSet& set, int type)
+DipoleTreeItem::DipoleTreeItem(const QString& text, const mne::Dipole& set, int type)
 : AbstractTreeItem(text, type)
 , m_ecdSet(set)
 {
 }
 
-const mne::InvEcdSet& DipoleTreeItem::ecdSet() const
+const mne::Dipole& DipoleTreeItem::ecdSet() const
 {
     return m_ecdSet;
 }

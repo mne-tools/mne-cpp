@@ -17,10 +17,9 @@
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/surface_projector.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/bem/bem_surface_set.h>
@@ -33,8 +32,8 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -70,7 +69,7 @@ class TestMneInvCoverage : public QObject
 private slots:
     void initTestCase();
 
-    // --- InvOperator ---
+    // --- InverseOperator ---
     void testCheckChNamesMatch();
     void testCheckChNamesMismatch();
     void testCheckChNamesEmpty();
@@ -87,7 +86,7 @@ private slots:
     void testSourceSpaceVertexCount();
     void testSourceSpaceHemispheres();
 
-    // --- InvSourceEstimate ---
+    // --- SourceEstimate ---
     void testSourceEstimateConstruction();
     void testSourceEstimateTimeSampling();
     void testSourceEstimateReduce();
@@ -100,7 +99,7 @@ private slots:
     // --- Epochs ---
     void testEpochDataListFromRaw();
 
-    // --- InvMinimumNorm ---
+    // --- MinimumNorm ---
     void testMinNormSetup();
     void testMinNormCalculateInverse();
 
@@ -147,7 +146,7 @@ void TestMneInvCoverage::initTestCase()
 }
 
 //=============================================================================================================
-// InvOperator: check_ch_names
+// InverseOperator: check_ch_names
 //=============================================================================================================
 
 void TestMneInvCoverage::testCheckChNamesMatch()
@@ -165,7 +164,7 @@ void TestMneInvCoverage::testCheckChNamesMatch()
     info.ch_names.push_back("MEG 0121");
 
     // Create inverse operator with same channels
-    InvOperator invOp;
+    InverseOperator invOp;
     invOp.noise_cov = Covariance();
     invOp.noise_cov.names.push_back("MEG 0111");
     invOp.noise_cov.names.push_back("MEG 0121");
@@ -188,7 +187,7 @@ void TestMneInvCoverage::testCheckChNamesMismatch()
     info.nchan = 1;
     info.ch_names.push_back("MEG 0111");
 
-    InvOperator invOp;
+    InverseOperator invOp;
     invOp.noise_cov = Covariance();
     invOp.noise_cov.names.push_back("DIFFERENT_CHANNEL");
 
@@ -201,7 +200,7 @@ void TestMneInvCoverage::testCheckChNamesMismatch()
 void TestMneInvCoverage::testCheckChNamesEmpty()
 {
     Info info;
-    InvOperator invOp;
+    InverseOperator invOp;
     invOp.noise_cov = Covariance();
 
     bool ok = invOp.check_ch_names(info);
@@ -375,7 +374,7 @@ void TestMneInvCoverage::testSourceEstimateConstruction()
     float tmin = 0.0f;
     float tstep = 0.001f; // 1ms
 
-    InvSourceEstimate stc(data, vertices, tmin, tstep);
+    SourceEstimate stc(data, vertices, tmin, tstep);
     QCOMPARE(stc.data.rows(), (Eigen::Index)nSources);
     QCOMPARE(stc.data.cols(), (Eigen::Index)nTimes);
     QVERIFY(qAbs(stc.tmin - tmin) < 1e-6);
@@ -390,7 +389,7 @@ void TestMneInvCoverage::testSourceEstimateTimeSampling()
     float tmin = -0.1f;
     float tstep = 0.002f;
 
-    InvSourceEstimate stc(data, vertices, tmin, tstep);
+    SourceEstimate stc(data, vertices, tmin, tstep);
     // times vector should span from tmin to tmin + (ncols-1)*tstep
     QCOMPARE(stc.times.size(), (Eigen::Index)100);
     QVERIFY(qAbs(stc.times(0) - (-0.1f)) < 1e-5f);
@@ -404,9 +403,9 @@ void TestMneInvCoverage::testSourceEstimateReduce()
     float tmin = 0.0f;
     float tstep = 0.001f;
 
-    InvSourceEstimate stc(data, vertices, tmin, tstep);
+    SourceEstimate stc(data, vertices, tmin, tstep);
     // Reduce: take 50 samples starting at index 10
-    InvSourceEstimate reduced = stc.reduce(10, 50);
+    SourceEstimate reduced = stc.reduce(10, 50);
     QCOMPARE(reduced.data.cols(), (Eigen::Index)50);
     QCOMPARE(reduced.data.rows(), stc.data.rows());
 }
@@ -494,7 +493,7 @@ void TestMneInvCoverage::testEpochDataListFromRaw()
 }
 
 //=============================================================================================================
-// InvMinimumNorm
+// MinimumNorm
 //=============================================================================================================
 
 void TestMneInvCoverage::testMinNormSetup()
@@ -513,7 +512,7 @@ void TestMneInvCoverage::testMinNormSetup()
     Covariance noiseCov = read_cov(covPath().toStdString()).value();
 
     // Prepare inverse operator
-    InvOperator invOp = InvOperator::make_inverse_operator(
+    InverseOperator invOp = InverseOperator::make_inverse_operator(
         raw.info, fwd, noiseCov);
 
     QVERIFY(!invOp.noise_cov.empty());
@@ -534,7 +533,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
     Covariance noiseCov = read_cov(covPath().toStdString()).value();
 
     // Prepare inverse operator
-    InvOperator invOp = InvOperator::make_inverse_operator(
+    InverseOperator invOp = InverseOperator::make_inverse_operator(
         raw.info, fwd, noiseCov);
 
     // Read evoked data
@@ -542,10 +541,10 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
     QVERIFY2(!evokedSet.evoked.empty(), "No evoked data found in file");
 
     // Setup minimum norm and calculate inverse
-    InvMinimumNorm invMNE(invOp, 1.0f / 9.0f, "dSPM");
+    MinimumNorm invMNE(invOp, 1.0f / 9.0f, "dSPM");
     invMNE.doInverseSetup(1, false);
 
-    InvSourceEstimate stc = invMNE.calculateInverse(evokedSet.evoked[0]);
+    SourceEstimate stc = invMNE.calculateInverse(evokedSet.evoked[0]);
     QVERIFY(stc.data.rows() > 0);
     QVERIFY(stc.data.cols() > 0);
     QVERIFY(stc.tstep > 0);

@@ -7,13 +7,13 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     June 2025
- * @brief    Strongly-typed enumerations that tag a source estimate with the inverse method, source-space type, and orientation constraint that produced it.
+ * @brief    Strongly-typed enumerations that tag a source estimate with the inverse method and the orientation constraint that produced it.
  *
- * Defines @ref mne::InvEstimateMethod (MNE, dSPM, sLORETA, eLORETA,
- * LCMV, DICS, SAM, MixedNorm, GammaMAP, DipoleFit, RapMusic, PwlRapMusic),
- * @ref mne::InvSourceSpaceType (surface, volume, mixed, discrete) and
- * @ref mne::InvOrientationType (fixed, free, loose). These tags travel
- * on every @ref mne::InvSourceEstimate so downstream consumers
+ * Defines @ref mne::InverseMethod (MNE, dSPM, sLORETA, eLORETA,
+ * LCMV, DICS, SAM, MixedNorm, GammaMAP, DipoleFit, RapMusic, PwlRapMusic) and
+ * @ref mne::SourceOrientation (fixed, free, loose). Together with the
+ * @ref mne::SourceSpaceType of the source space, these tags travel
+ * on every @ref mne::SourceEstimate so downstream consumers
  * (visualisation, ROI extraction, tokenisation, CSV export) can branch on
  * the algorithm and geometry that produced the data without re-inspecting
  * matrix shapes.
@@ -33,7 +33,7 @@ namespace mne
 /**
  * Enumerates the inverse estimation method that produced a source estimate.
  */
-enum class InvEstimateMethod
+enum class InverseMethod
 {
     Unknown = 0,
     MNE,
@@ -52,22 +52,9 @@ enum class InvEstimateMethod
 
 //=============================================================================================================
 /**
- * Enumerates the source space type underlying a source estimate.
- */
-enum class InvSourceSpaceType
-{
-    Unknown = 0,
-    Surface,
-    Volume,
-    Mixed,
-    Discrete
-};
-
-//=============================================================================================================
-/**
  * Enumerates the orientation constraint used during source estimation.
  */
-enum class InvOrientationType
+enum class SourceOrientation
 {
     Unknown = 0,
     Fixed,

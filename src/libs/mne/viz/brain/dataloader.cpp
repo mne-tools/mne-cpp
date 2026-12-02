@@ -288,9 +288,9 @@ std::shared_ptr<BrainSurface> DataLoader::loadHelmetSurface(
 
 //=============================================================================================================
 
-InvEcdSet DataLoader::loadDipoles(const std::filesystem::path& dipPath)
+mne::Dipole DataLoader::loadDipoles(const std::filesystem::path& dipPath)
 {
-    InvEcdSet ecdSet = InvEcdSet::read_dipoles_dip(dipPath);
+    mne::Dipole ecdSet = mne::Dipole::read_dipoles_dip(dipPath);
     if (ecdSet.size() == 0) {
         mne::Log::warning("DataLoader: Failed to load dipoles from {}", mne::utf8_from_path(dipPath));
     }

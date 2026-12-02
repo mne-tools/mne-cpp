@@ -11,7 +11,7 @@
  * @brief    Implementation of the apply-inverse / compute-PSD convenience helpers declared in @c inv_convenience.h.
  *
  * Implements the epoch / raw loops by constructing a single
- * @ref InvMinimumNorm kernel and re-applying it, MNE-Python's whitened-data
+ * @ref MinimumNorm kernel and re-applying it, MNE-Python's whitened-data
  * SNR estimate, and the Welch PSD that re-uses
  * the @c utils/spectral primitives to keep the spectral pipeline
  * identical to the one used elsewhere in mne-cpp.
@@ -25,9 +25,9 @@
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include "minimum_norm/inv_minimum_norm.h"
+#include "minimum_norm/minimum_norm.h"
 
-#include "inv_operator.h"
+#include "inverse_operator.h"
 #include <mne/fwd/forward.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/core/evoked.h>
@@ -111,16 +111,16 @@ VectorXd computeRowPsd(const VectorXd& row, int nFft, double sfreq)
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-std::vector<InvSourceEstimate> mne::apply_inverse_epochs(
+std::vector<SourceEstimate> mne::apply_inverse_epochs(
     const std::vector<MatrixXd>& epochs,
-    const InvOperator& inverse,
+    const InverseOperator& inverse,
     float lambda2,
     std::string_view method,
     float tmin,
     float tstep,
     bool pickNormal)
 {
-    std::vector<InvSourceEstimate> results;
+    std::vector<SourceEstimate> results;
 
     if (epochs.empty()) {
         mne::Log::warning("[apply_inverse_epochs] No epochs provided.");
@@ -128,7 +128,7 @@ std::vector<InvSourceEstimate> mne::apply_inverse_epochs(
     }
 
     // Create the minimum norm estimator
-    InvMinimumNorm mn(inverse, lambda2, method);
+    MinimumNorm mn(inverse, lambda2, method);
 
     // Setup once with nave=1 (per-epoch)
     mn.doInverseSetup(1, pickNormal);
@@ -146,9 +146,9 @@ std::vector<InvSourceEstimate> mne::apply_inverse_epochs(
 
 //=============================================================================================================
 
-InvSourceEstimate mne::apply_inverse_raw(
+SourceEstimate mne::apply_inverse_raw(
     const Raw& raw,
-    const InvOperator& inverse,
+    const InverseOperator& inverse,
     float lambda2,
     std::string_view method,
     int from,
@@ -165,7 +165,7 @@ InvSourceEstimate mne::apply_inverse_raw(
     RowVectorXi picks = Info::pick_channels(raw.info.ch_names, inverse.noise_cov.names);
     if (picks.size() == 0) {
         mne::Log::warning("[apply_inverse_raw] No channels match the inverse operator.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // Read raw data
@@ -174,14 +174,14 @@ InvSourceEstimate mne::apply_inverse_raw(
 
     if (data.cols() == 0) {
         mne::Log::warning("[apply_inverse_raw] No data read from raw file.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     float tmin = static_cast<float>(from) / raw.info.sfreq;
     float tstep = 1.0f / raw.info.sfreq;
 
     // Apply inverse
-    InvMinimumNorm mn(inverse, lambda2, method);
+    MinimumNorm mn(inverse, lambda2, method);
     mn.doInverseSetup(1, pickNormal);
 
     return mn.calculateInverse(data, tmin, tstep, pickNormal);
@@ -189,7 +189,7 @@ InvSourceEstimate mne::apply_inverse_raw(
 
 //=============================================================================================================
 
-Evoked mne::apply_forward(const Forward& fwd, const InvSourceEstimate& stc, const Info& info)
+Evoked mne::apply_forward(const Forward& fwd, const SourceEstimate& stc, const Info& info)
 {
     // Adapted from mne.forward.forward.apply_forward / _apply_forward (MNE-Python, BSD-3-Clause).
     if (fwd.sol.data.size() == 0 || stc.empty()) {
@@ -263,11 +263,11 @@ Evoked mne::apply_forward(const Forward& fwd, const InvSourceEstimate& stc, cons
 
 std::pair<VectorXd, VectorXd> mne::estimate_snr(
     const Evoked& evoked,
-    const InvOperator& inverse)
+    const InverseOperator& inverse)
 {
     // Adapted from MNE-Python mne.minimum_norm.estimate_snr (BSD-3-Clause), itself after
     // compute_regularization in MNE-C's mne_analyze/regularization.c.
-    const InvOperator inv = inverse.prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
+    const InverseOperator inv = inverse.prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
     if (inv.eigen_fields.empty()) {
         mne::Log::warning("[estimate_snr] Could not prepare the inverse operator.");
         return std::pair<VectorXd, VectorXd>();
@@ -380,7 +380,7 @@ std::pair<MatrixXd, int> mne::compute_whitener(
 //=============================================================================================================
 
 std::pair<MatrixXd, VectorXd> mne::compute_source_psd(
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     float sfreq,
     float fmin,
     float fmax,
@@ -444,7 +444,7 @@ std::pair<MatrixXd, VectorXd> mne::compute_source_psd(
 //=============================================================================================================
 
 std::map<std::string, VectorXd> mne::compute_source_band_power(
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     float sfreq,
     const std::map<std::string, std::pair<float, float>>& bands)
 {

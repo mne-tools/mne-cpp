@@ -9,7 +9,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.7
  * @date     October, 2020
- * @brief    Definition of the InvDipoleFit class.
+ * @brief    Definition of the DipoleFit class.
  */
 
 //=============================================================================================================
@@ -30,9 +30,9 @@
 #include <anShared/Model/dipolefitmodel.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit_data.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole_fit_data.h>
+#include <mne/inv/dipole_fit/dipole_fit.h>
+#include <mne/inv/dipole_fit/dipole.h>
 #include <mne/base/thread_pool.h>
 
 //=============================================================================================================
@@ -58,13 +58,13 @@ using namespace mne::analyze;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvDipoleFit::InvDipoleFit()
+DipoleFit::DipoleFit()
 {
 }
 
 //=============================================================================================================
 
-InvDipoleFit::~InvDipoleFit()
+DipoleFit::~DipoleFit()
 {
     if (m_Future.valid()) {
         m_Future.wait();
@@ -73,42 +73,42 @@ InvDipoleFit::~InvDipoleFit()
 
 //=============================================================================================================
 
-QSharedPointer<AbstractPlugin> InvDipoleFit::clone() const
+QSharedPointer<AbstractPlugin> DipoleFit::clone() const
 {
-    QSharedPointer<InvDipoleFit> pDipoleFitClone = QSharedPointer<InvDipoleFit>::create();
+    QSharedPointer<DipoleFit> pDipoleFitClone = QSharedPointer<DipoleFit>::create();
     return pDipoleFitClone;
 }
 
 //=============================================================================================================
 
-void InvDipoleFit::init()
+void DipoleFit::init()
 {
     m_pCommu = new Communicator(this);
 }
 
 //=============================================================================================================
 
-void InvDipoleFit::unload()
+void DipoleFit::unload()
 {
 }
 
 //=============================================================================================================
 
-QString InvDipoleFit::getName() const
+QString DipoleFit::getName() const
 {
     return "Dipole Fit";
 }
 
 //=============================================================================================================
 
-QMenu* InvDipoleFit::getMenu()
+QMenu* DipoleFit::getMenu()
 {
     return nullptr;
 }
 
 //=============================================================================================================
 
-QDockWidget* InvDipoleFit::getControl()
+QDockWidget* DipoleFit::getControl()
 {
     using mne::viz::DipoleFitPanel;
     auto pDockWidgt = std::make_unique<QDockWidget>(getName());
@@ -155,16 +155,16 @@ QDockWidget* InvDipoleFit::getControl()
             panel->add_model(kind, sModelName.toStdString());
         };
     };
-    connect(this, &InvDipoleFit::newBemModel, pDipoleView, add(DipoleFitPanel::Model::Bem));
-    connect(this, &InvDipoleFit::newCovarianceModel, pDipoleView, add(DipoleFitPanel::Model::Noise));
-    connect(this, &InvDipoleFit::newMriModel, pDipoleView, add(DipoleFitPanel::Model::Mri));
-    connect(this, &InvDipoleFit::newMeasurment, pDipoleView, add(DipoleFitPanel::Model::Measurement));
-    connect(this, &InvDipoleFit::getUpdate, pDipoleView, [panel]() {
+    connect(this, &DipoleFit::newBemModel, pDipoleView, add(DipoleFitPanel::Model::Bem));
+    connect(this, &DipoleFit::newCovarianceModel, pDipoleView, add(DipoleFitPanel::Model::Noise));
+    connect(this, &DipoleFit::newMriModel, pDipoleView, add(DipoleFitPanel::Model::Mri));
+    connect(this, &DipoleFit::newMeasurment, pDipoleView, add(DipoleFitPanel::Model::Measurement));
+    connect(this, &DipoleFit::getUpdate, pDipoleView, [panel]() {
         panel->report_parameters();
     });
-    connect(this, &InvDipoleFit::removeModel, pDipoleView, [this, panel](const QString& sModelName, int iType) {
+    connect(this, &DipoleFit::removeModel, pDipoleView, [this, panel](const QString& sModelName, int iType) {
         if (iType < 1 || iType > 4) {
-            mne::Log::warning("[InvDipoleFit::removeModel] Model type not recognized");
+            mne::Log::warning("[DipoleFit::removeModel] Model type not recognized");
             return;
         }
         const auto kind = static_cast<DipoleFitPanel::Model>(iType);
@@ -187,14 +187,14 @@ QDockWidget* InvDipoleFit::getControl()
 
 //=============================================================================================================
 
-QWidget* InvDipoleFit::getView()
+QWidget* DipoleFit::getView()
 {
     return nullptr;
 }
 
 //=============================================================================================================
 
-void InvDipoleFit::handleEvent(QSharedPointer<Event> e)
+void DipoleFit::handleEvent(QSharedPointer<Event> e)
 {
     switch (e->getType()) {
         case EVENT_TYPE::SELECTED_MODEL_CHANGED:
@@ -204,14 +204,14 @@ void InvDipoleFit::handleEvent(QSharedPointer<Event> e)
             onModelRemoved(e->getData().value<QSharedPointer<mne::analyze::AbstractModel>>());
             break;
         default:
-            mne::Log::warning("[InvDipoleFit::handleEvent] received an Event that is not handled by switch-cases");
+            mne::Log::warning("[DipoleFit::handleEvent] received an Event that is not handled by switch-cases");
             break;
     }
 }
 
 //=============================================================================================================
 
-QVector<EVENT_TYPE> InvDipoleFit::getEventSubscriptions(void) const
+QVector<EVENT_TYPE> DipoleFit::getEventSubscriptions(void) const
 {
     QVector<EVENT_TYPE> temp;
     temp.push_back(SELECTED_MODEL_CHANGED);
@@ -221,7 +221,7 @@ QVector<EVENT_TYPE> InvDipoleFit::getEventSubscriptions(void) const
 
 //=============================================================================================================
 
-void InvDipoleFit::onPerformDipoleFit(const QString& sFitName)
+void DipoleFit::onPerformDipoleFit(const QString& sFitName)
 {
     m_sFitName = sFitName;
 
@@ -229,8 +229,8 @@ void InvDipoleFit::onPerformDipoleFit(const QString& sFitName)
 
     // Only the most recently started fit reports its result
     const quint64 iGeneration = ++m_iFitGeneration;
-    m_Future = mne::ThreadPool::global().submit([this, pThis = QPointer<InvDipoleFit>(this), iGeneration] {
-        mne::InvEcdSet ecdSet = this->dipoleFitCalculation();
+    m_Future = mne::ThreadPool::global().submit([this, pThis = QPointer<DipoleFit>(this), iGeneration] {
+        mne::Dipole ecdSet = this->dipoleFitCalculation();
         if (pThis) {
             QMetaObject::invokeMethod(pThis, [this, iGeneration] {
                 if (iGeneration == m_iFitGeneration) {
@@ -243,7 +243,7 @@ void InvDipoleFit::onPerformDipoleFit(const QString& sFitName)
 
 //=============================================================================================================
 
-void InvDipoleFit::onModalityChanged(bool bEEG, bool bMEG)
+void DipoleFit::onModalityChanged(bool bEEG, bool bMEG)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -253,10 +253,10 @@ void InvDipoleFit::onModalityChanged(bool bEEG, bool bMEG)
 
 //=============================================================================================================
 
-void InvDipoleFit::onTimeChanged(int iMin,
-                                 int iMax,
-                                 int iStep,
-                                 int iInt)
+void DipoleFit::onTimeChanged(int iMin,
+                              int iMax,
+                              int iStep,
+                              int iInt)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -268,8 +268,8 @@ void InvDipoleFit::onTimeChanged(int iMin,
 
 //=============================================================================================================
 
-void InvDipoleFit::onFittingChanged(float fMinDistance,
-                                    float fSize)
+void DipoleFit::onFittingChanged(float fMinDistance,
+                                 float fSize)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -279,7 +279,7 @@ void InvDipoleFit::onFittingChanged(float fMinDistance,
 
 //=============================================================================================================
 
-void InvDipoleFit::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewModel)
+void DipoleFit::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewModel)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -312,7 +312,7 @@ void InvDipoleFit::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pN
 
 //=============================================================================================================
 
-void InvDipoleFit::newDipoleFit(mne::InvEcdSet set, const QString& sFitName)
+void DipoleFit::newDipoleFit(mne::Dipole set, const QString& sFitName)
 {
     QSharedPointer<mne::analyze::DipoleFitModel> pModel = QSharedPointer<mne::analyze::DipoleFitModel>(new mne::analyze::DipoleFitModel(set));
     m_pAnalyzeData->addModel<mne::analyze::DipoleFitModel>(pModel,
@@ -321,8 +321,8 @@ void InvDipoleFit::newDipoleFit(mne::InvEcdSet set, const QString& sFitName)
 
 //=============================================================================================================
 
-void InvDipoleFit::onBaselineChanged(int iBMin,
-                                     int iBMax)
+void DipoleFit::onBaselineChanged(int iBMin,
+                                  int iBMax)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -332,9 +332,9 @@ void InvDipoleFit::onBaselineChanged(int iBMin,
 
 //=============================================================================================================
 
-void InvDipoleFit::onNoiseChanged(double dGrad,
-                                  double dMag,
-                                  double dEeg)
+void DipoleFit::onNoiseChanged(double dGrad,
+                               double dMag,
+                               double dEeg)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -345,9 +345,9 @@ void InvDipoleFit::onNoiseChanged(double dGrad,
 
 //=============================================================================================================
 
-void InvDipoleFit::onRegChanged(double dRegGrad,
-                                double dRegMag,
-                                double dRegEeg)
+void DipoleFit::onRegChanged(double dRegGrad,
+                             double dRegMag,
+                             double dRegEeg)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -358,7 +358,7 @@ void InvDipoleFit::onRegChanged(double dRegGrad,
 
 //=============================================================================================================
 
-void InvDipoleFit::onSetChanged(int iSet)
+void DipoleFit::onSetChanged(int iSet)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -367,10 +367,10 @@ void InvDipoleFit::onSetChanged(int iSet)
 
 //=============================================================================================================
 
-void InvDipoleFit::onSphereChanged(double dX,
-                                   double dY,
-                                   double dZ,
-                                   double dRadius)
+void DipoleFit::onSphereChanged(double dX,
+                                double dY,
+                                double dZ,
+                                double dRadius)
 {
     QMutexLocker lock(&m_FitMutex);
 
@@ -383,7 +383,7 @@ void InvDipoleFit::onSphereChanged(double dX,
 
 //=============================================================================================================
 
-void InvDipoleFit::onNewBemSelected(const QString& sName)
+void DipoleFit::onNewBemSelected(const QString& sName)
 {
     if (sName == "None") {
         m_DipoleSettings.bemname = "";
@@ -399,7 +399,7 @@ void InvDipoleFit::onNewBemSelected(const QString& sName)
 
 //=============================================================================================================
 
-void InvDipoleFit::onModelSelected(int iType, const QString& sName)
+void DipoleFit::onModelSelected(int iType, const QString& sName)
 {
     switch (iType) {
         case 1:
@@ -419,7 +419,7 @@ void InvDipoleFit::onModelSelected(int iType, const QString& sName)
 
 //=============================================================================================================
 
-void InvDipoleFit::onNewMriSelected(const QString& sName)
+void DipoleFit::onNewMriSelected(const QString& sName)
 {
     if (sName == "None") {
         m_DipoleSettings.mriname = "";
@@ -435,7 +435,7 @@ void InvDipoleFit::onNewMriSelected(const QString& sName)
 
 //=============================================================================================================
 
-void InvDipoleFit::onNewNoiseSelected(const QString& sName)
+void DipoleFit::onNewNoiseSelected(const QString& sName)
 {
     if (sName == "None") {
         m_DipoleSettings.noisename = "";
@@ -451,14 +451,14 @@ void InvDipoleFit::onNewNoiseSelected(const QString& sName)
 
 //=============================================================================================================
 
-void InvDipoleFit::onNewMeasSelected(const QString& sName)
+void DipoleFit::onNewMeasSelected(const QString& sName)
 {
     if (sName == "None") {
         m_DipoleSettings.measname = "";
         return;
     }
 
-    //qDebug() << "InvDipoleFit::onNewMeasSelected";
+    //qDebug() << "DipoleFit::onNewMeasSelected";
     for (QSharedPointer<mne::analyze::AbstractModel> pModel : m_ModelList) {
         if (QFileInfo(pModel->getModelPath()).fileName() == sName) {
             if (pModel->getType() == MODEL_TYPE::ANSHAREDLIB_AVERAGING_MODEL) {
@@ -474,20 +474,20 @@ void InvDipoleFit::onNewMeasSelected(const QString& sName)
 
 //=============================================================================================================
 
-mne::InvEcdSet InvDipoleFit::dipoleFitCalculation()
+mne::Dipole DipoleFit::dipoleFitCalculation()
 {
     QMutexLocker lock(&m_FitMutex);
 
     mne::Log::info("Checking integrity...");
     if (!m_DipoleSettings.checkIntegrity()) {
-        return mne::InvEcdSet();
+        return mne::Dipole();
     }
 
     mne::Log::info("Initializing settings...");
-    mne::InvDipoleFit dipFit(&m_DipoleSettings);
+    mne::DipoleFit dipFit(&m_DipoleSettings);
 
     mne::Log::info("Calculating fit...");
-    mne::InvEcdSet ecdSet = dipFit.calculateFit();
+    mne::Dipole ecdSet = dipFit.calculateFit();
 
     mne::Log::info("Done!");
     return ecdSet;
@@ -495,7 +495,7 @@ mne::InvEcdSet InvDipoleFit::dipoleFitCalculation()
 
 //=============================================================================================================
 
-void InvDipoleFit::dipoleFitResults()
+void DipoleFit::dipoleFitResults()
 {
     newDipoleFit(m_Future.get(), m_sFitName);
 
@@ -504,7 +504,7 @@ void InvDipoleFit::dipoleFitResults()
 
 //=============================================================================================================
 
-void InvDipoleFit::onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pRemovedModel)
+void DipoleFit::onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pRemovedModel)
 {
     for (QSharedPointer<mne::analyze::AbstractModel> pModel : m_ModelList) {
         if (pModel == pRemovedModel) {
@@ -528,21 +528,21 @@ void InvDipoleFit::onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pR
 
 //=============================================================================================================
 
-void InvDipoleFit::triggerLoadingStart(QString sMessage)
+void DipoleFit::triggerLoadingStart(QString sMessage)
 {
     m_pCommu->publishEvent(LOADING_START, QVariant::fromValue(sMessage));
 }
 
 //=============================================================================================================
 
-void InvDipoleFit::triggerLoadingEnd(QString sMessage)
+void DipoleFit::triggerLoadingEnd(QString sMessage)
 {
     m_pCommu->publishEvent(LOADING_END, QVariant::fromValue(sMessage));
 }
 
 //=============================================================================================================
 
-QString InvDipoleFit::getBuildInfo()
+QString DipoleFit::getBuildInfo()
 {
     return QString(DIPOLEFITPLUGIN::buildDateTime()) + QString(" - ") + QString(DIPOLEFITPLUGIN::buildHash());
 }

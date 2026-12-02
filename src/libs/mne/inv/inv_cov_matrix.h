@@ -75,7 +75,7 @@ namespace mne
 //=============================================================================================================
 
 class InvProjOp;
-class InvSssData;
+class SSSInfo;
 
 //=============================================================================================================
 /**
@@ -340,7 +340,7 @@ public:
     Eigen::VectorXd inv_lambda;                                                  /**< Inverse square-roots of eigenvalues (for whitening). */
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> eigen; /**< Eigenvectors of the covariance matrix (nzero columns removed). */
     std::unique_ptr<InvProjOp> proj;                                             /**< The projection operator active when this matrix was computed. */
-    std::unique_ptr<InvSssData> sss;                                             /**< SSS data from the associated raw data file. */
+    std::unique_ptr<SSSInfo> sss;                                                /**< SSS data from the associated raw data file. */
     Eigen::VectorXi ch_class;                                                    /**< Per-channel type classification for regularization (MEG grad, MEG mag, EEG). */
     StringList bads;                                                             /**< Channel names designated bad during computation. */
 };

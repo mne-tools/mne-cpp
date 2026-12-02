@@ -22,7 +22,7 @@
 #include "../Utils/types.h"
 #include "abstractmodel.h"
 
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
 // Eigen INCLUDES
@@ -57,7 +57,7 @@ public:
                    QObject* parent = nullptr);
 
     //=========================================================================================================
-    DipoleFitModel(mne::InvEcdSet InvEcdSet,
+    DipoleFitModel(mne::Dipole Dipole,
                    const QString& sFilePath = "",
                    const QByteArray& byteLoadedData = QByteArray(),
                    QObject* parent = nullptr);
@@ -128,7 +128,7 @@ public:
     inline QModelIndex parent(const QModelIndex& index) const override;
 
 private:
-    mne::InvEcdSet m_ECD_Set;
+    mne::Dipole m_ECD_Set;
 };
 
 //=============================================================================================================

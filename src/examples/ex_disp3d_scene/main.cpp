@@ -51,8 +51,8 @@
 #include <mne/viz/figures/font_text_metrics.h>
 
 #include <mne/connectivity/network/connectivity_network.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/source_estimate.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -394,7 +394,7 @@ int main(int argc, char* argv[])
     MatrixXd activity(2, 1);
     activity << 1.0, 0.1;
     SourceEstimateOverlay sourceOverlay;
-    sourceOverlay.setStcData(InvSourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
+    sourceOverlay.setStcData(SourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
     sourceOverlay.setThresholds(0.2f, 0.5f, 1.0f);
     sourceOverlay.applyToSurface(&patch, 0); // no interpolation matrix: values land on their own vertices
     //! [source_estimate_overlay_usage]
@@ -405,11 +405,11 @@ int main(int argc, char* argv[])
                  "SourceEstimateOverlay: the peak is white on Hot, sub-threshold vertices keep the cortex grey");
 
     //! [dipole_object_usage]
-    InvEcdSet dipoles;
-    InvEcd strong;
+    mne::Dipole dipoles;
+    ECD strong;
     strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
     strong.Q = Vector3f(0.0f, 0.0f, 20e-9f);
-    InvEcd weak;
+    ECD weak;
     weak.rd = Vector3f(0.03f, 0.0f, 0.05f);
     weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
     dipoles.push_back(strong);

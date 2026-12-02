@@ -25,7 +25,7 @@
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/inv/hpi/inv_hpi_model_parameters.h>
+#include <mne/inv/hpi/hpi_model_parameters.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -49,8 +49,8 @@ HeadPositionStream::HeadPositionStream(std::shared_ptr<Info> info, Settings sett
 : m_info(std::move(info))
 , m_settings(std::move(settings))
 , m_updater(m_info)
-, m_fit(m_updater.getSensors())
 , m_projectors(MatrixXd::Identity(m_info->nchan, m_info->nchan))
+, m_last(m_updater.getSensors())
 , m_initial(m_info->dev_head_t)
 {
     m_initial.from = FIFFV_COORD_DEVICE;
@@ -63,7 +63,7 @@ HeadPositionStream::HeadPositionStream(std::shared_ptr<Info> info, Settings sett
 
 //=============================================================================================================
 
-std::optional<HpiFitResult> HeadPositionStream::update(const MatrixXd& data)
+std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
 {
     if (data.rows() != m_ring.rows()) {
         Log::warning("[HeadPositionStream::update] Ignoring a block of {} channels; the measurement info has {}.", data.rows(), m_ring.rows());
@@ -95,9 +95,10 @@ std::optional<HpiFitResult> HeadPositionStream::update(const MatrixXd& data)
     samples.rightCols(m_next) = m_ring.leftCols(m_next);
     m_updater.prepareDataAndProjectors(samples, m_projectors);
 
-    const InvHpiModelParameters model(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
-    HpiFitResult result = m_last;
-    m_fit.fit(m_updater.getProjectedData(), m_updater.getProjectors(), model, m_updater.getHpiDigitizer(), std::exchange(m_order, false), result);
+    const HPIModelParameters model(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
+    // The last accepted fit is the start of this one
+    HPIFit result = m_last;
+    result.fit(m_updater.getProjectedData(), m_updater.getProjectors(), model, m_updater.getHpiDigitizer(), std::exchange(m_order, false));
     if (!result.hpiFreqs.empty()) {
         m_settings.coil_frequencies = result.hpiFreqs;
     }
@@ -109,7 +110,7 @@ std::optional<HpiFitResult> HeadPositionStream::update(const MatrixXd& data)
 
 //=============================================================================================================
 
-bool HeadPositionStream::accepted(const HpiFitResult& fit) const
+bool HeadPositionStream::accepted(const HPIFit& fit) const
 {
     if (fit.errorDistances.empty()) {
         return false;
@@ -166,7 +167,7 @@ void HeadPositionStream::set_info(std::shared_ptr<Info> info)
 {
     m_info = std::move(info);
     m_updater.checkForUpdate(m_info);
-    m_fit.checkForUpdate(m_updater.getSensors());
+    m_last.checkForUpdate(m_updater.getSensors());
 }
 
 //=============================================================================================================
@@ -186,5 +187,5 @@ void HeadPositionStream::set_window(int window, int hop)
 void HeadPositionStream::reset()
 {
     set_window(m_settings.window, m_settings.hop);
-    m_last = HpiFitResult();
+    m_last = HPIFit(m_updater.getSensors());
 }

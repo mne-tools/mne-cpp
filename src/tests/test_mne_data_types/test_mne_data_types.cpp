@@ -21,8 +21,8 @@
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fwd/forward_cluster_info.h>
@@ -34,7 +34,6 @@
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
@@ -323,34 +322,34 @@ private slots:
     }
 
     //=========================================================================
-    // InvOperator
+    // InverseOperator
     //=========================================================================
     void invOp_defaultCtor()
     {
-        InvOperator inv;
+        InverseOperator inv;
         QVERIFY(!inv.isFixedOrient());
     }
 
     void invOp_copyCtor()
     {
-        InvOperator inv;
-        InvOperator copy(inv);
+        InverseOperator inv;
+        InverseOperator copy(inv);
         QVERIFY(!copy.isFixedOrient());
     }
 
     void invOp_kernel()
     {
-        InvOperator inv;
+        InverseOperator inv;
         MatrixXd kernel = inv.getKernel();
         QCOMPARE(kernel.rows(), 0);
     }
 
     //=========================================================================
-    // InvSourceEstimate
+    // SourceEstimate
     //=========================================================================
     void sourceEstimate_defaultCtor()
     {
-        InvSourceEstimate stc;
+        SourceEstimate stc;
         QVERIFY(stc.empty());
     }
 
@@ -363,7 +362,7 @@ private slots:
         float tmin = 0.0f;
         float tstep = 0.001f;
 
-        InvSourceEstimate stc(data, vertices, tmin, tstep);
+        SourceEstimate stc(data, vertices, tmin, tstep);
         QVERIFY(!stc.empty());
         QCOMPARE(stc.data.rows(), 100);
         QCOMPARE(stc.data.cols(), 10);
@@ -420,7 +419,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvSourceEstimate — extended (reduce, clear, copy)
+    // SourceEstimate — extended (reduce, clear, copy)
     //=========================================================================
     void sourceEstimate_copyCtor()
     {
@@ -428,9 +427,9 @@ private slots:
         VectorXi vertices(50);
         for (int i = 0; i < 50; ++i)
             vertices(i) = i;
-        InvSourceEstimate stc(data, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(data, vertices, 0.0f, 0.001f);
 
-        InvSourceEstimate copy(stc);
+        SourceEstimate copy(stc);
         QVERIFY(!copy.empty());
         QCOMPARE(copy.data.rows(), 50);
         QCOMPARE(copy.data.cols(), 5);
@@ -442,9 +441,9 @@ private slots:
         VectorXi vertices(50);
         for (int i = 0; i < 50; ++i)
             vertices(i) = i;
-        InvSourceEstimate stc(data, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(data, vertices, 0.0f, 0.001f);
 
-        InvSourceEstimate reduced = stc.reduce(2, 5);
+        SourceEstimate reduced = stc.reduce(2, 5);
         QCOMPARE(reduced.data.cols(), 5);
     }
 
@@ -454,7 +453,7 @@ private slots:
         VectorXi vertices(10);
         for (int i = 0; i < 10; ++i)
             vertices(i) = i;
-        InvSourceEstimate stc(data, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(data, vertices, 0.0f, 0.001f);
         QVERIFY(!stc.empty());
 
         stc.clear();
@@ -545,7 +544,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvOperator — extended coverage
+    // InverseOperator — extended coverage
     //=========================================================================
     void invOp_readFromFile()
     {
@@ -560,7 +559,7 @@ private slots:
         }
         if (!QFile::exists(invPath))
             QSKIP("Inverse operator file not found");
-        InvOperator inv(invPath.toStdU16String());
+        InverseOperator inv(invPath.toStdU16String());
 
         // Verify construction loaded data
         QVERIFY(inv.noise_cov.data.rows() > 0);
@@ -915,7 +914,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvOperator — prepare and write
+    // InverseOperator — prepare and write
     //=========================================================================
     void invOp_prepareAndKernel()
     {
@@ -929,12 +928,12 @@ private slots:
         if (!QFile::exists(invPath))
             QSKIP("Inverse operator file not found");
 
-        InvOperator invOp(invPath.toStdU16String());
+        InverseOperator invOp(invPath.toStdU16String());
         QVERIFY(invOp.noise_cov.data.rows() > 0);
 
         // Prepare inverse operator
         float lambda2 = 1.0f / 9.0f;
-        InvOperator prepared = invOp.prepare_inverse_operator(1, lambda2, false, false);
+        InverseOperator prepared = invOp.prepare_inverse_operator(1, lambda2, false, false);
         QVERIFY(prepared.eigen_leads.data.rows() > 0);
     }
 
@@ -950,12 +949,12 @@ private slots:
         if (!QFile::exists(invPath))
             QSKIP("Inverse operator file not found");
 
-        const InvOperator invOp(invPath.toStdU16String());
+        const InverseOperator invOp(invPath.toStdU16String());
 
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("round-trip-inv.fif").toStdU16String();
         QVERIFY(invOp.write(path));
-        const InvOperator invRead(path);
+        const InverseOperator invRead(path);
 
         // Comparing only nsource would pass even if every other field were
         // lost. The unit in particular used to be dropped, because the writer

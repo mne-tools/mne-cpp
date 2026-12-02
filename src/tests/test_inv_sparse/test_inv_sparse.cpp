@@ -7,15 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for InvMxne and InvGammaMap sparse inverse solvers.
+ * @brief    Tests for MxNE and GammaMAP sparse inverse solvers.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/sparse/inv_mxne.h>
-#include <mne/inv/sparse/inv_gamma_map.h>
+#include <mne/inv/sparse/mxne.h>
+#include <mne/inv/sparse/gamma_map.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -144,7 +144,7 @@ void TestInvSparse::testMxneMatchesMnePython()
     // alpha = 0.2 * max_i ||G_i^T M||: only sources 5 and 22, row norms 5.48248 and 3.00622.
     MatrixXd gain, data;
     deterministicProblem(gain, data);
-    const InvMxneResult result = InvMxne::compute(gain, data, 1.3706862500771375);
+    const MxNE result = MxNE::compute(gain, data, 1.3706862500771375);
     MatrixXd x = MatrixXd::Zero(40, 10);
     for (int k = 0; k < std::ssize(result.activeVertices); ++k)
         x.row(result.activeVertices[k]) = result.stc.data.row(k);
@@ -164,7 +164,7 @@ void TestInvSparse::testGammaMapMatchesMnePython()
     // sources 5, 7, 22, 35.
     MatrixXd gain, data;
     deterministicProblem(gain, data);
-    const InvGammaMapResult result = InvGammaMap::compute(gain, data, 0.0025 * MatrixXd::Identity(20, 20), 5000, 1e-12, 1e-8);
+    const GammaMAP result = GammaMAP::compute(gain, data, 0.0025 * MatrixXd::Identity(20, 20), 5000, 1e-12, 1e-8);
     QCOMPARE(result.activeVertices, std::vector<int>({5, 7, 22, 35}));
     const double expected[4] = {6.848310575155952, 0.28156801539348963, 4.369723814282878, 0.26551421080291066};
     for (int k = 0; k < 4; ++k) {
@@ -183,7 +183,7 @@ void TestInvSparse::testMxneBasic()
     MatrixXd gain, data;
     createSyntheticForwardProblem(gain, data, nSensors, nSources, nTimes, {5, 15, 25});
 
-    InvMxneResult result = InvMxne::compute(gain, data, 1.0, 50, 1e-6);
+    MxNE result = MxNE::compute(gain, data, 1.0, 50, 1e-6);
 
     // Should produce some active vertices
     QVERIFY(result.activeVertices.size() > 0);
@@ -202,8 +202,8 @@ void TestInvSparse::testMxneSparsity()
     createSyntheticForwardProblem(gain, data, nSensors, nSources, nTimes, {10, 20});
 
     // High regularization should produce sparser solution
-    InvMxneResult sparse = InvMxne::compute(gain, data, 10.0, 50, 1e-6);
-    InvMxneResult dense = InvMxne::compute(gain, data, 0.01, 50, 1e-6);
+    MxNE sparse = MxNE::compute(gain, data, 10.0, 50, 1e-6);
+    MxNE dense = MxNE::compute(gain, data, 0.01, 50, 1e-6);
 
     QVERIFY(sparse.activeVertices.size() <= dense.activeVertices.size());
 }
@@ -219,7 +219,7 @@ void TestInvSparse::testMxneAlphaEffect()
     createSyntheticForwardProblem(gain, data, nSensors, nSources, nTimes, {5});
 
     // Very high alpha → very few or zero active sources
-    InvMxneResult result = InvMxne::compute(gain, data, 1000.0, 50, 1e-6);
+    MxNE result = MxNE::compute(gain, data, 1000.0, 50, 1e-6);
     QVERIFY(result.activeVertices.size() <= 5);
 }
 
@@ -233,7 +233,7 @@ void TestInvSparse::testMxneResidual()
     MatrixXd gain, data;
     createSyntheticForwardProblem(gain, data, nSensors, nSources, nTimes, {3, 7});
 
-    InvMxneResult result = InvMxne::compute(gain, data, 0.1, 100, 1e-6);
+    MxNE result = MxNE::compute(gain, data, 0.1, 100, 1e-6);
 
     // Residual should be non-negative
     QVERIFY(result.residualNorm >= 0.0);
@@ -250,7 +250,7 @@ void TestInvSparse::testMxneIterationCount()
     createSyntheticForwardProblem(gain, data, nSensors, nSources, nTimes, {2});
 
     int maxIter = 10;
-    InvMxneResult result = InvMxne::compute(gain, data, 1.0, maxIter, 1e-6);
+    MxNE result = MxNE::compute(gain, data, 1.0, maxIter, 1e-6);
 
     QVERIFY(result.nIterations <= maxIter);
     QVERIFY(result.nIterations >= 1);
@@ -269,7 +269,7 @@ void TestInvSparse::testGammaMapBasic()
     // Noise covariance — use moderate noise for numerical stability
     MatrixXd noiseCov = MatrixXd::Identity(nSensors, nSensors) * 0.1;
 
-    InvGammaMapResult result = InvGammaMap::compute(gain, data, noiseCov, 200, 1e-6, 1e-12);
+    GammaMAP result = GammaMAP::compute(gain, data, noiseCov, 200, 1e-6, 1e-12);
 
     QVERIFY(result.vecGamma.size() > 0);
     QVERIFY(result.nIterations > 0);
@@ -289,9 +289,9 @@ void TestInvSparse::testGammaMapSparsity()
     MatrixXd noiseCov = MatrixXd::Identity(nSensors, nSensors) * 0.01;
 
     // Low threshold → more active sources
-    InvGammaMapResult dense = InvGammaMap::compute(gain, data, noiseCov, 100, 1e-6, 1e-20);
+    GammaMAP dense = GammaMAP::compute(gain, data, noiseCov, 100, 1e-6, 1e-20);
     // High threshold → fewer active sources
-    InvGammaMapResult sparse = InvGammaMap::compute(gain, data, noiseCov, 100, 1e-6, 1e-2);
+    GammaMAP sparse = GammaMAP::compute(gain, data, noiseCov, 100, 1e-6, 1e-2);
 
     QVERIFY(sparse.activeVertices.size() <= dense.activeVertices.size());
 }
@@ -309,7 +309,7 @@ void TestInvSparse::testGammaMapConvergence()
     MatrixXd noiseCov = MatrixXd::Identity(nSensors, nSensors) * 0.1;
 
     int maxIter = 200;
-    InvGammaMapResult result = InvGammaMap::compute(gain, data, noiseCov, maxIter, 1e-6, 1e-10);
+    GammaMAP result = GammaMAP::compute(gain, data, noiseCov, maxIter, 1e-6, 1e-10);
 
     QVERIFY(result.nIterations <= maxIter);
     QVERIFY(result.nIterations >= 1);
@@ -327,11 +327,11 @@ void TestInvSparse::testGammaMapNoiseCovEffect()
 
     // Low noise → can recover more sources accurately
     MatrixXd lowNoiseCov = MatrixXd::Identity(nSensors, nSensors) * 0.001;
-    InvGammaMapResult lowNoise = InvGammaMap::compute(gain, data, lowNoiseCov, 100, 1e-6);
+    GammaMAP lowNoise = GammaMAP::compute(gain, data, lowNoiseCov, 100, 1e-6);
 
     // High noise → harder to distinguish signal
     MatrixXd highNoiseCov = MatrixXd::Identity(nSensors, nSensors) * 10.0;
-    InvGammaMapResult highNoise = InvGammaMap::compute(gain, data, highNoiseCov, 100, 1e-6);
+    GammaMAP highNoise = GammaMAP::compute(gain, data, highNoiseCov, 100, 1e-6);
 
     // Both produce one estimate row per active source, and the low-noise fit keeps some sources
     QVERIFY(!lowNoise.activeVertices.empty());

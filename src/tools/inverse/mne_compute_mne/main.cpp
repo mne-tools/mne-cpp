@@ -31,14 +31,13 @@
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_stream.h>
 
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 
 #include <mne/fs/label.h>
 
@@ -449,7 +448,7 @@ static bool writeDipFile(const std::string& fileName,
  * @param[in] data    Data of the inverse operator's channels (nChannels x nTimes).
  * @return The predicted data (nChannels x nTimes).
  */
-static MatrixXd predictedData(const InvOperator& inv, const MatrixXd& data)
+static MatrixXd predictedData(const InverseOperator& inv, const MatrixXd& data)
 {
     const MatrixXd& fields = inv.eigen_fields.data;
     const VectorXd weights = inv.sing.cwiseProduct(inv.reginv);
@@ -676,7 +675,7 @@ int main(int argc, char* argv[])
     // --labeltimebytime: Time-by-time layout for label ASCII output
     parser.add_option({{"labeltimebytime"}, "Use time-by-time layout for label ASCII output.", {}, {}});
 
-    // --- InvDipole output options ---
+    // --- MUSICDipole output options ---
 
     // --dip: Output dipole snapshot file
     parser.add_option({{"dip"}, "Write a dipole snapshot file at the time specified by --diptime.", "file", {}});
@@ -774,12 +773,12 @@ int main(int argc, char* argv[])
     Log::info("========================================");
     Log::info("Reading inverse operator from {}...", invName);
 
-    auto invOpRead = InvOperator::read(path_from_utf8(invName));
+    auto invOpRead = InverseOperator::read(path_from_utf8(invName));
     if (!invOpRead) {
         Log::critical("{}", invOpRead.error().what());
         return 1;
     }
-    InvOperator& invOp = *invOpRead;
+    InverseOperator& invOp = *invOpRead;
 
     Log::info("  Inverse operator: {} sources, {} channels", invOp.nsource, invOp.nchan);
     Log::info("  Source orientation: {}", invOp.isFixedOrient() ? "fixed" : "free");
@@ -954,10 +953,10 @@ int main(int argc, char* argv[])
 
     Log::info("\nComputing {} inverse solution (SNR={:.1f}, lambda2={:.4e}, nave={})...", method, snr, lambda2, nave);
 
-    InvMinimumNorm minimumNorm(invOp, lambda2, method);
+    MinimumNorm minimumNorm(invOp, lambda2, method);
     minimumNorm.doInverseSetup(nave, pickNormal);
 
-    InvSourceEstimate stc = minimumNorm.calculateInverse(data, tmin, tstep, pickNormal);
+    SourceEstimate stc = minimumNorm.calculateInverse(data, tmin, tstep, pickNormal);
 
     if (stc.empty()) {
         Log::critical("Error: Inverse computation returned empty result.");
@@ -1043,7 +1042,7 @@ int main(int argc, char* argv[])
             Log::info("\nWriting left hemisphere STC to {}...", lhFile);
 
             MatrixXd lhData = stc.data.topRows(nLh);
-            InvSourceEstimate lhStc(lhData, vertno[0], stc.tmin, stc.tstep);
+            SourceEstimate lhStc(lhData, vertno[0], stc.tmin, stc.tstep);
 
             if (!lhStc.write(path_from_utf8(lhFile))) {
                 Log::warning("Warning: Failed to write {}", lhFile);
@@ -1058,7 +1057,7 @@ int main(int argc, char* argv[])
             Log::info("Writing right hemisphere STC to {}...", rhFile);
 
             MatrixXd rhData = stc.data.bottomRows(nRh);
-            InvSourceEstimate rhStc(rhData, vertno[1], stc.tmin, stc.tstep);
+            SourceEstimate rhStc(rhData, vertno[1], stc.tmin, stc.tstep);
 
             if (!rhStc.write(path_from_utf8(rhFile))) {
                 Log::warning("Warning: Failed to write {}", rhFile);

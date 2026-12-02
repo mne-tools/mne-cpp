@@ -47,13 +47,13 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`InvSourceEstimate`](../../api/inv/inv-source-estimate.mdx) | Inverse |
+| [`SourceEstimate`](../../api/inv/source-estimate.mdx) | Inverse |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`InvLabelTimeCourse`](../../api/inv/inv-label-time-course.mdx) | Inverse |
+| [`LabelTimeCourse`](../../api/inv/label-time-course.mdx) | Inverse |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
-| [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
+| [`MinimumNorm`](../../api/inv/minimum-norm.mdx) | Inverse |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
@@ -64,31 +64,26 @@ The documented classes this example uses most:
 - [FwdRegionDataOut](../../api/fwd/fwd-region-data-out.mdx)
 - [FwdRegionData](../../api/fwd/fwd-region-data.mdx)
 - [Forward](../../api/fwd/forward.mdx)
-- [InvConnectivity](../../api/inv/inv-connectivity.mdx)
+- [SourceConnectivity](../../api/inv/source-connectivity.mdx)
 - [InvConvenience](../../api/inv/inv-convenience.mdx)
-- [InvCorticalMap](../../api/inv/inv-cortical-map.mdx)
-- [InvFocalDipole](../../api/inv/inv-focal-dipole.mdx)
-- [InvGammaMapResult](../../api/inv/inv-gamma-map-result.mdx)
-- [InvGammaMap](../../api/inv/inv-gamma-map.mdx)
-- [InvLabelTimeCourse](../../api/inv/inv-label-time-course.mdx)
-- [InvMinimumNorm](../../api/inv/inv-minimum-norm.mdx)
+- [ResolutionMatrix](../../api/inv/resolution-matrix.mdx)
+- [FocalDipole](../../api/inv/focal-dipole.mdx)
+- [GammaMAP](../../api/inv/gamma-map.mdx)
+- [LabelTimeCourse](../../api/inv/label-time-course.mdx)
+- [MinimumNorm](../../api/inv/minimum-norm.mdx)
 - [InvMneData](../../api/inv/inv-mne-data.mdx)
-- [InvMxneResult](../../api/inv/inv-mxne-result.mdx)
-- [InvMxne](../../api/inv/inv-mxne.mdx)
-- [InvOperator](../../api/inv/inv-operator.mdx)
+- [MxNE](../../api/inv/mx-ne.mdx)
+- [InverseOperator](../../api/inv/inverse-operator.mdx)
 - [InvRegionMTOut](../../api/inv/inv-region-mt-out.mdx)
 - [InvRegionMT](../../api/inv/inv-region-mt.mdx)
-- [InvResolutionMatrix](../../api/inv/inv-resolution-matrix.mdx)
-- [InvSourceCoupling](../../api/inv/inv-source-coupling.mdx)
-- [InvSourceEstimateIO](../../api/inv/inv-source-estimate-io.mdx)
-- [InvSourceEstimate](../../api/inv/inv-source-estimate.mdx)
-- [InvTfMxneParams](../../api/inv/inv-tf-mxne-params.mdx)
-- [InvTfMxneResult](../../api/inv/inv-tf-mxne-result.mdx)
-- [InvTfMxne](../../api/inv/inv-tf-mxne.mdx)
-- [InvToken](../../api/inv/inv-token.mdx)
-- [InvTokenizeOptions](../../api/inv/inv-tokenize-options.mdx)
-- [InvVectorSourceEstimate](../../api/inv/inv-vector-source-estimate.mdx)
-- [InvVolumeSourceEstimate](../../api/inv/inv-volume-source-estimate.mdx)
+- [SourceCoupling](../../api/inv/source-coupling.mdx)
+- [SourceEstimate](../../api/inv/source-estimate.mdx)
+- [TFMxNEParams](../../api/inv/tf-mx-ne-params.mdx)
+- [TFMxNE](../../api/inv/tf-mx-ne.mdx)
+- [SourceToken](../../api/inv/source-token.mdx)
+- [SourceTokenizeOptions](../../api/inv/source-tokenize-options.mdx)
+- [VectorSourceEstimate](../../api/inv/vector-source-estimate.mdx)
+- [VolSourceEstimate](../../api/inv/vol-source-estimate.mdx)
 - [SourceMorph](../../api/inv/source-morph.mdx)
 
 ## Source
@@ -121,23 +116,21 @@ The documented classes this example uses most:
 
 #include <mne/base/log.h>
 #include <mne/inv/inv_convenience.h>
-#include <mne/inv/inv_label_time_course.h>
-#include <mne/inv/inv_resolution_matrix.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/inv_source_estimate_io.h>
-#include <mne/inv/inv_source_estimate_token.h>
-#include <mne/inv/inv_vector_source_estimate.h>
-#include <mne/inv/inv_volume_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/label_time_course.h>
+#include <mne/inv/resolution_matrix.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/source_token.h>
+#include <mne/inv/vector_source_estimate.h>
+#include <mne/inv/vol_source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/inv/morph/source_morph.h>
-#include <mne/inv/sparse/inv_gamma_map.h>
-#include <mne/inv/sparse/inv_mxne.h>
-#include <mne/inv/sparse/inv_tf_mxne.h>
+#include <mne/inv/sparse/gamma_map.h>
+#include <mne/inv/sparse/mxne.h>
+#include <mne/inv/sparse/tf_mxne.h>
 #include <mne/fwd/forward_cluster_info.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -355,7 +348,7 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
  * @param[in] peakMax       Largest |value| of the V1 sources per sample.
  * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
  */
-void write_dspm_figure(const InvSourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
+void write_dspm_figure(const SourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
 {
     const FreeSurferSurface white("sample", 0, "white", subjectsDir);
     if (white.rr().rows() == 0 || stc.vertices.size() == 0 || stc.vertices.maxCoeff() >= white.rr().rows() || peakMax.cols() != stc.data.cols()) {
@@ -424,7 +417,7 @@ void write_dspm_figure(const InvSourceEstimate& stc, const MatrixXd& peakMax, co
  * @param[in] stc       The dSPM estimate, for the times.
  * @param[in] courses   The time courses and their mode names.
  */
-void write_label_figure(const InvSourceEstimate& stc, const std::vector<std::pair<const MatrixXd*, std::string>>& courses)
+void write_label_figure(const SourceEstimate& stc, const std::vector<std::pair<const MatrixXd*, std::string>>& courses)
 {
     const std::vector<double> times = [&] {
         std::vector<double> ms(static_cast<std::size_t>(stc.times.size()));
@@ -444,7 +437,7 @@ void write_label_figure(const InvSourceEstimate& stc, const std::vector<std::pai
     chart.set_y_label("dSPM");
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     viz::FigureWriter::save(chart.render(900, 460, metrics, viz::Font{"", 0.0, 13.0}), "label_time_courses",
-                            "Time course of the left V1 label from the dSPM estimate with InvLabelTimeCourse: the mean over its sources, the "
+                            "Time course of the left V1 label from the dSPM estimate with LabelTimeCourse: the mean over its sources, the "
                             "largest value per sample and the mean with signs flipped to align the source orientations.");
 }
 
@@ -474,14 +467,14 @@ int main(int argc, char* argv[])
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
-    const InvOperator inverse = InvOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+    const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
     const float lambda2 = 1.0f / 9.0f; // SNR 3
-    InvMinimumNorm dspm(inverse, lambda2, "dSPM");
-    const InvSourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
+    MinimumNorm dspm(inverse, lambda2, "dSPM");
+    const SourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
     //! [inv_minimum_norm_usage]
     // mne.minimum_norm.apply_inverse(evoked, inv, 1/9, "dSPM"): 70 x 421, sum |stc| = 372483.6, stc[0, 0] = 5.00927
     ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cwiseAbs().sum(), 372483.6177246599, 1e-4) && near(stc.data(0, 0), 5.0092691144321755, 1e-4) && near(stc.tmin, -0.19979521, 1e-6),
-                 "InvMinimumNorm/InvSourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
+                 "MinimumNorm/SourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
 
     //! [inv_mne_data_usage]
     const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
@@ -495,29 +488,43 @@ int main(int argc, char* argv[])
                  "InvMneData: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
 
     //! [inv_resolution_matrix_usage]
-    InvMinimumNorm mne(inverse, lambda2, "MNE");
+    MinimumNorm mne(inverse, lambda2, "MNE");
     mne.doInverseSetup(evoked.nave);
     const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
     const Forward goodFwd = fwd.pick_channels(inverse.noise_cov.names);
-    const MatrixXd resolution = InvResolutionMatrix::compute(kernel, goodFwd.sol.data);
+    const MatrixXd resolution = ResolutionMatrix::compute(kernel, goodFwd.sol.data);
     //! [inv_resolution_matrix_usage]
     // mne.minimum_norm.make_inverse_resolution_matrix(fwd, inv, "MNE", 1/9): 210 x 210, Frobenius norm 6.13353
     ok &= expect(resolution.rows() == 210 && resolution.cols() == 210 && near(resolution.norm(), 6.13352636100184, 1e-4),
-                 "InvResolutionMatrix: MNE resolution matrix matches mne.minimum_norm.make_inverse_resolution_matrix");
+                 "ResolutionMatrix: MNE resolution matrix matches mne.minimum_norm.make_inverse_resolution_matrix");
 
     //! [mne_cortical_map_usage]
     // The same resolution matrix from a prepared inverse; the forward is rotated to the inverse's surface basis
-    InvOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
+    InverseOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
     MatrixXd surfaceKernel;
     SparseMatrix<double> noNormals;
     std::vector<VectorXi> kernelVertices;
     prepared.assemble_kernel(Label(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
     prepared.getKernel() = surfaceKernel;
-    const MatrixXd corticalMap = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
+    const MatrixXd corticalMap = ResolutionMatrix::compute(fwd, prepared, evoked.info);
     //! [mne_cortical_map_usage]
     // mne K (Cartesian) times the Cartesian gain, the same product in one basis: trace 26.1330, Frobenius norm 6.13353
     ok &= expect(corticalMap.rows() == 210 && corticalMap.cols() == 210 && near(corticalMap.trace(), 26.133038866971994, 1e-4) && near(corticalMap.norm(), 6.13352636100184, 1e-4),
-                 "InvCorticalMap: K G in the inverse's surface basis matches mne");
+                 "ResolutionMatrix: K G in the inverse's surface basis matches mne");
+
+    //! [resolution_metrics_usage]
+    VectorXd amplitudes(4);
+    amplitudes << 0.1, 2.0, 0.5, -0.4;
+    MatrixXd positions(4, 3); // metres
+    positions << 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.02, 0.00, 0.00, 0.01, 0.01, 0.00;
+    const int peak = ResolutionMatrix::findPeakIndex(amplitudes);
+    const double localizationError = ResolutionMatrix::peakLocalisationError(Vector3d(0.01, 0.0, 0.003),
+                                                                                     positions.row(peak).transpose());
+    const double dispersion = ResolutionMatrix::spatialDispersion(amplitudes, positions, peak);
+    //! [resolution_metrics_usage]
+    // SD = (0.1 * 0.01 + 0.5 * 0.01 + 0.4 * 0.01) / (0.1 + 2.0 + 0.5 + 0.4)
+    ok &= expect(peak == 1 && std::fabs(localizationError - 0.003) < 1e-15 && std::fabs(dispersion - 0.01 / 3.0) < 1e-15,
+                 std::format("ResolutionMatrix: peak 1, PLE 3 mm, SD {:g} m = 1/300", dispersion));
 
     //! [mne_cluster_info_usage]
     // Cluster the V1 sources within their aparc regions into groups of about 20 (k-means on the gain columns;
@@ -537,33 +544,33 @@ int main(int argc, char* argv[])
 
     //! [mne_inverse_cluster_kernel]
     // The same clustering on the inverse kernel: one x/y/z column triple per cluster of the transposed kernel
-    InvMinimumNorm clusteredMne(inverse, lambda2, "MNE");
+    MinimumNorm clusteredMne(inverse, lambda2, "MNE");
     clusteredMne.doInverseSetup(evoked.nave);
     MatrixXd kernelMean; // 3 x 70 source components -> 3 x nClusters, averaging per orientation
     const MatrixXd clusteredKernelT = clusteredMne.getPreparedInverseOperator().cluster_kernel(aparc, 20, kernelMean, "sqeuclidean");
     //! [mne_inverse_cluster_kernel]
     const MatrixXd kernelT = clusteredMne.getKernel().transpose();
     ok &= expect(clusteredKernelT.rows() == kernelT.rows() && clusteredKernelT.cols() == kernelMean.cols() && kernelMean.cols() >= 12 && (clusteredKernelT - kernelT * kernelMean).norm() <= 1e-9 * kernelT.norm(),
-                 "InvOperator::cluster_kernel: every clustered kernel column is the mean of its sources");
+                 "InverseOperator::cluster_kernel: every clustered kernel column is the mean of its sources");
 
     //! [inv_vector_source_estimate_usage]
     // The MNE kernel keeps x, y and z per source: an apply_inverse(..., pick_ori="vector") estimate.
     const MatrixXd goodData = evoked.pick_channels(inverse.noise_cov.names).data;
-    const InvVectorSourceEstimate vectorStc(kernel * goodData, stc.vertices, stc.tmin, stc.tstep);
-    const InvSourceEstimate magnitude = vectorStc.magnitude(); // 70 x 421 vector lengths
+    const VectorSourceEstimate vectorStc(kernel * goodData, stc.vertices, stc.tmin, stc.tstep);
+    const SourceEstimate magnitude = vectorStc.magnitude(); // 70 x 421 vector lengths
     //! [inv_vector_source_estimate_usage]
     // mne.minimum_norm.apply_inverse(evoked, inv, 1/9, "MNE", pick_ori="vector"): sum of lengths 4.31370e-4
     ok &= expect(vectorStc.nVertices() == 70 && near(magnitude.data.sum(), 0.0004313698431300483, 1e-4) && near(magnitude.data(0, 200), 3.865084798591962e-09, 1e-4),
-                 "InvVectorSourceEstimate: vector MNE lengths match apply_inverse(pick_ori=\"vector\")");
+                 "VectorSourceEstimate: vector MNE lengths match apply_inverse(pick_ori=\"vector\")");
 
     //! [inv_volume_source_estimate_usage]
     // A volume estimate keeps the grid shape, so a time slice can be written back into the full grid.
-    InvVolumeSourceEstimate volumeStc(stc.data.topRows(4), VectorXi::LinSpaced(4, 0, 6), stc.tmin, stc.tstep);
+    VolSourceEstimate volumeStc(stc.data.topRows(4), VectorXi::LinSpaced(4, 0, 6), stc.tmin, stc.tstep);
     volumeStc.set_shape({2, 2, 2}); // 8 voxels, 4 of them sources
     const VectorXd grid = volumeStc.to_volume(200);
     //! [inv_volume_source_estimate_usage]
     ok &= expect(grid.size() == 8 && grid(0) == stc.data(0, 200) && grid(6) == stc.data(3, 200) && grid(1) == 0.0,
-                 "InvVolumeSourceEstimate: source values land on their voxels, the rest of the grid is zero");
+                 "VolSourceEstimate: source values land on their voxels, the rest of the grid is zero");
 
     //! [source_morph_usage]
     // Morph the 70 V1 sources onto 35 targets by averaging neighbouring pairs (a sphere-based morph map in practice).
@@ -574,19 +581,19 @@ int main(int argc, char* argv[])
     }
     SourceMorph morph;
     morph.compute(stc.vertices, VectorXi::LinSpaced(35, 0, 34), pairAverage);
-    const InvSourceEstimate morphed = morph.apply(stc);
+    const SourceEstimate morphed = morph.apply(stc);
     //! [source_morph_usage]
     ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.data(3, 200), 0.5 * (stc.data(6, 200) + stc.data(7, 200)), 1e-12),
                  "SourceMorph: the morph matrix maps every time sample");
 
     //! [inv_label_time_course_usage]
-    const MatrixXd labelMean = InvLabelTimeCourse::extract(stc, {v1}, "mean");      // 1 x 421
-    const MatrixXd labelMax = InvLabelTimeCourse::extract(stc, {v1}, "max");        // the largest |value| per sample
-    const MatrixXd labelFlip = InvLabelTimeCourse::extract(stc, {v1}, "mean_flip"); // signs flipped by the patch normals
+    const MatrixXd labelMean = LabelTimeCourse::extract(stc, {v1}, "mean");      // 1 x 421
+    const MatrixXd labelMax = LabelTimeCourse::extract(stc, {v1}, "max");        // the largest |value| per sample
+    const MatrixXd labelFlip = LabelTimeCourse::extract(stc, {v1}, "mean_flip"); // signs flipped by the patch normals
     //! [inv_label_time_course_usage]
     // mne.extract_label_time_course(stc, v1, src, mode=...): sum |tc| for "mean" 5321.19 and "max" 18182.6
     ok &= expect(labelMean.rows() == 1 && near(labelMean.cwiseAbs().sum(), 5321.1945389237135, 1e-4) && near(labelMax.cwiseAbs().sum(), 18182.625800623755, 1e-4) && labelFlip.cols() == 421,
-                 "InvLabelTimeCourse: V1 mean and max time courses match mne.extract_label_time_course");
+                 "LabelTimeCourse: V1 mean and max time courses match mne.extract_label_time_course");
 
     //! [inv_sparse_usage]
     // Whitened data and a gain per nAm make the noise level 1, as mne.inverse_sparse.mixed_norm does.
@@ -595,70 +602,70 @@ int main(int argc, char* argv[])
     const MatrixXd gain = whitener * fixedFwd.sol.data * 1e-9;
     const MatrixXd measured = whitener * evoked.pick_channels(inverse.noise_cov.names).data.middleCols(170, 40); // 83-148 ms
     const double alphaMax = (gain.transpose() * measured).rowwise().norm().maxCoeff();
-    const InvMxneResult mxne = InvMxne::compute(gain, measured, 0.5 * alphaMax, 1000, 1e-10);
+    const MxNE mxne = MxNE::compute(gain, measured, 0.5 * alphaMax, 1000, 1e-10);
     //! [inv_sparse_usage]
     // mne mixed_norm_solver(M, G, 0.5 * alpha_max, n_orient=1, debias=False): sources 8, 30, 37 with 21.37, 1.019, 4.455 nAm
     ok &= expect(rank == 360 && near(alphaMax, 14.508623946749108, 1e-4) && mxne.activeVertices == std::vector<int>({8, 30, 37}) && near(mxne.stc.data.row(0).norm(), 21.373078745157443, 1e-3) && near(mxne.stc.data.row(2).norm(), 4.455019654645694, 1e-3),
-                 "compute_whitener/InvMxne: whitened rank 360, MxNE picks the 3 V1 sources mne.inverse_sparse finds");
+                 "compute_whitener/MxNE: whitened rank 360, MxNE picks the 3 V1 sources mne.inverse_sparse finds");
 
     //! [inv_gamma_map_usage]
     // Gamma-MAP: sparse Bayesian learning with unit (whitened) noise, MacKay updates as in mne.inverse_sparse.gamma_map.
-    const InvGammaMapResult gammaMap = InvGammaMap::compute(gain, measured, MatrixXd::Identity(gain.rows(), gain.rows()), 1000, 1e-8);
+    const GammaMAP gammaMap = GammaMAP::compute(gain, measured, MatrixXd::Identity(gain.rows(), gain.rows()), 1000, 1e-8);
     //! [inv_gamma_map_usage]
     ok &= expect(!gammaMap.activeVertices.empty() && gammaMap.activeVertices.size() < 70 && gammaMap.vecGamma.size() == 70,
-                 std::format("InvGammaMap: {} of 70 V1 sources keep a nonzero variance", gammaMap.activeVertices.size()));
+                 std::format("GammaMAP: {} of 70 V1 sources keep a nonzero variance", gammaMap.activeVertices.size()));
 
     //! [inv_tf_mxne_usage]
     // TF-MxNE: sparse in space and in a Gabor time-frequency dictionary; 40 samples at 150 Hz.
-    InvTfMxneParams tfParams;
+    TFMxNEParams tfParams;
     tfParams.dAlphaSpace = 0.5 * alphaMax;
     tfParams.dAlphaTime = 0.05 * alphaMax;
     tfParams.dSFreq = evoked.info.sfreq;
     tfParams.iNFreqs = 4;
     tfParams.dFMin = 5.0;
     tfParams.dFMax = 40.0;
-    const InvTfMxneResult tfMxne = InvTfMxne::compute(gain, measured, tfParams);
+    const TFMxNE tfMxne = TFMxNE::compute(gain, measured, tfParams);
     //! [inv_tf_mxne_usage]
     ok &= expect(!tfMxne.activeVertices.empty() && tfMxne.activeVertices.size() <= 5 && std::ranges::contains(tfMxne.activeVertices, 8),
-                 std::format("InvTfMxne: {} V1 sources, including the strongest MxNE source 8", tfMxne.activeVertices.size()));
+                 std::format("TFMxNE: {} V1 sources, including the strongest MxNE source 8", tfMxne.activeVertices.size()));
 
     //! [inv_source_estimate_token_usage]
-    InvSourceEstimate layered = stc;
-    InvFocalDipole dipole; // an off-grid ECD result alongside the grid
+    SourceEstimate layered = stc;
+    FocalDipole dipole; // an off-grid ECD result alongside the grid
     dipole.position = Vector3f(0.01f, -0.08f, 0.03f);
     dipole.moment = Vector3f(0.0f, 0.0f, 20e-9f);
     dipole.goodness = 0.9f;
     layered.focalDipoles.push_back(dipole);
-    InvSourceCoupling pair; // two grid sources that move together
+    SourceCoupling pair; // two grid sources that move together
     pair.gridIndices = {0, 1};
     pair.moments = {Vector3d::UnitZ(), Vector3d::UnitZ()};
     pair.correlations = Matrix2d{{1.0, 0.8}, {0.8, 1.0}};
     layered.couplings.push_back(pair);
-    InvConnectivity coherence; // a source-space connectivity layer
+    SourceConnectivity coherence; // a source-space connectivity layer
     coherence.measure = "coh";
     coherence.matrix = Matrix2d{{1.0, 0.4}, {0.4, 1.0}};
     coherence.fmin = 8.0f;
     coherence.fmax = 12.0f;
     layered.connectivity.push_back(coherence);
-    InvTokenizeOptions options; // at most 5 sources and 10 samples; values travel as float
+    SourceTokenizeOptions options; // at most 5 sources and 10 samples; values travel as float
     options.maxSources = 5;
     options.maxTimePoints = 10;
-    const std::vector<InvToken> tokens = tokenize(layered, options);
-    const InvSourceEstimate fromTokenStream = fromTokens(tokens);
+    const std::vector<SourceToken> tokens = tokenize(layered, options);
+    const SourceEstimate fromTokenStream = fromTokens(tokens);
     //! [inv_source_estimate_token_usage]
-    ok &= expect(tokens.front().id == InvTokenId::Bos && tokens.back().id == InvTokenId::Eos && fromTokenStream.data.rows() == 5 && fromTokenStream.data.cols() == 10 && fromTokenStream.focalDipoles.size() == 1 && std::fabs(fromTokenStream.focalDipoles[0].moment.z() - 20e-9f) < 1e-15f && fromTokenStream.couplings.size() == 1 && std::fabs(fromTokenStream.couplings[0].correlations(0, 1) - 0.8) < 1e-7 && fromTokenStream.connectivity.size() == 1 && fromTokenStream.connectivity[0].fmax == 12.0f,
+    ok &= expect(tokens.front().id == SourceTokenId::Bos && tokens.back().id == SourceTokenId::Eos && fromTokenStream.data.rows() == 5 && fromTokenStream.data.cols() == 10 && fromTokenStream.focalDipoles.size() == 1 && std::fabs(fromTokenStream.focalDipoles[0].moment.z() - 20e-9f) < 1e-15f && fromTokenStream.couplings.size() == 1 && std::fabs(fromTokenStream.couplings[0].correlations(0, 1) - 0.8) < 1e-7 && fromTokenStream.connectivity.size() == 1 && fromTokenStream.connectivity[0].fmax == 12.0f,
                  std::format("tokenize/fromTokens: {} tokens carry 5 x 10 samples and the dipole, coupling and connectivity layers", tokens.size()));
 
     //! [inv_source_estimate_io_usage]
     const std::filesystem::path csvPath = tmp.filePath("v1-dspm.csv").toStdU16String();
-    const bool csvWritten = InvSourceEstimateIO::write_csv(stc, csvPath);
-    const InvSourceEstimate fromCsv = InvSourceEstimateIO::read_csv(csvPath);
+    const bool csvWritten = stc.write_csv(csvPath);
+    const SourceEstimate fromCsv = SourceEstimate::read_csv(csvPath);
     const std::filesystem::path stcPath = tmp.filePath("v1-dspm-lh.stc").toStdU16String();
     const bool stcWritten = stc.write(stcPath).has_value(); // MNE .stc format, readable by mne.read_source_estimate
-    const InvSourceEstimate fromStc(stcPath);
+    const SourceEstimate fromStc(stcPath);
     //! [inv_source_estimate_io_usage]
     ok &= expect(csvWritten && stcWritten && fromCsv.data == stc.data && fromStc.vertices == stc.vertices && (fromStc.data - stc.data).norm() <= 1e-6 * stc.data.norm(),
-                 "InvSourceEstimateIO/InvSourceEstimate: CSV and .stc round trips");
+                 "SourceEstimate: CSV and .stc round trips");
 
     if (viz::FigureWriter::enabled()) {
         write_dspm_figure(stc, labelMax, (data + "/subjects").toStdU16String());

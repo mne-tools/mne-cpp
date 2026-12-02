@@ -39,7 +39,6 @@ The documented classes this example uses most:
 | [`CovarianceEstimator`](../../api/stats/covariance-estimator.mdx) | Statistics |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`MultipleComparisonCorrection`](../../api/stats/multiple-comparison-correction.mdx) | Statistics |
-| [`StatsSourceMetrics`](../../api/stats/stats-source-metrics.mdx) | Statistics |
 | [`Adjacency`](../../api/stats/adjacency.mdx) | Statistics |
 | [`ClusterPermutationTest`](../../api/stats/cluster-permutation-test.mdx) | Statistics |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
@@ -53,7 +52,6 @@ The documented classes this example uses most:
 - [FactorAnalysisCovariance](../../api/stats/factor-analysis-covariance.mdx)
 - [MultipleComparisonCorrection](../../api/stats/multiple-comparison-correction.mdx)
 - [ShrunkCovariance](../../api/stats/shrunk-covariance.mdx)
-- [StatsSourceMetrics](../../api/stats/stats-source-metrics.mdx)
 - [TTest](../../api/stats/t-test.mdx)
 
 ## Source
@@ -86,7 +84,6 @@ The documented classes this example uses most:
 #include <mne/stats/multiple_comparison_correction.h>
 #include <mne/stats/covariance_estimator.h>
 #include <mne/stats/f_test.h>
-#include <mne/stats/stats_source_metrics.h>
 #include <mne/stats/t_test.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -308,20 +305,6 @@ int main(int argc, char* argv[])
     // The observed statistic counts as one permutation, so p >= 1 / (500 + 1) as in MNE-Python
     ok &= expect(clusterOk && clusterP >= 1.0 / 501.0 && clusterP < 0.05,
                  std::format("channels 2-4 form one negative cluster, 1/501 <= p {:g} < 0.05", clusterP));
-
-    //! [stats_source_metrics_usage]
-    VectorXd amplitudes(4);
-    amplitudes << 0.1, 2.0, 0.5, -0.4;
-    MatrixXd positions(4, 3); // metres
-    positions << 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.02, 0.00, 0.00, 0.01, 0.01, 0.00;
-    const int peak = StatsSourceMetrics::findPeakIndex(amplitudes);
-    const double localizationError = StatsSourceMetrics::peakLocalizationError(Vector3d(0.01, 0.0, 0.003),
-                                                                               positions.row(peak).transpose());
-    const double dispersion = StatsSourceMetrics::spatialDispersion(amplitudes, positions, peak);
-    //! [stats_source_metrics_usage]
-    // SD = (0.1 * 0.01 + 0.5 * 0.01 + 0.4 * 0.01) / (0.1 + 2.0 + 0.5 + 0.4)
-    ok &= expect(peak == 1 && std::fabs(localizationError - 0.003) < 1e-15 && std::fabs(dispersion - 0.01 / 3.0) < 1e-15,
-                 std::format("peak 1, PLE 3 mm, SD {:g} m = 1/300", dispersion));
 
     //! [stats_cluster_map_figure]
     // A (channel x time) map: 16 channels on a line, 40 samples, 12 subjects; condition B carries a planted effect

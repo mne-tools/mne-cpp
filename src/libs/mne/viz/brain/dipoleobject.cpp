@@ -53,7 +53,7 @@ InstancedStreams DipoleObject::streams() const
             m_instanceCount};
 }
 
-void DipoleObject::load(const mne::InvEcdSet& ecdSet)
+void DipoleObject::load(const mne::Dipole& ecdSet)
 {
     createGeometry();
 

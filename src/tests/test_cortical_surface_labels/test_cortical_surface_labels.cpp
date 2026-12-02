@@ -23,7 +23,7 @@
 
 #include <apps/mne_analyze/plugins/cortical_surface/cortical_surface.h>
 #include <mne/fs/label.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 using namespace CORTICALSURFACEPLUGIN;
 using namespace mne;
@@ -43,7 +43,7 @@ Label makeLabel(int hemi)
     return Label(v, pos, vals, hemi, QStringLiteral("test-roi").toStdString());
 }
 
-InvSourceEstimate makeStcCovering(const Eigen::VectorXi& verts, int nTimes)
+SourceEstimate makeStcCovering(const Eigen::VectorXi& verts, int nTimes)
 {
     Eigen::MatrixXd data(verts.size(), nTimes);
     for (int r = 0; r < verts.size(); ++r) {
@@ -51,7 +51,7 @@ InvSourceEstimate makeStcCovering(const Eigen::VectorXi& verts, int nTimes)
             data(r, t) = static_cast<double>(r + 1);
         }
     }
-    return InvSourceEstimate(data, verts, 0.0f, 1e-3f);
+    return SourceEstimate(data, verts, 0.0f, 1e-3f);
 }
 
 } // namespace

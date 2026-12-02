@@ -10,7 +10,7 @@
  * @brief    Tests for TF-MxNE sparse inverse solver.
  */
 
-#include <mne/inv/sparse/inv_tf_mxne.h>
+#include <mne/inv/sparse/tf_mxne.h>
 
 #include <QtTest>
 #include <QObject>
@@ -28,7 +28,7 @@ class TestTfMxne : public QObject
 private slots:
     void testGaborDictionary()
     {
-        MatrixXd dict = InvTfMxne::buildGaborDictionary(100, 4, 1.0, 30.0, 200.0);
+        MatrixXd dict = TFMxNE::buildGaborDictionary(100, 4, 1.0, 30.0, 200.0);
         QCOMPARE(dict.rows(), static_cast<Index>(8)); // 2 * 4 frequencies
         QCOMPARE(dict.cols(), static_cast<Index>(100));
 
@@ -41,7 +41,7 @@ private slots:
 
     void testGaborSingleFreq()
     {
-        MatrixXd dict = InvTfMxne::buildGaborDictionary(50, 1, 10.0, 10.0, 100.0);
+        MatrixXd dict = TFMxNE::buildGaborDictionary(50, 1, 10.0, 10.0, 100.0);
         QCOMPARE(dict.rows(), static_cast<Index>(2)); // cos + sin for 1 freq
         QCOMPARE(dict.cols(), static_cast<Index>(50));
     }
@@ -62,7 +62,7 @@ private slots:
 
         MatrixXd M = G * X;
 
-        InvTfMxneParams params;
+        TFMxNEParams params;
         params.dAlphaSpace = 0.05;
         params.dAlphaTime = 0.01;
         params.dSFreq = 200.0;
@@ -71,7 +71,7 @@ private slots:
         params.dFMax = 30.0;
         params.iMaxIterations = 50;
 
-        InvTfMxneResult result = InvTfMxne::compute(G, M, params);
+        TFMxNE result = TFMxNE::compute(G, M, params);
 
         // Should find some active sources
         QVERIFY(!result.activeVertices.empty());
@@ -89,17 +89,17 @@ private slots:
             for (int j = 0; j < 40; ++j)
                 G(i, j) = std::sin(1.7 * (i + 1) * (j + 1) + 0.3 * i + 2.9 * j);
         G.colwise().normalize();
-        const MatrixXd phi = InvTfMxne::buildGaborDictionary(100, 8, 1.0, 40.0, 1000.0);
+        const MatrixXd phi = TFMxNE::buildGaborDictionary(100, 8, 1.0, 40.0, 1000.0);
         MatrixXd z0 = MatrixXd::Zero(40, 16);
         z0(5, 10) = 3.0;
         z0(22, 13) = 2.0;
 
-        InvTfMxneParams params;
+        TFMxNEParams params;
         params.dAlphaSpace = 0.5;
         params.dAlphaTime = 0.1;
         params.dSFreq = 1000.0;
         params.bDebias = false; // default iterations and tolerance: they must land within 1e-3 of the minimum
-        const InvTfMxneResult result = InvTfMxne::compute(G, G * z0 * phi, params);
+        const TFMxNE result = TFMxNE::compute(G, G * z0 * phi, params);
 
         QCOMPARE(result.activeVertices, std::vector<int>({5, 22}));
         const MatrixXd& z = result.tfCoefficients;
@@ -116,7 +116,7 @@ private slots:
     {
         MatrixXd G(0, 0);
         MatrixXd M(0, 0);
-        InvTfMxneResult result = InvTfMxne::compute(G, M);
+        TFMxNE result = TFMxNE::compute(G, M);
         QVERIFY(result.activeVertices.empty());
     }
 
@@ -124,7 +124,7 @@ private slots:
     {
         MatrixXd G = MatrixXd::Random(5, 10);
         MatrixXd M = MatrixXd::Random(7, 20); // 7 != 5
-        InvTfMxneResult result = InvTfMxne::compute(G, M);
+        TFMxNE result = TFMxNE::compute(G, M);
         QVERIFY(result.stc.empty());
     }
 
@@ -133,12 +133,12 @@ private slots:
         MatrixXd G = MatrixXd::Random(5, 10);
         MatrixXd M = MatrixXd::Random(5, 20) * 0.01;
 
-        InvTfMxneParams params;
+        TFMxNEParams params;
         params.dAlphaSpace = 100.0;
         params.dAlphaTime = 100.0;
         params.iMaxIterations = 10;
 
-        InvTfMxneResult result = InvTfMxne::compute(G, M, params);
+        TFMxNE result = TFMxNE::compute(G, M, params);
 
         // With very high regularization, should have no active sources
         QVERIFY(result.activeVertices.empty() || result.stc.data.norm() < 0.01);
@@ -151,14 +151,14 @@ private slots:
         X(2, 10) = 10.0;
         MatrixXd M = G * X;
 
-        InvTfMxneParams params;
+        TFMxNEParams params;
         params.dAlphaSpace = 0.01;
         params.dAlphaTime = 0.001;
 
-        InvTfMxneResult result = InvTfMxne::compute(G, M, params);
+        TFMxNE result = TFMxNE::compute(G, M, params);
 
         if (!result.stc.empty()) {
-            QVERIFY(result.stc.method == InvEstimateMethod::MixedNorm);
+            QVERIFY(result.stc.method == InverseMethod::MixedNorm);
         }
     }
 
@@ -172,7 +172,7 @@ private slots:
         for (int c = 0; c < nCh; ++c)
             for (int s = 0; s < nSrc; ++s)
                 G(c, s) = std::sin(0.7 * (c + 1) * (s + 1)) + (c == s ? 1.0 : 0.0);
-        InvTfMxneParams params;
+        TFMxNEParams params;
         params.dSFreq = 200.0;
         params.iNFreqs = 3;
         params.dFMin = 8.0;
@@ -182,14 +182,14 @@ private slots:
         params.iMaxIterations = 20000;
         params.dTolerance = 1e-14;
         params.bDebias = false;
-        const MatrixXd Phi = InvTfMxne::buildGaborDictionary(nTimes, params.iNFreqs, params.dFMin, params.dFMax, params.dSFreq);
+        const MatrixXd Phi = TFMxNE::buildGaborDictionary(nTimes, params.iNFreqs, params.dFMin, params.dFMax, params.dSFreq);
         MatrixXd Ztrue = MatrixXd::Zero(nSrc, Phi.rows());
         Ztrue(1, 0) = 4.0;
         Ztrue(1, 3) = -2.0;
         Ztrue(5, 4) = 3.0;
         const MatrixXd M = G * Ztrue * Phi;
 
-        const InvTfMxneResult result = InvTfMxne::compute(G, M, params);
+        const TFMxNE result = TFMxNE::compute(G, M, params);
         QVERIFY(result.nIterations < params.iMaxIterations);
         QVERIFY(std::ranges::contains(result.activeVertices, 1) && std::ranges::contains(result.activeVertices, 5));
         MatrixXd Z = MatrixXd::Zero(nSrc, Phi.rows());
@@ -217,7 +217,7 @@ private slots:
 
         // Debiasing refits the active set by least squares: G_A^T (M - G_A X) = 0.
         params.bDebias = true;
-        const InvTfMxneResult debiased = InvTfMxne::compute(G, M, params);
+        const TFMxNE debiased = TFMxNE::compute(G, M, params);
         MatrixXd GA(nCh, std::ssize(debiased.activeVertices));
         for (int i = 0; i < std::ssize(debiased.activeVertices); ++i)
             GA.col(i) = G.col(debiased.activeVertices[i]);
@@ -226,7 +226,7 @@ private slots:
 
     void testParamsDefaults()
     {
-        InvTfMxneParams params;
+        TFMxNEParams params;
         QCOMPARE(params.iMaxIterations, 100);
         QVERIFY(std::abs(params.dAlphaSpace - 0.5) < 1e-10);
         QVERIFY(std::abs(params.dAlphaTime - 0.1) < 1e-10);

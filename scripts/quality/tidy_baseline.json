@@ -878,45 +878,45 @@
     "src/libs/mne/fwd/compute/forward_compensator.cpp": {
       "performance-unnecessary-value-param": 8
     },
-    "src/libs/mne/inv/dipole_fit/inv_dipole_fit.cpp": {
+    "src/libs/mne/inv/dipole_fit/dipole_fit.cpp": {
       "bugprone-unused-return-value": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/inv/dipole_fit/inv_dipole_fit_data.cpp": {
+    "src/libs/mne/inv/dipole_fit/dipole_fit_data.cpp": {
       "bugprone-assignment-in-if-condition": 3
     },
-    "src/libs/mne/inv/dipole_fit/inv_guess_data.cpp": {
+    "src/libs/mne/inv/dipole_fit/dipole_guess_grid.cpp": {
       "bugprone-assignment-in-if-condition": 2
     },
-    "src/libs/mne/inv/hpi/inv_hpi_fit.cpp": {
+    "src/libs/mne/inv/hpi/hpi_fit.cpp": {
       "bugprone-reserved-identifier": 1,
       "performance-unnecessary-copy-initialization": 1,
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/inv/hpi/inv_hpi_fit_data.cpp": {
+    "src/libs/mne/inv/hpi/hpi_dipole_fitter.cpp": {
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/inv/hpi/inv_hpi_model_parameters.cpp": {
+    "src/libs/mne/inv/hpi/hpi_model_parameters.cpp": {
       "misc-unconventional-assign-operator": 1,
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/inv/hpi/inv_hpi_model_parameters.h": {
+    "src/libs/mne/inv/hpi/hpi_model_parameters.h": {
       "misc-unconventional-assign-operator": 1
     },
-    "src/libs/mne/inv/inv_source_estimate.cpp": {
+    "src/libs/mne/inv/source_estimate.cpp": {
       "bugprone-float-loop-counter": 1
     },
-    "src/libs/mne/inv/minimum_norm/inv_minimum_norm.cpp": {
+    "src/libs/mne/inv/minimum_norm/minimum_norm.cpp": {
       "performance-unnecessary-copy-initialization": 3,
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/inv/rap_music/inv_dipole.h": {
+    "src/libs/mne/inv/rap_music/music_dipole.h": {
       "bugprone-suspicious-include": 1
     },
-    "src/libs/mne/inv/rap_music/inv_pwl_rap_music.cpp": {
+    "src/libs/mne/inv/rap_music/powell_rap_music.cpp": {
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/inv/rap_music/inv_pwl_rap_music.h": {
+    "src/libs/mne/inv/rap_music/powell_rap_music.h": {
       "modernize-use-override": 5
     },
     "src/libs/mne/lsl/lsl_stream_discovery.cpp": {
@@ -1278,13 +1278,13 @@
       "clang-analyzer-core.CallAndMessage": 1,
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/tests/test_hpiModelParameter/test_hpiModelParameter.cpp": {
+    "src/tests/test_hpi_model_parameters/test_hpi_model_parameters.cpp": {
       "performance-unnecessary-copy-initialization": 3
     },
     "src/tests/test_ica_label/test_ica_label.cpp": {
       "bugprone-random-generator-seed": 1
     },
-    "src/tests/test_inv_cmne/test_inv_cmne.cpp": {
+    "src/tests/test_cmne/test_cmne.cpp": {
       "bugprone-random-generator-seed": 6
     },
     "src/tests/test_inv_convenience/test_inv_convenience.cpp": {

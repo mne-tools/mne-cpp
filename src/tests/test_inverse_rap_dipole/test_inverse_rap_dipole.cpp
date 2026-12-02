@@ -8,22 +8,22 @@
 
 #include <mne/base/log.h>
 
-#include <mne/inv/dipole_fit/inv_ecd.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
-#include <mne/inv/dipole_fit/inv_dipole_forward.h>
-#include <mne/inv/dipole_fit/inv_guess_data.h>
-#include <mne/inv/rap_music/inv_rap_music.h>
-#include <mne/inv/rap_music/inv_pwl_rap_music.h>
-#include <mne/inv/rap_music/inv_dipole.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/hpi/inv_hpi_model_parameters.h>
-#include <mne/inv/hpi/inv_sensor_set.h>
+#include <mne/inv/dipole_fit/ecd.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/dipole_fit/dipole_forward.h>
+#include <mne/inv/dipole_fit/dipole_guess_grid.h>
+#include <mne/inv/rap_music/rap_music.h>
+#include <mne/inv/rap_music/powell_rap_music.h>
+#include <mne/inv/rap_music/music_dipole.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/hpi/hpi_model_parameters.h>
+#include <mne/inv/hpi/hpi_sensor_set.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/io/io.h>
@@ -58,11 +58,11 @@ private slots:
             m_sDataPath = base;
     }
     //=========================================================================
-    // InvEcd
+    // ECD
     //=========================================================================
     void ecd_defaultCtor()
     {
-        InvEcd d;
+        ECD d;
         QVERIFY(!d.valid);
         // Default time is -1.0f (unset sentinel)
         QCOMPARE(d.time, -1.0f);
@@ -70,7 +70,7 @@ private slots:
 
     void ecd_setFields()
     {
-        InvEcd d;
+        ECD d;
         d.valid = true;
         d.time = 0.1f;
         d.rd = Vector3f(0.01f, 0.02f, 0.03f);
@@ -88,7 +88,7 @@ private slots:
 
     void ecd_copyCtor()
     {
-        InvEcd d;
+        ECD d;
         d.valid = true;
         d.time = 0.5f;
         d.rd = Vector3f(1, 2, 3);
@@ -98,7 +98,7 @@ private slots:
         d.nfree = 5;
         d.neval = 20;
 
-        InvEcd d2(d);
+        ECD d2(d);
         QCOMPARE(d2.valid, d.valid);
         QCOMPARE(d2.time, d.time);
         QCOMPARE(d2.good, d.good);
@@ -107,24 +107,24 @@ private slots:
     }
 
     //=========================================================================
-    // InvEcdSet
+    // Dipole
     //=========================================================================
     void ecdSet_defaultCtor()
     {
-        InvEcdSet set;
+        Dipole set;
         QCOMPARE(set.size(), (qint32)0);
     }
 
     void ecdSet_addAndAccess()
     {
-        InvEcdSet set;
-        InvEcd d1;
+        Dipole set;
+        ECD d1;
         d1.time = 0.1f;
         d1.valid = true;
-        InvEcd d2;
+        ECD d2;
         d2.time = 0.2f;
         d2.valid = false;
-        InvEcd d3;
+        ECD d3;
         d3.time = 0.3f;
         d3.valid = true;
 
@@ -142,22 +142,22 @@ private slots:
 
     void ecdSet_copyCtor()
     {
-        InvEcdSet set;
-        InvEcd d;
+        Dipole set;
+        ECD d;
         d.time = 1.0f;
         d.valid = true;
         set.push_back(d);
 
-        InvEcdSet copy(set);
+        Dipole copy(set);
         QCOMPARE(copy.size(), (qint32)1);
         QCOMPARE(copy[0].time, 1.0f);
     }
 
     void ecdSet_roundtripDip()
     {
-        InvEcdSet set;
+        Dipole set;
         for (int i = 0; i < 5; ++i) {
-            InvEcd d;
+            ECD d;
             d.valid = true;
             d.time = 0.001f * i;
             d.rd = Vector3f(0.01f * i, 0.02f * i, 0.03f * i);
@@ -187,11 +187,11 @@ private slots:
     }
 
     //=========================================================================
-    // InvDipoleFitSettings
+    // DipoleFitSettings
     //=========================================================================
     void dipoleFitSettings_defaults()
     {
-        InvDipoleFitSettings settings;
+        DipoleFitSettings settings;
         QVERIFY(settings.measname.empty());
         // MNE-C mne_dipole_fit: neither modality until --meg/--eeg, 40 Hz low-pass, origin (0, 0, 40) mm
         QVERIFY(!settings.include_meg);
@@ -203,7 +203,7 @@ private slots:
 
     void dipoleFitSettings_setFields()
     {
-        InvDipoleFitSettings settings;
+        DipoleFitSettings settings;
         settings.measname = "test.fif";
         settings.bemname = "bem.fif";
         settings.r0 = Vector3f(0, 0, 0.04f);
@@ -222,7 +222,7 @@ private slots:
 
     void dipoleFitSettings_checkIntegrity()
     {
-        InvDipoleFitSettings settings;
+        DipoleFitSettings settings;
         // Without a measurement file the settings are rejected
         bool accepted = true;
         {
@@ -242,30 +242,30 @@ private slots:
     }
 
     //=========================================================================
-    // InvDipoleForward
+    // DipoleForward
     //=========================================================================
     void dipoleForward_defaultCtor()
     {
-        InvDipoleForward fwd;
+        DipoleForward fwd;
         QCOMPARE(fwd.ndip, 0);
         QCOMPARE(fwd.nch, 0);
     }
 
     //=========================================================================
-    // InvGuessData
+    // DipoleGuessGrid
     //=========================================================================
     void guessData_defaultCtor()
     {
-        InvGuessData g;
+        DipoleGuessGrid g;
         QCOMPARE(g.nguess, 0);
     }
 
     //=========================================================================
-    // InvDipole<T> templates
+    // MUSICDipole<T> templates
     //=========================================================================
     void dipoleTemplate_float()
     {
-        InvDipole<float> d;
+        MUSICDipole<float> d;
         d.x() = 1.0f;
         d.y() = 2.0f;
         d.z() = 3.0f;
@@ -281,7 +281,7 @@ private slots:
 
     void dipoleTemplate_double()
     {
-        InvDipole<double> d;
+        MUSICDipole<double> d;
         d.x() = 1.5;
         d.y() = 2.5;
         d.z() = 3.5;
@@ -290,8 +290,8 @@ private slots:
 
     void dipoleTemplate_clean()
     {
-        // InvDipole<T>::clean() is declared but not defined — test data members instead
-        InvDipole<double> d;
+        // MUSICDipole<T>::clean() is declared but not defined — test data members instead
+        MUSICDipole<double> d;
         d.x() = 99.0;
         d.y() = 88.0;
         d.z() = 77.0;
@@ -304,7 +304,7 @@ private slots:
 
     void dipolePair_basic()
     {
-        InvDipolePair<double> pair;
+        MUSICDipolePair<double> pair;
         pair.m_iIdx1 = 0;
         pair.m_iIdx2 = 1;
         pair.m_Dipole1.x() = 1.0;
@@ -317,30 +317,30 @@ private slots:
     }
 
     //=========================================================================
-    // InvRapMusic static methods
+    // RAPMUSIC static methods
     //=========================================================================
     void rapMusic_defaultCtor()
     {
-        InvRapMusic rap;
+        RAPMUSIC rap;
         const char* name = rap.getName();
         QVERIFY(name != nullptr);
     }
 
     void rapMusic_getRank()
     {
-        // getRank is protected — test through InvRapMusic behavior instead
-        InvRapMusic rap;
+        // getRank is protected — test through RAPMUSIC behavior instead
+        RAPMUSIC rap;
         // Just verify construction and name
         QVERIFY(rap.getName() != nullptr);
     }
 
 
     //=========================================================================
-    // InvPwlRapMusic static methods
+    // PowellRAPMUSIC static methods
     //=========================================================================
     void pwlRapMusic_defaultCtor()
     {
-        InvPwlRapMusic pwl;
+        PowellRAPMUSIC pwl;
         const char* name = pwl.getName();
         QVERIFY(name != nullptr);
     }
@@ -348,10 +348,10 @@ private slots:
     void pwlRapMusic_powellOffset()
     {
         // PowellOffset should return valid offsets
-        int off1 = InvPwlRapMusic::PowellOffset(0, 10);
+        int off1 = PowellRAPMUSIC::PowellOffset(0, 10);
         QVERIFY(off1 >= 0);
 
-        int off2 = InvPwlRapMusic::PowellOffset(5, 10);
+        int off2 = PowellRAPMUSIC::PowellOffset(5, 10);
         QVERIFY(off2 >= 0);
         QVERIFY(off2 > off1);
     }
@@ -362,15 +362,15 @@ private slots:
         Eigen::VectorXi vec;
 
         // Row 0, 5 points
-        InvPwlRapMusic::PowellIdxVec(0, 5, vec);
+        PowellRAPMUSIC::PowellIdxVec(0, 5, vec);
         QCOMPARE(vec.size(), 5);
 
         // Row 2, 5 points
-        InvPwlRapMusic::PowellIdxVec(2, 5, vec);
+        PowellRAPMUSIC::PowellIdxVec(2, 5, vec);
         QCOMPARE(vec.size(), 5);
 
         // Row 4, 5 points (last valid row)
-        InvPwlRapMusic::PowellIdxVec(4, 5, vec);
+        PowellRAPMUSIC::PowellIdxVec(4, 5, vec);
         QCOMPARE(vec.size(), 5);
 
         // Verify all entries are non-negative
@@ -398,17 +398,17 @@ private slots:
     }
 
     //=========================================================================
-    // InvOperator
+    // InverseOperator
     //=========================================================================
     void mneInverseOp_defaultCtor()
     {
-        mne::InvOperator mio;
+        mne::InverseOperator mio;
         QCOMPARE(mio.nchan, -1);
         QCOMPARE(mio.nsource, -1);
     }
 
     //=========================================================================
-    // InvMinimumNorm (construct with empty InvOperator)
+    // MinimumNorm (construct with empty InverseOperator)
     //=========================================================================
 
 
@@ -435,7 +435,7 @@ private slots:
         if (fwd.empty() || noiseCov.empty())
             QSKIP("Data load failed");
 
-        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
+        mne::InverseOperator invOp = mne::InverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
 
         QVERIFY(invOp.nchan > 0);
@@ -465,7 +465,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
+        mne::InverseOperator invOp = mne::InverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -477,9 +477,9 @@ private slots:
         float tstep = 1.0f / picked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "dSPM");
+        MinimumNorm mn(invOp, lambda2, "dSPM");
         mn.doInverseSetup(evoked.nave, false);
-        InvSourceEstimate stc = mn.calculateInverse(picked.data, tmin, tstep, false);
+        SourceEstimate stc = mn.calculateInverse(picked.data, tmin, tstep, false);
 
         QVERIFY(!stc.empty());
         QCOMPARE((int)stc.data.rows(), invOp.nsource);
@@ -508,7 +508,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
+        mne::InverseOperator invOp = mne::InverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -520,9 +520,9 @@ private slots:
         float tstep = 1.0f / picked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "sLORETA");
+        MinimumNorm mn(invOp, lambda2, "sLORETA");
         mn.doInverseSetup(evoked.nave, false);
-        InvSourceEstimate stc = mn.calculateInverse(picked.data, tmin, tstep, false);
+        SourceEstimate stc = mn.calculateInverse(picked.data, tmin, tstep, false);
 
         QVERIFY(!stc.empty());
         QCOMPARE((int)stc.data.rows(), invOp.nsource);
@@ -550,7 +550,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
+        mne::InverseOperator invOp = mne::InverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -562,9 +562,9 @@ private slots:
         float tstep = 1.0f / picked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "MNE");
+        MinimumNorm mn(invOp, lambda2, "MNE");
         mn.doInverseSetup(evoked.nave, false);
-        InvSourceEstimate stc = mn.calculateInverse(picked.data, tmin, tstep, false);
+        SourceEstimate stc = mn.calculateInverse(picked.data, tmin, tstep, false);
 
         QVERIFY(!stc.empty());
         QCOMPARE((int)stc.data.rows(), invOp.nsource);
@@ -591,7 +591,7 @@ private slots:
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
-        mne::InvOperator invOp = mne::InvOperator::make_inverse_operator(
+        mne::InverseOperator invOp = mne::InverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         if (invOp.nchan == 0)
             QSKIP("Inverse operator build failed");
@@ -603,14 +603,14 @@ private slots:
         QVERIFY(invOp.write(tmpPath.toStdU16String()));
         QVERIFY(QFile::exists(tmpPath));
 
-        mne::InvOperator invOp2(tmpPath.toStdU16String());
+        mne::InverseOperator invOp2(tmpPath.toStdU16String());
         QVERIFY(invOp2.nchan > 0);
         QCOMPARE(invOp2.nsource, invOp.nsource);
         QCOMPARE(invOp2.nchan, invOp.nchan);
     }
 
     //=========================================================================
-    // DATA-DRIVEN: InvRapMusic init with real forward solution
+    // DATA-DRIVEN: RAPMUSIC init with real forward solution
     //=========================================================================
     void data_rapMusic_initWithFwd()
     {
@@ -626,7 +626,7 @@ private slots:
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
-        InvRapMusic rap;
+        RAPMUSIC rap;
         QVERIFY(rap.init(fwd, false, 2, 0.5));
     }
 
@@ -657,11 +657,11 @@ private slots:
     //=========================================================================
 
     //=========================================================================
-    // DATA-DRIVEN: InvSensorSet construction
+    // DATA-DRIVEN: HPISensorSet construction
     //=========================================================================
     void data_sensorSet()
     {
-        InvSensorSet sensors;
+        HPISensorSet sensors;
         QVERIFY(sensors.ncoils() == 0 || true);
     }
 

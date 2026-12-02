@@ -13,7 +13,7 @@ The Inverse library provides source localization algorithms for MEG/EEG data. Al
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvMinimumNorm` | MNE, dSPM, sLORETA, and eLORETA inverse methods | `mne.minimum_norm.apply_inverse` | `mne_inverse_operator` + `mne_compute_mne` |
+| `MinimumNorm` | MNE, dSPM, sLORETA, and eLORETA inverse methods | `mne.minimum_norm.apply_inverse` | `mne_inverse_operator` + `mne_compute_mne` |
 
 Supports all four noise-normalization strategies:
 
@@ -28,27 +28,26 @@ Supports all four noise-normalization strategies:
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvLCMV` | Linearly Constrained Minimum Variance beamformer (time domain) | `mne.beamformer.make_lcmv` / `apply_lcmv` | — |
-| `InvDICS` | Dynamic Imaging of Coherent Sources (frequency domain) | `mne.beamformer.make_dics` / `apply_dics` | — |
-| `InvBeamformer` | Computed spatial filter container | — | — |
-| `InvBeamformerCompute` | Shared computation routines (data covariance → spatial filter) | — | — |
+| `LCMV` | Linearly Constrained Minimum Variance beamformer (time domain) | `mne.beamformer.make_lcmv` / `apply_lcmv` | — |
+| `DICS` | Dynamic Imaging of Coherent Sources (frequency domain) | `mne.beamformer.make_dics` / `apply_dics` | — |
+| `Beamformer` | Computed spatial filter container | — | — |
 
 ### RAP MUSIC
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvRapMusic` | Recursively Applied and Projected Multiple Signal Classification | `mne.beamformer.rap_music` | — |
-| `InvPwlRapMusic` | Powell-accelerated RAP MUSIC with gradient-free dipole optimization | — | — |
-| `InvDipole` | Single dipole result (position, orientation, correlation) | — | — |
+| `RAPMUSIC` | Recursively Applied and Projected Multiple Signal Classification | `mne.beamformer.rap_music` | — |
+| `PowellRAPMUSIC` | Powell-accelerated RAP MUSIC with gradient-free dipole optimization | — | — |
+| `MUSICDipole` | Single dipole result (position, orientation, correlation) | — | — |
 
 ### Contextual Minimum Norm Estimates (CMNE)
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvCMNE` | CMNE inverse: dSPM base estimate refined by LSTM network (ONNX Runtime) | — | — |
-| `InvCMNESettings` | Configuration for CMNE: ONNX model path, sequence length, LSTM parameters | — | — |
+| `CMNE` | CMNE inverse: dSPM base estimate refined by LSTM network (ONNX Runtime) | — | — |
+| `CMNESettings` | Configuration for CMNE: ONNX model path, sequence length, LSTM parameters | — | — |
 
-Combines classical dSPM with a trained LSTM neural network to incorporate temporal context. At inference time, `InvCMNE::compute()` runs dSPM to obtain a base source estimate, then applies the ONNX-exported LSTM model sample-by-sample to produce a spatiotemporally refined CMNE result. Falls back to moving-average smoothing if no ONNX model is available.
+Combines classical dSPM with a trained LSTM neural network to incorporate temporal context. At inference time, `CMNE::compute()` runs dSPM to obtain a base source estimate, then applies the ONNX-exported LSTM model sample-by-sample to produce a spatiotemporally refined CMNE result. Falls back to moving-average smoothing if no ONNX model is available.
 
 Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep Learning Method for Source Estimation in Neuronal Networks.* Frontiers in Neuroscience, 15, 552666. [DOI: 10.3389/fnins.2021.552666](https://doi.org/10.3389/fnins.2021.552666)
 
@@ -56,10 +55,9 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvMxne` | Mixed-Norm Estimate (MxNE) — L21-norm sparse inverse via IRLS | `mne.inverse_sparse.mixed_norm` | — |
-| `InvMxneResult` | Result container: sparse source estimate, active vertices, iteration count, residual | — | — |
-| `InvGammaMap` | Gamma-MAP sparse Bayesian learning inverse via EM | `mne.inverse_sparse.gamma_map` | — |
-| `InvGammaMapResult` | Result container: sparse source estimate, active vertices, gamma hyperparameters | — | — |
+| `MxNE` | Mixed-Norm Estimate (MxNE) — L21-norm sparse inverse via IRLS; holds the sparse source estimate, active vertices, iteration count and residual | `mne.inverse_sparse.mixed_norm` | — |
+| `TFMxNE` | Time-frequency MxNE on a Gabor dictionary; holds the result as `MxNE` | `mne.inverse_sparse.tf_mixed_norm` | — |
+| `GammaMAP` | Gamma-MAP sparse Bayesian learning inverse via EM; holds the sparse source estimate, active vertices and gamma hyperparameters | `mne.inverse_sparse.gamma_map` | — |
 
 **MxNE** minimizes a group-lasso ($\ell_{2,1}$-norm) cost function using iteratively reweighted least squares with active-set pruning. **Gamma-MAP** uses an EM algorithm to estimate per-source variance hyperparameters, pruning sources below a configurable threshold.
 
@@ -67,34 +65,35 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvDipoleFit` | High-level driver for sequential ECD fitting | `mne.fit_dipole` | `mne_dipole_fit` |
-| `InvDipoleFitData` | Workspace: sensor geometry, forward model, noise covariance, fit routines | — | `libmne` internals |
-| `InvDipoleFitSettings` | Command-line and programmatic settings | — | `mne_dipole_fit` options |
-| `InvDipoleForward` | Forward field matrices and SVD for magnetic dipole fitting | — | `libfwd` |
-| `InvGuessData` | Precomputed guess-point grid with forward fields | — | `libmne` |
-| `InvEcd` | Single equivalent current dipole (position, orientation, amplitude, GOF) | `mne.Dipole` | — |
-| `InvEcdSet` | Collection of fitted dipoles | `mne.DipoleFixed` | — |
+| `DipoleFit` | High-level driver for sequential ECD fitting | `mne.fit_dipole` | `mne_dipole_fit` |
+| `DipoleFitData` | Workspace: sensor geometry, forward model, noise covariance, fit routines | — | `libmne` internals |
+| `DipoleFitSettings` | Command-line and programmatic settings | — | `mne_dipole_fit` options |
+| `DipoleForward` | Forward field matrices and SVD for magnetic dipole fitting | — | `libfwd` |
+| `DipoleGuessGrid` | Precomputed guess-point grid with forward fields | — | `libmne` |
+| `ECD` | Single equivalent current dipole (position, orientation, amplitude, GOF) | one entry of `mne.Dipole` | — |
+| `Dipole` | Sequence of fitted dipoles (ECDs); also the result of TRAP-MUSIC | `mne.Dipole` | — |
 
 ### HPI Fitting
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `InvHpiFit` | HPI coil dipole fitting for head position tracking | `mne.chpi.compute_head_pos` | — |
-| `InvHpiDataUpdater` | Preprocesses raw HPI data (SSP, compensation, model fitting) | `mne.chpi.compute_chpi_amplitudes` | — |
-| `InvHpiModelParameters` | Configuration for HPI signal model (line freq, coil freqs, sample rate) | — | — |
-| `InvSignalModel` | Forward sinusoidal model matrix for HPI coil signals | — | — |
-| `InvSensorSet` | MEG sensor geometry container for HPI | — | — |
+| `HPIFit` | HPI coil dipole fitting for head position tracking | `mne.chpi.compute_head_pos` | — |
+| `HPIDataUpdater` | Preprocesses raw HPI data (SSP, compensation, model fitting) | `mne.chpi.compute_chpi_amplitudes` | — |
+| `HPIModelParameters` | Configuration for HPI signal model (line freq, coil freqs, sample rate) | — | — |
+| `HPISignalModel` | Forward sinusoidal model matrix for HPI coil signals | — | — |
+| `HPISensorSet` | MEG sensor geometry container for HPI | — | — |
 
 ### Result Types
 
 | Class / Enum | Description |
 |---|---|
-| `InvSourceEstimate` | Source estimate container (vertices × time, with time metadata) |
-| `tokenize` / `fromTokens` | Tokenization / de-tokenization of an `InvSourceEstimate` for foundation-model interfacing (`inv_source_estimate_token.h`) |
-| `InvFocalDipole` | Focal dipole with free 3D position, moment, and fit-quality metrics |
-| `InvSourceCoupling` | Correlated grid sources with orientations and correlation matrix |
-| `InvConnectivity` | Pairwise source connectivity matrix |
-| `InvEstimateMethod` | Enum: MNE, dSPM, sLORETA, eLORETA, CMNE, LCMV, DICS, SAM, MxNE, GammaMAP, DipoleFit, RapMusic, PwlRapMusic |
+| `SourceEstimate` | Source estimate container (vertices × time, with time metadata) |
+| `tokenize` / `fromTokens` | Tokenization / de-tokenization of an `SourceEstimate` for foundation-model interfacing (`source_token.h`) |
+| `FocalDipole` | Focal dipole with free 3D position, moment, and fit-quality metrics |
+| `SourceCoupling` | Correlated grid sources with orientations and correlation matrix |
+| `SourceConnectivity` | Pairwise source connectivity matrix |
+| `ResolutionMatrix` | Resolution matrix K G of an inverse operator, point-spread and cross-talk functions, peak localisation error and spatial dispersion |
+| `InverseMethod` | Enum: MNE, dSPM, sLORETA, eLORETA, CMNE, LCMV, DICS, SAM, MxNE, GammaMAP, DipoleFit, RapMusic, PwlRapMusic |
 
 ### MNE-C Data Structures
 
@@ -102,7 +101,7 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 |---|---|---|---|
 | `InvMeasData` | Measurement data container with associated inverse data | `mne.Evoked` / `mne.Epochs` | `mneMeasData` |
 | `InvMeasDataSet` | Single measurement epoch with data matrix and metadata | Per-epoch data | `mneMeasDataSet` |
-| `InvOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
+| `InverseOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
 | `InvMneData` | Computed MNE inverse data: projection, prediction, SNR, regularisation parameters | Attributes in `SourceEstimate` | `mneMneData` |
 | `InvRawData` | Raw continuous data with filtering, projection, and CTF/SSS compensation | `mne.io.Raw` | `mneRawData` |
 | `InvRawInfo` | Metadata about raw data (sampling rate, channels, transforms) | `Raw.info` | `mneRawInfo` |
@@ -116,7 +115,7 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 | `InvFilterDef` | Filter definition (highpass, lowpass, notch parameters) | Filter specs | `mneFilterDef` |
 | `InvProjOp` | SSP projection operator of MNE-C: a list of `Projection` items compiled into a single-precision projector | `mne.read_proj()` | `mneLinspace` |
 | `InvCovMatrix` | Noise or source covariance with eigendecomposition, channel sub-selection, and whitening | `mne.Covariance` | `mneCovMatrix` |
-| `InvSssData` | Maxwell filtering (SSS) data for gradiometer/magnetometer reduction | SSS via `maxwell_filter()` | `mneSssData` |
+| `SSSInfo` | Maxwell filtering (SSS) data for gradiometer/magnetometer reduction | SSS via `maxwell_filter()` | `mneSssData` |
 | `InvNamedVector` | Vector with element names | Internal | `mneNamedVector` |
 
 ## Doxygen Reference

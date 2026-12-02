@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Instanced-arrow renderable for fitted equivalent current dipoles.
  *
- * DipoleObject converts an @ref mne::InvEcdSet into a single
+ * DipoleObject converts an @ref mne::Dipole into a single
  * arrow mesh (cone + shaft) plus a per-dipole @c DipoleObject::InstanceData
  * stream that carries the 4x4 model matrix (translation + dipole
  * orientation), the RGBA colour (mapped from goodness-of-fit by the
@@ -31,7 +31,7 @@
 
 #include "../viz_global.h"
 #include "rendertypes.h"
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,7 +51,7 @@ namespace mne::viz
 
 //=============================================================================================================
 /**
- * Renderable dipole object that builds instanced arrow geometry from an InvEcdSet
+ * Renderable dipole object that builds instanced arrow geometry from an Dipole
  * and provides its CPU streams for instanced rendering.
  *
  * @brief Renderable dipole arrow set with instanced GPU rendering.
@@ -64,7 +64,7 @@ public:
     DipoleObject();
     ~DipoleObject();
 
-    void load(const mne::InvEcdSet& ecdSet);
+    void load(const mne::Dipole& ecdSet);
 
     // Place all loaded dipoles with this transform (replaces any previous one)
     void applyTransform(const Eigen::Matrix4f& trans);

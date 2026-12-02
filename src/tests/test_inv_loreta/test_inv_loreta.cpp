@@ -27,13 +27,12 @@
 #include <mne/core/info.h>
 
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/forward.h>
 
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -70,12 +69,12 @@ class TestInvLoreta : public QObject
     Q_OBJECT
 
 private:
-    QString m_sDataPath;   /**< Path to the test data directory. */
-    Forward m_fwd;         /**< Forward solution loaded for data-driven tests. */
-    Covariance m_noiseCov; /**< Noise covariance matrix loaded for data-driven tests. */
-    Info m_info;           /**< Measurement info loaded from the raw file. */
-    InvOperator m_invOp;   /**< Inverse operator pre-computed in initTestCase. */
-    bool m_bDataLoaded;    /**< True if all required test data was successfully loaded. */
+    QString m_sDataPath;     /**< Path to the test data directory. */
+    Forward m_fwd;           /**< Forward solution loaded for data-driven tests. */
+    Covariance m_noiseCov;   /**< Noise covariance matrix loaded for data-driven tests. */
+    Info m_info;             /**< Measurement info loaded from the raw file. */
+    InverseOperator m_invOp; /**< Inverse operator pre-computed in initTestCase. */
+    bool m_bDataLoaded;      /**< True if all required test data was successfully loaded. */
 
     //=========================================================================================================
     /**
@@ -105,7 +104,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies that InvMinimumNorm accepts method switching between eLORETA and dSPM,
+     * Verifies that MinimumNorm accepts method switching between eLORETA and dSPM,
      * that setELoretaOptions can be called without error, and that the source space is non-empty.
      */
     void eloreta_setMethod();
@@ -166,7 +165,7 @@ void TestInvLoreta::initTestCase()
     m_bDataLoaded = !m_fwd.empty() && !m_noiseCov.empty() && m_info.nchan > 0;
 
     if (m_bDataLoaded) {
-        m_invOp = InvOperator::make_inverse_operator(
+        m_invOp = InverseOperator::make_inverse_operator(
             m_info, m_fwd, m_noiseCov, 0.2f, 0.8f, false, true);
     }
 }
@@ -187,7 +186,7 @@ void TestInvLoreta::eloreta_setMethod()
         QSKIP("Failed to build inverse operator");
 
     float lambda2 = 1.0f / 9.0f;
-    InvMinimumNorm mn(m_invOp, lambda2, "eLORETA");
+    MinimumNorm mn(m_invOp, lambda2, "eLORETA");
 
     mn.setELoretaOptions(10, 1e-4, true);
 
@@ -223,12 +222,12 @@ void TestInvLoreta::eloreta_fromEvoked()
     float tstep = 1.0f / pickedEvoked.info.sfreq;
     float lambda2 = 1.0f / 9.0f;
 
-    InvMinimumNorm mn(m_invOp, lambda2, "eLORETA");
+    MinimumNorm mn(m_invOp, lambda2, "eLORETA");
     mn.setELoretaOptions(5, 1e-3, false);
 
     mn.doInverseSetup(evoked.nave, false);
 
-    InvSourceEstimate stc = mn.calculateInverse(
+    SourceEstimate stc = mn.calculateInverse(
         pickedEvoked.data, tmin, tstep, false);
 
     QVERIFY(!stc.empty());
@@ -259,12 +258,12 @@ void TestInvLoreta::eloreta_forceEqual()
     float tstep = 1.0f / pickedEvoked.info.sfreq;
     float lambda2 = 1.0f / 9.0f;
 
-    InvMinimumNorm mn(m_invOp, lambda2, "eLORETA");
+    MinimumNorm mn(m_invOp, lambda2, "eLORETA");
     mn.setELoretaOptions(3, 1e-2, true);
 
     mn.doInverseSetup(evoked.nave, false);
 
-    InvSourceEstimate stc = mn.calculateInverse(
+    SourceEstimate stc = mn.calculateInverse(
         pickedEvoked.data, tmin, tstep, false);
 
     QVERIFY(!stc.empty());
@@ -292,15 +291,15 @@ void TestInvLoreta::eloreta_vs_dSPM()
     float tstep = 1.0f / pickedEvoked.info.sfreq;
     float lambda2 = 1.0f / 9.0f;
 
-    InvMinimumNorm mnDspm(m_invOp, lambda2, "dSPM");
+    MinimumNorm mnDspm(m_invOp, lambda2, "dSPM");
     mnDspm.doInverseSetup(evoked.nave, false);
-    InvSourceEstimate stcDspm = mnDspm.calculateInverse(
+    SourceEstimate stcDspm = mnDspm.calculateInverse(
         pickedEvoked.data, tmin, tstep, false);
 
-    InvMinimumNorm mnEloreta(m_invOp, lambda2, "eLORETA");
+    MinimumNorm mnEloreta(m_invOp, lambda2, "eLORETA");
     mnEloreta.setELoretaOptions(5, 1e-3, false);
     mnEloreta.doInverseSetup(evoked.nave, false);
-    InvSourceEstimate stcEloreta = mnEloreta.calculateInverse(
+    SourceEstimate stcEloreta = mnEloreta.calculateInverse(
         pickedEvoked.data, tmin, tstep, false);
 
     if (stcDspm.empty() || stcEloreta.empty())

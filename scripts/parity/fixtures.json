@@ -90,17 +90,17 @@
         "src/tests/test_fwd_python/data/two-dipole-src.fif": "6ac4a88daf06ca471a8c919d7f88dd54fa4b8038896e1f0fcdd7eace2b8a975d"
       }
     },
-    "test_inv_cmne": {
+    "test_cmne": {
       "generators": [
-        "src/tests/test_inv_cmne/data/make_cmne_reference.py"
+        "src/tests/test_cmne/data/make_cmne_reference.py"
       ],
       "fixtures": {
-        "src/tests/test_inv_cmne/data/cmne_ref.onnx": "ac12e59481b97790f6d87f1bd8218d60b343886e1a8173544b3af2febe06341c",
-        "src/tests/test_inv_cmne/data/cmne_ref_cmne.txt": "7c689bae593346002afaeddc994a150a27ba9615d23334c6fca76db262e0f766",
-        "src/tests/test_inv_cmne/data/cmne_ref_control.txt": "990fc942fb622403416b6ebb958839f1e56de96aec780b90d3f2fa98eef963fd",
-        "src/tests/test_inv_cmne/data/cmne_ref_prediction.txt": "dfd6fb76b061779701cec9695ee9278a9cfe5ba92bf6c34ad676806bd2117b92",
-        "src/tests/test_inv_cmne/data/cmne_ref_sensing.txt": "a6d93ad4a6004be4193d8caf319e4a40d5cd0bd4ae4465943c2a521c92dda02f",
-        "src/tests/test_inv_cmne/data/cmne_ref_source.txt": "2066319181e80feb5dc1994201b425fbefd35e162a0a66e9077420bb57d51474"
+        "src/tests/test_cmne/data/cmne_ref.onnx": "ac12e59481b97790f6d87f1bd8218d60b343886e1a8173544b3af2febe06341c",
+        "src/tests/test_cmne/data/cmne_ref_cmne.txt": "7c689bae593346002afaeddc994a150a27ba9615d23334c6fca76db262e0f766",
+        "src/tests/test_cmne/data/cmne_ref_control.txt": "990fc942fb622403416b6ebb958839f1e56de96aec780b90d3f2fa98eef963fd",
+        "src/tests/test_cmne/data/cmne_ref_prediction.txt": "dfd6fb76b061779701cec9695ee9278a9cfe5ba92bf6c34ad676806bd2117b92",
+        "src/tests/test_cmne/data/cmne_ref_sensing.txt": "a6d93ad4a6004be4193d8caf319e4a40d5cd0bd4ae4465943c2a521c92dda02f",
+        "src/tests/test_cmne/data/cmne_ref_source.txt": "2066319181e80feb5dc1994201b425fbefd35e162a0a66e9077420bb57d51474"
       }
     },
     "test_mne_acq_tool_oracle": {

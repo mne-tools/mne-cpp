@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_rt_library.cpp -- Tests for the Inverse and RT Processing libraries
 //
-// Covers: InvDipoleFitSettings, InvRapMusic, InvDipole, InvDipolePair,
+// Covers: DipoleFitSettings, RAPMUSIC, MUSICDipole, MUSICDipolePair,
 //         ConnectivityStream, HeadPositionStream, SourceEstimateStream, EvokedStream, NoisePSDStream, filterFile
 //=============================================================================================================
 
@@ -31,21 +31,21 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/source_space/source_spaces.h>
 
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
-#include <mne/inv/dipole_fit/inv_ecd.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/rap_music/inv_rap_music.h>
-#include <mne/inv/rap_music/inv_dipole.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/hpi/inv_hpi_model_parameters.h>
-#include <mne/inv/hpi/inv_sensor_set.h>
-#include <mne/inv/hpi/inv_hpi_data_updater.h>
-#include <mne/inv/hpi/inv_hpi_fit.h>
-#include <mne/inv/hpi/inv_hpi_fit_data.h>
-#include <mne/inv/hpi/inv_signal_model.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/dipole_fit/ecd.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/rap_music/rap_music.h>
+#include <mne/inv/rap_music/music_dipole.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/hpi/hpi_model_parameters.h>
+#include <mne/inv/hpi/hpi_sensor_set.h>
+#include <mne/inv/hpi/hpi_data_updater.h>
+#include <mne/inv/hpi/hpi_fit.h>
+#include <mne/inv/hpi/hpi_dipole_fitter.h>
+#include <mne/inv/hpi/hpi_signal_model.h>
 
 #include <mne/engine/nodes/connectivity_stream.h>
 #include <mne/engine/nodes/covariance_stream.h>
@@ -91,15 +91,15 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
 
-    // ---- Inverse: InvDipoleFitSettings ----
+    // ---- Inverse: DipoleFitSettings ----
     void dipoleFitSettings_defaultCtor();
     void dipoleFitSettings_cliParsing();
 
-    // ---- Inverse: InvRapMusic ----
+    // ---- Inverse: RAPMUSIC ----
     void rapMusic_defaultCtorAndBasics();
     void rapMusic_mathHelpers();
 
-    // ---- Inverse: InvDipole ----
+    // ---- Inverse: MUSICDipole ----
     void dipole_fullExercise();
 
     // ---- RT Processing: ConnectivityStream ----
@@ -127,11 +127,11 @@ private slots:
     void hpiFit_fitWithSyntheticData();
     void hpiFitData_defaultConstruction();
 
-    // ---- InvHpiModelParameters (from boost) ----
+    // ---- HPIModelParameters (from boost) ----
     void hpiModelParams_construction();
     void hpiModelParams_copyAndCompare();
 
-    // ---- InvSignalModel (from boost) ----
+    // ---- HPISignalModel (from boost) ----
     void signalModel_construction();
 
     // ---- FilterKernel (from boost) ----
@@ -164,12 +164,12 @@ void TestInvRtLibrary::cleanupTestCase()
 }
 
 //=============================================================================================================
-// Inverse: InvDipoleFitSettings
+// Inverse: DipoleFitSettings
 //=============================================================================================================
 
 void TestInvRtLibrary::dipoleFitSettings_defaultCtor()
 {
-    InvDipoleFitSettings settings;
+    DipoleFitSettings settings;
     QVERIFY(settings.measname.empty());
     QVERIFY(!settings.include_meg);
     QVERIFY(!settings.include_eeg);
@@ -225,7 +225,7 @@ void TestInvRtLibrary::dipoleFitSettings_cliParsing()
                               "--verbose"};
         int argc = sizeof(args) / sizeof(args[0]);
         char** argv = const_cast<char**>(args);
-        InvDipoleFitSettings settings(&argc, argv);
+        DipoleFitSettings settings(&argc, argv);
         QVERIFY(settings.include_meg);
         QVERIFY(settings.include_eeg);
         QVERIFY(settings.accurate);
@@ -240,18 +240,18 @@ void TestInvRtLibrary::dipoleFitSettings_cliParsing()
                               "--guesssurf", "inner_skull.fif"};
         int argc = sizeof(args) / sizeof(args[0]);
         char** argv = const_cast<char**>(args);
-        InvDipoleFitSettings settings(&argc, argv);
+        DipoleFitSettings settings(&argc, argv);
         QVERIFY(settings.include_meg);
     }
 }
 
 //=============================================================================================================
-// Inverse: InvRapMusic
+// Inverse: RAPMUSIC
 //=============================================================================================================
 
 void TestInvRtLibrary::rapMusic_defaultCtorAndBasics()
 {
-    InvRapMusic rap;
+    RAPMUSIC rap;
     const char* name = rap.getName();
     QVERIFY(QString(name).contains("RAP"));
 
@@ -271,20 +271,20 @@ void TestInvRtLibrary::rapMusic_mathHelpers()
     if (fwd.empty())
         QSKIP("Could not read forward");
 
-    InvRapMusic rap;
+    RAPMUSIC rap;
     bool initOk = rap.init(fwd, false, 2, 0.5);
     QVERIFY(initOk);
     QVERIFY(QString(rap.getName()).contains("RAP"));
 }
 
 //=============================================================================================================
-// Inverse: InvDipole
+// Inverse: MUSICDipole
 //=============================================================================================================
 
 void TestInvRtLibrary::dipole_fullExercise()
 {
     // Default constructor
-    InvDipole<double> dip;
+    MUSICDipole<double> dip;
     QCOMPARE(dip.x(), 0.0);
     QCOMPARE(dip.y(), 0.0);
     QCOMPARE(dip.z(), 0.0);
@@ -303,16 +303,16 @@ void TestInvRtLibrary::dipole_fullExercise()
     QCOMPARE(dip.z(), 3.0);
     QCOMPARE(dip.phi_x(), 0.5);
 
-    InvDipolePair<double> pair;
+    MUSICDipolePair<double> pair;
     pair.m_iIdx1 = 0;
     pair.m_iIdx2 = 5;
     pair.m_vCorrelation = 0.95;
 
-    InvDipole<float> dipF;
+    MUSICDipole<float> dipF;
     dipF.x() = 1.0f;
     QCOMPARE(dipF.x(), 1.0f);
 
-    InvDipole<int> dipI;
+    MUSICDipole<int> dipI;
     dipI.x() = 42;
     QCOMPARE(dipI.x(), 42);
 }
@@ -393,16 +393,17 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
     QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 1999));
     auto info = std::make_shared<Info>(raw.info);
     const std::vector<int> freqs = {166, 154, 161, 158};
-    const InvHpiModelParameters model(freqs, info->sfreq, info->linefreq, false);
+    const HPIModelParameters model(freqs, info->sfreq, info->linefreq, false);
 
     // The batch fit of each window, started from the last accepted fit
-    const auto reference = [&](Index end, HpiFitResult start) {
-        InvHpiDataUpdater updater(info);
+    const auto reference = [&](Index end, HPIFit start) {
+        HPIDataUpdater updater(info);
         updater.prepareDataAndProjectors(data.middleCols(end - 400, 400), MatrixXd::Identity(info->nchan, info->nchan));
-        InvHpiFit(updater.getSensors()).fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), false, start);
+        start.checkForUpdate(updater.getSensors());
+        start.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), false);
         return start;
     };
-    HpiFitResult initial;
+    HPIFit initial;
     initial.devHeadTrans = info->dev_head_t;
     initial.devHeadTrans.from = FIFFV_COORD_DEVICE;
     initial.devHeadTrans.to = FIFFV_COORD_HEAD;
@@ -411,17 +412,17 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
     for (const double maxError : {0.01, 0.0}) {
         // 100-sample blocks; a 400-sample window fitted every 200 samples
         HeadPositionStream rtHpi(info, {.coil_frequencies = freqs, .window = 400, .hop = 200, .max_error = maxError});
-        HpiFitResult last = initial;
+        HPIFit last = initial;
         int fits = 0;
         for (Index start = 0; start < data.cols(); start += 100) {
-            const std::optional<HpiFitResult> fit = rtHpi.update(data.middleCols(start, 100));
+            const std::optional<HPIFit> fit = rtHpi.update(data.middleCols(start, 100));
             const Index end = start + 100;
             QCOMPARE(fit.has_value(), end >= 400 && end % 200 == 0);
             if (!fit) {
                 continue;
             }
             ++fits;
-            const HpiFitResult expected = reference(end, last);
+            const HPIFit expected = reference(end, last);
             QVERIFY(fit->devHeadTrans.trans.isApprox(expected.devHeadTrans.trans, 1e-5f));
             QVERIFY(fit->GoF.isApprox(expected.GoF, 1e-6));
             QCOMPARE(rtHpi.accepted(*fit), maxError > 0.0);
@@ -437,7 +438,7 @@ void TestInvRtLibrary::rtHpi_fitsTheNewestWindowFromTheLastPose()
 
     // A block longer than the window fits its newest samples; fewer than three coils fit nothing
     HeadPositionStream longBlock(info, {.coil_frequencies = freqs, .window = 400, .hop = 200});
-    const std::optional<HpiFitResult> fit = longBlock.update(data.leftCols(1000));
+    const std::optional<HPIFit> fit = longBlock.update(data.leftCols(1000));
     QVERIFY(fit && fit->devHeadTrans.trans.isApprox(reference(1000, initial).devHeadTrans.trans, 1e-5f));
     HeadPositionStream twoCoils(info, {.coil_frequencies = {166, 154}, .window = 400, .hop = 200});
     QVERIFY(!twoCoils.update(data.leftCols(400)));
@@ -461,12 +462,12 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
     const float lambda2 = 1.0f / 9.0f;
     struct Case
     {
-        InvEstimateMethod method;
+        InverseMethod method;
         const char* name;
         int nave;
         bool pickNormal;
     };
-    const Case cases[] = {{InvEstimateMethod::MNE, "MNE", 1, true}, {InvEstimateMethod::dSPM, "dSPM", 1, true}, {InvEstimateMethod::sLORETA, "sLORETA", 1, true}, {InvEstimateMethod::dSPM, "dSPM", 4, true}, {InvEstimateMethod::dSPM, "dSPM", 4, false}};
+    const Case cases[] = {{InverseMethod::MNE, "MNE", 1, true}, {InverseMethod::dSPM, "dSPM", 1, true}, {InverseMethod::sLORETA, "sLORETA", 1, true}, {InverseMethod::dSPM, "dSPM", 4, true}, {InverseMethod::dSPM, "dSPM", 4, false}};
     std::vector<SourceEstimateStream> streaming;
     for (const Case& c : cases) {
         streaming.emplace_back(raw.info, fwd, SourceEstimateStream::Settings{.method = c.method, .lambda2 = lambda2, .pick_normal = c.pickNormal});
@@ -480,12 +481,12 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
     const MatrixXd block = data.leftCols(300);
     const Covariance covariances[] = {read_cov((m_sDataPath + "/MEG/sample/sample_audvis-cov.fif").toStdU16String()).value(), estimate.covariance().value()};
     for (const Covariance& cov : covariances) {
-        const InvOperator inverse(raw.info, fwd, cov, 0.2f, 0.8f);
+        const InverseOperator inverse(raw.info, fwd, cov, 0.2f, 0.8f);
         for (std::size_t i = 0; i < std::size(cases); ++i) {
             QVERIFY(streaming[i].update(cov));
             QVERIFY(streaming[i].ready());
 
-            InvMinimumNorm batch(inverse, lambda2, cases[i].name);
+            MinimumNorm batch(inverse, lambda2, cases[i].name);
             batch.doInverseSetup(cases[i].nave, cases[i].pickNormal);
             const StringList& names = batch.getPreparedInverseOperator().noise_cov.names;
             MatrixXd picked(std::ssize(names), block.cols());
@@ -625,15 +626,15 @@ void TestInvRtLibrary::hpiFit_constructWithSensorSet()
     if (!hasData())
         QSKIP("No test data");
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
-    InvSensorSetCreator creator;
+    HPISensorSetCreator creator;
     // Only MEG channels have coils: a list with EEG/stim channels gives no sensor set
-    QCOMPARE(creator.updateSensorSet(raw.info.chs, Accuracy::medium).ncoils(), 0);
+    QCOMPARE(creator.updateSensorSet(raw.info.chs, CoilAccuracy::medium).ncoils(), 0);
     RowVectorXi megPicks = raw.info.pick_types(true, false, false);
     std::vector<ChannelInfo> megChs;
     megChs.reserve(static_cast<std::size_t>(megPicks.size()));
     for (int i = 0; i < megPicks.size(); ++i)
         megChs.push_back(raw.info.chs[megPicks(i)]);
-    const InvSensorSet sensorSet = creator.updateSensorSet(megChs, Accuracy::medium);
+    const HPISensorSet sensorSet = creator.updateSensorSet(megChs, CoilAccuracy::medium);
     QCOMPARE(sensorSet.ncoils(), static_cast<int>(megPicks.size()));
     QVERIFY(sensorSet.np() > 0);
 }
@@ -647,7 +648,7 @@ void TestInvRtLibrary::hpiFit_storeHeadPosition()
     VectorXd vecGoF(4);
     vecGoF << 0.99, 0.98, 0.97, 0.96;
     std::vector<double> vecError = {0.001, 0.002, 0.001, 0.003};
-    InvHpiFit::storeHeadPosition(0.5f, matTransDevHead, matPosition, vecGoF, vecError);
+    HPIFit::storeHeadPosition(0.5f, matTransDevHead, matPosition, vecGoF, vecError);
     // storeHeadPosition appends a new row; check the last row has data
     int lastRow = matPosition.rows() - 1;
     QVERIFY(lastRow >= 0);
@@ -664,11 +665,11 @@ void TestInvRtLibrary::hpiFit_fitWithSyntheticData()
     megChs.reserve(static_cast<std::size_t>(megPicks.size()));
     for (int i = 0; i < megPicks.size(); ++i)
         megChs.push_back(raw.info.chs[megPicks(i)]);
-    InvSensorSetCreator creator;
-    InvSensorSet sensorSet = creator.updateSensorSet(megChs, Accuracy::medium);
-    InvHpiFit hpiFit(sensorSet);
+    HPISensorSetCreator creator;
+    HPISensorSet sensorSet = creator.updateSensorSet(megChs, CoilAccuracy::medium);
+    HPIFit hpiFit(sensorSet);
     std::vector<int> hpiFreqs = {154, 158, 162, 166};
-    InvHpiModelParameters modelParams(hpiFreqs, static_cast<int>(raw.info.sfreq), 60, false);
+    HPIModelParameters modelParams(hpiFreqs, static_cast<int>(raw.info.sfreq), 60, false);
     const int nMeg = megPicks.size();
     QCOMPARE(nMeg, sensorSet.ncoils());
     const int nSamples = static_cast<int>(raw.info.sfreq);
@@ -721,8 +722,8 @@ void TestInvRtLibrary::hpiFit_fitWithSyntheticData()
     for (int k = 0; k < 4; ++k)
         matDigitized.row(perm[k]) = matCoilsHead.row(k);
 
-    HpiFitResult result;
-    hpiFit.fit(matData, matProjectors, modelParams, matDigitized, true, result);
+    hpiFit.fit(matData, matProjectors, modelParams, matDigitized, true);
+    const HPIFit& result = hpiFit;
     QCOMPARE(result.hpiFreqs, hpiFreqs);
     QCOMPARE(result.GoF.size(), 4);
     for (int k = 0; k < 4; ++k) {
@@ -732,35 +733,36 @@ void TestInvRtLibrary::hpiFit_fitWithSyntheticData()
     QVERIFY((result.devHeadTrans.trans - devHead).cwiseAbs().maxCoeff() < 1e-4f);
 
     // Warm start: a good previous transform seeds the fit from the digitised coils.
-    hpiFit.fit(matData, matProjectors, modelParams, matDigitized, false, result);
+    hpiFit.fit(matData, matProjectors, modelParams, matDigitized, false);
     QVERIFY((result.devHeadTrans.trans - devHead).cwiseAbs().maxCoeff() < 1e-4f);
 
     // Each guard leaves the result untouched.
-    HpiFitResult untouched;
-    hpiFit.fit(matData, MatrixXd::Identity(3, 3), modelParams, matDigitized, untouched);
-    hpiFit.fit(matData, matProjectors, modelParams, matDigitized.topRows(3), untouched);
-    hpiFit.fit(MatrixXd(), MatrixXd(), modelParams, matDigitized, untouched);
-    hpiFit.fit(matData.topRows(10), MatrixXd::Identity(10, 10), modelParams, matDigitized, untouched);
+    HPIFit untouched = hpiFit;
+    untouched.GoF.resize(0);
+    untouched.fit(matData, MatrixXd::Identity(3, 3), modelParams, matDigitized);
+    untouched.fit(matData, matProjectors, modelParams, matDigitized.topRows(3));
+    untouched.fit(MatrixXd(), MatrixXd(), modelParams, matDigitized);
+    untouched.fit(matData.topRows(10), MatrixXd::Identity(10, 10), modelParams, matDigitized);
     QVERIFY(untouched.GoF.size() == 0);
 }
 
 void TestInvRtLibrary::hpiFitData_defaultConstruction()
 {
-    // InvHpiFit's documented defaults: 500 iterations, abort at an error of 1e-9
-    InvHpiFitData data;
+    // HPIFit's documented defaults: 500 iterations, abort at an error of 1e-9
+    HPIDipoleFitter data;
     QCOMPARE(data.m_iMaxIterations, 500);
     QVERIFY(qFuzzyCompare(data.m_fAbortError, 1e-9f));
     QCOMPARE(data.m_errorInfo.numIterations, 0);
 }
 
 //=============================================================================================================
-// InvHpiModelParameters (from boost)
+// HPIModelParameters (from boost)
 //=============================================================================================================
 
 void TestInvRtLibrary::hpiModelParams_construction()
 {
     std::vector<int> freqs = {154, 158, 162, 166};
-    InvHpiModelParameters params(freqs, 1000, 60, false);
+    HPIModelParameters params(freqs, 1000, 60, false);
     QCOMPARE(params.vecHpiFreqs(), freqs);
     QCOMPARE(params.iSampleFreq(), 1000);
     QCOMPARE(params.iLineFreq(), 60);
@@ -771,23 +773,23 @@ void TestInvRtLibrary::hpiModelParams_construction()
 void TestInvRtLibrary::hpiModelParams_copyAndCompare()
 {
     std::vector<int> freqs = {154, 158, 162, 166};
-    InvHpiModelParameters params1(freqs, 1000, 60, false);
-    InvHpiModelParameters params2(params1);
+    HPIModelParameters params1(freqs, 1000, 60, false);
+    HPIModelParameters params2(params1);
     QVERIFY(params1 == params2);
     QVERIFY(!(params1 != params2));
-    InvHpiModelParameters params3(freqs, 2000, 50, true);
+    HPIModelParameters params3(freqs, 2000, 50, true);
     QVERIFY(params1 != params3);
 }
 
 //=============================================================================================================
-// InvSignalModel (from boost)
+// HPISignalModel (from boost)
 //=============================================================================================================
 
 void TestInvRtLibrary::signalModel_construction()
 {
     std::vector<int> freqs = {154, 158, 162, 166};
-    InvHpiModelParameters params(freqs, 1000, 60, false);
-    InvSignalModel model;
+    HPIModelParameters params(freqs, 1000, 60, false);
+    HPISignalModel model;
     int nSamples = 200;
     MatrixXd matData = MatrixXd::Random(1, nSamples);
     MatrixXd matFitted = model.fitData(params, matData);

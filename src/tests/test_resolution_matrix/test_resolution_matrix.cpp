@@ -7,14 +7,14 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for InvResolutionMatrix (PSF/CTF analysis).
+ * @brief    Tests for ResolutionMatrix (PSF/CTF analysis).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_resolution_matrix.h>
+#include <mne/inv/resolution_matrix.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -83,7 +83,7 @@ void TestResolutionMatrix::initTestCase()
     m_kernel = m_leadField.bdcSvd<ComputeThinU | ComputeThinV>().solve(
         MatrixXd::Identity(m_nCh, m_nCh));
 
-    m_resolution = InvResolutionMatrix::compute(m_kernel, m_leadField);
+    m_resolution = ResolutionMatrix::compute(m_kernel, m_leadField);
 }
 
 //=============================================================================================================
@@ -103,7 +103,7 @@ void TestResolutionMatrix::testIdentityInverse()
     int n = 5;
     MatrixXd L = MatrixXd::Random(n, n);
     MatrixXd K = L.inverse();
-    MatrixXd R = InvResolutionMatrix::compute(K, L);
+    MatrixXd R = ResolutionMatrix::compute(K, L);
 
     double diff = (R - MatrixXd::Identity(n, n)).norm();
     QVERIFY2(diff < 1e-8, qPrintable(QString("Exact inverse R != I, diff = %1").arg(diff)));
@@ -113,7 +113,7 @@ void TestResolutionMatrix::testIdentityInverse()
 
 void TestResolutionMatrix::testPsfDimensions()
 {
-    VectorXd psf = InvResolutionMatrix::getPsf(m_resolution, 0);
+    VectorXd psf = ResolutionMatrix::getPsf(m_resolution, 0);
     QCOMPARE(static_cast<int>(psf.size()), m_nSrc);
 }
 
@@ -121,7 +121,7 @@ void TestResolutionMatrix::testPsfDimensions()
 
 void TestResolutionMatrix::testCtfDimensions()
 {
-    VectorXd ctf = InvResolutionMatrix::getCtf(m_resolution, 0);
+    VectorXd ctf = ResolutionMatrix::getCtf(m_resolution, 0);
     QCOMPARE(static_cast<int>(ctf.size()), m_nSrc);
 }
 
@@ -134,10 +134,10 @@ void TestResolutionMatrix::testPsfPeakAtSource()
     int n = 5;
     MatrixXd L = MatrixXd::Random(n, n);
     MatrixXd K = L.inverse();
-    MatrixXd R = InvResolutionMatrix::compute(K, L);
+    MatrixXd R = ResolutionMatrix::compute(K, L);
 
     for (int s = 0; s < n; ++s) {
-        VectorXd psf = InvResolutionMatrix::getPsf(R, s);
+        VectorXd psf = ResolutionMatrix::getPsf(R, s);
         Index peakIdx = 0;
         psf.cwiseAbs().maxCoeff(&peakIdx);
         QCOMPARE(static_cast<int>(peakIdx), s);
@@ -151,10 +151,10 @@ void TestResolutionMatrix::testCtfPeakAtSource()
     int n = 5;
     MatrixXd L = MatrixXd::Random(n, n);
     MatrixXd K = L.inverse();
-    MatrixXd R = InvResolutionMatrix::compute(K, L);
+    MatrixXd R = ResolutionMatrix::compute(K, L);
 
     for (int s = 0; s < n; ++s) {
-        VectorXd ctf = InvResolutionMatrix::getCtf(R, s);
+        VectorXd ctf = ResolutionMatrix::getCtf(R, s);
         Index peakIdx = 0;
         ctf.cwiseAbs().maxCoeff(&peakIdx);
         QCOMPARE(static_cast<int>(peakIdx), s);
@@ -168,13 +168,13 @@ void TestResolutionMatrix::testPsfsBatch()
     VectorXi idx(3);
     idx << 0, 5, 10;
 
-    MatrixXd psfs = InvResolutionMatrix::getPsfs(m_resolution, idx);
+    MatrixXd psfs = ResolutionMatrix::getPsfs(m_resolution, idx);
     QCOMPARE(static_cast<int>(psfs.rows()), m_nSrc);
     QCOMPARE(static_cast<int>(psfs.cols()), 3);
 
     // Each column should match individual getPsf
     for (int i = 0; i < 3; ++i) {
-        VectorXd expected = InvResolutionMatrix::getPsf(m_resolution, idx[i]);
+        VectorXd expected = ResolutionMatrix::getPsf(m_resolution, idx[i]);
         double diff = (psfs.col(i) - expected).norm();
         QVERIFY2(diff < 1e-12, "Batch PSF doesn't match individual.");
     }
@@ -187,7 +187,7 @@ void TestResolutionMatrix::testCtfsBatch()
     VectorXi idx(2);
     idx << 3, 7;
 
-    MatrixXd ctfs = InvResolutionMatrix::getCtfs(m_resolution, idx);
+    MatrixXd ctfs = ResolutionMatrix::getCtfs(m_resolution, idx);
     QCOMPARE(static_cast<int>(ctfs.rows()), 2);
     QCOMPARE(static_cast<int>(ctfs.cols()), m_nSrc);
 }
@@ -201,7 +201,7 @@ void TestResolutionMatrix::testSpatialSpread()
     MatrixXd R = MatrixXd::Identity(n, n);
     MatrixX3d pos = MatrixX3d::Random(n, 3);
 
-    VectorXd spread = InvResolutionMatrix::spatialSpread(R, pos);
+    VectorXd spread = ResolutionMatrix::spatialSpread(R, pos);
     QCOMPARE(static_cast<int>(spread.size()), n);
 
     for (int i = 0; i < n; ++i)
@@ -217,7 +217,7 @@ void TestResolutionMatrix::testPeakLocalisationError()
     MatrixXd R = MatrixXd::Identity(n, n);
     MatrixX3d pos = MatrixX3d::Random(n, 3);
 
-    VectorXd ple = InvResolutionMatrix::peakLocalisationError(R, pos);
+    VectorXd ple = ResolutionMatrix::peakLocalisationError(R, pos);
     QCOMPARE(static_cast<int>(ple.size()), n);
 
     for (int i = 0; i < n; ++i)
@@ -248,11 +248,11 @@ void TestResolutionMatrix::testMetricsMatchMnePython()
     const VectorXd ctfPeak = (VectorXd(n) << 0, 0, 0, 0, 9.87185935378, 0).finished();
     const VectorXd ctfSd = (VectorXd(n) << 5.02001029439, 4.08609119997, 4.70357224416, 5.35444309551, 7.47929357294, 6.7224570419).finished();
 
-    QVERIFY((InvResolutionMatrix::peakLocalisationError(R, posCm) - psfPeak).cwiseAbs().maxCoeff() < 1e-9);
-    QVERIFY((InvResolutionMatrix::peakLocalisationError(R.transpose(), posCm) - ctfPeak).cwiseAbs().maxCoeff() < 1e-9);
-    const VectorXd sd = InvResolutionMatrix::spatialSpread(R, posCm);
+    QVERIFY((ResolutionMatrix::peakLocalisationError(R, posCm) - psfPeak).cwiseAbs().maxCoeff() < 1e-9);
+    QVERIFY((ResolutionMatrix::peakLocalisationError(R.transpose(), posCm) - ctfPeak).cwiseAbs().maxCoeff() < 1e-9);
+    const VectorXd sd = ResolutionMatrix::spatialSpread(R, posCm);
     QVERIFY2((sd - psfSd).cwiseAbs().maxCoeff() < 1e-9, qPrintable(QString::number(sd[0], 'g', 12)));
-    QVERIFY((InvResolutionMatrix::spatialSpread(R.transpose(), posCm) - ctfSd).cwiseAbs().maxCoeff() < 1e-9);
+    QVERIFY((ResolutionMatrix::spatialSpread(R.transpose(), posCm) - ctfSd).cwiseAbs().maxCoeff() < 1e-9);
 }
 
 //=============================================================================================================
@@ -262,7 +262,7 @@ void TestResolutionMatrix::testDimensionMismatch()
     MatrixXd K(3, 5);
     MatrixXd L(4, 3); // Mismatch: K.cols()=5 != L.rows()=4
 
-    MatrixXd R = InvResolutionMatrix::compute(K, L);
+    MatrixXd R = ResolutionMatrix::compute(K, L);
     QVERIFY(R.size() == 0);
 }
 
@@ -270,10 +270,10 @@ void TestResolutionMatrix::testDimensionMismatch()
 
 void TestResolutionMatrix::testOutOfRange()
 {
-    VectorXd psf = InvResolutionMatrix::getPsf(m_resolution, -1);
+    VectorXd psf = ResolutionMatrix::getPsf(m_resolution, -1);
     QVERIFY(psf.size() == 0);
 
-    VectorXd ctf = InvResolutionMatrix::getCtf(m_resolution, 9999);
+    VectorXd ctf = ResolutionMatrix::getCtf(m_resolution, 9999);
     QVERIFY(ctf.size() == 0);
 }
 

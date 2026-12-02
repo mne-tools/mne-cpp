@@ -22,7 +22,7 @@
 
 #include <apps/mne_analyze/plugins/cortical_surface/cortical_surface.h>
 #include <mne/fs/freesurfer_surface.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 using namespace CORTICALSURFACEPLUGIN;
 using namespace mne;
@@ -83,7 +83,7 @@ void TestCorticalSurfacePicking::testPickVertexAndTimeCourse()
     for (int v = 0; v < nVerts; ++v) {
         vertices[v] = v;
     }
-    plugin.setSourceEstimate(InvSourceEstimate(data, vertices, 0.0f, 1e-3f));
+    plugin.setSourceEstimate(SourceEstimate(data, vertices, 0.0f, 1e-3f));
 
     // timeCourseAt without a loaded surface still works because the STC
     // vertex list contains the queried indices directly.
@@ -106,7 +106,7 @@ void TestCorticalSurfacePicking::testExportCsvAndRemove()
         5, 6, 7, 8, 9;
     Eigen::VectorXi verts(2);
     verts << 10, 20;
-    plugin.setSourceEstimate(InvSourceEstimate(data, verts, 0.0f, 1e-3f));
+    plugin.setSourceEstimate(SourceEstimate(data, verts, 0.0f, 1e-3f));
 
     // Exporting with no traces fails gracefully.
     QTemporaryFile tmp;
@@ -157,7 +157,7 @@ void TestCorticalSurfacePicking::testPickOnRealSurface()
     for (int v = 0; v < nVerts; ++v) {
         vertices[v] = v;
     }
-    plugin.setSourceEstimate(InvSourceEstimate(data, vertices, 0.0f, 1e-3f));
+    plugin.setSourceEstimate(SourceEstimate(data, vertices, 0.0f, 1e-3f));
 
     QSignalSpy spy(&plugin, &CorticalSurface::vertexPicked);
     QVERIFY(plugin.pickVertex(worldHit));

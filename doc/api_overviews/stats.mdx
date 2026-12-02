@@ -23,7 +23,6 @@ Dependencies: `mne_base`, `mne_math`, `mne_io`, Qt6::Core, Eigen3.
 | `CovarianceEstimator` | `stats/covariance_estimator.h` | Covariance estimators (Ledoit-Wolf shrinkage) |
 | `Adjacency` | `stats/adjacency.h` | Adjacency matrix construction from channel positions or source spaces |
 | `MultipleComparisonCorrection` | `stats/multiple_comparison_correction.h` | Multiple comparison correction (Bonferroni, Holm-Bonferroni, FDR) |
-| `StatsSourceMetrics` | `stats/stats_source_metrics.h` | Source-space evaluation metrics (localization error, spatial dispersion) |
 
 ### Enumerations (`stats/stats_types.h`)
 
@@ -252,37 +251,6 @@ auto fdr = mne::MultipleComparisonCorrection::fdr(pvals, 0.05);
 
 ---
 
-## StatsSourceMetrics
-
-Source-space evaluation metrics for inverse solutions, as used in CMNE evaluation (Dinh et al., 2021):
-
-```cpp
-#include <mne/stats/stats_source_metrics.h>
-
-// Peak localization error
-Eigen::Vector3d truePos(0.03, -0.02, 0.06);
-Eigen::Vector3d estPos(0.032, -0.019, 0.058);
-double pe = mne::StatsSourceMetrics::peakLocalizationError(truePos, estPos);
-qDebug() << "PE:" << pe << "m";
-
-// Spatial dispersion
-Eigen::VectorXd amplitudes(7498);
-Eigen::MatrixXd positions(7498, 3);
-int peakIdx = mne::StatsSourceMetrics::findPeakIndex(amplitudes);
-double sd = mne::StatsSourceMetrics::spatialDispersion(amplitudes, positions, peakIdx);
-qDebug() << "SD:" << sd << "m";
-```
-
-### Methods
-
-| Method | Description |
-|---|---|
-| `peakLocalizationError(truePos, estimatedPos)` | Euclidean distance between true and estimated peak position |
-| `spatialDispersion(amplitudes, positions, peakIndex)` | Amplitude-weighted mean distance from peak: $\text{SD} = \sum_k \|a_k\| \cdot d(k, \text{peak}) / \sum_k \|a_k\|$ |
-| `findPeakIndex(amplitudes)` | Find the index of the source with maximum absolute amplitude |
-
----
-
 ## Complete Example: Cluster Permutation Test
 
 ```cpp
@@ -334,8 +302,6 @@ for (int c = 0; c < clusterResult.vecClusterPvals.size(); ++c) {
 | `Adjacency::fromSourceSpace` | `mne.spatial_src_adjacency` |
 | `MultipleComparisonCorrection::bonferroni` | `mne.stats.bonferroni_correction` |
 | `MultipleComparisonCorrection::fdr` | `mne.stats.fdr_correction` |
-| `StatsSourceMetrics::peakLocalizationError` | Custom (no built-in equivalent) |
-| `StatsSourceMetrics::spatialDispersion` | Custom (no built-in equivalent) |
 
 ## See Also
 

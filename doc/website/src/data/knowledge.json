@@ -2448,7 +2448,7 @@
       ],
       "api": [
         {
-          "name": "InvOperator",
+          "name": "InverseOperator",
           "url": "/docs/api/inv/inv-operator/",
           "methods": [
             {
@@ -2458,7 +2458,7 @@
           ]
         },
         {
-          "name": "InvMinimumNorm",
+          "name": "MinimumNorm",
           "url": "/docs/api/inv/inv-minimum-norm/",
           "methods": [
             {
@@ -2468,7 +2468,7 @@
           ]
         },
         {
-          "name": "InvSourceEstimate",
+          "name": "SourceEstimate",
           "url": "/docs/api/inv/inv-source-estimate/",
           "methods": []
         }
@@ -2529,7 +2529,7 @@
       ],
       "api": [
         {
-          "name": "InvCMNE",
+          "name": "CMNE",
           "url": "/docs/api/inv/inv-cmne/",
           "methods": [
             {
@@ -2562,17 +2562,17 @@
       "tools": [],
       "api": [
         {
-          "name": "InvMxne",
+          "name": "MxNE",
           "url": "/docs/api/inv/inv-mxne/",
           "methods": []
         },
         {
-          "name": "InvTfMxne",
+          "name": "TFMxNE",
           "url": "/docs/api/inv/inv-tf-mxne/",
           "methods": []
         },
         {
-          "name": "InvGammaMap",
+          "name": "GammaMAP",
           "url": "/docs/api/inv/inv-gamma-map/",
           "methods": []
         }
@@ -2600,12 +2600,12 @@
       "tools": [],
       "api": [
         {
-          "name": "InvLCMV",
+          "name": "LCMV",
           "url": "/docs/api/inv/inv-lcmv/",
           "methods": []
         },
         {
-          "name": "InvDICS",
+          "name": "DICS",
           "url": "/docs/api/inv/inv-dics/",
           "methods": []
         }
@@ -2633,17 +2633,17 @@
       "tools": [],
       "api": [
         {
-          "name": "InvRapMusic",
+          "name": "RAPMUSIC",
           "url": "/docs/api/inv/inv-rap-music/",
           "methods": []
         },
         {
-          "name": "InvPwlRapMusic",
+          "name": "PowellRAPMUSIC",
           "url": "/docs/api/inv/inv-pwl-rap-music/",
           "methods": []
         },
         {
-          "name": "InvTrapMusic",
+          "name": "TRAPMUSIC",
           "url": "/docs/api/inv/inv-trap-music/",
           "methods": []
         }
@@ -2701,12 +2701,12 @@
       ],
       "api": [
         {
-          "name": "InvDipoleFit",
+          "name": "DipoleFit",
           "url": "/docs/api/inv/inv-dipole-fit/",
           "methods": []
         },
         {
-          "name": "InvEcdSet",
+          "name": "Dipole",
           "url": "/docs/api/inv/inv-ecd-set/",
           "methods": []
         }
@@ -2734,7 +2734,7 @@
       "tools": [],
       "api": [
         {
-          "name": "InvHpiFit",
+          "name": "HPIFit",
           "url": "/docs/api/inv/inv-hpi-fit/",
           "methods": []
         }

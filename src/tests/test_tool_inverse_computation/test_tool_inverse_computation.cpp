@@ -468,7 +468,7 @@ void TestToolInverseComputation::testReadStcFileSynthetic()
         2.0, 4.0, 6.0;
     VectorXi inputVertices(2);
     inputVertices << 10, 20;
-    InvSourceEstimate input(inputData, inputVertices, 0.0f, 0.001f);
+    SourceEstimate input(inputData, inputVertices, 0.0f, 0.001f);
     QVERIFY(input.write(stcPath.toStdU16String()));
 
     MatrixXd data;

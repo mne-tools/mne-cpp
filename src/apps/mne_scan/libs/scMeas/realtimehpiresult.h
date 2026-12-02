@@ -21,7 +21,7 @@
 
 #include "scmeas_global.h"
 #include "measurement.h"
-#include <mne/inv/hpi/inv_hpi_fit.h>
+#include <mne/inv/hpi/hpi_fit.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -111,7 +111,7 @@ public:
      *
      * @param[in] v     the covariance which should be distributed.
      */
-    virtual void setValue(const mne::HpiFitResult& v);
+    virtual void setValue(const mne::HPIFit& v);
 
     //=========================================================================================================
     /**
@@ -120,7 +120,7 @@ public:
      *
      * @return the last attached value.
      */
-    virtual QSharedPointer<mne::HpiFitResult>& getValue();
+    virtual QSharedPointer<mne::HPIFit>& getValue();
 
     //=========================================================================================================
     /**
@@ -180,7 +180,7 @@ private:
     mutable QMutex m_qMutex; /**< Mutex to ensure thread safety. */
     bool m_bInitialized;     /**< If values are stored.*/
 
-    QSharedPointer<mne::HpiFitResult> m_pHpiFitResult;  /**< The HPI fit result. */
+    QSharedPointer<mne::HPIFit> m_pHpiFitResult;        /**< The HPI fit result. */
     std::shared_ptr<mne::Info> m_pInfo;                 /**< The Fiff Info. */
     std::shared_ptr<mne::DigitizerData> m_pFiffDigData; /**< The Fiff Digigtizer Data */
 

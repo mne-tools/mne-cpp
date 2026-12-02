@@ -18,10 +18,10 @@
 
 #include <math.h>
 #include <mne/core/evoked_set.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
@@ -104,13 +104,13 @@ int main(int argc, char* argv[])
     //
     //   Then the inverse operator
     //
-    InvOperator inverse_operator(t_fileInv);
+    InverseOperator inverse_operator(t_fileInv);
 
     //
     // Compute inverse solution
     //
-    InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
-    InvSourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    SourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
 
     //
     //Results
@@ -149,7 +149,7 @@ int main(int argc, char* argv[])
         }
 
         //test if everything was written correctly
-        const InvSourceEstimate readSourceEstimate(stcPath);
+        const SourceEstimate readSourceEstimate(stcPath);
 
         std::cout << "\npart ( block( 0, 0, 10, 10) ) of the inverse solution:\n"
                   << readSourceEstimate.data.block(0, 0, 10, 10) << std::endl;

@@ -7,14 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for InvTrapMusic (TRAP-MUSIC source localization).
+ * @brief    Tests for TRAPMUSIC (TRAP-MUSIC source localization).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/rap_music/inv_trap_music.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/rap_music/trap_music.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -118,11 +119,11 @@ void TestTrapMusic::testSingleSource()
     VectorXd forwardSignal = lfSrc * orient;
     MatrixXd data = forwardSignal * timeSeries.transpose();
 
-    InvTrapMusic trap(1, 0.5);
-    std::vector<TrapMusicDipole> dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
+    TRAPMUSIC trap(1, 0.5);
+    const Dipole dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
 
     QVERIFY(!dipoles.empty());
-    QCOMPARE(dipoles[0].sourceIdx, srcIdx);
+    QCOMPARE(trap.sourceIndices[0], srcIdx);
 }
 
 //=============================================================================================================
@@ -156,31 +157,34 @@ void TestTrapMusic::testTwoSources()
         for (int t = 0; t < nTimes; ++t)
             data(i, t) += dist(gen) * 0.01;
 
-    InvTrapMusic trap(2, 0.1);
-    std::vector<TrapMusicDipole> dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
+    TRAPMUSIC trap(2, 0.1);
+    const Dipole dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
 
     QVERIFY2(dipoles.size() >= 2,
              qPrintable(QString("Found %1 sources, expected >= 2").arg(dipoles.size())));
 
     // Check that the two found sources are distinct
-    QVERIFY2(dipoles[0].sourceIdx != dipoles[1].sourceIdx,
+    QVERIFY2(trap.sourceIndices[0] != trap.sourceIndices[1],
              "Found two sources should have different indices");
 
     // The ground truth: both sources, each with subspace correlation ~1 and its generating orientation.
-    std::vector<int> found{dipoles[0].sourceIdx, dipoles[1].sourceIdx};
+    std::vector<int> found{trap.sourceIndices[0], trap.sourceIndices[1]};
     std::sort(found.begin(), found.end());
     QCOMPARE(found, std::vector<int>({srcIdx1, srcIdx2}));
-    for (const TrapMusicDipole& d : dipoles) {
-        QVERIFY2(d.correlation > 0.999, qPrintable(QString("correlation %1").arg(d.correlation)));
-        const Vector3d& truth = d.sourceIdx == srcIdx1 ? orient1 : orient2;
-        QVERIFY2(std::abs(d.orientation.dot(truth)) > 0.999, qPrintable(QString("orientation cosine %1").arg(d.orientation.dot(truth))));
+    for (int k = 0; k < dipoles.size(); ++k) {
+        QVERIFY2(trap.correlations[k] > 0.999, qPrintable(QString("correlation %1").arg(trap.correlations[k])));
+        QCOMPARE(dipoles[k].good, static_cast<float>(trap.correlations[k]));
+        const Vector3d& truth = trap.sourceIndices[k] == srcIdx1 ? orient1 : orient2;
+        const double cosine = dipoles[k].Q.cast<double>().dot(truth);
+        QVERIFY2(std::abs(cosine) > 0.999, qPrintable(QString("orientation cosine %1").arg(cosine)));
     }
 
     // Noise-free data: the correlations are 1 to round-off, and nothing else passes a strict threshold.
     const MatrixXd clean = lfSrc1 * orient1 * ts1.transpose() + lfSrc2 * orient2 * ts2.transpose();
-    const std::vector<TrapMusicDipole> exact = InvTrapMusic(3, 0.999).compute(m_leadField, clean, m_sourcePos, 3);
+    TRAPMUSIC strict(3, 0.999);
+    const Dipole exact = strict.compute(m_leadField, clean, m_sourcePos, 3);
     QCOMPARE(exact.size(), 2);
-    QVERIFY(exact[0].correlation > 1.0 - 1e-9 && exact[1].correlation > 1.0 - 1e-9);
+    QVERIFY(strict.correlations[0] > 1.0 - 1e-9 && strict.correlations[1] > 1.0 - 1e-9);
 }
 
 //=============================================================================================================
@@ -195,12 +199,12 @@ void TestTrapMusic::testCorrelationAboveThreshold()
     MatrixXd lfSrc = m_leadField.block(0, srcIdx * 3, m_nCh, 3);
     MatrixXd data = lfSrc * orient * ts.transpose();
 
-    InvTrapMusic trap(1, 0.5);
-    std::vector<TrapMusicDipole> dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
+    TRAPMUSIC trap(1, 0.5);
+    const Dipole dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
 
     QVERIFY(!dipoles.empty());
-    QVERIFY2(dipoles[0].correlation >= 0.5,
-             qPrintable(QString("Correlation %1 below threshold").arg(dipoles[0].correlation)));
+    QVERIFY2(trap.correlations[0] >= 0.5,
+             qPrintable(QString("Correlation %1 below threshold").arg(trap.correlations[0])));
 }
 
 //=============================================================================================================
@@ -216,7 +220,7 @@ void TestTrapMusic::testScanCorrelations()
 
     MatrixXd signalSubspace = signal; // nCh × 1
 
-    VectorXd corrs = InvTrapMusic::scanCorrelations(m_leadField, signalSubspace, 3);
+    VectorXd corrs = TRAPMUSIC::scanCorrelations(m_leadField, signalSubspace, 3);
 
     QCOMPARE(static_cast<int>(corrs.size()), m_nSrc);
 
@@ -242,11 +246,11 @@ void TestTrapMusic::testFixedOrient()
     VectorXd ts = VectorXd::LinSpaced(nTimes, 0.0, 2.0 * std::numbers::pi).array().sin();
     MatrixXd data = lfFixed.col(srcIdx) * ts.transpose();
 
-    InvTrapMusic trap(1, 0.5);
-    std::vector<TrapMusicDipole> dipoles = trap.compute(lfFixed, data, m_sourcePos, 1);
+    TRAPMUSIC trap(1, 0.5);
+    const Dipole dipoles = trap.compute(lfFixed, data, m_sourcePos, 1);
 
     QVERIFY(!dipoles.empty());
-    QCOMPARE(dipoles[0].sourceIdx, srcIdx);
+    QCOMPARE(trap.sourceIndices[0], srcIdx);
 }
 
 //=============================================================================================================
@@ -263,8 +267,8 @@ void TestTrapMusic::testThresholdStop()
         for (int t = 0; t < nTimes; ++t)
             noiseData(i, t) = dist(gen);
 
-    InvTrapMusic trap(3, 0.99);
-    std::vector<TrapMusicDipole> dipoles = trap.compute(m_leadField, noiseData, m_sourcePos, 3);
+    TRAPMUSIC trap(3, 0.99);
+    const Dipole dipoles = trap.compute(m_leadField, noiseData, m_sourcePos, 3);
 
     // With a 0.99 threshold and pure noise, should find very few or no sources
     QVERIFY2(dipoles.size() <= 2,
@@ -275,10 +279,10 @@ void TestTrapMusic::testThresholdStop()
 
 void TestTrapMusic::testEmptyInput()
 {
-    InvTrapMusic trap;
+    TRAPMUSIC trap;
     MatrixXd emptyLF, emptyData, emptyPos;
 
-    std::vector<TrapMusicDipole> dipoles = trap.compute(emptyLF, emptyData, emptyPos, 3);
+    const Dipole dipoles = trap.compute(emptyLF, emptyData, emptyPos, 3);
     QVERIFY(dipoles.empty());
 }
 
@@ -287,9 +291,9 @@ void TestTrapMusic::testEmptyInput()
 void TestTrapMusic::testDimensionMismatch()
 {
     MatrixXd badData(5, 10); // Wrong number of channels
-    InvTrapMusic trap;
+    TRAPMUSIC trap;
 
-    std::vector<TrapMusicDipole> dipoles = trap.compute(m_leadField, badData, m_sourcePos, 3);
+    const Dipole dipoles = trap.compute(m_leadField, badData, m_sourcePos, 3);
     QVERIFY(dipoles.empty());
 }
 
@@ -305,15 +309,15 @@ void TestTrapMusic::testSourcePosition()
     MatrixXd lfSrc = m_leadField.block(0, srcIdx * 3, m_nCh, 3);
     MatrixXd data = lfSrc * orient * ts.transpose();
 
-    InvTrapMusic trap(1, 0.5);
-    std::vector<TrapMusicDipole> dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
+    TRAPMUSIC trap(1, 0.5);
+    const Dipole dipoles = trap.compute(m_leadField, data, m_sourcePos, 3);
 
     QVERIFY(!dipoles.empty());
 
     // Position should match the source position in the grid
-    Vector3d expectedPos = m_sourcePos.row(srcIdx).transpose();
-    double dist = (dipoles[0].position - expectedPos).norm();
-    QVERIFY2(dist < 1e-10, qPrintable(QString("Position mismatch: %1").arg(dist)));
+    const Vector3f expectedPos = m_sourcePos.row(srcIdx).transpose().cast<float>();
+    const float dist = (dipoles[0].rd - expectedPos).norm();
+    QVERIFY2(dist == 0.0f, qPrintable(QString("Position mismatch: %1").arg(dist)));
 }
 
 //=============================================================================================================

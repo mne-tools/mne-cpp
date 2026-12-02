@@ -12,7 +12,7 @@
  * Implements @c compute (caches the from/to vertex lists and the
  * sparse @c (nTo × nFrom) interpolation matrix) and @c apply, which is
  * a single sparse-matrix × dense-matrix product against the data block
- * of the input @ref InvSourceEstimate. Vertex lists, time origin and
+ * of the input @ref SourceEstimate. Vertex lists, time origin and
  * time step are propagated from the input so the morphed estimate is
  * indistinguishable in metadata layout from one solved natively on the
  * target subject.
@@ -58,27 +58,27 @@ void SourceMorph::compute(const VectorXi& verticesFrom,
 
 //=============================================================================================================
 
-InvSourceEstimate SourceMorph::apply(const InvSourceEstimate& stcFrom) const
+SourceEstimate SourceMorph::apply(const SourceEstimate& stcFrom) const
 {
     if (!m_bComputed) {
         mne::Log::warning("[SourceMorph::apply] Morph not computed. Call compute() first.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     if (stcFrom.empty()) {
         mne::Log::warning("[SourceMorph::apply] Source estimate is empty.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     if (stcFrom.data.rows() != m_morphMatrix.cols()) {
         mne::Log::warning("[SourceMorph::apply] Source estimate rows {} != morph matrix cols {}", stcFrom.data.rows(), m_morphMatrix.cols());
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // Apply morph: data_to = morphMatrix * data_from
     MatrixXd morphedData = m_morphMatrix * stcFrom.data;
 
-    InvSourceEstimate stcTo(morphedData, m_verticesTo, stcFrom.tmin, stcFrom.tstep);
+    SourceEstimate stcTo(morphedData, m_verticesTo, stcFrom.tmin, stcFrom.tstep);
     stcTo.method = stcFrom.method;
     stcTo.sourceSpaceType = stcFrom.sourceSpaceType;
     stcTo.orientationType = stcFrom.orientationType;

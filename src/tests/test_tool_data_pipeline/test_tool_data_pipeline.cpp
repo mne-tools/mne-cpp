@@ -15,9 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -744,13 +744,13 @@ private slots:
         const QString firstPath = m_tempDir.filePath("average-first.stc");
         const QString secondPath = m_tempDir.filePath("average-second.stc");
         {
-            mne::InvSourceEstimate first(Eigen::MatrixXd::Constant(3, 4, 2.0),
-                                         vertices, 0.0f, 0.001f);
+            mne::SourceEstimate first(Eigen::MatrixXd::Constant(3, 4, 2.0),
+                                      vertices, 0.0f, 0.001f);
             QVERIFY(first.write(firstPath.toStdU16String()));
         }
         {
-            mne::InvSourceEstimate second(Eigen::MatrixXd::Constant(3, 4, 8.0),
-                                          vertices, 0.0f, 0.001f);
+            mne::SourceEstimate second(Eigen::MatrixXd::Constant(3, 4, 8.0),
+                                       vertices, 0.0f, 0.001f);
             QVERIFY(second.write(secondPath.toStdU16String()));
         }
 
@@ -769,7 +769,7 @@ private slots:
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
 
-        const mne::InvSourceEstimate result(outPath.toStdU16String());
+        const mne::SourceEstimate result(outPath.toStdU16String());
         QCOMPARE(result.vertices, vertices);
         QVERIFY(result.data.isApprox(Eigen::MatrixXd::Constant(3, 4, 6.5)));
     }
@@ -1661,12 +1661,12 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate left;
-        auto leftRead = mne::InvSourceEstimate::read((outBase + "-lh.stc").toStdU16String());
+        mne::SourceEstimate left;
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
         QVERIFY2(leftRead.has_value(), qPrintable(output));
         left = std::move(*leftRead);
-        mne::InvSourceEstimate right;
-        auto rightRead = mne::InvSourceEstimate::read((outBase + "-rh.stc").toStdU16String());
+        mne::SourceEstimate right;
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
         QVERIFY2(rightRead.has_value(), qPrintable(output));
         right = std::move(*rightRead);
         QVERIFY(left.data.rows() > 0);
@@ -1696,12 +1696,12 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate left;
-        auto leftRead = mne::InvSourceEstimate::read((outBase + "-lh.stc").toStdU16String());
+        mne::SourceEstimate left;
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
         QVERIFY2(leftRead.has_value(), qPrintable(output));
         left = std::move(*leftRead);
-        mne::InvSourceEstimate right;
-        auto rightRead = mne::InvSourceEstimate::read((outBase + "-rh.stc").toStdU16String());
+        mne::SourceEstimate right;
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
         QVERIFY2(rightRead.has_value(), qPrintable(output));
         right = std::move(*rightRead);
         QVERIFY(left.data.allFinite());
@@ -1727,12 +1727,12 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate left;
-        auto leftRead = mne::InvSourceEstimate::read((outBase + "-lh.stc").toStdU16String());
+        mne::SourceEstimate left;
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
         QVERIFY2(leftRead.has_value(), qPrintable(output));
         left = std::move(*leftRead);
-        mne::InvSourceEstimate right;
-        auto rightRead = mne::InvSourceEstimate::read((outBase + "-rh.stc").toStdU16String());
+        mne::SourceEstimate right;
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
         QVERIFY2(rightRead.has_value(), qPrintable(output));
         right = std::move(*rightRead);
         QVERIFY(left.data.allFinite());
@@ -1758,12 +1758,12 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate left;
-        auto leftRead = mne::InvSourceEstimate::read((outBase + "-lh.stc").toStdU16String());
+        mne::SourceEstimate left;
+        auto leftRead = mne::SourceEstimate::read((outBase + "-lh.stc").toStdU16String());
         QVERIFY2(leftRead.has_value(), qPrintable(output));
         left = std::move(*leftRead);
-        mne::InvSourceEstimate right;
-        auto rightRead = mne::InvSourceEstimate::read((outBase + "-rh.stc").toStdU16String());
+        mne::SourceEstimate right;
+        auto rightRead = mne::SourceEstimate::read((outBase + "-rh.stc").toStdU16String());
         QVERIFY2(rightRead.has_value(), qPrintable(output));
         right = std::move(*rightRead);
         QVERIFY(left.data.allFinite());
@@ -1865,11 +1865,11 @@ private slots:
                  0);
 
         // One file per hemisphere, holding the forward solution's vertex numbers
-        const mne::InvSourceEstimate dspm((outPrefix + "-dspm-lh.stc").toStdU16String());
-        const mne::InvSourceEstimate dspmRh((outPrefix + "-dspm-rh.stc").toStdU16String());
+        const mne::SourceEstimate dspm((outPrefix + "-dspm-lh.stc").toStdU16String());
+        const mne::SourceEstimate dspmRh((outPrefix + "-dspm-rh.stc").toStdU16String());
 
-        mne::InvSourceEstimate cmne;
-        auto cmneRead = mne::InvSourceEstimate::read((outPrefix + "-cmne-lh.stc").toStdU16String());
+        mne::SourceEstimate cmne;
+        auto cmneRead = mne::SourceEstimate::read((outPrefix + "-cmne-lh.stc").toStdU16String());
         QVERIFY(cmneRead.has_value());
         cmne = std::move(*cmneRead);
         QVERIFY(QFile::exists(outPrefix + "-cmne-rh.stc"));
@@ -1905,7 +1905,7 @@ private slots:
         QCOMPARE(runToolExitCode("mne_dipole_fit", {"--meas", evokedFile, "--meg", "--eeg", "--tmin", "32", "--tmax", "42", "--bmin", "-100", "--bmax", "0", "--dip", dipoleFile}, 180000),
                  0);
 
-        const mne::InvEcdSet dipoles = mne::InvEcdSet::read_dipoles_dip(dipoleFile.toStdU16String());
+        const mne::Dipole dipoles = mne::Dipole::read_dipoles_dip(dipoleFile.toStdU16String());
         QVERIFY(dipoles.size() >= 1);
     }
 
@@ -1931,7 +1931,7 @@ private slots:
             10.0, -10.0;
 
         const QString stcPrefix = m_tempDir.filePath("movie-source");
-        mne::InvSourceEstimate stc(data, vertices, 0.0f, 0.001f);
+        mne::SourceEstimate stc(data, vertices, 0.0f, 0.001f);
         QVERIFY(stc.write(QString(stcPrefix + "-lh.stc").toStdU16String()));
 
         const QString pngPrefix = m_tempDir.filePath("movie-frame");
@@ -1976,7 +1976,7 @@ private slots:
             3.0, 7.0,
             4.0, 8.0;
         const QString stcPath = m_tempDir.filePath("volume-source.stc");
-        mne::InvSourceEstimate stc(data, vertices, 0.0f, 0.001f);
+        mne::SourceEstimate stc(data, vertices, 0.0f, 0.001f);
         QVERIFY(stc.write(stcPath.toStdU16String()));
 
         const QString outFile = m_tempDir.filePath("volume-overlay.txt");
@@ -2036,8 +2036,8 @@ private slots:
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
 
-        mne::InvSourceEstimate result;
-        auto resultRead = mne::InvSourceEstimate::read(outFile.toStdU16String());
+        mne::SourceEstimate result;
+        auto resultRead = mne::SourceEstimate::read(outFile.toStdU16String());
         QVERIFY2(resultRead.has_value(), qPrintable(output));
         result = std::move(*resultRead);
         QVERIFY(result.data.rows() > 0);
@@ -2057,7 +2057,7 @@ private slots:
             3.0, -6.0,
             4.0, -8.0;
         const QString inputPath = m_tempDir.filePath("process-input.stc");
-        mne::InvSourceEstimate input(data, vertices, 0.1f, 0.002f);
+        mne::SourceEstimate input(data, vertices, 0.1f, 0.002f);
         QVERIFY(input.write(inputPath.toStdU16String()));
 
         const QString outFile = m_tempDir.filePath("process-output.stc");
@@ -2067,8 +2067,8 @@ private slots:
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
 
-        mne::InvSourceEstimate result;
-        auto resultRead = mne::InvSourceEstimate::read(outFile.toStdU16String());
+        mne::SourceEstimate result;
+        auto resultRead = mne::SourceEstimate::read(outFile.toStdU16String());
         QVERIFY2(resultRead.has_value(), qPrintable(output));
         result = std::move(*resultRead);
         QVERIFY(result.data.isApprox(data * 1.5, 1e-6));
@@ -2097,8 +2097,8 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate result;
-        auto resultRead = mne::InvSourceEstimate::read(outBase.toStdU16String());
+        mne::SourceEstimate result;
+        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
         QVERIFY2(resultRead.has_value(), qPrintable(output));
         result = std::move(*resultRead);
         QVERIFY(result.data.rows() > 0);
@@ -2571,8 +2571,8 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate result;
-        auto resultRead = mne::InvSourceEstimate::read(outBase.toStdU16String());
+        mne::SourceEstimate result;
+        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
         QVERIFY2(resultRead.has_value(), qPrintable(output));
         result = std::move(*resultRead);
         QVERIFY(result.data.allFinite());
@@ -2598,8 +2598,8 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate result;
-        auto resultRead = mne::InvSourceEstimate::read(outBase.toStdU16String());
+        mne::SourceEstimate result;
+        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
         QVERIFY2(resultRead.has_value(), qPrintable(output));
         result = std::move(*resultRead);
         QVERIFY(result.data.allFinite());
@@ -2625,8 +2625,8 @@ private slots:
         QVERIFY2(m_lastProcessFinished, qPrintable(output));
         QCOMPARE(m_lastExitStatus, QProcess::NormalExit);
         QVERIFY2(m_lastExitCode == 0, qPrintable(output));
-        mne::InvSourceEstimate result;
-        auto resultRead = mne::InvSourceEstimate::read(outBase.toStdU16String());
+        mne::SourceEstimate result;
+        auto resultRead = mne::SourceEstimate::read(outBase.toStdU16String());
         QVERIFY2(resultRead.has_value(), qPrintable(output));
         result = std::move(*resultRead);
         QVERIFY(result.data.allFinite());

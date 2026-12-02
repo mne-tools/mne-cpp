@@ -22,7 +22,7 @@
 #include <anShared/Model/dipolefitmodel.h>
 #include <anShared/Plugins/abstractplugin.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -225,8 +225,8 @@ void TestMneAnalyzeApp::showsEachDipoleFitOnceAndRemovesIt()
     QTRY_VERIFY(tree);
     const int rows = tree->rowCount();
 
-    mne::InvEcdSet set;
-    set.push_back(mne::InvEcd());
+    mne::Dipole set;
+    set.push_back(mne::ECD());
     const QVariant fit = QVariant::fromValue(QSharedPointer<mne::analyze::DipoleFitModel>::create(set).staticCast<mne::analyze::AbstractModel>());
     // Selecting the same fit again must not draw a second copy
     for (int i = 0; i < 2; ++i)

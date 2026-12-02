@@ -59,14 +59,14 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
-| [`InvDipolePair`](../../api/inv/inv-dipole-pair.mdx) | Inverse |
+| [`MUSICDipolePair`](../../api/inv/music-dipole-pair.mdx) | Inverse |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`BrainView`](../../api/viz-qt/brain-view.mdx) | Visualization (Qt) |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 
 ## Used in the API reference
 
-- [InvRapMusic](../../api/inv/inv-rap-music.mdx)
+- [RAPMUSIC](../../api/inv/rapmusic.mdx)
 
 ## Source
 
@@ -106,8 +106,8 @@ The documented classes this example uses most:
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/rap_music/inv_rap_music.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/rap_music/rap_music.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -117,8 +117,8 @@ The documented classes this example uses most:
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/rap_music/inv_dipole.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/rap_music/music_dipole.h>
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
@@ -308,7 +308,7 @@ LocatedSource locateSource(const SourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -320,7 +320,7 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
     std::array<std::vector<std::size_t>, 2> seedPair;
     std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
     for (std::size_t p = 0; p < pairs.size(); ++p) {
-        const InvDipolePair<double>& pair = pairs[p];
+        const MUSICDipolePair<double>& pair = pairs[p];
         for (const auto& [index, dipole] : {std::pair{pair.m_iIdx1, &pair.m_Dipole1}, std::pair{pair.m_iIdx2, &pair.m_Dipole2}}) {
             const LocatedSource located = locateSource(fwd.src, index);
             if (located.vertex < 0) {
@@ -373,10 +373,10 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
         brainSurface->applySourceEstimateColors(colors);
         surfaceType = surface.surf().empty() ? "inflated" : surface.surf();
 
-        InvEcdSet ecds;
+        mne::Dipole ecds;
         for (const auto& [vertex, moment] : moments[h]) {
             if (vertex < surface.rr().rows()) {
-                InvEcd ecd;
+                ECD ecd;
                 ecd.valid = true;
                 // Just above the cortex, so that the arrow shows on the opaque surface
                 ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
@@ -459,7 +459,7 @@ int main(int argc, char* argv[])
     QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
     QCommandLineOption subjectDirectoryOption("subjDir", "Path to subject <directory>.", "directory", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
     QCommandLineOption subjectOption("subj", "Selected <subject>.", "subject", "sample");
-    QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", ""); //"InvRapMusic.stc");
+    QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", ""); //"RAPMUSIC.stc");
     QCommandLineOption doMovieOption("doMovie", "Create overlapping movie.", "doMovie", "false");
     QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");
     QCommandLineOption numDipolePairsOption("numDip", "<number> of dipole pairs to localize.", "number", "1");
@@ -515,14 +515,14 @@ int main(int argc, char* argv[])
     //    std::cout << "Size " << t_clusteredFwd.sol->data.rows() << " x " << t_clusteredFwd.sol->data.cols() << std::endl;
     //    std::cout << "Clustered Fwd:\n" << t_clusteredFwd.sol->data.row(0) << std::endl;
 
-    InvRapMusic t_rapMusic(t_clusteredFwd, false, numDipolePairs);
+    RAPMUSIC t_rapMusic(t_clusteredFwd, false, numDipolePairs);
 
     int iWinSize = 200;
     if (doMovie) {
         t_rapMusic.setStcAttr(iWinSize, 0.6f);
     }
 
-    InvSourceEstimate sourceEstimate = t_rapMusic.calculateInverse(pickedEvoked);
+    SourceEstimate sourceEstimate = t_rapMusic.calculateInverse(pickedEvoked);
 
     if (doMovie) {
         //Select only the activations once
@@ -555,7 +555,7 @@ int main(int argc, char* argv[])
 
     // Figures for the documentation: the dipole pairs of the evoked response, rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
-        std::vector<InvDipolePair<double>> pairs;
+        std::vector<MUSICDipolePair<double>> pairs;
         t_rapMusic.calculateInverse(pickedEvoked.data, pairs);
         const bool written = writeDipolePairFigure(pairs, t_clusteredFwd, t_surfSet, std::format("the evoked response '{}'", evoked.comment));
         return written ? 0 : 1;
@@ -563,7 +563,7 @@ int main(int argc, char* argv[])
 
     // Write source estimate to temp files for visualization
     int nVertLh = t_clusteredFwd.src[0].nuse;
-    InvSourceEstimate stcLh, stcRh;
+    SourceEstimate stcLh, stcRh;
     stcLh.data = sourceEstimate.data.topRows(nVertLh);
     stcLh.vertices = sourceEstimate.vertices.head(nVertLh);
     stcLh.tmin = sourceEstimate.tmin;

@@ -30,13 +30,12 @@
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/core/epochs.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <time.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -235,7 +234,7 @@ std::string sourceName(const SourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;
@@ -703,7 +702,7 @@ int main(int argc, char* argv[])
     //
     Info info = evoked.info;
 
-    InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+    InverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
     //
     // save clustered inverse
@@ -717,7 +716,7 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
 
 #ifdef BENCHMARK
     //
@@ -725,7 +724,7 @@ int main(int argc, char* argv[])
     //
     minimumNorm.doInverseSetup(vecSel.size(), false);
 
-    InvSourceEstimate sourceEstimate;
+    SourceEstimate sourceEstimate;
     QList<qint64> qVecElapsedTime;
     for (qint32 i = 0; i < 100; ++i) {
         //Benchmark time
@@ -755,7 +754,7 @@ int main(int argc, char* argv[])
     Log::debug("MNE calculation took {} +- {} ms in average", meanTime, varTime);
 
 #else
-    InvSourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
+    SourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
 #endif
 
     if (sourceEstimate.empty())
@@ -865,7 +864,7 @@ int main(int argc, char* argv[])
 
     // Write source estimate to temp files for visualization
     int nVertLh = t_clusteredFwd.src[0].nuse;
-    InvSourceEstimate stcLh, stcRh;
+    SourceEstimate stcLh, stcRh;
     stcLh.data = sourceEstimate.data.topRows(nVertLh);
     stcLh.vertices = sourceEstimate.vertices.head(nVertLh);
     stcLh.tmin = sourceEstimate.tmin;

@@ -155,7 +155,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
             }
         }
     } else if (RealTimeSourceEstimate::SPtr pRTSE = qSharedPointerDynamicCast<RealTimeSourceEstimate>(pMeasurement)) {
-        QList<std::shared_ptr<InvSourceEstimate>> lMNEData = pRTSE->getValue();
+        QList<std::shared_ptr<SourceEstimate>> lMNEData = pRTSE->getValue();
 
         // Add source estimate data via BrainView's realtime streaming
         if (!lMNEData.isEmpty()) {
@@ -175,8 +175,8 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
                 m_mriHeadTrans = pRTSE->getMriHeadTrans();
             } else {
                 if (m_bRtSourceActive) {
-                    // Extract data column from InvSourceEstimate
-                    const InvSourceEstimate& stc = *lMNEData.first();
+                    // Extract data column from SourceEstimate
+                    const SourceEstimate& stc = *lMNEData.first();
                     if (stc.data.cols() > 0) {
                         m_p3DView->pushRealtimeSourceData(stc.data.col(0));
                     }
@@ -195,7 +195,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
             }
         }
 
-        if (QSharedPointer<HpiFitResult> pHpiFitResult = pRTHR->getValue()) {
+        if (QSharedPointer<HPIFit> pHpiFitResult = pRTHR->getValue()) {
             const QString digitizerFile = QString::fromStdString(mne::utf8_from_path(pHpiFitResult->digitizerFile));
             if (m_sFilePathDigitizers != digitizerFile && m_pBemHeadAvr) {
                 //Add all digitizer but additional points to the 3D view

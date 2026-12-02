@@ -19,7 +19,7 @@
 #include <Eigen/Core>
 
 #include <apps/mne_analyze/plugins/cortical_surface/cortical_surface.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 using namespace CORTICALSURFACEPLUGIN;
 using namespace mne;
@@ -27,7 +27,7 @@ using namespace mne;
 namespace
 {
 
-InvSourceEstimate makeStubStc(int nVertices, int nTimes)
+SourceEstimate makeStubStc(int nVertices, int nTimes)
 {
     Eigen::MatrixXd data = Eigen::MatrixXd::Zero(nVertices, nTimes);
     for (int v = 0; v < nVertices; ++v) {
@@ -39,7 +39,7 @@ InvSourceEstimate makeStubStc(int nVertices, int nTimes)
     for (int v = 0; v < nVertices; ++v) {
         vertices[v] = v;
     }
-    return InvSourceEstimate(data, vertices, 0.0f, 1.0e-3f);
+    return SourceEstimate(data, vertices, 0.0f, 1.0e-3f);
 }
 
 } // namespace
@@ -65,7 +65,7 @@ void TestCorticalSurfaceStc::testOverlayRowCount()
 
     const int nVerts = 64;
     const int nTimes = 5;
-    InvSourceEstimate stc = makeStubStc(nVerts, nTimes);
+    SourceEstimate stc = makeStubStc(nVerts, nTimes);
 
     QSignalSpy loadSpy(&plugin, &CorticalSurface::sourceEstimateLoaded);
     plugin.setSourceEstimate(stc);
@@ -116,7 +116,7 @@ void TestCorticalSurfaceStc::testTimeIndexClamping()
     plugin.init();
 
     const int nTimes = 10;
-    InvSourceEstimate stc = makeStubStc(/*nVertices=*/8, nTimes);
+    SourceEstimate stc = makeStubStc(/*nVertices=*/8, nTimes);
     plugin.setSourceEstimate(stc);
     // setSourceEstimate initialises the current sample to 0.
     QCOMPARE(plugin.currentTimeSample(), 0);

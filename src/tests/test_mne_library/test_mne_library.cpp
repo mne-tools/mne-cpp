@@ -5,8 +5,8 @@
 //=============================================================================================================
 // test_mne_library.cpp — Comprehensive tests for the MNE library
 //
-// Covers: SourceSpace, SourceSpaces, InvSourceEstimate, BEMSurfaceSet,
-//         FwdCTFCompDataSet, InvOperator, SurfaceOrVolume,
+// Covers: SourceSpace, SourceSpaces, SourceEstimate, BEMSurfaceSet,
+//         FwdCTFCompDataSet, InverseOperator, SurfaceOrVolume,
 //         Forward,
 //         FwdNamedMatrix, SourceSpaceHemisphere, Epochs, misc types
 //=============================================================================================================
@@ -42,14 +42,13 @@
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_event.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/inv/inv_event_list.h>
 #include <mne/channels/layout.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/forward.h>
@@ -152,7 +151,7 @@ private slots:
     void volumeSourceSpace_writesItsParentMriBlock();
     void hemisphere_moveKeepsEverything();
 
-    // ── InvSourceEstimate ──
+    // ── SourceEstimate ──
     void sourceEstimate_fullLifecycle();
     void sourceEstimate_writeReadBuffer();
     void sourceEstimate_writeRefusesMismatchedVertices();
@@ -171,7 +170,7 @@ private slots:
     void ctfComp_makeComp();
     void ctfComp_explainAndMap();
 
-    // ── InvOperator ──
+    // ── InverseOperator ──
     void inverseOp_readFromFile();
     void inverseOp_basicGetters();
     void inverseOp_readFullFile();
@@ -239,7 +238,7 @@ private slots:
     void forwardSolution_tripletSelection();
     void forwardSolution_readVerify();
 
-    // ── InvOperator extras (from boost) ──
+    // ── InverseOperator extras (from boost) ──
     void inverseOp_makeSmallChannelSet();
     void inverseOp_writeReadRoundTrip();
     void inverseOp_checkChNames();
@@ -658,12 +657,12 @@ void TestMneLibrary::hemisphere_moveKeepsEverything()
 }
 
 //=============================================================================================================
-// InvSourceEstimate
+// SourceEstimate
 //=============================================================================================================
 
 void TestMneLibrary::sourceEstimate_fullLifecycle()
 {
-    InvSourceEstimate stc0;
+    SourceEstimate stc0;
     QVERIFY(stc0.empty());
     QCOMPARE(stc0.samples(), 0);
 
@@ -672,18 +671,18 @@ void TestMneLibrary::sourceEstimate_fullLifecycle()
     for (int i = 0; i < 20; i++)
         verts[i] = i;
 
-    InvSourceEstimate stc1(sol, verts, 0.0f, 0.001f);
+    SourceEstimate stc1(sol, verts, 0.0f, 0.001f);
     QVERIFY(!stc1.empty());
     QCOMPARE(stc1.samples(), 10);
 
-    InvSourceEstimate stc2(stc1);
+    SourceEstimate stc2(stc1);
     QCOMPARE(stc2.samples(), 10);
 
-    InvSourceEstimate stc3;
+    SourceEstimate stc3;
     stc3 = stc1;
     QCOMPARE(stc3.samples(), 10);
 
-    InvSourceEstimate reduced = stc1.reduce(2, 5);
+    SourceEstimate reduced = stc1.reduce(2, 5);
     QCOMPARE(reduced.samples(), 5);
 
     stc1.clear();
@@ -695,17 +694,17 @@ void TestMneLibrary::sourceEstimate_writeReadBuffer()
 {
     MatrixXd sol = MatrixXd::Random(10, 5);
     VectorXi verts = VectorXi::LinSpaced(10, 0, 9);
-    InvSourceEstimate stc(sol, verts, 0.0f, 0.001f);
+    SourceEstimate stc(sol, verts, 0.0f, 0.001f);
 
     QTemporaryDir dir;
     const std::filesystem::path path = dir.filePath("buffer.stc").toStdU16String();
     QVERIFY(stc.write(path));
-    QCOMPARE(InvSourceEstimate::read(path).value().samples(), 5);
+    QCOMPARE(SourceEstimate::read(path).value().samples(), 5);
 }
 
 void TestMneLibrary::sourceEstimate_writeRefusesMismatchedVertices()
 {
-    InvSourceEstimate stc(MatrixXd::Random(10, 5), VectorXi::LinSpaced(20, 0, 19), 0.0f, 0.001f);
+    SourceEstimate stc(MatrixXd::Random(10, 5), VectorXi::LinSpaced(20, 0, 19), 0.0f, 0.001f);
 
     QTemporaryDir dir;
     QVERIFY(!stc.write(dir.filePath("mismatch.stc").toStdU16String()));
@@ -716,13 +715,13 @@ void TestMneLibrary::sourceEstimate_writeReadFile()
     int nSources = 50, nTimes = 10;
     MatrixXd data = MatrixXd::Random(nSources, nTimes);
     VectorXi vertices = VectorXi::LinSpaced(nSources, 0, nSources - 1);
-    InvSourceEstimate stc(data, vertices, 0.0f, 0.01f);
+    SourceEstimate stc(data, vertices, 0.0f, 0.01f);
     QVERIFY(!stc.empty());
 
     QTemporaryDir scratch;
     QString tmpPath = scratch.filePath("test_stc_tmp.stc");
     QVERIFY(stc.write(tmpPath.toStdU16String()));
-    const InvSourceEstimate stcRead(tmpPath.toStdU16String());
+    const SourceEstimate stcRead(tmpPath.toStdU16String());
     QFile::remove(tmpPath);
     QCOMPARE(stcRead.vertices, stc.vertices);
     QVERIFY(stcRead.data.isApprox(stc.data, 1e-6));
@@ -738,7 +737,7 @@ void TestMneLibrary::writersRefuseUnwritablePath()
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("no/such/dir/out.fif"));
     QVERIFY(!BEMSurfaceSet().write(path.toStdU16String()));
-    QVERIFY(!InvOperator().write(path.toStdU16String()));
+    QVERIFY(!InverseOperator().write(path.toStdU16String()));
     QVERIFY(!Forward().write(path.toStdU16String()));
     QVERIFY(!QFileInfo::exists(path));
 }
@@ -893,7 +892,7 @@ void TestMneLibrary::ctfComp_explainAndMap()
 }
 
 //=============================================================================================================
-// InvOperator
+// InverseOperator
 //=============================================================================================================
 
 void TestMneLibrary::inverseOp_readFromFile()
@@ -906,27 +905,27 @@ void TestMneLibrary::inverseOp_readFromFile()
     Forward fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.empty());
 
-    InvOperator invOp;
+    InverseOperator invOp;
     QVERIFY(!invOp.isFixedOrient());
 
     // A forward solution holds no inverse solution
-    QCOMPARE(InvOperator::read(fwdPath().toStdU16String()).error().code, mne::ErrorCode::NotFound);
-    QCOMPARE(InvOperator::read("no-such-inv.fif").error().code, mne::ErrorCode::Io);
+    QCOMPARE(InverseOperator::read(fwdPath().toStdU16String()).error().code, mne::ErrorCode::NotFound);
+    QCOMPARE(InverseOperator::read("no-such-inv.fif").error().code, mne::ErrorCode::Io);
 }
 
 void TestMneLibrary::inverseOp_basicGetters()
 {
-    InvOperator invOp;
+    InverseOperator invOp;
     QVERIFY(!invOp.isFixedOrient());
 
     MatrixXd& kernel = invOp.getKernel();
     Q_UNUSED(kernel);
 
-    const InvOperator& constRef = invOp;
+    const InverseOperator& constRef = invOp;
     MatrixXd kernelConst = constRef.getKernel();
     Q_UNUSED(kernelConst);
 
-    InvOperator invOp2(invOp);
+    InverseOperator invOp2(invOp);
     QVERIFY(!invOp2.isFixedOrient());
 }
 
@@ -947,7 +946,7 @@ void TestMneLibrary::inverseOp_readFullFile()
             QSKIP("Inverse operator file not found");
     }
 
-    const InvOperator inv(invPath.toStdU16String());
+    const InverseOperator inv(invPath.toStdU16String());
 
     QVERIFY(inv.eigen_fields.data.rows() > 0);
     QVERIFY(inv.source_cov.data.rows() > 0);
@@ -1733,7 +1732,7 @@ void TestMneLibrary::forwardSolution_readVerify()
 }
 
 //=============================================================================================================
-// InvOperator extras (from boost)
+// InverseOperator extras (from boost)
 //=============================================================================================================
 
 void TestMneLibrary::inverseOp_makeSmallChannelSet()
@@ -1759,7 +1758,7 @@ void TestMneLibrary::inverseOp_makeSmallChannelSet()
     Covariance noiseCov = read_cov(covPath.toStdString()).value();
 
     // Make inverse operator
-    InvOperator inv = InvOperator::make_inverse_operator(info, fwd, noiseCov, 0.2f, 0.8f);
+    InverseOperator inv = InverseOperator::make_inverse_operator(info, fwd, noiseCov, 0.2f, 0.8f);
     QVERIFY(inv.eigen_fields.data.rows() > 0);
 }
 
@@ -1770,13 +1769,13 @@ void TestMneLibrary::inverseOp_writeReadRoundTrip()
     if (!QFile::exists(invPath))
         QSKIP("Inverse operator file not found");
 
-    const InvOperator inv(invPath.toStdU16String());
+    const InverseOperator inv(invPath.toStdU16String());
     QVERIFY(inv.eigen_fields.data.rows() > 0);
 
     QTemporaryDir dir;
     const std::filesystem::path path = dir.filePath("round-trip-inv.fif").toStdU16String();
     QVERIFY(inv.write(path));
-    const InvOperator inv2(path);
+    const InverseOperator inv2(path);
     QCOMPARE(inv2.eigen_fields.data.rows(), inv.eigen_fields.data.rows());
     QCOMPARE(inv2.source_cov.data.rows(), inv.source_cov.data.rows());
 }
@@ -1787,7 +1786,7 @@ void TestMneLibrary::inverseOp_checkChNames()
     if (!QFile::exists(invPath))
         QSKIP("Inverse operator file not found");
 
-    const InvOperator inv(invPath.toStdU16String());
+    const InverseOperator inv(invPath.toStdU16String());
 
     // Inverse operator should have channel names
     QVERIFY(inv.eigen_fields.data.rows() > 0);

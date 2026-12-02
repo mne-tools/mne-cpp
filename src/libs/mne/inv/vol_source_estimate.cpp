@@ -1,0 +1,108 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     vol_source_estimate.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    2.2.1
+ * @date     May 2026
+ * @brief    Implementation of @ref mne::VolSourceEstimate.
+ *
+ * Implements the shape setter, the inactive-voxel-zero-fill volume
+ * reconstruction at a given time index, and the activity-weighted
+ * centre-of-mass computation that drives the MRI viewer's
+ * @em focus-on-activity behaviour.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "vol_source_estimate.h"
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+VolSourceEstimate::VolSourceEstimate()
+: SourceEstimate()
+{
+    sourceSpaceType = SourceSpaceType::Volume;
+}
+
+//=============================================================================================================
+
+VolSourceEstimate::VolSourceEstimate(const MatrixXd& p_sol,
+                                     const VectorXi& p_vertices,
+                                     float p_tmin, float p_tstep)
+: SourceEstimate(p_sol, p_vertices, p_tmin, p_tstep)
+{
+    sourceSpaceType = SourceSpaceType::Volume;
+}
+
+//=============================================================================================================
+
+void VolSourceEstimate::set_shape(const Eigen::Vector3i& shape)
+{
+    m_shape = shape;
+}
+
+//=============================================================================================================
+
+VectorXd VolSourceEstimate::to_volume(int timeIdx) const
+{
+    if (!has_shape() || timeIdx < 0 || timeIdx >= static_cast<int>(data.cols()))
+        return VectorXd();
+
+    const int nTotal = m_shape.prod();
+    VectorXd vol = VectorXd::Zero(nTotal);
+
+    for (int i = 0; i < vertices.size(); ++i) {
+        int vIdx = vertices[i];
+        if (vIdx >= 0 && vIdx < nTotal)
+            vol[vIdx] = data(i, timeIdx);
+    }
+
+    return vol;
+}
+
+//=============================================================================================================
+
+Vector3d VolSourceEstimate::centre_of_mass(int timeIdx) const
+{
+    if (!has_shape() || timeIdx < 0 || timeIdx >= static_cast<int>(data.cols()))
+        return Vector3d::Zero();
+
+    const int nx = m_shape[0];
+    const int ny = m_shape[1];
+
+    double totalWeight = 0.0;
+    Vector3d com = Vector3d::Zero();
+
+    for (int i = 0; i < vertices.size(); ++i) {
+        double w = std::abs(data(i, timeIdx));
+        if (w < 1e-15)
+            continue;
+
+        int vIdx = vertices[i];
+        const int ix = vIdx % nx;
+        const int iy = (vIdx / nx) % ny;
+        const int iz = vIdx / (nx * ny);
+
+        com += w * Vector3d(ix, iy, iz);
+        totalWeight += w;
+    }
+
+    if (totalWeight > 1e-15)
+        com /= totalWeight;
+
+    return com;
+}

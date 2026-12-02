@@ -37,7 +37,7 @@
 
 namespace mne
 {
-class InvSourceEstimate;
+class SourceEstimate;
 }
 namespace mne
 {
@@ -75,7 +75,7 @@ struct DSPSHARED_EXPORT SimulateSTCParams
 /**
  * @brief Create a synthetic source time course.
  *
- * Generates an InvSourceEstimate with Gaussian-envelope waveforms at
+ * Generates an SourceEstimate with Gaussian-envelope waveforms at
  * specified source vertices. Each active source has a Gaussian
  * temporal profile centered at different times.
  *
@@ -85,7 +85,7 @@ struct DSPSHARED_EXPORT SimulateSTCParams
  *
  * @return Simulated source estimate.
  */
-DSPSHARED_EXPORT mne::InvSourceEstimate simulateStc(
+DSPSHARED_EXPORT mne::SourceEstimate simulateStc(
     const Eigen::VectorXi& activeVertices,
     const Eigen::VectorXi& allVertices,
     const SimulateSTCParams& params = SimulateSTCParams());
@@ -102,7 +102,7 @@ DSPSHARED_EXPORT mne::InvSourceEstimate simulateStc(
  *
  * @return Simulated source estimate with zeros at inactive vertices.
  */
-DSPSHARED_EXPORT mne::InvSourceEstimate simulateStcFromWaveforms(
+DSPSHARED_EXPORT mne::SourceEstimate simulateStcFromWaveforms(
     const Eigen::MatrixXd& waveforms,
     const Eigen::VectorXi& activeVertices,
     const Eigen::VectorXi& allVertices,
@@ -130,7 +130,7 @@ DSPSHARED_EXPORT mne::InvSourceEstimate simulateStcFromWaveforms(
  */
 DSPSHARED_EXPORT mne::Evoked simulateEvoked(
     const mne::Forward& fwd,
-    const mne::InvSourceEstimate& stc,
+    const mne::SourceEstimate& stc,
     const mne::Info& info,
     const mne::Covariance& noiseCov,
     int nave = 1,
@@ -150,7 +150,7 @@ DSPSHARED_EXPORT mne::Evoked simulateEvoked(
  */
 DSPSHARED_EXPORT mne::Evoked simulateEvokedNoiseless(
     const mne::Forward& fwd,
-    const mne::InvSourceEstimate& stc,
+    const mne::SourceEstimate& stc,
     const mne::Info& info);
 
 } // namespace mne

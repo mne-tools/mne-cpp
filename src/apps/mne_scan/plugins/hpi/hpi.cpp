@@ -614,7 +614,7 @@ void Hpi::run()
         const std::filesystem::path& digitizerFile = m_sFilePathDigitzers;
         m_mutex.unlock();
 
-        std::optional<HpiFitResult> fitResult = rtHpi.update(matData);
+        std::optional<HPIFit> fitResult = rtHpi.update(matData);
         if (!fitResult || fitResult->errorDistances.empty()) {
             continue;
         }

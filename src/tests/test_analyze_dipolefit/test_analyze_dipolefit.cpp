@@ -10,7 +10,7 @@
  * @brief    Drives the mne_analyze dipole fit plugin through its control panel.
  *
  * The fit the panel produces with its default settings is compared with the
- * InvDipoleFit library (checked against mne.fit_dipole in
+ * DipoleFit library (checked against mne.fit_dipole in
  * test_inv_dipole_fit_python) run with MNE-C's defaults, so a panel that
  * sends wrong units or wrong defaults shows up as a different fit.
  */
@@ -24,9 +24,9 @@
 #include <anShared/Management/event.h>
 #include <anShared/Model/averagingdatamodel.h>
 #include <anShared/Model/dipolefitmodel.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole_fit.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/dipole_fit/dipole.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/dipole_fit_panel.h>
 
@@ -75,7 +75,7 @@ void TestAnalyzeDipoleFit::defaultPanelFitsLikeMneC()
         QSKIP("Sample evoked data not found");
 
     auto data = QSharedPointer<AnalyzeData>::create();
-    auto plugin = std::make_unique<InvDipoleFit>();
+    auto plugin = std::make_unique<DipoleFit>();
     plugin->setGlobalData(data);
     plugin->init();
     std::unique_ptr<QDockWidget> control(plugin->getControl());
@@ -104,17 +104,17 @@ void TestAnalyzeDipoleFit::defaultPanelFitsLikeMneC()
             return !fitModel.isNull();
         }(),
         60000);
-    const auto fit = fitModel->data(QModelIndex()).value<mne::InvEcdSet>();
+    const auto fit = fitModel->data(QModelIndex()).value<mne::Dipole>();
 
     // The same fit with MNE-C's defaults (sphere origin (0, 0, 40) mm, EEG sphere radius 90 mm, ...)
-    mne::InvDipoleFitSettings settings;
+    mne::DipoleFitSettings settings;
     settings.measname = avePath.toStdString();
     settings.include_meg = true;
     settings.tmin = 0.09f;
     settings.tmax = 0.1f;
     settings.checkIntegrity();
-    mne::InvDipoleFit reference(&settings);
-    const mne::InvEcdSet expected = reference.calculateFit();
+    mne::DipoleFit reference(&settings);
+    const mne::Dipole expected = reference.calculateFit();
 
     QVERIFY(expected.size() > 0);
     QCOMPARE(fit.size(), expected.size());

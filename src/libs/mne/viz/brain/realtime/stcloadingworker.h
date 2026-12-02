@@ -11,7 +11,7 @@
  *
  * StcLoadingWorker pulls the LH and RH @c .stc files from disk in a
  * background thread, parses them into an @ref
- * mne::InvSourceEstimate per hemisphere and builds the sparse
+ * mne::SourceEstimate per hemisphere and builds the sparse
  * vertex-to-source interpolation matrix using
  * @ref mne::viz::GeometryInfo::scdc "GeometryInfo::scdc" / @ref mne::viz::Interpolation::createInterpolationMat "Interpolation::createInterpolationMat"
  * with a configurable geodesic cancel distance.
@@ -29,7 +29,7 @@
 //=============================================================================================================
 
 #include "../../viz_global.h"
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -96,7 +96,7 @@ public:
      *
      * @return The left hemisphere source estimate.
      */
-    const mne::InvSourceEstimate& stcLh() const
+    const mne::SourceEstimate& stcLh() const
     {
         return m_stcLh;
     }
@@ -107,7 +107,7 @@ public:
      *
      * @return The right hemisphere source estimate.
      */
-    const mne::InvSourceEstimate& stcRh() const
+    const mne::SourceEstimate& stcRh() const
     {
         return m_stcRh;
     }
@@ -220,10 +220,10 @@ private:
     BrainSurface* m_rhSurface;      /**< Pointer to RH surface. */
     double m_cancelDist;            /**< Cancel distance for interpolation. */
 
-    mne::InvSourceEstimate m_stcLh; /**< Loaded LH source estimate. */
-    mne::InvSourceEstimate m_stcRh; /**< Loaded RH source estimate. */
-    bool m_hasLh = false;           /**< Flag indicating LH data loaded. */
-    bool m_hasRh = false;           /**< Flag indicating RH data loaded. */
+    mne::SourceEstimate m_stcLh; /**< Loaded LH source estimate. */
+    mne::SourceEstimate m_stcRh; /**< Loaded RH source estimate. */
+    bool m_hasLh = false;        /**< Flag indicating LH data loaded. */
+    bool m_hasRh = false;        /**< Flag indicating RH data loaded. */
 
     std::shared_ptr<Eigen::SparseMatrix<float>> m_interpMatLh; /**< LH interpolation matrix. */
     std::shared_ptr<Eigen::SparseMatrix<float>> m_interpMatRh; /**< RH interpolation matrix. */

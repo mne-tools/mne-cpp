@@ -67,7 +67,7 @@ SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward, Se
 , m_settings(settings)
 , m_fixed(m_forward.isFixedOrient())
 {
-    // Loose constraints are relative to the cortical normal, as in InvOperator::make_inverse_operator
+    // Loose constraints are relative to the cortical normal, as in InverseOperator::make_inverse_operator
     if (!m_fixed && m_settings.loose < 1.0f) {
         m_forward.convert_to_surf_ori();
     }
@@ -80,8 +80,8 @@ SourceEstimateStream::SourceEstimateStream(const Info& info, Forward forward, Se
 
 bool SourceEstimateStream::update(const Covariance& noiseCov)
 {
-    const InvEstimateMethod method = m_settings.method;
-    if (method != InvEstimateMethod::MNE && method != InvEstimateMethod::dSPM && method != InvEstimateMethod::sLORETA) {
+    const InverseMethod method = m_settings.method;
+    if (method != InverseMethod::MNE && method != InverseMethod::dSPM && method != InverseMethod::sLORETA) {
         Log::warning("[SourceEstimateStream::update] Only MNE, dSPM and sLORETA are supported.");
         return false;
     }
@@ -135,8 +135,8 @@ bool SourceEstimateStream::update(const Covariance& noiseCov)
     m_kernel = s * ew.transpose() * d.cwiseInverse().asDiagonal() * ew * proj;
 
     m_noiseNorm.resize(0);
-    if (method != InvEstimateMethod::MNE) {
-        const VectorXd f = method == InvEstimateMethod::dSPM ? VectorXd(d.cwiseInverse()) : VectorXd(d.cwiseSqrt().cwiseInverse() / std::sqrt(m_settings.lambda2));
+    if (method != InverseMethod::MNE) {
+        const VectorXd f = method == InverseMethod::dSPM ? VectorXd(d.cwiseInverse()) : VectorXd(d.cwiseSqrt().cwiseInverse() / std::sqrt(m_settings.lambda2));
         VectorXd norms = ((f.asDiagonal() * ew) * m_gain).colwise().norm().transpose();
         norms = s * norms.cwiseProduct(m_sourcePrior);
         if (!m_fixed) {

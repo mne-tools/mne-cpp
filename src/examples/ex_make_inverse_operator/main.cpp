@@ -19,8 +19,8 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -219,9 +219,9 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
 /** One inverse operator and its estimate. */
 struct OperatorEstimate
 {
-    const InvOperator* inverse = nullptr;   /**< The operator, for its source space. */
-    const InvSourceEstimate* stc = nullptr; /**< Its estimate. */
-    std::string name;                       /**< Name in the figure. */
+    const InverseOperator* inverse = nullptr; /**< The operator, for its source space. */
+    const SourceEstimate* stc = nullptr;      /**< Its estimate. */
+    std::string name;                         /**< Name in the figure. */
 };
 
 //=============================================================================================================
@@ -240,7 +240,7 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
         return;
     }
     // The peak of the first estimate between 50 and 200 ms
-    const InvSourceEstimate& first = *estimates.front().stc;
+    const SourceEstimate& first = *estimates.front().stc;
     Index peak = 0;
     double largest = -1.0;
     for (Index t = 0; t < first.times.size(); ++t) {
@@ -282,7 +282,7 @@ void write_operator_figure(const std::vector<OperatorEstimate>& estimates, const
     viz::Canvas canvas(2.0 * kView + kBar, static_cast<double>(estimates.size()) * (kRowTitle + kViewHeight), viz::Color::white());
     canvas.set_antialiasing(true);
     for (std::size_t e = 0; e < estimates.size(); ++e) {
-        const InvSourceEstimate& stc = *estimates[e].stc;
+        const SourceEstimate& stc = *estimates[e].stc;
         const VectorXd values = stc.data.col(std::min<Index>(peak, stc.data.cols() - 1)).cwiseAbs();
         const double high = values.maxCoeff();
         const double low = 0.4 * high;
@@ -382,19 +382,19 @@ int main(int argc, char* argv[])
     // make an M/EEG, MEG-only, and EEG-only inverse operators
     Info info = evoked.info;
 
-    InvOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
-    InvOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);
-    InvOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
+    InverseOperator inverse_operator_meeg(info, t_forwardMeeg, noise_cov, 0.2f, 0.8f);
+    InverseOperator inverse_operator_meg(info, t_forwardMeg, noise_cov, 0.2f, 0.8f);
+    InverseOperator inverse_operator_eeg(info, t_forwardEeg, noise_cov, 0.2f, 0.8f);
 
     // Compute inverse solution
-    InvMinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method.toStdString());
-    InvSourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked);
+    MinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method.toStdString());
+    SourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked);
 
-    InvMinimumNorm minimumNorm_meg(inverse_operator_meg, lambda2, method.toStdString());
-    InvSourceEstimate sourceEstimate_meg = minimumNorm_meg.calculateInverse(evoked);
+    MinimumNorm minimumNorm_meg(inverse_operator_meg, lambda2, method.toStdString());
+    SourceEstimate sourceEstimate_meg = minimumNorm_meg.calculateInverse(evoked);
 
-    InvMinimumNorm minimumNorm_eeg(inverse_operator_eeg, lambda2, method.toStdString());
-    InvSourceEstimate sourceEstimate_eeg = minimumNorm_eeg.calculateInverse(evoked);
+    MinimumNorm minimumNorm_eeg(inverse_operator_eeg, lambda2, method.toStdString());
+    SourceEstimate sourceEstimate_eeg = minimumNorm_eeg.calculateInverse(evoked);
 
     if (sourceEstimate_meeg.empty() || sourceEstimate_meg.empty() || sourceEstimate_eeg.empty())
         return 1;

@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -106,19 +106,19 @@ int main(int argc, char* argv[])
     }
 
     //--- Read STCs and compute weighted average ---
-    InvSourceEstimate result;
+    SourceEstimate result;
     double weightSum = 0.0;
 
     for (std::size_t i = 0; i < entries.size(); ++i) {
         const double w = entries[i].first;
         const std::string& path = entries[i].second;
 
-        auto read = InvSourceEstimate::read(path_from_utf8(path));
+        auto read = SourceEstimate::read(path_from_utf8(path));
         if (!read) {
             Log::critical("{}", read.error().what());
             return 1;
         }
-        const InvSourceEstimate& stc = *read;
+        const SourceEstimate& stc = *read;
 
         if (i == 0) {
             result = stc;

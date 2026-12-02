@@ -11,7 +11,7 @@
  */
 
 #include <mne/inv/morph/source_morph.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 #include <QtTest>
 #include <QObject>
@@ -50,9 +50,9 @@ private slots:
 
         // Create source estimate
         MatrixXd data = MatrixXd::Ones(nFrom, nTimes);
-        InvSourceEstimate stc(data, vertsFrom, 0.0f, 0.001f);
+        SourceEstimate stc(data, vertsFrom, 0.0f, 0.001f);
 
-        InvSourceEstimate morphed = morph.apply(stc);
+        SourceEstimate morphed = morph.apply(stc);
 
         QVERIFY(!morphed.empty());
         QCOMPARE(morphed.data.rows(), static_cast<Index>(nTo));
@@ -84,9 +84,9 @@ private slots:
         morph.compute(vertsFrom, vertsTo, morphMap);
 
         MatrixXd data = MatrixXd::Ones(nFrom, nTimes) * 4.0;
-        InvSourceEstimate stc(data, vertsFrom, 0.0f, 0.001f);
+        SourceEstimate stc(data, vertsFrom, 0.0f, 0.001f);
 
-        InvSourceEstimate morphed = morph.apply(stc);
+        SourceEstimate morphed = morph.apply(stc);
 
         QCOMPARE(morphed.data.rows(), static_cast<Index>(nTo));
         // Average of 4.0 and 4.0 should be 4.0
@@ -98,8 +98,8 @@ private slots:
         SourceMorph morph;
         QVERIFY(!morph.isComputed());
 
-        InvSourceEstimate stc;
-        InvSourceEstimate result = morph.apply(stc);
+        SourceEstimate stc;
+        SourceEstimate result = morph.apply(stc);
         QVERIFY(result.empty());
     }
 
@@ -120,9 +120,9 @@ private slots:
 
         // Wrong number of source rows
         MatrixXd data = MatrixXd::Ones(5, 4); // 5 != 3
-        InvSourceEstimate stc(data, VectorXi::LinSpaced(5, 0, 4), 0.0f, 0.001f);
+        SourceEstimate stc(data, VectorXi::LinSpaced(5, 0, 4), 0.0f, 0.001f);
 
-        InvSourceEstimate result = morph.apply(stc);
+        SourceEstimate result = morph.apply(stc);
         QVERIFY(result.empty());
     }
 
@@ -142,16 +142,16 @@ private slots:
         morph.compute(verts, verts, morphMap);
 
         MatrixXd data = MatrixXd::Random(n, nTimes);
-        InvSourceEstimate stc(data, verts, 0.1f, 0.002f);
-        stc.method = InvEstimateMethod::dSPM;
-        stc.sourceSpaceType = InvSourceSpaceType::Surface;
+        SourceEstimate stc(data, verts, 0.1f, 0.002f);
+        stc.method = InverseMethod::dSPM;
+        stc.sourceSpaceType = SourceSpaceType::Surface;
 
-        InvSourceEstimate morphed = morph.apply(stc);
+        SourceEstimate morphed = morph.apply(stc);
 
         QCOMPARE(morphed.tmin, 0.1f);
         QCOMPARE(morphed.tstep, 0.002f);
-        QVERIFY(morphed.method == InvEstimateMethod::dSPM);
-        QVERIFY(morphed.sourceSpaceType == InvSourceSpaceType::Surface);
+        QVERIFY(morphed.method == InverseMethod::dSPM);
+        QVERIFY(morphed.sourceSpaceType == SourceSpaceType::Surface);
     }
 
     void testEmptyInput()
@@ -166,8 +166,8 @@ private slots:
         SourceMorph morph;
         morph.compute(v, v, m);
 
-        InvSourceEstimate empty;
-        InvSourceEstimate result = morph.apply(empty);
+        SourceEstimate empty;
+        SourceEstimate result = morph.apply(empty);
         QVERIFY(result.empty());
     }
 };

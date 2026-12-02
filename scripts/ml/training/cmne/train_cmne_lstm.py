@@ -10,7 +10,7 @@ Train the CMNE LSTM correction model and export to ONNX.
 This script trains a unidirectional LSTM that learns to predict
 source-space activation from z-scored rectified dSPM time series
 (Dinh et al., 2021).  The trained model is exported as an ONNX file
-that can be loaded by MNE-CPP's ``InvCMNE::applyCmne()``.
+that can be loaded by MNE-CPP's ``CMNE::applyCmne()``.
 
 Usage
 -----
@@ -321,7 +321,7 @@ def export_onnx(
         },
         opset_version=17,
     )
-    # Same metadata contract as ``cmne.export_onnx``, read by InvCMNE::applyCmne
+    # Same metadata contract as ``cmne.export_onnx``, read by CMNE::applyCmne
     import json
 
     import onnx

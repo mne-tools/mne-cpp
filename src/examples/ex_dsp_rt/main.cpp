@@ -35,7 +35,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -252,7 +252,7 @@ int main(int argc, char* argv[])
     //! [rt_hpi_usage]
     // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
     HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
-    std::optional<HpiFitResult> fit;
+    std::optional<HPIFit> fit;
     for (Index start = 0; start < hpiData.cols(); start += 100) {
         if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
             fit = std::move(latest);
@@ -273,8 +273,8 @@ int main(int argc, char* argv[])
     const Forward megFwd = fwd->pick_types(true, false);
 
     //! [rt_inv_op_usage]
-    CovarianceStream rtNoise(*rawInfo, 2.0);                                             // noise covariance with a 2 s half-life
-    SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InvEstimateMethod::dSPM}); // forward-only work happens on the first update
+    CovarianceStream rtNoise(*rawInfo, 2.0);                                       // noise covariance with a 2 s half-life
+    SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
     MatrixXd sources;
     for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s blocks
         const MatrixXd block = rawData.middleCols(start, 600);
@@ -292,7 +292,7 @@ int main(int argc, char* argv[])
     const auto t0 = std::chrono::steady_clock::now();
     ok &= rtInvOp.update(noiseCov);
     const auto t1 = std::chrono::steady_clock::now();
-    const InvOperator inverse(*rawInfo, megFwd, noiseCov, 0.2f, 0.8f);
+    const InverseOperator inverse(*rawInfo, megFwd, noiseCov, 0.2f, 0.8f);
     const auto t2 = std::chrono::steady_clock::now();
     const auto ms = [](auto d) {
         return std::chrono::duration<double, std::milli>(d).count();

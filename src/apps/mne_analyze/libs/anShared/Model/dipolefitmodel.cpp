@@ -31,7 +31,7 @@ using namespace mne::analyze;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-DipoleFitModel::DipoleFitModel(mne::InvEcdSet InvEcdSet,
+DipoleFitModel::DipoleFitModel(mne::Dipole Dipole,
                                const QString& sFilePath,
                                const QByteArray& byteLoadedData,
                                QObject* parent)
@@ -40,7 +40,7 @@ DipoleFitModel::DipoleFitModel(mne::InvEcdSet InvEcdSet,
     Q_UNUSED(byteLoadedData);
     Q_UNUSED(sFilePath);
 
-    m_ECD_Set = InvEcdSet;
+    m_ECD_Set = Dipole;
 }
 
 //=============================================================================================================
@@ -49,7 +49,7 @@ DipoleFitModel::DipoleFitModel(const QString& sFilePath,
                                const QByteArray& byteLoadedData,
                                QObject* parent)
 : AbstractModel(sFilePath, parent)
-, m_ECD_Set(mne::InvEcdSet::read_dipoles_dip(sFilePath.toStdU16String()))
+, m_ECD_Set(mne::Dipole::read_dipoles_dip(sFilePath.toStdU16String()))
 {
     Q_UNUSED(byteLoadedData);
 }

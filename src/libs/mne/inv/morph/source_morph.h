@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Sparse morph operator that re-samples an @ref mne::InvSourceEstimate from one subject's source space onto another.
+ * @brief    Sparse morph operator that re-samples an @ref mne::SourceEstimate from one subject's source space onto another.
  *
  * @ref mne::SourceMorph is the C++ peer of mne-python's
  * @c mne.compute_source_morph + @c SourceMorph.apply. It consumes the
@@ -29,7 +29,7 @@
 //=============================================================================================================
 
 #include "../inv_global.h"
-#include "../inv_source_estimate.h"
+#include "../source_estimate.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -81,7 +81,7 @@ public:
      *
      * @return Morphed source estimate in the "to" subject's space.
      */
-    InvSourceEstimate apply(const InvSourceEstimate& stcFrom) const;
+    SourceEstimate apply(const SourceEstimate& stcFrom) const;
 
     //=========================================================================================================
     /**

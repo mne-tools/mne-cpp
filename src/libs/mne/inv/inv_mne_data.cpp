@@ -22,7 +22,7 @@
 
 #include "inv_mne_data.h"
 
-#include "inv_operator.h"
+#include "inverse_operator.h"
 #include <mne/math/numerics.h>
 
 //=============================================================================================================
@@ -43,7 +43,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvMneData InvMneData::compute(const InvOperator& inv, const MatrixXd& data, double snr)
+InvMneData InvMneData::compute(const InverseOperator& inv, const MatrixXd& data, double snr)
 {
     InvMneData mne;
     mne.computeRegularization(inv, data);
@@ -54,7 +54,7 @@ InvMneData InvMneData::compute(const InvOperator& inv, const MatrixXd& data, dou
 
 //=============================================================================================================
 
-void InvMneData::computeRegularization(const InvOperator& inv, const MatrixXd& data)
+void InvMneData::computeRegularization(const InverseOperator& inv, const MatrixXd& data)
 {
     const MatrixXd white = inv.whitener * inv.proj * data;
     datap = inv.eigen_fields.data * white;
@@ -87,7 +87,7 @@ void InvMneData::computeRegularization(const InvOperator& inv, const MatrixXd& d
 
 //=============================================================================================================
 
-void InvMneData::selectRegularization(const InvOperator& inv, double snr)
+void InvMneData::selectRegularization(const InverseOperator& inv, double snr)
 {
     if (snr > 0.0) {
         lambda2 = VectorXd::Constant(lambda2_est.size(), inv.sing.squaredNorm() / inv.nchan / snr);
@@ -98,7 +98,7 @@ void InvMneData::selectRegularization(const InvOperator& inv, double snr)
 
 //=============================================================================================================
 
-void InvMneData::computePredicted(const InvOperator& inv)
+void InvMneData::computePredicted(const InverseOperator& inv)
 {
     const ArrayXd sing2 = inv.sing.array().square();
     MatrixXd weighted(datap.rows(), datap.cols());

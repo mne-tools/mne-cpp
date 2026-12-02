@@ -15,10 +15,10 @@
 //=============================================================================================================
 
 #include <mne/inv/inv_convenience.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/beamformer/inv_lcmv.h>
-#include <mne/inv/beamformer/inv_dics.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/beamformer/lcmv.h>
+#include <mne/inv/beamformer/dics.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/core/covariance.h>
 
 //=============================================================================================================
@@ -207,9 +207,9 @@ private slots:
     void testApplyInverseEpochsEmpty()
     {
         std::vector<MatrixXd> epochs;
-        InvOperator inv;
+        InverseOperator inv;
 
-        const std::vector<InvSourceEstimate> results = apply_inverse_epochs(epochs, inv, 1.0f / 9.0f);
+        const std::vector<SourceEstimate> results = apply_inverse_epochs(epochs, inv, 1.0f / 9.0f);
         QVERIFY(results.empty());
     }
 
@@ -226,7 +226,7 @@ private slots:
         VectorXi verts(nSrc);
         verts << 0, 1, 2;
 
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
 
         auto [psd, freqs] = compute_source_psd(stc, sfreq);
 
@@ -255,7 +255,7 @@ private slots:
 
         VectorXi verts(1);
         verts << 0;
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
 
         auto [psd, freqs] = compute_source_psd(stc, sfreq);
 
@@ -283,7 +283,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nSrc, nTimes);
         VectorXi verts(nSrc);
         verts << 0, 1;
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
 
         auto [psd, freqs] = compute_source_psd(stc, sfreq, 8.0f, 30.0f);
 
@@ -293,7 +293,7 @@ private slots:
 
     void testSourcePsdEmpty()
     {
-        InvSourceEstimate stc;
+        SourceEstimate stc;
         auto [psd, freqs] = compute_source_psd(stc, 256.0f);
         QCOMPARE(psd.size(), static_cast<Eigen::Index>(0));
     }
@@ -306,7 +306,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nSrc, nTimes);
         VectorXi verts(nSrc);
         verts << 0, 1;
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
 
         auto [psd, freqs] = compute_source_psd(stc, 256.0f);
 
@@ -326,7 +326,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nSrc, nTimes);
         VectorXi verts(nSrc);
         verts << 0, 1, 2;
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
 
         std::map<std::string, std::pair<float, float>> bands;
         bands["alpha"] = {8.0f, 13.0f};
@@ -350,7 +350,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nSrc, nTimes);
         VectorXi verts(nSrc);
         verts << 0, 1;
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
 
         std::map<std::string, std::pair<float, float>> bands;
         bands["theta"] = {4.0f, 8.0f};
@@ -375,7 +375,7 @@ private slots:
         }
         VectorXi verts(1);
         verts << 0;
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / sfreq);
 
         std::map<std::string, std::pair<float, float>> bands;
         bands["alpha"] = {8.0f, 13.0f};
@@ -391,7 +391,7 @@ private slots:
 
     void testBandPowerEmpty()
     {
-        InvSourceEstimate stc;
+        SourceEstimate stc;
         std::map<std::string, std::pair<float, float>> bands;
         bands["alpha"] = {8.0f, 13.0f};
 
@@ -409,19 +409,19 @@ private slots:
         // record it there, everything they produce has nVerticesLh == -1 and
         // cannot be written as the -lh/-rh pair mne-python expects, however
         // correct the writer itself is.
-        InvBeamformer filters;
+        Beamformer filters;
         QCOMPARE(filters.nVerticesLh, -1);
 
         // Two hemispheres: the split is the size of the first.
         filters.nVerticesLh = 3;
 
-        InvSourceEstimate stc(MatrixXd::Zero(5, 2), VectorXi::Zero(5), 0.0f, 1.0f);
+        SourceEstimate stc(MatrixXd::Zero(5, 2), VectorXi::Zero(5), 0.0f, 1.0f);
         stc.nVerticesLh = filters.nVerticesLh;
         QCOMPARE(stc.nVerticesLh, 3);
 
         // A volume source space has no hemispheres, so the split stays unknown
         // and writing a pair must fail rather than invent a boundary.
-        InvSourceEstimate volumeStc(MatrixXd::Zero(5, 2), VectorXi::Zero(5), 0.0f, 1.0f);
+        SourceEstimate volumeStc(MatrixXd::Zero(5, 2), VectorXi::Zero(5), 0.0f, 1.0f);
         QCOMPARE(volumeStc.nVerticesLh, -1);
 
         QTemporaryDir tmpDir;
@@ -448,7 +448,7 @@ private slots:
         VectorXi verts(nLh + nRh);
         verts << 10, 11, 12, 20, 21;
 
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
         stc.nVerticesLh = nLh;
 
         const QString sBase = tmpDir.path() + "/estimate";
@@ -458,13 +458,13 @@ private slots:
         QVERIFY(QFile::exists(sBase + "-rh.stc"));
 
         // Each file must contain only its own hemisphere.
-        const InvSourceEstimate stcLh((sBase + "-lh.stc").toStdU16String());
+        const SourceEstimate stcLh((sBase + "-lh.stc").toStdU16String());
         QCOMPARE(static_cast<int>(stcLh.vertices.size()), nLh);
         QCOMPARE(stcLh.vertices(0), 10);
         QCOMPARE(stcLh.vertices(2), 12);
         QCOMPARE(static_cast<int>(stcLh.data.rows()), nLh);
 
-        const InvSourceEstimate stcRh((sBase + "-rh.stc").toStdU16String());
+        const SourceEstimate stcRh((sBase + "-rh.stc").toStdU16String());
         QCOMPARE(static_cast<int>(stcRh.vertices.size()), nRh);
         QCOMPARE(stcRh.vertices(0), 20);
         QCOMPARE(stcRh.vertices(1), 21);
@@ -484,7 +484,7 @@ private slots:
         VectorXi verts(4);
         verts << 1, 2, 3, 4;
 
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
         stc.nVerticesLh = 2;
 
         // A caller passing a name that already ends in -lh.stc must not end up
@@ -507,7 +507,7 @@ private slots:
         verts << 1, 2, 3, 4;
 
         // nVerticesLh defaults to -1, meaning the split point is unknown.
-        InvSourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
+        SourceEstimate stc(data, verts, 0.0f, 1.0f / 256.0f);
         QCOMPARE(stc.nVerticesLh, -1);
         QVERIFY(!stc.write_hemisphere_pair((tmpDir.path() + "/estimate").toStdU16String()));
     }

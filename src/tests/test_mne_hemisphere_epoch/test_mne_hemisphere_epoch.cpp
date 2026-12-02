@@ -12,7 +12,7 @@
 
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
@@ -21,7 +21,7 @@
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 
 #include <mne/io/io.h>
 #include <mne/core/info.h>
@@ -219,11 +219,11 @@ private slots:
     }
 
     //=========================================================================
-    // InvSourceEstimate
+    // SourceEstimate
     //=========================================================================
     void sourceEstimate_defaultCtor()
     {
-        InvSourceEstimate se;
+        SourceEstimate se;
         QVERIFY(se.empty());
         QCOMPARE(se.samples(), 0);
     }
@@ -235,7 +235,7 @@ private slots:
         for (int i = 0; i < 10; ++i)
             verts(i) = i;
 
-        InvSourceEstimate se(data, verts, 0.0f, 0.001f);
+        SourceEstimate se(data, verts, 0.0f, 0.001f);
         QVERIFY(!se.empty());
         QCOMPARE(se.samples(), 5);
         QCOMPARE(se.data.rows(), (Eigen::Index)10);
@@ -246,9 +246,9 @@ private slots:
         MatrixXd data = MatrixXd::Random(5, 3);
         VectorXi verts(5);
         verts << 0, 1, 2, 3, 4;
-        InvSourceEstimate se(data, verts, 0.1f, 0.002f);
+        SourceEstimate se(data, verts, 0.1f, 0.002f);
 
-        InvSourceEstimate copy(se);
+        SourceEstimate copy(se);
         QVERIFY(!copy.empty());
         QCOMPARE(copy.samples(), 3);
         QVERIFY(copy.data.isApprox(se.data));
@@ -261,8 +261,8 @@ private slots:
         for (int i = 0; i < 8; ++i)
             verts(i) = i;
 
-        InvSourceEstimate se(data, verts, 0.0f, 0.001f);
-        InvSourceEstimate reduced = se.reduce(2, 4);
+        SourceEstimate se(data, verts, 0.0f, 0.001f);
+        SourceEstimate reduced = se.reduce(2, 4);
         QCOMPARE(reduced.samples(), 4);
         QCOMPARE(reduced.data.rows(), (Eigen::Index)8);
     }
@@ -272,7 +272,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(5, 3);
         VectorXi verts(5);
         verts << 0, 1, 2, 3, 4;
-        InvSourceEstimate se(data, verts, 0.0f, 0.001f);
+        SourceEstimate se(data, verts, 0.0f, 0.001f);
         QVERIFY(!se.empty());
         se.clear();
         // After clear, check data is zeroed or empty
@@ -284,9 +284,9 @@ private slots:
         MatrixXd data = MatrixXd::Random(5, 3);
         VectorXi verts(5);
         verts << 0, 1, 2, 3, 4;
-        InvSourceEstimate se(data, verts, 0.0f, 0.001f);
+        SourceEstimate se(data, verts, 0.0f, 0.001f);
 
-        InvSourceEstimate se2;
+        SourceEstimate se2;
         se2 = se;
         QVERIFY(!se2.empty());
         QCOMPARE(se2.samples(), 3);
@@ -935,7 +935,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: InvOperator from fwd+cov
+    // DATA-DRIVEN: InverseOperator from fwd+cov
     //=========================================================================
     void data_invOp_makeFromFwdCov()
     {
@@ -959,7 +959,7 @@ private slots:
         if (fwd.empty() || noiseCov.empty())
             QSKIP("Failed to load");
 
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             raw.info, fwd, noiseCov, 0.2f, 0.8f, false, true);
         QVERIFY(invOp.nchan > 0);
         QVERIFY(invOp.nsource > 0);

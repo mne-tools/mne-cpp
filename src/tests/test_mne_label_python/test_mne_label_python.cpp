@@ -36,10 +36,10 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/source_space/source_space.h>
-#include <mne/inv/inv_cortical_map.h>
+#include <mne/inv/resolution_matrix.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/channel_name.h>
@@ -415,10 +415,10 @@ void TestMneLabelPython::assembleKernel_label()
     // A restricted forward keeps the inverse small while leaving sources in
     // both hemispheres, so the rh offset is exercised.
     const Forward fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
-    const InvOperator inv = InvOperator::make_inverse_operator(evoked.info, fwd, cov, 0.2f, 0.8f, false, true);
+    const InverseOperator inv = InverseOperator::make_inverse_operator(evoked.info, fwd, cov, 0.2f, 0.8f, false, true);
     const bool dSPM = method == "dSPM";
     const bool sLORETA = method == "sLORETA";
-    InvOperator prepared = inv.prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, dSPM, sLORETA);
+    InverseOperator prepared = inv.prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, dSPM, sLORETA);
 
     MatrixXd kFull;
     SparseMatrix<double> nnFull;
@@ -456,7 +456,7 @@ void TestMneLabelPython::assembleKernel_label()
         // returns its Cartesian kernel times the surface gain; trace and Frobenius norm of the consistent product do
         // not depend on the per-source basis: trace 43.488585536748346, norm 7.8792209245077.
         prepared.getKernel() = kFull;
-        const MatrixXd R = InvCorticalMap::makeCorticalMap(fwd, prepared, evoked.info);
+        const MatrixXd R = ResolutionMatrix::compute(fwd, prepared, evoked.info);
         QCOMPARE(R.rows(), kFull.rows());
         QCOMPARE(R.cols(), fwd.sol.data.cols());
         // Only the inverse's 364 good channels of the 366-row forward enter K G.
@@ -471,14 +471,14 @@ void TestMneLabelPython::assembleKernel_label()
         QVERIFY2(std::abs(R.norm() - 7.8792209245077) <= 1e-5 * 7.8792209245077, qPrintable(QString::number(R.norm(), 'g', 17)));
 
         ScopedLogCapture capture;
-        QVERIFY(InvCorticalMap::makeCorticalMap(fwd, inv, evoked.info).size() == 0);
+        QVERIFY(ResolutionMatrix::compute(fwd, inv, evoked.info).size() == 0);
         QVERIFY2(capture.contains(mne::Log::Level::Warning, "Inverse kernel is empty"), capture.dump().c_str());
         capture.clear();
-        QVERIFY(InvCorticalMap::makeCorticalMap(Forward(), prepared, evoked.info).size() == 0);
-        QVERIFY2(capture.contains(mne::Log::Level::Warning, "InvCorticalMap::makeCorticalMap - Forward solution is empty."), capture.dump().c_str());
+        QVERIFY(ResolutionMatrix::compute(Forward(), prepared, evoked.info).size() == 0);
+        QVERIFY2(capture.contains(mne::Log::Level::Warning, "[ResolutionMatrix::compute] Forward solution is empty."), capture.dump().c_str());
         const Forward noMeg = fwd.pick_channels({}, StringList(fwd.sol.row_names.begin() + 0, fwd.sol.row_names.begin() + 0 + 306));
         capture.clear();
-        QVERIFY(InvCorticalMap::makeCorticalMap(noMeg, prepared, evoked.info).size() == 0);
+        QVERIFY(ResolutionMatrix::compute(noMeg, prepared, evoked.info).size() == 0);
         QVERIFY2(capture.contains(mne::Log::Level::Warning, std::regex("Channel MEG \\d+ is not in the forward solution")), capture.dump().c_str());
     } else {
         QCOMPARE(static_cast<int>(nnLabel.rows()), static_cast<int>(sel.size()));
@@ -499,8 +499,8 @@ void TestMneLabelPython::clusterKernel_invariants()
     const Evoked evoked = read_evoked(dataPath("MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value();
 
     const Forward fwd = m_fwd.pick_regions({m_v1, label("superiortemporal-rh")});
-    InvOperator inv = InvOperator::make_inverse_operator(evoked.info, fwd, cov, 0.2f, 0.8f, false, true)
-                          .prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
+    InverseOperator inv = InverseOperator::make_inverse_operator(evoked.info, fwd, cov, 0.2f, 0.8f, false, true)
+                              .prepare_inverse_operator(evoked.nave, 1.0f / 9.0f, false);
     MatrixXd K;
     SparseMatrix<double> nn;
     std::vector<VectorXi> v;

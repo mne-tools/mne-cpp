@@ -17,7 +17,7 @@
 #include "simulate.h"
 
 #include <mne/base/log.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/inv/inv_convenience.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
@@ -49,7 +49,7 @@ using namespace Eigen;
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-InvSourceEstimate mne::simulateStc(
+SourceEstimate mne::simulateStc(
     const VectorXi& activeVertices,
     const VectorXi& allVertices,
     const SimulateSTCParams& params)
@@ -61,7 +61,7 @@ InvSourceEstimate mne::simulateStc(
 
     if (nTimes <= 0 || nAll <= 0) {
         Log::warning("[simulateStc] Invalid parameters.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // Build mapping: active vertex -> row in allVertices
@@ -77,7 +77,7 @@ InvSourceEstimate mne::simulateStc(
         }
         if (!found) {
             Log::warning("[simulateStc] Active vertex {} not in allVertices.", activeVertices(a));
-            return InvSourceEstimate();
+            return SourceEstimate();
         }
     }
 
@@ -99,12 +99,12 @@ InvSourceEstimate mne::simulateStc(
         }
     }
 
-    return InvSourceEstimate(data, allVertices, params.tmin, tstep);
+    return SourceEstimate(data, allVertices, params.tmin, tstep);
 }
 
 //=============================================================================================================
 
-InvSourceEstimate mne::simulateStcFromWaveforms(
+SourceEstimate mne::simulateStcFromWaveforms(
     const MatrixXd& waveforms,
     const VectorXi& activeVertices,
     const VectorXi& allVertices,
@@ -117,7 +117,7 @@ InvSourceEstimate mne::simulateStcFromWaveforms(
 
     if (waveforms.rows() != nActive) {
         Log::warning("[simulateStcFromWaveforms] waveforms.rows() != activeVertices.size()");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     MatrixXd data = MatrixXd::Zero(nAll, nTimes);
@@ -131,14 +131,14 @@ InvSourceEstimate mne::simulateStcFromWaveforms(
         }
     }
 
-    return InvSourceEstimate(data, allVertices, tmin, tstep);
+    return SourceEstimate(data, allVertices, tmin, tstep);
 }
 
 //=============================================================================================================
 
 Evoked mne::simulateEvoked(
     const Forward& fwd,
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     const Info& info,
     const Covariance& noiseCov,
     int nave,
@@ -186,7 +186,7 @@ Evoked mne::simulateEvoked(
 
 Evoked mne::simulateEvokedNoiseless(
     const Forward& fwd,
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     const Info& info)
 {
     return mne::apply_forward(fwd, stc, info);

@@ -17,8 +17,8 @@
  * trace from an evoked + inverse pair, @ref mne::compute_whitener "compute_whitener" produces the
  * diagonal whitener from a noise covariance, and
  * @ref mne::compute_source_psd "compute_source_psd" / @ref mne::compute_source_band_power "compute_source_band_power" run Welch-based
- * spectral analysis directly on @ref mne::InvSourceEstimate output. All
- * methods are headers-only orchestration on top of @ref mne::InvMinimumNorm
+ * spectral analysis directly on @ref mne::SourceEstimate output. All
+ * methods are headers-only orchestration on top of @ref mne::MinimumNorm
  * and the underlying FIFF / MNE primitives.
  *
  * @snippet ex_inv_api/main.cpp inv_sparse_usage
@@ -32,7 +32,7 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include "inv_source_estimate.h"
+#include "source_estimate.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -56,7 +56,7 @@
 
 namespace mne
 {
-class InvOperator;
+class InverseOperator;
 class Forward;
 }
 namespace mne
@@ -92,9 +92,9 @@ namespace mne
  *
  * @return List of source estimates, one per epoch.
  */
-INVSHARED_EXPORT std::vector<InvSourceEstimate> apply_inverse_epochs(
+INVSHARED_EXPORT std::vector<SourceEstimate> apply_inverse_epochs(
     const std::vector<Eigen::MatrixXd>& epochs,
-    const mne::InvOperator& inverse,
+    const mne::InverseOperator& inverse,
     float lambda2,
     std::string_view method = "dSPM",
     float tmin = 0.0f,
@@ -120,9 +120,9 @@ INVSHARED_EXPORT std::vector<InvSourceEstimate> apply_inverse_epochs(
  *
  * @return Source estimate spanning the requested time range.
  */
-INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
+INVSHARED_EXPORT SourceEstimate apply_inverse_raw(
     const mne::Raw& raw,
-    const mne::InvOperator& inverse,
+    const mne::InverseOperator& inverse,
     float lambda2,
     std::string_view method = "dSPM",
     int from = -1,
@@ -146,7 +146,7 @@ INVSHARED_EXPORT InvSourceEstimate apply_inverse_raw(
  */
 INVSHARED_EXPORT mne::Evoked apply_forward(
     const mne::Forward& fwd,
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     const mne::Info& info);
 
 //=============================================================================================================
@@ -165,7 +165,7 @@ INVSHARED_EXPORT mne::Evoked apply_forward(
  */
 INVSHARED_EXPORT std::pair<Eigen::VectorXd, Eigen::VectorXd> estimate_snr(
     const mne::Evoked& evoked,
-    const mne::InvOperator& inverse);
+    const mne::InverseOperator& inverse);
 
 //=============================================================================================================
 /**
@@ -200,7 +200,7 @@ INVSHARED_EXPORT std::pair<Eigen::MatrixXd, int> compute_whitener(
  * @return Pair of (PSD matrix [n_sources x n_freqs], frequency vector).
  */
 INVSHARED_EXPORT std::pair<Eigen::MatrixXd, Eigen::VectorXd> compute_source_psd(
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     float sfreq,
     float fmin = 0.0f,
     float fmax = -1.0f,
@@ -219,7 +219,7 @@ INVSHARED_EXPORT std::pair<Eigen::MatrixXd, Eigen::VectorXd> compute_source_psd(
  * @return Map of band name -> power vector (n_sources).
  */
 INVSHARED_EXPORT std::map<std::string, Eigen::VectorXd> compute_source_band_power(
-    const InvSourceEstimate& stc,
+    const SourceEstimate& stc,
     float sfreq,
     const std::map<std::string, std::pair<float, float>>& bands);
 

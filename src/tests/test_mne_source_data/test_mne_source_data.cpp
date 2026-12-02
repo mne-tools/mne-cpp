@@ -29,7 +29,7 @@
 #include <mne/core/covariance.h>
 
 #include <mne/fwd/surface/surface_projector.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/forward.h>
 #include <mne/fwd/bem/bem_surface_set.h>
@@ -393,7 +393,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvSourceEstimate: create from real data dimensions
+    // SourceEstimate: create from real data dimensions
     //=========================================================================
     void sourceEstimate_createFromDimensions()
     {
@@ -422,7 +422,7 @@ private slots:
         float tmin = 0.0f;
         float tstep = 0.001f;
 
-        InvSourceEstimate stc(data, allVertno, tmin, tstep);
+        SourceEstimate stc(data, allVertno, tmin, tstep);
         QVERIFY(!stc.empty());
         QCOMPARE(stc.samples(), nTimes);
         QCOMPARE(stc.data.rows(), (Index)totalVerts);
@@ -436,8 +436,8 @@ private slots:
         for (int i = 0; i < 100; ++i)
             verts(i) = i;
 
-        InvSourceEstimate stc(data, verts, 0.0f, 0.001f);
-        InvSourceEstimate reduced = stc.reduce(10, 20);
+        SourceEstimate stc(data, verts, 0.0f, 0.001f);
+        SourceEstimate reduced = stc.reduce(10, 20);
         QCOMPARE(reduced.samples(), 20);
     }
 

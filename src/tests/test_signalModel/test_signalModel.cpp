@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/inv/hpi/inv_signal_model.h>
+#include <mne/inv/hpi/hpi_signal_model.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -96,9 +96,9 @@ void TestSignalModel::initTestCase()
 
 void TestSignalModel::testFitData_emptyHpiFres()
 {
-    InvHpiModelParameters hpiModelParameters;
+    HPIModelParameters hpiModelParameters;
 
-    InvSignalModel signalModel = InvSignalModel();
+    HPISignalModel signalModel = HPISignalModel();
     MatrixXd matSimData = MatrixXd::Identity(10, 10);
 
     MatrixXd matAmpActual = signalModel.fitData(hpiModelParameters, matSimData);
@@ -115,9 +115,9 @@ void TestSignalModel::testFitData_emptyHpiFres()
 void TestSignalModel::testFitData_emptySFreq()
 {
     std::vector<int> vecHpiFreqs = {1, 2, 3, 4};
-    InvHpiModelParameters hpiModelParameters(vecHpiFreqs, 0, 0, true);
+    HPIModelParameters hpiModelParameters(vecHpiFreqs, 0, 0, true);
 
-    InvSignalModel signalModel = InvSignalModel();
+    HPISignalModel signalModel = HPISignalModel();
     MatrixXd matSimData = MatrixXd::Identity(10, 10);
 
     MatrixXd matAmpActual = signalModel.fitData(hpiModelParameters, matSimData);
@@ -138,11 +138,11 @@ void TestSignalModel::testFitData_basic_4coils()
     int iLineFreq = 60;
     std::vector<int> vecHpiFreqs = {154, 158, 161, 166};
     bool bBasic = true;
-    InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
-                                             iSampleFreq,
-                                             iLineFreq,
-                                             bBasic);
-    InvSignalModel signalModel = InvSignalModel();
+    HPIModelParameters hpiModelParameters(vecHpiFreqs,
+                                          iSampleFreq,
+                                          iLineFreq,
+                                          bBasic);
+    HPISignalModel signalModel = HPISignalModel();
 
     int iNumCoils = hpiModelParameters.iNHpiCoils();
     int iSamLoc = 200;
@@ -191,11 +191,11 @@ void TestSignalModel::testFitData_basic_5coils()
     int iLineFreq = 60;
     std::vector<int> vecHpiFreqs = {154, 158, 161, 166, 172};
     bool bBasic = true;
-    InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
-                                             iSampleFreq,
-                                             iLineFreq,
-                                             bBasic);
-    InvSignalModel signalModel = InvSignalModel();
+    HPIModelParameters hpiModelParameters(vecHpiFreqs,
+                                          iSampleFreq,
+                                          iLineFreq,
+                                          bBasic);
+    HPISignalModel signalModel = HPISignalModel();
 
     int iNumCoils = hpiModelParameters.iNHpiCoils();
     int iSamLoc = 200;
@@ -246,12 +246,12 @@ void TestSignalModel::testFitData_advanced_4coils()
     int iLineFreq = 60;
     std::vector<int> vecHpiFreqs = {154, 158, 161, 166};
     bool bBasic = false;
-    InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
-                                             iSampleFreq,
-                                             iLineFreq,
-                                             bBasic);
+    HPIModelParameters hpiModelParameters(vecHpiFreqs,
+                                          iSampleFreq,
+                                          iLineFreq,
+                                          bBasic);
 
-    InvSignalModel signalModel = InvSignalModel();
+    HPISignalModel signalModel = HPISignalModel();
 
     int iNumCoils = hpiModelParameters.iNHpiCoils();
     int iSamLoc = 200;
@@ -300,11 +300,11 @@ void TestSignalModel::testFitData_advanced_5coils()
     int iLineFreq = 60;
     std::vector<int> vecHpiFreqs = {154, 158, 161, 166, 172};
     bool bBasic = false;
-    InvHpiModelParameters hpiModelParameters(vecHpiFreqs,
-                                             iSampleFreq,
-                                             iLineFreq,
-                                             bBasic);
-    InvSignalModel signalModel = InvSignalModel();
+    HPIModelParameters hpiModelParameters(vecHpiFreqs,
+                                          iSampleFreq,
+                                          iLineFreq,
+                                          bBasic);
+    HPISignalModel signalModel = HPISignalModel();
 
     int iNumCoils = hpiModelParameters.iNHpiCoils();
     int iSamLoc = 200;

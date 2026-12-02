@@ -51,7 +51,7 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -349,7 +349,7 @@ void TestMneScanPlugins::rtClustMneLocalizesTheSources()
     auto fwd = std::make_shared<Forward>((sample + "/../../Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
     std::unique_ptr<AbstractPlugin> plugin = makePlugin("RtClustMne");
     const auto inputs = plugin->getInputConnectors();
-    std::shared_ptr<InvSourceEstimate> estimate;
+    std::shared_ptr<SourceEstimate> estimate;
     QMutex mutex;
     connect(plugin->getOutputConnectors().first().data(), &PluginOutputConnector::notify, this, [&estimate, &mutex](Measurement::SPtr pMeasurement) {
         if (auto rtse = pMeasurement.dynamicCast<RealTimeSourceEstimate>(); rtse && !rtse->getValue().isEmpty()) {

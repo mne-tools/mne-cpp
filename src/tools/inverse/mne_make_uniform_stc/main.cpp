@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
@@ -108,7 +108,7 @@ int main(int argc, char* argv[])
     float tmin = 0.0f;
     float tstep = 1.0f;
 
-    InvSourceEstimate stc(data, allVertices, tmin, tstep);
+    SourceEstimate stc(data, allVertices, tmin, tstep);
 
     //--- Write output ---
     if (!stc.write(path_from_utf8(parser.value("out")))) {

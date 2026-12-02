@@ -22,9 +22,9 @@
 #include <mne/base/json.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -106,8 +106,8 @@ std::vector<double> doubles(const JsonValue& value)
 /** The two hemispheres of a source estimate the tools write as <prefix>-lh.stc and <prefix>-rh.stc. */
 struct StcPair
 {
-    InvSourceEstimate lh;
-    InvSourceEstimate rh;
+    SourceEstimate lh;
+    SourceEstimate rh;
 
     /** The row of a source in its hemisphere's data, -1 if the estimate does not have it. */
     Index row(int hemi, int vertex) const
@@ -129,8 +129,8 @@ struct StcPair
 
 bool readStcPair(const QString& prefix, StcPair& pair)
 {
-    auto lh = InvSourceEstimate::read((prefix + "-lh.stc").toStdU16String());
-    auto rh = InvSourceEstimate::read((prefix + "-rh.stc").toStdU16String());
+    auto lh = SourceEstimate::read((prefix + "-lh.stc").toStdU16String());
+    auto rh = SourceEstimate::read((prefix + "-rh.stc").toStdU16String());
     if (!lh || !rh)
         return false;
     pair.lh = std::move(*lh);
@@ -249,9 +249,9 @@ private:
     /** Compares an operator file with an oracle operator: channels, sources, singular values, noise normalisation. */
     void compareOperator(const QString& invFile, const char* key)
     {
-        auto read = InvOperator::read(invFile.toStdU16String());
+        auto read = InverseOperator::read(invFile.toStdU16String());
         QVERIFY2(read.has_value(), qPrintable(invFile));
-        const InvOperator& inv = *read;
+        const InverseOperator& inv = *read;
         const JsonValue& expected = m_oracle["operators"][key];
         QCOMPARE(inv.nchan, expected["nchan"].to_int());
         QCOMPARE(inv.nsource, expected["nsource"].to_int());
@@ -265,7 +265,7 @@ private:
             QVERIFY2(std::abs(sing[i] - expectedSing[i]) <= kOperatorTolerance * expectedSing.front(), qPrintable(QString("%1: singular value %2").arg(key).arg(i)));
 
         // dSPM noise normalisation for the nave of set 1 and lambda2 = 1/9, at the oracle's sources
-        const InvOperator prepared = inv.prepare_inverse_operator(m_oracle["nave"].to_int(), 1.0f / 9.0f, true, false);
+        const InverseOperator prepared = inv.prepare_inverse_operator(m_oracle["nave"].to_int(), 1.0f / 9.0f, true, false);
         const std::vector<VectorXi> vertno = inv.src.get_vertno();
         const JsonValue& rows = m_oracle["stc"]["mne"];
         const JsonArray& vertices = rows["vertices"].to_array();
@@ -465,17 +465,17 @@ void TestToolInverseOperator::testInverseOperatorMatchesMneC()
         const Result result = run("mne_inverse_operator", QStringList{"--fwd", sample + fwd, "--noisecov", sample + "sample_audvis-cov.fif", "--reg", "0", "--inv", out} + options.split(' '));
         QVERIFY2(result.exitCode == 0, qPrintable(result.output));
 
-        auto ours = InvOperator::read(out.toStdU16String());
-        auto theirs = InvOperator::read((sample + mneC).toStdU16String());
+        auto ours = InverseOperator::read(out.toStdU16String());
+        auto theirs = InverseOperator::read((sample + mneC).toStdU16String());
         QVERIFY(ours.has_value() && theirs.has_value());
         QCOMPARE(ours->nsource, theirs->nsource);
         QCOMPARE(ours->nchan, theirs->nchan);
 
         for (const char* method : {"MNE", "dSPM", "sLORETA"}) {
-            InvMinimumNorm oursMn(*ours, 1.0f / 9.0f, method);
-            InvMinimumNorm theirsMn(*theirs, 1.0f / 9.0f, method);
-            const InvSourceEstimate a = oursMn.calculateInverse(evoked);
-            const InvSourceEstimate b = theirsMn.calculateInverse(evoked);
+            MinimumNorm oursMn(*ours, 1.0f / 9.0f, method);
+            MinimumNorm theirsMn(*theirs, 1.0f / 9.0f, method);
+            const SourceEstimate a = oursMn.calculateInverse(evoked);
+            const SourceEstimate b = theirsMn.calculateInverse(evoked);
             QCOMPARE(a.data.rows(), b.data.rows());
             const double error = (a.data - b.data).cwiseAbs().maxCoeff() / b.data.cwiseAbs().maxCoeff();
             QVERIFY2(error < kMneCTolerance, qPrintable(QString("%1 %2: %3").arg(mneC, method).arg(error)));
@@ -577,7 +577,7 @@ void TestToolInverseOperator::testComputeMneTextOutputs()
     }
 
     // --pred: the data the regularised model predicts, one row per inverse-operator channel
-    auto inv = InvOperator::read(m_sInvFile.toStdU16String());
+    auto inv = InverseOperator::read(m_sInvFile.toStdU16String());
     QVERIFY(inv.has_value());
     const std::vector<QStringList> pred = dataLines(scratch("dspm-pred.txt"));
     QCOMPARE(static_cast<int>(pred.size()), inv->nchan);

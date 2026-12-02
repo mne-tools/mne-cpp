@@ -31,11 +31,11 @@
 #include <mne/core/raw.h>
 
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/inv_convenience.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -43,7 +43,7 @@ using namespace mne;
 using Eigen::MatrixXd;
 using Eigen::VectorXd;
 using Eigen::VectorXi;
-using mne::InvSourceEstimate;
+using mne::SourceEstimate;
 
 //=============================================================================================================
 
@@ -235,7 +235,7 @@ private slots:
             data(1, t) = std::cos(0.5 * t) * 1e-8;
             data(2, t) = (0.3 * t - 0.4) * 1e-8;
         }
-        InvSourceEstimate stc(data, (VectorXi(3) << 841, 3046, 713).finished(), 0.1f, 0.002f);
+        SourceEstimate stc(data, (VectorXi(3) << 841, 3046, 713).finished(), 0.1f, 0.002f);
         stc.nVerticesLh = 2;
 
         const Evoked evoked = mne::apply_forward(m_fwd, stc, ave.info);
@@ -259,7 +259,7 @@ private slots:
         QVERIFY(std::abs(evoked.data.cwiseAbs().sum() - 0.000162240427669) <= 1e-5 * 0.000162240427669);
 
         // A vertex the forward does not have is refused, as with mne's on_missing="raise"
-        InvSourceEstimate missing(data.topRows(1), (VectorXi(1) << 842).finished(), 0.1f, 0.002f);
+        SourceEstimate missing(data.topRows(1), (VectorXi(1) << 842).finished(), 0.1f, 0.002f);
         missing.nVerticesLh = 1;
         ScopedLogCapture capture;
         QCOMPARE(mne::apply_forward(m_fwd, missing, ave.info).data.size(), Eigen::Index(0));

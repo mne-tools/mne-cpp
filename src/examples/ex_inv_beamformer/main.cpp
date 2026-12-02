@@ -20,15 +20,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/beamformer/inv_beamformer.h>
+#include <mne/inv/beamformer/beamformer.h>
 #include <mne/base/string_utils.h>
-#include <mne/inv/beamformer/inv_dics.h>
-#include <mne/inv/beamformer/inv_lcmv.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/rap_music/inv_dipole.h>
-#include <mne/inv/rap_music/inv_pwl_rap_music.h>
-#include <mne/inv/rap_music/inv_rap_music.h>
-#include <mne/inv/rap_music/inv_trap_music.h>
+#include <mne/inv/beamformer/dics.h>
+#include <mne/inv/beamformer/lcmv.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/rap_music/music_dipole.h>
+#include <mne/inv/rap_music/powell_rap_music.h>
+#include <mne/inv/rap_music/rap_music.h>
+#include <mne/inv/rap_music/trap_music.h>
 #include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -98,7 +98,7 @@ bool near(double value, double expected, double relTol)
     return std::fabs(value - expected) <= relTol * std::fabs(expected);
 }
 
-bool isPair(const InvDipolePair<double>& pair, int a, int b)
+bool isPair(const MUSICDipolePair<double>& pair, int a, int b)
 {
     return std::min(pair.m_iIdx1, pair.m_iIdx2) == std::min(a, b) && std::max(pair.m_iIdx1, pair.m_iIdx2) == std::max(a, b);
 }
@@ -367,27 +367,27 @@ int main(int argc, char* argv[])
     //! [inv_lcmv_usage]
     Covariance dataCov = noiseCov; // noise plus the two sources
     dataCov.data += g1 * g1.transpose() + g2 * g2.transpose();
-    const InvBeamformer lcmv = InvLCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,
-                                                 BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
-    const VectorXd lcmvPower = InvLCMV::applyLCMVCov(dataCov, lcmv).data.col(0); // one value per source
+    const Beamformer lcmv = LCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,
+                                           BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
+    const VectorXd lcmvPower = LCMV::applyLCMVCov(dataCov, lcmv).data.col(0); // one value per source
     //! [inv_lcmv_usage]
     // mne.beamformer.make_lcmv(..., pick_ori="max-power", weight_norm="unit-noise-gain") + apply_lcmv_cov:
     // sum 117.705, source 10 16.5306, source 50 3.92173
     Index lcmvBest = 0;
     lcmvPower.maxCoeff(&lcmvBest);
     ok &= expect(lcmv.isValid() && lcmvPower.size() == 70 && lcmvBest == 10 && near(lcmvPower.sum(), 117.70495401512653, 1e-5) && near(lcmvPower(10), 16.530644994286707, 1e-5) && near(lcmvPower(50), 3.9217347708280537, 1e-5),
-                 "InvLCMV/InvBeamformer: max-power LCMV power on V1 matches mne.beamformer.apply_lcmv_cov");
+                 "LCMV/Beamformer: max-power LCMV power on V1 matches mne.beamformer.apply_lcmv_cov");
 
     //! [inv_dics_usage]
     // A single real cross-spectral density at 10 Hz equal to the data covariance gives the LCMV power.
     const VectorXd frequencies = VectorXd::Constant(1, 10.0);
-    const InvBeamformer dics = InvDICS::makeDICS(info, fwd, {dataCov.data}, frequencies, 0.05, true, noiseCov,
-                                                 BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
-    const VectorXd dicsPower = InvDICS::applyDICSCsd({dataCov.data}, frequencies, dics).data.col(0);
+    const Beamformer dics = DICS::makeDICS(info, fwd, {dataCov.data}, frequencies, 0.05, true, noiseCov,
+                                           BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
+    const VectorXd dicsPower = DICS::applyDICSCsd({dataCov.data}, frequencies, dics).data.col(0);
     //! [inv_dics_usage]
     // mne.beamformer.make_dics(..., real_filter=True, depth=None) + apply_dics_csd: sum 117.705, source 10 16.5306
     ok &= expect(dics.isValid() && near(dicsPower.sum(), 117.70495401992135, 1e-5) && near(dicsPower(10), 16.530644991359814, 1e-5),
-                 "InvDICS: DICS power for a 10 Hz CSD matches mne.beamformer.apply_dics_csd");
+                 "DICS: DICS power for a 10 Hz CSD matches mne.beamformer.apply_dics_csd");
 
     //! [inv_rap_music_usage]
     // Noise-free data from the two sources with different time courses; RAP-MUSIC scans source pairs.
@@ -395,28 +395,25 @@ int main(int argc, char* argv[])
     MatrixXd measured(G.rows(), nSamples);
     for (int t = 0; t < nSamples; ++t)
         measured.col(t) = g1 * std::sin(0.21 * t) + g2 * std::sin(0.53 * t + 0.4);
-    std::vector<InvDipolePair<double>> pairs;
-    InvRapMusic rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
+    std::vector<MUSICDipolePair<double>> pairs;
+    RAPMUSIC rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
     rap.calculateInverse(measured, pairs);
-    std::vector<InvDipolePair<double>> powellPairs;
-    InvPwlRapMusic pwlRap(fwd, false, 1, 0.5); // Powell coordinate search: far fewer pairs, may stop at a local optimum
+    std::vector<MUSICDipolePair<double>> powellPairs;
+    PowellRAPMUSIC pwlRap(fwd, false, 1, 0.5); // Powell coordinate search: far fewer pairs, may stop at a local optimum
     pwlRap.calculateInverse(measured, powellPairs);
     //! [inv_rap_music_usage]
     ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrelation > 1.0 - 1e-6 && powellPairs.size() == 1 && powellPairs[0].m_vCorrelation > 0.99,
-                 std::format("InvRapMusic/InvPwlRapMusic/InvDipolePair: the exhaustive scan finds sources 10 and 50 (correlation 1), Powell a pair at {:.4f}", powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
+                 std::format("RAPMUSIC/PowellRAPMUSIC/MUSICDipolePair: the exhaustive scan finds sources 10 and 50 (correlation 1), Powell a pair at {:.4f}", powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
 
     //! [inv_trap_music_usage]
     MatrixX3d positions = fwd.source_rr.cast<double>();
-    InvTrapMusic trap(2, 0.85); // at most 2 dipoles, stop below a subspace correlation of 0.85
-    const std::vector<TrapMusicDipole> dipoles = trap.compute(G, measured, positions, 3);
+    TRAPMUSIC trap(2, 0.85);                                        // at most 2 dipoles, stop below a subspace correlation of 0.85
+    const Dipole dipoles = trap.compute(G, measured, positions, 3); // position, orientation and correlation per dipole
     //! [inv_trap_music_usage]
-    std::vector<int> found;
-    found.reserve(dipoles.size());
-    for (const TrapMusicDipole& d : dipoles)
-        found.push_back(d.sourceIdx);
+    std::vector<int> found = trap.sourceIndices;
     std::ranges::sort(found);
-    ok &= expect(found == std::vector<int>{10, 50} && std::abs(dipoles[0].orientation.z()) > 0.999,
-                 "InvTrapMusic: TRAP-MUSIC finds both sources one at a time, oriented along z");
+    ok &= expect(found == std::vector<int>{10, 50} && std::abs(dipoles[0].Q.z()) > 0.999,
+                 "TRAPMUSIC: TRAP-MUSIC finds both sources one at a time, oriented along z");
 
     //! [inv_beamformer_figure]
     // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
@@ -436,7 +433,7 @@ int main(int argc, char* argv[])
                                     "and shows the 30 nAm source, which the sensors see less well, more weakly.",
                                     vertno.size()));
         // Each scanner's sources in red, each in its own panel
-        const auto pairOf = [](const std::vector<InvDipolePair<double>>& found) {
+        const auto pairOf = [](const std::vector<MUSICDipolePair<double>>& found) {
             return found.empty() ? std::vector<int>{} : std::vector<int>{found[0].m_iIdx1, found[0].m_iIdx2};
         };
         const auto listOf = [](const std::vector<int>& sources) {

@@ -29,9 +29,9 @@
 
 #include <mne/fwd/forward.h>
 
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_cmne.h>
-#include <mne/inv/minimum_norm/inv_cmne_settings.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/cmne.h>
+#include <mne/inv/minimum_norm/cmne_settings.h>
 
 #include <mne/ml/model_trainer.h>
 #include <mne/pybridge/python_runner.h>
@@ -204,7 +204,7 @@ static int doCompute(const CommandLineParser& parser)
     const int lookBack = to_int(parser.value("look-back")).value_or(0);
     const std::string onnxPath = parser.value("onnx");
 
-    InvCMNESettings settings;
+    CMNESettings settings;
     settings.lambda2 = 1.0 / (snr * snr);
     settings.method = methodStringToInt(methodStr);
     settings.lookBack = lookBack;
@@ -239,7 +239,7 @@ static int doCompute(const CommandLineParser& parser)
     std::print("Computing CMNE inverse solution …\n");
     std::fflush(stdout);
 
-    InvCMNEResult result = InvCMNE::compute(
+    CMNE result = CMNE::compute(
         matEvoked, matGain, matNoiseCovPicked, matSrcCov, settings);
     if (result.stcCmne.empty()) {
         std::print(stderr, "Error: the model cannot be applied to these data (see warnings above).\n");
@@ -250,7 +250,7 @@ static int doCompute(const CommandLineParser& parser)
     const std::vector<VectorXi> vertno = fwd.src.get_vertno();
     VectorXi vertices(nSources);
     vertices << vertno[0], vertno[1];
-    for (InvSourceEstimate* stc : {&result.stcDspm, &result.stcCmne}) {
+    for (SourceEstimate* stc : {&result.stcDspm, &result.stcCmne}) {
         stc->vertices = vertices;
         stc->nVerticesLh = static_cast<int>(vertno[0].size());
         stc->tmin = tmin;

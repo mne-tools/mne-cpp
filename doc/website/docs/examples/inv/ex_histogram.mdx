@@ -52,7 +52,7 @@ The documented classes this example uses most:
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FreeSurferAnnotationSet`](../../api/fs/free-surfer-annotation-set.mdx) | FreeSurfer |
 | [`Info`](../../api/core/info.mdx) | Data Model |
-| [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
+| [`MinimumNorm`](../../api/inv/minimum-norm.mdx) | Inverse |
 
 ## Used in the API reference
 
@@ -84,9 +84,8 @@ The documented classes this example uses most:
 
 #include <mne/io/io.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/math/numerics.h>
 #include <mne/base/log.h>
 #include <mne/viz/backends/qt/plots/bar.h>
@@ -97,8 +96,8 @@ The documented classes this example uses most:
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 
@@ -235,7 +234,7 @@ int main(int argc, char* argv[])
     //
     Info info = evoked.info;
 
-    InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+    InverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
     //
     // save clustered inverse
@@ -249,8 +248,8 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
-    InvSourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    SourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
     // The source amplitudes at 100 ms, near the peak of the auditory response
     const int peakSample = static_cast<int>(std::lround((0.1f - sourceEstimate.tmin) / sourceEstimate.tstep));
     VectorXd sourceEstimateData = sourceEstimate.data.col(peakSample);

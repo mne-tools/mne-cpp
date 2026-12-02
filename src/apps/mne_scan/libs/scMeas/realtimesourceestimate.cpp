@@ -53,7 +53,7 @@ RealTimeSourceEstimate::~RealTimeSourceEstimate()
 
 //=============================================================================================================
 
-QList<std::shared_ptr<InvSourceEstimate>>& RealTimeSourceEstimate::getValue()
+QList<std::shared_ptr<SourceEstimate>>& RealTimeSourceEstimate::getValue()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pMNEStc;
@@ -61,12 +61,12 @@ QList<std::shared_ptr<InvSourceEstimate>>& RealTimeSourceEstimate::getValue()
 
 //=============================================================================================================
 
-void RealTimeSourceEstimate::setValue(InvSourceEstimate& v)
+void RealTimeSourceEstimate::setValue(SourceEstimate& v)
 {
     m_qMutex.lock();
 
     //Store
-    std::shared_ptr<InvSourceEstimate> pMNESourceEstimate = std::make_shared<InvSourceEstimate>(v);
+    std::shared_ptr<SourceEstimate> pMNESourceEstimate = std::make_shared<SourceEstimate>(v);
     m_pMNEStc.append(pMNESourceEstimate);
 
     m_bInitialized = true;

@@ -32,8 +32,8 @@
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/forward.h>
 #include <mne/core/epochs.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/rap_music/inv_pwl_rap_music.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/rap_music/powell_rap_music.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -43,8 +43,8 @@
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/rap_music/inv_dipole.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/rap_music/music_dipole.h>
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/io/fiff/fiff_events_io.h>
@@ -240,7 +240,7 @@ LocatedSource locateSource(const SourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -252,7 +252,7 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
     std::array<std::vector<std::size_t>, 2> seedPair;
     std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
     for (std::size_t p = 0; p < pairs.size(); ++p) {
-        const InvDipolePair<double>& pair = pairs[p];
+        const MUSICDipolePair<double>& pair = pairs[p];
         for (const auto& [index, dipole] : {std::pair{pair.m_iIdx1, &pair.m_Dipole1}, std::pair{pair.m_iIdx2, &pair.m_Dipole2}}) {
             const LocatedSource located = locateSource(fwd.src, index);
             if (located.vertex < 0) {
@@ -305,10 +305,10 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
         brainSurface->applySourceEstimateColors(colors);
         surfaceType = surface.surf().empty() ? "inflated" : surface.surf();
 
-        InvEcdSet ecds;
+        mne::Dipole ecds;
         for (const auto& [vertex, moment] : moments[h]) {
             if (vertex < surface.rr().rows()) {
-                InvEcd ecd;
+                ECD ecd;
                 ecd.valid = true;
                 // Just above the cortex, so that the arrow shows on the opaque surface
                 ecd.rd = surface.rr().row(vertex).transpose() + 0.004f * surface.nn().row(vertex).transpose();
@@ -690,10 +690,10 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    InvPwlRapMusic t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
+    PowellRAPMUSIC t_pwlRapMusic(t_clusteredFwd, false, numDipolePairs);
 
 #ifdef BENCHMARK
-    InvSourceEstimate sourceEstimate;
+    SourceEstimate sourceEstimate;
     QList<qint64> qVecElapsedTime;
     for (qint32 i = 0; i < 100; ++i) {
         //Benchmark time
@@ -728,7 +728,7 @@ int main(int argc, char* argv[])
         t_pwlRapMusic.setStcAttr(iWinSize, 0.6f);
     }
 
-    InvSourceEstimate sourceEstimate = t_pwlRapMusic.calculateInverse(pickedEvoked);
+    SourceEstimate sourceEstimate = t_pwlRapMusic.calculateInverse(pickedEvoked);
 
     if (doMovie) {
         //Select only the activations once
@@ -781,7 +781,7 @@ int main(int argc, char* argv[])
 
     // Figures for the documentation: the dipole pairs of the average, rendered without a window, then the example ends
     if (FigureWriter::enabled()) {
-        std::vector<InvDipolePair<double>> pairs;
+        std::vector<MUSICDipolePair<double>> pairs;
         t_pwlRapMusic.calculateInverse(pickedEvoked.data, pairs);
         const bool written = writeDipolePairFigure(pairs, t_clusteredFwd, t_surfSet,
                                                    std::format("the average of {} epochs of event {}, {:.0f} to {:.0f} ms", vecSel.size(), event, 1000.0 * tmin, 1000.0 * tmax));
@@ -790,7 +790,7 @@ int main(int argc, char* argv[])
 
     // Write source estimate to temp files for visualization
     int nVertLh = t_clusteredFwd.src[0].nuse;
-    InvSourceEstimate stcLh, stcRh;
+    SourceEstimate stcLh, stcRh;
     stcLh.data = sourceEstimate.data.topRows(nVertLh);
     stcLh.vertices = sourceEstimate.vertices.head(nVertLh);
     stcLh.tmin = sourceEstimate.tmin;

@@ -11,8 +11,8 @@
  *
  * The field of a 30 nAm dipole at (30, 20, 70) mm is computed for the 305 good
  * MEG channels of the sample recording, written as an evoked file and fitted
- * back, once sample by sample (InvDipoleFitData, InvGuessData) and once through
- * the full pipeline (InvDipoleFitSettings, InvDipoleFit). The result must match
+ * back, once sample by sample (DipoleFitData, DipoleGuessGrid) and once through
+ * the full pipeline (DipoleFitSettings, DipoleFit). The result must match
  * mne.fit_dipole on the same data (sphere at (0, 0, 40) mm, ad-hoc noise).
  * Exits non-zero on any mismatch.
  */
@@ -21,13 +21,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/dipole_fit/inv_dipole_fit.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit_data.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
-#include <mne/inv/dipole_fit/inv_dipole_forward.h>
-#include <mne/inv/dipole_fit/inv_ecd.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/dipole_fit/inv_guess_data.h>
+#include <mne/inv/dipole_fit/dipole_fit.h>
+#include <mne/inv/dipole_fit/dipole_fit_data.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/dipole_fit/dipole_forward.h>
+#include <mne/inv/dipole_fit/ecd.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/dipole_fit/dipole_guess_grid.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/base/string_utils.h>
@@ -120,7 +120,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  * @param[in] r0           Centre of the sphere model.
  * @param[in] info         Measurement info of the channels.
  */
-void write_dipole_fit_figure(InvDipoleFitData& fitData, InvGuessData& guesses, const MatrixXf& gain, const Vector3f& truePos, const Vector3f& trueMoment,
+void write_dipole_fit_figure(DipoleFitData& fitData, DipoleGuessGrid& guesses, const MatrixXf& gain, const Vector3f& truePos, const Vector3f& trueMoment,
                              const Vector3f& r0, const Info& info)
 {
     // A quarter of the ad-hoc noise of the fitting data: 5e-13 T/m on gradiometers, 20 fT on magnetometers
@@ -158,8 +158,8 @@ void write_dipole_fit_figure(InvDipoleFitData& fitData, InvGuessData& guesses, c
         for (int c = 0; c < b.size(); ++c) {
             b(c) += noiseStd(c) * normal(generator);
         }
-        InvEcd dipole;
-        if (!InvDipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
+        ECD dipole;
+        if (!DipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
             continue;
         }
         times.push_back(1000.0 * t);
@@ -239,21 +239,21 @@ int main(int argc, char* argv[])
     // MEG channels and SSP projectors from the sample file, sphere at (0, 0, 40) mm, ad-hoc noise
     // (5e-13 T/m gradiometers, 20 fT magnetometers).
     Vector3f r0(0.0f, 0.0f, 0.04f);
-    std::unique_ptr<InvDipoleFitData> fitData(InvDipoleFitData::setup_dipole_fit_data(
+    std::unique_ptr<DipoleFitData> fitData(DipoleFitData::setup_dipole_fit_data(
         {}, sampleAve.toStdString(), {}, &r0, nullptr, false, {}, {},
         5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve.toStdString()}, true, false));
     MatrixXf gain(fitData->nmeg, 3);
-    const bool fieldOk = InvDipoleFitData::compute_dipole_field(*fitData, truePos, false, gain) == 0; // projected, not whitened
+    const bool fieldOk = DipoleFitData::compute_dipole_field(*fitData, truePos, false, gain) == 0; // projected, not whitened
     VectorXf field = gain * trueMoment;
 
-    InvGuessData guesses({}, {}, 0.0f, 0.02f, 0.015f, fitData.get(), 0.08f); // 15 mm grid in an 80 mm sphere
-    std::unique_ptr<InvDipoleForward> atTruth(InvDipoleFitData::dipole_forward_one(fitData.get(), truePos, nullptr));
-    InvEcd dipole;
+    DipoleGuessGrid guesses({}, {}, 0.0f, 0.02f, 0.015f, fitData.get(), 0.08f); // 15 mm grid in an 80 mm sphere
+    std::unique_ptr<DipoleForward> atTruth(DipoleFitData::dipole_forward_one(fitData.get(), truePos, nullptr));
+    ECD dipole;
     VectorXf b = field; // fit_one projects and whitens in place
-    const bool fitted = InvDipoleFitData::fit_one(fitData.get(), &guesses, 0.0f, b, false, dipole);
+    const bool fitted = DipoleFitData::fit_one(fitData.get(), &guesses, 0.0f, b, false, dipole);
     //! [inv_dipole_fit_data_usage]
     ok &= expect(fieldOk && fitted && fitData->nmeg == 305 && guesses.nguess == 627 && atTruth && atTruth->sing.size() == 3 && dipole.valid && (dipole.rd - truePos).norm() < 1e-3f && (1e9 * dipole.Q.cast<double>() - mneMomentNAm).norm() < 0.02 * mneMomentNAm.norm() && dipole.good > 0.9999f,
-                 "InvDipoleFitData/InvGuessData/InvDipoleForward/InvEcd: one sample fits the dipole like mne.fit_dipole");
+                 "DipoleFitData/DipoleGuessGrid/DipoleForward/ECD: one sample fits the dipole like mne.fit_dipole");
 
     // Hand the field to the pipeline as an evoked file with two samples.
     EvokedSet evokedSet = read_evokeds(sampleAve.toStdU16String()).value();
@@ -270,7 +270,7 @@ int main(int argc, char* argv[])
     ok &= expect(write_evokeds(tmp.filePath("synthetic-ave.fif").toStdU16String(), synthetic).has_value(), "EvokedSet writes the synthetic field");
 
     //! [inv_dipole_fit_usage]
-    InvDipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool
+    DipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool
     settings.measname = tmp.filePath("synthetic-ave.fif").toStdString();
     settings.include_meg = true;
     settings.include_eeg = false;
@@ -278,15 +278,15 @@ int main(int argc, char* argv[])
     settings.tmin = 0.0f;
     settings.dipname = tmp.filePath("fit.dat").toStdString(); // MNE-C .dat dipole file
     settings.checkIntegrity();
-    InvDipoleFit fit(&settings);
-    InvEcdSet dipoles = fit.calculateFit();
+    DipoleFit fit(&settings);
+    Dipole dipoles = fit.calculateFit();
     const std::filesystem::path dipPath = tmp.filePath("fit.dip").toStdU16String();
     const bool saved = dipoles.save_dipoles_dip(dipPath); // readable by mne.read_dipole
-    const InvEcdSet reread = InvEcdSet::read_dipoles_dip(dipPath);
+    const Dipole reread = Dipole::read_dipoles_dip(dipPath);
     //! [inv_dipole_fit_usage]
     const Vector3d posMm = dipoles.size() > 0 ? Vector3d(1e3 * dipoles[0].rd.cast<double>()) : Vector3d::Zero();
     ok &= expect(saved && dipoles.size() == 1 && dipoles[0].valid && (posMm - mnePosMm).norm() < 1.0 && std::abs(100.0 * dipoles[0].good - 99.99996959113513) < 0.01 && dipoles[0].nfree == 297 && reread.size() == 1 && (reread[0].rd - dipoles[0].rd).norm() < 1e-4f,
-                 "InvDipoleFitSettings/InvDipoleFit/InvEcdSet: the pipeline fit matches mne.fit_dipole and round-trips through .dip");
+                 "DipoleFitSettings/DipoleFit/Dipole: the pipeline fit matches mne.fit_dipole and round-trips through .dip");
 
     // The same fit sample by sample on a response with noise
     write_dipole_fit_figure(*fitData, guesses, gain, truePos, trueMoment, r0, evokedSet.info);

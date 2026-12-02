@@ -20,9 +20,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_cmne.h>
-#include <mne/inv/minimum_norm/inv_cmne_settings.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/cmne.h>
+#include <mne/inv/minimum_norm/cmne_settings.h>
 #include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -78,7 +78,7 @@ bool expect(bool condition, std::string_view what)
 
 //=============================================================================================================
 
-std::string describePeak(const InvSourceEstimate& stc, int from, int to)
+std::string describePeak(const SourceEstimate& stc, int from, int to)
 {
     Index source = 0, sample = 0;
     stc.data.middleCols(from, to - from).cwiseAbs().maxCoeff(&source, &sample);
@@ -126,7 +126,7 @@ int main(int argc, char* argv[])
     vertices << vertno[0], vertno[1];
 
     //! [inv_cmne_settings_usage]
-    InvCMNESettings settings;
+    CMNESettings settings;
     settings.lambda2 = 1.0 / 9.0;                             // SNR 3
     settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz
     settings.numSources = fwd.nsource;
@@ -135,12 +135,12 @@ int main(int argc, char* argv[])
 
     //! [inv_cmne_usage]
     const MatrixXd sourceCov = MatrixXd::Identity(fwd.nsource, fwd.nsource);
-    InvCMNEResult cmne = InvCMNE::compute(evoked.data, fwd.sol.data, noiseCov.data, sourceCov, settings);
+    CMNE cmne = CMNE::compute(evoked.data, fwd.sol.data, noiseCov.data, sourceCov, settings);
     if (cmne.stcCmne.empty()) {
         std::println(stderr, "The CMNE model does not fit {} sources.", fwd.nsource);
         return EXIT_FAILURE;
     }
-    for (InvSourceEstimate* stc : {&cmne.stcDspm, &cmne.stcSensing, &cmne.stcCmne}) {
+    for (SourceEstimate* stc : {&cmne.stcDspm, &cmne.stcSensing, &cmne.stcCmne}) {
         stc->vertices = vertices; // compute() knows neither the source space nor the sampling
         stc->nVerticesLh = nLh;
         stc->tmin = evoked.times(0);
@@ -155,10 +155,10 @@ int main(int argc, char* argv[])
     ok &= expect(cmne.stcCmne.data.rows() == fwd.nsource && cmne.stcCmne.data.cols() == n && (unitNoise.array() - 1.0).abs().maxCoeff() < 1e-6,
                  std::format("{} auditory sources x {} samples; the dSPM kernel maps sensor noise to unit variance", fwd.nsource, n));
     // The LSTM runs in float32, so compare to single precision.
-    ok &= expect((cmne.stcCmne.data.leftCols(k) - cmne.stcSensing.data.leftCols(k)).cwiseAbs().maxCoeff() < 1e-5 && (cmne.stcSensing.data - InvCMNE::zScoreRectify(cmne.stcDspm.data)).norm() == 0.0,
+    ok &= expect((cmne.stcCmne.data.leftCols(k) - cmne.stcSensing.data.leftCols(k)).cwiseAbs().maxCoeff() < 1e-5 && (cmne.stcSensing.data - CMNE::zScoreRectify(cmne.stcDspm.data)).norm() == 0.0,
                  std::format("the first k = {} samples have no context: CMNE equals the rectified, z-scored dSPM", k));
     if (settings.onnxModelPath.empty()) {
-        ok &= expect(cmne.stcCmne.data == InvCMNE::controlEstimate(cmne.stcDspm.data, k),
+        ok &= expect(cmne.stcCmne.data == CMNE::controlEstimate(cmne.stcDspm.data, k),
                      "without a model, CMNE is the control estimate");
     }
 

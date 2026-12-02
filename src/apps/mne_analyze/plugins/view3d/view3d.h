@@ -61,7 +61,7 @@ class DigPointSet;
 
 namespace mne
 {
-class InvEcdSet;
+class Dipole;
 }
 //=============================================================================================================
 // DEFINE NAMESPACE VIEW3DPLUGIN
@@ -178,7 +178,7 @@ private:
      * @brief newDipoleFit
      * @param ecdSet.
      */
-    void newDipoleFit(const mne::InvEcdSet& ecdSet);
+    void newDipoleFit(const mne::Dipole& ecdSet);
 
     //=========================================================================================================
     /**

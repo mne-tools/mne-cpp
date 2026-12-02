@@ -25,8 +25,8 @@
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -222,7 +222,7 @@ std::string sourceName(const SourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;
@@ -441,7 +441,7 @@ int main(int argc, char* argv[])
     //
     Info info = evoked.info;
 
-    InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+    InverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
     //
     // save clustered inverse
@@ -455,8 +455,8 @@ int main(int argc, char* argv[])
     //
     // Compute inverse solution
     //
-    InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
-    InvSourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
+    MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+    SourceEstimate sourceEstimate = minimumNorm.calculateInverse(evoked);
 
     if (sourceEstimate.empty())
         return 1;
@@ -565,7 +565,7 @@ int main(int argc, char* argv[])
 
     // Write source estimate to temp files for visualization
     int nVertLh = t_clusteredFwd.src[0].nuse;
-    InvSourceEstimate stcLh, stcRh;
+    SourceEstimate stcLh, stcRh;
     stcLh.data = sourceEstimate.data.topRows(nVertLh);
     stcLh.vertices = sourceEstimate.vertices.head(nVertLh);
     stcLh.tmin = sourceEstimate.tmin;

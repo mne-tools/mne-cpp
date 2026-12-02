@@ -27,7 +27,7 @@
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/forward.h>
 
 //=============================================================================================================
@@ -151,7 +151,7 @@ public:
      *
      * @param[in] v the value which is attached to the sample array vector.
      */
-    virtual void setValue(mne::InvSourceEstimate& v);
+    virtual void setValue(mne::SourceEstimate& v);
 
     //=========================================================================================================
     /**
@@ -160,7 +160,7 @@ public:
      *
      * @return the last attached value.
      */
-    virtual QList<std::shared_ptr<mne::InvSourceEstimate>>& getValue();
+    virtual QList<std::shared_ptr<mne::SourceEstimate>>& getValue();
 
     //=========================================================================================================
     /**
@@ -214,8 +214,8 @@ private:
 
     qint32 m_iSourceEstimateSize; /**< Sample size of the multi sample array.*/
 
-    QList<std::shared_ptr<mne::InvSourceEstimate>> m_pMNEStc; /**< The source estimates. */
-    bool m_bInitialized;                                      /**< Is initialized. */
+    QList<std::shared_ptr<mne::SourceEstimate>> m_pMNEStc; /**< The source estimates. */
+    bool m_bInitialized;                                   /**< Is initialized. */
 };
 
 //=============================================================================================================

@@ -27,12 +27,11 @@
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/fs/label.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -218,42 +217,42 @@ static StringList findLabelsInDir(const std::string& dir)
 // Process a single label: compute source estimate for the label vertices
 //=============================================================================================================
 
-static InvSourceEstimate processLabel(const std::string& labelFile,
-                                      const InvOperator& invOp,
-                                      const MatrixXd& data,
-                                      float tmin,
-                                      float tstep,
-                                      float lambda2,
-                                      const std::string& method,
-                                      int nave,
-                                      bool pickNormal)
+static SourceEstimate processLabel(const std::string& labelFile,
+                                   const InverseOperator& invOp,
+                                   const MatrixXd& data,
+                                   float tmin,
+                                   float tstep,
+                                   float lambda2,
+                                   const std::string& method,
+                                   int nave,
+                                   bool pickNormal)
 {
     // Read the label
     Label label;
     if (!Label::read(path_from_utf8(labelFile), label)) {
         Log::warning("Failed to read label file: {}", labelFile);
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     int hemi = labelHemisphere(labelFile);
     if (hemi < 0) {
         Log::warning("Cannot determine hemisphere for label: {}", labelFile);
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
     label.hemi = hemi;
 
     Log::info("  Label {}: {} vertices ({} hemisphere)", labelFile, static_cast<long>(label.vertices.size()), hemi == 0 ? "left" : "right");
 
     // Set up minimum norm with label restriction
-    InvMinimumNorm minimumNorm(invOp, lambda2, method);
+    MinimumNorm minimumNorm(invOp, lambda2, method);
     minimumNorm.doInverseSetup(nave, pickNormal);
 
     // Compute inverse for all data
-    InvSourceEstimate stc = minimumNorm.calculateInverse(data, tmin, tstep, pickNormal);
+    SourceEstimate stc = minimumNorm.calculateInverse(data, tmin, tstep, pickNormal);
 
     if (stc.empty()) {
         Log::warning("Inverse computation returned empty result for label: {}", labelFile);
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // Restrict to label vertices
@@ -261,7 +260,7 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
 
     if (labelIndices.size() == 0) {
         Log::warning("No source vertices found in label: {}", labelFile);
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // Extract label-restricted data
@@ -272,39 +271,39 @@ static InvSourceEstimate processLabel(const std::string& labelFile,
         labelVertices(i) = stc.vertices(labelIndices(i));
     }
 
-    return InvSourceEstimate(labelData, labelVertices, stc.tmin, stc.tstep);
+    return SourceEstimate(labelData, labelVertices, stc.tmin, stc.tstep);
 }
 
 //=============================================================================================================
 // Process label directory: compute average waveform per label
 //=============================================================================================================
 
-static InvSourceEstimate processLabelDir(const std::string& labelDir,
-                                         const InvOperator& invOp,
-                                         const MatrixXd& data,
-                                         float tmin,
-                                         float tstep,
-                                         float lambda2,
-                                         const std::string& method,
-                                         int nave,
-                                         StringList& labelNames)
+static SourceEstimate processLabelDir(const std::string& labelDir,
+                                      const InverseOperator& invOp,
+                                      const MatrixXd& data,
+                                      float tmin,
+                                      float tstep,
+                                      float lambda2,
+                                      const std::string& method,
+                                      int nave,
+                                      StringList& labelNames)
 {
     const StringList labelFiles = findLabelsInDir(labelDir);
     if (labelFiles.empty()) {
         Log::warning("No label files found in directory: {}", labelDir);
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     Log::info("Found {} label files in {}", static_cast<long long>(labelFiles.size()), labelDir);
 
     // Compute full inverse solution first (with pickNormal=true for labeldir)
-    InvMinimumNorm minimumNorm(invOp, lambda2, method);
+    MinimumNorm minimumNorm(invOp, lambda2, method);
     minimumNorm.doInverseSetup(nave, true);
 
-    InvSourceEstimate fullStc = minimumNorm.calculateInverse(data, tmin, tstep, true);
+    SourceEstimate fullStc = minimumNorm.calculateInverse(data, tmin, tstep, true);
     if (fullStc.empty()) {
         Log::warning("Full inverse computation returned empty result.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // For each label, compute the average source waveform
@@ -356,14 +355,14 @@ static InvSourceEstimate processLabelDir(const std::string& labelDir,
 
     if (validLabels == 0) {
         Log::warning("No valid labels found.");
-        return InvSourceEstimate();
+        return SourceEstimate();
     }
 
     // Trim to actual number of valid labels
     avgData.conservativeResize(validLabels, avgData.cols());
     avgVertices.conservativeResize(validLabels);
 
-    return InvSourceEstimate(avgData, avgVertices, fullStc.tmin, fullStc.tstep);
+    return SourceEstimate(avgData, avgVertices, fullStc.tmin, fullStc.tstep);
 }
 
 //=============================================================================================================
@@ -549,12 +548,12 @@ int main(int argc, char* argv[])
     //=========================================================================================================
 
     Log::info("\nReading the inverse operator...");
-    auto inverseOperatorRead = InvOperator::read(path_from_utf8(invName));
+    auto inverseOperatorRead = InverseOperator::read(path_from_utf8(invName));
     if (!inverseOperatorRead) {
         Log::critical("{}", inverseOperatorRead.error().what());
         return 1;
     }
-    InvOperator& inverseOperator = *inverseOperatorRead;
+    InverseOperator& inverseOperator = *inverseOperatorRead;
     Log::info("  Inverse operator read successfully.");
     Log::info("  {} channels, {} sources", inverseOperator.nchan, inverseOperator.nsource);
 
@@ -575,9 +574,9 @@ int main(int argc, char* argv[])
             Log::info("\nProcessing label directory: {}", labelDir);
 
             StringList labelNames;
-            InvSourceEstimate stc = processLabelDir(labelDir, inverseOperator,
-                                                    inputData, tmin, tstep,
-                                                    lambda2, method, curNave, labelNames);
+            SourceEstimate stc = processLabelDir(labelDir, inverseOperator,
+                                                 inputData, tmin, tstep,
+                                                 lambda2, method, curNave, labelNames);
 
             if (stc.empty()) {
                 Log::critical("Error: Label directory processing failed.");
@@ -616,9 +615,9 @@ int main(int argc, char* argv[])
             for (const std::string& labelFile : labelFiles) {
                 Log::info("\nProcessing label: {}", labelFile);
 
-                InvSourceEstimate stc = processLabel(labelFile, inverseOperator,
-                                                     inputData, tmin, tstep,
-                                                     lambda2, method, curNave, pickNormal);
+                SourceEstimate stc = processLabel(labelFile, inverseOperator,
+                                                  inputData, tmin, tstep,
+                                                  lambda2, method, curNave, pickNormal);
 
                 if (stc.empty()) {
                     Log::warning("Warning: Skipping label {} (no result).", labelFile);
@@ -656,10 +655,10 @@ int main(int argc, char* argv[])
             //-----------------------------------------------------------------------------------------------------
             Log::info("\nComputing full source space inverse...");
 
-            InvMinimumNorm minimumNorm(inverseOperator, lambda2, method);
+            MinimumNorm minimumNorm(inverseOperator, lambda2, method);
             minimumNorm.doInverseSetup(curNave, pickNormal);
 
-            InvSourceEstimate stc = minimumNorm.calculateInverse(inputData, tmin, tstep, pickNormal);
+            SourceEstimate stc = minimumNorm.calculateInverse(inputData, tmin, tstep, pickNormal);
 
             if (stc.empty()) {
                 Log::critical("Error: Full source space inverse computation failed.");
@@ -699,9 +698,9 @@ int main(int argc, char* argv[])
             } else {
                 // Write left hemisphere STC
                 if (nSrcLh > 0) {
-                    InvSourceEstimate stcLh(stc.data.topRows(nSrcLh),
-                                            stc.vertices.head(nSrcLh),
-                                            stc.tmin, stc.tstep);
+                    SourceEstimate stcLh(stc.data.topRows(nSrcLh),
+                                         stc.vertices.head(nSrcLh),
+                                         stc.tmin, stc.tstep);
 
                     const std::string stcOutLh = stcOut + "-lh.stc";
                     if (!stcLh.write(path_from_utf8(stcOutLh))) {
@@ -713,9 +712,9 @@ int main(int argc, char* argv[])
 
                 // Write right hemisphere STC
                 if (nSrcRh > 0) {
-                    InvSourceEstimate stcRh(stc.data.bottomRows(nSrcRh),
-                                            stc.vertices.tail(nSrcRh),
-                                            stc.tmin, stc.tstep);
+                    SourceEstimate stcRh(stc.data.bottomRows(nSrcRh),
+                                         stc.vertices.tail(nSrcRh),
+                                         stc.tmin, stc.tstep);
 
                     const std::string stcOutRh = stcOut + "-rh.stc";
                     if (!stcRh.write(path_from_utf8(stcOutRh))) {

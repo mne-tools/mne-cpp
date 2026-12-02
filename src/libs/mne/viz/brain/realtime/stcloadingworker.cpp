@@ -118,7 +118,7 @@ void StcLoadingWorker::process()
 
     // Load LH STC file
     if (!m_lhPath.empty()) {
-        if (auto stc = mne::InvSourceEstimate::read(m_lhPath)) {
+        if (auto stc = mne::SourceEstimate::read(m_lhPath)) {
             m_stcLh = std::move(*stc);
             m_hasLh = true;
         } else {
@@ -134,7 +134,7 @@ void StcLoadingWorker::process()
 
     // Load RH STC file
     if (!m_rhPath.empty()) {
-        if (auto stc = mne::InvSourceEstimate::read(m_rhPath)) {
+        if (auto stc = mne::SourceEstimate::read(m_rhPath)) {
             m_stcRh = std::move(*stc);
             m_hasRh = true;
         } else {

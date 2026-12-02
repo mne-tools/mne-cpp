@@ -26,7 +26,7 @@
 
 #include "inv_cov_matrix.h"
 
-#include "inv_sss_data.h"
+#include "sss_info.h"
 #include "inv_proj_op.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
@@ -166,7 +166,7 @@ std::unique_ptr<InvCovMatrix> InvCovMatrix::read(const std::filesystem::path& na
     const float* f;
     const double* d;
     std::unique_ptr<InvProjOp> op;
-    std::unique_ptr<InvSssData> sss;
+    std::unique_ptr<SSSInfo> sss;
 
     if (!stream.open())
         return nullptr;
@@ -295,7 +295,7 @@ std::unique_ptr<InvCovMatrix> InvCovMatrix::read(const std::filesystem::path& na
         /*
          * Read the optional SSS data
          */
-        sss = InvSssData::read_from_node(stream, nodes[k]);
+        sss = SSSInfo::read_from_node(stream, nodes[k]);
         if (!sss) {
             stream.close();
             return nullptr;
@@ -357,7 +357,7 @@ std::unique_ptr<InvCovMatrix> InvCovMatrix::dup() const
     res->bads = bads;
     res->proj = proj ? proj->dup() : nullptr;
     if (sss)
-        res->sss = std::make_unique<InvSssData>(*sss);
+        res->sss = std::make_unique<SSSInfo>(*sss);
 
     return res;
 }
@@ -806,7 +806,7 @@ std::unique_ptr<InvCovMatrix> InvCovMatrix::pick_chs_omit(std::span<const std::s
 
     res->bads = bads;
     res->proj = proj ? proj->dup() : nullptr;
-    res->sss = sss ? std::make_unique<InvSssData>(*sss) : nullptr;
+    res->sss = sss ? std::make_unique<SSSInfo>(*sss) : nullptr;
 
     if (ch_class.size() > 0) {
         res->ch_class.resize(res->ncov);

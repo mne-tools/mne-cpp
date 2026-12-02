@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Tree item wrapping a fitted @ref mne::InvEcdSet of equivalent current dipoles.
+ * @brief    Tree item wrapping a fitted @ref mne::Dipole of equivalent current dipoles.
  *
  * Each dipole becomes one instance in the @ref mne::viz::DipoleObject arrow
  * mesh: position drives the instance translation, orientation the
@@ -26,7 +26,7 @@
 #include "../../../viz_qt_global.h"
 
 #include "abstracttreeitem.h"
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 
 namespace mne::viz::qt
 {
@@ -37,13 +37,13 @@ namespace mne::viz::qt
 class VIZQTSHARED_EXPORT DipoleTreeItem : public AbstractTreeItem
 {
 public:
-    explicit DipoleTreeItem(const QString& text, const mne::InvEcdSet& set, int type = AbstractTreeItem::DipoleItem);
+    explicit DipoleTreeItem(const QString& text, const mne::Dipole& set, int type = AbstractTreeItem::DipoleItem);
     ~DipoleTreeItem() = default;
 
-    const mne::InvEcdSet& ecdSet() const;
+    const mne::Dipole& ecdSet() const;
 
 private:
-    mne::InvEcdSet m_ecdSet;
+    mne::Dipole m_ecdSet;
 };
 
 } // namespace mne::viz::qt

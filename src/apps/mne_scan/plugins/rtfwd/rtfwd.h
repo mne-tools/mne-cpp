@@ -69,7 +69,7 @@ class FreeSurferAnnotationSet;
 
 namespace mne
 {
-struct HpiFitResult;
+class HPIFit;
 }
 
 namespace mne::scan
@@ -209,7 +209,7 @@ private:
 
     QString m_sAtlasDir; /**< File to Atlas. */
 
-    QSharedPointer<mne::HpiFitResult> m_pHpiFitResult; /**< The Hpi fitting result.**/
+    QSharedPointer<mne::HPIFit> m_pHpiFitResult; /**< The Hpi fitting result.**/
 
     std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
     mne::Transform m_transDevHead;      /**< Updated meg->head transformation. */

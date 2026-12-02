@@ -42,7 +42,7 @@ using namespace mne;
 RealTimeHpiResult::RealTimeHpiResult(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeHpiResult::SPtr").id(), parent)
 , m_bInitialized(false)
-, m_pHpiFitResult(QSharedPointer<HpiFitResult>(new HpiFitResult))
+, m_pHpiFitResult(QSharedPointer<HPIFit>(new HPIFit))
 , m_iMaxHeadPositions(1000)
 {
 }
@@ -55,7 +55,7 @@ RealTimeHpiResult::~RealTimeHpiResult()
 
 //=============================================================================================================
 
-QSharedPointer<mne::HpiFitResult>& RealTimeHpiResult::getValue()
+QSharedPointer<mne::HPIFit>& RealTimeHpiResult::getValue()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pHpiFitResult;
@@ -77,7 +77,7 @@ std::shared_ptr<Info> RealTimeHpiResult::getInfo()
 
 //=============================================================================================================
 
-void RealTimeHpiResult::setValue(const HpiFitResult& v)
+void RealTimeHpiResult::setValue(const HPIFit& v)
 {
     m_qMutex.lock();
     //Store

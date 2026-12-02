@@ -11,7 +11,6 @@ set(SOURCES
     multiple_comparison_correction.cpp
     adjacency.cpp
     cluster_permutation_test.cpp
-    stats_source_metrics.cpp
     covariance_estimator.cpp
 )
 
@@ -23,7 +22,6 @@ set(HEADERS
     multiple_comparison_correction.h
     adjacency.h
     cluster_permutation_test.h
-    stats_source_metrics.h
     covariance_estimator.h
 )
 

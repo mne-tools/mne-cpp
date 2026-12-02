@@ -18,11 +18,10 @@
 #include <mne/io/io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fs/label.h>
 #include <mne/base/log.h>
@@ -291,7 +290,7 @@ int main(int argc, char* argv[])
     //=========================================================================
     // Load source estimate
     //=========================================================================
-    InvSourceEstimate stcLH, stcRH;
+    SourceEstimate stcLH, stcRH;
 
     if (parser.is_set("stcin")) {
         // Load from STC files (separate lh/rh)
@@ -301,7 +300,7 @@ int main(int argc, char* argv[])
         const std::filesystem::path rhFile = path_from_utf8(stcPrefix + "-rh.stc");
 
         if (std::filesystem::exists(lhFile)) {
-            auto read = InvSourceEstimate::read(lhFile);
+            auto read = SourceEstimate::read(lhFile);
             if (!read) {
                 Log::critical("{}", read.error().what());
                 return 1;
@@ -311,7 +310,7 @@ int main(int argc, char* argv[])
         }
 
         if (std::filesystem::exists(rhFile)) {
-            auto read = InvSourceEstimate::read(rhFile);
+            auto read = SourceEstimate::read(rhFile);
             if (!read) {
                 Log::critical("{}", read.error().what());
                 return 1;
@@ -333,12 +332,12 @@ int main(int argc, char* argv[])
         const double lambda2 = 1.0 / (snr * snr);
         const std::string method = parser.value("method");
 
-        auto invOpRead = InvOperator::read(path_from_utf8(invFile));
+        auto invOpRead = InverseOperator::read(path_from_utf8(invFile));
         if (!invOpRead) {
             Log::critical("{}", invOpRead.error().what());
             return 1;
         }
-        InvOperator& invOp = *invOpRead;
+        InverseOperator& invOp = *invOpRead;
 
         auto read = read_evokeds(path_from_utf8(measFile));
         if (!read) {
@@ -354,8 +353,8 @@ int main(int argc, char* argv[])
         Evoked evoked = evokedSet.evoked[static_cast<std::size_t>(setNo)];
         Log::info("Computing inverse: {}, SNR={:.1f}, lambda2={:.4f}", method, snr, lambda2);
 
-        InvMinimumNorm minimumNorm(invOp, lambda2, method);
-        const InvSourceEstimate stc = minimumNorm.calculateInverse(evoked);
+        MinimumNorm minimumNorm(invOp, lambda2, method);
+        const SourceEstimate stc = minimumNorm.calculateInverse(evoked);
         if (stc.empty()) {
             Log::critical("Inverse computation failed.");
             return 1;
@@ -364,10 +363,10 @@ int main(int argc, char* argv[])
         // The estimate lists the sources of the left hemisphere first, then those of the right one
         const std::vector<VectorXi> vertno = invOp.src.get_vertno();
         const Index nLh = vertno.empty() ? stc.data.rows() : vertno[0].size();
-        stcLH = InvSourceEstimate(stc.data.topRows(nLh), stc.vertices.head(nLh), stc.tmin, stc.tstep);
+        stcLH = SourceEstimate(stc.data.topRows(nLh), stc.vertices.head(nLh), stc.tmin, stc.tstep);
         if (stc.data.rows() > nLh) {
-            stcRH = InvSourceEstimate(stc.data.bottomRows(stc.data.rows() - nLh), stc.vertices.tail(stc.data.rows() - nLh), stc.tmin,
-                                      stc.tstep);
+            stcRH = SourceEstimate(stc.data.bottomRows(stc.data.rows() - nLh), stc.vertices.tail(stc.data.rows() - nLh), stc.tmin,
+                                   stc.tstep);
         }
 
         // Resolve subject from inverse operator if not specified
@@ -382,7 +381,7 @@ int main(int argc, char* argv[])
     }
 
     // Use the non-empty STC for time parameters
-    const InvSourceEstimate& refStc = stcLH.empty() ? stcRH : stcLH;
+    const SourceEstimate& refStc = stcLH.empty() ? stcRH : stcLH;
 
     //=========================================================================
     // Time windowing
@@ -419,7 +418,7 @@ int main(int argc, char* argv[])
         }
 
         // The rows of the label's hemisphere whose source vertex lies in the label
-        const InvSourceEstimate& labelStc = label.hemi == 1 ? stcRH : stcLH;
+        const SourceEstimate& labelStc = label.hemi == 1 ? stcRH : stcLH;
         const std::set<int> labelVertices(label.vertices.data(), label.vertices.data() + label.vertices.size());
         std::vector<Index> rows;
         for (Index i = 0; i < labelStc.vertices.size(); ++i) {
@@ -482,7 +481,7 @@ int main(int argc, char* argv[])
         Log::info("Loaded surface {}: {} vertices, {} triangles", surfPath, static_cast<int>(surf.rr().rows()), static_cast<int>(surf.tris().rows()));
 
         // Select the appropriate STC for this hemisphere
-        const InvSourceEstimate& hemiStc = (hemi == "lh") ? stcLH : stcRH;
+        const SourceEstimate& hemiStc = (hemi == "lh") ? stcLH : stcRH;
         if (hemiStc.empty()) {
             Log::info("No STC data for {} hemisphere, skipping.", hemi);
             return true;

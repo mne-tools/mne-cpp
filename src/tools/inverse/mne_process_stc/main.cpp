@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -78,12 +78,12 @@ int main(int argc, char* argv[])
     }
 
     //--- Read input STC ---
-    auto read = InvSourceEstimate::read(path_from_utf8(parser.value("in")));
+    auto read = SourceEstimate::read(path_from_utf8(parser.value("in")));
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    InvSourceEstimate& stc = *read;
+    SourceEstimate& stc = *read;
     //--- Apply scaling ---
     if (parser.is_set("scaleby")) {
         const std::optional<double> factor = to_double(parser.value("scaleby"));

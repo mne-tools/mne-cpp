@@ -16,8 +16,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/dipole_fit/dipole_fit.h>
 #include <mne/base/log.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
@@ -91,7 +91,7 @@ int main(int argc, char* argv[])
     QCoreApplication::setApplicationName("mne_dipole_fit");
     QCoreApplication::setApplicationVersion(PROGRAM_VERSION);
 
-    InvDipoleFitSettings settings(&argc, argv);
+    DipoleFitSettings settings(&argc, argv);
     if (settings.measname.empty() || (!settings.include_meg && !settings.include_eeg)) {
         return 1;
     }
@@ -104,8 +104,8 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    InvDipoleFit dipFit(&settings);
-    InvEcdSet set = dipFit.calculateFit();
+    DipoleFit dipFit(&settings);
+    mne::Dipole set = dipFit.calculateFit();
     if (set.size() == 0) {
         Log::critical("Dipole fitting failed: no dipoles were fitted.");
         return 1;

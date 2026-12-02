@@ -23,7 +23,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -219,9 +219,9 @@ void TestAnalyzeDataLoader::loadsDipoleFiles()
 {
     // A dipole file as mne_dipole_fit writes it
     QTemporaryDir dir;
-    InvEcdSet written;
+    Dipole written;
     for (int k = 0; k < 3; ++k) {
-        InvEcd ecd;
+        ECD ecd;
         ecd.valid = true;
         ecd.time = 0.01f * k;
         ecd.rd = Eigen::Vector3f(0.01f * k, 0.02f, 0.05f);
@@ -241,7 +241,7 @@ void TestAnalyzeDataLoader::loadsDipoleFiles()
     const QSharedPointer<AbstractModel> model = data->getModelByPath(path);
     QVERIFY(model);
     QCOMPARE(model->getType(), ANSHAREDLIB_DIPOLEFIT_MODEL);
-    const InvEcdSet loaded = model->data(QModelIndex()).value<InvEcdSet>();
+    const Dipole loaded = model->data(QModelIndex()).value<Dipole>();
     QCOMPARE(loaded.size(), 3);
     QVERIFY((loaded[2].rd - written[2].rd).norm() < 1e-6f);
 }

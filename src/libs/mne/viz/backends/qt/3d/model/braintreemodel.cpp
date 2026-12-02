@@ -24,7 +24,7 @@
 #include "items/digitizersettreeitem.h"
 #include "items/networktreeitem.h"
 #include <mne/base/log.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 
 //=============================================================================================================
@@ -161,7 +161,7 @@ void BrainTreeModel::addSensors(const QString& type, std::vector<std::unique_ptr
 
 //=============================================================================================================
 
-void BrainTreeModel::addDipoles(const mne::InvEcdSet& set)
+void BrainTreeModel::addDipoles(const mne::Dipole& set)
 {
     auto item = std::make_unique<DipoleTreeItem>("Dipoles", set);
     item->setCheckable(true);

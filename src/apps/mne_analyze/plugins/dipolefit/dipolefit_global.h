@@ -8,7 +8,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.7
  * @date     October, 2020
- * @brief    Contains the InvDipoleFit library export/import macros.
+ * @brief    Contains the DipoleFit library export/import macros.
  */
 
 #ifndef DIPOLEFIT_GLOBAL_H

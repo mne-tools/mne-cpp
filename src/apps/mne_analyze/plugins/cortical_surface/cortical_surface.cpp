@@ -30,14 +30,14 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_label_time_course.h>
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/minimum_norm/inv_cmne.h>
-#include <mne/inv/minimum_norm/inv_cmne_settings.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/sparse/inv_gamma_map.h>
-#include <mne/inv/sparse/inv_mxne.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/label_time_course.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/minimum_norm/cmne.h>
+#include <mne/inv/minimum_norm/cmne_settings.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/sparse/gamma_map.h>
+#include <mne/inv/sparse/mxne.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
@@ -243,7 +243,7 @@ void CorticalSurface::init()
 void CorticalSurface::unload()
 {
     pause();
-    m_stc = InvSourceEstimate();
+    m_stc = SourceEstimate();
     m_currentSample = -1;
     m_pSurfaceLh.reset();
     m_pSurfaceRh.reset();
@@ -652,7 +652,7 @@ void CorticalSurface::refreshSceneLayers()
 
 bool CorticalSurface::loadSourceEstimate(const QString& path)
 {
-    auto stc = InvSourceEstimate::read(path.toStdU16String());
+    auto stc = SourceEstimate::read(path.toStdU16String());
     if (!stc) {
         Log::warning("[CorticalSurface] {}", stc.error().what());
         return false;
@@ -668,7 +668,7 @@ bool CorticalSurface::loadSourceEstimate(const QString& path)
 
 //=============================================================================================================
 
-void CorticalSurface::setSourceEstimate(const InvSourceEstimate& stc)
+void CorticalSurface::setSourceEstimate(const SourceEstimate& stc)
 {
     m_stc = stc;
     const int nTimes = totalTimeSamples();
@@ -712,7 +712,7 @@ void CorticalSurface::setSourceEstimate(const InvSourceEstimate& stc)
 
 //=============================================================================================================
 
-const InvSourceEstimate& CorticalSurface::sourceEstimate() const
+const SourceEstimate& CorticalSurface::sourceEstimate() const
 {
     return m_stc;
 }
@@ -1000,10 +1000,10 @@ void CorticalSurface::refreshOverlayLayer()
     layer.visible = true;
 
     // Pass the source estimate as the payload; the renderer downcasts by
-    // kind. We copy into a std::shared_ptr<InvSourceEstimate> so the scene
+    // kind. We copy into a std::shared_ptr<SourceEstimate> so the scene
     // owns its own snapshot and downstream consumers can outlive the
     // plugin's own m_stc field (e.g. after the next setSourceEstimate()).
-    auto payload = std::make_shared<InvSourceEstimate>(m_stc);
+    auto payload = std::make_shared<SourceEstimate>(m_stc);
     layer.payload = std::shared_ptr<void>(payload, payload.get());
     m_pScene->addLayer(std::move(layer));
 }
@@ -1452,16 +1452,16 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
     const float lambda2 = (opts.snr > 0.0) ? static_cast<float>(1.0 / (opts.snr * opts.snr)) : 0.111111f;
 
     bool ok = false;
-    InvSourceEstimate stc;
+    SourceEstimate stc;
     const QString m = opts.method;
 
     if (m == QStringLiteral("MNE") || m == QStringLiteral("dSPM") ||
         m == QStringLiteral("sLORETA") || m == QStringLiteral("eLORETA")) {
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             evoked.info, fwd, noiseCov,
             static_cast<float>(opts.loose), static_cast<float>(opts.depth),
             /*fixed=*/false);
-        InvMinimumNorm mnEst(invOp, lambda2, m.toStdString());
+        MinimumNorm mnEst(invOp, lambda2, m.toStdString());
         if (m == QStringLiteral("eLORETA")) {
             mnEst.setELoretaOptions();
         }
@@ -1469,21 +1469,21 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
         ok = !stc.empty();
     } else if (m == QStringLiteral("MxNE")) {
         const Eigen::MatrixXd& gain = fwd.sol.data;
-        InvMxneResult res = InvMxne::compute(gain, evoked.data, opts.alpha);
+        MxNE res = MxNE::compute(gain, evoked.data, opts.alpha);
         stc = res.stc;
         ok = !stc.empty();
     } else if (m == QStringLiteral("Gamma-MAP")) {
         const Eigen::MatrixXd& gain = fwd.sol.data;
-        InvGammaMapResult res = InvGammaMap::compute(gain, evoked.data, noiseCov.data);
+        GammaMAP res = GammaMAP::compute(gain, evoked.data, noiseCov.data);
         stc = res.stc;
         ok = !stc.empty();
     } else if (m == QStringLiteral("CMNE")) {
-        InvCMNESettings settings;
+        CMNESettings settings;
         settings.onnxModelPath = opts.onnxPath.toStdString();
         settings.lambda2 = 1.0 / (opts.snr * opts.snr);
         const Eigen::MatrixXd& gain = fwd.sol.data;
         const Eigen::MatrixXd srcCov = Eigen::MatrixXd::Identity(gain.cols(), gain.cols());
-        InvCMNEResult res = InvCMNE::compute(evoked.data, gain, noiseCov.data, srcCov, settings);
+        CMNE res = CMNE::compute(evoked.data, gain, noiseCov.data, srcCov, settings);
         stc = res.stcCmne;
         ok = !stc.empty();
     } else {
@@ -1746,7 +1746,7 @@ bool CorticalSurface::extractLabelTimeCourse(const Label& lbl, const QString& mo
     }
     std::vector<Label> single;
     single.push_back(lbl);
-    Eigen::MatrixXd tc = InvLabelTimeCourse::extract(m_stc, single, mode.toStdString(), /*bAllowEmpty=*/true);
+    Eigen::MatrixXd tc = LabelTimeCourse::extract(m_stc, single, mode.toStdString(), /*bAllowEmpty=*/true);
     if (tc.rows() == 0) {
         return false;
     }

@@ -7,15 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for InvVectorSourceEstimate and InvVolumeSourceEstimate.
+ * @brief    Tests for VectorSourceEstimate and VolSourceEstimate.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_vector_source_estimate.h>
-#include <mne/inv/inv_volume_source_estimate.h>
+#include <mne/inv/vector_source_estimate.h>
+#include <mne/inv/vol_source_estimate.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -84,7 +84,7 @@ void TestSourceEstimateTypes::testVectorConstruct()
     MatrixXd data = MatrixXd::Random(nVert * 3, nTimes);
     VectorXi verts = VectorXi::LinSpaced(nVert, 0, nVert - 1);
 
-    InvVectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
+    VectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
     QVERIFY(!vstc.empty());
     QCOMPARE(static_cast<int>(vstc.data.rows()), nVert * 3);
     QCOMPARE(static_cast<int>(vstc.data.cols()), nTimes);
@@ -98,7 +98,7 @@ void TestSourceEstimateTypes::testVectorNVertices()
     MatrixXd data = MatrixXd::Random(nVert * 3, 8);
     VectorXi verts = VectorXi::LinSpaced(nVert, 0, nVert - 1);
 
-    InvVectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
+    VectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
     QCOMPARE(vstc.nVertices(), nVert);
 }
 
@@ -123,8 +123,8 @@ void TestSourceEstimateTypes::testVectorMagnitude()
     VectorXi verts(nVert);
     verts << 0, 1, 2;
 
-    InvVectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
-    InvSourceEstimate mag = vstc.magnitude();
+    VectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
+    SourceEstimate mag = vstc.magnitude();
 
     QCOMPARE(static_cast<int>(mag.data.rows()), nVert);
     QVERIFY(std::abs(mag.data(0, 0) - 5.0) < 1e-10);
@@ -140,7 +140,7 @@ void TestSourceEstimateTypes::testVectorVertexData()
     VectorXi verts(nVert);
     verts << 10, 20;
 
-    InvVectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
+    VectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
     MatrixXd vd = vstc.vertexData(0);
     QCOMPARE(static_cast<int>(vd.rows()), 3);
     QCOMPARE(static_cast<int>(vd.cols()), 5);
@@ -173,8 +173,8 @@ void TestSourceEstimateTypes::testVectorProjectNormals()
     normals << 1.0f, 0.0f, 0.0f,
         0.0f, 0.0f, 1.0f; // Normal 1: (0, 0, 1) → projection = 0.0
 
-    InvVectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
-    InvSourceEstimate proj = vstc.projectToNormals(normals);
+    VectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
+    SourceEstimate proj = vstc.projectToNormals(normals);
 
     QCOMPARE(static_cast<int>(proj.data.rows()), nVert);
     QVERIFY(std::abs(proj.data(0, 0) - 1.0) < 1e-10);
@@ -185,8 +185,8 @@ void TestSourceEstimateTypes::testVectorProjectNormals()
 
 void TestSourceEstimateTypes::testVectorOrientation()
 {
-    InvVectorSourceEstimate vstc;
-    QCOMPARE(vstc.orientationType, InvOrientationType::Free);
+    VectorSourceEstimate vstc;
+    QCOMPARE(vstc.orientationType, SourceOrientation::Free);
 }
 
 //=============================================================================================================
@@ -201,7 +201,7 @@ void TestSourceEstimateTypes::testVectorMatchesMnePython()
     }
     VectorXi verts(2);
     verts << 10, 20;
-    const InvVectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
+    const VectorSourceEstimate vstc(data, verts, 0.0f, 0.001f);
     MatrixX3f nn(2, 3);
     nn << 0.6f, 0.0f, 0.8f, 0.0f, 1.0f, 0.0f;
 
@@ -209,8 +209,8 @@ void TestSourceEstimateTypes::testVectorMatchesMnePython()
                                  1.2250576561921835, 1.2208859568928381, 1.2231212596845595};
     const double project[6] = {-0.6420800606345759, -0.27065560008569606, 0.22806241829389717,
                                0.73439709787411456, 0.12445442350706347, -0.54402111088936833};
-    const InvSourceEstimate mag = vstc.magnitude();
-    const InvSourceEstimate proj = vstc.projectToNormals(nn);
+    const SourceEstimate mag = vstc.magnitude();
+    const SourceEstimate proj = vstc.projectToNormals(nn);
     for (int k = 0; k < 6; ++k) {
         QVERIFY(std::abs(mag.data(k / 3, k % 3) - magnitude[k]) < 1e-12);
         QVERIFY(std::abs(proj.data(k / 3, k % 3) - project[k]) < 1e-7);
@@ -227,7 +227,7 @@ void TestSourceEstimateTypes::testVolumeConstruct()
     MatrixXd data = MatrixXd::Random(nVox, nTimes);
     VectorXi verts = VectorXi::LinSpaced(nVox, 0, nVox - 1);
 
-    InvVolumeSourceEstimate vol(data, verts, 0.0f, 0.001f);
+    VolSourceEstimate vol(data, verts, 0.0f, 0.001f);
     QVERIFY(!vol.empty());
     QCOMPARE(static_cast<int>(vol.data.rows()), nVox);
 }
@@ -236,7 +236,7 @@ void TestSourceEstimateTypes::testVolumeConstruct()
 
 void TestSourceEstimateTypes::testVolumeShape()
 {
-    InvVolumeSourceEstimate vol;
+    VolSourceEstimate vol;
     QVERIFY(!vol.has_shape());
 
     vol.set_shape({4, 5, 6});
@@ -262,7 +262,7 @@ void TestSourceEstimateTypes::testVolumeToVolume()
         3.0, 4.0,
         5.0, 6.0;
 
-    InvVolumeSourceEstimate vol(data, verts, 0.0f, 0.001f);
+    VolSourceEstimate vol(data, verts, 0.0f, 0.001f);
     vol.set_shape({nx, ny, nz});
 
     VectorXd flat = vol.to_volume(0);
@@ -287,7 +287,7 @@ void TestSourceEstimateTypes::testVolumeCentreOfMass()
     MatrixXd data(1, 1);
     data(0, 0) = 1.0;
 
-    InvVolumeSourceEstimate vol(data, verts, 0.0f, 0.001f);
+    VolSourceEstimate vol(data, verts, 0.0f, 0.001f);
     vol.set_shape({nx, ny, nz});
 
     Vector3d com = vol.centre_of_mass(0);
@@ -300,8 +300,8 @@ void TestSourceEstimateTypes::testVolumeCentreOfMass()
 
 void TestSourceEstimateTypes::testVolumeSourceSpaceType()
 {
-    InvVolumeSourceEstimate vol;
-    QCOMPARE(vol.sourceSpaceType, InvSourceSpaceType::Volume);
+    VolSourceEstimate vol;
+    QCOMPARE(vol.sourceSpaceType, SourceSpaceType::Volume);
 }
 
 //=============================================================================================================
@@ -311,7 +311,7 @@ void TestSourceEstimateTypes::testVolumeNoShape()
     VectorXi verts(2);
     verts << 0, 1;
     MatrixXd data = MatrixXd::Ones(2, 3);
-    InvVolumeSourceEstimate vol(data, verts, 0.0f, 0.001f);
+    VolSourceEstimate vol(data, verts, 0.0f, 0.001f);
 
     VectorXd flat = vol.to_volume(0);
     QCOMPARE(static_cast<int>(flat.size()), 0);

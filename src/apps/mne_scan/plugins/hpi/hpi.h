@@ -59,7 +59,7 @@ class DigitizerData;
 
 namespace mne
 {
-class InvHpiFit;
+class HPIFit;
 }
 
 namespace mne::scan

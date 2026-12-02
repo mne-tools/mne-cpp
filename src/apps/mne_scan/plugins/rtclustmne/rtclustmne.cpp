@@ -28,11 +28,11 @@
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/engine/nodes/source_estimate_stream.h>
-#include <mne/inv/minimum_norm/inv_cmne.h>
-#include <mne/inv/minimum_norm/inv_cmne_settings.h>
+#include <mne/inv/minimum_norm/cmne.h>
+#include <mne/inv/minimum_norm/cmne_settings.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimemultisamplearray.h>
@@ -570,7 +570,7 @@ void RtClustMne::run()
     MatrixXd matData;
     Evoked evoked;
 
-    const auto publish = [&](InvSourceEstimate sourceEstimate, int iTimePointSps) {
+    const auto publish = [&](SourceEstimate sourceEstimate, int iTimePointSps) {
         if (sourceEstimate.empty() || sourceEstimate.data.size() == 0) {
             return;
         }
@@ -580,7 +580,7 @@ void RtClustMne::run()
         m_pRTSEOutput->measurementData()->setValue(sourceEstimate);
     };
     const auto estimate = [&](MatrixXd sources, float tmin) {
-        InvSourceEstimate stc(std::move(sources), vertices, tmin, tstep);
+        SourceEstimate stc(std::move(sources), vertices, tmin, tstep);
         stc.nVerticesLh = nVerticesLh;
         return stc;
     };
@@ -606,9 +606,9 @@ void RtClustMne::run()
 
         if (rebuild) {
             // CMNE takes the covariances and the gain of a dSPM operator
-            const InvEstimateMethod method = sMethod == QLatin1String("MNE") ? InvEstimateMethod::MNE
-                : sMethod == QLatin1String("sLORETA")                        ? InvEstimateMethod::sLORETA
-                                                                             : InvEstimateMethod::dSPM;
+            const InverseMethod method = sMethod == QLatin1String("MNE") ? InverseMethod::MNE
+                : sMethod == QLatin1String("sLORETA")                    ? InverseMethod::sLORETA
+                                                                         : InverseMethod::dSPM;
             rtInvOp.emplace(info, fwd->pick_types(true, false), SourceEstimateStream::Settings{.method = method, .lambda2 = lambda2, .pick_normal = !bEvokedInput});
             vertices.resize(fwd->src[0].vertno.size() + fwd->src[1].vertno.size());
             vertices << fwd->src[0].vertno, fwd->src[1].vertno;
@@ -643,12 +643,12 @@ void RtClustMne::run()
 
 //=============================================================================================================
 
-InvSourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
-                                                 const SourceEstimateStream& inverse,
-                                                 float fLambda2,
-                                                 const QString& sModelCheckpoint)
+SourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
+                                              const SourceEstimateStream& inverse,
+                                              float fLambda2,
+                                              const QString& sModelCheckpoint)
 {
-    InvSourceEstimate stcEmpty;
+    SourceEstimate stcEmpty;
 
     if (sModelCheckpoint.isEmpty()) {
         Log::warning("[RtClustMne::computeCmneInverse] CMNE selected but no model checkpoint set.");
@@ -666,16 +666,16 @@ InvSourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
         return stcEmpty;
     }
 
-    InvCMNESettings cmneSettings;
+    CMNESettings cmneSettings;
     cmneSettings.onnxModelPath = sModelCheckpoint.toStdString();
     cmneSettings.lambda2 = static_cast<double>(fLambda2);
     cmneSettings.numSources = static_cast<int>(inverse.gain().cols());
 
-    InvCMNEResult res = InvCMNE::compute(evoked.data(rows, placeholders::all),
-                                         inverse.gain(),
-                                         noiseCov.data,
-                                         MatrixXd(inverse.source_covariance().asDiagonal()),
-                                         cmneSettings);
+    CMNE res = CMNE::compute(evoked.data(rows, placeholders::all),
+                             inverse.gain(),
+                             noiseCov.data,
+                             MatrixXd(inverse.source_covariance().asDiagonal()),
+                             cmneSettings);
     return res.stcCmne;
 }
 

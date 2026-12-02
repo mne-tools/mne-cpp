@@ -25,7 +25,7 @@
 #include <mne/viz/panels/forward_panel.h>
 #include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/fwd/compute/forward_solver.h>
-#include <mne/inv/hpi/inv_hpi_fit.h>
+#include <mne/inv/hpi/hpi_fit.h>
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fwd/forward.h>
 #include <mne/base/string_utils.h>

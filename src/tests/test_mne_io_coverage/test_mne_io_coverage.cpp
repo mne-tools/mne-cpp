@@ -5,7 +5,7 @@
  *
  * @file     test_mne_io_coverage.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Coverage tests for FiffIO, InvRawInfo, InvSourceEstimate tokenization.
+ * @brief       Coverage tests for FiffIO, InvRawInfo, SourceEstimate tokenization.
  */
 //=============================================================================================================
 
@@ -28,9 +28,8 @@
 
 #include <mne/inv/inv_raw_info.h>
 
-#include <mne/inv/inv_source_estimate.h>
-#include <mne/inv/inv_source_estimate_token.h>
-#include <mne/inv/inv_token.h>
+#include <mne/inv/source_estimate.h>
+#include <mne/inv/source_token.h>
 
 using namespace mne;
 
@@ -191,11 +190,11 @@ private slots:
         stream.close();
     }
 
-    // ── InvSourceEstimate tokenization ──────────────────────────────────────
+    // ── SourceEstimate tokenization ──────────────────────────────────────
 
     void testSourceEstimateDefault()
     {
-        InvSourceEstimate stc;
+        SourceEstimate stc;
         QVERIFY(stc.empty());
     }
 
@@ -206,7 +205,7 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
         QVERIFY(!stc.empty());
         QCOMPARE(stc.data.rows(), nSources);
         QCOMPARE(stc.data.cols(), nTimes);
@@ -219,9 +218,9 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
 
-        InvSourceEstimate reduced = stc.reduce(10, 20);
+        SourceEstimate reduced = stc.reduce(10, 20);
         QCOMPARE(reduced.data.cols(), 20);
         QCOMPARE(reduced.data.rows(), nSources);
     }
@@ -233,14 +232,14 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
 
         QTemporaryDir tmpDir;
         QVERIFY(tmpDir.isValid());
         QString stcFile = tmpDir.path() + "/test.stc";
 
         QVERIFY(stc.write(stcFile.toStdU16String()));
-        const InvSourceEstimate stcRead = InvSourceEstimate::read(stcFile.toStdU16String()).value();
+        const SourceEstimate stcRead = SourceEstimate::read(stcFile.toStdU16String()).value();
         QCOMPARE(stcRead.data.rows(), nSources);
         QCOMPARE(stcRead.data.cols(), nTimes);
     }
@@ -252,10 +251,10 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
 
         // Tokenize with default options
-        std::vector<InvToken> tokens = mne::tokenize(stc);
+        std::vector<SourceToken> tokens = mne::tokenize(stc);
         QVERIFY(!tokens.empty());
 
         // Extract IDs
@@ -274,22 +273,22 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
 
         // Tokenize with minimal options
-        InvTokenizeOptions opts;
+        SourceTokenizeOptions opts;
         opts.includeGridData = false;
         opts.includeCouplings = false;
         opts.includeFocalDipoles = false;
         opts.includeConnectivity = false;
         opts.includePositions = false;
 
-        std::vector<InvToken> minTokens = mne::tokenize(stc, opts);
+        std::vector<SourceToken> minTokens = mne::tokenize(stc, opts);
         QVERIFY(!minTokens.empty());
 
         // Full tokenization should be larger
-        InvTokenizeOptions fullOpts;
-        std::vector<InvToken> fullTokens = mne::tokenize(stc, fullOpts);
+        SourceTokenizeOptions fullOpts;
+        std::vector<SourceToken> fullTokens = mne::tokenize(stc, fullOpts);
         QVERIFY(fullTokens.size() >= minTokens.size());
     }
 
@@ -300,13 +299,13 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
 
-        InvTokenizeOptions opts;
+        SourceTokenizeOptions opts;
         opts.maxSources = 10;
         opts.maxTimePoints = 5;
 
-        std::vector<InvToken> tokens = mne::tokenize(stc, opts);
+        std::vector<SourceToken> tokens = mne::tokenize(stc, opts);
         QVERIFY(!tokens.empty());
     }
 
@@ -317,11 +316,11 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
 
         // Tokenize and reconstruct
-        std::vector<InvToken> tokens = mne::tokenize(stc);
-        InvSourceEstimate reconstructed = mne::fromTokens(tokens);
+        std::vector<SourceToken> tokens = mne::tokenize(stc);
+        SourceEstimate reconstructed = mne::fromTokens(tokens);
 
         // Verify basic properties match
         QVERIFY(!reconstructed.empty());
@@ -336,8 +335,8 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
-        InvSourceEstimate copy(stc);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate copy(stc);
         QVERIFY(!copy.empty());
         QCOMPARE(copy.data.rows(), nSources);
         QCOMPARE(copy.data.cols(), nTimes);
@@ -350,7 +349,7 @@ private slots:
         Eigen::MatrixXd sol = Eigen::MatrixXd::Random(nSources, nTimes);
         Eigen::VectorXi vertices = Eigen::VectorXi::LinSpaced(nSources, 0, nSources - 1);
 
-        InvSourceEstimate stc(sol, vertices, 0.0f, 0.001f);
+        SourceEstimate stc(sol, vertices, 0.0f, 0.001f);
         QVERIFY(!stc.empty());
 
         stc.clear();

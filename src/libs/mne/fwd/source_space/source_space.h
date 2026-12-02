@@ -65,6 +65,22 @@ class SourceSpaceHemisphere;
 
 //=============================================================================================================
 /**
+ * Enumerates the kind of a source space, as src['type'] in MNE-Python; a source estimate carries the kind of
+ * the source space it lives on.
+ *
+ * @since 2.0.0
+ */
+enum class SourceSpaceType
+{
+    Unknown = 0,
+    Surface,
+    Volume,
+    Mixed,
+    Discrete
+};
+
+//=============================================================================================================
+/**
  * Implements the MNE Source Space (Replaces typedef mneSurfaceOrVolume mneSourceSpace; struct of MNE-C mne_types.h).
  *
  * @brief This defines a source space

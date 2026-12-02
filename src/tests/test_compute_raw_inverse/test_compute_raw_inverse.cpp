@@ -22,13 +22,12 @@
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 
 #include <mne/fs/label.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
@@ -97,8 +96,8 @@ private:
     bool m_bDataAvailable; /**< Whether test data was found. */
 
     // Shared results for multi-test use
-    InvOperator m_invOp;         /**< Inverse operator. */
-    InvSourceEstimate m_stcDSPM; /**< dSPM result for reuse. */
+    InverseOperator m_invOp;  /**< Inverse operator. */
+    SourceEstimate m_stcDSPM; /**< dSPM result for reuse. */
 
     static const float s_fSNR;
     static const float s_fLambda2;
@@ -177,7 +176,7 @@ void TestComputeRawInverse::initTestCase()
 
     // Read the inverse operator once for reuse
     const std::filesystem::path invFile = m_sInvFile.toStdU16String();
-    m_invOp = InvOperator(invFile);
+    m_invOp = InverseOperator(invFile);
     QVERIFY2(m_invOp.eigen_leads.data.size() > 0, "Failed to read inverse operator");
     printf("  Inverse operator: %d channels, %d sources\n", m_invOp.nchan, m_invOp.nsource);
 }
@@ -204,7 +203,7 @@ void TestComputeRawInverse::testInverseDSPM()
     int nave = evoked.nave;
 
     // Compute dSPM inverse
-    InvMinimumNorm minimumNorm(m_invOp, s_fLambda2, "dSPM");
+    MinimumNorm minimumNorm(m_invOp, s_fLambda2, "dSPM");
     minimumNorm.doInverseSetup(nave, false);
     m_stcDSPM = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
 
@@ -278,9 +277,9 @@ void TestComputeRawInverse::testInverseSLORETA()
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
-    InvMinimumNorm minimumNorm(m_invOp, s_fLambda2, "sLORETA");
+    MinimumNorm minimumNorm(m_invOp, s_fLambda2, "sLORETA");
     minimumNorm.doInverseSetup(evoked.nave, false);
-    InvSourceEstimate stc = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
+    SourceEstimate stc = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
 
     QVERIFY2(!stc.empty(), "sLORETA inverse returned empty result");
     QCOMPARE((int)stc.data.rows(), m_invOp.nsource);
@@ -312,9 +311,9 @@ void TestComputeRawInverse::testInverseMNE()
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
-    InvMinimumNorm minimumNorm(m_invOp, s_fLambda2, "MNE");
+    MinimumNorm minimumNorm(m_invOp, s_fLambda2, "MNE");
     minimumNorm.doInverseSetup(evoked.nave, false);
-    InvSourceEstimate stc = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
+    SourceEstimate stc = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
 
     QVERIFY2(!stc.empty(), "MNE inverse returned empty result");
     QCOMPARE((int)stc.data.rows(), m_invOp.nsource);
@@ -446,9 +445,9 @@ void TestComputeRawInverse::testBaselineAppliedWhenRequested()
     float tmin = pickedEvoked.times(0);
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
-    InvMinimumNorm minimumNorm(m_invOp, s_fLambda2, "dSPM");
+    MinimumNorm minimumNorm(m_invOp, s_fLambda2, "dSPM");
     minimumNorm.doInverseSetup(evoked.nave, false);
-    InvSourceEstimate stc = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
+    SourceEstimate stc = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
 
     QVERIFY2(!stc.empty(), "Inverse with baseline failed");
     QVERIFY2(stc.data.allFinite(), "Inverse with baseline contains NaN/Inf");
@@ -484,9 +483,9 @@ void TestComputeRawInverse::testStcWriteReadRoundtrip()
     printf("  Written STC file: %lld bytes\n", fi.size());
 
     // Read it back
-    InvSourceEstimate stcRead;
+    SourceEstimate stcRead;
     {
-        auto stcReadRead = InvSourceEstimate::read(stcPath.toStdU16String());
+        auto stcReadRead = SourceEstimate::read(stcPath.toStdU16String());
         QVERIFY2(stcReadRead.has_value(), "Failed to read STC file");
         stcRead = std::move(*stcReadRead);
     }
@@ -591,9 +590,9 @@ void TestComputeRawInverse::testLabelRestrictedInverse()
     float tstep = 1.0f / pickedEvoked.info.sfreq;
 
     // Compute full inverse
-    InvMinimumNorm minimumNorm(m_invOp, s_fLambda2, "dSPM");
+    MinimumNorm minimumNorm(m_invOp, s_fLambda2, "dSPM");
     minimumNorm.doInverseSetup(evoked.nave, false);
-    InvSourceEstimate stcFull = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
+    SourceEstimate stcFull = minimumNorm.calculateInverse(pickedEvoked.data, tmin, tstep, false);
     QVERIFY2(!stcFull.empty(), "Full inverse failed");
 
     // Extract label subset using indices_by_label
@@ -656,42 +655,42 @@ void TestComputeRawInverse::testStcMatchesMnePython()
 
     // Write LH
     {
-        InvSourceEstimate stcLh(m_stcDSPM.data.topRows(nSrcLh),
-                                m_stcDSPM.vertices.head(nSrcLh),
-                                m_stcDSPM.tmin, m_stcDSPM.tstep);
+        SourceEstimate stcLh(m_stcDSPM.data.topRows(nSrcLh),
+                             m_stcDSPM.vertices.head(nSrcLh),
+                             m_stcDSPM.tmin, m_stcDSPM.tstep);
         QVERIFY2(stcLh.write((cppDir + "/result-lh.stc").toStdU16String()), "Failed to write C++ LH STC");
     }
     // Write RH
     {
-        InvSourceEstimate stcRh(m_stcDSPM.data.bottomRows(nSrcRh),
-                                m_stcDSPM.vertices.tail(nSrcRh),
-                                m_stcDSPM.tmin, m_stcDSPM.tstep);
+        SourceEstimate stcRh(m_stcDSPM.data.bottomRows(nSrcRh),
+                             m_stcDSPM.vertices.tail(nSrcRh),
+                             m_stcDSPM.tmin, m_stcDSPM.tstep);
         QVERIFY2(stcRh.write((cppDir + "/result-rh.stc").toStdU16String()), "Failed to write C++ RH STC");
     }
 
     // --- 3. Read both sets of STCs ---
     // Read C++ STCs
-    InvSourceEstimate cppLh, cppRh;
+    SourceEstimate cppLh, cppRh;
     {
-        auto cppLhRead = InvSourceEstimate::read((cppDir + "/result-lh.stc").toStdU16String());
+        auto cppLhRead = SourceEstimate::read((cppDir + "/result-lh.stc").toStdU16String());
         QVERIFY2(cppLhRead.has_value(), "Failed to read C++ LH STC");
         cppLh = std::move(*cppLhRead);
     }
     {
-        auto cppRhRead = InvSourceEstimate::read((cppDir + "/result-rh.stc").toStdU16String());
+        auto cppRhRead = SourceEstimate::read((cppDir + "/result-rh.stc").toStdU16String());
         QVERIFY2(cppRhRead.has_value(), "Failed to read C++ RH STC");
         cppRh = std::move(*cppRhRead);
     }
 
     // Read Python reference STCs
-    InvSourceEstimate pyLh, pyRh;
+    SourceEstimate pyLh, pyRh;
     {
-        auto pyLhRead = InvSourceEstimate::read((pyDir + "/ref-lh.stc").toStdU16String());
+        auto pyLhRead = SourceEstimate::read((pyDir + "/ref-lh.stc").toStdU16String());
         QVERIFY2(pyLhRead.has_value(), "Failed to read Python LH STC");
         pyLh = std::move(*pyLhRead);
     }
     {
-        auto pyRhRead = InvSourceEstimate::read((pyDir + "/ref-rh.stc").toStdU16String());
+        auto pyRhRead = SourceEstimate::read((pyDir + "/ref-rh.stc").toStdU16String());
         QVERIFY2(pyRhRead.has_value(), "Failed to read Python RH STC");
         pyRh = std::move(*pyRhRead);
     }

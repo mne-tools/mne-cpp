@@ -27,11 +27,10 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -140,10 +139,10 @@ int main(int argc, char* argv[])
     Log::info("  {} sources, {} channels", fwd.nsource, fwd.nchan);
 
     // 4. Load or compute inverse operator
-    InvOperator invOp;
+    InverseOperator invOp;
     if (!invFile.empty()) {
         Log::info("Loading inverse operator: {}", invFile);
-        auto invRead = InvOperator::read(path_from_utf8(invFile));
+        auto invRead = InverseOperator::read(path_from_utf8(invFile));
         if (!invRead) {
             Log::critical("{}", invRead.error().what());
             return 1;
@@ -160,7 +159,7 @@ int main(int argc, char* argv[])
         noiseCov.data = MatrixXd::Identity(noiseCov.dim, noiseCov.dim);
         noiseCov.nfree = 1;
 
-        invOp = InvOperator::make_inverse_operator(
+        invOp = InverseOperator::make_inverse_operator(
             srcEvokedSet.info, fwd, noiseCov);
     }
 
@@ -169,7 +168,7 @@ int main(int argc, char* argv[])
         Log::critical("The forward solution must have free source orientations and the {} sources of the inverse operator.", invOp.nsource);
         return 1;
     }
-    InvMinimumNorm minimumNorm(invOp, lambda2, "MNE");
+    MinimumNorm minimumNorm(invOp, lambda2, "MNE");
     minimumNorm.doInverseSetup(srcEvokedSet.evoked[0].nave, false);
     const MatrixXd& kernel = minimumNorm.getKernel(); // nsource * ncomp x nchan_inv
     const MatrixXf& sourceNn = invOp.source_nn;       // the orientation of each kernel row

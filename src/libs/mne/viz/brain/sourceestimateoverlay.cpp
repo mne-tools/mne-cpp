@@ -54,12 +54,12 @@ SourceEstimateOverlay::~SourceEstimateOverlay()
 
 bool SourceEstimateOverlay::loadStc(const std::filesystem::path& path, int hemi)
 {
-    auto read = mne::InvSourceEstimate::read(path);
+    auto read = mne::SourceEstimate::read(path);
     if (!read) {
         mne::Log::warning("SourceEstimateOverlay::loadStc - {}", read.error().what());
         return false;
     }
-    mne::InvSourceEstimate& stc = *read;
+    mne::SourceEstimate& stc = *read;
 
     if (hemi == 0) {
         m_stcLh = stc;
@@ -100,7 +100,7 @@ void SourceEstimateOverlay::applyToSurface(BrainSurface* surface, int timeIndex)
         return;
 
     int hemi = surface->hemi();
-    const mne::InvSourceEstimate* stc = nullptr;
+    const mne::SourceEstimate* stc = nullptr;
     std::shared_ptr<Eigen::SparseMatrix<float>> interpMat;
 
     if (hemi == 0 && m_hasLh) {
@@ -271,7 +271,7 @@ void SourceEstimateOverlay::getDataRange(double& minVal, double& maxVal) const
     maxVal = std::numeric_limits<double>::lowest();
 
     // applyToSurface() colours |data|, so the range is that of the magnitudes
-    for (const mne::InvSourceEstimate* stc : {m_hasLh ? &m_stcLh : nullptr, m_hasRh ? &m_stcRh : nullptr}) {
+    for (const mne::SourceEstimate* stc : {m_hasLh ? &m_stcLh : nullptr, m_hasRh ? &m_stcRh : nullptr}) {
         if (stc && stc->data.size() > 0) {
             minVal = std::min(minVal, stc->data.cwiseAbs().minCoeff());
             maxVal = std::max(maxVal, stc->data.cwiseAbs().maxCoeff());
@@ -302,7 +302,7 @@ void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, in
     if (!surface)
         return;
 
-    const mne::InvSourceEstimate* stc = nullptr;
+    const mne::SourceEstimate* stc = nullptr;
     std::shared_ptr<Eigen::SparseMatrix<float>>* pMatPtr = nullptr;
 
     if (hemi == 0 && m_hasLh) {
@@ -366,7 +366,7 @@ void SourceEstimateOverlay::computeInterpolationMatrix(BrainSurface* surface, in
 
 //=============================================================================================================
 
-void SourceEstimateOverlay::setStcData(const mne::InvSourceEstimate& stc, int hemi)
+void SourceEstimateOverlay::setStcData(const mne::SourceEstimate& stc, int hemi)
 {
     if (hemi == 0) {
         m_stcLh = stc;

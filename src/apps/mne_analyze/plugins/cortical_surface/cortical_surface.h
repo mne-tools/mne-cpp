@@ -26,7 +26,7 @@
 
 #include "cortical_surface_global.h"
 #include <anShared/Plugins/abstractplugin.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -123,10 +123,10 @@ enum class CorticalSurfaceType
  * @brief Options for @ref CorticalSurface::runComputeSourceEstimate.
  *
  * The method string selects which inverse algorithm is dispatched:
- *   - "MNE", "dSPM", "sLORETA", "eLORETA" → @ref mne::InvMinimumNorm
- *   - "MxNE"                              → @ref mne::InvMxne
- *   - "Gamma-MAP"                         → @ref mne::InvGammaMap
- *   - "CMNE"                              → @ref mne::InvCMNE
+ *   - "MNE", "dSPM", "sLORETA", "eLORETA" → @ref mne::MinimumNorm
+ *   - "MxNE"                              → @ref mne::MxNE
+ *   - "Gamma-MAP"                         → @ref mne::GammaMAP
+ *   - "CMNE"                              → @ref mne::CMNE
  */
 struct CORTICAL_SURFACE_SHARED_EXPORT ComputeSourceEstimateOptions
 {
@@ -243,10 +243,10 @@ public:
      * Resets the time slider to sample 0 and re-publishes the overlay layer
      * on the shared @ref mne::viz::qt::MultimodalScene.
      */
-    void setSourceEstimate(const mne::InvSourceEstimate& stc);
+    void setSourceEstimate(const mne::SourceEstimate& stc);
 
     /** @return Current overlay (empty when none loaded). */
-    const mne::InvSourceEstimate& sourceEstimate() const;
+    const mne::SourceEstimate& sourceEstimate() const;
 
     /** @return Number of vertex rows in the overlay (0 if none). */
     int overlayRowCount() const;
@@ -546,7 +546,7 @@ private:
     QString m_lastStcDir;
 
     // Overlay state
-    mne::InvSourceEstimate m_stc;
+    mne::SourceEstimate m_stc;
     int m_currentSample = -1;
     float m_fThresh = 0.0f;
     float m_fMid = 0.5f;

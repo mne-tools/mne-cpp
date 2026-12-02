@@ -8,7 +8,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.7
  * @date     October, 2020
- * @brief    Contains the declaration of the InvDipoleFit class.
+ * @brief    Contains the declaration of the DipoleFit class.
  */
 
 #ifndef MNEANALYZE_DIPOLEFIT_H
@@ -21,7 +21,7 @@
 #include "dipolefit_global.h"
 #include <anShared/Plugins/abstractplugin.h>
 
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -62,11 +62,11 @@ namespace DIPOLEFITPLUGIN
 
 //=============================================================================================================
 /**
- * InvDipoleFit Plugin
+ * DipoleFit Plugin
  *
- * @brief The InvDipoleFit class provides a view with all currently loaded models.
+ * @brief The DipoleFit class provides a view with all currently loaded models.
  */
-class DIPOLEFITSHARED_EXPORT InvDipoleFit : public mne::analyze::AbstractPlugin
+class DIPOLEFITSHARED_EXPORT DipoleFit : public mne::analyze::AbstractPlugin
 {
     Q_OBJECT
     Q_PLUGIN_METADATA(IID "ansharedlib/1.0" FILE "dipolefit.json") //New Qt5 Plugin system replaces Q_EXPORT_PLUGIN2 macro
@@ -76,15 +76,15 @@ class DIPOLEFITSHARED_EXPORT InvDipoleFit : public mne::analyze::AbstractPlugin
 public:
     //=========================================================================================================
     /**
-     * Constructs a InvDipoleFit.
+     * Constructs a DipoleFit.
      */
-    InvDipoleFit();
+    DipoleFit();
 
     //=========================================================================================================
     /**
-     * Destroys the InvDipoleFit.
+     * Destroys the DipoleFit.
      */
-    virtual ~InvDipoleFit() override;
+    virtual ~DipoleFit() override;
 
     // AbstractPlugin functions
     virtual QSharedPointer<AbstractPlugin> clone() const override;
@@ -213,7 +213,7 @@ private:
      *
      * @param[in] set      new EDCSet to be sent.
      */
-    void newDipoleFit(mne::InvEcdSet set, const QString& sFitName);
+    void newDipoleFit(mne::Dipole set, const QString& sFitName);
 
     //=========================================================================================================
     /**
@@ -260,9 +260,9 @@ private:
     /**
      * Performs dipole fit calculation. Meant to be run on separate thread.
      *
-     * @return returs InvEcd set resulting from dipole fit.
+     * @return returs ECD set resulting from dipole fit.
      */
-    mne::InvEcdSet dipoleFitCalculation();
+    mne::Dipole dipoleFitCalculation();
 
     //=========================================================================================================
     /**
@@ -285,15 +285,15 @@ private:
     void triggerLoadingEnd(QString sMessage);
 
     QList<QSharedPointer<mne::analyze::AbstractModel>> m_ModelList; /**< List of models used in dipole fitting. Usded for storing for later selection. */
-    mne::InvDipoleFitSettings m_DipoleSettings;                     /**< Settings for dipole fit. */
+    mne::DipoleFitSettings m_DipoleSettings;                        /**< Settings for dipole fit. */
     QString m_sFitName;                                             /**< Fit name for dipole fit. */
 
     QPointer<mne::analyze::Communicator> m_pCommu; /**< Communicator for sending events. */
 
     QMutex m_FitMutex; /**< Mutex for thread-safing. */
 
-    std::future<mne::InvEcdSet> m_Future; /**< Future for performing fit calculations of separate thread. */
-    quint64 m_iFitGeneration = 0;         /**< Counts started fits, so that only the latest one reports its result. */
+    std::future<mne::Dipole> m_Future; /**< Future for performing fit calculations of separate thread. */
+    quint64 m_iFitGeneration = 0;      /**< Counts started fits, so that only the latest one reports its result. */
 
 signals:
 

@@ -41,12 +41,12 @@
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation_set.h>
 
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 
 #include <mne/core/dig_point_set.h>
 
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_dig_io.h>
@@ -233,7 +233,7 @@ std::string sourceName(const SourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;
@@ -449,7 +449,7 @@ int main(int argc, char* argv[])
     //########################################################################################
 
     // Load data
-    InvSourceEstimate sourceEstimate;
+    SourceEstimate sourceEstimate;
     Evoked evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIndexOption).toInt()).value();
 
     if (bAddRtSourceLoc) {
@@ -485,7 +485,7 @@ int main(int argc, char* argv[])
         //
         Info info = evoked.info;
 
-        InvOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
+        InverseOperator inverse_operator(info, t_clusteredFwd, noise_cov, 0.2f, 0.8f);
 
         if (!t_sFileClusteredInverse.isEmpty()) {
             if (auto written = inverse_operator.write(t_sFileClusteredInverse.toStdU16String()); !written) {
@@ -496,7 +496,7 @@ int main(int argc, char* argv[])
         //
         // Compute inverse solution
         //
-        InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+        MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
         sourceEstimate = minimumNorm.calculateInverse(evoked);
 
         if (sourceEstimate.empty())
@@ -567,7 +567,7 @@ int main(int argc, char* argv[])
     if (bAddRtSourceLoc) {
         // Write source estimate to temp files for visualization
         int nVertLh = t_clusteredFwd.src[0].nuse;
-        InvSourceEstimate stcLh, stcRh;
+        SourceEstimate stcLh, stcRh;
         stcLh.data = sourceEstimate.data.topRows(nVertLh);
         stcLh.vertices = sourceEstimate.vertices.head(nVertLh);
         stcLh.tmin = sourceEstimate.tmin;

@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/dsp/simulate.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
 #include <mne/core/covariance.h>
@@ -76,7 +76,7 @@ private slots:
         params.tmin = 0.0f;
         params.duration = 0.5f;
 
-        InvSourceEstimate stc = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc = simulateStc(activeVerts, allVerts, params);
 
         QVERIFY(!stc.empty());
         QCOMPARE(stc.data.rows(), static_cast<Eigen::Index>(20));
@@ -97,7 +97,7 @@ private slots:
         params.sfreq = 100.0f;
         params.duration = 1.0f;
 
-        InvSourceEstimate stc = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc = simulateStc(activeVerts, allVerts, params);
 
         QVERIFY(!stc.empty());
 
@@ -124,8 +124,8 @@ private slots:
         params.sfreq = 100.0f;
         params.duration = 0.1f;
 
-        InvSourceEstimate stc1 = simulateStc(activeVerts, allVerts, params);
-        InvSourceEstimate stc2 = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc1 = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc2 = simulateStc(activeVerts, allVerts, params);
 
         QVERIFY((stc1.data - stc2.data).norm() < 1e-15);
     }
@@ -137,7 +137,7 @@ private slots:
         VectorXi activeVerts(1);
         activeVerts << 999; // not in allVerts
 
-        InvSourceEstimate stc = simulateStc(activeVerts, allVerts);
+        SourceEstimate stc = simulateStc(activeVerts, allVerts);
         QVERIFY(stc.empty());
     }
 
@@ -155,7 +155,7 @@ private slots:
         waveforms.row(0) = VectorXd::Ones(100).transpose();
         waveforms.row(1) = VectorXd::Ones(100).transpose() * 2.0;
 
-        InvSourceEstimate stc = simulateStcFromWaveforms(waveforms, activeVerts, allVerts, 0.0f, 0.001f);
+        SourceEstimate stc = simulateStcFromWaveforms(waveforms, activeVerts, allVerts, 0.0f, 0.001f);
 
         QVERIFY(!stc.empty());
         QCOMPARE(stc.data.rows(), static_cast<Eigen::Index>(5));
@@ -176,7 +176,7 @@ private slots:
 
         MatrixXd waveforms(3, 10); // 3 rows but only 2 active verts
 
-        InvSourceEstimate stc = simulateStcFromWaveforms(waveforms, activeVerts, allVerts);
+        SourceEstimate stc = simulateStcFromWaveforms(waveforms, activeVerts, allVerts);
         QVERIFY(stc.empty());
     }
 
@@ -197,7 +197,7 @@ private slots:
         for (int i = 0; i < nSrc; ++i)
             verts(i) = i;
         MatrixXd srcData = MatrixXd::Ones(nSrc, nTimes);
-        InvSourceEstimate stc(srcData, verts, 0.0f, 0.001f);
+        SourceEstimate stc(srcData, verts, 0.0f, 0.001f);
 
         // Create info
         Info info;
@@ -233,7 +233,7 @@ private slots:
         MatrixXd srcData(nSrc, nTimes);
         srcData << 1, 2, 3, 4,
             5, 6, 7, 8;
-        InvSourceEstimate stc(srcData, verts, 0.0f, 0.001f);
+        SourceEstimate stc(srcData, verts, 0.0f, 0.001f);
 
         Info info;
         info.sfreq = 1000.0;
@@ -269,7 +269,7 @@ private slots:
         for (int i = 0; i < nSrc; ++i)
             verts(i) = i;
         MatrixXd srcData = MatrixXd::Zero(nSrc, nTimes);
-        InvSourceEstimate stc(srcData, verts, 0.0f, 0.001f);
+        SourceEstimate stc(srcData, verts, 0.0f, 0.001f);
 
         Info info;
         info.sfreq = 1000.0;
@@ -334,7 +334,7 @@ private slots:
 
         Forward fwd;
         fwd.sol.data = MatrixXd::Zero(nChan, 1);
-        const InvSourceEstimate stc(MatrixXd::Zero(1, nTimes), VectorXi::Zero(1), 0.0f, 0.001f);
+        const SourceEstimate stc(MatrixXd::Zero(1, nTimes), VectorXi::Zero(1), 0.0f, 0.001f);
 
         const Evoked evoked = simulateEvoked(fwd, stc, info, cov, nave, 7);
         QCOMPARE(evoked.data.rows(), Eigen::Index(nChan));
@@ -346,7 +346,7 @@ private slots:
     void testSimulateEvokedEmptyForward()
     {
         Forward fwd;
-        InvSourceEstimate stc;
+        SourceEstimate stc;
         Info info;
         Covariance cov;
 

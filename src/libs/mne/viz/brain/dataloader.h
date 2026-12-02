@@ -36,7 +36,7 @@
 #include <mne/core/transform.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
+#include <mne/inv/dipole_fit/dipole.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -153,9 +153,9 @@ public:
      * Load dipole set from a .dip file.
      *
      * @param[in] dipPath  Path to the dipole file.
-     * @return The loaded InvEcdSet (may be empty on failure).
+     * @return The loaded Dipole (may be empty on failure).
      */
-    static mne::InvEcdSet loadDipoles(const std::filesystem::path& dipPath);
+    static mne::Dipole loadDipoles(const std::filesystem::path& dipPath);
 
     /**
      * Load source space from a forward-solution FIF file.

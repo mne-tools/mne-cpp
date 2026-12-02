@@ -36,7 +36,7 @@
 #include <temporalfilterskill.h>
 #include <sourceestimationskill.h>
 
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 #include <Eigen/Core>
 
@@ -140,9 +140,9 @@ QByteArray readAllBytes(const QString& path)
     return f.readAll();
 }
 
-bool readStc(const QString& path, InvSourceEstimate& out)
+bool readStc(const QString& path, SourceEstimate& out)
 {
-    auto read = InvSourceEstimate::read(path.toStdU16String());
+    auto read = SourceEstimate::read(path.toStdU16String());
     if (read) {
         out = std::move(*read);
     }
@@ -390,8 +390,8 @@ void TestMnaSkillGraphEquivalence::testFilterThenSourceEstimationEquivalence()
     }
 
     // ── Value-level comparison ──────────────────────────────────────────────
-    InvSourceEstimate stcA;
-    InvSourceEstimate stcB;
+    SourceEstimate stcA;
+    SourceEstimate stcB;
     QVERIFY2(readStc(stcPathA, stcA), qPrintable("Could not parse STC A: " + stcPathA));
     QVERIFY2(readStc(stcPathB, stcB), qPrintable("Could not parse STC B: " + stcPathB));
 
@@ -443,7 +443,7 @@ void TestMnaSkillGraphEquivalence::testFilterThenSourceEstimationEquivalence()
                 break;
             }
         }
-        Log::warning("ACCEPTANCE CRITERION PARTIALLY SATISFIED: value-equal but byte-different STC outputs.\n  Size A: {}  Size B: {}\n  First differing byte offset: {}\n  Path A: {}\n  Path B: {}\n  Note: ignored fields = entire file header; value-equality verified via InvSourceEstimate::read.", bytesA.size(), bytesB.size(), firstDiff, stcPathA.toStdString(), stcPathB.toStdString());
+        Log::warning("ACCEPTANCE CRITERION PARTIALLY SATISFIED: value-equal but byte-different STC outputs.\n  Size A: {}  Size B: {}\n  First differing byte offset: {}\n  Path A: {}\n  Path B: {}\n  Note: ignored fields = entire file header; value-equality verified via SourceEstimate::read.", bytesA.size(), bytesB.size(), firstDiff, stcPathA.toStdString(), stcPathB.toStdString());
     }
 }
 

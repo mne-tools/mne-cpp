@@ -51,7 +51,7 @@ constexpr const char* kCheckpoint = "modelCheckpoint";
 //=============================================================================================================
 
 MinimumNormPanel::MinimumNormPanel(const std::string& method)
-: Panel("MinimumNormSettingsView", "InvMinimumNorm Settings")
+: Panel("MinimumNormSettingsView", "MinimumNorm Settings")
 {
     set_width(330);
     SettingsForm& f = form();

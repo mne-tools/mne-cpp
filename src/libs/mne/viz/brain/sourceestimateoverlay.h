@@ -32,7 +32,7 @@
 //=============================================================================================================
 
 #include "../viz_global.h"
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -223,7 +223,7 @@ public:
      * @param[in] stc        The source estimate data.
      * @param[in] hemi       Hemisphere index (0=lh, 1=rh).
      */
-    void setStcData(const mne::InvSourceEstimate& stc, int hemi);
+    void setStcData(const mne::SourceEstimate& stc, int hemi);
 
     //=========================================================================================================
     /**
@@ -283,10 +283,10 @@ private:
      */
     uint32_t valueToColor(double value, uint8_t alpha = 255) const;
 
-    mne::InvSourceEstimate m_stcLh; /**< Left hemisphere source estimate. */
-    mne::InvSourceEstimate m_stcRh; /**< Right hemisphere source estimate. */
-    bool m_hasLh = false;           /**< Flag indicating LH data loaded. */
-    bool m_hasRh = false;           /**< Flag indicating RH data loaded. */
+    mne::SourceEstimate m_stcLh; /**< Left hemisphere source estimate. */
+    mne::SourceEstimate m_stcRh; /**< Right hemisphere source estimate. */
+    bool m_hasLh = false;        /**< Flag indicating LH data loaded. */
+    bool m_hasRh = false;        /**< Flag indicating RH data loaded. */
 
     std::string m_colormap = "Hot"; /**< Current colormap name. */
     float m_threshMin = 0.0f;       /**< Minimum threshold. */

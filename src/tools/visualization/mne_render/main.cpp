@@ -25,7 +25,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/raw.h>
 #include <mne/fs/freesurfer_surface.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/viz/gpu/brain_frame.h>
 #include <mne/viz/views/camera.h>
 #include <mne/viz/figures/canvas.h>
@@ -328,7 +328,7 @@ int render_brain(const CommandLineParser& parser, const std::string& outFile, in
     Eigen::VectorXf activity = Eigen::VectorXf::Zero(vertexCount);
     float fmax = 0.f;
     if (parser.is_set("stc")) {
-        const Expected<InvSourceEstimate> stc = InvSourceEstimate::read(path_from_utf8(parser.value("stc")));
+        const Expected<SourceEstimate> stc = SourceEstimate::read(path_from_utf8(parser.value("stc")));
         if (!stc || stc->data.cols() == 0) {
             Log::critical("Cannot read the source estimate {}", parser.value("stc"));
             return 1;

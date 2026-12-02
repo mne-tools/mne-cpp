@@ -14,7 +14,7 @@
  * @ref mne::InvMneData ports MNE-C's @c mneMneDataRec together with the
  * code that fills it (@c mne_project_to_eigen_fields, @c mne_analyze's
  * @c compute_regularization / @c select_regularization and
- * @c compute_predicted_data). @ref mne::InvMinimumNorm::mneData fills it
+ * @c compute_predicted_data). @ref mne::MinimumNorm::mneData fills it
  * from its prepared inverse operator.
  */
 
@@ -40,7 +40,7 @@
 namespace mne
 {
 
-class InvOperator;
+class InverseOperator;
 
 //=============================================================================================================
 /**
@@ -70,13 +70,13 @@ public:
      * Fills all fields for one data set: projects it on the eigenfields, estimates the SNR and
      * lambda2 per time point, selects the lambda2 to use and computes the predicted data.
      *
-     * @param[in] inv    An inverse operator prepared with @ref InvOperator::prepare_inverse_operator.
+     * @param[in] inv    An inverse operator prepared with @ref InverseOperator::prepare_inverse_operator.
      * @param[in] data   Measured data, one row per channel of @p inv in its order, one column per time.
      * @param[in] snr    Power SNR for a fixed lambda2 (see @ref selectRegularization), <= 0 to use lambda2_est.
      *
      * @return The MNE data.
      */
-    static InvMneData compute(const InvOperator& inv, const Eigen::MatrixXd& data, double snr);
+    static InvMneData compute(const InverseOperator& inv, const Eigen::MatrixXd& data, double snr);
 
     //=========================================================================================================
     /**
@@ -91,7 +91,7 @@ public:
      * @param[in] inv    A prepared inverse operator.
      * @param[in] data   Measured data, one row per channel of @p inv, one column per time.
      */
-    void computeRegularization(const InvOperator& inv, const Eigen::MatrixXd& data);
+    void computeRegularization(const InverseOperator& inv, const Eigen::MatrixXd& data);
 
     //=========================================================================================================
     /**
@@ -101,7 +101,7 @@ public:
      * @param[in] inv   The prepared inverse operator used for computeRegularization.
      * @param[in] snr   Power SNR, <= 0 to use lambda2_est.
      */
-    void selectRegularization(const InvOperator& inv, double snr);
+    void selectRegularization(const InverseOperator& inv, double snr);
 
     //=========================================================================================================
     /**
@@ -111,7 +111,7 @@ public:
      *
      * @param[in] inv   The prepared inverse operator used for computeRegularization.
      */
-    void computePredicted(const InvOperator& inv);
+    void computePredicted(const InverseOperator& inv);
 
 public:
     Eigen::MatrixXd datap;       /**< Projection of the whitened data onto the eigenfields, components x times. */

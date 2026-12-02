@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/source_space/source_space.h>
@@ -111,12 +111,12 @@ static bool readWFile(const std::string& filename, VectorXd& data, VectorXi& ver
 static bool readStcFile(const std::string& filename, MatrixXd& data, VectorXi& vertices,
                         float& tmin, float& tstep)
 {
-    auto read = InvSourceEstimate::read(path_from_utf8(filename));
+    auto read = SourceEstimate::read(path_from_utf8(filename));
     if (!read) {
         Log::critical("{}", read.error().what());
         return false;
     }
-    const InvSourceEstimate& stc = *read;
+    const SourceEstimate& stc = *read;
 
     data = stc.data;
     vertices = stc.vertices;

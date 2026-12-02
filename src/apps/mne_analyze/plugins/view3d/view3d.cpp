@@ -298,7 +298,7 @@ void View3D::settingsChanged(mne::analyze::View3DParameters viewParameters)
 
 //=============================================================================================================
 
-void View3D::newDipoleFit(const mne::InvEcdSet& ecdSet)
+void View3D::newDipoleFit(const mne::Dipole& ecdSet)
 {
     m_p3DModel->addDipoles(ecdSet);
 }
@@ -308,7 +308,7 @@ void View3D::newDipoleFit(const mne::InvEcdSet& ecdSet)
 void View3D::onModelChanged(QSharedPointer<mne::analyze::AbstractModel> pNewModel)
 {
     if (pNewModel->getType() == MODEL_TYPE::ANSHAREDLIB_DIPOLEFIT_MODEL && !m_dipoleItems.contains(pNewModel.data())) {
-        newDipoleFit(qSharedPointerCast<DipoleFitModel>(pNewModel)->data(QModelIndex()).value<mne::InvEcdSet>());
+        newDipoleFit(qSharedPointerCast<DipoleFitModel>(pNewModel)->data(QModelIndex()).value<mne::Dipole>());
         m_dipoleItems.insert(pNewModel.data(), QPersistentModelIndex(m_p3DModel->index(m_p3DModel->rowCount() - 1, 0)));
     }
 }

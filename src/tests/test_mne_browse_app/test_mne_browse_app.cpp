@@ -40,8 +40,8 @@
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/mna/mna_file.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/mna/mna_project.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -584,7 +584,7 @@ void TestMneBrowseApp::exportsSourceEstimatesLikePython()
     const QString invPath = dir.filePath("sample-inv.fif");
     {
         const mne::Forward fwd(fwdPath.toStdU16String());
-        mne::InvOperator inv = mne::InvOperator::make_inverse_operator(
+        mne::InverseOperator inv = mne::InverseOperator::make_inverse_operator(
             mne::read_raw_fif(rawPath.toStdString()).value().info, fwd, mne::read_cov(covPath.toStdString()).value(), 0.2f, 0.8f);
         QVERIFY(inv.write(invPath.toStdU16String()));
     }
@@ -633,8 +633,8 @@ void TestMneBrowseApp::exportsSourceEstimatesLikePython()
     QCoreApplication::processEvents();
     QVERIFY2(result.startsWith("Exported 8 source-estimate file(s)"), qPrintable(result));
 
-    const mne::InvSourceEstimate lh(QDir(outDir).filePath("sample_audvis_left_auditory_dspm-lh.stc").toStdU16String());
-    const mne::InvSourceEstimate rh(QDir(outDir).filePath("sample_audvis_left_auditory_dspm-rh.stc").toStdU16String());
+    const mne::SourceEstimate lh(QDir(outDir).filePath("sample_audvis_left_auditory_dspm-lh.stc").toStdU16String());
+    const mne::SourceEstimate rh(QDir(outDir).filePath("sample_audvis_left_auditory_dspm-rh.stc").toStdU16String());
     // Reference values produced by mne.minimum_norm.apply_inverse(evoked["Left Auditory"], inv, 1 / 9, "dSPM")
     // with the inverse above (mne 1.11.0, channel names without spaces like the forward's)
     QCOMPARE(lh.data.rows(), Eigen::Index(3956));

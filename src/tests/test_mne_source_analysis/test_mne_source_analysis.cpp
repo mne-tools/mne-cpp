@@ -9,8 +9,8 @@
  * @version  dev
  * @date     June, 2026
  *
- * @brief    Coverage tests for EvokedSet, Info, InvOperator,
- *           InvMinimumNorm, SourceSpaces, Covariance, and FwdNamedMatrix.
+ * @brief    Coverage tests for EvokedSet, Info, InverseOperator,
+ *           MinimumNorm, SourceSpaces, Covariance, and FwdNamedMatrix.
  */
 
 #include <algorithm>
@@ -32,16 +32,15 @@
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fwd/source_space/source_spaces.h>
 
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -374,7 +373,7 @@ private slots:
         }
     }
 
-    // ── InvOperator ──────────────────────────────────────────────────
+    // ── InverseOperator ──────────────────────────────────────────────────
 
     void testMakeInverseOperator()
     {
@@ -387,7 +386,7 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         QVERIFY(invOp.source_nn.rows() > 0);
@@ -404,7 +403,7 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         // Write
@@ -413,7 +412,7 @@ private slots:
         QVERIFY(invOp.write(tmpFile.toStdU16String()));
 
         // Read back
-        const InvOperator invOp2(tmpFile.toStdU16String());
+        const InverseOperator invOp2(tmpFile.toStdU16String());
         QVERIFY(invOp2.source_nn.rows() > 0);
 
         QFile::remove(tmpFile);
@@ -430,14 +429,14 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
-        InvOperator prepared = invOp.prepare_inverse_operator(1, 1.0f / 9.0f, true, false);
+        InverseOperator prepared = invOp.prepare_inverse_operator(1, 1.0f / 9.0f, true, false);
         QVERIFY(prepared.source_nn.rows() > 0);
     }
 
-    // ── InvMinimumNorm ──────────────────────────────────────────────────────
+    // ── MinimumNorm ──────────────────────────────────────────────────────
 
     void testMinimumNormCalculateInverse()
     {
@@ -459,27 +458,27 @@ private slots:
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
         // Make and prepare inverse
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
         float lambda2 = 1.0f / 9.0f;
 
         // Test MNE
-        InvMinimumNorm mneMNE(invOp, lambda2, "MNE");
+        MinimumNorm mneMNE(invOp, lambda2, "MNE");
         QVERIFY(QString(mneMNE.getName()).contains("Norm") || QString(mneMNE.getName()).contains("MNE"));
 
-        InvSourceEstimate stcMNE = mneMNE.calculateInverse(evokedSet.evoked[0], false);
+        SourceEstimate stcMNE = mneMNE.calculateInverse(evokedSet.evoked[0], false);
         QVERIFY(stcMNE.data.rows() > 0);
         QVERIFY(stcMNE.data.cols() > 0);
 
         // Test dSPM
-        InvMinimumNorm mneDSPM(invOp, lambda2, "dSPM");
-        InvSourceEstimate stcDSPM = mneDSPM.calculateInverse(evokedSet.evoked[0], false);
+        MinimumNorm mneDSPM(invOp, lambda2, "dSPM");
+        SourceEstimate stcDSPM = mneDSPM.calculateInverse(evokedSet.evoked[0], false);
         QVERIFY(stcDSPM.data.rows() > 0);
 
         // Test sLORETA
-        InvMinimumNorm mneSLOR(invOp, lambda2, "sLORETA");
-        InvSourceEstimate stcSLOR = mneSLOR.calculateInverse(evokedSet.evoked[0], false);
+        MinimumNorm mneSLOR(invOp, lambda2, "sLORETA");
+        SourceEstimate stcSLOR = mneSLOR.calculateInverse(evokedSet.evoked[0], false);
         QVERIFY(stcSLOR.data.rows() > 0);
     }
 
@@ -494,10 +493,10 @@ private slots:
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             raw.info, fwd, cov, 0.2f, 0.8f, false, true);
 
-        InvMinimumNorm mne(invOp, 1.0f / 9.0f, "MNE");
+        MinimumNorm mne(invOp, 1.0f / 9.0f, "MNE");
         // getName() always returns "Minimum Norm Estimate" regardless of method variant
         QString name = QString(mne.getName());
         QVERIFY(!name.isEmpty());

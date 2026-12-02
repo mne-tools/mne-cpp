@@ -53,7 +53,7 @@
 
 namespace mne
 {
-class InvEcdSet;
+class Dipole;
 }
 
 namespace mne::viz::qt
@@ -87,7 +87,7 @@ public:
     // Helpers to populate the tree
     // Takes ownership of the sensor items and files them under a new checkable group item named @p type
     void addSensors(const QString& type, std::vector<std::unique_ptr<QStandardItem>> items);
-    void addDipoles(const mne::InvEcdSet& set);
+    void addDipoles(const mne::Dipole& set);
 
     // Add digitizer points with proper categorization (Cardinal, HPI, EEG, Extra)
     void addDigitizerData(std::span<const mne::DigPoint> digitizerPoints);

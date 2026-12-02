@@ -24,7 +24,7 @@
 #include <mne/base/circular_buffer.h>
 #include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -65,7 +65,7 @@ class InfoBase;
 
 namespace mne
 {
-class InvMinimumNorm;
+class MinimumNorm;
 }
 
 namespace mne
@@ -227,10 +227,10 @@ protected:
      *
      * @return The CMNE-corrected source estimate, or an empty estimate if prerequisites are missing.
      */
-    mne::InvSourceEstimate computeCmneInverse(const mne::Evoked& evoked,
-                                              const mne::SourceEstimateStream& inverse,
-                                              float fLambda2,
-                                              const QString& sModelCheckpoint);
+    mne::SourceEstimate computeCmneInverse(const mne::Evoked& evoked,
+                                           const mne::SourceEstimateStream& inverse,
+                                           float fLambda2,
+                                           const QString& sModelCheckpoint);
 
     QSharedPointer<mne::scan::PluginInputData<mne::scan::RealTimeFwdSolution>> m_pRTFSInput;       /**< The RealTimeFwdSolution input.*/
     QSharedPointer<mne::scan::PluginInputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSAInput; /**< The RealTimeMultiSampleArray input.*/

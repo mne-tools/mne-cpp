@@ -16,7 +16,7 @@
  * @date     March, 2015
  * @brief    Continuous head position tracking from the HPI coil signals of streaming MEG data.
  *
- * HeadPositionStream fits the HPI coils of @ref mne::InvHpiFit over a window of the newest samples each time a hop of
+ * HeadPositionStream fits the HPI coils of @ref mne::HPIFit over a window of the newest samples each time a hop of
  * new samples has arrived, so the head position is current to within one hop rather than one window. Each
  * fit starts from the last accepted head position; a fit whose mean coil error exceeds the limit is
  * reported but neither moves the head position nor seeds the next fit. It is synchronous: call it from
@@ -33,8 +33,8 @@
 #include <mne/engine/engine_global.h>
 #include <mne/core/transform.h>
 #include <mne/core/info.h>
-#include <mne/inv/hpi/inv_hpi_data_updater.h>
-#include <mne/inv/hpi/inv_hpi_fit.h>
+#include <mne/inv/hpi/hpi_data_updater.h>
+#include <mne/inv/hpi/hpi_fit.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -92,7 +92,7 @@ public:
      * @return The fit of the newest window, accepted or not, if one was due; none if fewer than three coil
      *         frequencies are set or the data has another channel count.
      */
-    [[nodiscard]] std::optional<HpiFitResult> update(const Eigen::MatrixXd& data);
+    [[nodiscard]] std::optional<HPIFit> update(const Eigen::MatrixXd& data);
 
     //=========================================================================================================
     /**
@@ -100,7 +100,7 @@ public:
      *
      * @return Whether the fit was accepted as the new head position.
      */
-    [[nodiscard]] bool accepted(const HpiFitResult& fit) const;
+    [[nodiscard]] bool accepted(const HPIFit& fit) const;
 
     //=========================================================================================================
     /**
@@ -162,15 +162,14 @@ public:
 private:
     std::shared_ptr<Info> m_info; /**< Measurement info of the data. */
     Settings m_settings;          /**< Coil frequencies and the sliding window. */
-    InvHpiDataUpdater m_updater;  /**< Channel selection, projectors and digitized coils. */
-    InvHpiFit m_fit;              /**< The coil fit. */
+    HPIDataUpdater m_updater;     /**< Channel selection, projectors and digitized coils. */
     Eigen::MatrixXd m_projectors; /**< SSP and compensation projectors. */
     Eigen::MatrixXd m_ring;       /**< The newest samples, written cyclically. */
     Eigen::Index m_next = 0;      /**< Column of the ring the next sample goes to. */
     Eigen::Index m_filled = 0;    /**< Samples in the ring. */
     Eigen::Index m_sinceFit = 0;  /**< Samples since the last fit. */
     bool m_order = false;         /**< Whether the next fit orders the coil frequencies. */
-    HpiFitResult m_last;          /**< Last accepted fit, the start of the next one. */
+    HPIFit m_last;                /**< Last accepted fit, the start of the next one. */
     Transform m_initial;          /**< Device to head transformation of the measurement info. */
 };
 

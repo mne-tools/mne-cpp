@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
-// Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, InvSssData,
+// Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
 //         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef, InvNamedVector,
 //         InvDeriv, InvDerivSet, DescriptionParser, InvMeasData, InvMeasDataSet
 //
@@ -41,7 +41,7 @@
 #include <mne/inv/inv_raw_info.h>
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/inv/inv_sss_data.h>
+#include <mne/inv/sss_info.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
@@ -54,7 +54,7 @@
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
-#include <mne/inv/inv_operator.h>
+#include <mne/inv/inverse_operator.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 #include "../common/fiff_edit.h"
@@ -275,7 +275,7 @@ private slots:
     // ── InvRawBufDef ──
     void rawBufDef_defaultConstruction();
 
-    // ── InvSssData ──
+    // ── SSSInfo ──
     void sssData_defaultConstruction();
     void sssData_copyConstruction();
     void sssData_readFromRawFile();
@@ -311,7 +311,7 @@ private slots:
     void rawInfo_loadWrittenFiles();
     void rawInfo_loadRejects();
 
-    // ── InvSparseNamedMatrix / InvSssData from written files ──
+    // ── InvSparseNamedMatrix / SSSInfo from written files ──
     void sparseNamedMatrix_readWritten();
     void sssData_readWritten();
 
@@ -464,12 +464,12 @@ void TestMneRawProjComp::rawBufDef_defaultConstruction()
 }
 
 //=============================================================================================================
-// InvSssData tests
+// SSSInfo tests
 //=============================================================================================================
 
 void TestMneRawProjComp::sssData_defaultConstruction()
 {
-    InvSssData sss;
+    SSSInfo sss;
     QCOMPARE(sss.job, 0);
     QCOMPARE(sss.coord_frame, 0);
     QCOMPARE(sss.nchan, 0);
@@ -479,7 +479,7 @@ void TestMneRawProjComp::sssData_defaultConstruction()
 
 void TestMneRawProjComp::sssData_copyConstruction()
 {
-    InvSssData orig;
+    SSSInfo orig;
     orig.job = 42;
     orig.coord_frame = FIFFV_COORD_HEAD;
     orig.nchan = 306;
@@ -490,7 +490,7 @@ void TestMneRawProjComp::sssData_copyConstruction()
     orig.comp_info.resize(3);
     orig.comp_info << 1, 2, 3;
 
-    InvSssData copy(orig);
+    SSSInfo copy(orig);
     QCOMPARE(copy.job, 42);
     QCOMPARE(copy.coord_frame, (int)FIFFV_COORD_HEAD);
     QCOMPARE(copy.nchan, 306);
@@ -504,7 +504,7 @@ void TestMneRawProjComp::sssData_copyConstruction()
 void TestMneRawProjComp::sssData_readFromRawFile()
 {
     // SSS data may or may not be present in the test file
-    auto sss = InvSssData::read(rawPath().toStdU16String());
+    auto sss = SSSInfo::read(rawPath().toStdU16String());
     // The test file is from Elekta Neuromag, should have SSS info
     // If NULL, that's also a valid result (no SSS data)
     if (sss) {
@@ -515,7 +515,7 @@ void TestMneRawProjComp::sssData_readFromRawFile()
 
 void TestMneRawProjComp::sssData_printOutput()
 {
-    InvSssData sss;
+    SSSInfo sss;
     sss.job = 1;
     sss.coord_frame = FIFFV_COORD_HEAD;
     sss.nchan = 306;
@@ -1080,7 +1080,7 @@ void TestMneRawProjComp::sssData_readWritten()
 {
     QTemporaryDir dir;
     const auto valid = writeSss(dir, "sss.fif", 11);
-    const auto sss = InvSssData::read(valid);
+    const auto sss = SSSInfo::read(valid);
     QVERIFY(sss);
     QCOMPARE(sss->job, 1);
     QCOMPARE(sss->coord_frame, FIFFV_COORD_HEAD);
@@ -1094,16 +1094,16 @@ void TestMneRawProjComp::sssData_readWritten()
     for (const int kind : {FIFF_SSS_JOB, FIFF_SSS_FRAME, FIFF_SSS_ORIGIN, FIFF_SSS_ORD_IN, FIFF_SSS_ORD_OUT, FIFF_SSS_NMAG, FIFF_SSS_COMPONENTS}) {
         const std::filesystem::path broken = dir.filePath(QString("sss-%1.fif").arg(kind)).toStdU16String();
         QVERIFY(copyFiffWithout(valid, broken, [kind](int block, int tag) { return block == FIFFB_SSS_INFO && tag == kind; }));
-        QVERIFY(!InvSssData::read(broken));
+        QVERIFY(!SSSInfo::read(broken));
     }
 
     // The component list must fit the expansion orders: 2 * (2 + 2) + 1 * (2 + 1) = 11
     ScopedLogCapture capture;
-    QVERIFY(!InvSssData::read(writeSss(dir, "short.fif", 10)));
+    QVERIFY(!SSSInfo::read(writeSss(dir, "short.fif", 10)));
     QVERIFY(capture.contains(Log::Level::Critical, "Number of SSS components does not match the expansion orders"));
 
     // An unknown coordinate frame is reported as such
-    InvSssData odd(*sss);
+    SSSInfo odd(*sss);
     odd.coord_frame = 4711;
     std::ostringstream out;
     odd.print(out);

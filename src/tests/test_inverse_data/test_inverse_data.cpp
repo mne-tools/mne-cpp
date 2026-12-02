@@ -9,7 +9,7 @@
  * @date     March, 2026
  * @brief    Data-driven tests exercising the inverse library with real .fif data.
  *           Builds inverse operator from forward+covariance, computes MNE/dSPM/sLORETA,
- *           exercises HPI model parameters, InvSensorSet, InvEcdSet, InvDipoleFitSettings.
+ *           exercises HPI model parameters, HPISensorSet, Dipole, DipoleFitSettings.
  */
 //=============================================================================================================
 
@@ -33,22 +33,21 @@
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/surface/surface_or_volume.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/fwd/forward.h>
 
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/rap_music/inv_rap_music.h>
-#include <mne/inv/rap_music/inv_dipole.h>
-#include <mne/inv/dipole_fit/inv_ecd.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
-#include <mne/inv/hpi/inv_hpi_model_parameters.h>
-#include <mne/inv/hpi/inv_sensor_set.h>
-#include <mne/inv/hpi/inv_signal_model.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/rap_music/rap_music.h>
+#include <mne/inv/rap_music/music_dipole.h>
+#include <mne/inv/dipole_fit/ecd.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/hpi/hpi_model_parameters.h>
+#include <mne/inv/hpi/hpi_sensor_set.h>
+#include <mne/inv/hpi/hpi_signal_model.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -70,10 +69,10 @@ using namespace Eigen;
  * @param[in] step      Keep every step-th source (e.g. 15 → ~500 sources).
  * @return  Inverse operator built from the subsampled forward.
  */
-static InvOperator makeSmallInverseOp(const Info& info,
-                                      const Forward& fwd,
-                                      const Covariance& noiseCov,
-                                      int step)
+static InverseOperator makeSmallInverseOp(const Info& info,
+                                          const Forward& fwd,
+                                          const Covariance& noiseCov,
+                                          int step)
 {
     Forward small(fwd);
     const bool isFixed = small.isFixedOrient();
@@ -140,7 +139,7 @@ static InvOperator makeSmallInverseOp(const Info& info,
     small.source_nn = nn;
 
     // 5. Build inverse operator from the reduced forward
-    return InvOperator::make_inverse_operator(
+    return InverseOperator::make_inverse_operator(
         info, small, noiseCov, 0.2f, 0.8f, false, true);
 }
 
@@ -162,7 +161,7 @@ static InvOperator makeSmallInverseOp(const Info& info,
  * @param[in,out] inv   Inverse operator whose source spaces are modified
  *                       in-place.
  */
-static void stripSourceSpaceGeometry(InvOperator& inv)
+static void stripSourceSpaceGeometry(InverseOperator& inv)
 {
     for (qint32 h = 0; h < inv.src.size(); ++h) {
         SourceSpace& sp = inv.src[h];
@@ -215,7 +214,7 @@ private:
     Forward m_fwd;
     Covariance m_noiseCov;
     Info m_info;
-    InvOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
+    InverseOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
     bool m_bDataLoaded;
 
     bool hasData() const
@@ -267,7 +266,7 @@ private slots:
 
         // Pre-compute the standard inverse operator (most tests share it)
         if (m_bDataLoaded) {
-            m_invOp = InvOperator::make_inverse_operator(
+            m_invOp = InverseOperator::make_inverse_operator(
                 m_info, m_fwd, m_noiseCov, 0.2f, 0.8f, false, true);
         }
     }
@@ -299,7 +298,7 @@ private slots:
 
         // Build a small inverse operator (~500 sources instead of ~8000)
         // to keep source-space I/O feasible within CI time limits.
-        InvOperator smallInv = makeSmallInverseOp(m_info, m_fwd, m_noiseCov, 15);
+        InverseOperator smallInv = makeSmallInverseOp(m_info, m_fwd, m_noiseCov, 15);
         QVERIFY2(smallInv.nchan > 0, "Failed to build small inverse operator");
         Log::debug("Small inverse for roundtrip: nsource= {}", smallInv.nsource);
 
@@ -321,7 +320,7 @@ private slots:
         Log::debug("Written inverse file size: {} bytes ( {} MB)", fi.size(), (fi.size() / 1024.0 / 1024.0));
 
         // Read it back
-        const InvOperator invRead(invPath.toStdU16String());
+        const InverseOperator invRead(invPath.toStdU16String());
 
         // Compare key fields
         QCOMPARE(invRead.nchan, smallInv.nchan);
@@ -365,12 +364,12 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         float snr = 3.0f;
         float lambda2 = 1.0f / (snr * snr);
 
-        InvOperator prepared = invOp.prepare_inverse_operator(
+        InverseOperator prepared = invOp.prepare_inverse_operator(
             1, // nave
             lambda2,
             true, // dSPM
@@ -391,18 +390,18 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         float lambda2 = 1.0f / 9.0f;
 
-        InvOperator prepared = invOp.prepare_inverse_operator(
+        InverseOperator prepared = invOp.prepare_inverse_operator(
             1, lambda2, false, true); // sLORETA
 
         QVERIFY(prepared.nchan > 0);
     }
 
     //=========================================================================
-    // InvMinimumNorm dSPM from evoked
+    // MinimumNorm dSPM from evoked
     //=========================================================================
     void minimumNorm_dSPM_fromEvoked()
     {
@@ -411,7 +410,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         // Read evoked data
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
@@ -430,10 +429,10 @@ private slots:
         float tstep = 1.0f / pickedEvoked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "dSPM");
+        MinimumNorm mn(invOp, lambda2, "dSPM");
         mn.doInverseSetup(evoked.nave, false);
 
-        InvSourceEstimate stc = mn.calculateInverse(
+        SourceEstimate stc = mn.calculateInverse(
             pickedEvoked.data, tmin, tstep, false);
 
         QVERIFY(!stc.empty());
@@ -443,7 +442,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvMinimumNorm MNE from evoked
+    // MinimumNorm MNE from evoked
     //=========================================================================
     void minimumNorm_MNE_fromEvoked()
     {
@@ -452,7 +451,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
         QFile evkFile(evkPath);
@@ -466,10 +465,10 @@ private slots:
         float tstep = 1.0f / pickedEvoked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "MNE");
+        MinimumNorm mn(invOp, lambda2, "MNE");
         mn.doInverseSetup(evoked.nave, false);
 
-        InvSourceEstimate stc = mn.calculateInverse(
+        SourceEstimate stc = mn.calculateInverse(
             pickedEvoked.data, tmin, tstep, false);
 
         QVERIFY(!stc.empty());
@@ -478,7 +477,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvMinimumNorm sLORETA from evoked
+    // MinimumNorm sLORETA from evoked
     //=========================================================================
     void minimumNorm_sLORETA_fromEvoked()
     {
@@ -487,7 +486,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
         QFile evkFile(evkPath);
@@ -501,10 +500,10 @@ private slots:
         float tstep = 1.0f / pickedEvoked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "sLORETA");
+        MinimumNorm mn(invOp, lambda2, "sLORETA");
         mn.doInverseSetup(evoked.nave, false);
 
-        InvSourceEstimate stc = mn.calculateInverse(
+        SourceEstimate stc = mn.calculateInverse(
             pickedEvoked.data, tmin, tstep, false);
 
         QVERIFY(!stc.empty());
@@ -513,7 +512,7 @@ private slots:
     }
 
     //=========================================================================
-    // InvMinimumNorm: method switching
+    // MinimumNorm: method switching
     //=========================================================================
     void minimumNorm_methodSwitching()
     {
@@ -522,10 +521,10 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         float lambda2 = 1.0f / 9.0f;
-        InvMinimumNorm mn(invOp, lambda2, "dSPM");
+        MinimumNorm mn(invOp, lambda2, "dSPM");
 
         // Switch methods
         mn.setMethod("MNE");
@@ -550,7 +549,7 @@ private slots:
         if (m_invOp.nchan == 0)
             QSKIP("Failed to build inverse operator");
 
-        InvOperator invOp = m_invOp;
+        InverseOperator invOp = m_invOp;
 
         // Create a small STC
         QString evkPath = m_sDataPath + "/MEG/sample/sample_audvis-ave.fif";
@@ -565,9 +564,9 @@ private slots:
         float tstep = 1.0f / pickedEvoked.info.sfreq;
         float lambda2 = 1.0f / 9.0f;
 
-        InvMinimumNorm mn(invOp, lambda2, "dSPM");
+        MinimumNorm mn(invOp, lambda2, "dSPM");
         mn.doInverseSetup(evoked.nave, false);
-        InvSourceEstimate stc = mn.calculateInverse(
+        SourceEstimate stc = mn.calculateInverse(
             pickedEvoked.data, tmin, tstep, false);
 
         if (stc.empty())
@@ -581,34 +580,34 @@ private slots:
         QVERIFY(stc.write(basePath.toStdU16String()));
 
         // Read back
-        const InvSourceEstimate stc2(basePath.toStdU16String());
+        const SourceEstimate stc2(basePath.toStdU16String());
         QCOMPARE(stc2.data.rows(), stc.data.rows());
         QCOMPARE(stc2.data.cols(), stc.data.cols());
     }
 
     //=========================================================================
-    // InvRapMusic with forward solution
+    // RAPMUSIC with forward solution
     //=========================================================================
     void rapMusic_initWithFwd()
     {
         if (!m_bDataLoaded)
             QSKIP("Required data not loaded");
 
-        // InvRapMusic needs a forward solution
-        InvRapMusic rap;
+        // RAPMUSIC needs a forward solution
+        RAPMUSIC rap;
         QVERIFY(rap.init(m_fwd, false, 2, 0.5));
     }
 
     //=========================================================================
-    // InvEcdSet: save and load roundtrip
+    // Dipole: save and load roundtrip
     //=========================================================================
     void ecdSet_saveLoadRoundtrip()
     {
-        InvEcdSet set;
+        Dipole set;
 
         // Build a set of test dipoles
         for (int i = 0; i < 5; ++i) {
-            InvEcd ecd;
+            ECD ecd;
             ecd.rd = Vector3f(0.01f * i, 0.02f, 0.03f);
             ecd.Q = Vector3f(1e-9f, 0.0f, 0.0f);
             ecd.good = (i % 2 == 0) ? 0.9 : 0.5;
@@ -637,11 +636,11 @@ private slots:
     }
 
     //=========================================================================
-    // InvDipoleFitSettings: exercise settings construction
+    // DipoleFitSettings: exercise settings construction
     //=========================================================================
     void dipoleFitSettings_construct()
     {
-        InvDipoleFitSettings settings;
+        DipoleFitSettings settings;
         settings.include_meg = true;
         settings.include_eeg = false;
         settings.tmin = 0.032f;
@@ -657,25 +656,25 @@ private slots:
     }
 
     //=========================================================================
-    // InvHpiModelParameters: construction and access
+    // HPIModelParameters: construction and access
     //=========================================================================
     void hpiModelParams_construct()
     {
         // The coil count follows the frequencies; without a line frequency the basic model is used
         const std::vector<int> hpiFreqs{293, 307, 314, 321};
-        const InvHpiModelParameters params(hpiFreqs, 600, 0, false);
+        const HPIModelParameters params(hpiFreqs, 600, 0, false);
         QCOMPARE(params.iNHpiCoils(), 4);
         QCOMPARE(params.iSampleFreq(), 600);
         QVERIFY(params.bBasic());
-        QVERIFY(!InvHpiModelParameters(hpiFreqs, 600, 50, false).bBasic());
+        QVERIFY(!HPIModelParameters(hpiFreqs, 600, 50, false).bBasic());
     }
 
     //=========================================================================
-    // InvSensorSet: construction
+    // HPISensorSet: construction
     //=========================================================================
     void sensorSet_construct()
     {
-        InvSensorSet sensors;
+        HPISensorSet sensors;
         QVERIFY(sensors.ncoils() == 0 || true); // Default should be empty or zero
     }
 
@@ -687,7 +686,7 @@ private slots:
         if (!m_bDataLoaded)
             QSKIP("Required data not loaded");
 
-        InvOperator invOp = InvOperator::make_inverse_operator(
+        InverseOperator invOp = InverseOperator::make_inverse_operator(
             m_info, m_fwd, m_noiseCov,
             0.0f, // loose=0 (fixed)
             0.8f, // depth
@@ -700,7 +699,7 @@ private slots:
             QVERIFY(invOp.nsource > 0);
 
             float lambda2 = 1.0f / 9.0f;
-            InvOperator prepared = invOp.prepare_inverse_operator(
+            InverseOperator prepared = invOp.prepare_inverse_operator(
                 1, lambda2, true, false);
             QVERIFY(prepared.nchan > 0);
         }

@@ -173,7 +173,7 @@ if (trainer.check_prerequisites({"torch", "mne", "numpy"}).empty()) {
 
 ## CMNE Workflow
 
-CMNE is implemented by `mne::InvCMNE` in the inverse library: it z-scores the dSPM estimate and re-weights each time point with the prediction of an LSTM run in ONNX Runtime from the previous contextual estimates (Dinh et al. 2021); see the [Inverse Estimation API](/docs/api/inv/). Use `ONNXModel` directly for other ONNX networks.
+CMNE is implemented by `mne::CMNE` in the inverse library: it z-scores the dSPM estimate and re-weights each time point with the prediction of an LSTM run in ONNX Runtime from the previous contextual estimates (Dinh et al. 2021); see the [Inverse Estimation API](/docs/api/inv/). Use `ONNXModel` directly for other ONNX networks.
 
 ## MNE-Python Cross-Reference
 

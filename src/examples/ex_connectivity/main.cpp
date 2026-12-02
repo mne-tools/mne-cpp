@@ -33,13 +33,12 @@
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fs/freesurfer_surface_set.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/base/log.h>
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
@@ -379,7 +378,7 @@ int main(int argc, char* argv[])
                                  fTMin,
                                  fTMax);
 
-    InvSourceEstimate sourceEstimateEvoked;
+    SourceEstimate sourceEstimateEvoked;
     VectorXi vDataIndices;
 
     StringList exclude = raw.info.bads;
@@ -426,7 +425,7 @@ int main(int argc, char* argv[])
         t_Fwd = Forward(sFwd.toStdU16String(), {.surf_ori = true});
 
         // Load data
-        InvSourceEstimate sourceEstimate;
+        SourceEstimate sourceEstimate;
 
         double lambda2 = 1.0 / pow(dSnr, 2);
         QString method(sSourceLocMethod);
@@ -446,14 +445,14 @@ int main(int argc, char* argv[])
             t_clusteredFwd = t_Fwd;
         }
 
-        InvOperator inverse_operator(raw.info,
-                                     t_clusteredFwd,
-                                     noise_cov,
-                                     0.2f,
-                                     0.8f);
+        InverseOperator inverse_operator(raw.info,
+                                         t_clusteredFwd,
+                                         noise_cov,
+                                         0.2f,
+                                         0.8f);
 
         // Compute inverse solution
-        InvMinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+        MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
         minimumNorm.doInverseSetup(1, true);
 
         picks = raw.info.pick_types("all", true, false, {}, exclude);
@@ -472,7 +471,7 @@ int main(int argc, char* argv[])
             }
         }
 
-        InvMinimumNorm minimumNormEvoked(inverse_operator, lambda2, method.toStdString());
+        MinimumNorm minimumNormEvoked(inverse_operator, lambda2, method.toStdString());
         sourceEstimateEvoked = minimumNormEvoked.calculateInverse(evoked, false);
         pConnectivitySettingsManager->m_matEvoked = evoked.data;
         pConnectivitySettingsManager->m_matEvokedSource = sourceEstimateEvoked.data;
@@ -562,7 +561,7 @@ int main(int argc, char* argv[])
     } else {
         // Add source estimate for source-level visualization
         int nVertLh = t_clusteredFwd.src[0].nuse;
-        InvSourceEstimate stcLh, stcRh;
+        SourceEstimate stcLh, stcRh;
         stcLh.data = sourceEstimateEvoked.data.topRows(nVertLh);
         stcLh.vertices = sourceEstimateEvoked.vertices.head(nVertLh);
         stcLh.tmin = sourceEstimateEvoked.tmin;

@@ -1316,9 +1316,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvOperator",
+      "name": "InverseOperator",
       "module": "inv",
-      "header": "inv/inv_operator.h",
+      "header": "inv/inverse_operator.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_inverse_operator",
       "mne_python": "mne.InverseOperator",
@@ -1488,9 +1488,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvMinimumNorm",
+      "name": "MinimumNorm",
       "module": "inv",
-      "header": "inv/minimum_norm/inv_minimum_norm.h",
+      "header": "inv/minimum_norm/minimum_norm.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_compute_mne / mne_compute_raw_inverse",
       "mne_python": "mne.minimum_norm.apply_inverse",
@@ -1513,14 +1513,14 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvCMNE",
+      "name": "CMNE",
       "module": "inv",
-      "header": "inv/minimum_norm/inv_cmne.h",
+      "header": "inv/minimum_norm/cmne.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_inv_cmne",
+      "test": "test_cmne",
       "example": "ex_inverse_cmne",
       "example_snippet": [
         "ex_inverse_cmne/main.cpp#inv_cmne_usage"
@@ -1538,14 +1538,14 @@
       "python_url": null
     },
     {
-      "name": "InvLCMV",
+      "name": "LCMV",
       "module": "inv",
-      "header": "inv/beamformer/inv_lcmv.h",
+      "header": "inv/beamformer/lcmv.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.beamformer.make_lcmv / apply_lcmv",
       "sklearn": null,
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "example": "ex_inv_beamformer",
       "example_snippet": [
         "ex_inv_beamformer/main.cpp#inv_lcmv_usage"
@@ -1563,14 +1563,14 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvDICS",
+      "name": "DICS",
       "module": "inv",
-      "header": "inv/beamformer/inv_dics.h",
+      "header": "inv/beamformer/dics.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.beamformer.make_dics / apply_dics",
       "sklearn": null,
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "example": "ex_inv_beamformer",
       "example_snippet": [
         "ex_inv_beamformer/main.cpp#inv_dics_usage"
@@ -1588,9 +1588,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvRapMusic",
+      "name": "RAPMUSIC",
       "module": "inv",
-      "header": "inv/rap_music/inv_rap_music.h",
+      "header": "inv/rap_music/rap_music.h",
       "origin": "mne-c",
       "mne_c_tool": "libmne (rap_music)",
       "mne_python": "mne.beamformer.rap_music",
@@ -1612,9 +1612,9 @@
       "python_url": null
     },
     {
-      "name": "InvTrapMusic",
+      "name": "TRAPMUSIC",
       "module": "inv",
-      "header": "inv/rap_music/inv_trap_music.h",
+      "header": "inv/rap_music/trap_music.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.beamformer.trap_music",
@@ -1636,14 +1636,14 @@
       "python_url": null
     },
     {
-      "name": "InvDipoleFit",
+      "name": "DipoleFit",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_dipole_fit.h",
+      "header": "inv/dipole_fit/dipole_fit.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_dipole_fit",
       "mne_python": "mne.fit_dipole",
       "sklearn": null,
-      "test": "test_inv_dipole_fit_python",
+      "test": "test_dipole_fit_python",
       "example": "ex_inv_dipole_fit",
       "example_snippet": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
@@ -1661,9 +1661,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvMxne",
+      "name": "MxNE",
       "module": "inv",
-      "header": "inv/sparse/inv_mxne.h",
+      "header": "inv/sparse/mxne.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.inverse_sparse.mixed_norm",
@@ -1687,9 +1687,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvGammaMap",
+      "name": "GammaMAP",
       "module": "inv",
-      "header": "inv/sparse/inv_gamma_map.h",
+      "header": "inv/sparse/gamma_map.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.inverse_sparse.gamma_map",
@@ -1712,9 +1712,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvTfMxne",
+      "name": "TFMxNE",
       "module": "inv",
-      "header": "inv/sparse/inv_tf_mxne.h",
+      "header": "inv/sparse/tf_mxne.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.inverse_sparse.tf_mixed_norm",
@@ -1736,14 +1736,14 @@
       "python_url": null
     },
     {
-      "name": "InvHpiFit",
+      "name": "HPIFit",
       "module": "inv",
-      "header": "inv/hpi/inv_hpi_fit.h",
+      "header": "inv/hpi/hpi_fit.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": "libmne (hpi_fit)",
       "mne_python": "mne.chpi",
       "sklearn": null,
-      "test": "test_hpiFit",
+      "test": "test_hpi_fit",
       "example": "ex_inv_hpi",
       "example_snippet": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
@@ -1760,9 +1760,9 @@
       "python_url": null
     },
     {
-      "name": "InvSourceEstimate",
+      "name": "SourceEstimate",
       "module": "inv",
-      "header": "inv/inv_source_estimate.h",
+      "header": "inv/source_estimate.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.SourceEstimate",
@@ -1785,9 +1785,9 @@
       "python_url": null
     },
     {
-      "name": "InvVectorSourceEstimate",
+      "name": "VectorSourceEstimate",
       "module": "inv",
-      "header": "inv/inv_vector_source_estimate.h",
+      "header": "inv/vector_source_estimate.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.VectorSourceEstimate",
@@ -1810,9 +1810,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "InvVolumeSourceEstimate",
+      "name": "VolSourceEstimate",
       "module": "inv",
-      "header": "inv/inv_volume_source_estimate.h",
+      "header": "inv/vol_source_estimate.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.VolumeSourceEstimate",
@@ -1834,34 +1834,9 @@
       "python_url": null
     },
     {
-      "name": "InvSourceEstimateIO",
+      "name": "LabelTimeCourse",
       "module": "inv",
-      "header": "inv/inv_source_estimate_io.h",
-      "origin": "mne-python",
-      "mne_c_tool": "mne_process_stc",
-      "mne_python": "mne.SourceEstimate.save / read",
-      "sklearn": null,
-      "test": "test_source_estimate_io",
-      "example": "ex_inv_api",
-      "example_snippet": [
-        "ex_inv_api/main.cpp#inv_source_estimate_io_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "done",
-      "documented": true,
-      "sidebar_position": 15,
-      "guide": null,
-      "python_equiv": "mne.SourceEstimate.save / read",
-      "python_url": null,
-      "equivalence": "equivalent"
-    },
-    {
-      "name": "InvLabelTimeCourse",
-      "module": "inv",
-      "header": "inv/inv_label_time_course.h",
+      "header": "inv/label_time_course.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.extract_label_time_course",
@@ -1883,9 +1858,9 @@
       "python_url": null
     },
     {
-      "name": "InvResolutionMatrix",
+      "name": "ResolutionMatrix",
       "module": "inv",
-      "header": "inv/inv_resolution_matrix.h",
+      "header": "inv/resolution_matrix.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.minimum_norm.make_inverse_resolution_matrix",
@@ -1893,7 +1868,9 @@
       "test": "test_resolution_matrix",
       "example": "ex_inv_api",
       "example_snippet": [
-        "ex_inv_api/main.cpp#inv_resolution_matrix_usage"
+        "ex_inv_api/main.cpp#inv_resolution_matrix_usage",
+        "ex_inv_api/main.cpp#mne_cortical_map_usage",
+        "ex_inv_api/main.cpp#resolution_metrics_usage"
       ],
       "example_mode": "run",
       "required_data": [
@@ -3099,7 +3076,7 @@
       "mne_c_tool": "libmne (simplex)",
       "mne_python": "scipy.optimize.fmin",
       "sklearn": null,
-      "test": "test_hpiFit",
+      "test": "test_hpi_fit",
       "example": "ex_math",
       "example_snippet": [
         "ex_math/main.cpp#simplex_minimize"
@@ -5637,30 +5614,6 @@
       "python_url": null
     },
     {
-      "name": "InvCorticalMap",
-      "module": "inv",
-      "header": "inv/inv_cortical_map.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_inv_api",
-      "example_snippet": [
-        "ex_inv_api/main.cpp#mne_cortical_map_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 59,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "InvCovMatrix",
       "module": "inv",
       "header": "inv/inv_cov_matrix.h",
@@ -6135,9 +6088,9 @@
       "python_url": null
     },
     {
-      "name": "InvSssData",
+      "name": "SSSInfo",
       "module": "inv",
-      "header": "inv/inv_sss_data.h",
+      "header": "inv/sss_info.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6391,27 +6344,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 5,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "StatsSourceMetrics",
-      "module": "stats",
-      "header": "stats/stats_source_metrics.h",
-      "origin": "mne-python (scipy/sklearn)",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_stats",
-      "example_snippet": [
-        "ex_stats/main.cpp#stats_source_metrics_usage"
-      ],
-      "example_mode": "run",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 6,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -7704,14 +7636,14 @@
       "python_url": null
     },
     {
-      "name": "InvBeamformer",
+      "name": "Beamformer",
       "module": "inv",
-      "header": "inv/beamformer/inv_beamformer.h",
+      "header": "inv/beamformer/beamformer.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_beamformer",
       "example": "ex_inv_beamformer",
       "example_snippet": [
         "ex_inv_beamformer/main.cpp#inv_lcmv_usage"
@@ -7728,32 +7660,9 @@
       "python_url": null
     },
     {
-      "name": "InvBeamformerCompute",
+      "name": "MUSICDipole",
       "module": "inv",
-      "header": "inv/beamformer/inv_beamformer_compute.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Static numerical core (filter weights, power, regularised inverses) shared by InvLCMV and InvDICS; callers use those.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 21,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_inv_beamformer/main.cpp#inv_lcmv_usage",
-        "ex_inv_beamformer/main.cpp#inv_dics_usage"
-      ]
-    },
-    {
-      "name": "InvDipole",
-      "module": "inv",
-      "header": "inv/rap_music/inv_dipole.h",
+      "header": "inv/rap_music/music_dipole.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7775,14 +7684,14 @@
       "python_url": null
     },
     {
-      "name": "InvDipoleFitData",
+      "name": "DipoleFitData",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_dipole_fit_data.h",
+      "header": "inv/dipole_fit/dipole_fit_data.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dipole_fit_python",
       "example": "ex_inv_dipole_fit",
       "example_snippet": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
@@ -7799,9 +7708,9 @@
       "python_url": null
     },
     {
-      "name": "InvDipoleFitSettings",
+      "name": "DipoleFitSettings",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_dipole_fit_settings.h",
+      "header": "inv/dipole_fit/dipole_fit_settings.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7816,9 +7725,9 @@
       "python_url": null
     },
     {
-      "name": "InvDipoleForward",
+      "name": "DipoleForward",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_dipole_forward.h",
+      "header": "inv/dipole_fit/dipole_forward.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7840,9 +7749,9 @@
       "python_url": null
     },
     {
-      "name": "InvEcd",
+      "name": "ECD",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_ecd.h",
+      "header": "inv/dipole_fit/ecd.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7864,14 +7773,14 @@
       "python_url": null
     },
     {
-      "name": "InvEcdSet",
+      "name": "Dipole",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_ecd_set.h",
+      "header": "inv/dipole_fit/dipole.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dipole_fit",
       "example": "ex_inv_dipole_fit",
       "example_snippet": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
@@ -7888,9 +7797,9 @@
       "python_url": null
     },
     {
-      "name": "InvGuessData",
+      "name": "DipoleGuessGrid",
       "module": "inv",
-      "header": "inv/dipole_fit/inv_guess_data.h",
+      "header": "inv/dipole_fit/dipole_guess_grid.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7912,14 +7821,14 @@
       "python_url": null
     },
     {
-      "name": "InvHpiDataUpdater",
+      "name": "HPIDataUpdater",
       "module": "inv",
-      "header": "inv/hpi/inv_hpi_data_updater.h",
+      "header": "inv/hpi/hpi_data_updater.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_hpi_data_updater",
       "example": "ex_inv_hpi",
       "example_snippet": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
@@ -7936,9 +7845,9 @@
       "python_url": null
     },
     {
-      "name": "InvHpiFitData",
+      "name": "HPIDipoleFitter",
       "module": "inv",
-      "header": "inv/hpi/inv_hpi_fit_data.h",
+      "header": "inv/hpi/hpi_dipole_fitter.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7960,14 +7869,14 @@
       "python_url": null
     },
     {
-      "name": "InvHpiModelParameters",
+      "name": "HPIModelParameters",
       "module": "inv",
-      "header": "inv/hpi/inv_hpi_model_parameters.h",
+      "header": "inv/hpi/hpi_model_parameters.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_hpi_model_parameters",
       "example": "ex_inv_hpi",
       "example_snippet": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
@@ -7984,9 +7893,9 @@
       "python_url": null
     },
     {
-      "name": "InvPwlRapMusic",
+      "name": "PowellRAPMUSIC",
       "module": "inv",
-      "header": "inv/rap_music/inv_pwl_rap_music.h",
+      "header": "inv/rap_music/powell_rap_music.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8008,14 +7917,14 @@
       "python_url": null
     },
     {
-      "name": "InvSensorSet",
+      "name": "HPISensorSet",
       "module": "inv",
-      "header": "inv/hpi/inv_sensor_set.h",
+      "header": "inv/hpi/hpi_sensor_set.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_hpi_sensor_set",
       "example": "ex_inv_hpi",
       "example_snippet": [
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage"
@@ -8032,9 +7941,9 @@
       "python_url": null
     },
     {
-      "name": "InvSensorSetCreator",
+      "name": "HPISensorSetCreator",
       "module": "inv",
-      "header": "inv/hpi/inv_sensor_set.h",
+      "header": "inv/hpi/hpi_sensor_set.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8056,9 +7965,9 @@
       "python_url": null
     },
     {
-      "name": "InvSignalModel",
+      "name": "HPISignalModel",
       "module": "inv",
-      "header": "inv/hpi/inv_signal_model.h",
+      "header": "inv/hpi/hpi_signal_model.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8735,9 +8644,9 @@
       "python_url": null
     },
     {
-      "name": "CoilParam",
+      "name": "HPICoilFit",
       "module": "inv",
-      "header": "inv/hpi/inv_hpi_fit.h",
+      "header": "inv/hpi/hpi_fit.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8751,134 +8660,20 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-coil dipole record InvHpiFit passes between its private fit steps; callers read HpiFitResult.",
+      "example_exempt_reason": "Per-coil dipole record HPIFit passes between its private fit steps; callers read HPIFit.",
       "example_used_in": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ]
     },
     {
-      "name": "DipFitError",
+      "name": "CMNESettings",
       "module": "inv",
-      "header": "inv/hpi/inv_hpi_fit_data.h",
+      "header": "inv/minimum_norm/cmne_settings.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 37,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-iteration residual record of the HPI dipole fit inside InvHpiFitData; internal to the fit.",
-      "example_used_in": [
-        "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
-      ]
-    },
-    {
-      "name": "FitDipUserRec",
-      "module": "inv",
-      "header": "inv/dipole_fit/inv_dipole_fit_data.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 38,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Objective-function workspace of the dipole fit inside InvDipoleFit; built and consumed only there.",
-      "example_used_in": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
-      ]
-    },
-    {
-      "name": "HPISortStruct",
-      "module": "inv",
-      "header": "inv/hpi/inv_hpi_fit_data.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 39,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Sort key InvHpiFitData uses to match coil fits to expected positions; internal to the HPI fit.",
-      "example_used_in": [
-        "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
-      ]
-    },
-    {
-      "name": "HpiFitResult",
-      "module": "inv",
-      "header": "inv/hpi/inv_hpi_fit.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_inv_hpi",
-      "example_snippet": [
-        "ex_inv_hpi/main.cpp#inv_hpi_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 40,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvCMNEResult",
-      "module": "inv",
-      "header": "inv/minimum_norm/inv_cmne.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_inverse_cmne",
-      "example_snippet": [
-        "ex_inverse_cmne/main.cpp#inv_cmne_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 41,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvCMNESettings",
-      "module": "inv",
-      "header": "inv/minimum_norm/inv_cmne_settings.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
+      "test": "test_cmne",
       "example": "ex_inverse_cmne",
       "example_snippet": [
         "ex_inverse_cmne/main.cpp#inv_cmne_settings_usage"
@@ -8895,9 +8690,9 @@
       "python_url": null
     },
     {
-      "name": "InvConnectivity",
+      "name": "SourceConnectivity",
       "module": "inv",
-      "header": "inv/inv_connectivity.h",
+      "header": "inv/source_connectivity.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8916,9 +8711,9 @@
       "python_url": null
     },
     {
-      "name": "InvDipolePair",
+      "name": "MUSICDipolePair",
       "module": "inv",
-      "header": "inv/rap_music/inv_dipole.h",
+      "header": "inv/rap_music/music_dipole.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8940,9 +8735,9 @@
       "python_url": null
     },
     {
-      "name": "InvFocalDipole",
+      "name": "FocalDipole",
       "module": "inv",
-      "header": "inv/inv_focal_dipole.h",
+      "header": "inv/focal_dipole.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8961,57 +8756,9 @@
       "python_url": null
     },
     {
-      "name": "InvGammaMapResult",
+      "name": "SourceCoupling",
       "module": "inv",
-      "header": "inv/sparse/inv_gamma_map.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_inv_api",
-      "example_snippet": [
-        "ex_inv_api/main.cpp#inv_gamma_map_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 46,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvMxneResult",
-      "module": "inv",
-      "header": "inv/sparse/inv_mxne.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_inv_api",
-      "example_snippet": [
-        "ex_inv_api/main.cpp#inv_sparse_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 47,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvSourceCoupling",
-      "module": "inv",
-      "header": "inv/inv_source_coupling.h",
+      "header": "inv/source_coupling.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9030,14 +8777,14 @@
       "python_url": null
     },
     {
-      "name": "InvTfMxneParams",
+      "name": "TFMxNEParams",
       "module": "inv",
-      "header": "inv/sparse/inv_tf_mxne.h",
+      "header": "inv/sparse/tf_mxne.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_tf_mxne",
       "example": "ex_inv_api",
       "example_snippet": [
         "ex_inv_api/main.cpp#inv_tf_mxne_usage"
@@ -9054,38 +8801,14 @@
       "python_url": null
     },
     {
-      "name": "InvTfMxneResult",
+      "name": "SourceToken",
       "module": "inv",
-      "header": "inv/sparse/inv_tf_mxne.h",
+      "header": "inv/source_token.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
-      "example": "ex_inv_api",
-      "example_snippet": [
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 50,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvToken",
-      "module": "inv",
-      "header": "inv/inv_token.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
+      "test": "test_source_token",
       "example": "ex_inv_api",
       "example_snippet": [
         "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
@@ -9099,9 +8822,9 @@
       "python_url": null
     },
     {
-      "name": "InvTokenizeOptions",
+      "name": "SourceTokenizeOptions",
       "module": "inv",
-      "header": "inv/inv_token.h",
+      "header": "inv/source_token.h",
       "origin": "mne-c + mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -9118,74 +8841,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "Pair",
-      "module": "inv",
-      "header": "inv/rap_music/inv_rap_music.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 53,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Internal index pair of the RAP-MUSIC source-pair search; only appears in protected InvRapMusic helpers.",
-      "example_used_in": [
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
-      ]
-    },
-    {
-      "name": "TrapMusicDipole",
-      "module": "inv",
-      "header": "inv/rap_music/inv_trap_music.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_inv_beamformer",
-      "example_snippet": [
-        "ex_inv_beamformer/main.cpp#inv_trap_music_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 54,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "dipoleFitFuncsRec",
-      "module": "inv",
-      "header": "inv/dipole_fit/inv_dipole_fit_data.h",
-      "origin": "mne-c + mne-python",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 55,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Forward-field function table set up by InvDipoleFitData::setup_dipole_fit_data, never by callers.",
-      "example_used_in": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
-      ]
     },
     {
       "name": "MnaFileRef",
@@ -14573,7 +14228,7 @@
         "status": "implemented",
         "mne_cpp": "ECD (mne)",
         "note": "",
-        "test": "test_inv_dipole_fit_python",
+        "test": "test_dipole_fit_python",
         "equivalence": "equivalent"
       },
       {
@@ -14625,7 +14280,7 @@
       {
         "python": "mne.VolSourceEstimate",
         "status": "partial",
-        "mne_cpp": "mne::InvVolumeSourceEstimate",
+        "mne_cpp": "mne::VolSourceEstimate",
         "note": "no NIfTI export",
         "test": "test_source_estimate_types"
       },
@@ -14681,32 +14336,32 @@
       {
         "python": "mne.beamformer.Beamformer",
         "status": "partial",
-        "mne_cpp": "mne::InvBeamformer",
+        "mne_cpp": "mne::Beamformer",
         "note": "no save/read",
-        "test": "test_inv_lcmv_python"
+        "test": "test_lcmv_python"
       },
       {
         "python": "mne.beamformer.apply_dics",
         "status": "implemented",
-        "mne_cpp": "InvDICS::applyDICS",
+        "mne_cpp": "DICS::applyDICS",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.beamformer.apply_dics_csd",
         "status": "implemented",
-        "mne_cpp": "InvDICS::applyDICSCsd",
+        "mne_cpp": "DICS::applyDICSCsd",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.beamformer.apply_dics_epochs",
         "status": "implemented",
-        "mne_cpp": "InvDICS::applyDICSEpochs",
+        "mne_cpp": "DICS::applyDICSEpochs",
         "note": "epochs DICS",
-        "test": "test_inv_lcmv_python"
+        "test": "test_lcmv_python"
       },
       {
         "python": "mne.beamformer.apply_dics_tfr_epochs",
@@ -14719,7 +14374,7 @@
         "status": "implemented",
         "mne_cpp": "Lcmv",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
@@ -14727,28 +14382,28 @@
         "status": "partial",
         "mne_cpp": "Lcmv (partial)",
         "note": "covariance source power",
-        "test": "test_inv_lcmv_python"
+        "test": "test_lcmv_python"
       },
       {
         "python": "mne.beamformer.apply_lcmv_epochs",
         "status": "implemented",
-        "mne_cpp": "InvLCMV::applyLCMVEpochs",
+        "mne_cpp": "LCMV::applyLCMVEpochs",
         "note": "",
-        "test": "test_inv_lcmv_python"
+        "test": "test_lcmv_python"
       },
       {
         "python": "mne.beamformer.apply_lcmv_raw",
         "status": "implemented",
-        "mne_cpp": "InvLCMV::applyLCMVRaw",
+        "mne_cpp": "LCMV::applyLCMVRaw",
         "note": "",
-        "test": "test_inv_lcmv_python"
+        "test": "test_lcmv_python"
       },
       {
         "python": "mne.beamformer.make_dics",
         "status": "implemented",
         "mne_cpp": "Dics",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
@@ -14756,22 +14411,22 @@
         "status": "implemented",
         "mne_cpp": "Lcmv",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.beamformer.make_lcmv_resolution_matrix",
         "status": "implemented",
-        "mne_cpp": "mne::InvLCMV::makeLCMVResolutionMatrix",
+        "mne_cpp": "mne::LCMV::makeLCMVResolutionMatrix",
         "note": "builds the LCMV filter from fwd/info/cov itself",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
         "python": "mne.beamformer.read_beamformer",
         "status": "missing",
         "mne_cpp": "",
-        "note": "InvBeamformer has no I/O"
+        "note": "Beamformer has no I/O"
       },
       {
         "python": "mne.channel_indices_by_type",
@@ -15538,7 +15193,7 @@
       {
         "python": "mne.inverse_sparse.gamma_map",
         "status": "partial",
-        "mne_cpp": "InvGammaMap::compute",
+        "mne_cpp": "GammaMAP::compute",
         "note": "solver only; no evoked/forward/whitening wrapper",
         "test": "test_inv_sparse"
       },
@@ -15551,14 +15206,14 @@
       {
         "python": "mne.inverse_sparse.mixed_norm",
         "status": "partial",
-        "mne_cpp": "InvMxne::compute",
+        "mne_cpp": "MxNE::compute",
         "note": "IRLS solver only; no whitening/depth/debias",
         "test": "test_inv_sparse"
       },
       {
         "python": "mne.inverse_sparse.tf_mixed_norm",
         "status": "partial",
-        "mne_cpp": "mne::InvTfMxne::compute",
+        "mne_cpp": "mne::TFMxNE::compute",
         "note": "dictionary of 2*nFreqs atoms at one time point, not mne's STFT Gabor frame; no whitening/depth/loose",
         "test": "test_tf_mxne"
       },
@@ -15865,7 +15520,7 @@
       {
         "python": "mne.label_sign_flip",
         "status": "partial",
-        "mne_cpp": "InvLabelTimeCourse::computeSignFlip",
+        "mne_cpp": "LabelTimeCourse::computeSignFlip",
         "note": "signs from data SVD, not source normals",
         "test": "test_label_time_course"
       },
@@ -15997,7 +15652,7 @@
       {
         "python": "mne.minimum_norm.compute_rank_inverse",
         "status": "implemented",
-        "mne_cpp": "InvOperator rank",
+        "mne_cpp": "InverseOperator rank",
         "note": "",
         "test": "test_tool_inverse_operator"
       },
@@ -16025,21 +15680,21 @@
       {
         "python": "mne.minimum_norm.get_cross_talk",
         "status": "partial",
-        "mne_cpp": "mne::InvResolutionMatrix::getCtf/getCtfs",
+        "mne_cpp": "mne::ResolutionMatrix::getCtf/getCtfs",
         "note": "raw rows only; no mode/n_comp/norm summaries or STC output",
         "test": "test_resolution_matrix"
       },
       {
         "python": "mne.minimum_norm.get_point_spread",
         "status": "partial",
-        "mne_cpp": "mne::InvResolutionMatrix::getPsf/getPsfs",
+        "mne_cpp": "mne::ResolutionMatrix::getPsf/getPsfs",
         "note": "raw columns only; no mode/n_comp/norm summaries or STC output",
         "test": "test_resolution_matrix"
       },
       {
         "python": "mne.minimum_norm.make_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "InvOperator",
+        "mne_cpp": "InverseOperator",
         "note": "",
         "test": "test_inv_eloreta_python",
         "equivalence": "equivalent"
@@ -16047,7 +15702,7 @@
       {
         "python": "mne.minimum_norm.prepare_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "InvOperator::prepare",
+        "mne_cpp": "InverseOperator::prepare",
         "note": "",
         "test": "test_inv_eloreta_python",
         "equivalence": "equivalent"
@@ -16055,14 +15710,14 @@
       {
         "python": "mne.minimum_norm.read_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "InvOperator::read",
+        "mne_cpp": "InverseOperator::read",
         "note": "",
         "test": "test_tool_inverse_operator"
       },
       {
         "python": "mne.minimum_norm.resolution_metrics",
         "status": "partial",
-        "mne_cpp": "mne::InvResolutionMatrix::peakLocalisationError/spatialSpread",
+        "mne_cpp": "mne::ResolutionMatrix::peakLocalisationError/spatialSpread",
         "note": "peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode",
         "test": "test_resolution_matrix"
       },
@@ -16081,7 +15736,7 @@
       {
         "python": "mne.minimum_norm.write_inverse_operator",
         "status": "implemented",
-        "mne_cpp": "InvOperator::write",
+        "mne_cpp": "InverseOperator::write",
         "note": "",
         "test": "test_inv_eloreta_python"
       },
@@ -16117,7 +15772,7 @@
         "status": "implemented",
         "mne_cpp": "Covariance picking",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
@@ -16125,7 +15780,7 @@
         "status": "implemented",
         "mne_cpp": "Forward::pick_channels",
         "note": "",
-        "test": "test_inv_lcmv_python",
+        "test": "test_lcmv_python",
         "equivalence": "equivalent"
       },
       {
@@ -16469,7 +16124,7 @@
       {
         "python": "mne.read_dipole",
         "status": "partial",
-        "mne_cpp": "InvEcdSet::read_dipoles_dip",
+        "mne_cpp": "Dipole::read_dipoles_dip",
         "note": ".dip only; .bdip is write-only",
         "test": "test_inv_dipole_rap_mne"
       },
@@ -16593,7 +16248,7 @@
       {
         "python": "mne.read_source_estimate",
         "status": "partial",
-        "mne_cpp": "InvSourceEstimate::read, read_w",
+        "mne_cpp": "SourceEstimate::read, read_w",
         "note": ".stc/.w only; no .h5",
         "test": "test_source_estimate_io"
       },
@@ -17701,13 +17356,13 @@
           "manual/tools-compute-raw-inverse.mdx"
         ],
         "classes": [
-          "InvOperator",
-          "InvMinimumNorm",
-          "InvSourceEstimate"
+          "InverseOperator",
+          "MinimumNorm",
+          "SourceEstimate"
         ],
         "methods": [
-          "InvOperator::make_inverse_operator",
-          "InvMinimumNorm::calculateInverse"
+          "InverseOperator::make_inverse_operator",
+          "MinimumNorm::calculateInverse"
         ],
         "examples": [
           "ex_inverse_mne",
@@ -17729,10 +17384,10 @@
           "manual/tools-compute-cmne.mdx"
         ],
         "classes": [
-          "InvCMNE"
+          "CMNE"
         ],
         "methods": [
-          "InvCMNE::compute"
+          "CMNE::compute"
         ],
         "examples": [
           "ex_inverse_cmne"
@@ -17748,9 +17403,9 @@
         ],
         "tools": [],
         "classes": [
-          "InvMxne",
-          "InvTfMxne",
-          "InvGammaMap"
+          "MxNE",
+          "TFMxNE",
+          "GammaMAP"
         ],
         "methods": [],
         "examples": [
@@ -17767,8 +17422,8 @@
         ],
         "tools": [],
         "classes": [
-          "InvLCMV",
-          "InvDICS"
+          "LCMV",
+          "DICS"
         ],
         "methods": [],
         "examples": [
@@ -17785,9 +17440,9 @@
         ],
         "tools": [],
         "classes": [
-          "InvRapMusic",
-          "InvPwlRapMusic",
-          "InvTrapMusic"
+          "RAPMUSIC",
+          "PowellRAPMUSIC",
+          "TRAPMUSIC"
         ],
         "methods": [],
         "examples": [
@@ -17810,8 +17465,8 @@
           "manual/tools-dipole-fit.mdx"
         ],
         "classes": [
-          "InvDipoleFit",
-          "InvEcdSet"
+          "DipoleFit",
+          "Dipole"
         ],
         "methods": [],
         "examples": [
@@ -17828,7 +17483,7 @@
         ],
         "tools": [],
         "classes": [
-          "InvHpiFit"
+          "HPIFit"
         ],
         "methods": [],
         "examples": [

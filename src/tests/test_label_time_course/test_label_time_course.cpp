@@ -7,15 +7,15 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for InvLabelTimeCourse.
+ * @brief    Tests for LabelTimeCourse.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/inv_label_time_course.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/label_time_course.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/fs/label.h>
 
 //=============================================================================================================
@@ -61,7 +61,7 @@ private slots:
     void cleanupTestCase();
 
 private:
-    InvSourceEstimate m_stc;
+    SourceEstimate m_stc;
     std::vector<Label> m_labels;
     int m_nVerts;
     int m_nTimes;
@@ -104,7 +104,7 @@ void TestLabelTimeCourse::initTestCase()
 
 void TestLabelTimeCourse::testMeanMode()
 {
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, m_labels, "mean");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, m_labels, "mean");
     QCOMPARE(static_cast<int>(tc.rows()), 2);
     QCOMPARE(static_cast<int>(tc.cols()), m_nTimes);
 
@@ -118,7 +118,7 @@ void TestLabelTimeCourse::testMeanMode()
 
 void TestLabelTimeCourse::testMeanFlipMode()
 {
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, m_labels, "mean_flip");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, m_labels, "mean_flip");
     QCOMPARE(static_cast<int>(tc.rows()), 2);
     QCOMPARE(static_cast<int>(tc.cols()), m_nTimes);
 
@@ -130,7 +130,7 @@ void TestLabelTimeCourse::testMeanFlipMode()
 
 void TestLabelTimeCourse::testPcaFlipMode()
 {
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, m_labels, "pca_flip");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, m_labels, "pca_flip");
     QCOMPARE(static_cast<int>(tc.rows()), 2);
     QCOMPARE(static_cast<int>(tc.cols()), m_nTimes);
     QVERIFY(tc.allFinite());
@@ -140,7 +140,7 @@ void TestLabelTimeCourse::testPcaFlipMode()
 
 void TestLabelTimeCourse::testMaxMode()
 {
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, m_labels, "max");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, m_labels, "max");
     QCOMPARE(static_cast<int>(tc.rows()), 2);
     QCOMPARE(static_cast<int>(tc.cols()), m_nTimes);
 
@@ -165,8 +165,8 @@ void TestLabelTimeCourse::testMaxMode()
 void TestLabelTimeCourse::testAutoMode()
 {
     // "auto" should behave like "mean_flip"
-    MatrixXd tcAuto = InvLabelTimeCourse::extract(m_stc, m_labels, "auto");
-    MatrixXd tcMeanFlip = InvLabelTimeCourse::extract(m_stc, m_labels, "mean_flip");
+    MatrixXd tcAuto = LabelTimeCourse::extract(m_stc, m_labels, "auto");
+    MatrixXd tcMeanFlip = LabelTimeCourse::extract(m_stc, m_labels, "mean_flip");
 
     double diff = (tcAuto - tcMeanFlip).norm();
     QVERIFY2(diff < 1e-10, "auto mode doesn't match mean_flip.");
@@ -179,7 +179,7 @@ void TestLabelTimeCourse::testOutputDimensions()
     std::vector<Label> singleLabel;
     singleLabel.push_back(m_labels[0]);
 
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, singleLabel, "mean");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, singleLabel, "mean");
     QCOMPARE(static_cast<int>(tc.rows()), 1);
     QCOMPARE(static_cast<int>(tc.cols()), m_nTimes);
 }
@@ -198,7 +198,7 @@ void TestLabelTimeCourse::testMultipleLabels()
     label3.name = "label3";
     labels.push_back(label3);
 
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, labels, "mean");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, labels, "mean");
     QCOMPARE(static_cast<int>(tc.rows()), 3);
 }
 
@@ -218,7 +218,7 @@ void TestLabelTimeCourse::testEmptyLabel()
     labels.push_back(emptyLabel);
 
     // Without allowEmpty, should skip the label → 0 rows
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, labels, "mean", false);
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, labels, "mean", false);
     QCOMPARE(static_cast<int>(tc.rows()), 0);
 }
 
@@ -237,7 +237,7 @@ void TestLabelTimeCourse::testAllowEmpty()
     labels.push_back(m_labels[0]);
     labels.push_back(emptyLabel);
 
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, labels, "mean", true);
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, labels, "mean", true);
     QCOMPARE(static_cast<int>(tc.rows()), 2);
 
     // The empty label row should be all zeros
@@ -249,7 +249,7 @@ void TestLabelTimeCourse::testAllowEmpty()
 void TestLabelTimeCourse::testNoOverlap()
 {
     // Labels don't overlap, so independent computations should hold
-    MatrixXd tc = InvLabelTimeCourse::extract(m_stc, m_labels, "mean");
+    MatrixXd tc = LabelTimeCourse::extract(m_stc, m_labels, "mean");
 
     // Label 1 mean and label 2 mean should be independent
     RowVectorXd mean1 = m_stc.data.block(0, 0, 5, m_nTimes).colwise().mean();
@@ -268,7 +268,7 @@ void TestLabelTimeCourse::testSignFlip()
     for (int i = 0; i < 5; ++i)
         data.row(i) = RowVectorXd::LinSpaced(10, 1.0, 10.0) * (1.0 + 0.1 * i);
 
-    VectorXd signs = InvLabelTimeCourse::computeSignFlip(data);
+    VectorXd signs = LabelTimeCourse::computeSignFlip(data);
     QCOMPARE(static_cast<int>(signs.size()), 5);
 
     // All signs should be the same (all coherent), either all +1 or all -1

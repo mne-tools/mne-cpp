@@ -62,7 +62,7 @@
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/inv_sparse_named_matrix.h>
-#include <mne/inv/inv_sss_data.h>
+#include <mne/inv/sss_info.h>
 #include <mne/fwd/surface/mesh_surface.h>
 #include <mne/base/log.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -601,11 +601,11 @@ int main(int argc, char* argv[])
                  "InvMeasData/InvMeasDataSet: evoked set, baseline and interpolated values match mne");
 
     //! [mne_sss_data_usage]
-    auto sss = InvSssData::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+    auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
     //! [mne_sss_data_usage]
     // maxwell_filter(origin=(0, 0, 0.04), int_order=8, ext_order=3): head frame, 306 channels, 70 of 80 internal and 15 external components
     ok &= expect(sss && sss->job == FIFFV_SSS_JOB_FILTER && sss->coord_frame == FIFFV_COORD_HEAD && sss->nchan == 306 && sss->in_order == 8 && sss->out_order == 3 && sss->in_nuse == 70 && sss->out_nuse == 15 && std::fabs(sss->origin[2] - 0.04f) < 1e-7f,
-                 "InvSssData: Maxwell filter parameters like info['proc_history'] of the fixture");
+                 "SSSInfo: Maxwell filter parameters like info['proc_history'] of the fixture");
 
     const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
     const bool eventsWritten = write_events_fif(eveName, events).has_value();

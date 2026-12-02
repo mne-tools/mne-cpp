@@ -59,15 +59,15 @@
 #include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/fwd/field_map.h>
 #include <mne/viz/backends/qt/plots/helpers/colormap.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/viz/brain/viewstate.h>
 #include <mne/viz/backends/qt/qtconversions.h>
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform_set.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/inv/dipole_fit/inv_ecd.h>
+#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/dipole_fit/ecd.h>
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
@@ -450,13 +450,13 @@ void TestVizQtBrainview::brainView_constructAndSetters()
     // a network still renders without its tree row
     const QString dataDir = QCoreApplication::applicationDirPath() + QStringLiteral("/../resources/data/mne-cpp-test-data/");
     QTemporaryDir dir;
-    mne::InvEcd ecd;
+    mne::ECD ecd;
     ecd.valid = true;
     ecd.time = 0.1f;
     ecd.rd = Eigen::Vector3f(0.0f, 0.0f, 0.05f);
     ecd.Q = Eigen::Vector3f(1e-8f, 0.0f, 0.0f);
     ecd.good = 0.9f;
-    mne::InvEcdSet dipoles;
+    mne::Dipole dipoles;
     dipoles.push_back(ecd);
     const QString dipPath = dir.filePath(QStringLiteral("one.dip"));
     QVERIFY(dipoles.save_dipoles_dip(dipPath.toStdU16String()));
@@ -473,9 +473,9 @@ void TestVizQtBrainview::brainView_constructAndSetters()
 
     // Dipoles alone frame the camera: the view centre looks at an off-axis dipole
     {
-        mne::InvEcd offAxis = ecd;
+        mne::ECD offAxis = ecd;
         offAxis.rd = Eigen::Vector3f(0.08f, 0.06f, 0.05f);
-        mne::InvEcdSet offAxisSet;
+        mne::Dipole offAxisSet;
         offAxisSet.push_back(offAxis);
         const QString offAxisPath = dir.filePath(QStringLiteral("off-axis.dip"));
         QVERIFY(offAxisSet.save_dipoles_dip(offAxisPath.toStdU16String()));
@@ -984,7 +984,7 @@ void TestVizQtBrainview::sourceEstimateManager_basics()
     Eigen::VectorXi vertices(2);
     vertices << 0, 3;
     {
-        QVERIFY(mne::InvSourceEstimate(data, vertices, -0.01f, 0.005f).write(lhPath.toStdU16String()));
+        QVERIFY(mne::SourceEstimate(data, vertices, -0.01f, 0.005f).write(lhPath.toStdU16String()));
     }
     Eigen::MatrixX3f rr(4, 3);
     rr << 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.01f, 0.01f, 0.0f;
@@ -1125,7 +1125,7 @@ void TestVizQtBrainview::stcLoadingWorker_basics()
     Eigen::VectorXi vertices(2);
     vertices << 0, 3;
     {
-        QVERIFY(mne::InvSourceEstimate(data, vertices, 0.0f, 0.001f).write(lhPath.toStdU16String()));
+        QVERIFY(mne::SourceEstimate(data, vertices, 0.0f, 0.001f).write(lhPath.toStdU16String()));
     }
     Eigen::MatrixX3f rr(4, 3);
     rr << 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.01f, 0.01f, 0.0f;
@@ -1531,10 +1531,10 @@ void TestVizQtBrainview::brainRenderer_nullRhi()
     tris << 0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3;
     BrainSurface surface;
     surface.createFromData(rr, tris, toColor(QColor(Qt::gray)));
-    mne::InvEcd ecd;
+    mne::ECD ecd;
     ecd.rd = Eigen::Vector3f(0.0f, 0.0f, 0.05f);
     ecd.Q = Eigen::Vector3f(1e-8f, 0.0f, 0.0f);
-    mne::InvEcdSet ecds;
+    mne::Dipole ecds;
     ecds.push_back(ecd);
     DipoleObject dipoles;
     dipoles.load(ecds);
@@ -1942,7 +1942,7 @@ void TestVizQtBrainview::treeItems_basics()
 
     // DipoleTreeItem
     {
-        mne::InvEcdSet emptySet;
+        mne::Dipole emptySet;
         DipoleTreeItem dipItem("Dipoles", emptySet);
         QCOMPARE(dipItem.text(), QString("Dipoles"));
         QCOMPARE(dipItem.ecdSet().size(), 0);
@@ -1989,7 +1989,7 @@ void TestVizQtBrainview::brainTreeModel_extended()
 
     // addDipoles
     {
-        mne::InvEcdSet emptySet;
+        mne::Dipole emptySet;
         model.addDipoles(emptySet);
     }
 
@@ -2387,10 +2387,10 @@ void TestVizQtBrainview::rtDataWorkers_basics()
 
 void TestVizQtBrainview::dipoleObject_extended()
 {
-    // Build a real InvEcdSet with 2 dipoles
-    mne::InvEcdSet ecdSet;
+    // Build a real Dipole with 2 dipoles
+    mne::Dipole ecdSet;
     {
-        mne::InvEcd d1;
+        mne::ECD d1;
         d1.valid = true;
         d1.time = 0.05f;
         d1.rd = Eigen::Vector3f(0.01f, 0.02f, 0.03f);
@@ -2401,7 +2401,7 @@ void TestVizQtBrainview::dipoleObject_extended()
         d1.neval = 10;
         ecdSet.push_back(d1);
 
-        mne::InvEcd d2 = d1;
+        mne::ECD d2 = d1;
         d2.rd = Eigen::Vector3f(-0.01f, 0.01f, 0.04f);
         d2.Q = Eigen::Vector3f(0.0f, 1e-9f, 0.0f);
         ecdSet.push_back(d2);
@@ -2514,7 +2514,7 @@ void TestVizQtBrainview::sourceEstimateOverlay_colorsSurface()
         4.0, 2.0;
     Eigen::VectorXi vertices(2);
     vertices << 0, 2;
-    overlay.setStcData(mne::InvSourceEstimate(data, vertices, -0.1f, 0.01f), 0);
+    overlay.setStcData(mne::SourceEstimate(data, vertices, -0.1f, 0.01f), 0);
     QVERIFY(overlay.isLoaded());
     QCOMPARE(overlay.numTimePoints(), 2);
     QCOMPARE(overlay.tmin(), -0.1f);
@@ -2555,7 +2555,7 @@ void TestVizQtBrainview::sourceEstimateOverlay_colorsSurface()
     rhData << 5.0, 6.0;
     Eigen::VectorXi rhVertices(1);
     rhVertices << 1;
-    overlay.setStcData(mne::InvSourceEstimate(rhData, rhVertices, -0.1f, 0.01f), 1);
+    overlay.setStcData(mne::SourceEstimate(rhData, rhVertices, -0.1f, 0.01f), 1);
     const Eigen::VectorXd column = overlay.sourceDataColumn(1);
     QCOMPARE(column.size(), Eigen::Index(3));
     QCOMPARE(column(0), -4.0);

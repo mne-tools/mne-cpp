@@ -16,7 +16,7 @@
  *             2. Read a pre-computed MNE inverse operator from `inverse_operator` input.
  *             3. Prepare the inverse operator (regularisation, noise-normalisation).
  *             4. Read the requested time window from the raw recording.
- *             5. Apply InvMinimumNorm::calculateInverse() to obtain source timecourses.
+ *             5. Apply MinimumNorm::calculateInverse() to obtain source timecourses.
  *             6. Write the STC file beside the raw input.
  *             7. Return a JSON result with the STC URI and summary statistics.
  */
@@ -27,9 +27,9 @@
 
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/inv_operator.h>
-#include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/inverse_operator.h>
+#include <mne/inv/minimum_norm/minimum_norm.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -196,7 +196,7 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
     }
 
     // ── Load inverse operator ─────────────────────────────────────────────────
-    auto invOp = InvOperator::read(invPath.toStdU16String());
+    auto invOp = InverseOperator::read(invPath.toStdU16String());
     if (!invOp) {
         return QJsonObject{
             {"status", "error"},
@@ -205,8 +205,8 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
 
     // ── Prepare the inverse operator ──────────────────────────────────────────
     const qint32 nave = 1;
-    const InvOperator prepInv = invOp->prepare_inverse_operator(nave, lambda2, isDSPM, isSLORETA);
-    InvMinimumNorm mnNorm(prepInv, lambda2, method.toStdString());
+    const InverseOperator prepInv = invOp->prepare_inverse_operator(nave, lambda2, isDSPM, isSLORETA);
+    MinimumNorm mnNorm(prepInv, lambda2, method.toStdString());
     // The MatrixXd overload of calculateInverse() requires the inverse operator
     // to be fully set up first; the Evoked overload does this internally.
     mnNorm.doInverseSetup(nave, /*pick_normal=*/false);
@@ -237,7 +237,7 @@ QJsonObject SourceEstimationSkill::executeSkill(const WorkflowNode& nodeState)
     const float tminSample = static_cast<float>(winFirst - firstSamp) / sfreq;
     const float tstep = 1.0f / sfreq;
 
-    InvSourceEstimate stc = mnNorm.calculateInverse(data, tminSample, tstep);
+    SourceEstimate stc = mnNorm.calculateInverse(data, tminSample, tstep);
 
     if (stc.empty()) {
         return QJsonObject{

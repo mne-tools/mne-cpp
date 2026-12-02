@@ -972,7 +972,7 @@ void TestVizQtViewers::minimumNormPanel_widget()
     auto* timePoint = qobject_cast<QSpinBox*>(form->editor("timePoint"));
     QWidget* checkpoint = form->editor("modelCheckpoint");
     QVERIFY(method && trigger && timePoint && checkpoint);
-    QCOMPARE(view.windowTitle(), QStringLiteral("InvMinimumNorm Settings"));
+    QCOMPARE(view.windowTitle(), QStringLiteral("MinimumNorm Settings"));
     QVERIFY(method->isEnabled());
     QCOMPARE(method->count(), 4);
     QCOMPARE(timePoint->maximum(), 10000);

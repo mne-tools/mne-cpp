@@ -49,7 +49,7 @@ without aliases or forwarding headers, and the release notes list every change.
   words of the field, the way MNE-Python names its classes: `Raw`, `Epochs`,
   `Covariance`, `Forward`, `InverseOperator`, `SourceSpaces`, `ConductorModel`, `ICA`,
   `CSP`, `DigMontage`, `Layout`. A name never carries a library abbreviation
-  (`InvOperator`, `DspIca`, `StatsTtest` follow a habit of MNE-C and Qt); the header path says where a
+  (names such as `InvOperator`, `DspIca`, `StatsTtest` followed a habit of MNE-C and Qt); the header path says where a
   class lives (`<mne/inv/inverse_operator.h>`), as the module path does in MNE-Python.
   A specialisation is a compound with the base type first (`RawEDF`, `EpochsTFR`,
   `VolSourceEstimate`). A prefix is used only where it is the real name of a format,
@@ -210,7 +210,7 @@ and the library disappears:
 | `MNESourceSpaces`, `MNESourceSpace`, `MNEHemisphere` | `SourceSpaces`, `SourceSpace`, `SourceSpaceHemisphere` in `fwd` |
 | `MNEBem`, `MNEBemSurface` | `BEMSurfaceSet`, `BEMSurface` in `fwd`, next to `ConductorModel` |
 | `MNESurface`, `MNETriangle`, `MNEMorphMap` | `MeshSurface`, `MeshTriangle`, `MorphMap` in `fwd` |
-| `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InvOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
+| `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InverseOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
 | `MNEEpochData`, `MNEEpochDataList` | merged into `EpochData` and `Epochs` in `core` |
 | `MNERawData`, `MNECovMatrix`, `MNEProjOp` | `InvRawData`, `InvCovMatrix`, `InvProjOp` in `inv`: the operators of MNE-C's inverse tools, not duplicates of `Raw`, `Covariance` and `Projection` |
 | `MNECTFCompDataSet`, `MNECTFCompData` | `FwdCTFCompDataSet`, `FwdCTFCompData` in `fwd`, used by the forward computation |

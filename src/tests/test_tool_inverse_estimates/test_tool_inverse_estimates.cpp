@@ -23,7 +23,7 @@
 #include <mne/base/json.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
-#include <mne/inv/inv_source_estimate.h>
+#include <mne/inv/source_estimate.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -100,7 +100,7 @@ std::vector<double> doubles(const JsonValue& value)
 }
 
 /** The row of a source vertex in a source estimate, -1 if the estimate does not have it. */
-Index rowOf(const InvSourceEstimate& stc, int vertex)
+Index rowOf(const SourceEstimate& stc, int vertex)
 {
     for (Index i = 0; i < stc.vertices.size(); ++i) {
         if (stc.vertices(i) == vertex)
@@ -109,17 +109,17 @@ Index rowOf(const InvSourceEstimate& stc, int vertex)
     return -1;
 }
 
-InvSourceEstimate readStc(const QString& path)
+SourceEstimate readStc(const QString& path)
 {
-    auto read = InvSourceEstimate::read(path.toStdU16String());
-    return read ? std::move(*read) : InvSourceEstimate();
+    auto read = SourceEstimate::read(path.toStdU16String());
+    return read ? std::move(*read) : SourceEstimate();
 }
 
 /**
  * The largest difference to the oracle case's sources of the given hemispheres that the estimates have, relative
  * to the largest oracle value, and the number of sources compared.
  */
-std::pair<double, int> stcError(const InvSourceEstimate& lh, const InvSourceEstimate& rh, const JsonValue& oracleCase)
+std::pair<double, int> stcError(const SourceEstimate& lh, const SourceEstimate& rh, const JsonValue& oracleCase)
 {
     const JsonArray& vertices = oracleCase["vertices"].to_array();
     const JsonArray& hemis = oracleCase["hemis"].to_array();
@@ -129,7 +129,7 @@ std::pair<double, int> stcError(const InvSourceEstimate& lh, const InvSourceEsti
     double maxValue = 0.0;
     int compared = 0;
     for (std::size_t i = 0; i < vertices.size(); ++i) {
-        const InvSourceEstimate& stc = hemis[i].to_int() == 0 ? lh : rh;
+        const SourceEstimate& stc = hemis[i].to_int() == 0 ? lh : rh;
         const Index row = stc.empty() ? -1 : rowOf(stc, vertices[i].to_int());
         if (row < 0)
             continue;
@@ -314,8 +314,8 @@ void TestToolInverseEstimates::testRawInverseRawDataMatchesPython()
         const QString out = scratch(name);
         const Result result = run("mne_compute_raw_inverse", QStringList{"--in", raw, "--inv", m_sInvFile, "--snr", "3", "--out", out + "-lh.stc"} + args);
         QVERIFY2(result.exitCode == 0, qPrintable(result.output));
-        const InvSourceEstimate lh = readStc(out + "-lh.stc");
-        const InvSourceEstimate rh = readStc(out + "-rh.stc");
+        const SourceEstimate lh = readStc(out + "-lh.stc");
+        const SourceEstimate rh = readStc(out + "-rh.stc");
         QVERIFY(!lh.empty() && !rh.empty());
         QCOMPARE(lh.data.cols(), 151);
         // The time of the first sample is first_samp / sfreq, as MNE-C writes it
@@ -337,8 +337,8 @@ void TestToolInverseEstimates::testRawInverseEvokedMatchesPython()
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
     for (const char* comment : {"left_auditory", "right_auditory", "left_visual", "right_visual"})
         QVERIFY2(QFile::exists(scratch(QString("evk-ave-spm-%1-lh.stc").arg(comment))), comment);
-    const InvSourceEstimate lh = readStc(scratch("evk-ave-spm-left_auditory-lh.stc"));
-    const InvSourceEstimate rh = readStc(scratch("evk-ave-spm-left_auditory-rh.stc"));
+    const SourceEstimate lh = readStc(scratch("evk-ave-spm-left_auditory-lh.stc"));
+    const SourceEstimate rh = readStc(scratch("evk-ave-spm-left_auditory-rh.stc"));
     QCOMPARE(lh.data.cols(), 421);
     const auto [error, compared] = stcError(lh, rh, m_oracle["stc"]["dspm_baseline_all"]);
     QVERIFY(compared > 100);
@@ -352,9 +352,9 @@ void TestToolInverseEstimates::testRawInverseLabelsMatchPython()
     // One label with --out: <out>-<comment>; the dSPM noise normalisation uses the set's number of averages
     Result result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "3", "--spm", "--set", "0", "--bmin", "-200", "--bmax", "0", "--label", m_sV1Label, "--out", scratch("v1")});
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
-    InvSourceEstimate lh = readStc(scratch("v1-left_auditory"));
+    SourceEstimate lh = readStc(scratch("v1-left_auditory"));
     QVERIFY(!lh.empty());
-    auto [error, compared] = stcError(lh, InvSourceEstimate(), m_oracle["stc"]["dspm_baseline_all"]);
+    auto [error, compared] = stcError(lh, SourceEstimate(), m_oracle["stc"]["dspm_baseline_all"]);
     QCOMPARE(static_cast<Index>(compared), lh.data.rows());
     QVERIFY2(error < kTolerance, qPrintable(QString("lh.V1: relative error %1").arg(error)));
 
@@ -365,7 +365,7 @@ void TestToolInverseEstimates::testRawInverseLabelsMatchPython()
     result = run("mne_compute_raw_inverse", {"--in", m_sAveFile, "--inv", m_sInvFile, "--snr", "3", "--spm", "--set", "0", "--bmin", "-200", "--bmax", "0", "--label", v1, "--label", tt, "--label", scratch("missing.label")});
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
     lh = readStc(scratch("lh.V1-spm-lh.stc"));
-    const InvSourceEstimate rh = readStc(scratch("rh.transversetemporal-spm-rh.stc"));
+    const SourceEstimate rh = readStc(scratch("rh.transversetemporal-spm-rh.stc"));
     QVERIFY(!lh.empty() && !rh.empty());
     std::tie(error, compared) = stcError(lh, rh, m_oracle["stc"]["dspm_baseline_all"]);
     QCOMPARE(static_cast<Index>(compared), lh.data.rows() + rh.data.rows());
@@ -392,7 +392,7 @@ void TestToolInverseEstimates::testRawInverseLabelDirMatchesPython()
     QVERIFY2(result.exitCode == 0, qPrintable(result.output));
     QVERIFY(result.output.contains("unknown hemisphere"));
 
-    const InvSourceEstimate stc = readStc(scratch("labeldir-left_auditory-lh.stc"));
+    const SourceEstimate stc = readStc(scratch("labeldir-left_auditory-lh.stc"));
     QCOMPARE(stc.data.rows(), 2);
     for (const auto& [row, key] : {std::pair{0, "dspm_normal_bl_lh_v1"}, std::pair{1, "dspm_normal_bl_rh_tt"}}) {
         const std::vector<double> expected = doubles(m_oracle["label_means"][key]);
@@ -448,11 +448,11 @@ void TestToolInverseEstimates::testMakeMovieFrames()
     lhData << 4, -4, 8, -8, 6, -6, 9, -9, 8, -8, 10, -10, 10, -10, 12, -12;
     VectorXi lhVertices(4);
     lhVertices << 0, 1, 2, 3;
-    QVERIFY(InvSourceEstimate(lhData, lhVertices, 0.0f, 0.01f).write((prefix + "-lh.stc").toStdU16String()));
+    QVERIFY(SourceEstimate(lhData, lhVertices, 0.0f, 0.01f).write((prefix + "-lh.stc").toStdU16String()));
     MatrixXd rhData = MatrixXd::Constant(3, 4, 20.0);
     VectorXi rhVertices(3);
     rhVertices << 0, 1, 2;
-    QVERIFY(InvSourceEstimate(rhData, rhVertices, 0.0f, 0.01f).write((prefix + "-rh.stc").toStdU16String()));
+    QVERIFY(SourceEstimate(rhData, rhVertices, 0.0f, 0.01f).write((prefix + "-rh.stc").toStdU16String()));
 
     const QString subjects = m_sTestData + "subjects";
     Result result = run("mne_make_movie", {"--stcin", prefix, "--subject", "sample", "--subjects-dir", subjects, "--surface", "white", "--signed", "--tmin", "0.01", "--tmax", "0.03", "--tstep", "0.02", "--width", "48", "--height", "36", "--png", prefix});
@@ -510,7 +510,7 @@ void TestToolInverseEstimates::testMakeMovieRejectsBadInput()
     MatrixXd data = MatrixXd::Ones(2, 2);
     VectorXi vertices(2);
     vertices << 0, 1;
-    QVERIFY(InvSourceEstimate(data, vertices, 0.0f, 0.01f).write((prefix + "-lh.stc").toStdU16String()));
+    QVERIFY(SourceEstimate(data, vertices, 0.0f, 0.01f).write((prefix + "-lh.stc").toStdU16String()));
     QCOMPARE(run("mne_make_movie", {"--stcin", prefix, "--label", scratch("missing.label"), "--labelout", scratch("x.txt")}).exitCode, 1);
     // The right-hemisphere label has no source in an estimate of the left hemisphere only
     QCOMPARE(run("mne_make_movie", {"--stcin", prefix, "--label", fixture("rh.transversetemporal.label"), "--labelout", scratch("x.txt")}).exitCode, 1);

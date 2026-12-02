@@ -35,7 +35,7 @@
       "mne_acq_fiff": 17,
       "mne_acq_lsl": 7,
       "mne_connectivity": 72,
-      "mne_inv": 35,
+      "mne_inv": 34,
       "mne_viz": 244,
       "mne_viz_qt": 118
     }
