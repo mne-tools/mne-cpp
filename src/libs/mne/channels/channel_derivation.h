@@ -55,6 +55,8 @@
 namespace mne
 {
 
+class IEEGImplantation;
+
 //=============================================================================================================
 /**
  * @brief A single derivation rule mapping input channels (with weights) to one output channel.
@@ -92,6 +94,23 @@ public:
      * @return Vector of DerivationRule, e.g. LH1-LH2 (+1·LH1, −1·LH2), LH2-LH3, RA1-RA2.
      */
     static std::vector<DerivationRule> buildBipolar(const mne::StringList& channelNames);
+
+    /**
+     * @brief Build bipolar derivation rules along the leads of an sEEG / ECoG implantation, as
+     * mne.set_bipolar_reference with the pairs of neighbouring contacts.
+     *
+     * Each contact is paired with its next neighbour on the same lead: along a depth lead or strip,
+     * and along the rows and then the columns of a grid with a known shape. The contact earlier along
+     * the lead is the anode (weight +1), so a depth lead gives LA1-LA2, LA2-LA3, … Contacts more than
+     * 15 mm apart are not paired: they are not neighbours on one lead.
+     *
+     * @param[in] implantation   Contacts and leads.
+     *
+     * @return Vector of DerivationRule named "anode-cathode", lead by lead.
+     *
+     * @since 3.0.0
+     */
+    static std::vector<DerivationRule> buildBipolar(const IEEGImplantation& implantation);
 
     /**
      * @brief Build common-average reference derivation rules.

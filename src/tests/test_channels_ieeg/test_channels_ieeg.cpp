@@ -15,8 +15,8 @@
 //=============================================================================================================
 
 #include <mne/bids/bids_implantation.h>
+#include <mne/channels/channel_derivation.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/channels/ieeg/ieeg_reference.h>
 #include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/dsp/eeg_reference.h>
 #include <mne/core/info.h>
@@ -140,9 +140,9 @@ void TestChannelsIeeg::handlesDegenerateInput()
     // 4 x 1073741825 wraps to 4 in 32-bit int arithmetic; it must not pass as a 4-contact grid
     QVERIFY(implantation.setLeadType("A", IEEGLeadType::Grid, 4, 1073741825));
     QCOMPARE(implantation.leads()[0].cols, 0);
-    QCOMPARE(IeegReference::bipolarPairs(implantation).size(), 3);
-    QCOMPARE(IeegReference::bipolarPairs(IEEGImplantation()).size(), 0);
-    QCOMPARE(IeegReference::bipolarMatrix({}, 4).rows(), Eigen::Index(0));
+    QCOMPARE(ChannelDerivation::buildBipolar(implantation).size(), 3);
+    QCOMPARE(ChannelDerivation::buildBipolar(IEEGImplantation()).size(), 0);
+    QCOMPARE(ChannelDerivation::apply(Eigen::MatrixXd::Zero(4, 2), {"A1", "A2", "A3", "A4"}, {}).first.rows(), Eigen::Index(0));
 
     Eigen::MatrixX3f vertices = Eigen::MatrixX3f::Zero(2, 3);
     vertices(1, 0) = 0.001f;
@@ -249,8 +249,8 @@ void TestChannelsIeeg::readsBidsElectrodes()
 
     // A grid of known shape is paired along its rows, then down its columns
     QStringList names;
-    for (const IeegBipolarPair& p : IeegReference::bipolarPairs(implantation))
-        names << QString::fromStdString(p.name);
+    for (const DerivationRule& rule : ChannelDerivation::buildBipolar(implantation))
+        names << QString::fromStdString(rule.outputName);
     QCOMPARE(names, QStringList({"G1-G2", "G3-G4", "G1-G3", "G2-G4", "S1-S2", "LA1-LA2"}));
 }
 
@@ -269,19 +269,22 @@ void TestChannelsIeeg::bipolarPairsFollowLeads()
     QCOMPARE(implantation.leads()[1].type, IEEGLeadType::Strip); // no declared shape: one row
 
     // Without a known shape the grid is paired as one row: G3-G4 spans 22 mm and is dropped
-    std::vector<IeegBipolarPair> pairs = IeegReference::bipolarPairs(implantation);
+    const std::vector<DerivationRule> pairs = ChannelDerivation::buildBipolar(implantation);
     StringList names;
-    for (const IeegBipolarPair& p : pairs)
-        names.push_back(p.name);
+    for (const DerivationRule& rule : pairs)
+        names.push_back(rule.outputName);
     QCOMPARE(names, StringList({"LA1-LA2", "LA2-LA3", "G1-G2", "G2-G3", "G4-G5", "G5-G6"}));
-    QCOMPARE(pairs[0].position, Eigen::Vector3f(0.0f, 0.0f, 0.00175f));
+    QCOMPARE(pairs[0].inputWeights, (std::map<std::string, double>{{"LA1", 1.0}, {"LA2", -1.0}}));
+    StringList contactNames;
+    for (const IEEGContact& c : contacts)
+        contactNames.push_back(c.name);
 
     // The montage subtracts the cathode from the anode
     Eigen::MatrixXd data = Eigen::MatrixXd::Zero(contacts.size(), 2);
     data(0, 0) = 5.0;
     data(1, 0) = 2.0;
     data(1, 1) = 1.0;
-    const Eigen::MatrixXd bipolar = IeegReference::bipolarMatrix(pairs, int(contacts.size())) * data;
+    const Eigen::MatrixXd bipolar = ChannelDerivation::apply(data, contactNames, pairs).first;
     QCOMPARE(bipolar.rows(), Eigen::Index(6));
     QCOMPARE(bipolar(0, 0), 3.0);
     QCOMPARE(bipolar(0, 1), -1.0);
@@ -298,12 +301,12 @@ void TestChannelsIeeg::bipolarPairsFollowLeads()
         info.ch_names.push_back(c.name);
     }
     info.nchan = int(contacts.size());
-    for (const IeegBipolarPair& p : pairs) {
-        anodes.push_back(contacts[p.anode].name);
-        cathodes.push_back(contacts[p.cathode].name);
+    for (const DerivationRule& rule : pairs) {
+        for (const auto& [name, weight] : rule.inputWeights)
+            (weight > 0.0 ? anodes : cathodes).push_back(name);
     }
     Eigen::MatrixXd derived = Eigen::MatrixXd::Random(contacts.size(), 5);
-    const Eigen::MatrixXd expected = IeegReference::bipolarMatrix(pairs, int(contacts.size())) * derived;
+    const Eigen::MatrixXd expected = ChannelDerivation::apply(derived, contactNames, pairs).first;
     mne::setBipolarReference(derived, info, anodes, cathodes);
     QCOMPARE(derived.bottomRows(pairs.size()), expected);
     QCOMPARE(StringList(info.ch_names.begin() + info.nchan - int(pairs.size()), info.ch_names.end()), names);

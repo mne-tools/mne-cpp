@@ -33,6 +33,7 @@
 //=============================================================================================================
 
 #include <filesystem>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -62,6 +63,58 @@ struct DigMontage
     DigPointSet dig;                   /**< The digitizer points. */
     std::vector<std::string> ch_names; /**< Names of the EEG electrodes, in the order of their points. */
 };
+
+//=============================================================================================================
+/**
+ * Makes a montage of named EEG electrodes, as mne.channels.make_dig_montage(ch_pos=..., nasion=..., lpa=...,
+ * rpa=..., coord_frame="unknown") does.
+ *
+ * @param[in] ch_names   Electrode names.
+ * @param[in] ch_pos     Electrode positions in metres, one per name; positions without a name are left out.
+ * @param[in] nasion     Nasion, or none.
+ * @param[in] lpa        Left preauricular point, or none.
+ * @param[in] rpa        Right preauricular point, or none.
+ *
+ * @return The montage: the cardinal points given, then the electrodes; a repeated name keeps its first
+ *         place and its last position.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] CHANNELSSHARED_EXPORT DigMontage make_dig_montage(std::span<const std::string> ch_names,
+                                                                std::span<const Eigen::Vector3d> ch_pos,
+                                                                const std::optional<Eigen::Vector3d>& nasion = std::nullopt,
+                                                                const std::optional<Eigen::Vector3d>& lpa = std::nullopt,
+                                                                const std::optional<Eigen::Vector3d>& rpa = std::nullopt);
+
+//=============================================================================================================
+/**
+ * The positions of the EEG electrodes of a montage, as the "ch_pos" of mne.channels.DigMontage.get_positions().
+ *
+ * @param[in] montage   The montage.
+ *
+ * @return One position in metres per name of @c montage.ch_names, in that order.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] CHANNELSSHARED_EXPORT std::vector<Eigen::Vector3d> electrode_positions(const DigMontage& montage);
+
+//=============================================================================================================
+/**
+ * Makes a standard EEG montage of MNE-Python's standard_1005 positions, as
+ * mne.channels.make_standard_montage does.
+ *
+ * The positions are those of mne.channels.make_standard_montage("standard_1005"), in metres in the MNI
+ * (fsaverage MRI) frame, with Nz, LPA and RPA as the cardinal points. "standard_1005" holds every other
+ * electrode of that table; "standard_1020" (21 electrodes, A1/A2 included) and "standard_1010" (73
+ * positions, Nz included as an electrode) hold the electrodes of those names, in the order of the system.
+ *
+ * @param[in] kind   "standard_1020", "standard_1010" or "standard_1005".
+ *
+ * @return The montage, or NotFound for an unknown kind.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] CHANNELSSHARED_EXPORT mne::Expected<DigMontage> make_standard_montage(std::string_view kind);
 
 //=============================================================================================================
 /**

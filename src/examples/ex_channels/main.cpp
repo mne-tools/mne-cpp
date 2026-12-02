@@ -19,8 +19,8 @@
 //=============================================================================================================
 
 #include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/dig_montage.h>
 #include <mne/channels/layout_maker.h>
-#include <mne/channels/standard_montage.h>
 #include <mne/channels/channel_selection_file.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
@@ -256,20 +256,16 @@ int main()
     ok &= expect(reread && *reread == selections, "ChannelSelectionFile .sel round trip");
 
     //! [standard_montage_usage]
-    const std::vector<ElectrodePosition> montage1020 = StandardMontage::montage(StandardMontage::System::Standard_1020);
-    const std::optional<Vector3d> cz = StandardMontage::find_electrode("Cz"); // mne's standard_1005 positions, metres, MNI frame
+    const DigMontage montage1020 = make_standard_montage("standard_1020").value(); // mne's standard_1005 positions, metres, MNI frame
+    const std::vector<Vector3d> positions = electrode_positions(montage1020);      // one per name of montage1020.ch_names
     //! [standard_montage_usage]
-    ok &= expect(montage1020.size() == StandardMontage::electrode_count(StandardMontage::System::Standard_1020) && cz && (*cz - Vector3d(0.0004009, -0.009167, 0.100244)).norm() < 1e-12,
-                 std::format("10-20 montage: {} electrodes, Cz at (0.4, -9.2, 100.2) mm", montage1020.size()));
+    const Vector3d cz = positions[static_cast<std::size_t>(index_of(montage1020.ch_names, "Cz"))];
+    ok &= expect(montage1020.ch_names.size() == 21 && montage1020.dig.size() == 24 && (cz - Vector3d(0.0004009, -0.009167, 0.100244)).norm() < 1e-7,
+                 std::format("10-20 montage: {} electrodes and 3 fiducials, Cz at (0.4, -9.2, 100.2) mm", montage1020.ch_names.size()));
 
     //! [layout_maker_usage]
     // Azimuthal equidistant projection around the fitted sphere: Cz lands near the centre, the nose points up
-    std::vector<Vector3d> positions;
-    StringList names;
-    for (const ElectrodePosition& electrode : montage1020) {
-        positions.push_back(electrode.pos);
-        names.push_back(electrode.name);
-    }
+    const StringList& names = montage1020.ch_names;
     const LayoutOptions options{.radius = 20.0, .box_width = 5.0, .box_height = 4.0};
     const auto layout = LayoutMaker::make_layout(positions, options);
     if (layout)
@@ -307,7 +303,7 @@ int main()
             rim.emplace_back(options.radius * std::cos(angle), options.radius * std::sin(angle));
         }
         viz::DisplayList figure;
-        place(figure, scatter_panel("StandardMontage 10-20, top view", "x (mm), right", "y (mm), nose", {}, {electrodes}, 560, 560, metrics, font), 0.0, 0.0);
+        place(figure, scatter_panel("Standard 10-20 montage, top view", "x (mm), right", "y (mm), nose", {}, {electrodes}, 560, 560, metrics, font), 0.0, 0.0);
         place(figure,
               scatter_panel("LayoutMaker::make_layout", "x (layout units)", "y (layout units)", {{"layout radius", viz::Color{150, 150, 150}, rim, viz::LineStyle::Dash}},
                             {boxes}, 560, 560, metrics, font),
@@ -315,7 +311,7 @@ int main()
         viz::FigureWriter::save(figure, "layout",
                                 std::format("The {} electrodes of the 10-20 montage seen from above (left) and the layout LayoutMaker projects "
                                             "from them (right, box centres): Cz in the middle, the nose up, the left hemisphere on the left.",
-                                            montage1020.size()));
+                                            montage1020.ch_names.size()));
         //! [channels_layout_figure]
     } else {
         ok &= expect(false, "LayoutMaker projects the 10-20 montage");
@@ -324,11 +320,12 @@ int main()
     std::ofstream(dir / "cap.elc") << "NumberPositions=\t2\nUnitPosition\tmm\nPositions\nFp1 :\t-29.4\t83.9\t-7.0\nCz :\t0.0\t0.0\t87.0\n"
                                       "Labels\nFp1\tCz\n";
     //! [asa_electrode_reader_usage]
-    // ANT .elc electrode file: names, 3-D positions and their unit
-    const std::optional<ElectrodeLayout> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
+    // ANT .elc electrode file: names and 3-D positions, converted from the file's unit to metres
+    const std::optional<DigMontage> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
     //! [asa_electrode_reader_usage]
-    ok &= expect(cap && cap->names == StringList({"Fp1", "Cz"}) && cap->unit == "mm" && cap->positions_3d.size() == 2 && cap->positions_3d[1] == Vector3d(0.0, 0.0, 87.0),
-                 "ASAElectrodeReader reads the electrode names, positions and unit of an .elc file");
+    ok &= expect(cap && cap->ch_names == StringList({"Fp1", "Cz"}) && electrode_positions(*cap).size() == 2 &&
+                     (electrode_positions(*cap)[1] - Vector3d(0.0, 0.0, 0.087)).norm() < 1e-7,
+                 "ASAElectrodeReader reads the electrode names and positions of an .elc file in metres");
 
     std::filesystem::remove_all(dir);
     std::println("{}", ok ? "All channels checks passed." : "channels checks FAILED.");

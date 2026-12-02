@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "channel_derivation.h"
+#include "ieeg/ieeg_implantation.h"
 
 #include <mne/base/log.h>
 
@@ -27,6 +28,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <format>
 #include <fstream>
 #include <istream>
@@ -62,6 +64,9 @@ namespace
 
 // Coefficients smaller than this are zero (MNE-C ZERO_THRESH and the mne_make_derivations default).
 constexpr double kZero = 1e-6;
+
+// iEEG contacts further apart than this (in metres) are not paired: they are not neighbours on one lead.
+constexpr float kMaxNeighbourDistance = 0.015f;
 
 //=============================================================================================================
 /**
@@ -131,6 +136,41 @@ std::vector<DerivationRule> ChannelDerivation::buildBipolar(const StringList& ch
         }
     }
 
+    return rules;
+}
+
+//=============================================================================================================
+
+std::vector<DerivationRule> ChannelDerivation::buildBipolar(const IEEGImplantation& implantation)
+{
+    const std::vector<IEEGContact>& contacts = implantation.contacts();
+    std::vector<DerivationRule> rules;
+    auto add = [&](int anode, int cathode) {
+        const IEEGContact& a = contacts[static_cast<std::size_t>(anode)];
+        const IEEGContact& c = contacts[static_cast<std::size_t>(cathode)];
+        if ((a.position - c.position).norm() > kMaxNeighbourDistance) {
+            return;
+        }
+        rules.push_back({a.name + '-' + c.name, {{a.name, 1.0}, {c.name, -1.0}}});
+    };
+    for (const IEEGLead& lead : implantation.leads()) {
+        const std::vector<int>& order = lead.contacts;
+        const int count = static_cast<int>(order.size());
+        const bool grid = lead.type == IEEGLeadType::Grid && std::int64_t{lead.rows} * lead.cols == count && lead.cols > 0;
+        const int cols = grid ? lead.cols : count;
+        // Along each row (the whole lead for depth leads and strips)
+        for (int k = 0; k + 1 < count; ++k) {
+            if ((k + 1) % cols != 0) {
+                add(order[static_cast<std::size_t>(k)], order[static_cast<std::size_t>(k) + 1]);
+            }
+        }
+        // Down each column of a grid
+        if (grid) {
+            for (int k = 0; k + cols < count; ++k) {
+                add(order[static_cast<std::size_t>(k)], order[static_cast<std::size_t>(k) + static_cast<std::size_t>(cols)]);
+            }
+        }
+    }
     return rules;
 }
 

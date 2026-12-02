@@ -13,12 +13,15 @@
 #include "align_wizard.h"
 #include "qt_conversions.h"
 
+#include <array>
 #include <format>
+#include <string>
+#include <string_view>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
 
-#include <mne/channels/standard_montage.h>
+#include <mne/channels/dig_montage.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 
@@ -37,7 +40,6 @@
 
 using namespace mne;
 using namespace MNEALIGN;
-using mne::StandardMontage;
 
 namespace
 {
@@ -66,25 +68,28 @@ QString fiducialName(FiducialId id)
     return {};
 }
 
+// The kinds of mne::make_standard_montage() the cap combo box offers, in its order
+constexpr std::array<std::string_view, 3> kCapKinds{"standard_1020", "standard_1010", "standard_1005"};
+
 // The electrode names of a cap, for the list widget
-QStringList electrodeNames(StandardMontage::System system)
+QStringList electrodeNames(const std::string& kind)
 {
     QStringList names;
-    for (const std::string& name : StandardMontage::electrode_names(system))
-        names << QString::fromStdString(name);
+    if (const auto montage = mne::make_standard_montage(kind)) {
+        for (const std::string& name : montage->ch_names)
+            names << QString::fromStdString(name);
+    }
     return names;
 }
 
-QString systemLabel(StandardMontage::System sys)
+QString systemLabel(std::string_view kind)
 {
-    switch (sys) {
-        case StandardMontage::System::Standard_1020:
-            return QStringLiteral("10-20");
-        case StandardMontage::System::Standard_1010:
-            return QStringLiteral("10-10");
-        case StandardMontage::System::Standard_1005:
-            return QStringLiteral("10-05");
-    }
+    if (kind == kCapKinds[0])
+        return QStringLiteral("10-20");
+    if (kind == kCapKinds[1])
+        return QStringLiteral("10-10");
+    if (kind == kCapKinds[2])
+        return QStringLiteral("10-05");
     return QStringLiteral("?");
 }
 
@@ -286,11 +291,11 @@ QWidget* AlignWizard::buildSetupPage()
     capRow->addWidget(new QLabel(QStringLiteral("EEG cap:"), page));
     m_pSetupCapCombo = new QComboBox(page);
     m_pSetupCapCombo->addItem(QStringLiteral("10-20 (21 electrodes)"),
-                              QVariant::fromValue(int(StandardMontage::System::Standard_1020)));
+                              QVariant::fromValue(0));
     m_pSetupCapCombo->addItem(QStringLiteral("10-10 (81 electrodes)"),
-                              QVariant::fromValue(int(StandardMontage::System::Standard_1010)));
+                              QVariant::fromValue(1));
     m_pSetupCapCombo->addItem(QStringLiteral("10-05 (345 electrodes)"),
-                              QVariant::fromValue(int(StandardMontage::System::Standard_1005)));
+                              QVariant::fromValue(2));
     capRow->addWidget(m_pSetupCapCombo, 1);
     lay->addLayout(capRow.release());
 
@@ -354,8 +359,8 @@ void AlignWizard::onCapComboChanged(int index)
     const QVariant v = m_pSetupCapCombo->itemData(index);
     if (!v.isValid())
         return;
-    m_capSystem = static_cast<StandardMontage::System>(v.toInt());
-    emit capChanged(m_capSystem);
+    m_capKind = std::string(kCapKinds.at(static_cast<std::size_t>(v.toInt())));
+    emit capChanged(m_capKind);
     refreshEegUi();
 }
 
@@ -599,7 +604,7 @@ QWidget* AlignWizard::buildEegCapPage()
 
 QString AlignWizard::nextEegLabel(int* outIdent) const
 {
-    const QStringList names = electrodeNames(m_capSystem);
+    const QStringList names = electrodeNames(m_capKind);
     const int captured = m_pPoints->count_of(PointKind::Eeg);
     if (captured >= names.size()) {
         if (outIdent)
@@ -616,7 +621,7 @@ void AlignWizard::refreshEegUi()
     if (!m_pEegList)
         return;
 
-    const QStringList names = electrodeNames(m_capSystem);
+    const QStringList names = electrodeNames(m_capKind);
     const int captured = m_pPoints->count_of(PointKind::Eeg);
 
     if (m_pEegList->count() != names.size()) {
@@ -851,7 +856,7 @@ void AlignWizard::refreshSaveUi()
                            "EEG electrodes: <b>%4</b><br>"
                            "Head-shape points: <b>%5</b>")
                 .arg(m_bemPath.isEmpty() ? QStringLiteral("(none)") : QFileInfo(m_bemPath).fileName(),
-                     systemLabel(m_capSystem))
+                     systemLabel(m_capKind))
                 .arg(nFid)
                 .arg(nEeg)
                 .arg(nHsp));
@@ -913,7 +918,7 @@ void AlignWizard::refreshDoneUi()
                        "<b>Cap:</b> %2<br>"
                        "<b>Captured:</b> %3 fiducials, %4 EEG, %5 HSP<br>")
                        .arg(m_bemPath.isEmpty() ? QStringLiteral("(none)") : QFileInfo(m_bemPath).fileName(),
-                            systemLabel(m_capSystem))
+                            systemLabel(m_capKind))
                        .arg(nFid)
                        .arg(nEeg)
                        .arg(nHsp);

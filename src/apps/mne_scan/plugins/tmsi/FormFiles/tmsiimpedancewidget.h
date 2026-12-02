@@ -112,8 +112,9 @@ private:
     /**
     * Adds every electrode with a 2-D position of a cap to the QGraphicScene and to the name lookup table.
     * @param[in] layout The cap.
+    * @param[in] positions The 2-D positions of its electrodes, in the order of their names.
     */
-    void addElectrodeItems(const mne::ElectrodeLayout& layout);
+    void addElectrodeItems(const mne::DigMontage& layout, const std::vector<Eigen::Vector2d>& positions);
 
     //=========================================================================================================
     /**

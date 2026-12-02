@@ -67,26 +67,34 @@ using namespace Eigen;
 namespace
 {
 
-/** The positions of an .elc file in metres, turned by 90 degrees into RAS. */
-std::optional<mne::ElectrodeLayout> readLayout(const QString& path)
+/** The electrodes of an .elc file: their names and their positions in metres, turned by 90 degrees into RAS. */
+struct Electrodes
 {
-    auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(path.toStdString()));
-    if (layout) {
-        const Matrix3d rotation = AngleAxisd(std::numbers::pi / 2, Vector3d::UnitZ()).toRotationMatrix();
-        for (Vector3d& r : layout->positions_3d) {
-            r = rotation * r * 0.001;
-        }
+    std::vector<std::string> names;
+    std::vector<Vector3d> positions;
+};
+
+std::optional<Electrodes> readLayout(const QString& path)
+{
+    const auto montage = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(path.toStdString()));
+    if (!montage) {
+        return std::nullopt;
     }
-    return layout;
+    Electrodes electrodes{montage->ch_names, mne::electrode_positions(*montage)};
+    const Matrix3d rotation = AngleAxisd(std::numbers::pi / 2, Vector3d::UnitZ()).toRotationMatrix();
+    for (Vector3d& r : electrodes.positions) {
+        r = rotation * r;
+    }
+    return electrodes;
 }
 
-std::optional<Vector3d> find(const mne::ElectrodeLayout& layout, const QString& name)
+std::optional<Vector3d> find(const Electrodes& layout, const QString& name)
 {
     const auto it = std::find(layout.names.begin(), layout.names.end(), name.toStdString());
     if (it == layout.names.end()) {
         return std::nullopt;
     }
-    return layout.positions_3d[static_cast<std::size_t>(it - layout.names.begin())];
+    return layout.positions[static_cast<std::size_t>(it - layout.names.begin())];
 }
 
 DigPoint digPoint(int kind, int ident, const Vector3d& r)
@@ -171,11 +179,11 @@ void EEGoSports::applyElectrodeLayout(Info& info) const
         return;
     }
     Vector3d center = Vector3d::Zero();
-    for (const Vector3d& r : layout->positions_3d) {
+    for (const Vector3d& r : layout->positions) {
         center += r;
     }
-    if (!layout->positions_3d.empty()) {
-        center /= static_cast<double>(layout->positions_3d.size());
+    if (!layout->positions.empty()) {
+        center /= static_cast<double>(layout->positions.size());
     }
 
     // Cardinal points: tracked ones from their own file, or electrodes lowered by the set shifts
@@ -201,12 +209,12 @@ void EEGoSports::applyElectrodeLayout(Info& info) const
     }
 
     std::size_t electrode = 0;
-    for (std::size_t c = 0; c < info.chs.size() && electrode < layout->positions_3d.size(); ++c) {
+    for (std::size_t c = 0; c < info.chs.size() && electrode < layout->positions.size(); ++c) {
         ChannelInfo& ch = info.chs[c];
         if (ch.kind != FIFFV_EEG_CH) {
             continue;
         }
-        const Vector3d& r = layout->positions_3d[electrode];
+        const Vector3d& r = layout->positions[electrode];
         ch.ch_name = "EEG " + layout->names[electrode];
         info.ch_names[c] = ch.ch_name;
         ch.coord_frame = FIFFV_COORD_HEAD;

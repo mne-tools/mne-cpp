@@ -18,8 +18,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/channels/channel_derivation.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/channels/ieeg/ieeg_reference.h>
 #include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/base/string_utils.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -170,10 +170,10 @@ void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::Vecto
  * derivations, in which the common signal cancels.
  *
  * @param[in] implantation   The implantation.
- * @param[in] pairs          The bipolar pairs.
+ * @param[in] pairs          The bipolar derivations.
  * @param[in] amplitude      Amplitude of the 6 Hz oscillation of each contact, in the order of the contacts.
  */
-void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<IeegBipolarPair>& pairs, const Eigen::VectorXd& amplitude)
+void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<DerivationRule>& pairs, const Eigen::VectorXd& amplitude)
 {
     using namespace mne::viz;
     // One second at 500 Hz: each contact's own 6 Hz oscillation plus a common 1.5 Hz reference signal
@@ -190,7 +190,12 @@ void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<
             monopolar(c, n) = amplitude(c) * std::sin(2.0 * std::numbers::pi * 6.0 * t) + 40.0 * std::sin(2.0 * std::numbers::pi * 1.5 * t);
         }
     }
-    const Eigen::MatrixXd bipolar = IeegReference::bipolarMatrix(pairs, static_cast<int>(contacts)) * monopolar;
+    StringList names;
+    names.reserve(implantation.contacts().size());
+    for (const IEEGContact& contact : implantation.contacts()) {
+        names.push_back(contact.name);
+    }
+    const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
 
     const FontTextMetrics metrics(FontLibrary::shared());
     const Font font{"", 0.0, 13.0};
@@ -222,8 +227,8 @@ void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<
     }
     std::vector<std::string> pairNames;
     pairNames.reserve(pairs.size());
-    for (const IeegBipolarPair& pair : pairs) {
-        pairNames.push_back(pair.name);
+    for (const DerivationRule& pair : pairs) {
+        pairNames.push_back(pair.outputName);
     }
     DisplayList figure{900.0, 450.0, Color::white(), {}};
     place(figure, chart(ordered, contactNames, "Monopolar, common reference"), 0.0, 0.0);
@@ -261,14 +266,14 @@ int main(int argc, char* argv[])
     ok &= expect(implantation.leads().size() == 1 && lead.name == "LA" && lead.type == IEEGLeadType::Depth && lead.contacts == std::vector<int>({1, 2, 0}),
                  "IEEGImplantation: one depth lead LA, ordered by contact number");
 
-    //! [ieeg_reference_usage]
-    const std::vector<IeegBipolarPair> pairs = IeegReference::bipolarPairs(implantation); // LA1-LA2, LA2-LA3
-    Eigen::MatrixXd data(3, 1);                                                           // contacts x samples, file order
-    data << 30.0, 10.0, 15.0;                                                             // LA3, LA1, LA2
-    const Eigen::MatrixXd bipolar = IeegReference::bipolarMatrix(pairs, int(contacts.size())) * data;
-    //! [ieeg_reference_usage]
-    ok &= expect(pairs.size() == 2 && pairs[0].name == "LA1-LA2" && bipolar(0, 0) == -5.0 && bipolar(1, 0) == -15.0,
-                 "IeegReference: LA1-LA2 = -5, LA2-LA3 = -15");
+    //! [ieeg_bipolar_usage]
+    const std::vector<DerivationRule> pairs = ChannelDerivation::buildBipolar(implantation); // LA1-LA2, LA2-LA3
+    Eigen::MatrixXd data(3, 1);                                                              // contacts x samples, file order
+    data << 30.0, 10.0, 15.0;                                                                // LA3, LA1, LA2
+    const Eigen::MatrixXd bipolar = ChannelDerivation::apply(data, {"LA3", "LA1", "LA2"}, pairs).first;
+    //! [ieeg_bipolar_usage]
+    ok &= expect(pairs.size() == 2 && pairs[0].outputName == "LA1-LA2" && bipolar(0, 0) == -5.0 && bipolar(1, 0) == -15.0,
+                 "ChannelDerivation: LA1-LA2 = -5, LA2-LA3 = -15");
 
     //! [ieeg_surface_map_usage]
     // Vertices of a surface in the same frame; each takes the values of contacts within 1 cm.

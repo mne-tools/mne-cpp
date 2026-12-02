@@ -159,8 +159,8 @@ int main(int argc, char* argv[])
         }
     } else if (extension == ".elc") {
         if (const auto cap = ASAElectrodeReader::read_elc(input)) {
-            positions = cap->positions_3d;
-            names = cap->names;
+            positions = electrode_positions(*cap);
+            names = cap->ch_names;
         }
     } else {
         std::println(stderr, "Input file type not supported: {}", input.string());

@@ -16,6 +16,8 @@
 
 #include "dig_montage.h"
 
+#include "asa_electrode_reader.h"
+
 #include <mne/core/constants.h>
 #include <mne/core/dig_point.h>
 #include <mne/base/xml.h>
@@ -275,10 +277,109 @@ std::optional<Vector3d> recordPosition(const XmlRecord& record, const std::array
     return r;
 }
 
+// MNE-Python's standard_1005.elc, embedded by CMake from data/standard_1005.elc
+constexpr std::string_view standard1005Elc =
+#include "standard_1005_elc.inc"
+    ;
+
+constexpr auto names1020 = std::to_array<std::string_view>({"Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8", "T7", "C3", "Cz", "C4",
+                                                            "T8", "P7", "P3", "Pz", "P4", "P8", "O1", "O2", "A1", "A2"});
+
+constexpr auto names1010 = std::to_array<std::string_view>({"Fp1", "Fp2", "F7", "F3", "Fz", "F4", "F8", "T7", "C3", "Cz", "C4", "T8", "P7", "P3", "Pz", "P4", "P8", "O1", "O2",
+                                                            "A1", "A2", "AF7", "AF3", "AFz", "AF4", "AF8", "F5", "F1", "F2", "F6", "FT7", "FC5", "FC3", "FC1", "FCz", "FC2",
+                                                            "FC4", "FC6", "FT8", "C5", "C1", "C2", "C6", "TP7", "CP5", "CP3", "CP1", "CPz", "CP2", "CP4", "CP6", "TP8", "P5",
+                                                            "P1", "P2", "P6", "PO7", "PO3", "POz", "PO4", "PO8", "Oz", "FT9", "FT10", "TP9", "TP10", "Fpz", "Iz", "Nz", "F9",
+                                                            "F10", "P9", "P10"});
+
+// Every position of standard_1005.elc in metres, fiducials included, read as mne's _mgh_or_standard does.
+const Montage& standard1005Table()
+{
+    static const Montage table = [] {
+        Montage positions;
+        const auto montage = ASAElectrodeReader::parse_elc(standard1005Elc);
+        if (!montage) {
+            Log::warning("[DigMontage] the built-in standard_1005 table is malformed");
+            return positions;
+        }
+        const std::vector<Vector3d> electrodes = mne::electrode_positions(*montage);
+        for (std::size_t k = 0; k < montage->ch_names.size(); ++k)
+            positions.addElectrode(montage->ch_names[k], electrodes[k]);
+        return positions;
+    }();
+    return table;
+}
+
 } // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
+//=============================================================================================================
+
+DigMontage mne::make_dig_montage(std::span<const std::string> ch_names,
+                                 std::span<const Vector3d> ch_pos,
+                                 const std::optional<Vector3d>& nasion,
+                                 const std::optional<Vector3d>& lpa,
+                                 const std::optional<Vector3d>& rpa)
+{
+    Montage montage;
+    montage.nasion = nasion;
+    montage.lpa = lpa;
+    montage.rpa = rpa;
+    for (std::size_t i = 0; i < std::min(ch_names.size(), ch_pos.size()); ++i)
+        montage.addElectrode(ch_names[i], ch_pos[i]);
+    return makeDigMontage(std::move(montage));
+}
+
+//=============================================================================================================
+
+std::vector<Vector3d> mne::electrode_positions(const DigMontage& montage)
+{
+    std::vector<Vector3d> positions;
+    positions.reserve(montage.ch_names.size());
+    for (std::size_t k = 0; k < montage.dig.size(); ++k) {
+        const DigPoint& point = montage.dig[k];
+        if (point.kind == FIFFV_POINT_EEG)
+            positions.emplace_back(point.r[0], point.r[1], point.r[2]);
+    }
+    return positions;
+}
+
+//=============================================================================================================
+
+Expected<DigMontage> mne::make_standard_montage(std::string_view kind)
+{
+    Montage montage = standard1005Table();
+    std::optional<Vector3d> nasion, lpa, rpa;
+    const auto find = [&montage](std::string_view name) -> std::optional<Vector3d> {
+        const auto it = std::ranges::find(montage.chNames, name);
+        if (it == montage.chNames.end())
+            return std::nullopt;
+        return montage.chPos[static_cast<std::size_t>(it - montage.chNames.begin())];
+    };
+    const auto pick = [&](const auto& names) {
+        Montage picked;
+        picked.nasion = find("Nz");
+        picked.lpa = find("LPA");
+        picked.rpa = find("RPA");
+        for (const std::string_view name : names) {
+            if (const std::optional<Vector3d> r = find(name))
+                picked.addElectrode(std::string(name), *r);
+        }
+        return picked;
+    };
+    if (kind == "standard_1020")
+        return makeDigMontage(pick(names1020));
+    if (kind == "standard_1010")
+        return makeDigMontage(pick(names1010));
+    if (kind != "standard_1005")
+        return fail(ErrorCode::NotFound, "unknown standard montage {} (use standard_1020, standard_1010 or standard_1005)", kind);
+    // mne's standard_1005 montage: every electrode, the fiducials are the cardinal points
+    montage.takeFiducial("Nz", montage.nasion);
+    montage.takeFiducial("LPA", montage.lpa);
+    montage.takeFiducial("RPA", montage.rpa);
+    return makeDigMontage(std::move(montage));
+}
+
 //=============================================================================================================
 
 Expected<DigMontage> mne::read_dig_polhemus_isotrak(const std::filesystem::path& path,

@@ -26,7 +26,6 @@
 
 #include "align_points.h"
 #include "digitizer.h"
-#include <mne/channels/standard_montage.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -39,6 +38,12 @@
 #include <QString>
 #include <QVector>
 #include <QVector3D>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <string>
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -142,10 +147,10 @@ public:
         return m_bemPath;
     }
 
-    /** @return The selected EEG cap montage system. */
-    mne::StandardMontage::System cap() const
+    /** @return The selected EEG cap: the kind of mne::make_standard_montage(), e.g. "standard_1020". */
+    const std::string& cap() const
     {
-        return m_capSystem;
+        return m_capKind;
     }
 
     /** @return The number of wizard steps. */
@@ -162,7 +167,7 @@ signals:
     void bemPathChanged(const QString& path);
 
     /** @brief Emitted when the EEG cap selection changes. */
-    void capChanged(mne::StandardMontage::System system);
+    void capChanged(const std::string& kind);
 
     /** @brief Emitted when the user clicks Save in the Save step. */
     void requestSaveTrans(const QString& outPath);
@@ -254,7 +259,7 @@ private:
     Digitizer* m_pDigitizer = nullptr;
 
     QString m_bemPath;
-    mne::StandardMontage::System m_capSystem = mne::StandardMontage::System::Standard_1020;
+    std::string m_capKind = "standard_1020";
 
     QVector3D m_lastLivePos;
     bool m_haveLive = false;

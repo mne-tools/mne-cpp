@@ -154,13 +154,13 @@ void TMSI::applyElectrodeLayout(Info& info) const
         return;
     }
 
-    // The .elc positions are in mm and turned by 90 degrees against RAS
+    // The .elc positions are turned by 90 degrees against RAS
     const Matrix3d rotation = AngleAxisd(std::numbers::pi / 2, Vector3d::UnitZ()).toRotationMatrix();
-    std::vector<Vector3d> positions;
+    std::vector<Vector3d> positions = mne::electrode_positions(*layout);
     Vector3d center = Vector3d::Zero();
-    for (const Vector3d& r : layout->positions_3d) {
-        positions.push_back(rotation * r * 0.001);
-        center += positions.back();
+    for (Vector3d& r : positions) {
+        r = rotation * r;
+        center += r;
     }
     if (!positions.empty()) {
         center /= static_cast<double>(positions.size());
@@ -172,15 +172,15 @@ void TMSI::applyElectrodeLayout(Info& info) const
                                                                          {"Z1", FIFFV_POINT_NASION, 0.06},
                                                                          {"RE2", FIFFV_POINT_RPA, 0.01}};
     for (const auto& [name, ident, drop] : cardinals) {
-        const auto it = std::find(layout->names.begin(), layout->names.end(), name);
-        if (it == layout->names.end()) {
+        const auto it = std::find(layout->ch_names.begin(), layout->ch_names.end(), name);
+        if (it == layout->ch_names.end()) {
             Log::warning("[TMSI] {} not found. Check the loaded layout.", name);
             continue;
         }
         DigPoint point;
         point.kind = FIFFV_POINT_CARDINAL;
         point.ident = ident;
-        const Vector3d r = positions[static_cast<std::size_t>(it - layout->names.begin())] - Vector3d(0.0, 0.0, drop);
+        const Vector3d r = positions[static_cast<std::size_t>(it - layout->ch_names.begin())] - Vector3d(0.0, 0.0, drop);
         for (int k = 0; k < 3; ++k) {
             point.r[k] = static_cast<float>(r[k]);
         }
@@ -194,7 +194,7 @@ void TMSI::applyElectrodeLayout(Info& info) const
             continue;
         }
         const Vector3d& r = positions[electrode];
-        ch.ch_name = "EEG " + layout->names[electrode];
+        ch.ch_name = "EEG " + layout->ch_names[electrode];
         info.ch_names[c] = ch.ch_name;
         ch.coord_frame = FIFFV_COORD_HEAD;
         ch.chpos.coil_type = FIFFV_COIL_EEG;

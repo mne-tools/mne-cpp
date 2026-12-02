@@ -138,12 +138,13 @@ void TMSIImpedanceWidget::initGraphicScene()
     // Clear all items from scene
     m_qGScene->clear();
 
-    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8((layoutDirectory() + "standard_waveguard128.elc").toStdString()));
+    std::vector<Eigen::Vector2d> positions;
+    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8((layoutDirectory() + "standard_waveguard128.elc").toStdString()), &positions);
     if (!layout) {
         mne::Log::debug("Error: Reading elc file.");
         return;
     }
-    addElectrodeItems(*layout);
+    addElectrodeItems(*layout, positions);
 
     ui->m_graphicsView_impedanceView->fitInView(m_qGScene->itemsBoundingRect(), Qt::KeepAspectRatio);
 }
@@ -159,15 +160,15 @@ void TMSIImpedanceWidget::addElectrodeItem(const QString& electrodeName, QVector
 
 //=============================================================================================================
 
-void TMSIImpedanceWidget::addElectrodeItems(const mne::ElectrodeLayout& layout)
+void TMSIImpedanceWidget::addElectrodeItems(const mne::DigMontage& layout, const std::vector<Eigen::Vector2d>& positions)
 {
-    for (std::size_t i = 0; i < layout.positions_2d.size(); ++i)
-        m_qmElectrodeNameIndex.insert(QString::fromStdString(layout.names[i]), static_cast<int>(i));
+    for (std::size_t i = 0; i < positions.size() && i < layout.ch_names.size(); ++i)
+        m_qmElectrodeNameIndex.insert(QString::fromStdString(layout.ch_names[i]), static_cast<int>(i));
 
     // swap x y to rotate 90°, multiply to mirror by x and y axis, multiply by to scale
-    for (std::size_t i = 0; i < layout.positions_2d.size(); ++i) {
-        const Eigen::Vector2d& position = layout.positions_2d[i];
-        addElectrodeItem(QString::fromStdString(layout.names[i]), QVector2D(static_cast<float>(position.y() * -4.5), static_cast<float>(position.x() * -4.5)));
+    for (std::size_t i = 0; i < positions.size() && i < layout.ch_names.size(); ++i) {
+        const Eigen::Vector2d& position = positions[i];
+        addElectrodeItem(QString::fromStdString(layout.ch_names[i]), QVector2D(static_cast<float>(position.y() * -4.5), static_cast<float>(position.x() * -4.5)));
     }
 }
 
@@ -243,14 +244,15 @@ void TMSIImpedanceWidget::loadLayout()
                                                         layoutDirectory(),
                                                         tr("ELC layout file (*.elc)"));
 
-    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(sElcFilePath.toStdString()));
+    std::vector<Eigen::Vector2d> positions;
+    const auto layout = mne::ASAElectrodeReader::read_elc(mne::path_from_utf8(sElcFilePath.toStdString()), &positions);
     if (!layout) {
         mne::Log::debug("Error: Reading elc file.");
         return;
     }
     m_qGScene->clear();
     m_qmElectrodeNameIndex.clear();
-    addElectrodeItems(*layout);
+    addElectrodeItems(*layout, positions);
 
     ui->m_graphicsView_impedanceView->fitInView(m_qGScene->itemsBoundingRect(), Qt::KeepAspectRatio);
 }

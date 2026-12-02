@@ -32,8 +32,8 @@
       "missing_tests": []
     },
     "channels": {
-      "classes": 19,
-      "tested": 17,
+      "classes": 14,
+      "tested": 12,
       "untested": [
         "Layout",
         "LayoutPort"

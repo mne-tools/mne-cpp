@@ -19,6 +19,7 @@
 #include <mne/channels/asa_electrode_reader.h>
 #include <mne/channels/layout_maker.h>
 #include <mne/channels/channel_selection_file.h>
+#include <mne/core/constants.h>
 #include <mne/base/log.h>
 
 #include "../common/scoped_log_capture.h"
@@ -145,6 +146,7 @@ fs::path TestChannelsLayoutSelection::tempPath(std::string_view name) const
 void TestChannelsLayoutSelection::testReadElcNamedPositions()
 {
     // ANT layout: "name : x y z" lines, the Labels block (upper case) wins over the prefixes
+    std::vector<Vector2d> positions2d;
     const auto layout = ASAElectrodeReader::parse_elc("# comment\n"
                                                       "NumberPositions=\t2\n"
                                                       "UnitPosition\tmm\n"
@@ -155,20 +157,24 @@ void TestChannelsLayoutSelection::testReadElcNamedPositions()
                                                       "FP1\tCZ\n"
                                                       "Positions2D\n"
                                                       "Fp1: 82.7\t29.37\n"
-                                                      "Cz : 0\t0\n");
+                                                      "Cz : 0\t0\n",
+                                                      &positions2d);
     QVERIFY(layout);
-    QCOMPARE(layout->names, StringList({"FP1", "CZ"}));
-    QCOMPARE(layout->unit, std::string("mm"));
-    QCOMPARE(layout->positions_3d.size(), std::size_t(2));
-    QVERIFY((layout->positions_3d[0] - Vector3d(94.9, 30.7, 14.0)).norm() < 1e-12);
-    QVERIFY((layout->positions_3d[1] - Vector3d(0.0, 0.0, 87.0)).norm() < 1e-12);
-    QCOMPARE(layout->positions_2d.size(), std::size_t(2));
-    QVERIFY((layout->positions_2d[0] - Vector2d(82.7, 29.37)).norm() < 1e-12);
+    QCOMPARE(layout->ch_names, StringList({"FP1", "CZ"}));
+    const std::vector<Vector3d> positions = electrode_positions(*layout);
+    QCOMPARE(positions.size(), std::size_t(2));
+    // Millimetres become metres; dig points are single precision
+    QVERIFY((positions[0] - Vector3d(0.0949, 0.0307, 0.0140)).norm() < 1e-7);
+    QVERIFY((positions[1] - Vector3d(0.0, 0.0, 0.087)).norm() < 1e-7);
+    QCOMPARE(layout->dig[0].kind, FIFFV_POINT_EEG);
+    QCOMPARE(positions2d.size(), std::size_t(2));
+    QVERIFY((positions2d[0] - Vector2d(82.7, 29.37)).norm() < 1e-12);
 
-    // Without a Labels block the names come from the position lines
+    // Without a Labels block the names come from the position lines; without a unit they are millimetres
     const auto unlabelled = ASAElectrodeReader::parse_elc("Positions\nFp1 : 1 2 3\nCz : 4 5 6\n");
     QVERIFY(unlabelled);
-    QCOMPARE(unlabelled->names, StringList({"Fp1", "Cz"}));
+    QCOMPARE(unlabelled->ch_names, StringList({"Fp1", "Cz"}));
+    QVERIFY((electrode_positions(*unlabelled)[0] - Vector3d(0.001, 0.002, 0.003)).norm() < 1e-9);
 }
 
 //=============================================================================================================
@@ -178,12 +184,12 @@ void TestChannelsLayoutSelection::testReadElcLabelsAndPlainPositions()
     // MNE-Python layout: plain "x y z" lines, then one label per line, Windows line ends
     const fs::path path = tempPath("plain.ELC");
     write_text(path, "ReferenceLabel\tavg\r\nUnitPosition\tm\r\nPositions\r\n1 2 3\r\n4 5 6\r\nLabels\r\nA1\r\nA2\r\n");
-    const auto layout = ASAElectrodeReader::read_elc(path);
+    std::vector<Vector2d> positions2d{Vector2d::Zero()};
+    const auto layout = ASAElectrodeReader::read_elc(path, &positions2d);
     QVERIFY(layout);
-    QCOMPARE(layout->names, StringList({"A1", "A2"}));
-    QCOMPARE(layout->unit, std::string("m"));
-    QVERIFY((layout->positions_3d[1] - Vector3d(4.0, 5.0, 6.0)).norm() < 1e-12);
-    QVERIFY(layout->positions_2d.empty());
+    QCOMPARE(layout->ch_names, StringList({"A1", "A2"}));
+    QCOMPARE(electrode_positions(*layout)[1], Vector3d(4.0, 5.0, 6.0));
+    QVERIFY(positions2d.empty());
 }
 
 //=============================================================================================================
@@ -194,13 +200,13 @@ void TestChannelsLayoutSelection::testReadElcResourceFile()
     if (!fs::exists(path))
         QSKIP("ELC file not available");
 
-    const auto layout = ASAElectrodeReader::read_elc(path);
+    std::vector<Vector2d> positions2d;
+    const auto layout = ASAElectrodeReader::read_elc(path, &positions2d);
     QVERIFY(layout);
-    QCOMPARE(layout->names.size(), std::size_t(64));
-    QCOMPARE(layout->positions_3d.size(), std::size_t(64));
-    QCOMPARE(layout->positions_2d.size(), std::size_t(64));
-    QCOMPARE(layout->names.front(), std::string("FP1"));
-    QCOMPARE(layout->unit, std::string("mm"));
+    QCOMPARE(layout->ch_names.size(), std::size_t(64));
+    QCOMPARE(electrode_positions(*layout).size(), std::size_t(64));
+    QCOMPARE(positions2d.size(), std::size_t(64));
+    QCOMPARE(layout->ch_names.front(), std::string("FP1"));
 
     // Every cap shipped with mne-cpp reads, with a name and a 2-D position for each electrode where given
     int files = 0;
@@ -208,9 +214,10 @@ void TestChannelsLayoutSelection::testReadElcResourceFile()
         if (entry.path().extension() != ".elc")
             continue;
         ++files;
-        const auto cap = ASAElectrodeReader::read_elc(entry.path());
+        std::vector<Vector2d> projected;
+        const auto cap = ASAElectrodeReader::read_elc(entry.path(), &projected);
         QVERIFY2(cap, entry.path().string().c_str());
-        QVERIFY2(cap->positions_2d.empty() || cap->positions_2d.size() == cap->positions_3d.size(), entry.path().string().c_str());
+        QVERIFY2(projected.empty() || projected.size() == cap->ch_names.size(), entry.path().string().c_str());
     }
     QVERIFY(files >= 9);
 }
@@ -227,6 +234,7 @@ void TestChannelsLayoutSelection::testReadElcRejects()
     QVERIFY(!ASAElectrodeReader::parse_elc(""));
     QVERIFY(!ASAElectrodeReader::parse_elc("Positions\nCz : 0 zero 1\n"));
     QVERIFY(!ASAElectrodeReader::parse_elc("Positions\n0 0 1\n1 0 0\nLabels\nCz\n"));
+    QVERIFY(!ASAElectrodeReader::parse_elc("UnitPosition\tinch\nPositions\nCz : 0 0 1\n"));
 }
 
 //=============================================================================================================

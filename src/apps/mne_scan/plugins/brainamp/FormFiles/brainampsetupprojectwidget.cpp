@@ -177,7 +177,7 @@ void BrainAMPSetupProjectWidget::updateCardinalComboBoxes(const QString& sPath)
         return;
     }
     QStringList elcChannelNames;
-    for (const std::string& name : layout->names)
+    for (const std::string& name : layout->ch_names)
         elcChannelNames << QString::fromStdString(name);
 
     ui->m_comboBox_LPA->clear();

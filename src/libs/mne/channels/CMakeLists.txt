@@ -14,9 +14,7 @@ set(SOURCES
   dig_montage.cpp
   layout.cpp
   layout_maker.cpp
-  standard_montage.cpp
   ieeg/ieeg_implantation.cpp
-  ieeg/ieeg_reference.cpp
   ieeg/ieeg_surface_map.cpp
 )
 
@@ -30,9 +28,7 @@ set(HEADERS
   layout.h
   layout_maker.h
   layout_port.h
-  standard_montage.h
   ieeg/ieeg_implantation.h
-  ieeg/ieeg_reference.h
   ieeg/ieeg_surface_map.h
 )
 
@@ -40,7 +36,7 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 include(${CMAKE_CURRENT_LIST_DIR}/../../../../cmake/MneWarnings.cmake)
 mne_warn_on_narrowing(${PROJECT_NAME})
 
-# MNE-Python's standard_1005 electrode table, behind StandardMontage, embedded as a string literal
+# MNE-Python's standard_1005 electrode table, behind make_standard_montage(), embedded as a string literal
 set(_elc "${CMAKE_CURRENT_SOURCE_DIR}/data/standard_1005.elc")
 file(READ "${_elc}" STANDARD_1005_ELC)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/standard_1005_elc.inc" CONTENT "R\"elc(@STANDARD_1005_ELC@)elc\"\n" @ONLY)

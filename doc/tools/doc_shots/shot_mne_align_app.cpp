@@ -133,7 +133,7 @@ bool renderMneAlignApp(const ShotSpec& spec,
     }
 
     // load_demo_cap is currently informational — the wizard's cap combo is
-    // populated from the StandardMontage registry at construction time and
+    // populated from make_standard_montage() at construction time and
     // does not need a runtime mutation for the screenshots.
     Q_UNUSED(setup.value(QStringLiteral("load_demo_cap")));
 

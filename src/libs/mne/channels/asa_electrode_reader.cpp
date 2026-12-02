@@ -19,14 +19,17 @@
 #include "asa_electrode_reader.h"
 
 #include <mne/base/log.h>
+#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -40,6 +43,9 @@ using namespace mne;
 
 namespace
 {
+
+// Units of the UnitPosition line, in metres
+constexpr std::array<std::pair<std::string_view, double>, 3> kUnits{{{"m", 1.0}, {"cm", 1e-2}, {"mm", 1e-3}}};
 
 enum class Block
 {
@@ -73,7 +79,7 @@ std::optional<std::vector<double>> coordinates(std::string_view line, std::strin
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::optional<ElectrodeLayout> ASAElectrodeReader::read_elc(const std::filesystem::path& path)
+std::optional<DigMontage> ASAElectrodeReader::read_elc(const std::filesystem::path& path, std::vector<Eigen::Vector2d>* positions_2d)
 {
     if (to_lower(path.extension().string()) != ".elc")
         return std::nullopt;
@@ -85,16 +91,18 @@ std::optional<ElectrodeLayout> ASAElectrodeReader::read_elc(const std::filesyste
     }
     std::stringstream text;
     text << file.rdbuf();
-    return parse_elc(text.str());
+    return parse_elc(text.str(), positions_2d);
 }
 
 //=============================================================================================================
 
-std::optional<ElectrodeLayout> ASAElectrodeReader::parse_elc(std::string_view text)
+std::optional<DigMontage> ASAElectrodeReader::parse_elc(std::string_view text, std::vector<Eigen::Vector2d>* positions_2d)
 {
-    ElectrodeLayout layout;
+    std::vector<Eigen::Vector3d> positions;
+    std::vector<Eigen::Vector2d> projected;
     StringList prefixNames;
     StringList labels;
+    std::string unit = "mm";
     Block block = Block::Header;
 
     for (std::string line : split(text, '\n')) {
@@ -113,7 +121,7 @@ std::optional<ElectrodeLayout> ASAElectrodeReader::parse_elc(std::string_view te
             block = Block::Labels;
         } else if (keyword == "UnitPosition") {
             if (fields.size() > 1)
-                layout.unit = fields[1];
+                unit = to_lower(fields[1]);
         } else if (keyword.starts_with("NumberPositions") || keyword == "ReferenceLabel") {
             continue;
         } else if (block == Block::Labels) {
@@ -123,18 +131,23 @@ std::optional<ElectrodeLayout> ASAElectrodeReader::parse_elc(std::string_view te
             const auto values = coordinates(content, &name);
             if (!values || values->size() != 3)
                 return std::nullopt;
-            layout.positions_3d.emplace_back((*values)[0], (*values)[1], (*values)[2]);
+            positions.emplace_back((*values)[0], (*values)[1], (*values)[2]);
             prefixNames.push_back(std::move(name));
         } else if (block == Block::Positions2d) {
             const auto values = coordinates(content, nullptr);
             if (!values || values->size() != 2)
                 return std::nullopt;
-            layout.positions_2d.emplace_back((*values)[0], (*values)[1]);
+            projected.emplace_back((*values)[0], (*values)[1]);
         }
     }
 
-    layout.names = labels.empty() ? std::move(prefixNames) : std::move(labels);
-    if (layout.positions_3d.empty() || layout.names.size() != layout.positions_3d.size())
+    const StringList names = labels.empty() ? std::move(prefixNames) : std::move(labels);
+    const auto scale = std::ranges::find(kUnits, unit, &std::pair<std::string_view, double>::first);
+    if (positions.empty() || names.size() != positions.size() || scale == kUnits.end())
         return std::nullopt;
-    return layout;
+    for (Eigen::Vector3d& r : positions)
+        r *= scale->second;
+    if (positions_2d)
+        *positions_2d = std::move(projected);
+    return make_dig_montage(names, positions);
 }
