@@ -214,6 +214,88 @@ unused `MlBackend` and `MlDataType` enums are removed (D31).
 | `MlTaskType` (`<mne/ml/ml_types.h>`) | `ModelTask` |
 | `MlBackend`, `MlDataType` | removed |
 
+### fs (T13.8, names by meaning)
+
+| old | new |
+|---|---|
+| `FsAnnotation` (`<mne/fs/fs_annotation.h>`) | `FreeSurferAnnotation` (`<mne/fs/freesurfer_annotation.h>`) |
+| `FsAnnotationSet` (`<mne/fs/fs_annotationset.h>`) | `FreeSurferAnnotationSet` (`<mne/fs/freesurfer_annotation_set.h>`) |
+| `FsAtlasLookup` (`<mne/fs/fs_atlas_lookup.h>`) | `AtlasLookup` (`<mne/fs/atlas_lookup.h>`) |
+| `FsColortable` (`<mne/fs/fs_colortable.h>`) | `FreeSurferColorTable` (`<mne/fs/freesurfer_color_table.h>`) |
+| `FsLabel` (`<mne/fs/fs_label.h>`) | `Label` (`<mne/fs/label.h>`) |
+| `FsLabelUtils` (`<mne/fs/fs_label_utils.h>`) | `LabelUtils` (`<mne/fs/label_utils.h>`) |
+| `FsSurface` (`<mne/fs/fs_surface.h>`) | `FreeSurferSurface` (`<mne/fs/freesurfer_surface.h>`) |
+| `FsSurfaceSet` (`<mne/fs/fs_surfaceset.h>`) | `FreeSurferSurfaceSet` (`<mne/fs/freesurfer_surface_set.h>`) |
+
+Behaviour: `FwdClusterInfo::write` writes `Label ID :` again instead of `FsLabel ID :` (text mangled by an earlier rename). Test `test_fs_atlas_lookup` is now `test_atlas_lookup`.
+
+### mri (T13.8, names by meaning)
+
+| old | new |
+|---|---|
+| `MriCorFifIO` (`<mne/mri/mri_cor_fif_io.h>`) | `CORFIFFWriter` (`<mne/mri/cor_fiff_writer.h>`) |
+| `MriCorIO` (`<mne/mri/mri_cor_io.h>`) | `FreeSurferCORReader` (`<mne/mri/freesurfer_cor_reader.h>`) |
+| `MriMghIO` (`<mne/mri/mri_mgh_io.h>`) | `MGHReader` (`<mne/mri/mgh_reader.h>`) |
+| `MriNiftiIO` (`<mne/mri/mri_nifti_io.h>`) | `NIfTIReader` (`<mne/mri/nifti_reader.h>`) |
+| `MriVolData` (`<mne/mri/mri_vol_data.h>`) | `MRIVolume` (`<mne/mri/mri_volume.h>`) |
+| `MriSlice` (`<mne/mri/mri_vol_data.h>`) | `MRISlice` (`<mne/mri/mri_volume.h>`) |
+| `MriSlicer` (`<mne/mri/mri_slicer.h>`) | `MRISlicer` (`<mne/mri/mri_slicer.h>`) |
+| `MriSliceImage` (`<mne/mri/mri_slicer.h>`) | `MRISliceImage` (`<mne/mri/mri_slicer.h>`) |
+
+Tests `test_mri_vol_data` and `test_mri_nifti_io` are now `test_mri_volume` and `test_nifti_reader`.
+
+### bids (T13.8, names by meaning)
+
+| old | new |
+|---|---|
+| `BidsChannel` (`<mne/bids/bids_channel.h>`) | `BIDSChannel` (same header) |
+| `BidsCoordinateSystem` (`<mne/bids/bids_coordinate_system.h>`) | `BIDSCoordinateSystem` (same header) |
+| `BidsDatasetDescription` (`<mne/bids/bids_dataset_description.h>`) | `BIDSDatasetDescription` (same header) |
+| `BidsElectrode` (`<mne/bids/bids_electrode.h>`) | `BIDSElectrode` (same header) |
+| `BidsEvent` (`<mne/bids/bids_event.h>`) | `BIDSEvent` (same header) |
+| `BidsRawData` (`<mne/bids/bids_raw_data.h>`) | `BIDSRawData` (same header) |
+| `BidsTsv` (`<mne/bids/bids_tsv.h>`) | `BIDSTSVFile` (`<mne/bids/bids_tsv_file.h>`) |
+| `BidsTsvRow` (`<mne/bids/bids_tsv.h>`) | `BIDSTSVRow` (`<mne/bids/bids_tsv_file.h>`) |
+
+### lsl (T13.8, names by meaning)
+
+| old | new |
+|---|---|
+| `stream_info` (`<mne/lsl/lsl_stream_info.h>`) | `LSLStreamInfo` (same header) |
+| `channel_description` (`<mne/lsl/lsl_stream_info.h>`) | `LSLChannelDescription` (same header) |
+| `ChannelFormat` (`<mne/lsl/lsl_stream_info.h>`) | `LSLChannelFormat` (same header) |
+| `stream_inlet` (`<mne/lsl/lsl_stream_inlet.h>`) | `LSLStreamInlet` (same header) |
+| `stream_outlet` (`<mne/lsl/lsl_stream_outlet.h>`) | `LSLStreamOutlet` (same header) |
+
+Internal (not installed): `mne::detail::SampleReader` in `lsl_protocol.h` is now `mne::detail::LSLSampleDecoder`. Member functions keep liblsl's names; the wire protocol is unchanged.
+
+### network (T13.8, names by meaning)
+
+| old | new |
+|---|---|
+| `TcpServer` (`<mne/network/tcp_server.h>`) | `TCPServer` (same header) |
+| `TcpSocket` (`<mne/network/tcp_socket.h>`) | `TCPSocket` (same header) |
+| `UdpSocket` (`<mne/network/udp_socket.h>`) | `UDPSocket` (same header) |
+| `UdpDatagram` (`<mne/network/udp_socket.h>`) | `UDPDatagram` (same header) |
+
+### pybridge (T13.9)
+
+| old | new |
+|---|---|
+| `PythonTestHelper` (`<mne/pybridge/python_test_helper.h>`, in `mne_pybridge`) | removed from the SDK; a header-only test helper of the test frames (`src/tests/common/python_test_helper.h`). Use `PythonRunner` (`<mne/pybridge/python_runner.h>`) and `mne::read_matrix` (`<mne/math/matrix_io.h>`) instead. |
+
+### report into viz (T13.9, D33)
+
+The library `mne_report` (CMake target `mne_report`) is removed; its code is part of `mne_viz`. Link `mne_viz` instead.
+
+| old | new |
+|---|---|
+| `mne::Report` (`<mne/report/report.h>`) | `mne::viz::Report` (`<mne/viz/report/report.h>`) |
+| `mne::ImageFormat` (`<mne/report/report.h>`) | `mne::viz::ReportImageFormat` (`<mne/viz/report/report.h>`) |
+| `mne::html_escape` (`<mne/report/report.h>`) | `mne::viz::html_escape` (`<mne/viz/report/report.h>`) |
+| `mne::base64_encode` (`<mne/report/report.h>`) | `mne::viz::base64_encode` (`<mne/viz/report/report.h>`) |
+| `<mne/report/report_global.h>` (`REPORTSHARED_EXPORT`) | removed (`VIZSHARED_EXPORT` of `<mne/viz/viz_global.h>`) |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
