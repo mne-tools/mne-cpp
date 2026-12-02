@@ -35,7 +35,6 @@
 #include "inv_deriv.h"
 #include "inv_deriv_set.h"
 #include "inv_ch_selection.h"
-#include "inv_event_list.h"
 #include "inv_filter_def.h"
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -269,8 +268,6 @@ public:
     int comp_now;                                 /**< Current compensation grade applied to data. */
     std::unique_ptr<InvFilterDef> filter;         /**< Filter definition (highpass/lowpass). */
     std::unique_ptr<InvFilterData> filter_data;   /**< Pre-computed frequency-domain filter state. */
-    std::unique_ptr<InvEventList> event_list;     /**< Trigger event list. */
-    unsigned int max_event;                       /**< Maximum event number in use. */
     std::string dig_trigger;                      /**< Name of the digital trigger channel. */
     unsigned int dig_trigger_mask;                /**< Bit mask applied to digital trigger channel. */
     Eigen::VectorXf offsets;                      /**< DC offset corrections for display. */

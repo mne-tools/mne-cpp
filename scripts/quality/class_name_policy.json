@@ -59,14 +59,6 @@
       "header": "src/libs/mne/inv/inv_deriv_set.h"
     },
     {
-      "name": "InvEvent",
-      "header": "src/libs/mne/inv/inv_event.h"
-    },
-    {
-      "name": "InvEventList",
-      "header": "src/libs/mne/inv/inv_event_list.h"
-    },
-    {
       "name": "InvFilterDef",
       "header": "src/libs/mne/inv/inv_filter_def.h"
     },

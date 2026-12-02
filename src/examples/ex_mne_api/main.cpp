@@ -46,8 +46,6 @@
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
-#include <mne/inv/inv_event.h>
-#include <mne/inv/inv_event_list.h>
 #include <mne/fwd/surface/coregistration.h>
 #include <mne/channels/layout.h>
 #include <mne/inv/inv_meas_data.h>
@@ -622,22 +620,6 @@ int main(int argc, char* argv[])
                  "MeshSurface: solid angles show the inner skull is closed, like mne._get_solids");
     ok &= expect(innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && near(std::max(lowCorner.cwiseAbs().maxCoeff(), highCorner.cwiseAbs().maxCoeff()), 0.10576099902391434, 1e-6) && (lowCorner - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
                  "BEMSurfaceSet/BEMSurface: the inner skull and its extent, like mne.read_bem_surfaces");
-
-    //! [mne_event_list_usage]
-    // Annotate the detected onsets, save them with their comments and read them back relative to the first sample
-    InvEventList annotated = InvEventList::from_matrix(events.events).select_onsets();
-    annotated.sort();
-    for (InvEvent& event : annotated.events) {
-        event.comment = event.to == 1 ? "left auditory" : "";
-    }
-    const std::filesystem::path commentedPath = tmp.filePath("commented-eve.fif").toStdU16String();
-    const bool written = annotated.write_fif(commentedPath);
-    const auto relative = InvEventList::read_fif(commentedPath, raw.first_samp);
-    const InvEventList leftAuditory = relative->select_onsets(1);
-    //! [mne_event_list_usage]
-    // mne.find_events: 25 onsets, codes up to 32, 6 of code 1, the first at 14385 - 12900
-    ok &= expect(written && annotated.nevent() == 25 && annotated.max_onset() == 32 && leftAuditory.nevent() == 6 && leftAuditory.events[0].sample == 14385 - 12900 && leftAuditory.events[0].comment == "left auditory" && relative->events[0].comment.empty(),
-                 "InvEventList/InvEvent: commented event file, onsets selected like mne.find_events");
 
     //! [mne_deriv_set_usage]
     // A bipolar EOG-like montage in MNE-C's text syntax, saved as a derivation file and applied while reading raw data

@@ -50,7 +50,6 @@ set(SOURCES
     inv_raw_info.cpp
     inv_raw_buf_def.cpp
     inv_ch_selection.cpp
-    inv_event_list.cpp
     inv_deriv.cpp
     inv_deriv_set.cpp
     inv_sparse_named_matrix.cpp
@@ -110,8 +109,6 @@ set(HEADERS
     inv_raw_info.h
     inv_raw_buf_def.h
     inv_ch_selection.h
-    inv_event_list.h
-    inv_event.h
     inv_filter_def.h
     inv_deriv.h
     inv_deriv_set.h
