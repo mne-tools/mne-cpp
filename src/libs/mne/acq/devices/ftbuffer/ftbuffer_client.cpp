@@ -45,7 +45,7 @@ namespace
 constexpr std::size_t kMessageDefBytes = 8;
 constexpr std::uint32_t kMaxPayload = 1U << 30; // a corrupt size must not allocate gigabytes
 
-class FtBufferClient final : public FtBufferTransport
+class FtBufferClient final : public FieldTripBufferTransport
 {
 public:
     FtBufferClient(TCPSocket socket, std::string name)
@@ -59,7 +59,7 @@ public:
         return m_name;
     }
 
-    AcqExpected<FtMessage> request(std::uint16_t command, std::span<const std::byte> payload, std::chrono::milliseconds timeout) override
+    StreamExpected<FieldTripBufferMessage> request(std::uint16_t command, std::span<const std::byte> payload, std::chrono::milliseconds timeout) override
     {
         std::array<std::byte, kMessageDefBytes> def{};
         const auto size = static_cast<std::uint32_t>(payload.size());
@@ -68,25 +68,25 @@ public:
         std::memcpy(def.data() + 4, &size, 4);
         for (const std::span<const std::byte> part : {std::span<const std::byte>(def), payload}) {
             if (const std::error_code e = m_socket.write(part)) {
-                return transport_error(e, AcqErrorCode::DeviceIo, "cannot send to the FieldTrip buffer");
+                return transport_error(e, StreamErrorCode::DeviceIo, "cannot send to the FieldTrip buffer");
             }
         }
         if (const std::error_code e = m_socket.read(def, timeout)) {
-            return e == std::errc::timed_out ? AcqError(AcqErrorCode::DeviceIo, "the FieldTrip buffer does not answer")
-                                             : transport_error(e, AcqErrorCode::DeviceIo, "the FieldTrip buffer failed");
+            return e == std::errc::timed_out ? StreamError(StreamErrorCode::DeviceIo, "the FieldTrip buffer does not answer")
+                                             : transport_error(e, StreamErrorCode::DeviceIo, "the FieldTrip buffer failed");
         }
         std::uint16_t version = 0;
-        FtMessage answer;
+        FieldTripBufferMessage answer;
         std::uint32_t length = 0;
         std::memcpy(&version, def.data(), 2);
         std::memcpy(&answer.command, def.data() + 2, 2);
         std::memcpy(&length, def.data() + 4, 4);
         if (version != ft::kVersion || length > kMaxPayload) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("{} does not speak the FieldTrip buffer protocol", m_name));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("{} does not speak the FieldTrip buffer protocol", m_name));
         }
         answer.payload.resize(length);
         if (m_socket.read(answer.payload, timeout)) {
-            return AcqError(AcqErrorCode::DeviceIo, "the FieldTrip buffer's answer is incomplete");
+            return StreamError(StreamErrorCode::DeviceIo, "the FieldTrip buffer's answer is incomplete");
         }
         return answer;
     }
@@ -102,12 +102,12 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<FtBufferTransport>> mne::detail::connect_ftbuffer(const std::string& host, std::uint16_t port,
-                                                                              std::chrono::milliseconds timeout)
+StreamExpected<std::unique_ptr<FieldTripBufferTransport>> mne::detail::connect_ftbuffer(const std::string& host, std::uint16_t port,
+                                                                                        std::chrono::milliseconds timeout)
 {
     auto socket = TCPSocket::connect(host, port, timeout);
     if (!socket) {
-        return AcqError(AcqErrorCode::DeviceNotFound, std::format("no FieldTrip buffer: cannot connect to {}:{} ({})", host, port, socket.error().message()));
+        return StreamError(StreamErrorCode::DeviceNotFound, std::format("no FieldTrip buffer: cannot connect to {}:{} ({})", host, port, socket.error().message()));
     }
-    return std::unique_ptr<FtBufferTransport>(std::make_unique<FtBufferClient>(std::move(*socket), std::format("{}:{}", host, port)));
+    return std::unique_ptr<FieldTripBufferTransport>(std::make_unique<FtBufferClient>(std::move(*socket), std::format("{}:{}", host, port)));
 }

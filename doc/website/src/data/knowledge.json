@@ -146,7 +146,8 @@
         "acq",
         "viz_qt",
         "io",
-        "core"
+        "core",
+        "base"
       ],
       "tasks": [
         "real-time"

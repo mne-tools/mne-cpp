@@ -19,8 +19,8 @@
 #include <mne/base/log.h>
 #include "tmsi.h"
 
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/channels/asa_electrode_reader.h>
@@ -224,7 +224,7 @@ void TMSI::applyElectrodeLayout(Info& info) const
 bool TMSI::start()
 {
     mne::registerTmsiScheme();
-    auto device = mne::AcqDevice::open(uri());
+    auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         Log::warning("[TMSI::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
@@ -236,7 +236,7 @@ bool TMSI::start()
     }
 
     auto fiffInfo = mne::toInfo(*m_device.stream().info());
-    auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
+    auto reader = m_device.stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[TMSI::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
         m_device.close();
@@ -254,7 +254,7 @@ bool TMSI::start()
     m_pRMTSA_TMSI->measurementData()->initFromInfo(std::make_shared<Info>(std::move(*fiffInfo)));
     m_pRMTSA_TMSI->measurementData()->setMultiArraySize(1);
 
-    if (mne::AcqError e = m_device.start(); !e.ok()) {
+    if (mne::StreamError e = m_device.start(); !e.ok()) {
         Log::warning("[TMSI::start] {}", QString::fromStdString(e.text()).toStdString());
         m_device.close();
         return false;
@@ -281,7 +281,7 @@ bool TMSI::stop()
     requestInterruption();
     wait();
 
-    m_reader = mne::AcqReader();
+    m_reader = mne::StreamReader();
     m_device.close();
 
     // Clear all data in the buffer connected to displays and other plugins
@@ -342,7 +342,7 @@ void TMSI::run()
             }
             // Electrode i of the cap is ExG input i, and the ExG inputs lead the stream
             VectorXd ohms = VectorXd::Zero(static_cast<Index>(impedances->size()));
-            for (const mne::AcqImpedance& impedance : *impedances) {
+            for (const mne::ElectrodeImpedance& impedance : *impedances) {
                 if (impedance.channel < impedances->size()) {
                     ohms[static_cast<Index>(impedance.channel)] = impedance.ohms;
                 }
@@ -358,10 +358,10 @@ void TMSI::run()
 
     MatrixXd block(static_cast<Index>(channels), m_iSamplesPerBlock);
     while (!isInterruptionRequested()) {
-        const auto read = m_reader.read(mne::AcqMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
+        const auto read = m_reader.read(mne::StridedMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
                                         std::chrono::milliseconds(100));
         if (!read) {
-            if (read.error() == mne::AcqErrorCode::Timeout || read.error() == mne::AcqErrorCode::Overrun) {
+            if (read.error() == mne::StreamErrorCode::Timeout || read.error() == mne::StreamErrorCode::Overrun) {
                 continue;
             }
             Log::warning("[TMSI::run] {}", QString::fromStdString(read.error().text()).toStdString());

@@ -25,7 +25,7 @@
 //=============================================================================================================
 
 #include "neuromag_fiff.h"
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -57,7 +57,7 @@ public:
      *
      * @return An error if the server cannot be reached or refuses.
      */
-    virtual AcqError start() = 0;
+    virtual StreamError start() = 0;
 
     /** Stops the measurement it started, if any, and disconnects. */
     virtual void stop() = 0;
@@ -68,11 +68,11 @@ public:
      * @return The next tag, valid until the next call, or Timeout, EndOfStream when a simulated session ends,
      *         DeviceIo when the server fails.
      */
-    [[nodiscard]] virtual AcqExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) = 0;
 };
 
 /** Where the acquisition server is and how to use it. */
-struct NeuromagDacq
+struct NeuromagDACQ
 {
     std::string root = "/neuro/dacq"; /**< Directory with the server's sockets/, shmem/ and raw/. */
     std::string host = "127.0.0.1";   /**< Host of the collector, which controls the measurement. */
@@ -107,7 +107,7 @@ std::unique_ptr<NeuromagTransport> make_neuromag_simulator(const NeuromagSimulat
  *
  * @return A client of the acquisition server on this machine, or PlatformUnsupported where it cannot run.
  */
-AcqExpected<std::unique_ptr<NeuromagTransport>> make_neuromag_client(const NeuromagDacq& dacq);
+StreamExpected<std::unique_ptr<NeuromagTransport>> make_neuromag_client(const NeuromagDACQ& dacq);
 
 } // namespace mne::detail
 

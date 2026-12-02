@@ -23,7 +23,7 @@
 
 #include "babymeg_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -109,8 +109,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSABabyMEG; /**< The data. */
 
-    mne::AcqDevice m_device; /**< The system while streaming. */
-    mne::AcqReader m_reader; /**< Reads its stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The system while streaming. */
+    mne::StreamReader m_reader;      /**< Reads its stream in run(). */
 
     std::string m_host = "localhost";   /**< Host of the acquisition server. */
     std::uint16_t m_port = 6340;        /**< Its data port. */

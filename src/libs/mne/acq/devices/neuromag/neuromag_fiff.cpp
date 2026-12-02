@@ -19,7 +19,7 @@
 
 #include "neuromag_fiff.h"
 
-#include "../../detail/acq_fiff_codes.h"
+#include "../../detail/fiff_codes.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -360,14 +360,14 @@ std::vector<NeuromagTag> mne::detail::block_of(std::span<const NeuromagTag> tags
 
 //=============================================================================================================
 
-mne::AcqExpected<mne::AcqStreamInfo> mne::detail::stream_info(std::span<const NeuromagTag> meas_info, const std::string& source,
-                                                              AcqSampleFormat format)
+mne::StreamExpected<mne::StreamInfo> mne::detail::stream_info(std::span<const NeuromagTag> meas_info, const std::string& source,
+                                                              SampleFormat format)
 {
-    AcqStreamInfo info;
+    StreamInfo info;
     info.name = "raw";
     info.sourceId = source;
     info.format = format;
-    info.layout = AcqLayout::Interleaved;
+    info.layout = SampleLayout::Interleaved;
     std::optional<std::int32_t> nchan;
     int depth = 0; // only tags of the measurement info itself, not of its sub-blocks
     for (const NeuromagTag& tag : meas_info) {
@@ -382,15 +382,15 @@ mne::AcqExpected<mne::AcqStreamInfo> mne::detail::stream_info(std::span<const Ne
         } else if (depth == 1 && tag.kind == fiff::kChInfo) {
             const auto ch = NeuromagChannel::parse(tag.data);
             if (!ch) {
-                return AcqError(AcqErrorCode::UnsupportedFormat, "the measurement info holds a truncated channel record");
+                return StreamError(StreamErrorCode::UnsupportedFormat, "the measurement info holds a truncated channel record");
             }
-            AcqChannelInfo channel;
+            StreamChannelInfo channel;
             channel.name = ch->name;
             channel.kind = acq_kind_of(ch->kind);
             channel.unit = acq_unit_of(ch->unit);
             channel.unitExponent = ch->unit_mul;
-            channel.scale = format == AcqSampleFormat::Int32 ? static_cast<double>(ch->cal) * static_cast<double>(ch->range) : 1.0;
-            AcqFiffChannel fiff;
+            channel.scale = format == SampleFormat::Int32 ? static_cast<double>(ch->cal) * static_cast<double>(ch->range) : 1.0;
+            FIFFChannelExtension fiff;
             fiff.kind = ch->kind;
             fiff.coilType = ch->coil_type;
             fiff.logicalNo = ch->log_no;
@@ -406,11 +406,11 @@ mne::AcqExpected<mne::AcqStreamInfo> mne::detail::stream_info(std::span<const Ne
         }
     }
     if (info.channels.empty() || (nchan && static_cast<std::size_t>(*nchan) != info.channels.size())) {
-        return AcqError(AcqErrorCode::UnsupportedFormat,
-                        std::format("the measurement info describes {} of {} channels", info.channels.size(), nchan.value_or(0)));
+        return StreamError(StreamErrorCode::UnsupportedFormat,
+                           std::format("the measurement info describes {} of {} channels", info.channels.size(), nchan.value_or(0)));
     }
     if (info.sfreq <= 0.0) {
-        return AcqError(AcqErrorCode::UnsupportedFormat, "the measurement info has no sampling rate");
+        return StreamError(StreamErrorCode::UnsupportedFormat, "the measurement info has no sampling rate");
     }
     info.extensions.push_back({kMeasInfoSchema, meas_info_file(meas_info)});
     return info;
@@ -418,14 +418,14 @@ mne::AcqExpected<mne::AcqStreamInfo> mne::detail::stream_info(std::span<const Ne
 
 //=============================================================================================================
 
-std::optional<std::size_t> mne::detail::trigger_channel(const AcqStreamInfo& info)
+std::optional<std::size_t> mne::detail::trigger_channel(const StreamInfo& info)
 {
     for (const char* name : {"STI 014", "STI101"}) {
-        const auto it = std::find_if(info.channels.begin(), info.channels.end(), [&](const AcqChannelInfo& c) { return c.name == name; });
+        const auto it = std::find_if(info.channels.begin(), info.channels.end(), [&](const StreamChannelInfo& c) { return c.name == name; });
         if (it != info.channels.end()) {
             return static_cast<std::size_t>(it - info.channels.begin());
         }
     }
-    const auto it = std::find_if(info.channels.begin(), info.channels.end(), [](const AcqChannelInfo& c) { return c.kind == AcqChannelKind::Stim; });
+    const auto it = std::find_if(info.channels.begin(), info.channels.end(), [](const StreamChannelInfo& c) { return c.kind == StreamChannelKind::Stim; });
     return it == info.channels.end() ? std::nullopt : std::optional<std::size_t>(static_cast<std::size_t>(it - info.channels.begin()));
 }

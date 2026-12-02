@@ -53,11 +53,11 @@ acquisition computer itself.
 The same source is available to every program that links `mne_acq`:
 
 ```cpp
-#include <mne/acq/acq_device.h>
-#include <mne/acq/devices/acq_devices.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/devices/device_schemes.h>
 
 mne::register_ftbuffer_scheme();
-auto device = mne::AcqDevice::open("ftbuffer://megacq:1972");
+auto device = mne::AcquisitionDevice::open("ftbuffer://megacq:1972");
 ```
 
 `timeout` is how long to wait for the connection and the producer's header. `ftbuffer://?simulate=1` accepts `meg`,

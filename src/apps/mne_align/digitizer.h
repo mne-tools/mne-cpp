@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -95,8 +95,8 @@ signals:
 private:
     void poll();
 
-    mne::AcqDevice m_device;
-    mne::AcqReader m_reader;
+    mne::AcquisitionDevice m_device;
+    mne::StreamReader m_reader;
     QTimer m_timer;
     std::vector<float> m_frames; // decoded frames, one column per update
     QString m_description;

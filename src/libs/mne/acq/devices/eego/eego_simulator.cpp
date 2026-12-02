@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "eego_transport.h"
-#include "../../acq_device.h"
+#include "../../acquisition_device.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -87,7 +87,7 @@ public:
         return {4.0, 1.5, 0.7, 0.35};
     }
 
-    AcqError start(const EegoSetup& setup) override
+    StreamError start(const EegoSetup& setup) override
     {
         // The session restarts at sample 0, as the amplifier's counter does
         const auto block = std::max(1, setup.rate / 100);
@@ -96,17 +96,17 @@ public:
         if (m_simulation.duration > 0.0) {
             uri += std::format("&duration={}", m_simulation.duration);
         }
-        auto session = AcqDevice::open(uri);
+        auto session = AcquisitionDevice::open(uri);
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true; // the session waits for this reader instead of overwriting unread samples
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
-        if (AcqError e = session->start(); !e.ok()) {
+        if (StreamError e = session->start(); !e.ok()) {
             return e;
         }
         m_session = std::move(*session);
@@ -118,16 +118,16 @@ public:
 
     void stop() override
     {
-        m_reader = AcqReader();
+        m_reader = StreamReader();
         m_session.close();
     }
 
-    AcqExpected<std::span<const double>> read() override
+    StreamExpected<std::span<const double>> read() override
     {
         const std::size_t width = m_channels.size();
         auto view = m_reader.acquire(1, std::chrono::nanoseconds(0), m_samples.size() / width);
         if (!view) {
-            if (view.error() == AcqErrorCode::Timeout) {
+            if (view.error() == StreamErrorCode::Timeout) {
                 return std::span<const double>();
             }
             return view.error();
@@ -136,7 +136,7 @@ public:
         const std::size_t inputs = width - 2;
         std::size_t samples = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s, ++samples) {
                 double* frame = m_samples.data() + samples * width;
                 for (std::size_t c = 0; c <= inputs; ++c) {
@@ -147,13 +147,13 @@ public:
                 frame[inputs + 1] = static_cast<double>(m_counter++);
             }
         }
-        if (AcqError e = m_reader.release(*view); !e.ok()) {
+        if (StreamError e = m_reader.release(*view); !e.ok()) {
             return e;
         }
         return std::span<const double>(m_samples.data(), samples * width);
     }
 
-    AcqExpected<std::vector<double>> impedances(std::chrono::milliseconds /*timeout*/) override
+    StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds /*timeout*/) override
     {
         // Electrodes of a fresh gel cap: a few kilo-ohms, the same for a seed
         std::mt19937_64 random(m_simulation.seed);
@@ -168,8 +168,8 @@ public:
 private:
     EegoSimulation m_simulation;
     std::vector<EegoChannel> m_channels;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     std::vector<double> m_samples; // one read of all stream channels
     std::uint64_t m_counter = 0;
 };

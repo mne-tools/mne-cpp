@@ -420,15 +420,15 @@ void MneAlign::onWizardSaveDigitisation(const QString& outPath)
         dig.r[1] = p.position.y();
         dig.r[2] = p.position.z();
         switch (p.kind) {
-            case PointKind::Fiducial:
+            case DigitizedPointKind::Fiducial:
                 dig.kind = FIFFV_POINT_CARDINAL;
                 dig.ident = p.ident_number;
                 break;
-            case PointKind::Eeg:
+            case DigitizedPointKind::Eeg:
                 dig.kind = FIFFV_POINT_EEG;
                 dig.ident = eegIdent++;
                 break;
-            case PointKind::HeadShape:
+            case DigitizedPointKind::HeadShape:
                 dig.kind = FIFFV_POINT_EXTRA;
                 dig.ident = hspIdent++;
                 break;

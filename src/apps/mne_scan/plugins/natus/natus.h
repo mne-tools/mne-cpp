@@ -21,7 +21,7 @@
 
 #include "natus_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -99,8 +99,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRMTSA_Natus; /**< The data. */
 
-    mne::AcqDevice m_device; /**< The amplifier while streaming. */
-    mne::AcqReader m_reader; /**< Reads its stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The amplifier while streaming. */
+    mne::StreamReader m_reader;      /**< Reads its stream in run(). */
 
     std::string m_address = "0.0.0.0"; /**< Local address the datagrams arrive on. */
     std::uint16_t m_port = 50000;      /**< Port the streaming machine sends to. */

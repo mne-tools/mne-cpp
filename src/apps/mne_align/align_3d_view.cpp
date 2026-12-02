@@ -372,15 +372,15 @@ void Align3DView::rebuildDigitizerLayer()
         dig.r[2] = pos.z();
 
         switch (pt.kind) {
-            case PointKind::Fiducial:
+            case DigitizedPointKind::Fiducial:
                 dig.kind = FIFFV_POINT_CARDINAL;
                 dig.ident = pt.ident_number;
                 break;
-            case PointKind::Eeg:
+            case DigitizedPointKind::Eeg:
                 dig.kind = FIFFV_POINT_EEG;
                 dig.ident = pt.ident_number;
                 break;
-            case PointKind::HeadShape:
+            case DigitizedPointKind::HeadShape:
                 dig.kind = FIFFV_POINT_EXTRA;
                 dig.ident = pt.ident_number;
                 break;
@@ -428,16 +428,16 @@ void Align3DView::rebuildStaticMarkers()
     for (const auto& pt : m_pPoints->points()) {
         const QVector3D pos = devToMri.map(toQt(pt.position));
         switch (pt.kind) {
-            case PointKind::Fiducial: {
+            case DigitizedPointKind::Fiducial: {
                 // Color per identity so captured NAS/LPA/RPA are visually distinct
                 const int idx = qBound(0, pt.ident_number - 1, 2); // FiducialId 1..3 → 0..2
                 markers.push_back({pos, kCapFidColors[idx], kCapFidRadius});
                 break;
             }
-            case PointKind::Eeg:
+            case DigitizedPointKind::Eeg:
                 markers.push_back({pos, QColor(220, 120, 255), kEegRadius}); // purple
                 break;
-            case PointKind::HeadShape:
+            case DigitizedPointKind::HeadShape:
                 markers.push_back({pos, QColor(200, 200, 200), kHspRadius}); // light grey
                 break;
         }

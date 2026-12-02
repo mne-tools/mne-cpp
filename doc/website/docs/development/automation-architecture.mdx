@@ -118,8 +118,8 @@ flowchart TB
 | Plane | Carries | Timing | Mechanism today |
 |---|---|---|---|
 | Data | Samples, triggers, real-time pipeline results | Hard deadlines, per block | Acquisition threads and ring memory in [`mne_acq`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq), MNE Scan plugins |
-| Control | Commands, parameter changes, start/stop, recording | Milliseconds to seconds; applied at a sample boundary | `AcqDevice::write`/`invoke` through the control queue |
-| Observation | Status, quality metrics, alerts, decimated previews, screenshots | 1–10 Hz, on demand, or on a condition | `AcqControlEvent`, device statistics |
+| Control | Commands, parameter changes, start/stop, recording | Milliseconds to seconds; applied at a sample boundary | `AcquisitionDevice::write`/`invoke` through the control queue |
+| Observation | Status, quality metrics, alerts, decimated previews, screenshots | 1–10 Hz, on demand, or on a condition | `DeviceControlEvent`, device statistics |
 
 The data plane never waits for the control or observation plane. Commands are queued
 and applied by the acquisition thread at a block boundary; observations are
@@ -190,7 +190,7 @@ MNA file format stays where it is.
 
 Every command, event and observation carries both the sample index of the reference
 stream and the host time, kept consistent by the clock model
-([`AcqClockModel`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq/acq_clock_model.h)). Commands take an
+([`ClockModel`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq/clock_model.h)). Commands take an
 `at` argument: `now`, a sample index, the next trigger of a given value, or the next
 stop. This is how slow clients, people and agents alike, make sample-accurate changes.
 
@@ -207,23 +207,23 @@ The registry holds two kinds of entries with one shape:
   the parameters of each node in the real-time pipeline.
 
 The acquisition library already describes device controls the right way.
-[`AcqControlInfo`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq/acq_control.h) has an id, label, group,
+[`DeviceControlInfo`](https://github.com/mne-cpp/mne-cpp/tree/staging/src/libs/mne/acq/device_control.h) has an id, label, group,
 description, kind (parameter, command, status), value type, unit, range, options, the
 device states in which it may be changed, and whether it changes the stream metadata.
 The registry adopts this shape for everything and adds what is missing:
 
 | Field | Purpose | Source today |
 |---|---|---|
-| `id` | Stable path: `scan.start`, `devices/meg/hpi/enabled`, `pipeline/averaging/n_averages`, `preprocessing.filter.bandpass` | `AcqControlInfo::id`, `OperationSchema::op_type` |
-| `label`, `group`, `menu_path`, `default_shortcut`, `description` | Menus, command palette, shortcuts, help and agent context | `AcqControlInfo` (label, group), `OperationSchema` (description); menu path and shortcut missing |
-| `kind` | `parameter`, `command`, `status`; for application commands `instant`, `dialog`, `interactive` (hands control to a tool, such as picking in the 3-D view); `job` (long running, cancellable) | `AcqControlKind` |
+| `id` | Stable path: `scan.start`, `devices/meg/hpi/enabled`, `pipeline/averaging/n_averages`, `preprocessing.filter.bandpass` | `DeviceControlInfo::id`, `OperationSchema::op_type` |
+| `label`, `group`, `menu_path`, `default_shortcut`, `description` | Menus, command palette, shortcuts, help and agent context | `DeviceControlInfo` (label, group), `OperationSchema` (description); menu path and shortcut missing |
+| `kind` | `parameter`, `command`, `status`; for application commands `instant`, `dialog`, `interactive` (hands control to a tool, such as picking in the 3-D view); `job` (long running, cancellable) | `DeviceControlKind` |
 | `inputs`, `outputs` | Data handles consumed and produced (`Raw`, `Epochs`, `Evoked`, `Covariance`, `Forward`, `Inverse`, `SourceEstimate`, streams) | `OperationSchema::input_ports`, `output_ports` |
-| `params` | JSON Schema 2020-12, including units and ranges | `AcqControlInfo` type, unit, range, options; `OperationSchema::attributes` |
+| `params` | JSON Schema 2020-12, including units and ranges | `DeviceControlInfo` type, unit, range, options; `OperationSchema::attributes` |
 | `result` | JSON Schema of the structured result, so clients and model-written code get typed values | missing |
-| `ui_hints` | Slider ranges, units, log scale and grouping for generated dialogs and panels | partly `AcqControlInfo` (unit, range) |
+| `ui_hints` | Slider ranges, units, log scale and grouping for generated dialogs and panels | partly `DeviceControlInfo` (unit, range) |
 | `enabled` | Whether the command applies to the current state, e.g. it needs an open raw file | missing |
 | `examples` | Valid example parameter sets, checked against `params` in CI | missing |
-| `when` | States in which it may be changed (opened, running, stopped, recording) | `AcqControlWhen` |
+| `when` | States in which it may be changed (opened, running, stopped, recording) | `ControlWhen` |
 | `effects` | `observe`, `configure`, `acquire`, `record`, `stimulate`, `write_file`, `network` | missing |
 | `apply` | `immediate`, `block_boundary`, `restart_required` | partly `changesStreamInfo` |
 | `version` | Contract version, for deprecation | `OperationSchema::version` |
@@ -238,7 +238,7 @@ stay current without code for each device.
 
 ### Adding a device
 
-A device is added by implementing an `AcqBackend` in `mne_acq` and declaring its
+A device is added by implementing a `DeviceBackend` in `mne_acq` and declaring its
 controls; vendor SDKs are loaded at run time, as today. Loading MNE-CPP backends from
 separate shared libraries is deferred until the backend interface has settled. The
 device then has a
@@ -643,7 +643,7 @@ risk, then acquisition:
    MCP Apps with their WebAssembly builds; the Tasks extension for long jobs and
    batches.
 4. **Engine with acquisition.** `mne_engine` with live device controls from
-   `AcqControlInfo`, setups, instance files, observation of status, quality and
+   `DeviceControlInfo`, setups, instance files, observation of status, quality and
    alerts, tested against `synthetic://` and FIFF replay; then the Events extension.
 5. **Safety.** Roles and modes, the safety envelope, and client changes written into
    the recording as annotations.

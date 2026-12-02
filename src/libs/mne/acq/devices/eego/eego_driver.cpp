@@ -19,7 +19,7 @@
 //=============================================================================================================
 
 #include "eego_transport.h"
-#include "../../detail/acq_shared_library.h"
+#include "../../detail/shared_library.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -66,7 +66,7 @@ constexpr int kMaxAmplifiers = 16;
 /** The C entry points of the SDK. */
 struct Sdk
 {
-    AcqSharedLibrary library;
+    SharedLibrary library;
     void (*init)() = nullptr;
     void (*exit)() = nullptr;
     int (*amplifiersInfo)(AmplifierInfo*, int) = nullptr;
@@ -93,15 +93,15 @@ struct Sdk
     }
 
     /** @return The SDK's last error after @p what. */
-    [[nodiscard]] AcqError error(const std::string& what, int code) const
+    [[nodiscard]] StreamError error(const std::string& what, int code) const
     {
         std::array<char, 512> text{};
         errorString(text.data(), static_cast<int>(text.size()));
-        return {AcqErrorCode::DeviceIo, std::format("{}: {} (eego error {})", what, text.data(), code)};
+        return {StreamErrorCode::DeviceIo, std::format("{}: {} (eego error {})", what, text.data(), code)};
     }
 };
 
-AcqExpected<std::shared_ptr<const Sdk>> loadSdk(const std::vector<std::string>& candidates)
+StreamExpected<std::shared_ptr<const Sdk>> loadSdk(const std::vector<std::string>& candidates)
 {
     // The SDK is initialised once per process while any amplifier or listing uses it
     static std::mutex mutex;
@@ -110,9 +110,9 @@ AcqExpected<std::shared_ptr<const Sdk>> loadSdk(const std::vector<std::string>& 
     if (auto existing = loaded[candidates].lock()) {
         return existing;
     }
-    auto library = AcqSharedLibrary::load(candidates);
+    auto library = SharedLibrary::load(candidates);
     if (!library) {
-        return AcqError(AcqErrorCode::BackendUnavailable, "the eego SDK " + library.error().text() + "; install it, pass its path as sdk=, or use simulate=1 for the simulator");
+        return StreamError(StreamErrorCode::BackendUnavailable, "the eego SDK " + library.error().text() + "; install it, pass its path as sdk=, or use simulate=1 for the simulator");
     }
     auto sdk = std::make_shared<Sdk>();
     sdk->library = std::move(*library);
@@ -141,7 +141,7 @@ AcqExpected<std::shared_ptr<const Sdk>> loadSdk(const std::vector<std::string>& 
     bind(sdk->getData, "eemagine_sdk_get_data");
     bind(sdk->errorString, "eemagine_sdk_get_error_string");
     if (!missing.empty()) {
-        const AcqError error(AcqErrorCode::UnsupportedVersion, sdk->library.path() + " lacks " + missing + "; update the eego SDK");
+        const StreamError error(StreamErrorCode::UnsupportedVersion, sdk->library.path() + " lacks " + missing + "; update the eego SDK");
         sdk->exit = nullptr; // never initialised
         return error;
     }
@@ -199,7 +199,7 @@ public:
     EegoDriver(const EegoDriver&) = delete;
     EegoDriver& operator=(const EegoDriver&) = delete;
 
-    AcqError open()
+    StreamError open()
     {
         if (const int e = m_sdk->openAmplifier(m_amplifier); e < 0) {
             return m_sdk->error("eego amplifier " + m_serial + " did not open", e);
@@ -245,7 +245,7 @@ public:
         return list(m_sdk->bipolarRanges, m_amplifier);
     }
 
-    AcqError start(const EegoSetup& setup) override
+    StreamError start(const EegoSetup& setup) override
     {
         const std::vector<ChannelInfo> inputs = toInfo(m_inputs, false);
         const int stream = m_sdk->openEegStream(m_amplifier, setup.rate, setup.reference_range, setup.bipolar_range, inputs.data(),
@@ -263,7 +263,7 @@ public:
         };
         if (!std::equal(types.begin(), types.end(), m_channels.begin(), m_channels.end(), sameType)) {
             stop();
-            return {AcqErrorCode::UnsupportedFormat, std::format("eego amplifier {} streams {} channels in an unexpected order", m_serial, count)};
+            return {StreamErrorCode::UnsupportedFormat, std::format("eego amplifier {} streams {} channels in an unexpected order", m_serial, count)};
         }
         return {};
     }
@@ -276,7 +276,7 @@ public:
         }
     }
 
-    AcqExpected<std::span<const double>> read() override
+    StreamExpected<std::span<const double>> read() override
     {
         auto got = fetch(m_stream);
         if (!got) {
@@ -285,10 +285,10 @@ public:
         return std::span<const double>(m_samples.data(), *got);
     }
 
-    AcqExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) override
+    StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) override
     {
         if (m_stream >= 0) {
-            return AcqError(AcqErrorCode::InvalidState, "the eego amplifier measures impedances only while stopped");
+            return StreamError(StreamErrorCode::InvalidState, "the eego amplifier measures impedances only while stopped");
         }
         const std::vector<ChannelInfo> inputs = toInfo(m_inputs, true);
         const int stream = m_sdk->openImpedanceStream(m_amplifier, inputs.data(), static_cast<int>(inputs.size()));
@@ -308,7 +308,7 @@ public:
             return got.error();
         }
         if (*got < static_cast<std::size_t>(std::max(count, 1))) {
-            return AcqError(AcqErrorCode::Timeout, "the eego amplifier sent no impedances");
+            return StreamError(StreamErrorCode::Timeout, "the eego amplifier sent no impedances");
         }
         // Each sample holds the ohms of the referential inputs, then of the reference and ground electrodes
         std::vector<double> ohms;
@@ -322,7 +322,7 @@ public:
 
 private:
     /** @return Values read from @p stream into m_samples, 0 if none are buffered. */
-    AcqExpected<std::size_t> fetch(int stream)
+    StreamExpected<std::size_t> fetch(int stream)
     {
         const int bytes = m_sdk->prefetch(stream);
         if (bytes < 0) {
@@ -349,7 +349,7 @@ private:
     std::vector<double> m_samples; // the last read
 };
 
-AcqExpected<std::vector<AmplifierInfo>> amplifiers(const Sdk& sdk)
+StreamExpected<std::vector<AmplifierInfo>> amplifiers(const Sdk& sdk)
 {
     std::array<AmplifierInfo, kMaxAmplifiers> found{};
     const int n = sdk.amplifiersInfo(found.data(), kMaxAmplifiers);
@@ -369,7 +369,7 @@ AcqExpected<std::vector<AmplifierInfo>> amplifiers(const Sdk& sdk)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::vector<std::string>> mne::detail::list_eego_amplifiers(const std::vector<std::string>& library)
+StreamExpected<std::vector<std::string>> mne::detail::list_eego_amplifiers(const std::vector<std::string>& library)
 {
     auto sdk = loadSdk(library);
     if (!sdk) {
@@ -388,7 +388,7 @@ AcqExpected<std::vector<std::string>> mne::detail::list_eego_amplifiers(const st
 
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<EegoTransport>> mne::detail::open_eego_driver(const std::vector<std::string>& library, const std::string& serial)
+StreamExpected<std::unique_ptr<EegoTransport>> mne::detail::open_eego_driver(const std::vector<std::string>& library, const std::string& serial)
 {
     auto sdk = loadSdk(library);
     if (!sdk) {
@@ -400,10 +400,10 @@ AcqExpected<std::unique_ptr<EegoTransport>> mne::detail::open_eego_driver(const 
     }
     const auto it = std::find_if(found->begin(), found->end(), [&](const AmplifierInfo& a) { return serial.empty() || serial == a.serial; });
     if (it == found->end()) {
-        return AcqError(AcqErrorCode::DeviceNotFound, serial.empty() ? "no eego amplifier is connected" : "no eego amplifier " + serial + " is connected");
+        return StreamError(StreamErrorCode::DeviceNotFound, serial.empty() ? "no eego amplifier is connected" : "no eego amplifier " + serial + " is connected");
     }
     auto driver = std::make_unique<EegoDriver>(std::move(*sdk), it->id, it->serial);
-    if (AcqError e = driver->open(); !e.ok()) {
+    if (StreamError e = driver->open(); !e.ok()) {
         return e;
     }
     return std::unique_ptr<EegoTransport>(std::move(driver));

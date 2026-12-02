@@ -11,14 +11,14 @@
 # @brief    Generate the acquisition error catalogue page from src/libs/mne/acq/acq_error.{h,cpp}.
 """Generate the acquisition error catalogue page from the C++ source.
 
-Every ``AcqErrorCode`` carries a catalogue entry (``kCatalogue`` in
-``src/libs/mne/acq/acq_error.cpp``): name, message, fix and a documentation
+Every ``StreamErrorCode`` carries a catalogue entry (``kCatalogue`` in
+``src/libs/mne/acq/stream_error.cpp``): name, message, fix and a documentation
 anchor such as ``acq-errors#timeout``. The anchor is relative to the user
 manual, so it resolves to ``https://mne-cpp.github.io/docs/manual/acq-errors#timeout``.
 This script writes that page, ``doc/website/docs/manual/acq-errors.mdx``, with
 one heading per code whose id is the anchor, reading the catalogue from the
 C++ table and the numeric values and cause descriptions from the
-``AcqErrorCode`` enum in ``acq_error.h``. Code and page therefore cannot drift:
+``StreamErrorCode`` enum in ``stream_error.h``. Code and page therefore cannot drift:
 ``--check`` fails when the committed page differs from the generated one, and
 generation fails when an entry is malformed (unknown code, an anchor that
 points to another page, duplicate anchors, a code without an entry).
@@ -43,15 +43,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-HEADER = Path("src/libs/mne/acq/acq_error.h")
-SOURCE = Path("src/libs/mne/acq/acq_error.cpp")
+HEADER = Path("src/libs/mne/acq/stream_error.h")
+SOURCE = Path("src/libs/mne/acq/stream_error.cpp")
 PAGE = Path("doc/website/docs/manual/acq-errors.mdx")
 PAGE_SLUG = PAGE.stem
 SITE_BASE = "https://mne-cpp.github.io/docs/manual/"
 GENERATOR = "scripts/doxy2mdx/generate_acq_errors.py"
 
 ANCHOR_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-ENUM_BLOCK = re.compile(r"enum\s+class\s+AcqErrorCode\b[^{]*\{(.*?)\};", re.S)
+ENUM_BLOCK = re.compile(r"enum\s+class\s+StreamErrorCode\b[^{]*\{(.*?)\};", re.S)
 ENUM_ENTRY = re.compile(r"^\s*(\w+)\s*=\s*(\d+)\s*,?\s*(?:/\*\*<\s*(.*?)\s*\*/)?", re.M)
 TABLE_BLOCK = re.compile(r"kCatalogue\s*\{\{(.*?)\}\};", re.S)
 
@@ -158,20 +158,20 @@ def _fields(entry: str) -> list[str]:
 
 
 def parse_enum(header_text: str) -> dict[str, tuple[int, str]]:
-    """Return ``{name: (value, cause)}`` of the ``AcqErrorCode`` enum."""
+    """Return ``{name: (value, cause)}`` of the ``StreamErrorCode`` enum."""
     block = ENUM_BLOCK.search(header_text)
     if not block:
-        raise CatalogueError(f"no enum class AcqErrorCode in {HEADER}")
+        raise CatalogueError(f"no enum class StreamErrorCode in {HEADER}")
     codes: dict[str, tuple[int, str]] = {}
     for name, value, cause in ENUM_ENTRY.findall(block.group(1)):
         codes[name] = (int(value), " ".join((cause or "").split()))
     if not codes:
-        raise CatalogueError(f"AcqErrorCode in {HEADER} has no enumerators")
+        raise CatalogueError(f"StreamErrorCode in {HEADER} has no enumerators")
     return codes
 
 
 def parse_catalogue(source_text: str, header_text: str) -> list[ErrorEntry]:
-    """Parse ``kCatalogue`` of acq_error.cpp and join it with the enum of acq_error.h.
+    """Parse ``kCatalogue`` of stream_error.cpp and join it with the enum of stream_error.h.
 
     Raises CatalogueError when an entry is malformed, names an unknown code, repeats a code or an anchor,
     has an anchor that does not point to the page, or when an enumerator has no entry.
@@ -189,7 +189,7 @@ def parse_catalogue(source_text: str, header_text: str) -> list[ErrorEntry]:
         code, name, message, fix, anchor = fields
         code = code[len("C::"):]
         if code not in codes:
-            raise CatalogueError(f"catalogue entry {code} is not an AcqErrorCode")
+            raise CatalogueError(f"catalogue entry {code} is not a StreamErrorCode")
         if name != code:
             raise CatalogueError(f"catalogue entry C::{code} has the name '{name}'")
         page, _, anchor_id = anchor.partition("#")
@@ -233,9 +233,9 @@ def render(entries: list[ErrorEntry]) -> str:
         "# Acquisition Errors",
         "",
         "Every error that the acquisition API (`mne_acq`, its FIFF recorder and replay, and the device backends) "
-        "can return is an [`AcqError`](../api/acq/acq-error.mdx) with a stable code. Its catalogue entry "
-        "([`AcqErrorInfo`](../api/acq/acq-error-info.mdx), returned by `AcqError::info()`) names the cause, the fix "
-        "and the anchor of the code on this page; `AcqError::text()` prints the message, the context and the fix, "
+        "can return is a [`StreamError`](../api/acq/stream-error.mdx) with a stable code. Its catalogue entry "
+        "([`StreamErrorInfo`](../api/acq/stream-error-info.mdx), returned by `StreamError::info()`) names the cause, the fix "
+        "and the anchor of the code on this page; `StreamError::text()` prints the message, the context and the fix, "
         "as [mne_acq](tools-acq.mdx) does on failure. The anchor `acq-errors#<code>` resolves to "
         f"`{SITE_BASE}acq-errors#<code>`.",
         "",
@@ -257,7 +257,7 @@ def render(entries: list[ErrorEntry]) -> str:
                 "",
                 f"### {e.name} {{#{e.anchor_id}}}",
                 "",
-                f"`AcqErrorCode::{e.name}` = {e.value}",
+                f"`StreamErrorCode::{e.name}` = {e.value}",
                 "",
                 f"**Message:** {_sentence(e.message)}",
                 "",
@@ -273,7 +273,7 @@ def render(entries: list[ErrorEntry]) -> str:
             "",
             f"### {none.name} {{#{none.anchor_id}}}",
             "",
-            f"`AcqErrorCode::{none.name}` = 0 is not an error: `AcqError::ok()` is true and `AcqExpected` holds a "
+            f"`StreamErrorCode::{none.name}` = 0 is not an error: `StreamError::ok()` is true and `StreamExpected` holds a "
             "value.",
         ]
     return "\n".join(out) + "\n"

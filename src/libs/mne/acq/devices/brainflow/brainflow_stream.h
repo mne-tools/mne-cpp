@@ -23,7 +23,7 @@
 
 #include "brainflow_library.h"
 #include <mne/acq/acq_global.h>
-#include "../../acq_stream.h"
+#include "../../sample_stream.h"
 #include <mne/network/udp_socket.h>
 
 //=============================================================================================================
@@ -58,7 +58,7 @@ ACQSHARED_EXPORT std::optional<std::pair<int, BrainFlowDescription>> builtin_bra
  * @param[in] board   A BrainFlow board id or name.
  * @return The board's id and description: from the generated table, else from BrainFlow if it is installed.
  */
-ACQSHARED_EXPORT AcqExpected<std::pair<int, BrainFlowDescription>> brainflow_board(std::string_view board);
+ACQSHARED_EXPORT StreamExpected<std::pair<int, BrainFlowDescription>> brainflow_board(std::string_view board);
 
 /** @return The places to look for BrainFlow's BoardController: MNE_CPP_BRAINFLOW_LIB, pip's brainflow, the system. */
 std::vector<std::string> brainflow_library_candidates();
@@ -68,14 +68,14 @@ std::vector<std::string> brainflow_library_candidates();
  * @param[in] sourceId      The stream's source id.
  * @return The stream of the board: a double channel per row, ExG in volts.
  */
-AcqStreamInfo brainflow_stream_info(const BrainFlowDescription& description, std::string sourceId);
+StreamInfo brainflow_stream_info(const BrainFlowDescription& description, std::string sourceId);
 
 /** Writes samples of BrainFlow's rows into an input stream, with the marker row as events and the timestamp row as clock. */
 class BrainFlowRowWriter
 {
 public:
     BrainFlowRowWriter() = default;
-    BrainFlowRowWriter(AcqWriter& writer, const BrainFlowDescription& description);
+    BrainFlowRowWriter(StreamWriter& writer, const BrainFlowDescription& description);
 
     /** Anchors the clock at the next write, as after a start. */
     void restart() noexcept
@@ -100,12 +100,12 @@ public:
      * @return Success, DeviceStopped if @p stopping became true while waiting, or the writer's error.
      */
     template<typename Stopping>
-    AcqError write(const double* data, std::size_t samples, std::size_t sampleStride, std::size_t rowStride, Stopping stopping)
+    StreamError write(const double* data, std::size_t samples, std::size_t sampleStride, std::size_t rowStride, Stopping stopping)
     {
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (stopping()) {
-                return AcqError(AcqErrorCode::DeviceStopped);
+                return StreamError(StreamErrorCode::DeviceStopped);
             }
             view = m_writer->beginWrite(samples, std::chrono::milliseconds(2)); // a gating reader may hold the space
         }
@@ -116,10 +116,10 @@ public:
     }
 
 private:
-    AcqError commit(const AcqWriteView& view, const double* data, std::size_t samples, std::size_t sampleStride, std::size_t rowStride);
+    StreamError commit(const SampleBlockWriter& view, const double* data, std::size_t samples, std::size_t sampleStride, std::size_t rowStride);
     void publishClock(std::uint64_t sample, double timestamp);
 
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::size_t m_rows = 0;
     double m_sfreq = 0.0;
     std::optional<std::size_t> m_timestamp_row;
@@ -142,8 +142,8 @@ public:
      * @param[in] batch         Samples per datagram; BrainFlow's receiver expects BRAINFLOW_BATCH_SIZE (default 3).
      * @return The streamer, or DeviceIo if no socket opens.
      */
-    [[nodiscard]] static AcqExpected<BrainFlowStreamer> open(const BrainFlowDescription& description, std::string address, std::uint16_t port,
-                                                             std::size_t batch);
+    [[nodiscard]] static StreamExpected<BrainFlowStreamer> open(const BrainFlowDescription& description, std::string address, std::uint16_t port,
+                                                                std::size_t batch);
 
     /**
      * Adds a sample and sends the datagram once it holds a batch.
@@ -153,7 +153,7 @@ public:
      * @param[in] timestamp   Seconds since 1970.
      * @return Success, or DeviceIo naming the socket's error.
      */
-    AcqError push(std::span<const double> eeg, double marker, double timestamp);
+    StreamError push(std::span<const double> eeg, double marker, double timestamp);
 
     /** @return Rows of the EEG channels. */
     [[nodiscard]] std::span<const int> eeg_rows() const noexcept

@@ -15,7 +15,7 @@
 #ifndef MNEALIGN_ALIGN_DEMO_FIXTURES_H
 #define MNEALIGN_ALIGN_DEMO_FIXTURES_H
 
-#include <mne/acq/devices/polhemus/acquired_points.h>
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 
 #include <vector>
 
@@ -64,7 +64,7 @@ std::vector<mne::DigitizedPoint> demoFullDigitisation();
  * Push @p points into @p store, replacing whatever was there before.
  * Only one @c pointsChanged signal is emitted (after the final point).
  */
-void applyTo(mne::AcquiredPoints* store,
+void applyTo(mne::DigitizedPointSet* store,
              const std::vector<mne::DigitizedPoint>& points);
 
 } // namespace MNEALIGN

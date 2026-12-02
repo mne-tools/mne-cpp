@@ -20,9 +20,9 @@
 
 #include "FormFiles/neuromagsetupwidget.h"
 #include <mne/base/log.h>
-#include <mne/acq/acq_device_registry.h>
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/core/info.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -81,12 +81,12 @@ void Neuromag::unload()
 
 std::string Neuromag::uri() const
 {
-    return mne::AcqUri{.scheme = "neuromag",
-                       .target = {},
-                       .params = {{"root", m_root},
-                                  {"buffer", std::to_string(m_iBufferSize)},
-                                  {"autostart", m_bAutostart ? "1" : "0"},
-                                  {"simulate", m_bSimulate ? "1" : "0"}}}
+    return mne::DeviceURI{.scheme = "neuromag",
+                          .target = {},
+                          .params = {{"root", m_root},
+                                     {"buffer", std::to_string(m_iBufferSize)},
+                                     {"autostart", m_bAutostart ? "1" : "0"},
+                                     {"simulate", m_bSimulate ? "1" : "0"}}}
         .toString();
 }
 
@@ -95,14 +95,14 @@ std::string Neuromag::uri() const
 bool Neuromag::start()
 {
     mne::register_neuromag_scheme();
-    auto device = mne::AcqDevice::open(uri());
+    auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         mne::Log::warning("[Neuromag::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
     }
     m_device = std::move(*device);
     auto fiffInfo = mne::toInfo(*m_device.stream().info());
-    auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
+    auto reader = m_device.stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[Neuromag::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
         m_device.close();
@@ -113,7 +113,7 @@ bool Neuromag::start()
     m_pRTMSA_Neuromag->measurementData()->initFromInfo(std::make_shared<mne::Info>(std::move(*fiffInfo)));
     m_pRTMSA_Neuromag->measurementData()->setMultiArraySize(1);
 
-    if (mne::AcqError e = m_device.start(); !e.ok()) {
+    if (mne::StreamError e = m_device.start(); !e.ok()) {
         mne::Log::warning("[Neuromag::start] {}", QString::fromStdString(e.text()).toStdString());
         m_device.close();
         return false;
@@ -129,7 +129,7 @@ bool Neuromag::stop()
 {
     requestInterruption();
     wait();
-    m_reader = mne::AcqReader();
+    m_reader = mne::StreamReader();
     m_device.close();
 
     // Clear all data in the buffer connected to displays and other plugins
@@ -165,10 +165,10 @@ void Neuromag::run()
     const std::size_t channels = m_device.stream().info()->channelCount();
     MatrixXd block(static_cast<Index>(channels), m_iSamplesPerBlock);
     while (!isInterruptionRequested()) {
-        const auto read = m_reader.read(mne::AcqMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
+        const auto read = m_reader.read(mne::StridedMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
                                         std::chrono::milliseconds(100));
         if (!read) {
-            if (read.error() == mne::AcqErrorCode::Timeout || read.error() == mne::AcqErrorCode::Overrun) {
+            if (read.error() == mne::StreamErrorCode::Timeout || read.error() == mne::StreamErrorCode::Overrun) {
                 continue;
             }
             mne::Log::warning("[Neuromag::run] {}", QString::fromStdString(read.error().text()).toStdString());

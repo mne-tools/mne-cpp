@@ -9,12 +9,12 @@ project(mne_acq_lsl
 )
 
 set(SOURCES
-  acq_lsl.cpp
+  lsl_backend.cpp
 )
 
 set(HEADERS
   acq_lsl_global.h
-  acq_lsl.h
+  lsl_backend.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

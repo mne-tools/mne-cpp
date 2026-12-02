@@ -172,7 +172,7 @@ std::span<const int> BrainFlowDescription::role(std::string_view role) const noe
 
 //=============================================================================================================
 
-AcqExpected<std::shared_ptr<const BrainFlowLibrary>> BrainFlowLibrary::load(const std::vector<std::string>& candidates)
+StreamExpected<std::shared_ptr<const BrainFlowLibrary>> BrainFlowLibrary::load(const std::vector<std::string>& candidates)
 {
     // One library per candidate list while any session uses it
     static std::mutex mutex;
@@ -181,10 +181,10 @@ AcqExpected<std::shared_ptr<const BrainFlowLibrary>> BrainFlowLibrary::load(cons
     if (auto existing = loaded[candidates].lock()) {
         return existing;
     }
-    auto shared = AcqSharedLibrary::load(candidates);
+    auto shared = SharedLibrary::load(candidates);
     if (!shared) {
-        return AcqError(AcqErrorCode::BackendUnavailable,
-                        "BrainFlow not found: " + shared.error().text() + "; pip install brainflow, set MNE_CPP_BRAINFLOW_LIB or pass library=");
+        return StreamError(StreamErrorCode::BackendUnavailable,
+                           "BrainFlow not found: " + shared.error().text() + "; pip install brainflow, set MNE_CPP_BRAINFLOW_LIB or pass library=");
     }
     auto library = std::make_shared<BrainFlowLibrary>();
     library->m_library = std::move(*shared);
@@ -204,7 +204,7 @@ AcqExpected<std::shared_ptr<const BrainFlowLibrary>> BrainFlowLibrary::load(cons
     bind(library->m_get_board_descr, "get_board_descr");
     bind(library->m_get_version, "get_version_board_controller");
     if (!missing.empty()) {
-        return AcqError(AcqErrorCode::BackendUnavailable, library->m_library.path() + " is not BrainFlow's BoardController: it lacks " + missing);
+        return StreamError(StreamErrorCode::BackendUnavailable, library->m_library.path() + " is not BrainFlow's BoardController: it lacks " + missing);
     }
     std::array<char, 64> version{};
     int length = 0;
@@ -213,7 +213,7 @@ AcqExpected<std::shared_ptr<const BrainFlowLibrary>> BrainFlowLibrary::load(cons
     }
     library->m_version.assign(version.data(), static_cast<std::size_t>(std::clamp(length, 0, static_cast<int>(version.size()))));
     if (major_of(library->m_version) != kSupportedMajor) {
-        return AcqError(AcqErrorCode::UnsupportedVersion, std::format("BrainFlow {} at {} is not supported; brainflow:// needs BrainFlow {}.x", library->m_version, library->m_library.path(), kSupportedMajor));
+        return StreamError(StreamErrorCode::UnsupportedVersion, std::format("BrainFlow {} at {} is not supported; brainflow:// needs BrainFlow {}.x", library->m_version, library->m_library.path(), kSupportedMajor));
     }
     loaded[candidates] = library;
     return std::shared_ptr<const BrainFlowLibrary>(std::move(library));
@@ -221,13 +221,13 @@ AcqExpected<std::shared_ptr<const BrainFlowLibrary>> BrainFlowLibrary::load(cons
 
 //=============================================================================================================
 
-AcqExpected<BrainFlowDescription> BrainFlowLibrary::description(int board) const
+StreamExpected<BrainFlowDescription> BrainFlowLibrary::description(int board) const
 {
     std::string json(kMaxDescription, '\0');
     int length = 0;
     if (const int code = m_get_board_descr(board, kDefaultPreset, json.data(), &length, static_cast<int>(json.size())); code != 0) {
-        AcqError error = brainflow_error(code, "get_board_descr");
-        return AcqError(error.code(), std::format("BrainFlow does not know board {}: {}", board, error.text()));
+        StreamError error = brainflow_error(code, "get_board_descr");
+        return StreamError(error.code(), std::format("BrainFlow does not know board {}: {}", board, error.text()));
     }
     json.resize(static_cast<std::size_t>(std::clamp(length, 0, static_cast<int>(json.size()))));
     return parse_brainflow_description(json);
@@ -235,7 +235,7 @@ AcqExpected<BrainFlowDescription> BrainFlowLibrary::description(int board) const
 
 //=============================================================================================================
 
-AcqExpected<int> BrainFlowLibrary::find_board(std::string_view name) const
+StreamExpected<int> BrainFlowLibrary::find_board(std::string_view name) const
 {
     const std::string wanted = brainflow_board_key(name);
     std::string known;
@@ -249,17 +249,17 @@ AcqExpected<int> BrainFlowLibrary::find_board(std::string_view name) const
         }
         known += (known.empty() ? "" : ", ") + brainflow_board_key(description->name);
     }
-    return AcqError(AcqErrorCode::InvalidParameter, std::format("BrainFlow {} has no board '{}'; pass a board id or one of: {}", m_version, name, known));
+    return StreamError(StreamErrorCode::InvalidParameter, std::format("BrainFlow {} has no board '{}'; pass a board id or one of: {}", m_version, name, known));
 }
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<BrainFlowDescription> mne::detail::parse_brainflow_description(std::string_view json)
+StreamExpected<BrainFlowDescription> mne::detail::parse_brainflow_description(std::string_view json)
 {
     const auto malformed = [&] {
-        return AcqError(AcqErrorCode::DeviceIo, "malformed BrainFlow board description: " + std::string(json.substr(0, 200)));
+        return StreamError(StreamErrorCode::DeviceIo, "malformed BrainFlow board description: " + std::string(json.substr(0, 200)));
     };
     JsonCursor cursor(json);
     BrainFlowDescription out;
@@ -325,7 +325,7 @@ AcqExpected<BrainFlowDescription> mne::detail::parse_brainflow_description(std::
     }
     for (const auto& [role, rows] : out.roles) {
         if (std::any_of(rows.begin(), rows.end(), [&](int row) { return row < 0 || static_cast<std::size_t>(row) >= out.rows; })) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("BrainFlow board {}: {} lies outside its {} rows", out.name, role, out.rows));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("BrainFlow board {}: {} lies outside its {} rows", out.name, role, out.rows));
         }
     }
     return out;
@@ -333,7 +333,7 @@ AcqExpected<BrainFlowDescription> mne::detail::parse_brainflow_description(std::
 
 //=============================================================================================================
 
-AcqError mne::detail::brainflow_error(int code, std::string_view call)
+StreamError mne::detail::brainflow_error(int code, std::string_view call)
 {
     // BrainFlow's exit codes
     static constexpr std::array<std::string_view, 24> kNames = {
@@ -346,18 +346,18 @@ AcqError mne::detail::brainflow_error(int code, std::string_view call)
         "SYNC_TIMEOUT_ERROR", "JSON_NOT_FOUND_ERROR", "NO_SUCH_DATA_IN_JSON_ERROR",
         "CLASSIFIER_IS_NOT_PREPARED_ERROR", "ANOTHER_CLASSIFIER_IS_PREPARED_ERROR",
         "UNSUPPORTED_CLASSIFIER_AND_METRIC_COMBINATION_ERROR"};
-    AcqErrorCode kind = AcqErrorCode::DeviceIo;
+    StreamErrorCode kind = StreamErrorCode::DeviceIo;
     switch (code) {
         case 2:
         case 3:
-            kind = AcqErrorCode::DeviceNotFound;
+            kind = StreamErrorCode::DeviceNotFound;
             break;
         case 13:
         case 14:
-            kind = AcqErrorCode::InvalidParameter;
+            kind = StreamErrorCode::InvalidParameter;
             break;
         case 18:
-            kind = AcqErrorCode::Timeout;
+            kind = StreamErrorCode::Timeout;
             break;
         default:
             break;

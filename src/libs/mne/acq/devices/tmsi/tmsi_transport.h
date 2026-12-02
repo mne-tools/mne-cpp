@@ -23,7 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -45,7 +45,7 @@ namespace mne::detail
 {
 
 /** Channel types, as the SDK's signal format reports them. */
-enum class TmsiChannelType : std::uint32_t
+enum class TMSiChannelType : std::uint32_t
 {
     Unknown = 0,
     Exg = 1, /**< Unipolar EEG input. */
@@ -62,7 +62,7 @@ enum class TmsiChannelType : std::uint32_t
 };
 
 /** Units, as the SDK's signal format reports them. */
-enum class TmsiUnit : std::uint32_t
+enum class TMSiUnit : std::uint32_t
 {
     Unknown = 0,
     Volt = 1,
@@ -76,11 +76,11 @@ enum class TmsiUnit : std::uint32_t
 };
 
 /** One device channel. */
-struct TmsiChannel
+struct TMSiChannel
 {
     std::string name; /**< The SDK's channel name. */
-    TmsiChannelType type = TmsiChannelType::Unknown;
-    TmsiUnit unit = TmsiUnit::Unknown;
+    TMSiChannelType type = TMSiChannelType::Unknown;
+    TMSiUnit unit = TMSiUnit::Unknown;
     double gain = 1.0;   /**< Physical = (raw * gain + offset) * 10^exponent. */
     double offset = 0.0; /**< See gain. */
     int exponent = 0;    /**< See gain. */
@@ -90,23 +90,23 @@ struct TmsiChannel
 inline constexpr std::int32_t kTmsiOverflow = std::numeric_limits<std::int32_t>::min();
 
 /** What the backend sends before starting. */
-struct TmsiSetup
+struct TMSiSetup
 {
     double rate = 2048.0;       /**< Requested sampling rate in Hz. */
     bool commonAverage = false; /**< Reference the ExG channels to their average in the amplifier. */
 };
 
 /** The SDK as seen by the backend. */
-class TmsiTransport
+class TMSiTransport
 {
 public:
-    virtual ~TmsiTransport() = default;
+    virtual ~TMSiTransport() = default;
 
     /** @return The device and its serial number, e.g. "Refa 1234567". */
     [[nodiscard]] virtual std::string description() const = 0;
 
     /** @return The device channels, in the order of a sample. */
-    [[nodiscard]] virtual std::vector<TmsiChannel> channels() const = 0;
+    [[nodiscard]] virtual std::vector<TMSiChannel> channels() const = 0;
 
     /**
      * Sends the setup. Before start().
@@ -115,9 +115,9 @@ public:
      *
      * @return The rate the amplifier runs at (the supported rate nearest the requested one), or the error.
      */
-    virtual AcqExpected<double> setup(const TmsiSetup& setup) = 0;
+    virtual StreamExpected<double> setup(const TMSiSetup& setup) = 0;
 
-    virtual AcqError start() = 0;
+    virtual StreamError start() = 0;
     virtual void stop() = 0;
 
     /**
@@ -128,7 +128,7 @@ public:
      * @return Samples read, 0 if none are buffered yet; EndOfStream when a simulated session ends, DeviceIo
      *         when the amplifier reports an error.
      */
-    [[nodiscard]] virtual AcqExpected<std::size_t> read(std::span<std::int32_t> frames) = 0;
+    [[nodiscard]] virtual StreamExpected<std::size_t> read(std::span<std::int32_t> frames) = 0;
 
     /**
      * Measures the electrode impedances. Not while started.
@@ -137,11 +137,11 @@ public:
      *
      * @return Ohms per ExG channel, in channel order.
      */
-    [[nodiscard]] virtual AcqExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) = 0;
 };
 
 /** Settings of the simulated amplifier. */
-struct TmsiSimulation
+struct TMSiSimulation
 {
     std::size_t exg = 64; /**< ExG inputs; four bipolar and four auxiliary inputs, the digital word and the test ramp follow. */
     std::uint64_t seed = 0;
@@ -155,10 +155,10 @@ struct TmsiSimulation
  *
  * @return A simulated amplifier that digitises a synthetic:// session.
  */
-std::unique_ptr<TmsiTransport> makeTmsiSimulator(const TmsiSimulation& simulation);
+std::unique_ptr<TMSiTransport> makeTmsiSimulator(const TMSiSimulation& simulation);
 
 /** @return The SDK connection to the first connected amplifier, or BackendUnavailable / DeviceNotFound. */
-AcqExpected<std::unique_ptr<TmsiTransport>> openTmsiDriver();
+StreamExpected<std::unique_ptr<TMSiTransport>> openTmsiDriver();
 
 } // namespace mne::detail
 

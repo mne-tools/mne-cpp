@@ -65,7 +65,7 @@ public:
         return "simulated mne_rt_server";
     }
 
-    AcqExpected<std::string> command(std::string_view line, std::chrono::milliseconds /*timeout*/) override
+    StreamExpected<std::string> command(std::string_view line, std::chrono::milliseconds /*timeout*/) override
     {
         const std::lock_guard lock(m_mutex); // commands come from another thread than the reader
         const std::size_t space = line.find(' ');
@@ -84,7 +84,7 @@ public:
             return std::string("  *  (1) Fiff File Simulator\r\n");
         }
         if (name == "measinfo" && value == kId) {
-            if (AcqError e = load(); !e.ok()) {
+            if (StreamError e = load(); !e.ok()) {
                 return e;
             }
             m_queue.push_back(int_tag(fiff::kBlockStart, fiff::kBlockMeas));
@@ -106,7 +106,7 @@ public:
         return std::format("{} is no command\r\n", name);
     }
 
-    AcqError send(std::int32_t command, std::string_view /*text*/) override
+    StreamError send(std::int32_t command, std::string_view /*text*/) override
     {
         const std::lock_guard lock(m_mutex);
         if (command == rt::kGetClientId) {
@@ -115,7 +115,7 @@ public:
         return {};
     }
 
-    AcqExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
+    StreamExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
     {
         std::unique_lock lock(m_mutex);
         if (!m_queue.empty()) {
@@ -126,7 +126,7 @@ public:
         if (!m_streaming) {
             lock.unlock();
             std::this_thread::sleep_for(timeout);
-            return AcqError(AcqErrorCode::Timeout);
+            return StreamError(StreamErrorCode::Timeout);
         }
         auto tag = m_source->next(timeout);
         if (!tag) {
@@ -134,7 +134,7 @@ public:
         }
         const NeuromagTag& t = **tag;
         if (t.kind != fiff::kDataBuffer) {
-            return AcqError(AcqErrorCode::Timeout);
+            return StreamError(StreamErrorCode::Timeout);
         }
         // The connector sends the buffers calibrated, as floats
         const std::size_t count = t.data.size() / sizeof(std::int32_t);
@@ -150,7 +150,7 @@ public:
 
 private:
     /** Starts the replay and takes its measurement info. */
-    AcqError load()
+    StreamError load()
     {
         if (m_source) {
             return {};
@@ -163,7 +163,7 @@ private:
                                             .realtime = m_simulation.realtime,
                                             .duration = m_simulation.duration,
                                             .gain = 1.0});
-        if (AcqError e = m_source->start(); !e.ok()) {
+        if (StreamError e = m_source->start(); !e.ok()) {
             return e;
         }
         std::vector<NeuromagTag> tags;

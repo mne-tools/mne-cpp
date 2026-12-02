@@ -16,7 +16,7 @@
 
 #include "brainflow_stream.h"
 
-#include "../../detail/acq_shared_library.h"
+#include "../../detail/shared_library.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -53,31 +53,31 @@ struct Role
 {
     const char* key;
     const char* prefix; // channel name prefix; a single row is named prefix alone
-    AcqChannelKind kind;
-    AcqUnit unit;
+    StreamChannelKind kind;
+    StreamUnit unit;
     double scale;
 };
 
 constexpr Role kRoles[] = {
-    {"eeg_channels", "EEG", AcqChannelKind::Eeg, AcqUnit::Volt, 1e-6},
-    {"emg_channels", "EMG", AcqChannelKind::Emg, AcqUnit::Volt, 1e-6},
-    {"ecg_channels", "ECG", AcqChannelKind::Ecg, AcqUnit::Volt, 1e-6},
-    {"eog_channels", "EOG", AcqChannelKind::Eog, AcqUnit::Volt, 1e-6},
-    {"accel_channels", "ACC", AcqChannelKind::Accelerometer, AcqUnit::Unknown, 1.0},
-    {"gyro_channels", "GYRO", AcqChannelKind::Gyroscope, AcqUnit::Unknown, 1.0},
-    {"eda_channels", "EDA", AcqChannelKind::Gsr, AcqUnit::Unknown, 1.0},
-    {"temperature_channels", "TEMP", AcqChannelKind::Temperature, AcqUnit::DegreeCelsius, 1.0},
-    {"ppg_channels", "PPG", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"optical_channels", "OPT", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"resistance_channels", "RES", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"magnetometer_channels", "MAG", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"rotation_channels", "ROT", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"analog_channels", "ANALOG", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"other_channels", "OTHER", AcqChannelKind::Misc, AcqUnit::Unknown, 1.0},
-    {"package_num_channel", "PACKAGE", AcqChannelKind::Misc, AcqUnit::None, 1.0},
-    {"battery_channel", "BATTERY", AcqChannelKind::Misc, AcqUnit::None, 1.0},
-    {"timestamp_channel", "TIMESTAMP", AcqChannelKind::Timestamp, AcqUnit::Second, 1.0},
-    {"marker_channel", "MARKER", AcqChannelKind::Marker, AcqUnit::None, 1.0},
+    {"eeg_channels", "EEG", StreamChannelKind::Eeg, StreamUnit::Volt, 1e-6},
+    {"emg_channels", "EMG", StreamChannelKind::Emg, StreamUnit::Volt, 1e-6},
+    {"ecg_channels", "ECG", StreamChannelKind::Ecg, StreamUnit::Volt, 1e-6},
+    {"eog_channels", "EOG", StreamChannelKind::Eog, StreamUnit::Volt, 1e-6},
+    {"accel_channels", "ACC", StreamChannelKind::Accelerometer, StreamUnit::Unknown, 1.0},
+    {"gyro_channels", "GYRO", StreamChannelKind::Gyroscope, StreamUnit::Unknown, 1.0},
+    {"eda_channels", "EDA", StreamChannelKind::Gsr, StreamUnit::Unknown, 1.0},
+    {"temperature_channels", "TEMP", StreamChannelKind::Temperature, StreamUnit::DegreeCelsius, 1.0},
+    {"ppg_channels", "PPG", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"optical_channels", "OPT", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"resistance_channels", "RES", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"magnetometer_channels", "MAG", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"rotation_channels", "ROT", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"analog_channels", "ANALOG", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"other_channels", "OTHER", StreamChannelKind::Misc, StreamUnit::Unknown, 1.0},
+    {"package_num_channel", "PACKAGE", StreamChannelKind::Misc, StreamUnit::None, 1.0},
+    {"battery_channel", "BATTERY", StreamChannelKind::Misc, StreamUnit::None, 1.0},
+    {"timestamp_channel", "TIMESTAMP", StreamChannelKind::Timestamp, StreamUnit::Second, 1.0},
+    {"marker_channel", "MARKER", StreamChannelKind::Marker, StreamUnit::None, 1.0},
 };
 
 std::optional<int> parse_id(std::string_view board)
@@ -114,20 +114,20 @@ std::optional<std::pair<int, BrainFlowDescription>> mne::detail::builtin_brainfl
 
 //=============================================================================================================
 
-AcqExpected<std::pair<int, BrainFlowDescription>> mne::detail::brainflow_board(std::string_view board)
+StreamExpected<std::pair<int, BrainFlowDescription>> mne::detail::brainflow_board(std::string_view board)
 {
     if (auto builtin = builtin_brainflow_board(board)) {
         return std::move(*builtin);
     }
     auto library = BrainFlowLibrary::load(brainflow_library_candidates());
     if (!library) {
-        return AcqError(AcqErrorCode::InvalidParameter,
-                        std::format("the layout of BrainFlow board '{}' needs BrainFlow ({}); without it the known boards are "
-                                    "synthetic, cyton, ganglion and cytondaisy",
-                                    board, library.error().text()));
+        return StreamError(StreamErrorCode::InvalidParameter,
+                           std::format("the layout of BrainFlow board '{}' needs BrainFlow ({}); without it the known boards are "
+                                       "synthetic, cyton, ganglion and cytondaisy",
+                                       board, library.error().text()));
     }
     const std::optional<int> parsed = parse_id(board);
-    auto id = parsed ? AcqExpected<int>(*parsed) : (*library)->find_board(board);
+    auto id = parsed ? StreamExpected<int>(*parsed) : (*library)->find_board(board);
     if (!id) {
         return id.error();
     }
@@ -152,13 +152,13 @@ std::vector<std::string> mne::detail::brainflow_library_candidates()
 
 //=============================================================================================================
 
-AcqStreamInfo mne::detail::brainflow_stream_info(const BrainFlowDescription& description, std::string sourceId)
+StreamInfo mne::detail::brainflow_stream_info(const BrainFlowDescription& description, std::string sourceId)
 {
-    AcqStreamInfo info;
+    StreamInfo info;
     info.name = "eeg";
     info.sourceId = std::move(sourceId);
-    info.format = AcqSampleFormat::Float64;
-    info.layout = AcqLayout::Interleaved;
+    info.format = SampleFormat::Float64;
+    info.layout = SampleLayout::Interleaved;
     info.sfreq = description.sampling_rate;
     info.channels.resize(description.rows);
     std::vector<bool> named(description.rows, false);
@@ -171,7 +171,7 @@ AcqStreamInfo mne::detail::brainflow_stream_info(const BrainFlowDescription& des
                 continue;
             }
             named[row] = true;
-            AcqChannelInfo& channel = info.channels[row];
+            StreamChannelInfo& channel = info.channels[row];
             channel.name = eeg ? description.eeg_names[r] : std::string(role.key).ends_with("_channel") ? role.prefix
                                                                                                         : std::format("{} {:03}", role.prefix, r + 1);
             channel.kind = role.kind;
@@ -182,7 +182,7 @@ AcqStreamInfo mne::detail::brainflow_stream_info(const BrainFlowDescription& des
     for (std::size_t row = 0; row < description.rows; ++row) {
         if (!named[row]) {
             info.channels[row].name = std::format("ROW {:03}", row);
-            info.channels[row].kind = AcqChannelKind::Misc;
+            info.channels[row].kind = StreamChannelKind::Misc;
         }
     }
     return info;
@@ -192,7 +192,7 @@ AcqStreamInfo mne::detail::brainflow_stream_info(const BrainFlowDescription& des
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-BrainFlowRowWriter::BrainFlowRowWriter(AcqWriter& writer, const BrainFlowDescription& description)
+BrainFlowRowWriter::BrainFlowRowWriter(StreamWriter& writer, const BrainFlowDescription& description)
 : m_writer(&writer)
 , m_rows(description.rows)
 , m_sfreq(description.sampling_rate)
@@ -207,11 +207,11 @@ BrainFlowRowWriter::BrainFlowRowWriter(AcqWriter& writer, const BrainFlowDescrip
 
 //=============================================================================================================
 
-AcqError BrainFlowRowWriter::commit(const AcqWriteView& view, const double* data, std::size_t samples, std::size_t sampleStride, std::size_t rowStride)
+StreamError BrainFlowRowWriter::commit(const SampleBlockWriter& view, const double* data, std::size_t samples, std::size_t sampleStride, std::size_t rowStride)
 {
     std::size_t done = 0;
     for (std::size_t p = 0; p < view.partCount(); ++p) {
-        const AcqWritePart& part = view.part(p);
+        const SampleBlockWritePart& part = view.part(p);
         for (std::size_t s = 0; s < part.samples; ++s, ++done) {
             const double* sample = data + done * sampleStride;
             if (rowStride == 1) {
@@ -228,7 +228,7 @@ AcqError BrainFlowRowWriter::commit(const AcqWriteView& view, const double* data
         for (std::size_t s = 0; s < samples; ++s) {
             const double marker = data[s * sampleStride + *m_marker_row * rowStride];
             if (marker != 0.0) {
-                if (AcqError e = m_writer->pushEvent({first + s, 0, static_cast<std::int32_t>(std::lround(marker))}); !e.ok()) {
+                if (StreamError e = m_writer->pushEvent({first + s, 0, static_cast<std::int32_t>(std::lround(marker))}); !e.ok()) {
                     return e;
                 }
             }
@@ -253,23 +253,23 @@ void BrainFlowRowWriter::publishClock(std::uint64_t sample, double timestamp)
     m_last_clock = steady;
     const auto steadyNs = std::chrono::duration_cast<std::chrono::nanoseconds>(steady.time_since_epoch()).count();
     const auto utcNs = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    AcqClockModel clock;
+    ClockModel clock;
     clock.sfreq = m_sfreq;
     clock.anchorSample = sample;
     clock.utcOffsetNs = utcNs - steadyNs;
     clock.anchorHostNs = std::llround(timestamp * 1e9) - clock.utcOffsetNs;
-    clock.source = AcqClockSource::Device;
+    clock.source = ClockSource::Device;
     m_writer->setClock(clock);
 }
 
 //=============================================================================================================
 
-AcqExpected<BrainFlowStreamer> BrainFlowStreamer::open(const BrainFlowDescription& description, std::string address, std::uint16_t port,
-                                                       std::size_t batch)
+StreamExpected<BrainFlowStreamer> BrainFlowStreamer::open(const BrainFlowDescription& description, std::string address, std::uint16_t port,
+                                                          std::size_t batch)
 {
     auto socket = mne::UDPSocket::bind("0.0.0.0", 0);
     if (!socket) {
-        return AcqError(AcqErrorCode::DeviceIo, "cannot open a UDP socket: " + socket.error().message());
+        return StreamError(StreamErrorCode::DeviceIo, "cannot open a UDP socket: " + socket.error().message());
     }
     BrainFlowStreamer streamer;
     streamer.m_socket = std::move(*socket);
@@ -288,7 +288,7 @@ AcqExpected<BrainFlowStreamer> BrainFlowStreamer::open(const BrainFlowDescriptio
 
 //=============================================================================================================
 
-AcqError BrainFlowStreamer::push(std::span<const double> eeg, double marker, double timestamp)
+StreamError BrainFlowStreamer::push(std::span<const double> eeg, double marker, double timestamp)
 {
     const std::size_t at = m_datagram.size();
     m_datagram.resize(at + m_rows, 0.0);
@@ -312,7 +312,7 @@ AcqError BrainFlowStreamer::push(std::span<const double> eeg, double marker, dou
     const std::error_code error = m_socket.send_to(std::as_bytes(std::span(m_datagram)), m_address, m_port);
     m_datagram.clear();
     if (error) {
-        return {AcqErrorCode::DeviceIo, std::format("cannot send to {}:{}: {}", m_address, m_port, error.message())};
+        return {StreamErrorCode::DeviceIo, std::format("cannot send to {}:{}: {}", m_address, m_port, error.message())};
     }
     return {};
 }

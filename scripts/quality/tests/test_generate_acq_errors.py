@@ -7,12 +7,12 @@
 # @date     November, 2026
 #
 #
-# @brief    Tests for scripts/doxy2mdx/generate_acq_errors.py and the test coverage of the AcqError catalogue.
-"""Tests for the acquisition error page generator and the AcqError catalogue (T2.6, G12).
+# @brief    Tests for scripts/doxy2mdx/generate_acq_errors.py and the test coverage of the StreamError catalogue.
+"""Tests for the acquisition error page generator and the StreamError catalogue (T2.6, G12).
 
 The generated page ``doc/website/docs/manual/acq-errors.mdx`` must carry one heading per
 catalogue entry whose id is the entry's documentation anchor, ``--check`` must detect a
-page that no longer matches ``src/libs/mne/acq/acq_error.cpp``, and every error code that
+page that no longer matches ``src/libs/mne/acq/stream_error.cpp``, and every error code that
 the public API can return must be asserted by at least one acquisition test.
 """
 
@@ -40,7 +40,7 @@ SOURCE_TEXT = (REPO_ROOT / gen.SOURCE).read_text(encoding="utf-8")
 # Codes no public call returns, with the reason; every other catalogue code needs a test assertion.
 UNTESTABLE = {
     "None": "success, not an error",
-    "DeviceStopped": "only a backend's pending command after stop(); AcqDevice::stop() waits for the command",
+    "DeviceStopped": "only a backend's pending command after stop(); AcquisitionDevice::stop() waits for the command",
 }
 ASSERTION = re.compile(r"\b(?:QVERIFY2?|QCOMPARE|QTRY_VERIFY2?|QTRY_COMPARE)\s*\(")
 
@@ -87,7 +87,7 @@ class TestGenerateAcqErrors(unittest.TestCase):
             self.assertEqual(page, gen.PAGE.stem, name)
             headings = re.findall(rf"^### {name} \{{#{re.escape(anchor_id)}\}}$", self.page, re.M)
             self.assertEqual(len(headings), 1, f"{name}: no heading with id {anchor_id}")
-            self.assertIn(f"`AcqErrorCode::{name}`", self.page)
+            self.assertIn(f"`StreamErrorCode::{name}`", self.page)
 
     def test_messages_and_fixes_are_on_the_page(self) -> None:
         for e in self.entries:
@@ -134,7 +134,7 @@ class TestCatalogueCodesAreTested(unittest.TestCase):
         self.assertTrue(tests)
         for path in tests:
             for arguments in _assertions(path.read_text(encoding="utf-8")):
-                asserted.update(re.findall(r"AcqErrorCode::(\w+)", arguments))
+                asserted.update(re.findall(r"StreamErrorCode::(\w+)", arguments))
         codes = {e.name for e in gen.parse_catalogue(SOURCE_TEXT, HEADER_TEXT)}
         self.assertEqual(sorted(codes - set(UNTESTABLE) - asserted), [],
                          "catalogue codes without a test assertion")

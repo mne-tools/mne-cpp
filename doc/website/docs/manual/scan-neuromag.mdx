@@ -36,11 +36,11 @@ runs on the acquisition workstation.
 The same source is available to every program that links `mne_acq`:
 
 ```cpp
-#include <mne/acq/acq_device.h>
-#include <mne/acq/devices/acq_devices.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/devices/device_schemes.h>
 
 mne::register_neuromag_scheme();
-auto device = mne::AcqDevice::open("neuromag://?simulate=1&meg=306&eeg=64&rate=1000");
+auto device = mne::AcquisitionDevice::open("neuromag://?simulate=1&meg=306&eeg=64&rate=1000");
 ```
 
 `host`, `port` and `client` select the collector and the data server's client id; `timeout` is how long to wait for the

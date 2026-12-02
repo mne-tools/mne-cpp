@@ -130,13 +130,13 @@ public:
         return m_name;
     }
 
-    AcqExpected<std::string> command(std::string_view line, std::chrono::milliseconds timeout) override
+    StreamExpected<std::string> command(std::string_view line, std::chrono::milliseconds timeout) override
     {
         // Replies to earlier commands, e.g. a second one to "start", belong to those
         while (true) {
             auto stale = reply(std::chrono::milliseconds(0));
             if (!stale) {
-                if (stale.error() != AcqErrorCode::Timeout) {
+                if (stale.error() != StreamErrorCode::Timeout) {
                     return stale.error();
                 }
                 break;
@@ -148,12 +148,12 @@ public:
         put_big(frame, static_cast<std::uint32_t>(text.size()), 4);
         frame.insert(frame.end(), text.begin(), text.end());
         if (const std::error_code e = m_commands.write(frame)) {
-            return transport_error(e, AcqErrorCode::DeviceIo, std::format("cannot send to {}", m_name));
+            return transport_error(e, StreamErrorCode::DeviceIo, std::format("cannot send to {}", m_name));
         }
         return reply(timeout);
     }
 
-    AcqError send(std::int32_t command, std::string_view text) override
+    StreamError send(std::int32_t command, std::string_view text) override
     {
         std::vector<std::byte> tag;
         put_big(tag, static_cast<std::uint32_t>(rt::kCommand), 4);
@@ -163,24 +163,24 @@ public:
         put_big(tag, static_cast<std::uint32_t>(command), 4);
         const auto* chars = reinterpret_cast<const std::byte*>(text.data());
         tag.insert(tag.end(), chars, chars + text.size());
-        return transport_error(m_data.write(tag), AcqErrorCode::DeviceIo, std::format("cannot send to {}", m_name));
+        return transport_error(m_data.write(tag), StreamErrorCode::DeviceIo, std::format("cannot send to {}", m_name));
     }
 
-    AcqExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
+    StreamExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
     {
         std::array<std::byte, kTagHeader> header{};
         if (const std::error_code e = m_data.read(header, timeout)) {
-            return transport_error(e, AcqErrorCode::DeviceIo, std::format("{} failed", m_name));
+            return transport_error(e, StreamErrorCode::DeviceIo, std::format("{} failed", m_name));
         }
         const std::uint32_t size = get_big(header, 8, 4);
         if (size > kMaxTag) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("{} sent a tag of {} bytes", m_name, size));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("{} sent a tag of {} bytes", m_name, size));
         }
         m_tag.kind = static_cast<int>(get_big(header, 0, 4));
         m_tag.type = static_cast<int>(get_big(header, 4, 4));
         m_tag.data.resize(size);
         if (m_data.read(m_tag.data, std::chrono::milliseconds(5000))) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("{} sent an incomplete tag", m_name));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("{} sent an incomplete tag", m_name));
         }
         big_to_native(m_tag.type, m_tag.data);
         return &m_tag;
@@ -188,15 +188,15 @@ public:
 
 private:
     /** @return The text of the next reply frame on the command port. */
-    AcqExpected<std::string> reply(std::chrono::milliseconds timeout)
+    StreamExpected<std::string> reply(std::chrono::milliseconds timeout)
     {
         std::array<std::byte, 2> size{};
         if (const std::error_code e = m_commands.read(size, timeout)) {
-            return transport_error(e, AcqErrorCode::DeviceIo, std::format("{} failed", m_name));
+            return transport_error(e, StreamErrorCode::DeviceIo, std::format("{} failed", m_name));
         }
         std::vector<std::byte> frame(get_big(size, 0, 2));
         if (m_commands.read(frame, std::chrono::milliseconds(5000))) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("{} sent an incomplete reply", m_name));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("{} sent an incomplete reply", m_name));
         }
         if (frame.size() < 4) {
             return std::string();
@@ -217,20 +217,20 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<RtServerTransport>> mne::detail::connect_rtserver(const std::string& host, std::uint16_t port,
-                                                                              std::chrono::milliseconds timeout)
+StreamExpected<std::unique_ptr<RtServerTransport>> mne::detail::connect_rtserver(const std::string& host, std::uint16_t port,
+                                                                                 std::chrono::milliseconds timeout)
 {
     if (port == 65535) {
-        return AcqError(AcqErrorCode::InvalidParameter, "the data port follows the command port; 65535 leaves none");
+        return StreamError(StreamErrorCode::InvalidParameter, "the data port follows the command port; 65535 leaves none");
     }
     auto commands = TCPSocket::connect(host, port, timeout);
     if (!commands) {
-        return AcqError(AcqErrorCode::DeviceNotFound, std::format("no mne_rt_server: cannot connect to {}:{} ({})", host, port, commands.error().message()));
+        return StreamError(StreamErrorCode::DeviceNotFound, std::format("no mne_rt_server: cannot connect to {}:{} ({})", host, port, commands.error().message()));
     }
     auto data = TCPSocket::connect(host, static_cast<std::uint16_t>(port + 1), timeout);
     if (!data) {
-        return AcqError(AcqErrorCode::DeviceNotFound,
-                        std::format("no mne_rt_server data port: cannot connect to {}:{} ({})", host, port + 1, data.error().message()));
+        return StreamError(StreamErrorCode::DeviceNotFound,
+                           std::format("no mne_rt_server data port: cannot connect to {}:{} ({})", host, port + 1, data.error().message()));
     }
     return std::unique_ptr<RtServerTransport>(std::make_unique<RtServerClient>(std::move(*commands), std::move(*data), std::format("{}:{}", host, port)));
 }

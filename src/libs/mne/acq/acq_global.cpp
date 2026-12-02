@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "acq_global.h"
-#include "acq_sample_format.h"
+#include "sample_format.h"
 
 // Standalone (embedded) builds do not pass the git hashes of the MNE-CPP super-build.
 #ifndef MNE_GIT_HASH_SHORT
@@ -50,22 +50,22 @@ const char* mne::acq_build_hash_long()
 
 //=============================================================================================================
 
-std::string_view mne::sampleFormatName(AcqSampleFormat format) noexcept
+std::string_view mne::sampleFormatName(SampleFormat format) noexcept
 {
     switch (format) {
-        case AcqSampleFormat::Int16:
+        case SampleFormat::Int16:
             return "int16";
-        case AcqSampleFormat::Int24Packed:
+        case SampleFormat::Int24Packed:
             return "int24";
-        case AcqSampleFormat::Int32:
+        case SampleFormat::Int32:
             return "int32";
-        case AcqSampleFormat::Float32:
+        case SampleFormat::Float32:
             return "float32";
-        case AcqSampleFormat::Float64:
+        case SampleFormat::Float64:
             return "float64";
-        case AcqSampleFormat::ComplexInt16:
+        case SampleFormat::ComplexInt16:
             return "cint16";
-        case AcqSampleFormat::ComplexFloat32:
+        case SampleFormat::ComplexFloat32:
             return "cfloat32";
     }
     return "unknown";

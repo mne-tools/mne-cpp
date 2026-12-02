@@ -107,15 +107,15 @@ struct Source
 Source readSource(const std::string& uri)
 {
     Source source;
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         return source;
     }
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
     if (!reader || !device->start().ok()) {
         return source;
     }
-    for (const AcqChannelInfo& channel : reader->stream().info()->channels) {
+    for (const StreamChannelInfo& channel : reader->stream().info()->channels) {
         source.names.push_back(channel.name);
     }
     for (;;) {
@@ -123,9 +123,9 @@ Source readSource(const std::string& uri)
         if (!lease) {
             break;
         }
-        const AcqBlockView& view = **lease;
+        const SampleBlock& view = **lease;
         std::vector<double> block(view.channelCount() * view.sampleCount());
-        if (!decode(view, AcqMatrixRef<double>::columnMajor(block.data(), view.channelCount(), view.sampleCount())).ok()) {
+        if (!decode(view, StridedMatrixRef<double>::columnMajor(block.data(), view.channelCount(), view.sampleCount())).ok()) {
             return {};
         }
         source.values.insert(source.values.end(), block.begin(), block.end());

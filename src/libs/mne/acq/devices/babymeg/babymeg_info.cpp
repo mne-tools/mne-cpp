@@ -42,9 +42,9 @@ namespace
 
 constexpr std::size_t kFields = 16; // scale, 12 location values, coil type, cal, gain
 
-AcqError broken(std::string what)
+StreamError broken(std::string what)
 {
-    return {AcqErrorCode::DeviceIo, "the BabyMEG channel description " + std::move(what)};
+    return {StreamErrorCode::DeviceIo, "the BabyMEG channel description " + std::move(what)};
 }
 
 /** @return The text up to @p separator, removing it and the separator from @p text. */
@@ -69,13 +69,13 @@ bool number(std::string_view text, T& value)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<BabyMegInfo> mne::detail::parse_babymeg_info(std::string_view text)
+StreamExpected<BabyMEGInfo> mne::detail::parse_babymeg_info(std::string_view text)
 {
     if (!text.starts_with("INFO:")) {
         return broken("does not start with INFO:");
     }
     text.remove_prefix(5);
-    BabyMegInfo info;
+    BabyMEGInfo info;
     std::size_t channels = 0;
     if (!number(take(text, ':'), channels) || !number(take(text, ':'), info.samples) || !number(take(text, ':'), info.rate)) {
         return broken("has no channel count, package size and sampling rate");
@@ -85,7 +85,7 @@ AcqExpected<BabyMegInfo> mne::detail::parse_babymeg_info(std::string_view text)
         if (entry.empty()) {
             continue;
         }
-        BabyMegChannel& channel = info.channels.emplace_back();
+        BabyMEGChannel& channel = info.channels.emplace_back();
         channel.name = take(entry, '|');
         std::array<std::string_view, kFields> fields{};
         for (std::string_view& field : fields) {
@@ -109,10 +109,10 @@ AcqExpected<BabyMegInfo> mne::detail::parse_babymeg_info(std::string_view text)
 
 //=============================================================================================================
 
-std::string mne::detail::babymeg_info_text(const BabyMegInfo& info)
+std::string mne::detail::babymeg_info_text(const BabyMEGInfo& info)
 {
     std::string text = std::format("INFO:{}:{}:{}:", info.channels.size(), info.samples, info.rate);
-    for (const BabyMegChannel& channel : info.channels) {
+    for (const BabyMEGChannel& channel : info.channels) {
         text += channel.name + "|1";
         for (const float value : channel.loc) {
             text += std::format(",{}", value);

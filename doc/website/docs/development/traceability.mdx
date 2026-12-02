@@ -8,11 +8,11 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-521 of 704 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+523 of 703 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
-| acq | yes | 56 | 53 | 95 % |
+| acq | yes | 55 | 55 | 100 % |
 | base | yes | 30 | 30 | 100 % |
 | channels | yes | 14 | 13 | 93 % |
 | core | yes | 28 | 12 | 43 % |
@@ -38,7 +38,6 @@ sidebar_label: Traceability
 
 ## Classes without a named test
 
-- **acq**: `AcquiredPoints`, `DigitizedPoint`, `PolhemusCoregistration`
 - **channels**: `LayoutPort`
 - **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
 - **dsp**: `BadChannelDetectorParams`, `MaxwellFilterParams`

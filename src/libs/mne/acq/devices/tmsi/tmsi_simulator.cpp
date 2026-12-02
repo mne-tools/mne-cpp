@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "tmsi_transport.h"
-#include "../../acq_device.h"
+#include "../../acquisition_device.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -58,29 +58,29 @@ double supportedRate(double requested)
     return best;
 }
 
-std::vector<TmsiChannel> refaChannels(std::size_t exg)
+std::vector<TMSiChannel> refaChannels(std::size_t exg)
 {
-    std::vector<TmsiChannel> channels;
+    std::vector<TMSiChannel> channels;
     channels.reserve(exg + kBip + kAux + 2);
     // 71.5 nV per bit on the inputs, as a Refa's 22-bit converters
     for (std::size_t i = 0; i < exg; ++i) {
-        channels.push_back({std::format("ExG{}", i + 1), TmsiChannelType::Exg, TmsiUnit::Volt, 0.0715256, 0.0, -6});
+        channels.push_back({std::format("ExG{}", i + 1), TMSiChannelType::Exg, TMSiUnit::Volt, 0.0715256, 0.0, -6});
     }
     for (std::size_t i = 0; i < kBip; ++i) {
-        channels.push_back({std::format("Bip{}", i + 1), TmsiChannelType::Bip, TmsiUnit::Volt, 0.0715256, 0.0, -6});
+        channels.push_back({std::format("Bip{}", i + 1), TMSiChannelType::Bip, TMSiUnit::Volt, 0.0715256, 0.0, -6});
     }
     for (std::size_t i = 0; i < kAux; ++i) {
-        channels.push_back({std::format("Aux{}", i + 1), TmsiChannelType::Aux, TmsiUnit::Volt, 1.0, 100.0, -6});
+        channels.push_back({std::format("Aux{}", i + 1), TMSiChannelType::Aux, TMSiUnit::Volt, 1.0, 100.0, -6});
     }
-    channels.push_back({"Digi", TmsiChannelType::Dig, TmsiUnit::Bit, 1.0, 0.0, 0});
-    channels.push_back({"Saw", TmsiChannelType::Saw, TmsiUnit::Unknown, 1.0, 0.0, 0});
+    channels.push_back({"Digi", TMSiChannelType::Dig, TMSiUnit::Bit, 1.0, 0.0, 0});
+    channels.push_back({"Saw", TMSiChannelType::Saw, TMSiUnit::Unknown, 1.0, 0.0, 0});
     return channels;
 }
 
-class TmsiSimulator final : public TmsiTransport
+class TmsiSimulator final : public TMSiTransport
 {
 public:
-    explicit TmsiSimulator(const TmsiSimulation& simulation)
+    explicit TmsiSimulator(const TMSiSimulation& simulation)
     : m_simulation(simulation)
     , m_channels(refaChannels(simulation.exg))
     {
@@ -96,18 +96,18 @@ public:
         return "simulated Refa, seed " + std::to_string(m_simulation.seed);
     }
 
-    std::vector<TmsiChannel> channels() const override
+    std::vector<TMSiChannel> channels() const override
     {
         return m_channels;
     }
 
-    AcqExpected<double> setup(const TmsiSetup& setup) override
+    StreamExpected<double> setup(const TMSiSetup& setup) override
     {
         m_rate = supportedRate(setup.rate);
         return m_rate;
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         // The session restarts at sample 0, as the amplifier's buffer does
         const auto block = std::max<std::size_t>(1, static_cast<std::size_t>(m_rate / 128.0));
@@ -116,17 +116,17 @@ public:
         if (m_simulation.duration > 0.0) {
             uri += std::format("&duration={}", m_simulation.duration);
         }
-        auto session = AcqDevice::open(uri);
+        auto session = AcquisitionDevice::open(uri);
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true; // the session waits for this reader instead of overwriting unread samples
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
-        if (AcqError e = session->start(); !e.ok()) {
+        if (StreamError e = session->start(); !e.ok()) {
             return e;
         }
         m_session = std::move(*session);
@@ -137,16 +137,16 @@ public:
 
     void stop() override
     {
-        m_reader = AcqReader();
+        m_reader = StreamReader();
         m_session.close();
     }
 
-    AcqExpected<std::size_t> read(std::span<std::int32_t> frames) override
+    StreamExpected<std::size_t> read(std::span<std::int32_t> frames) override
     {
         const std::size_t width = m_channels.size();
         auto view = m_reader.acquire(1, std::chrono::nanoseconds(0), frames.size() / width);
         if (!view) {
-            if (view.error() == AcqErrorCode::Timeout) {
+            if (view.error() == StreamErrorCode::Timeout) {
                 return std::size_t(0);
             }
             return view.error();
@@ -154,7 +154,7 @@ public:
         // The session's channels are the analog inputs, then the trigger code
         std::size_t samples = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s, ++samples) {
                 std::int32_t* frame = frames.data() + samples * width;
                 for (std::size_t c = 0; c + 2 < width; ++c) {
@@ -168,13 +168,13 @@ public:
                 frame[width - 1] = static_cast<std::int32_t>(m_saw++ & 0xFFFF);
             }
         }
-        if (AcqError e = m_reader.release(*view); !e.ok()) {
+        if (StreamError e = m_reader.release(*view); !e.ok()) {
             return e;
         }
         return samples;
     }
 
-    AcqExpected<std::vector<double>> impedances(std::chrono::milliseconds /*timeout*/) override
+    StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds /*timeout*/) override
     {
         // Electrodes of a fresh gel cap: a few kilo-ohms, the same for a seed
         std::mt19937_64 random(m_simulation.seed);
@@ -187,7 +187,7 @@ public:
     }
 
 private:
-    static std::int32_t encode(double volts, const TmsiChannel& channel) noexcept
+    static std::int32_t encode(double volts, const TMSiChannel& channel) noexcept
     {
         const double raw = (volts * std::pow(10.0, -channel.exponent) - channel.offset) / channel.gain;
         constexpr double kLow = std::numeric_limits<std::int32_t>::min() + 1.0; // the minimum flags an overflow
@@ -195,11 +195,11 @@ private:
         return static_cast<std::int32_t>(std::clamp(std::nearbyint(raw), kLow, kHigh));
     }
 
-    TmsiSimulation m_simulation;
-    std::vector<TmsiChannel> m_channels;
+    TMSiSimulation m_simulation;
+    std::vector<TMSiChannel> m_channels;
     double m_rate = kBaseRate;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     std::uint32_t m_saw = 0;
 };
 
@@ -209,7 +209,7 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::unique_ptr<TmsiTransport> mne::detail::makeTmsiSimulator(const TmsiSimulation& simulation)
+std::unique_ptr<TMSiTransport> mne::detail::makeTmsiSimulator(const TMSiSimulation& simulation)
 {
     return std::make_unique<TmsiSimulator>(simulation);
 }

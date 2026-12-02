@@ -23,12 +23,12 @@
 //=============================================================================================================
 
 #include "neuromag_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,18 +62,18 @@ constexpr std::chrono::microseconds kPoll(500);
 struct Config
 {
     bool simulate = false;
-    NeuromagDacq dacq;
+    NeuromagDACQ dacq;
     NeuromagSimulation simulation;
     std::chrono::milliseconds timeout{10000}; // for the measurement info
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     if (!uri.target.empty()) {
         return invalid("target '" + uri.target + "': neuromag:// reads the acquisition of this machine and takes no target");
@@ -92,9 +92,9 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     const auto gain = paramDouble(uri, "gain", 1.0, 0.0, 1e6);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), port.error(), client.error(), buffer.error(), autostart.error(), timeout.error(),
-                                  meg.error(), eeg.error(), rate.error(), seed.error(), realtime.error(), duration.error(), gain.error(),
-                                  thread.error()}) {
+    for (const StreamError& error : {simulate.error(), port.error(), client.error(), buffer.error(), autostart.error(), timeout.error(),
+                                     meg.error(), eeg.error(), rate.error(), seed.error(), realtime.error(), duration.error(), gain.error(),
+                                     thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -126,7 +126,7 @@ bool is_block(const NeuromagTag& tag, int edge, int block)
 }
 
 /** @return The tags of the next measurement info, from its block start to its block end. */
-AcqExpected<std::vector<NeuromagTag>> read_meas_info(NeuromagTransport& transport, std::chrono::milliseconds timeout)
+StreamExpected<std::vector<NeuromagTag>> read_meas_info(NeuromagTransport& transport, std::chrono::milliseconds timeout)
 {
     const auto deadline = std::chrono::steady_clock::now() + timeout;
     std::vector<NeuromagTag> tags;
@@ -134,19 +134,19 @@ AcqExpected<std::vector<NeuromagTag>> read_meas_info(NeuromagTransport& transpor
     while (true) {
         const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
         if (left.count() <= 0) {
-            return AcqError(AcqErrorCode::Timeout, "the Neuromag acquisition sent no measurement info");
+            return StreamError(StreamErrorCode::Timeout, "the Neuromag acquisition sent no measurement info");
         }
         auto tag = transport.next(std::min(left, kWait));
         if (!tag) {
-            if (tag.error() == AcqErrorCode::Timeout) {
+            if (tag.error() == StreamErrorCode::Timeout) {
                 continue;
             }
             return tag.error();
         }
         const NeuromagTag& t = **tag;
         if (t.kind == fiff::kErrorMessage) {
-            return AcqError(AcqErrorCode::DeviceIo,
-                            "the Neuromag acquisition reports: " + std::string(reinterpret_cast<const char*>(t.data.data()), t.data.size()));
+            return StreamError(StreamErrorCode::DeviceIo,
+                               "the Neuromag acquisition reports: " + std::string(reinterpret_cast<const char*>(t.data.data()), t.data.size()));
         }
         inside = inside || is_block(t, fiff::kBlockStart, fiff::kBlockMeasInfo);
         if (inside) {
@@ -158,10 +158,10 @@ AcqExpected<std::vector<NeuromagTag>> read_meas_info(NeuromagTransport& transpor
     }
 }
 
-class NeuromagBackend final : public AcqBackend
+class NeuromagBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -179,7 +179,7 @@ public:
         }
 
         // The measurement info comes at the start of a measurement
-        if (AcqError e = transport->start(); !e.ok()) {
+        if (StreamError e = transport->start(); !e.ok()) {
             return e;
         }
         auto meas_info = read_meas_info(*transport, config->timeout);
@@ -187,7 +187,7 @@ public:
         if (!meas_info) {
             return meas_info.error();
         }
-        auto info = stream_info(*meas_info, transport->description(), AcqSampleFormat::Int32);
+        auto info = stream_info(*meas_info, transport->description(), SampleFormat::Int32);
         if (!info) {
             return info.error();
         }
@@ -199,14 +199,14 @@ public:
         backend->m_width = width;
         backend->m_rate = rate;
         backend->m_trigger_channel = trigger;
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = static_cast<std::size_t>(std::max(4.0 * rate, 4096.0));
         auto writer = backend->addInputStream(std::move(*info), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~NeuromagBackend() override
@@ -217,21 +217,21 @@ public:
     NeuromagBackend(const NeuromagBackend&) = delete;
     NeuromagBackend& operator=(const NeuromagBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"neuromag", "", "Neuromag " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->start(); !e.ok()) {
+        if (StreamError e = m_transport->start(); !e.ok()) {
             return e;
         }
         // A new measurement repeats its info; its channels must be those of the stream
         auto meas_info = read_meas_info(*m_transport, m_config.timeout);
         if (meas_info) {
-            if (auto info = stream_info(*meas_info, m_transport->description(), AcqSampleFormat::Int32); !info || info->channelCount() != m_width) {
-                meas_info = AcqError(AcqErrorCode::InvalidState, "the Neuromag measurement has other channels than when it was opened");
+            if (auto info = stream_info(*meas_info, m_transport->description(), SampleFormat::Int32); !info || info->channelCount() != m_width) {
+                meas_info = StreamError(StreamErrorCode::InvalidState, "the Neuromag measurement has other channels than when it was opened");
             }
         }
         if (!meas_info) {
@@ -240,13 +240,13 @@ public:
         }
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -280,10 +280,10 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto tag = m_transport->next(kWait);
             if (!tag) {
-                if (tag.error() == AcqErrorCode::Timeout) {
+                if (tag.error() == StreamErrorCode::Timeout) {
                     continue;
                 }
-                if (tag.error() == AcqErrorCode::EndOfStream) {
+                if (tag.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(tag.error());
@@ -296,7 +296,7 @@ private:
                 return;
             }
             if (t.kind == fiff::kErrorMessage) {
-                reportError({AcqErrorCode::DeviceIo,
+                reportError({StreamErrorCode::DeviceIo,
                              "the Neuromag acquisition reports: " + std::string(reinterpret_cast<const char*>(t.data.data()), t.data.size())});
                 return;
             }
@@ -311,12 +311,12 @@ private:
     {
         const std::size_t frame = m_width * sizeof(std::int32_t);
         if (data.empty() || data.size() % frame != 0) {
-            reportError({AcqErrorCode::DeviceIo, std::format("a Neuromag data buffer of {} bytes holds no whole samples of {} channels", data.size(), m_width)});
+            reportError({StreamErrorCode::DeviceIo, std::format("a Neuromag data buffer of {} bytes holds no whole samples of {} channels", data.size(), m_width)});
             return false;
         }
         const std::size_t samples = data.size() / frame;
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (m_stop.load(std::memory_order_acquire)) {
                 return false;
             }
@@ -328,7 +328,7 @@ private:
         }
         std::size_t done = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqWritePart& part = view->part(p);
+            const SampleBlockWritePart& part = view->part(p);
             std::memcpy(part.at(0, 0), data.data() + done * frame, part.samples * frame);
             done += part.samples;
         }
@@ -338,7 +338,7 @@ private:
                 std::int32_t word = 0;
                 std::memcpy(&word, data.data() + s * frame + *m_trigger_channel * sizeof(word), sizeof(word));
                 if (m_trigger.changed(word)) {
-                    if (AcqError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
+                    if (StreamError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
                         reportError(e);
                         return false;
                     }
@@ -352,7 +352,7 @@ private:
     Config m_config;
     std::unique_ptr<NeuromagTransport> m_transport;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::size_t m_width = 0;
     double m_rate = 0.0;
     std::optional<std::size_t> m_trigger_channel;
@@ -361,9 +361,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "neuromag";
     info.description = "The data acquisition of a Neuromag (MEGIN) Vectorview or TRIUX system, read as a client of its data "
                        "server on the acquisition computer; int32 samples with the measurement info. simulate=1 digitises a "
@@ -409,16 +409,16 @@ const Registrar kRegistrar;
 //=============================================================================================================
 
 #if !defined(__unix__) && !defined(__APPLE__) || defined(__EMSCRIPTEN__)
-AcqExpected<std::unique_ptr<NeuromagTransport>> mne::detail::make_neuromag_client(const NeuromagDacq& /*dacq*/)
+StreamExpected<std::unique_ptr<NeuromagTransport>> mne::detail::make_neuromag_client(const NeuromagDACQ& /*dacq*/)
 {
-    return AcqError(AcqErrorCode::PlatformUnsupported, "the Neuromag acquisition runs on Linux and macOS; use simulate=1 for the simulator");
+    return StreamError(StreamErrorCode::PlatformUnsupported, "the Neuromag acquisition runs on Linux and macOS; use simulate=1 for the simulator");
 }
 #endif
 
 //=============================================================================================================
 
-AcqError mne::register_neuromag_scheme()
+StreamError mne::register_neuromag_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &NeuromagBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &NeuromagBackend::open);
     return result;
 }

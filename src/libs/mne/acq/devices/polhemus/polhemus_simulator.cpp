@@ -60,7 +60,7 @@ public:
         return "simulated Fastrak";
     }
 
-    AcqError write(std::string_view command) override
+    StreamError write(std::string_view command) override
     {
         while (!command.empty()) {
             const std::size_t end = std::min(command.find('\r'), command.size());
@@ -76,7 +76,7 @@ public:
         return {};
     }
 
-    AcqExpected<std::size_t> read(std::span<char> buffer, std::chrono::milliseconds timeout) override
+    StreamExpected<std::size_t> read(std::span<char> buffer, std::chrono::milliseconds timeout) override
     {
         const auto deadline = Clock::now() + timeout;
         while (true) {
@@ -87,7 +87,7 @@ public:
                 return n;
             }
             if (m_simulation.duration > 0.0 && static_cast<double>(m_record) >= m_simulation.duration * m_simulation.rate) {
-                return AcqError(AcqErrorCode::EndOfStream);
+                return StreamError(StreamErrorCode::EndOfStream);
             }
             if (m_streaming) {
                 const std::uint64_t due = m_simulation.realtime
@@ -108,7 +108,7 @@ public:
                 }
             }
             std::this_thread::sleep_until(deadline);
-            return AcqError(AcqErrorCode::Timeout);
+            return StreamError(StreamErrorCode::Timeout);
         }
     }
 

@@ -23,14 +23,14 @@
 //=============================================================================================================
 
 #include "babymeg_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../neuromag/neuromag_fiff.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_fiff_codes.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/fiff_codes.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -80,16 +80,16 @@ struct Config
     std::uint16_t command_port = 6341;
     double threshold = 1.0;
     std::chrono::milliseconds timeout{10000};
-    BabyMegSimulation simulation;
-    AcqThreadPolicy thread;
+    BabyMEGSimulation simulation;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     const auto simulate = paramBool(uri, "simulate", false);
@@ -105,8 +105,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto realtime = paramBool(uri, "realtime", true);
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), port.error(), command_port.error(), threshold.error(), timeout.error(), meg.error(),
-                                  ref.error(), rate.error(), samples.error(), seed.error(), realtime.error(), duration.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), port.error(), command_port.error(), threshold.error(), timeout.error(), meg.error(),
+                                     ref.error(), rate.error(), samples.error(), seed.error(), realtime.error(), duration.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -144,7 +144,7 @@ NeuromagTag int_tag(int kind, std::int32_t value)
 }
 
 /** @return The FIFF channel record of a channel of the server's description. */
-NeuromagChannel channel_record(const BabyMegChannel& channel, std::size_t index)
+NeuromagChannel channel_record(const BabyMEGChannel& channel, std::size_t index)
 {
     NeuromagChannel ch;
     ch.scan_no = static_cast<std::int32_t>(index + 1);
@@ -186,7 +186,7 @@ NeuromagChannel channel_record(const BabyMegChannel& channel, std::size_t index)
 }
 
 /** @return The stream of the server's description. */
-AcqExpected<AcqStreamInfo> stream_of(const BabyMegInfo& description, const std::string& source)
+StreamExpected<StreamInfo> stream_of(const BabyMEGInfo& description, const std::string& source)
 {
     std::vector<NeuromagTag> meas_info;
     meas_info.push_back(int_tag(fiff::kBlockStart, fiff::kBlockMeasInfo));
@@ -199,26 +199,26 @@ AcqExpected<AcqStreamInfo> stream_of(const BabyMegInfo& description, const std::
         meas_info.push_back({fiff::kChInfo, fiff::kTypeChInfo, channel_record(description.channels[i], i).serialize()});
     }
     meas_info.push_back(int_tag(fiff::kBlockEnd, fiff::kBlockMeasInfo));
-    auto info = stream_info(meas_info, source, AcqSampleFormat::Float32);
+    auto info = stream_info(meas_info, source, SampleFormat::Float32);
     if (!info) {
         return info.error();
     }
-    for (AcqChannelInfo& channel : info->channels) {
+    for (StreamChannelInfo& channel : info->channels) {
         channel.scale = static_cast<double>(channel.fiff->cal) * static_cast<double>(channel.fiff->range);
     }
     return info;
 }
 
-class BabyMegBackend final : public AcqBackend
+class BabyMegBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
             return config.error();
         }
-        std::unique_ptr<BabyMegTransport> transport;
+        std::unique_ptr<BabyMEGTransport> transport;
         if (config->simulate) {
             transport = make_babymeg_simulator(config->simulation);
         } else {
@@ -246,24 +246,24 @@ public:
         backend->m_rate = info->sfreq;
         for (std::size_t t = 0; t < kTriggerLines; ++t) {
             const std::string name = std::format("TRG{:03}", t + 1);
-            const auto it = std::find_if(info->channels.begin(), info->channels.end(), [&](const AcqChannelInfo& c) { return c.name == name; });
+            const auto it = std::find_if(info->channels.begin(), info->channels.end(), [&](const StreamChannelInfo& c) { return c.name == name; });
             if (it != info->channels.end()) {
                 backend->m_lines.emplace_back(static_cast<std::size_t>(it - info->channels.begin()), it->scale, std::uint32_t{1} << t);
             }
         }
-        const auto digital = std::find_if(info->channels.begin(), info->channels.end(), [](const AcqChannelInfo& c) { return c.name == "DTRG01"; });
+        const auto digital = std::find_if(info->channels.begin(), info->channels.end(), [](const StreamChannelInfo& c) { return c.name == "DTRG01"; });
         if (digital != info->channels.end()) {
             backend->m_digital = static_cast<std::size_t>(digital - info->channels.begin());
             backend->m_digital_scale = digital->scale;
         }
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = static_cast<std::size_t>(std::max(4.0 * info->sfreq, 4096.0));
         auto writer = backend->addInputStream(std::move(*info), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~BabyMegBackend() override
@@ -274,25 +274,25 @@ public:
     BabyMegBackend(const BabyMegBackend&) = delete;
     BabyMegBackend& operator=(const BabyMegBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"babymeg", "", m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->start(); !e.ok()) {
+        if (StreamError e = m_transport->start(); !e.ok()) {
             return e;
         }
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -322,7 +322,7 @@ private:
         std::uint32_t bit;
     };
 
-    BabyMegBackend(Config config, std::unique_ptr<BabyMegTransport> transport, std::string uri)
+    BabyMegBackend(Config config, std::unique_ptr<BabyMEGTransport> transport, std::string uri)
     : m_config(std::move(config))
     , m_transport(std::move(transport))
     , m_uri(std::move(uri))
@@ -334,10 +334,10 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto package = m_transport->next(kWait);
             if (!package) {
-                if (package.error() == AcqErrorCode::Timeout) {
+                if (package.error() == StreamErrorCode::Timeout) {
                     continue;
                 }
-                if (package.error() == AcqErrorCode::EndOfStream) {
+                if (package.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(package.error());
@@ -355,17 +355,17 @@ private:
     {
         const std::size_t frame = m_width * sizeof(float);
         if (package.empty() || package[0] != std::byte{'4'}) {
-            reportError({AcqErrorCode::UnsupportedFormat, "the BabyMEG server sends values of other than 4 bytes"});
+            reportError({StreamErrorCode::UnsupportedFormat, "the BabyMEG server sends values of other than 4 bytes"});
             return false;
         }
         const std::span<const std::byte> values = package.subspan(1);
         if (values.empty() || values.size() % frame != 0) {
-            reportError({AcqErrorCode::DeviceIo, std::format("a BabyMEG package of {} bytes holds no whole samples of {} channels", values.size(), m_width)});
+            reportError({StreamErrorCode::DeviceIo, std::format("a BabyMEG package of {} bytes holds no whole samples of {} channels", values.size(), m_width)});
             return false;
         }
         const std::size_t samples = values.size() / frame;
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (m_stop.load(std::memory_order_acquire)) {
                 return false;
             }
@@ -380,7 +380,7 @@ private:
         sample.resize(m_width);
         std::size_t s = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqWritePart& part = view->part(p);
+            const SampleBlockWritePart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                 const std::byte* in = values.data() + s * frame;
                 for (std::size_t c = 0; c < m_width; ++c) {
@@ -401,7 +401,7 @@ private:
                 }
                 std::memcpy(part.at(0, i), sample.data(), frame);
                 if (!m_lines.empty() && m_trigger.changed(static_cast<std::int32_t>(word))) {
-                    if (AcqError e = m_writer->pushEvent({first + s, 0, static_cast<std::int32_t>(word)}); !e.ok()) {
+                    if (StreamError e = m_writer->pushEvent({first + s, 0, static_cast<std::int32_t>(word)}); !e.ok()) {
                         reportError(e);
                         return false;
                     }
@@ -413,9 +413,9 @@ private:
     }
 
     Config m_config;
-    std::unique_ptr<BabyMegTransport> m_transport;
+    std::unique_ptr<BabyMEGTransport> m_transport;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::size_t m_width = 0;
     double m_rate = 0.0;
     std::vector<Line> m_lines;
@@ -428,9 +428,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "babymeg";
     info.description = "The acquisition server of a BabyMEG system (the target, default localhost): channels, sensor positions and "
                        "gains from its command port, the data from its data port; the trigger lines TRG001 to TRG008 make up the "
@@ -472,8 +472,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_babymeg_scheme()
+StreamError mne::register_babymeg_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &BabyMegBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &BabyMegBackend::open);
     return result;
 }

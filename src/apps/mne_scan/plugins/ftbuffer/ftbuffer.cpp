@@ -20,9 +20,9 @@
 
 #include "FormFiles/ftbuffersetupwidget.h"
 #include <mne/base/log.h>
-#include <mne/acq/acq_device_registry.h>
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/core/digitizer_data.h>
 #include <mne/core/info.h>
 #include <scMeas/realtimemultisamplearray.h>
@@ -82,7 +82,7 @@ void FtBuffer::unload()
 
 std::string FtBuffer::uri() const
 {
-    mne::AcqUri uri{.scheme = "ftbuffer", .target = {}, .params = {{"simulate", "1"}}};
+    mne::DeviceURI uri{.scheme = "ftbuffer", .target = {}, .params = {{"simulate", "1"}}};
     if (!m_bSimulate) {
         uri.target = m_host + ":" + std::to_string(m_port);
         uri.params.clear();
@@ -95,14 +95,14 @@ std::string FtBuffer::uri() const
 bool FtBuffer::start()
 {
     mne::register_ftbuffer_scheme();
-    auto device = mne::AcqDevice::open(uri());
+    auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         mne::Log::warning("[FtBuffer::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
     }
     m_device = std::move(*device);
     auto fiffInfo = mne::toInfo(*m_device.stream().info());
-    auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
+    auto reader = m_device.stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[FtBuffer::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
         m_device.close();
@@ -123,7 +123,7 @@ bool FtBuffer::start()
     m_pRTMSA_BufferOutput->measurementData()->initFromInfo(info);
     m_pRTMSA_BufferOutput->measurementData()->setMultiArraySize(1);
 
-    if (mne::AcqError e = m_device.start(); !e.ok()) {
+    if (mne::StreamError e = m_device.start(); !e.ok()) {
         mne::Log::warning("[FtBuffer::start] {}", QString::fromStdString(e.text()).toStdString());
         m_device.close();
         return false;
@@ -139,7 +139,7 @@ bool FtBuffer::stop()
 {
     requestInterruption();
     wait();
-    m_reader = mne::AcqReader();
+    m_reader = mne::StreamReader();
     m_device.close();
 
     // Clear all data in the buffer connected to displays and other plugins
@@ -175,10 +175,10 @@ void FtBuffer::run()
     const std::size_t channels = m_device.stream().info()->channelCount();
     MatrixXd block(static_cast<Index>(channels), m_iSamplesPerBlock);
     while (!isInterruptionRequested()) {
-        const auto read = m_reader.read(mne::AcqMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
+        const auto read = m_reader.read(mne::StridedMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
                                         std::chrono::milliseconds(100));
         if (!read) {
-            if (read.error() == mne::AcqErrorCode::Timeout || read.error() == mne::AcqErrorCode::Overrun) {
+            if (read.error() == mne::StreamErrorCode::Timeout || read.error() == mne::StreamErrorCode::Overrun) {
                 continue;
             }
             mne::Log::warning("[FtBuffer::run] {}", QString::fromStdString(read.error().text()).toStdString());

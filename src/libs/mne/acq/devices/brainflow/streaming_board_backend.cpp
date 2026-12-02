@@ -21,12 +21,12 @@
 //=============================================================================================================
 
 #include "brainflow_stream.h"
-#include "../acq_devices.h"
-#include "../../acq_backend.h"
-#include "../../acq_device.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../device_schemes.h"
+#include "../../device_backend.h"
+#include "../../acquisition_device.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 #include <mne/network/udp_socket.h>
 
 //=============================================================================================================
@@ -68,21 +68,21 @@ struct Config
     std::uint16_t port = 0;
     std::string board = "synthetic";
     std::int64_t seed = 0;
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     const auto simulate = paramBool(uri, "simulate", false);
     const auto seed = paramInt(uri, "seed", 0, 0, INT32_MAX);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), seed.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), seed.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -124,26 +124,26 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
 class Simulator
 {
 public:
-    static AcqExpected<std::unique_ptr<Simulator>> start(const BrainFlowDescription& description, std::uint16_t port, std::int64_t seed)
+    static StreamExpected<std::unique_ptr<Simulator>> start(const BrainFlowDescription& description, std::uint16_t port, std::int64_t seed)
     {
         auto streamer = BrainFlowStreamer::open(description, "127.0.0.1", port, kSimulatedBatch);
         if (!streamer) {
             return streamer.error();
         }
         const std::size_t eeg = streamer->eeg_rows().size();
-        auto session = AcqDevice::open(std::format("synthetic://?sfreq={}&eeg={}&stim=1&seed={}&realtime=1", description.sampling_rate,
-                                                   std::max<std::size_t>(eeg, 1), seed));
+        auto session = AcquisitionDevice::open(std::format("synthetic://?sfreq={}&eeg={}&stim=1&seed={}&realtime=1", description.sampling_rate,
+                                                           std::max<std::size_t>(eeg, 1), seed));
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true;
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
         std::unique_ptr<Simulator> simulator(new Simulator(std::move(*streamer), std::move(*session), std::move(*reader), description.sampling_rate));
-        if (AcqError e = simulator->m_session.start(); !e.ok()) {
+        if (StreamError e = simulator->m_session.start(); !e.ok()) {
             return e;
         }
         simulator->m_thread = std::thread([s = simulator.get()] { s->run(); });
@@ -163,7 +163,7 @@ public:
     Simulator& operator=(const Simulator&) = delete;
 
 private:
-    Simulator(BrainFlowStreamer streamer, AcqDevice session, AcqReader reader, double sfreq)
+    Simulator(BrainFlowStreamer streamer, AcquisitionDevice session, StreamReader reader, double sfreq)
     : m_streamer(std::move(streamer))
     , m_session(std::move(session))
     , m_reader(std::move(reader))
@@ -181,13 +181,13 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto view = m_reader.acquire(1, kWait);
             if (!view) {
-                if (view.error() == AcqErrorCode::Timeout) {
+                if (view.error() == StreamErrorCode::Timeout) {
                     continue;
                 }
                 return;
             }
             for (std::size_t p = 0; p < view->partCount(); ++p) {
-                const AcqBlockPart& part = view->part(p);
+                const SampleBlockReadPart& part = view->part(p);
                 for (std::size_t s = 0; s < part.samples; ++s, ++sample) {
                     for (std::size_t c = 0; c + 1 < channels; ++c) {
                         float volts = 0.0F;
@@ -211,17 +211,17 @@ private:
     }
 
     BrainFlowStreamer m_streamer;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     double m_sfreq = 0.0;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
 };
 
-class StreamingBoardBackend final : public AcqBackend
+class StreamingBoardBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -233,22 +233,22 @@ public:
         }
         auto& [id, description] = *board;
         if (description.sampling_rate <= 0 || description.rows == 0) {
-            return AcqError(AcqErrorCode::InvalidParameter, std::format("BrainFlow board {} describes no samples", id));
+            return StreamError(StreamErrorCode::InvalidParameter, std::format("BrainFlow board {} describes no samples", id));
         }
         auto socket = mne::UDPSocket::bind(config->address, config->port);
         if (!socket) {
-            const AcqErrorCode code = socket.error() == std::errc::invalid_argument ? AcqErrorCode::InvalidParameter : AcqErrorCode::DeviceIo;
-            return AcqError(code, std::format("cannot receive on {}:{}: {}", config->address, config->port, socket.error().message()));
+            const StreamErrorCode code = socket.error() == std::errc::invalid_argument ? StreamErrorCode::InvalidParameter : StreamErrorCode::DeviceIo;
+            return StreamError(code, std::format("cannot receive on {}:{}: {}", config->address, config->port, socket.error().message()));
         }
         std::unique_ptr<StreamingBoardBackend> backend(new StreamingBoardBackend(std::move(*config), std::move(*socket), id, description, uri.toString()));
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = static_cast<std::size_t>(std::max(4 * description.sampling_rate, 1024));
         auto writer = backend->addInputStream(brainflow_stream_info(description, std::format("streaming_board:{}", id)), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = BrainFlowRowWriter(**writer, description);
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~StreamingBoardBackend() override
@@ -259,13 +259,13 @@ public:
     StreamingBoardBackend(const StreamingBoardBackend&) = delete;
     StreamingBoardBackend& operator=(const StreamingBoardBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         const std::string from = m_config.simulate ? std::string("its simulator") : std::format("{}:{}", m_config.address, m_config.port);
         return {"streaming_board", "", std::format("BrainFlow stream of {} (board {}) from {}", m_description.name, m_board, from), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         m_stop.store(false, std::memory_order_relaxed);
         m_writer.restart();
@@ -318,14 +318,14 @@ private:
                 if (got.error() == std::errc::timed_out) {
                     continue;
                 }
-                reportError({AcqErrorCode::DeviceIo, "receiving: " + got.error().message()});
+                reportError({StreamErrorCode::DeviceIo, "receiving: " + got.error().message()});
                 return;
             }
             if (*got == 0 || *got % frame != 0) {
                 continue; // not whole samples of this board, as BrainFlow's STREAMING_BOARD drops them
             }
-            const AcqError written = m_writer.write(m_datagram.data(), *got / frame, rows, 1, stopping);
-            if (written.code() == AcqErrorCode::DeviceStopped) {
+            const StreamError written = m_writer.write(m_datagram.data(), *got / frame, rows, 1, stopping);
+            if (written.code() == StreamErrorCode::DeviceStopped) {
                 return;
             }
             if (!written.ok()) {
@@ -347,9 +347,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "streaming_board";
     info.description = "The samples a BrainFlow session streams with add_streamer(\"streaming_board://<address>:<port>\"), "
                        "received without BrainFlow; the target is that address and port, board= the board behind the stream.";
@@ -381,8 +381,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_streaming_board_scheme()
+StreamError mne::register_streaming_board_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &StreamingBoardBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &StreamingBoardBackend::open);
     return result;
 }

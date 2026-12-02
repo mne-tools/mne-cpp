@@ -92,10 +92,10 @@
       "url": "https://github.com/dmlc/dlpack",
       "linkage": "header-only, vendored in src/3rdparty/dlpack",
       "shipped": true,
-      "used_by": "acq (acq_dlpack.h)",
+      "used_by": "acq (dlpack_export.h)",
       "purpose": "Struct layout for handing sample blocks to Python and ML frameworks without a copy.",
       "risk": "A layout mismatch with the consumer's DLPack version corrupts shared tensors.",
-      "mitigation": "Plain C structs with version fields; test_acq_dlpack.",
+      "mitigation": "Plain C structs with version fields; test_acq_dlpack_export.",
       "safety_relevant": false,
       "version": "1.3"
     },

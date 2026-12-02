@@ -27,7 +27,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -51,7 +51,7 @@ namespace mne::detail
 {
 
 /** One channel of the server's description. */
-struct BabyMegChannel
+struct BabyMEGChannel
 {
     std::string name;
     std::array<float, 12> loc{}; /**< r0, ex, ey, ez in the device frame. */
@@ -61,11 +61,11 @@ struct BabyMegChannel
 };
 
 /** The server's description of its channels. */
-struct BabyMegInfo
+struct BabyMEGInfo
 {
     double rate = 0.0;
     std::size_t samples = 0; /**< Samples per data package. */
-    std::vector<BabyMegChannel> channels;
+    std::vector<BabyMEGChannel> channels;
 };
 
 /**
@@ -73,20 +73,20 @@ struct BabyMegInfo
  *
  * @return The description, or DeviceIo naming what does not parse.
  */
-AcqExpected<BabyMegInfo> parse_babymeg_info(std::string_view text);
+StreamExpected<BabyMEGInfo> parse_babymeg_info(std::string_view text);
 
 /**
  * @param[in] info   A description.
  *
  * @return The body of an "INFO" message with @p info, as the server sends it.
  */
-std::string babymeg_info_text(const BabyMegInfo& info);
+std::string babymeg_info_text(const BabyMEGInfo& info);
 
 /** The server as the backend sees it. */
-class BabyMegTransport
+class BabyMEGTransport
 {
 public:
-    virtual ~BabyMegTransport() = default;
+    virtual ~BabyMEGTransport() = default;
 
     /** @return The server, e.g. "localhost:6340". */
     [[nodiscard]] virtual std::string description() const = 0;
@@ -96,14 +96,14 @@ public:
      *
      * @return The body of the server's "INFO" answer, or the error of asking for it.
      */
-    [[nodiscard]] virtual AcqExpected<std::string> info(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::string> info(std::chrono::milliseconds timeout) = 0;
 
     /**
      * Asks for data packages; next() returns them.
      *
      * @return An error if the server cannot be reached.
      */
-    virtual AcqError start() = 0;
+    virtual StreamError start() = 0;
 
     /**
      * @param[in] timeout   Maximum wait.
@@ -111,14 +111,14 @@ public:
      * @return The body of the next "DATR" package, valid until the next call, then asks for the following one;
      *         Timeout, EndOfStream when the server quits or a simulated session ends, or DeviceIo.
      */
-    [[nodiscard]] virtual AcqExpected<std::span<const std::byte>> next(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::span<const std::byte>> next(std::chrono::milliseconds timeout) = 0;
 
     /** Says goodbye to the server ("QUIT", "QREL") and disconnects. */
     virtual void stop() = 0;
 };
 
 /** Settings of the simulated server. */
-struct BabyMegSimulation
+struct BabyMEGSimulation
 {
     std::size_t meg = 270;     /**< Inner layer magnetometers. */
     std::size_t ref = 114;     /**< Outer layer and reference magnetometers. */
@@ -134,7 +134,7 @@ struct BabyMegSimulation
  *
  * @return A server that sends a synthetic:// session's MEG and its trigger lines TRG001 to TRG008.
  */
-std::unique_ptr<BabyMegTransport> make_babymeg_simulator(const BabyMegSimulation& simulation);
+std::unique_ptr<BabyMEGTransport> make_babymeg_simulator(const BabyMEGSimulation& simulation);
 
 /**
  * @param[in] host           Host of the server.
@@ -144,8 +144,8 @@ std::unique_ptr<BabyMegTransport> make_babymeg_simulator(const BabyMegSimulation
  *
  * @return A client of the server, or DeviceNotFound.
  */
-AcqExpected<std::unique_ptr<BabyMegTransport>> connect_babymeg(const std::string& host, std::uint16_t data_port, std::uint16_t command_port,
-                                                               std::chrono::milliseconds timeout);
+StreamExpected<std::unique_ptr<BabyMEGTransport>> connect_babymeg(const std::string& host, std::uint16_t data_port, std::uint16_t command_port,
+                                                                  std::chrono::milliseconds timeout);
 
 } // namespace mne::detail
 

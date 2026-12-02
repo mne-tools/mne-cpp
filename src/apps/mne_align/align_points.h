@@ -6,13 +6,13 @@
 #ifndef MNE_ALIGN_ALIGN_POINTS_H
 #define MNE_ALIGN_ALIGN_POINTS_H
 
-#include <mne/acq/devices/polhemus/acquired_points.h>
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 
 #include <QObject>
 
 namespace MNEALIGN
 {
-class AlignPoints : public QObject, public mne::AcquiredPoints
+class AlignPoints : public QObject, public mne::DigitizedPointSet
 {
     Q_OBJECT
 

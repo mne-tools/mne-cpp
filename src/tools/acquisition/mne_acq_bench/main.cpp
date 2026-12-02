@@ -25,7 +25,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/acq/acq.h>
 #if defined(MNE_ACQ_BENCH_RECORDING) // the standalone A/B build has no FIFF bridge
-#include <mne/acq/fiff/acq_recorder.h>
+#include <mne/acq/fiff/fiff_recorder.h>
 #endif
 #include "acq_soak.h"
 
@@ -114,17 +114,17 @@ std::int64_t nowNs()
     return std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
 }
 
-AcqStreamInfo streamInfo(std::size_t channels, AcqSampleFormat format, AcqLayout layout = AcqLayout::Interleaved,
-                         AcqDirection direction = AcqDirection::Input)
+StreamInfo streamInfo(std::size_t channels, SampleFormat format, SampleLayout layout = SampleLayout::Interleaved,
+                      StreamDirection direction = StreamDirection::Input)
 {
-    AcqStreamInfo info;
+    StreamInfo info;
     info.name = "bench";
     info.format = format;
     info.layout = layout;
     info.direction = direction;
     info.sfreq = 1000.0;
     for (std::size_t c = 0; c < channels; ++c) {
-        AcqChannelInfo ch;
+        StreamChannelInfo ch;
         ch.name = "ch" + std::to_string(c);
         ch.scale = 1e-6;
         ch.offset = 0.5;
@@ -133,9 +133,9 @@ AcqStreamInfo streamInfo(std::size_t channels, AcqSampleFormat format, AcqLayout
     return info;
 }
 
-AcqStreamOptions ringOptions(std::size_t capacity)
+SampleStreamOptions ringOptions(std::size_t capacity)
 {
-    AcqStreamOptions options;
+    SampleStreamOptions options;
     options.capacitySamples = capacity;
     options.lockMemory = false;
     return options;
@@ -174,16 +174,16 @@ double best(const Settings& settings, bool higherIsBetter, Measure measure)
 /** ns per beginWrite + commit + @p readers x (acquire + release), one thread, one-sample blocks. */
 double opCost(int readers, int ops)
 {
-    auto writer = AcqWriter::create(streamInfo(1, AcqSampleFormat::Float32), ringOptions(4096));
-    std::vector<AcqReader> all;
+    auto writer = StreamWriter::create(streamInfo(1, SampleFormat::Float32), ringOptions(4096));
+    std::vector<StreamReader> all;
     all.reserve(static_cast<std::size_t>(readers));
     for (int i = 0; i < readers; ++i) {
-        all.push_back(std::move(writer->stream().reader(AcqReader::ReadMode::Lossless).value()));
+        all.push_back(std::move(writer->stream().reader(StreamReader::ReadMode::Lossless).value()));
     }
     return 1e9 * minSecondsPerCall(50, ops / 50, [&] {
                static_cast<void>(writer->beginWrite(1));
                writer->commit(1);
-               for (AcqReader& reader : all) {
+               for (StreamReader& reader : all) {
                    auto view = reader.acquire(1, 0ns);
                    static_cast<void>(reader.release(*view));
                }
@@ -234,14 +234,14 @@ auto onOwnThread(Body body)
  * subtracts it from the time it returned from acquire(). Input: a reader in @p mode; output: the device's gating
  * reader. The calling thread produces. @return p50, p99, p99.9 in ns.
  */
-std::array<double, 3> wakeLatency(AcqReader::ReadMode mode, int commits, AcqDirection direction = AcqDirection::Input,
+std::array<double, 3> wakeLatency(StreamReader::ReadMode mode, int commits, StreamDirection direction = StreamDirection::Input,
                                   CpuPair cpus = kUnpinned)
 {
     pinTo(cpus[0]);
-    auto writer = AcqWriter::create(streamInfo(2, AcqSampleFormat::Int32, AcqLayout::Interleaved, direction),
-                                    ringOptions(65536));
-    AcqReaderOptions options;
-    options.gating = direction == AcqDirection::Output;
+    auto writer = StreamWriter::create(streamInfo(2, SampleFormat::Int32, SampleLayout::Interleaved, direction),
+                                       ringOptions(65536));
+    StreamReaderOptions options;
+    options.gating = direction == StreamDirection::Output;
     auto reader = writer->stream().reader(mode, options);
     std::vector<std::int64_t> latencies;
     latencies.reserve(static_cast<std::size_t>(commits));
@@ -297,13 +297,13 @@ enum class Feed : std::uint8_t
 struct StreamCase
 {
     std::size_t channels = 1;
-    AcqSampleFormat format = AcqSampleFormat::Int16;
+    SampleFormat format = SampleFormat::Int16;
     Feed feed = Feed::Copy;
-    bool display = false;     /**< Also attach a Latest reader polling the newest second, as a display does. */
-    double rate = 0.0;        /**< Samples per second and channel; 0 = as fast as the consumer takes them. */
-    std::uint64_t bytes = 0;  /**< Data to move. */
-    AcqStreamOptions options; /**< Ring knobs; capacitySamples 0 = max(65536, 16 blocks). */
-    CpuPair cpus = kUnpinned; /**< Producer (the calling thread) and consumer CPUs. */
+    bool display = false;        /**< Also attach a Latest reader polling the newest second, as a display does. */
+    double rate = 0.0;           /**< Samples per second and channel; 0 = as fast as the consumer takes them. */
+    std::uint64_t bytes = 0;     /**< Data to move. */
+    SampleStreamOptions options; /**< Ring knobs; capacitySamples 0 = max(65536, 16 blocks). */
+    CpuPair cpus = kUnpinned;    /**< Producer (the calling thread) and consumer CPUs. */
 };
 
 /** One page of an adopted DMA buffer; a vector of them is page-aligned and contiguous. */
@@ -330,7 +330,7 @@ StreamResult streamThroughput(const StreamCase& c)
     const std::size_t block =
         c.rate > 0.0 ? std::bit_floor(std::max<std::size_t>(1, static_cast<std::size_t>(c.rate / 1000.0)))
                      : std::bit_floor(std::max<std::size_t>(1, 65536 / frame));
-    AcqStreamOptions options = c.options;
+    SampleStreamOptions options = c.options;
     if (options.capacitySamples == 0) {
         options.capacitySamples = std::max<std::size_t>(65536, 16 * block);
     }
@@ -343,15 +343,15 @@ StreamResult streamThroughput(const StreamCase& c)
         options.external.data = dmaBuffer;
         options.external.bytes = capacity * frame;
     }
-    const AcqDirection direction = c.feed == Feed::Output ? AcqDirection::Output : AcqDirection::Input;
-    auto writer = AcqWriter::create(streamInfo(c.channels, c.format, AcqLayout::Interleaved, direction), options);
+    const StreamDirection direction = c.feed == Feed::Output ? StreamDirection::Output : StreamDirection::Input;
+    auto writer = StreamWriter::create(streamInfo(c.channels, c.format, SampleLayout::Interleaved, direction), options);
     if (!writer) {
         return {};
     }
-    AcqReaderOptions consumerOptions;
+    StreamReaderOptions consumerOptions;
     consumerOptions.gating = c.rate <= 0.0 || c.feed == Feed::Output;
-    auto reader = writer->stream().reader(AcqReader::ReadMode::Lossless, consumerOptions);
-    auto display = writer->stream().reader(AcqReader::ReadMode::Latest);
+    auto reader = writer->stream().reader(StreamReader::ReadMode::Lossless, consumerOptions);
+    auto display = writer->stream().reader(StreamReader::ReadMode::Latest);
     const std::uint64_t total = std::max<std::uint64_t>(c.bytes / frame / block, 1) * block;
     // Every byte of sample s is fillByte(s), so the consumer can check what it reads without a reference copy.
     const auto fillByte = [block](std::uint64_t s) {
@@ -371,7 +371,7 @@ StreamResult streamThroughput(const StreamCase& c)
             }
             std::uint64_t s = view->firstSample();
             for (std::size_t p = 0; p < view->partCount(); ++p) {
-                const AcqBlockPart& part = view->part(p);
+                const SampleBlockReadPart& part = view->part(p);
                 const auto* bytes = reinterpret_cast<const std::uint8_t*>(part.data);
                 std::uint64_t sum = 0;
                 for (std::size_t k = 0; k < part.samples * frame; ++k) {
@@ -466,7 +466,7 @@ StreamResult streamThroughput(const StreamCase& c)
     if (viewer.joinable()) {
         viewer.join();
     }
-    const AcqStreamStats producer = writer->stream().stats();
+    const SampleStreamStats producer = writer->stream().stats();
     StreamResult result;
     result.counts = {received, blocks, reader->stats().lost};
     if (received != total || result.counts.lost != 0 || wrong != 0 || byteSum != expectedSum || producer.underrun != 0) {
@@ -531,24 +531,24 @@ private:
     std::filesystem::path m_path;
 };
 
-RecordResult recordRun(std::size_t channels, AcqSampleFormat format, double rate, std::uint64_t bytes)
+RecordResult recordRun(std::size_t channels, SampleFormat format, double rate, std::uint64_t bytes)
 {
     TemporaryDir dir;
-    AcqStreamInfo info = streamInfo(channels, format);
-    for (AcqChannelInfo& ch : info.channels) {
+    StreamInfo info = streamInfo(channels, format);
+    for (StreamChannelInfo& ch : info.channels) {
         ch.offset = 0.0; // native samples, no physical conversion
     }
     info.sfreq = rate > 0.0 ? rate : 1000.0;
     const std::size_t frame = channels * bytesPerSample(format);
     const std::size_t block = rate > 0.0 ? std::bit_floor(std::max<std::size_t>(1, static_cast<std::size_t>(rate / 1000.0)))
                                          : std::bit_floor(std::max<std::size_t>(1, 65536 / frame));
-    auto writer = AcqWriter::create(info, ringOptions(std::max<std::size_t>(65536, 2 * static_cast<std::size_t>(rate))));
+    auto writer = StreamWriter::create(info, ringOptions(std::max<std::size_t>(65536, 2 * static_cast<std::size_t>(rate))));
     if (!writer || !dir.isValid()) {
         return {};
     }
-    AcqRecorderOptions options;
+    FIFFRecorderOptions options;
     options.bufferSamples = rate > 0.0 ? static_cast<std::size_t>(rate / 4.0) : 16 * block;
-    auto recorder = AcqRecorder::start(writer->stream(), utf8_from_path(dir.filePath("bench_raw.fif")), options);
+    auto recorder = FIFFRecorder::start(writer->stream(), utf8_from_path(dir.filePath("bench_raw.fif")), options);
     if (!recorder) {
         return {};
     }
@@ -575,7 +575,7 @@ RecordResult recordRun(std::size_t channels, AcqSampleFormat format, double rate
         return {};
     }
     const double recorded = secondsSince(start);
-    const AcqRecorderStats stats = recorder->stats();
+    const FIFFRecorderStats stats = recorder->stats();
     result.counts.samples = stats.samples;
     result.counts.lost = stats.lost;
     result.producerGigabytesPerSecond = static_cast<double>(total * frame) / 1e9 / produced;
@@ -589,12 +589,12 @@ RecordResult recordRun(std::size_t channels, AcqSampleFormat format, double rate
 
 /** decode() of a 64 x 4096 interleaved block into a column-major T matrix. @return G output elements/s. */
 template<typename T>
-double decodeRate(AcqSampleFormat format, int trials)
+double decodeRate(SampleFormat format, int trials)
 {
     constexpr std::size_t kChannels = 64;
     constexpr std::size_t kBlock = 4096;
-    auto writer = AcqWriter::create(streamInfo(kChannels, format), ringOptions(8 * kBlock));
-    auto reader = writer->stream().reader(AcqReader::ReadMode::Lossless);
+    auto writer = StreamWriter::create(streamInfo(kChannels, format), ringOptions(8 * kBlock));
+    auto reader = writer->stream().reader(StreamReader::ReadMode::Lossless);
     auto in = writer->beginWrite(kBlock);
     for (std::size_t p = 0; p < in->partCount(); ++p) {
         std::memset(in->part(p).data, 1, in->part(p).samples * kChannels * bytesPerSample(format));
@@ -602,7 +602,7 @@ double decodeRate(AcqSampleFormat format, int trials)
     writer->commit(kBlock);
     auto view = reader->acquire(kBlock, 0ns);
     std::vector<T> out(kChannels * kBlock);
-    const auto target = AcqMatrixRef<T>::columnMajor(out.data(), kChannels, kBlock);
+    const auto target = StridedMatrixRef<T>::columnMajor(out.data(), kChannels, kBlock);
     const double rate = static_cast<double>(kChannels * kBlock) / 1e9 /
         minSecondsPerCall(trials, 4, [&] { static_cast<void>(decode(*view, target)); });
     static_cast<void>(reader->release(*view));
@@ -610,14 +610,14 @@ double decodeRate(AcqSampleFormat format, int trials)
 }
 
 /** encode() of a column-major float 64 x 4096 block into an output stream. @return G input elements/s. */
-double encodeRate(AcqSampleFormat format, int trials)
+double encodeRate(SampleFormat format, int trials)
 {
     constexpr std::size_t kChannels = 64;
     constexpr std::size_t kBlock = 4096;
-    auto writer = AcqWriter::create(streamInfo(kChannels, format, AcqLayout::Interleaved, AcqDirection::Output),
-                                    ringOptions(8 * kBlock));
+    auto writer = StreamWriter::create(streamInfo(kChannels, format, SampleLayout::Interleaved, StreamDirection::Output),
+                                       ringOptions(8 * kBlock));
     std::vector<float> in(kChannels * kBlock, 0.25F);
-    const auto source = AcqMatrixRef<const float>::columnMajor(in.data(), kChannels, kBlock);
+    const auto source = StridedMatrixRef<const float>::columnMajor(in.data(), kChannels, kBlock);
     auto view = writer->beginWrite(kBlock);
     return static_cast<double>(kChannels * kBlock) / 1e9 /
         minSecondsPerCall(trials, 4, [&] { static_cast<void>(encode(source, *view)); });
@@ -636,9 +636,9 @@ std::vector<Metric> run(const Settings& s)
     const int commits = s.quick ? 2000 : 20000;
     const struct
     {
-        AcqReader::ReadMode mode;
+        StreamReader::ReadMode mode;
         const char* name;
-    } modes[] = {{AcqReader::ReadMode::LowLatency, "spin"}, {AcqReader::ReadMode::Lossless, "block"}};
+    } modes[] = {{StreamReader::ReadMode::LowLatency, "spin"}, {StreamReader::ReadMode::Lossless, "block"}};
     for (const auto& m : modes) {
         const std::string prefix = std::string("wake_") + m.name + "_";
         if (!wanted(s, {prefix + "p50", prefix + "p99", prefix + "p999"})) {
@@ -652,13 +652,13 @@ std::vector<Metric> run(const Settings& s)
             }
         }
         metrics.push_back({prefix + "p50", bestLatency[0], "ns", false});
-        metrics.push_back({prefix + "p99", bestLatency[1], "ns", false, m.mode == AcqReader::ReadMode::LowLatency ? 50000.0 : 0.0});
+        metrics.push_back({prefix + "p99", bestLatency[1], "ns", false, m.mode == StreamReader::ReadMode::LowLatency ? 50000.0 : 0.0});
         metrics.push_back({prefix + "p999", bestLatency[2], "ns", false});
     }
     if (wanted(s, {"wake_output_p50", "wake_output_p99", "wake_output_p999"})) {
         std::array<double, 3> output{1e18, 1e18, 1e18};
         for (int r = 0; r < s.repeats; ++r) {
-            const auto l = wakeLatency(AcqReader::ReadMode::LowLatency, commits, AcqDirection::Output);
+            const auto l = wakeLatency(StreamReader::ReadMode::LowLatency, commits, StreamDirection::Output);
             for (std::size_t i = 0; i < 3; ++i) {
                 output[i] = std::min(output[i], l[i]);
             }
@@ -673,7 +673,7 @@ std::vector<Metric> run(const Settings& s)
         std::array<double, 3> pinned{1e18, 1e18, 1e18};
         for (int r = 0; r < s.repeats; ++r) {
             const auto l = onOwnThread([&] {
-                return wakeLatency(AcqReader::ReadMode::LowLatency, commits, AcqDirection::Input, *pair);
+                return wakeLatency(StreamReader::ReadMode::LowLatency, commits, StreamDirection::Input, *pair);
             });
             for (std::size_t i = 0; i < 3; ++i) {
                 pinned[i] = std::min(pinned[i], l[i]);
@@ -696,28 +696,28 @@ std::vector<Metric> run(const Settings& s)
         }
     };
     for (const std::size_t channels : {1U, 64U, 1024U, 4096U}) {
-        ring("ring_int16_" + std::to_string(channels) + "_ch", {channels, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, {}});
+        ring("ring_int16_" + std::to_string(channels) + "_ch", {channels, SampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, {}});
     }
 
     // Ring knobs on the 1,024-channel stream.
-    AcqStreamOptions knob;
+    SampleStreamOptions knob;
     knob.lockMemory = true;
-    ring("ring_int16_1024_ch_locked", {1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
+    ring("ring_int16_1024_ch_locked", {1024, SampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
     knob = {};
     knob.mirror = false;
-    ring("ring_int16_1024_ch_unmirrored", {1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
+    ring("ring_int16_1024_ch_unmirrored", {1024, SampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
     knob.hugePages = true;
-    ring("ring_int16_1024_ch_hugepages", {1024, AcqSampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
+    ring("ring_int16_1024_ch_hugepages", {1024, SampleFormat::Int16, Feed::Copy, false, 0.0, bytes / 8, knob});
 
     // A digitizer card writing by DMA (4 channels, any rate up to its limit) and an output stream to a device.
-    ring("dma_int16_4_ch", {4, AcqSampleFormat::Int16, Feed::Dma, false, 0.0, bytes / 8, {}});
-    ring("output_float32_64_ch", {64, AcqSampleFormat::Float32, Feed::Output, false, 0.0, bytes / 8, {}});
+    ring("dma_int16_4_ch", {4, SampleFormat::Int16, Feed::Dma, false, 0.0, bytes / 8, {}});
+    ring("output_float32_64_ch", {64, SampleFormat::Float32, Feed::Output, false, 0.0, bytes / 8, {}});
 
     // 1,000 float32 channels: sustained with a recorder plus a display, and paced at 20 kHz without loss.
-    AcqStreamOptions wide;
+    SampleStreamOptions wide;
     wide.capacitySamples = 16384;
     const auto sustainedRun = [&](CpuPair cpus) {
-        const StreamCase sustained{1000, AcqSampleFormat::Float32, Feed::Copy, true, 0.0, bytes / 8, wide, cpus};
+        const StreamCase sustained{1000, SampleFormat::Float32, Feed::Copy, true, 0.0, bytes / 8, wide, cpus};
         StreamResult bestRun{};
         for (int r = 0; r < streams.repeats; ++r) {
             const StreamResult run = onOwnThread([&] { return streamThroughput(sustained); });
@@ -743,8 +743,8 @@ std::vector<Metric> run(const Settings& s)
     // Paced rate sweep, all without loss: a 64-channel EEG at 1 kHz, 1,000 channels at 20 kHz, and a 4-channel
     // digitizer at 62.5 MHz (250 MS/s aggregate).
     const double pacedSeconds = s.pacedSeconds > 0.0 ? s.pacedSeconds : (s.quick ? 2.0 : 10.0);
-    const auto paced = [&](const char* name, std::size_t channels, AcqSampleFormat format, double rate, bool display,
-                           const AcqStreamOptions& options) {
+    const auto paced = [&](const char* name, std::size_t channels, SampleFormat format, double rate, bool display,
+                           const SampleStreamOptions& options) {
         if (!wanted(s, {name})) {
             return;
         }
@@ -756,28 +756,28 @@ std::vector<Metric> run(const Settings& s)
         metrics.push_back({name, measured < 0.0 ? -1.0 : measured * 1e9 / bytesPerSecond * rate / 1e3, "kS/s per ch", true,
                            rate / 1e3 * 0.99, result.counts});
     };
-    paced("paced_float32_64_ch_1_khz", 64, AcqSampleFormat::Float32, 1000.0, true, {});
-    paced("paced_float32_1000_ch_20_khz", 1000, AcqSampleFormat::Float32, 20000.0, true, wide);
-    paced("paced_int16_4_ch_62500_khz", 4, AcqSampleFormat::Int16, 62.5e6, false, {});
+    paced("paced_float32_64_ch_1_khz", 64, SampleFormat::Float32, 1000.0, true, {});
+    paced("paced_float32_1000_ch_20_khz", 1000, SampleFormat::Float32, 20000.0, true, wide);
+    paced("paced_int16_4_ch_62500_khz", 4, SampleFormat::Int16, 62.5e6, false, {});
 
 #if defined(MNE_ACQ_BENCH_RECORDING)
     // Recording to FIFF: 256 channels at 20 kHz must reach the disk without a lost sample; flat out, the
     // recorder's reader must not slow the producer below the ring rate (compare ring_int16_64_ch).
     if (wanted(s, {"record_float32_256_ch_20_khz"})) {
-        const RecordResult paced256 = recordRun(256, AcqSampleFormat::Float32, 20000.0,
+        const RecordResult paced256 = recordRun(256, SampleFormat::Float32, 20000.0,
                                                 static_cast<std::uint64_t>(pacedSeconds * 20000.0 * 256 * 4));
         metrics.push_back({"record_float32_256_ch_20_khz", paced256.ratePerChannel, "kS/s per ch", true, 20.0 * 0.99, paced256.counts});
     }
     if (wanted(s, {"record_producer_int16_64_ch", "record_disk_int16_64_ch"})) {
-        const RecordResult flatOut = recordRun(64, AcqSampleFormat::Int16, 0.0, bytes / 8);
+        const RecordResult flatOut = recordRun(64, SampleFormat::Int16, 0.0, bytes / 8);
         metrics.push_back({"record_producer_int16_64_ch", flatOut.producerGigabytesPerSecond, "GB/s", true, 0.0, flatOut.counts});
         metrics.push_back({"record_disk_int16_64_ch", flatOut.diskMegabytesPerSecond, "MB/s", true});
     }
 #endif
 
     const int trials = s.quick ? 50 : 200;
-    for (const AcqSampleFormat f : {AcqSampleFormat::Int16, AcqSampleFormat::Int24Packed, AcqSampleFormat::Int32,
-                                    AcqSampleFormat::Float32}) {
+    for (const SampleFormat f : {SampleFormat::Int16, SampleFormat::Int24Packed, SampleFormat::Int32,
+                                 SampleFormat::Float32}) {
         const std::string name = "decode_" + std::string(sampleFormatName(f)) + "_to_float";
         if (wanted(s, {name})) {
             metrics.push_back({name, best(s, true, [&] { return decodeRate<float>(f, trials); }), "Gelem/s", true});
@@ -785,10 +785,10 @@ std::vector<Metric> run(const Settings& s)
     }
     if (wanted(s, {"decode_ComplexInt16_to_cfloat"})) {
         metrics.push_back({"decode_ComplexInt16_to_cfloat",
-                           best(s, true, [&] { return decodeRate<std::complex<float>>(AcqSampleFormat::ComplexInt16, trials); }),
+                           best(s, true, [&] { return decodeRate<std::complex<float>>(SampleFormat::ComplexInt16, trials); }),
                            "Gelem/s", true});
     }
-    for (const AcqSampleFormat f : {AcqSampleFormat::Int16, AcqSampleFormat::Float32}) {
+    for (const SampleFormat f : {SampleFormat::Int16, SampleFormat::Float32}) {
         const std::string name = "encode_float_to_" + std::string(sampleFormatName(f));
         if (wanted(s, {name})) {
             metrics.push_back({name, best(s, true, [&] { return encodeRate(f, trials); }), "Gelem/s", true});

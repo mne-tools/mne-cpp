@@ -61,28 +61,28 @@ std::span<const std::byte> bytes(std::string_view text)
 }
 
 /** @return The next message on @p socket. */
-AcqExpected<Message> receive(TCPSocket& socket, std::chrono::milliseconds timeout, std::vector<std::byte>& body, const std::string& name)
+StreamExpected<Message> receive(TCPSocket& socket, std::chrono::milliseconds timeout, std::vector<std::byte>& body, const std::string& name)
 {
     std::array<std::byte, 8> header{};
     if (const std::error_code e = socket.read(header, timeout)) {
-        return e == std::errc::connection_reset ? AcqError(AcqErrorCode::EndOfStream)
-                                                : transport_error(e, AcqErrorCode::DeviceIo, std::format("{} failed", name));
+        return e == std::errc::connection_reset ? StreamError(StreamErrorCode::EndOfStream)
+                                                : transport_error(e, StreamErrorCode::DeviceIo, std::format("{} failed", name));
     }
     std::uint32_t length = 0;
     for (std::size_t i = 4; i < 8; ++i) {
         length = (length << 8) | std::to_integer<std::uint32_t>(header[i]);
     }
     if (length > kMaxBody) {
-        return AcqError(AcqErrorCode::DeviceIo, std::format("{} sent a message of {} bytes", name, length));
+        return StreamError(StreamErrorCode::DeviceIo, std::format("{} sent a message of {} bytes", name, length));
     }
     body.resize(length);
     if (socket.read(body, kRest)) {
-        return AcqError(AcqErrorCode::DeviceIo, std::format("{} sent an incomplete message", name));
+        return StreamError(StreamErrorCode::DeviceIo, std::format("{} sent an incomplete message", name));
     }
     return Message{std::string(reinterpret_cast<const char*>(header.data()), 4), {}};
 }
 
-class BabyMegClient final : public BabyMegTransport
+class BabyMegClient final : public BabyMEGTransport
 {
 public:
     BabyMegClient(std::string host, std::uint16_t data_port, std::uint16_t command_port, std::chrono::milliseconds timeout, TCPSocket data)
@@ -108,23 +108,23 @@ public:
         return m_name;
     }
 
-    AcqExpected<std::string> info(std::chrono::milliseconds timeout) override
+    StreamExpected<std::string> info(std::chrono::milliseconds timeout) override
     {
         // The command port serves one request per connection
         auto socket = TCPSocket::connect(m_host, m_command_port, timeout);
         if (!socket) {
-            return AcqError(AcqErrorCode::DeviceNotFound,
-                            std::format("no BabyMEG command port: cannot connect to {}:{} ({})", m_host, m_command_port, socket.error().message()));
+            return StreamError(StreamErrorCode::DeviceNotFound,
+                               std::format("no BabyMEG command port: cannot connect to {}:{} ({})", m_host, m_command_port, socket.error().message()));
         }
         if (const std::error_code e = socket->write(bytes("INFO"))) {
-            return transport_error(e, AcqErrorCode::DeviceIo, "cannot ask the BabyMEG server for its channels");
+            return transport_error(e, StreamErrorCode::DeviceIo, "cannot ask the BabyMEG server for its channels");
         }
         std::vector<std::byte> body;
         while (true) {
             auto message = receive(*socket, timeout, body, m_name);
             if (!message) {
-                return message.error() == AcqErrorCode::Timeout ? AcqError(AcqErrorCode::Timeout, std::format("{} does not describe its channels", m_name))
-                                                                : message.error();
+                return message.error() == StreamErrorCode::Timeout ? StreamError(StreamErrorCode::Timeout, std::format("{} does not describe its channels", m_name))
+                                                                   : message.error();
             }
             if (message->command == "INFO") {
                 return std::string(reinterpret_cast<const char*>(body.data()), body.size());
@@ -132,22 +132,22 @@ public:
         }
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         if (!m_data) {
             auto socket = TCPSocket::connect(m_host, m_data_port, m_timeout);
             if (!socket) {
-                return {AcqErrorCode::DeviceNotFound, std::format("cannot connect to {} ({})", m_name, socket.error().message())};
+                return {StreamErrorCode::DeviceNotFound, std::format("cannot connect to {} ({})", m_name, socket.error().message())};
             }
             m_data = std::move(*socket);
         }
         return send("DATA");
     }
 
-    AcqExpected<std::span<const std::byte>> next(std::chrono::milliseconds timeout) override
+    StreamExpected<std::span<const std::byte>> next(std::chrono::milliseconds timeout) override
     {
         if (!m_data) {
-            return AcqError(AcqErrorCode::InvalidState, "the BabyMEG data connection is closed");
+            return StreamError(StreamErrorCode::InvalidState, "the BabyMEG data connection is closed");
         }
         while (true) {
             auto message = receive(*m_data, timeout, m_body, m_name);
@@ -155,7 +155,7 @@ public:
                 return message.error();
             }
             if (message->command == "DATR") {
-                if (AcqError e = send("DATA"); !e.ok()) {
+                if (StreamError e = send("DATA"); !e.ok()) {
                     return e;
                 }
                 return std::span<const std::byte>(m_body);
@@ -163,7 +163,7 @@ public:
             if (message->command == "QUIT") {
                 static_cast<void>(send("QREL"));
                 m_data.reset();
-                return AcqError(AcqErrorCode::EndOfStream);
+                return StreamError(StreamErrorCode::EndOfStream);
             }
             timeout = kRest; // a message for someone else; the package may follow right away
         }
@@ -189,9 +189,9 @@ public:
     }
 
 private:
-    AcqError send(std::string_view command)
+    StreamError send(std::string_view command)
     {
-        return transport_error(m_data->write(bytes(command)), AcqErrorCode::DeviceIo, std::format("cannot send to {}", m_name));
+        return transport_error(m_data->write(bytes(command)), StreamErrorCode::DeviceIo, std::format("cannot send to {}", m_name));
     }
 
     std::string m_host;
@@ -209,13 +209,13 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<BabyMegTransport>> mne::detail::connect_babymeg(const std::string& host, std::uint16_t data_port,
-                                                                            std::uint16_t command_port, std::chrono::milliseconds timeout)
+StreamExpected<std::unique_ptr<BabyMEGTransport>> mne::detail::connect_babymeg(const std::string& host, std::uint16_t data_port,
+                                                                               std::uint16_t command_port, std::chrono::milliseconds timeout)
 {
     auto data = TCPSocket::connect(host, data_port, timeout);
     if (!data) {
-        return AcqError(AcqErrorCode::DeviceNotFound,
-                        std::format("no BabyMEG server: cannot connect to {}:{} ({})", host, data_port, data.error().message()));
+        return StreamError(StreamErrorCode::DeviceNotFound,
+                           std::format("no BabyMEG server: cannot connect to {}:{} ({})", host, data_port, data.error().message()));
     }
-    return std::unique_ptr<BabyMegTransport>(std::make_unique<BabyMegClient>(host, data_port, command_port, timeout, std::move(*data)));
+    return std::unique_ptr<BabyMEGTransport>(std::make_unique<BabyMegClient>(host, data_port, command_port, timeout, std::move(*data)));
 }

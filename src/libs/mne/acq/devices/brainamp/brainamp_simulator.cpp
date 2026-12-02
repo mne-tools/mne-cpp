@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include "brainamp_transport.h"
-#include "../../acq_device.h"
+#include "../../acquisition_device.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -68,14 +68,14 @@ public:
         return slots;
     }
 
-    AcqError setup(const BrainAmpSetup& setup) override
+    StreamError setup(const BrainAmpSetup& setup) override
     {
         m_setup = setup;
         m_block.assign(setup.points * (setup.channels.size() + 1), 0);
         return {};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         // The session restarts at sample 0, as the amplifier's buffer does
         std::string uri = "synthetic://?sfreq=5000&stim=1&eeg=" + std::to_string(m_setup.channels.size()) +
@@ -84,17 +84,17 @@ public:
         if (m_simulation.duration > 0.0) {
             uri += "&duration=" + std::to_string(m_simulation.duration);
         }
-        auto session = AcqDevice::open(uri);
+        auto session = AcquisitionDevice::open(uri);
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true; // the session waits for this reader instead of overwriting unread samples
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
-        if (AcqError e = session->start(); !e.ok()) {
+        if (StreamError e = session->start(); !e.ok()) {
             return e;
         }
         m_session = std::move(*session);
@@ -105,24 +105,24 @@ public:
 
     void stop() override
     {
-        m_reader = AcqReader();
+        m_reader = StreamReader();
         m_session.close();
     }
 
-    AcqExpected<bool> read(std::span<std::int16_t> block) override
+    StreamExpected<bool> read(std::span<std::int16_t> block) override
     {
         const std::size_t width = m_setup.channels.size() + 1;
         const double bitsPerVolt = m_simulation.gain / brainAmpVoltsPerBit(m_setup.resolution);
         while (m_filled < m_setup.points) {
             auto view = m_reader.acquire(1, std::chrono::nanoseconds(0), m_setup.points - m_filled);
             if (!view) {
-                if (view.error() == AcqErrorCode::Timeout) {
+                if (view.error() == StreamErrorCode::Timeout) {
                     return false;
                 }
                 return view.error();
             }
             for (std::size_t p = 0; p < view->partCount(); ++p) {
-                const AcqBlockPart& part = view->part(p);
+                const SampleBlockReadPart& part = view->part(p);
                 for (std::size_t s = 0; s < part.samples; ++s, ++m_filled) {
                     std::int16_t* frame = m_block.data() + m_filled * width;
                     for (std::size_t c = 0; c < width; ++c) {
@@ -132,7 +132,7 @@ public:
                     }
                 }
             }
-            if (AcqError e = m_reader.release(*view); !e.ok()) {
+            if (StreamError e = m_reader.release(*view); !e.ok()) {
                 return e;
             }
         }
@@ -151,8 +151,8 @@ private:
 
     BrainAmpSimulation m_simulation;
     BrainAmpSetup m_setup;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     std::vector<std::int16_t> m_block; // the block being filled
     std::size_t m_filled = 0;          // points of m_block filled
 };

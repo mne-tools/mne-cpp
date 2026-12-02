@@ -47,9 +47,9 @@ using namespace mne::detail;
 namespace
 {
 
-AcqError ioError(const char* what)
+StreamError ioError(const char* what)
 {
-    return {AcqErrorCode::DeviceIo, std::format("BrainAmp {} failed, Windows error {}", what, ::GetLastError())};
+    return {StreamErrorCode::DeviceIo, std::format("BrainAmp {} failed, Windows error {}", what, ::GetLastError())};
 }
 
 class BrainAmpDriver final : public BrainAmpTransport
@@ -90,7 +90,7 @@ public:
         return slots;
     }
 
-    AcqError setup(const BrainAmpSetup& setup) override
+    StreamError setup(const BrainAmpSetup& setup) override
     {
         BA_SETUP ba;
         std::memset(&ba, 0, sizeof(ba));
@@ -114,7 +114,7 @@ public:
         return {};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         LONG type = 1; // impedance measurement is 0, data acquisition 1
         DWORD returned = 0;
@@ -134,7 +134,7 @@ public:
         }
     }
 
-    AcqExpected<bool> read(std::span<std::int16_t> block) override
+    StreamExpected<bool> read(std::span<std::int16_t> block) override
     {
         LONG state = 0;
         DWORD returned = 0;
@@ -142,7 +142,7 @@ public:
             return ioError("error state query");
         }
         if (state != 0) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("BrainAmp reports acquisition error {}", state));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("BrainAmp reports acquisition error {}", state));
         }
         const auto bytes = static_cast<DWORD>(block.size_bytes());
         if (!::ReadFile(m_device, block.data(), bytes, &returned, nullptr)) {
@@ -164,7 +164,7 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriver()
+StreamExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriver()
 {
     constexpr DWORD kFlags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH;
     bool usb = true;
@@ -174,7 +174,7 @@ AcqExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriver(
         device = ::CreateFileA(DEVICE_PCI, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, kFlags, nullptr);
     }
     if (device == INVALID_HANDLE_VALUE) {
-        return AcqError(AcqErrorCode::DeviceNotFound, "no BrainAmp USB adapter and no ISA/PCI adapter found");
+        return StreamError(StreamErrorCode::DeviceNotFound, "no BrainAmp USB adapter and no ISA/PCI adapter found");
     }
     DWORD version = 0;
     DWORD returned = 0;

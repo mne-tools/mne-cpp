@@ -11,9 +11,9 @@
  *
  * The device list holds every registered URI scheme. A device that needs hardware offers its simulator, which
  * serves the device's own wire format, so the whole acquisition path runs without an amplifier. The settings
- * form is generated from the parameters the scheme declares (AcqSchemeInfo) and builds the source URI.
+ * form is generated from the parameters the scheme declares (DeviceSchemeInfo) and builds the source URI.
  *
- * Start shows the source in a sweep display; Record also writes it to a FIFF file with AcqRecorder. Stopping a
+ * Start shows the source in a sweep display; Record also writes it to a FIFF file with FIFFRecorder. Stopping a
  * recording adds it to the recordings, and Play replays the selected one through fiff:// in real time.
  *
  * Run it without arguments; --source <uri> --record <s> [--screenshot <prefix>] records a source for s seconds,
@@ -26,12 +26,12 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
-#include <mne/acq/acq_eigen.h>
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
-#include <mne/acq/fiff/acq_fiff_replay.h>
-#include <mne/acq/fiff/acq_recorder.h>
-#include <mne/acq/lsl/acq_lsl.h>
+#include <mne/acq/eigen_adapters.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
+#include <mne/acq/fiff/fiff_replay_backend.h>
+#include <mne/acq/fiff/fiff_recorder.h>
+#include <mne/acq/lsl/lsl_backend.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <mne/viz/backends/qt/kit/surfaceview.h>
@@ -121,7 +121,7 @@ enum class Mode
 /** A generated settings field for one parameter of a scheme. */
 struct Field
 {
-    AcqParameterInfo info;
+    DeviceParameterInfo info;
     QLineEdit* edit = nullptr;
     QCheckBox* check = nullptr;
     QComboBox* combo = nullptr;
@@ -169,14 +169,14 @@ class DeviceWindow : public QMainWindow
 public:
     explicit DeviceWindow(std::filesystem::path folder)
     : m_folder(std::move(folder))
-    , m_schemes(AcqDeviceRegistry::instance().schemes())
+    , m_schemes(DeviceRegistry::instance().schemes())
     {
         setWindowTitle("MNE-CPP acquisition devices");
         resize(1500, 900);
 
         // Device
         m_devices = new QListWidget;
-        for (const AcqSchemeInfo& scheme : m_schemes) {
+        for (const DeviceSchemeInfo& scheme : m_schemes) {
             auto* item = new QListWidgetItem(QString::fromStdString(scheme.scheme), m_devices);
             item->setToolTip(QString::fromStdString(scheme.description));
         }
@@ -191,7 +191,7 @@ public:
         m_settings->setFrameShape(QFrame::NoFrame);
         m_uri = new QLineEdit;
         m_uri->setReadOnly(true);
-        m_uri->setToolTip("The source URI built from the settings; mne_acq and AcqDevice::open() take the same");
+        m_uri->setToolTip("The source URI built from the settings; mne_acq and AcquisitionDevice::open() take the same");
 
         auto* deviceBox = new QGroupBox("1  Device");
         auto* deviceLayout = new QVBoxLayout(deviceBox);
@@ -328,11 +328,11 @@ public:
     /** Shows @p uri in the settings: its device, simulation, target and parameters. @return false if no device has its scheme. */
     bool apply_uri(const std::string& uri)
     {
-        auto parsed = AcqUri::parse(uri);
+        auto parsed = DeviceURI::parse(uri);
         if (!parsed) {
             return fail(parsed.error().text());
         }
-        const auto it = std::find_if(m_schemes.begin(), m_schemes.end(), [&](const AcqSchemeInfo& s) { return s.scheme == parsed->scheme; });
+        const auto it = std::find_if(m_schemes.begin(), m_schemes.end(), [&](const DeviceSchemeInfo& s) { return s.scheme == parsed->scheme; });
         if (it == m_schemes.end()) {
             return fail("no device for " + parsed->scheme + "://");
         }
@@ -354,7 +354,7 @@ public:
     /** Replays the recording at @p path in real time. */
     bool play(const QString& path)
     {
-        return run(AcqUri{"fiff", path.toStdString(), {}}.toString(), Mode::Playback, std::filesystem::path(path.toStdString()).filename().string());
+        return run(DeviceURI{"fiff", path.toStdString(), {}}.toString(), Mode::Playback, std::filesystem::path(path.toStdString()).filename().string());
     }
 
     /** Stops the source; a recording is finished and becomes the selected recording. */
@@ -367,7 +367,7 @@ public:
         }
         if (m_recorder) {
             static_cast<void>(m_recorder->stop());
-            const AcqRecorderStats stats = m_recorder->stats();
+            const FIFFRecorderStats stats = m_recorder->stats();
             m_recorder.reset();
             addRecording(m_path, std::format("{} samples · {} events", stats.samples, stats.events));
         }
@@ -400,14 +400,14 @@ private:
         if (row < 0) {
             return;
         }
-        const AcqSchemeInfo& scheme = m_schemes[static_cast<std::size_t>(row)];
+        const DeviceSchemeInfo& scheme = m_schemes[static_cast<std::size_t>(row)];
         m_about->setText(QString::fromStdString(scheme.description));
         m_fields.clear();
         auto* host = new QWidget;
         auto* form = new QFormLayout(host);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         bool simulator = false;
-        for (const AcqParameterInfo& parameter : scheme.parameters) {
+        for (const DeviceParameterInfo& parameter : scheme.parameters) {
             if (parameter.name == "simulate") {
                 simulator = true;
                 continue;
@@ -441,7 +441,7 @@ private:
         m_hasSimulator = simulator;
         m_simulate->setVisible(simulator);
         m_target->clear();
-        auto example = AcqUri::parse(scheme.exampleUri);
+        auto example = DeviceURI::parse(scheme.exampleUri);
         if (example) {
             fill(*example);
         }
@@ -449,7 +449,7 @@ private:
     }
 
     /** Sets the simulation, target and parameters from @p uri. */
-    void fill(const AcqUri& uri)
+    void fill(const DeviceURI& uri)
     {
         m_updating = true;
         m_simulate->setChecked(uri.param("simulate").value_or("0") == "1");
@@ -471,7 +471,7 @@ private:
             return;
         }
         const bool simulating = m_hasSimulator && m_simulate->isChecked();
-        AcqUri uri{m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme, m_target->text().trimmed().toStdString(), {}};
+        DeviceURI uri{m_schemes[static_cast<std::size_t>(m_devices->currentRow())].scheme, m_target->text().trimmed().toStdString(), {}};
         if (simulating) {
             uri.params.emplace_back("simulate", "1");
         }
@@ -498,11 +498,11 @@ private:
     bool run(const std::string& uri, Mode mode, const std::string& label)
     {
         stop_source();
-        auto device = AcqDevice::open(uri);
+        auto device = AcquisitionDevice::open(uri);
         if (!device) {
             return fail(device.error().text());
         }
-        auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+        auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
         if (!reader) {
             return fail(reader.error().text());
         }
@@ -515,9 +515,9 @@ private:
                                                  m_hasSimulator && m_simulate->isChecked() ? "_sim" : "",
                                                  QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss").toStdString());
             m_path = m_folder / name;
-            AcqRecorderOptions options;
+            FIFFRecorderOptions options;
             options.device = device->description();
-            auto recorder = AcqRecorder::start(device->stream(), m_path.string(), options);
+            auto recorder = FIFFRecorder::start(device->stream(), m_path.string(), options);
             if (!recorder) {
                 return fail(recorder.error().text());
             }
@@ -534,7 +534,7 @@ private:
         m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
         m_model.setData(m_sweep, 0);
         m_browser.scroll_to_sample(0, false);
-        if (const AcqError e = device->start(); !e.ok()) {
+        if (const StreamError e = device->start(); !e.ok()) {
             m_recorder.reset();
             return fail(e.text());
         }
@@ -593,7 +593,7 @@ private:
         for (;;) {
             auto view = m_reader->acquire(0, 0ms);
             if (!view) {
-                ended = view.error() == AcqErrorCode::EndOfStream || view.error() == AcqErrorCode::DeviceStopped;
+                ended = view.error() == StreamErrorCode::EndOfStream || view.error() == StreamErrorCode::DeviceStopped;
                 break;
             }
             if (view->sampleCount() == 0) {
@@ -601,7 +601,7 @@ private:
                 break;
             }
             m_block.resize(m_channels, static_cast<Eigen::Index>(view->sampleCount()));
-            const AcqError decoded = decode(*view, ref(m_block));
+            const StreamError decoded = decode(*view, ref(m_block));
             for (const auto* part : {&view->events().first, &view->events().second}) {
                 m_events.insert(m_events.end(), part->begin(), part->end());
                 m_eventCount += part->size();
@@ -617,10 +617,10 @@ private:
         }
         if (added) {
             const auto width = static_cast<std::uint64_t>(m_width);
-            std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; }); // overwritten
+            std::erase_if(m_events, [&](const StreamEvent& e) { return e.sample + width < m_next; }); // overwritten
             std::vector<TraceMarkers::Event> markers;
             markers.reserve(m_events.size() + 1);
-            for (const AcqEvent& e : m_events) {
+            for (const StreamEvent& e : m_events) {
                 markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
             }
             markers.push_back({static_cast<int>(m_next % width), 0, Color{0, 110, 230}, "now"});
@@ -637,7 +637,7 @@ private:
 
     std::filesystem::path m_folder;
     std::filesystem::path m_path; // of the running recording
-    std::vector<AcqSchemeInfo> m_schemes;
+    std::vector<DeviceSchemeInfo> m_schemes;
     std::vector<Field> m_fields;
     bool m_updating = false;
     bool m_hasSimulator = false; // the selected device has a simulator
@@ -659,9 +659,9 @@ private:
     SurfaceView* m_view = nullptr;
     QTimer m_timer;
     Mode m_mode = Mode::Idle;
-    std::optional<AcqDevice> m_device;
-    std::optional<AcqReader> m_reader;
-    std::optional<AcqRecorder> m_recorder;
+    std::optional<AcquisitionDevice> m_device;
+    std::optional<StreamReader> m_reader;
+    std::optional<FIFFRecorder> m_recorder;
     std::string m_label;
     Eigen::Index m_channels = 0;
     Eigen::Index m_width = 0;
@@ -670,7 +670,7 @@ private:
     Eigen::MatrixXd m_block;
     std::uint64_t m_next = 0;
     std::size_t m_eventCount = 0;
-    std::vector<AcqEvent> m_events;
+    std::vector<StreamEvent> m_events;
 };
 
 /** Runs @p seconds of the event loop. */
@@ -762,26 +762,26 @@ DisplayList trace_panel(const std::string& title, const Eigen::MatrixXd& data, d
 }
 
 /**
- * For the gallery (MNE_CPP_FIGURE_DIR set): records a 4 s synthetic:// session into a FIFF file with AcqRecorder, as
+ * For the gallery (MNE_CPP_FIGURE_DIR set): records a 4 s synthetic:// session into a FIFF file with FIFFRecorder, as
  * Record does, reads the file back and writes its traces as a figure, instead of opening the window.
  */
 int recordSyntheticFigure(const std::filesystem::path& folder)
 {
-    auto device = AcqDevice::open("synthetic://?duration=4&speed=4"); // a 4 s session, paced 4 times faster than real time
+    auto device = AcquisitionDevice::open("synthetic://?duration=4&speed=4"); // a 4 s session, paced 4 times faster than real time
     if (!device) {
         std::fprintf(stderr, "%s\n", device.error().text().c_str());
         return 1;
     }
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
     const std::filesystem::path path = folder / "synthetic_gallery_raw.fif";
-    AcqRecorderOptions options;
+    FIFFRecorderOptions options;
     options.device = device->description();
-    auto recorder = AcqRecorder::start(device->stream(), path.string(), options);
+    auto recorder = FIFFRecorder::start(device->stream(), path.string(), options);
     if (!reader || !recorder || !device->start().ok()) {
         std::fprintf(stderr, "cannot record synthetic://\n");
         return 1;
     }
-    std::vector<AcqEvent> events;
+    std::vector<StreamEvent> events;
     for (;;) {
         auto view = reader->acquire(1, 2s);
         if (!view) {
@@ -794,7 +794,7 @@ int recordSyntheticFigure(const std::filesystem::path& folder)
     }
     device->close();
     static_cast<void>(recorder->stop());
-    const AcqRecorderStats stats = recorder->stats();
+    const FIFFRecorderStats stats = recorder->stats();
 
     mne::Raw raw = read_raw_fif(path).value();
     Eigen::MatrixXd data;
@@ -821,13 +821,13 @@ int recordSyntheticFigure(const std::filesystem::path& folder)
     }
     std::vector<TraceMarkers::Event> markerEvents;
     markerEvents.reserve(events.size());
-    for (const AcqEvent& e : events) {
+    for (const StreamEvent& e : events) {
         markerEvents.push_back({static_cast<int>(e.sample) - raw.first_samp, e.code, Color::black(), std::to_string(e.code)});
     }
     TraceMarkers markers;
     markers.set_events(std::move(markerEvents));
     const FontTextMetrics metrics(FontLibrary::shared());
-    FigureWriter::save(trace_panel("synthetic:// recorded with AcqRecorder, read back from FIFF", data, raw.info.sfreq, channels, markers, 1000, 560, metrics,
+    FigureWriter::save(trace_panel("synthetic:// recorded with FIFFRecorder, read back from FIFF", data, raw.info.sfreq, channels, markers, 1000, 560, metrics,
                                    Font{"", 0.0, 13.0}),
                        "recording",
                        std::format("{:g} s of the synthetic oddball session recorded to FIFF and read back: 8 EEG channels with the alpha "

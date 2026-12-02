@@ -21,8 +21,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
-#include "../../acq_stream_info.h"
+#include "../../stream_error.h"
+#include "../../stream_info.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -167,7 +167,7 @@ void big_to_native(int type, std::span<std::byte> data) noexcept;
  */
 [[nodiscard]] std::vector<NeuromagTag> block_of(std::span<const NeuromagTag> tags, int block);
 
-/** Schema of the AcqExtension that holds the measurement-info file. */
+/** Schema of the StreamExtension that holds the measurement-info file. */
 inline constexpr const char* kMeasInfoSchema = "fiff.MeasInfo/1";
 
 /**
@@ -178,15 +178,15 @@ inline constexpr const char* kMeasInfoSchema = "fiff.MeasInfo/1";
  *
  * @return The stream "raw" with the channels and the measurement-info file as extension, or UnsupportedFormat.
  */
-[[nodiscard]] AcqExpected<AcqStreamInfo> stream_info(std::span<const NeuromagTag> meas_info, const std::string& source,
-                                                     AcqSampleFormat format);
+[[nodiscard]] StreamExpected<StreamInfo> stream_info(std::span<const NeuromagTag> meas_info, const std::string& source,
+                                                     SampleFormat format);
 
 /**
  * @param[in] info   A stream.
  *
  * @return The trigger channel: STI 014, else STI101, else the first stimulus channel.
  */
-[[nodiscard]] std::optional<std::size_t> trigger_channel(const AcqStreamInfo& info);
+[[nodiscard]] std::optional<std::size_t> trigger_channel(const StreamInfo& info);
 
 } // namespace mne::detail
 

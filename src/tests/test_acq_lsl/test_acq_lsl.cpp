@@ -20,12 +20,12 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/acq/acq_device.h>
-#include <mne/acq/acq_device_registry.h>
-#include <mne/acq/acq_reader.h>
-#include <mne/acq/acq_stream.h>
-#include <mne/acq/detail/acq_shared_library.h>
-#include <mne/acq/lsl/acq_lsl.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/stream_reader.h>
+#include <mne/acq/sample_stream.h>
+#include <mne/acq/detail/shared_library.h>
+#include <mne/acq/lsl/lsl_backend.h>
 #include <mne/lsl/lsl_stream_info.h>
 #include <mne/lsl/lsl_stream_outlet.h>
 
@@ -70,7 +70,7 @@ constexpr double kSfreq = 500.0;
 /** liblsl outlet functions the test needs to produce streams; the product code never loads liblsl. */
 struct Outlets
 {
-    AcqSharedLibrary library;
+    SharedLibrary library;
     void* (*createInfo)(const char*, const char*, int, double, int, const char*) = nullptr;
     void* (*desc)(void*) = nullptr;
     void* (*appendChild)(void*, const char*) = nullptr;
@@ -93,7 +93,7 @@ struct Outlets
         if (!pylsl.empty()) {
             candidates.push_back(pylsl + "/" + acqSharedLibraryName("lsl"));
         }
-        auto library = AcqSharedLibrary::load(candidates);
+        auto library = SharedLibrary::load(candidates);
         if (!library) {
             return nullptr;
         }
@@ -132,14 +132,14 @@ double preciseValue(std::size_t s, std::size_t c)
 }
 
 /** Checks the channels of @p info against the description the test outlets carry. */
-void verifyDescription(const AcqStreamInfo& info)
+void verifyDescription(const StreamInfo& info)
 {
     QCOMPARE(info.channels.size(), std::size_t(kChannels));
     const char* labels[] = {"Fz", "Cz", "Pz"};
     for (std::size_t c = 0; c < info.channels.size(); ++c) {
         QCOMPARE(info.channels[c].name, std::string(labels[c]));
-        QCOMPARE(info.channels[c].kind, AcqChannelKind::Eeg);
-        QCOMPARE(info.channels[c].unit, AcqUnit::Volt);
+        QCOMPARE(info.channels[c].kind, StreamChannelKind::Eeg);
+        QCOMPARE(info.channels[c].unit, StreamUnit::Volt);
         QCOMPARE(info.channels[c].unitExponent, -6);
     }
 }
@@ -150,7 +150,7 @@ std::string uniqueName(const char* prefix)
 }
 
 /** Everything a gating reader delivered as doubles, frame-major, until @p frames arrived or 10 s passed. */
-std::vector<double> drain(AcqReader& reader, std::size_t frames)
+std::vector<double> drain(StreamReader& reader, std::size_t frames)
 {
     std::vector<double> out;
     const auto info = reader.stream().info();
@@ -161,25 +161,25 @@ std::vector<double> drain(AcqReader& reader, std::size_t frames)
             continue;
         }
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i) {
                 for (std::size_t c = 0; c < info->channels.size(); ++c) {
                     const std::byte* at = part.at(c, i);
                     double v = 0.0;
                     switch (info->format) {
-                        case AcqSampleFormat::Int16: {
+                        case SampleFormat::Int16: {
                             std::int16_t x = 0;
                             std::memcpy(&x, at, sizeof(x));
                             v = x;
                             break;
                         }
-                        case AcqSampleFormat::Int32: {
+                        case SampleFormat::Int32: {
                             std::int32_t x = 0;
                             std::memcpy(&x, at, sizeof(x));
                             v = x;
                             break;
                         }
-                        case AcqSampleFormat::Float32: {
+                        case SampleFormat::Float32: {
                             float x = 0.0F;
                             std::memcpy(&x, at, sizeof(x));
                             v = x;
@@ -262,10 +262,10 @@ void TestAcqLsl::readsLiblslOutlets_data()
 {
     QTest::addColumn<int>("lslFormat");
     QTest::addColumn<int>("format");
-    QTest::newRow("float32") << 1 << int(AcqSampleFormat::Float32);
-    QTest::newRow("double64") << 2 << int(AcqSampleFormat::Float64);
-    QTest::newRow("int32") << 4 << int(AcqSampleFormat::Int32);
-    QTest::newRow("int16") << 5 << int(AcqSampleFormat::Int16);
+    QTest::newRow("float32") << 1 << int(SampleFormat::Float32);
+    QTest::newRow("double64") << 2 << int(SampleFormat::Float64);
+    QTest::newRow("int32") << 4 << int(SampleFormat::Int32);
+    QTest::newRow("int16") << 5 << int(SampleFormat::Int16);
 }
 
 void TestAcqLsl::readsLiblslOutlets()
@@ -287,7 +287,7 @@ void TestAcqLsl::readsLiblslOutlets()
     void* outlet = m_lsl->createOutlet(info, 0, 360);
     m_lsl->destroyInfo(info);
 
-    auto device = AcqDevice::open("lsl://" + name + "?timeout=10");
+    auto device = AcquisitionDevice::open("lsl://" + name + "?timeout=10");
     QVERIFY2(device, device ? "" : device.error().text().c_str());
     QCOMPARE(device->description().backendVersion, std::string("in-tree"));
     const auto streamInfo = device->stream().info();
@@ -295,9 +295,9 @@ void TestAcqLsl::readsLiblslOutlets()
     QCOMPARE(streamInfo->sfreq, kSfreq);
     verifyDescription(*streamInfo);
 
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true;
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless, gating);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless, gating);
     QVERIFY(reader);
     QVERIFY(device->start().ok());
 
@@ -330,8 +330,8 @@ void TestAcqLsl::readsLiblslOutlets()
     QCOMPARE(reader->stats().lost, std::uint64_t(0));
 
     // The clock maps stream samples to the LSL timestamps of the outlet (same host: correction ~0).
-    const AcqClockModel clock = reader->stream().clock();
-    QCOMPARE(clock.source, AcqClockSource::Lsl);
+    const ClockModel clock = reader->stream().clock();
+    QCOMPARE(clock.source, ClockSource::Lsl);
     const double expected = steadyMinusLocalNs([&] { return m_lsl->localClock(); }) + stamps[clock.anchorSample] * 1e9;
     QVERIFY2(std::abs(static_cast<double>(clock.anchorHostNs) - expected) < 5e6,
              qPrintable(QString("clock off by %1 ms").arg((static_cast<double>(clock.anchorHostNs) - expected) / 1e6)));
@@ -370,12 +370,12 @@ void TestAcqLsl::readsPylslOutlet()
     outlet.start(python, {QStringLiteral("-c"), script});
     QVERIFY(outlet.waitForStarted(10000));
 
-    auto device = AcqDevice::open("lsl://" + name + "?timeout=20");
+    auto device = AcquisitionDevice::open("lsl://" + name + "?timeout=20");
     QVERIFY2(device, device ? "" : device.error().text().c_str());
     verifyDescription(*device->stream().info());
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true;
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless, gating);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless, gating);
     QVERIFY(reader);
     QVERIFY(device->start().ok());
     const std::vector<double> got = drain(*reader, 1000);
@@ -395,9 +395,9 @@ void TestAcqLsl::readsInTreeOutlet_data()
     QTest::addColumn<int>("lslFormat");
     QTest::addColumn<int>("format");
     for (const auto& [lslFormat, format, label] :
-         {std::tuple{1, AcqSampleFormat::Float32, "float32"}, std::tuple{2, AcqSampleFormat::Float64, "double64"},
-          std::tuple{4, AcqSampleFormat::Int32, "int32"}, std::tuple{5, AcqSampleFormat::Int16, "int16"},
-          std::tuple{6, AcqSampleFormat::Int16, "int8"}, std::tuple{7, AcqSampleFormat::Float64, "int64"}}) {
+         {std::tuple{1, SampleFormat::Float32, "float32"}, std::tuple{2, SampleFormat::Float64, "double64"},
+          std::tuple{4, SampleFormat::Int32, "int32"}, std::tuple{5, SampleFormat::Int16, "int16"},
+          std::tuple{6, SampleFormat::Int16, "int8"}, std::tuple{7, SampleFormat::Float64, "int64"}}) {
         QTest::newRow(label) << lslFormat << int(format);
     }
 }
@@ -410,13 +410,13 @@ void TestAcqLsl::readsInTreeOutlet()
     mne::LSLStreamInfo outletInfo(name, "EEG", kChannels, kSfreq, static_cast<mne::LSLChannelFormat>(lslFormat), name);
     outletInfo.set_channels({{"Fz", "EEG", "microvolts"}, {"Cz", "EEG", "microvolts"}, {"Pz", "EEG", "microvolts"}});
     mne::LSLStreamOutlet outlet(outletInfo);
-    auto device = AcqDevice::open("lsl://" + name + "?timeout=5");
+    auto device = AcquisitionDevice::open("lsl://" + name + "?timeout=5");
     QVERIFY2(device, device ? "" : device.error().text().c_str());
     QCOMPARE(int(device->stream().info()->format), format);
     verifyDescription(*device->stream().info());
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true;
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless, gating);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless, gating);
     QVERIFY(reader);
     QVERIFY(device->start().ok());
     QTRY_VERIFY_WITH_TIMEOUT(outlet.have_consumers(), 5000);
@@ -442,8 +442,8 @@ void TestAcqLsl::readsInTreeOutlet()
         QCOMPARE(got[i], expected(i / kChannels, i % kChannels));
     }
     // The outlet stamps the last sample of a chunk with the push time and the others back by 1 / rate.
-    const AcqClockModel clock = reader->stream().clock();
-    QCOMPARE(clock.source, AcqClockSource::Lsl);
+    const ClockModel clock = reader->stream().clock();
+    QCOMPARE(clock.source, ClockSource::Lsl);
     const double stamp = pushed - static_cast<double>(chunk.size() - 1 - clock.anchorSample) / kSfreq;
     const double want = steadyMinusLocalNs([] { return mne::local_clock(); }) + stamp * 1e9;
     QVERIFY2(std::abs(static_cast<double>(clock.anchorHostNs) - want) < 5e6,
@@ -509,17 +509,17 @@ void TestAcqLsl::pylslReadsInTreeOutlet()
 void TestAcqLsl::simulatesAStream()
 {
     // simulate=1 publishes a synthetic EEG session as an LSL outlet and reads it back, without a target.
-    auto device = AcqDevice::open("lsl://?simulate=1&channels=4&sfreq=250");
+    auto device = AcquisitionDevice::open("lsl://?simulate=1&channels=4&sfreq=250");
     QVERIFY2(device, device ? "" : device.error().text().c_str());
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true;
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless, gating);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless, gating);
     QVERIFY(reader);
     const auto info = reader->stream().info();
     QCOMPARE(info->channels.size(), std::size_t{4});
     QCOMPARE(info->sfreq, 250.0);
-    QCOMPARE(info->channels[0].kind, AcqChannelKind::Eeg);
-    QCOMPARE(info->channels[0].unit, AcqUnit::Volt);
+    QCOMPARE(info->channels[0].kind, StreamChannelKind::Eeg);
+    QCOMPARE(info->channels[0].unit, StreamUnit::Volt);
     QVERIFY(device->start().ok());
     const std::vector<double> got = drain(*reader, 125);
     QVERIFY(got.size() >= std::size_t{125 * 4});
@@ -537,32 +537,32 @@ void TestAcqLsl::simulatesAStream()
 void TestAcqLsl::rejectsBadUris()
 {
     const auto code = [](const std::string& uri) {
-        auto device = AcqDevice::open(uri);
-        return device ? AcqErrorCode::None : device.error().code();
+        auto device = AcquisitionDevice::open(uri);
+        return device ? StreamErrorCode::None : device.error().code();
     };
-    QCOMPARE(code("lsl://"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code("lsl://x?library=liblsl"), AcqErrorCode::InvalidParameter); // the parameter is gone
-    QCOMPARE(code("lsl://x?library=intree"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code("lsl://x?timeout=-1"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code("lsl://x?colour=red"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code("lsl://?simulate=1&channels=0"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code("lsl://?simulate=1&sfreq=0"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code("lsl://" + uniqueName("absent") + "?timeout=0.2"), AcqErrorCode::DeviceNotFound);
+    QCOMPARE(code("lsl://"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code("lsl://x?library=liblsl"), StreamErrorCode::InvalidParameter); // the parameter is gone
+    QCOMPARE(code("lsl://x?library=intree"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code("lsl://x?timeout=-1"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code("lsl://x?colour=red"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code("lsl://?simulate=1&channels=0"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code("lsl://?simulate=1&sfreq=0"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code("lsl://" + uniqueName("absent") + "?timeout=0.2"), StreamErrorCode::DeviceNotFound);
     {
         const std::string name = uniqueName("intreemarkers");
         mne::LSLStreamOutlet markers(mne::LSLStreamInfo(name, "Markers", 1, 0.0, mne::LSLChannelFormat::String, name));
-        QCOMPARE(code("lsl://" + name + "?timeout=5"), AcqErrorCode::UnsupportedFormat);
+        QCOMPARE(code("lsl://" + name + "?timeout=5"), StreamErrorCode::UnsupportedFormat);
     }
     if (m_lsl) {
         const std::string name = uniqueName("markers");
         void* info = m_lsl->createInfo(name.c_str(), "Markers", 1, 0.0, 3, name.c_str());
         void* outlet = m_lsl->createOutlet(info, 0, 360);
         m_lsl->destroyInfo(info);
-        QCOMPARE(code("lsl://" + name + "?timeout=5"), AcqErrorCode::UnsupportedFormat);
+        QCOMPARE(code("lsl://" + name + "?timeout=5"), StreamErrorCode::UnsupportedFormat);
         m_lsl->destroyOutlet(outlet);
     }
     bool listed = false;
-    for (const AcqSchemeInfo& scheme : AcqDeviceRegistry::instance().schemes()) {
+    for (const DeviceSchemeInfo& scheme : DeviceRegistry::instance().schemes()) {
         listed = listed || scheme.scheme == "lsl";
     }
     QVERIFY(listed);

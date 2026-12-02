@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -63,7 +63,7 @@ public:
      *
      * @return Its size, Timeout, EndOfStream when a simulated session ends, or DeviceIo.
      */
-    [[nodiscard]] virtual AcqExpected<std::size_t> receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::size_t> receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout) = 0;
 };
 
 /** Settings of the simulated streaming machine. */
@@ -91,7 +91,7 @@ std::unique_ptr<NatusTransport> make_natus_simulator(const NatusSimulation& simu
  *
  * @return The receiver, or the error of binding the port.
  */
-AcqExpected<std::unique_ptr<NatusTransport>> open_natus_receiver(const std::string& address, std::uint16_t port);
+StreamExpected<std::unique_ptr<NatusTransport>> open_natus_receiver(const std::string& address, std::uint16_t port);
 
 } // namespace mne::detail
 

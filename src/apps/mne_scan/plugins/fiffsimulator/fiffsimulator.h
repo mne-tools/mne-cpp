@@ -21,7 +21,7 @@
 
 #include "fiffsimulator_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -99,8 +99,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSA_FiffSimulator; /**< The data. */
 
-    mne::AcqDevice m_device; /**< The server while streaming. */
-    mne::AcqReader m_reader; /**< Reads the server's stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The server while streaming. */
+    mne::StreamReader m_reader;      /**< Reads the server's stream in run(). */
 
     std::string m_host = "127.0.0.1"; /**< Host of mne_rt_server. */
     std::uint16_t m_port = 4217;      /**< Its command port; the data port is the next one. */

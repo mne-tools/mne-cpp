@@ -22,12 +22,12 @@
 //=============================================================================================================
 
 #include "rtserver_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,15 +70,15 @@ struct Config
     std::string simfile;
     std::chrono::milliseconds timeout{10000};
     RtServerSimulation simulation;
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     const auto simulate = paramBool(uri, "simulate", false);
@@ -92,8 +92,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto realtime = paramBool(uri, "realtime", true);
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), connector.error(), buffer.error(), timeout.error(), meg.error(), eeg.error(), rate.error(),
-                                  seed.error(), realtime.error(), duration.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), connector.error(), buffer.error(), timeout.error(), meg.error(), eeg.error(), rate.error(),
+                                     seed.error(), realtime.error(), duration.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -145,7 +145,7 @@ bool is_block(const NeuromagTag& tag, int edge, int block)
 
 /** @return The tags of the data port up to the first one @p last accepts, which is included. */
 template<typename Last>
-AcqExpected<std::vector<NeuromagTag>> read_until(RtServerTransport& transport, std::chrono::milliseconds timeout, std::string_view what, Last last)
+StreamExpected<std::vector<NeuromagTag>> read_until(RtServerTransport& transport, std::chrono::milliseconds timeout, std::string_view what, Last last)
 {
     std::vector<NeuromagTag> tags;
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -156,19 +156,19 @@ AcqExpected<std::vector<NeuromagTag>> read_until(RtServerTransport& transport, s
             if (last(tags.back())) {
                 return tags;
             }
-        } else if (tag.error() != AcqErrorCode::Timeout) {
+        } else if (tag.error() != StreamErrorCode::Timeout) {
             return tag.error();
         }
         if (std::chrono::steady_clock::now() >= deadline) {
-            return AcqError(AcqErrorCode::Timeout, std::format("{} sends no {}", transport.description(), what));
+            return StreamError(StreamErrorCode::Timeout, std::format("{} sends no {}", transport.description(), what));
         }
     }
 }
 
-class RtServerBackend final : public AcqBackend
+class RtServerBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -213,7 +213,7 @@ public:
         }
 
         // The commands name this client by the id the data port tells it
-        if (AcqError e = transport->send(rt::kGetClientId, {}); !e.ok()) {
+        if (StreamError e = transport->send(rt::kGetClientId, {}); !e.ok()) {
             return e;
         }
         auto id_tags = read_until(*transport, config->timeout, "client id", [](const NeuromagTag& t) { return t.kind == rt::kClientId; });
@@ -221,7 +221,7 @@ public:
             return id_tags.error();
         }
         const std::int32_t id = id_tags->back().as_int().value_or(-1);
-        if (AcqError e = transport->send(rt::kSetAlias, config->alias); !e.ok()) {
+        if (StreamError e = transport->send(rt::kSetAlias, config->alias); !e.ok()) {
             return e;
         }
         if (auto reply = transport->command(std::format("measinfo {}", id), config->timeout); !reply) {
@@ -233,7 +233,7 @@ public:
             return tags.error();
         }
         // The connector sends calibrated values
-        auto info = stream_info(block_of(*tags, fiff::kBlockMeasInfo), transport->description(), AcqSampleFormat::Float32);
+        auto info = stream_info(block_of(*tags, fiff::kBlockMeasInfo), transport->description(), SampleFormat::Float32);
         if (!info) {
             return info.error();
         }
@@ -244,7 +244,7 @@ public:
         backend->m_rate = info->sfreq;
         backend->m_trigger_channel = trigger_channel(*info);
         // Four seconds, though no more than kRingBytes when a simulator replays a recording many times faster
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         const std::size_t wholeFrames = kRingBytes / (backend->m_width * sizeof(float));
         const auto frames = static_cast<double>(wholeFrames);
         options.capacitySamples = static_cast<std::size_t>(std::max(std::min(4.0 * info->sfreq, frames), 4096.0));
@@ -253,7 +253,7 @@ public:
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~RtServerBackend() override
@@ -264,25 +264,25 @@ public:
     RtServerBackend(const RtServerBackend&) = delete;
     RtServerBackend& operator=(const RtServerBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"rtserver", "", "mne_rt_server " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         if (auto reply = m_transport->command(std::format("start {}", m_id), m_config.timeout); !reply) {
             return reply.error();
         }
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -318,10 +318,10 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto tag = m_transport->next(kWait);
             if (!tag) {
-                if (tag.error() == AcqErrorCode::Timeout) {
+                if (tag.error() == StreamErrorCode::Timeout) {
                     continue;
                 }
-                if (tag.error() == AcqErrorCode::EndOfStream) {
+                if (tag.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(tag.error());
@@ -345,12 +345,12 @@ private:
     {
         const std::size_t frame = m_width * sizeof(float);
         if (data.empty() || data.size() % frame != 0) {
-            reportError({AcqErrorCode::DeviceIo, std::format("a data buffer of {} bytes holds no whole samples of {} channels", data.size(), m_width)});
+            reportError({StreamErrorCode::DeviceIo, std::format("a data buffer of {} bytes holds no whole samples of {} channels", data.size(), m_width)});
             return false;
         }
         const std::size_t samples = data.size() / frame;
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (m_stop.load(std::memory_order_acquire)) {
                 return false;
             }
@@ -362,7 +362,7 @@ private:
         }
         std::size_t done = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqWritePart& part = view->part(p);
+            const SampleBlockWritePart& part = view->part(p);
             std::memcpy(part.at(0, 0), data.data() + done * frame, part.samples * frame);
             done += part.samples;
         }
@@ -373,7 +373,7 @@ private:
                 std::memcpy(&value, data.data() + s * frame + *m_trigger_channel * sizeof(value), sizeof(value));
                 const auto code = static_cast<std::int32_t>(std::lround(value));
                 if (m_trigger.changed(code)) {
-                    if (AcqError e = m_writer->pushEvent({first + s, 0, code}); !e.ok()) {
+                    if (StreamError e = m_writer->pushEvent({first + s, 0, code}); !e.ok()) {
                         reportError(e);
                         return false;
                     }
@@ -387,7 +387,7 @@ private:
     Config m_config;
     std::unique_ptr<RtServerTransport> m_transport;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::int32_t m_id = -1;
     std::size_t m_width = 0;
     double m_rate = 0.0;
@@ -397,9 +397,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "rtserver";
     info.description = "The active connector of an mne_rt_server (the target, host:port of its command port, default localhost:4217; "
                        "the data port is the next one), e.g. its FIFF file simulator: the channels and measurement info it sends, "
@@ -441,8 +441,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_rtserver_scheme()
+StreamError mne::register_rtserver_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &RtServerBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &RtServerBackend::open);
     return result;
 }

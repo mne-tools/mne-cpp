@@ -24,7 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -55,7 +55,7 @@ inline constexpr std::size_t kGusbampInputs = 16;
 inline constexpr std::size_t kGusbampMaxUnits = 4;
 
 /** What the backend sends before starting. */
-struct GusbampSetup
+struct GUSBampSetup
 {
     std::vector<std::uint8_t> inputs; /**< Inputs 1..16 of every unit, ascending. */
     std::uint16_t rate = 1200;        /**< Sampling rate in Hz, one the amplifier supports. */
@@ -84,10 +84,10 @@ struct GusbampSetup
 };
 
 /** The g.USBamp API as seen by the backend. */
-class GusbampTransport
+class GUSBampTransport
 {
 public:
-    virtual ~GusbampTransport() = default;
+    virtual ~GUSBampTransport() = default;
 
     /** @return The serial numbers of the opened units, master first. */
     [[nodiscard]] virtual std::vector<std::string> serials() const = 0;
@@ -102,7 +102,7 @@ public:
      *
      * @return An error if a unit refuses the setup or does not start.
      */
-    virtual AcqError start(const GusbampSetup& setup) = 0;
+    virtual StreamError start(const GUSBampSetup& setup) = 0;
 
     virtual void stop() = 0;
 
@@ -115,7 +115,7 @@ public:
      *         read() or stop(). Timeout if a transfer is not complete in time, EndOfStream when a simulated
      *         session ends, DeviceIo when a unit fails or a transfer comes up short.
      */
-    [[nodiscard]] virtual AcqExpected<std::span<const std::span<const std::byte>>> read(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::span<const std::span<const std::byte>>> read(std::chrono::milliseconds timeout) = 0;
 
     /**
      * Measures the electrode impedances. Not while started.
@@ -124,11 +124,11 @@ public:
      *
      * @return Ohms per unit and input, unit after unit.
      */
-    [[nodiscard]] virtual AcqExpected<std::vector<double>> impedances(std::span<const std::uint8_t> inputs) = 0;
+    [[nodiscard]] virtual StreamExpected<std::vector<double>> impedances(std::span<const std::uint8_t> inputs) = 0;
 };
 
 /** Settings of the simulated units. */
-struct GusbampSimulation
+struct GUSBampSimulation
 {
     std::uint64_t seed = 0;
     bool realtime = true;
@@ -142,17 +142,17 @@ struct GusbampSimulation
  *
  * @return Simulated units that digitise a synthetic:// session.
  */
-std::unique_ptr<GusbampTransport> make_gusbamp_simulator(std::vector<std::string> serials, const GusbampSimulation& simulation);
+std::unique_ptr<GUSBampTransport> make_gusbamp_simulator(std::vector<std::string> serials, const GUSBampSimulation& simulation);
 
 /**
  * @param[in] serials   Serial numbers of the units, master first; empty for the first connected unit.
  *
  * @return The opened units, or BackendUnavailable / DeviceNotFound.
  */
-AcqExpected<std::unique_ptr<GusbampTransport>> open_gusbamp_driver(std::span<const std::string> serials);
+StreamExpected<std::unique_ptr<GUSBampTransport>> open_gusbamp_driver(std::span<const std::string> serials);
 
 /** @return The serial numbers of the connected units, or BackendUnavailable. */
-AcqExpected<std::vector<std::string>> list_gusbamp_units();
+StreamExpected<std::vector<std::string>> list_gusbamp_units();
 
 } // namespace mne::detail
 

@@ -22,10 +22,10 @@
 namespace MNEALIGN
 {
 
-using mne::AcquiredPoints;
+using mne::DigitizedPointSet;
 using mne::DigitizedPoint;
 using mne::FiducialId;
-using mne::PointKind;
+using mne::DigitizedPointKind;
 
 std::vector<DigitizedPoint> demoFiducials()
 {
@@ -33,21 +33,21 @@ std::vector<DigitizedPoint> demoFiducials()
     out.reserve(3);
 
     DigitizedPoint nas;
-    nas.kind = PointKind::Fiducial;
+    nas.kind = DigitizedPointKind::Fiducial;
     nas.label = "NAS";
     nas.ident_number = static_cast<int>(FiducialId::NAS);
     nas.position = Eigen::Vector3f(0.000f, 0.095f, 0.005f);
     out.push_back(nas);
 
     DigitizedPoint lpa;
-    lpa.kind = PointKind::Fiducial;
+    lpa.kind = DigitizedPointKind::Fiducial;
     lpa.label = "LPA";
     lpa.ident_number = static_cast<int>(FiducialId::LPA);
     lpa.position = Eigen::Vector3f(-0.080f, 0.000f, 0.000f);
     out.push_back(lpa);
 
     DigitizedPoint rpa;
-    rpa.kind = PointKind::Fiducial;
+    rpa.kind = DigitizedPointKind::Fiducial;
     rpa.label = "RPA";
     rpa.ident_number = static_cast<int>(FiducialId::RPA);
     rpa.position = Eigen::Vector3f(0.080f, 0.000f, 0.000f);
@@ -82,7 +82,7 @@ std::vector<DigitizedPoint> demoEegCap(int count)
     out.reserve(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i) {
         DigitizedPoint p;
-        p.kind = PointKind::Eeg;
+        p.kind = DigitizedPointKind::Eeg;
         p.label = kEntries[i].label;
         p.ident_number = i + 1;
         p.position = kEntries[i].pos;
@@ -106,7 +106,7 @@ std::vector<DigitizedPoint> demoHeadShape(int count)
         const float th = static_cast<float>(i) * 2.39996f; // golden angle
 
         DigitizedPoint p;
-        p.kind = PointKind::HeadShape;
+        p.kind = DigitizedPointKind::HeadShape;
         p.label = std::format("HSP-{}", i + 1);
         p.ident_number = i + 1;
         p.position = Eigen::Vector3f(
@@ -126,7 +126,7 @@ std::vector<DigitizedPoint> demoFullDigitisation()
     return out;
 }
 
-void applyTo(AcquiredPoints* store, const std::vector<DigitizedPoint>& points)
+void applyTo(DigitizedPointSet* store, const std::vector<DigitizedPoint>& points)
 {
     if (!store)
         return;

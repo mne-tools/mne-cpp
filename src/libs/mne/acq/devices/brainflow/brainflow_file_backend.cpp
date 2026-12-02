@@ -20,11 +20,11 @@
 //=============================================================================================================
 
 #include "brainflow_stream.h"
-#include "../acq_devices.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../device_schemes.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,22 +62,22 @@ struct Config
     bool realtime = true;
     bool loop = false;
     double speed = 1.0;
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     const auto realtime = paramBool(uri, "realtime", true);
     const auto loop = paramBool(uri, "loop", false);
     const auto speed = paramDouble(uri, "speed", 1.0, 0.01, 1e4);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {realtime.error(), loop.error(), speed.error(), thread.error()}) {
+    for (const StreamError& error : {realtime.error(), loop.error(), speed.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -99,11 +99,11 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
 }
 
 /** @return The samples of @p path, @p rows doubles each, or DeviceNotFound / UnsupportedFormat naming the line. */
-AcqExpected<std::vector<double>> readSamples(const std::string& path, std::size_t rows)
+StreamExpected<std::vector<double>> readSamples(const std::string& path, std::size_t rows)
 {
     std::ifstream file(path);
     if (!file) {
-        return AcqError(AcqErrorCode::DeviceNotFound, "cannot open " + path);
+        return StreamError(StreamErrorCode::DeviceNotFound, "cannot open " + path);
     }
     std::vector<double> samples;
     std::string line;
@@ -121,28 +121,28 @@ AcqExpected<std::vector<double>> readSamples(const std::string& path, std::size_
             double value = 0.0;
             const auto [next, error] = std::from_chars(at, end, value);
             if (error != std::errc() || (next != end && *next != '\t')) {
-                return AcqError(AcqErrorCode::UnsupportedFormat, std::format("{} line {}: not tab-separated numbers", path, number));
+                return StreamError(StreamErrorCode::UnsupportedFormat, std::format("{} line {}: not tab-separated numbers", path, number));
             }
             samples.push_back(value);
             ++values;
             at = next == end ? end : next + 1;
         }
         if (values != rows) {
-            return AcqError(AcqErrorCode::UnsupportedFormat,
-                            std::format("{} line {}: {} values, but the board has {} rows; is board= the board that recorded it?", path,
-                                        number, values, rows));
+            return StreamError(StreamErrorCode::UnsupportedFormat,
+                               std::format("{} line {}: {} values, but the board has {} rows; is board= the board that recorded it?", path,
+                                           number, values, rows));
         }
     }
     if (samples.empty()) {
-        return AcqError(AcqErrorCode::UnsupportedFormat, path + " holds no samples");
+        return StreamError(StreamErrorCode::UnsupportedFormat, path + " holds no samples");
     }
     return samples;
 }
 
-class BrainFlowFileBackend final : public AcqBackend
+class BrainFlowFileBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -154,21 +154,21 @@ public:
         }
         auto& [id, description] = *board;
         if (description.sampling_rate <= 0 || description.rows == 0) {
-            return AcqError(AcqErrorCode::InvalidParameter, std::format("BrainFlow board {} describes no samples", id));
+            return StreamError(StreamErrorCode::InvalidParameter, std::format("BrainFlow board {} describes no samples", id));
         }
         auto samples = readSamples(config->path, description.rows);
         if (!samples) {
             return samples.error();
         }
         std::unique_ptr<BrainFlowFileBackend> backend(new BrainFlowFileBackend(std::move(*config), std::move(*samples), description, uri.toString()));
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = static_cast<std::size_t>(std::max(4 * description.sampling_rate, 1024));
         auto writer = backend->addInputStream(brainflow_stream_info(description, std::format("brainflow_file:{}", id)), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = BrainFlowRowWriter(**writer, description);
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~BrainFlowFileBackend() override
@@ -179,12 +179,12 @@ public:
     BrainFlowFileBackend(const BrainFlowFileBackend&) = delete;
     BrainFlowFileBackend& operator=(const BrainFlowFileBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"brainflow_file", "", std::format("{} recorded by BrainFlow {}", m_config.path, m_name), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         m_stop.store(false, std::memory_order_relaxed);
         m_writer.restart();
@@ -239,8 +239,8 @@ private:
                     std::this_thread::sleep_until(std::min(due, Clock::now() + kPoll));
                 }
             }
-            const AcqError error = m_writer.write(m_samples.data() + m_position * m_rows, n, m_rows, 1, stopping);
-            if (error.code() == AcqErrorCode::DeviceStopped) {
+            const StreamError error = m_writer.write(m_samples.data() + m_position * m_rows, n, m_rows, 1, stopping);
+            if (error.code() == StreamErrorCode::DeviceStopped) {
                 return;
             }
             if (!error.ok()) {
@@ -265,9 +265,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "brainflow_file";
     info.description = "Replays a file BrainFlow wrote (its file streamer or DataFilter.write_file: a sample per line, rows "
                        "separated by tabs) without BrainFlow; board= names the board that recorded it.";
@@ -300,8 +300,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_brainflow_file_scheme()
+StreamError mne::register_brainflow_file_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &BrainFlowFileBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &BrainFlowFileBackend::open);
     return result;
 }

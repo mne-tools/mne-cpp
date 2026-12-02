@@ -20,7 +20,7 @@
 
 #include "brainflowboard_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -97,8 +97,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pOutput; /**< The data. */
 
-    mne::AcqDevice m_device; /**< The board while streaming. */
-    mne::AcqReader m_reader; /**< Reads its stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The board while streaming. */
+    mne::StreamReader m_reader;      /**< Reads its stream in run(). */
 
     std::string m_board = "synthetic"; /**< BrainFlow board id or name. */
     std::string m_serial_port;         /**< BrainFlow input parameters, empty when not needed. */

@@ -21,7 +21,7 @@
 
 #include "ftbuffer_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -101,8 +101,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSA_BufferOutput; /**< The data. */
 
-    mne::AcqDevice m_device; /**< The buffer while streaming. */
-    mne::AcqReader m_reader; /**< Reads the buffer's stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The buffer while streaming. */
+    mne::StreamReader m_reader;      /**< Reads the buffer's stream in run(). */
 
     std::string m_host = "localhost"; /**< Host of the buffer server. */
     std::uint16_t m_port = 1972;      /**< Port of the buffer server. */

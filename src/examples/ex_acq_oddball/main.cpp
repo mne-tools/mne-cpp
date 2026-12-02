@@ -187,15 +187,15 @@ int main(int argc, char* argv[])
 
     //! [acq_registry_list]
     if (uri == "--list") {
-        const AcqDeviceRegistry& registry = AcqDeviceRegistry::instance();
-        for (const AcqSchemeInfo& scheme : registry.schemes()) {
+        const DeviceRegistry& registry = DeviceRegistry::instance();
+        for (const DeviceSchemeInfo& scheme : registry.schemes()) {
             std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());
-            for (const AcqParameterInfo& parameter : scheme.parameters) {
+            for (const DeviceParameterInfo& parameter : scheme.parameters) {
                 std::printf("    %-9s %-7s %-6s %s\n", parameter.name.c_str(), parameter.type.c_str(),
                             parameter.defaultValue.c_str(), parameter.description.c_str());
             }
         }
-        for (const AcqDiscoveredDevice& found : registry.discover(1s)) {
+        for (const DiscoveredDevice& found : registry.discover(1s)) {
             std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
         }
         return 0;
@@ -203,25 +203,25 @@ int main(int argc, char* argv[])
     //! [acq_registry_list]
 
     //! [acq_device_open]
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         std::fprintf(stderr, "Cannot open %s: %s\n", uri.c_str(), device.error().text().c_str());
         return 1;
     }
-    const AcqStream stream = device->stream();
+    const SampleStream stream = device->stream();
     const auto info = stream.info();
     // Electrode check before recording; amplifiers without an impedance mode return NotSupported.
     if (auto impedances = device->measureImpedances()) {
-        for (const AcqImpedance& z : *impedances) {
+        for (const ElectrodeImpedance& z : *impedances) {
             if (z.ohms > kMaxImpedanceOhms) {
                 std::printf("  check electrode %s: %.0f kOhm\n",
                             device->stream(z.stream).info()->channels[z.channel].name.c_str(), z.ohms * 1e-3);
             }
         }
-    } else if (impedances.error() != AcqErrorCode::NotSupported) {
+    } else if (impedances.error() != StreamErrorCode::NotSupported) {
         std::fprintf(stderr, "Impedance check failed: %s\n", impedances.error().text().c_str());
     }
-    auto reader = stream.reader(AcqReader::ReadMode::Lossless);
+    auto reader = stream.reader(StreamReader::ReadMode::Lossless);
     if (!reader || !device->start().ok()) {
         std::fprintf(stderr, "Cannot start %s: %s\n", uri.c_str(), device->lastError().text().c_str());
         return 1;
@@ -230,7 +230,7 @@ int main(int argc, char* argv[])
 
     std::vector<std::size_t> eeg;
     for (std::size_t c = 0; c < info->channelCount(); ++c) {
-        if (info->channels[c].kind == AcqChannelKind::Eeg) {
+        if (info->channels[c].kind == StreamChannelKind::Eeg) {
             eeg.push_back(c);
         }
     }
@@ -243,14 +243,14 @@ int main(int argc, char* argv[])
 
     //! [acq_control_usage]
     // What the device lets a program set, run and watch while it is open, and what it reports
-    for (const AcqControlInfo& control : device->controls()) {
-        const char* kind = control.kind == AcqControlKind::Command ? "command" : (control.kind == AcqControlKind::Status ? "status" : "setting");
+    for (const DeviceControlInfo& control : device->controls()) {
+        const char* kind = control.kind == DeviceControlKind::Command ? "command" : (control.kind == DeviceControlKind::Status ? "status" : "setting");
         std::printf("  %-7s %-13s %s\n", kind, control.id.c_str(), control.description.c_str());
     }
-    std::array<AcqControlEvent, 32> controlEvents;
+    std::array<DeviceControlEvent, 32> controlEvents;
     const auto reportAlerts = [&] {
         for (std::size_t i = 0, n = device->pollControlEvents(controlEvents); i < n; ++i) {
-            if (controlEvents[i].kind == AcqControlEventKind::Alert) {
+            if (controlEvents[i].kind == DeviceControlEventKind::Alert) {
                 const std::string_view text = controlEvents[i].message();
                 std::printf("  device: %.*s\n", static_cast<int>(text.size()), text.data());
             }
@@ -273,7 +273,7 @@ int main(int argc, char* argv[])
     const std::size_t maxView = capacity - length;
     std::vector<float> history(capacity * frame);
     std::vector<float> block(maxView * frame);
-    std::vector<AcqEvent> pending;
+    std::vector<StreamEvent> pending;
     std::array<Average, 3> average; // indexed by event code
     average[kStandard].reset(eeg.size(), length);
     average[kTarget].reset(eeg.size(), length);
@@ -283,7 +283,7 @@ int main(int argc, char* argv[])
     std::uint64_t received = 0;
 
     Eigen::MatrixXd raw(static_cast<Eigen::Index>(eeg.size()), static_cast<Eigen::Index>(length));
-    auto cutEpoch = [&](const AcqEvent& event) {
+    auto cutEpoch = [&](const StreamEvent& event) {
         for (std::size_t e = 0; e < eeg.size(); ++e) {
             for (std::size_t t = 0; t < length; ++t) {
                 const std::uint64_t s = event.sample - pre + t;
@@ -315,15 +315,15 @@ int main(int argc, char* argv[])
     while (average[kTarget].count < kEnoughTargets) {
         auto view = reader->lease(1, 2s, maxView);
         if (!view) {
-            if (view.error() == AcqErrorCode::EndOfStream) {
+            if (view.error() == StreamErrorCode::EndOfStream) {
                 break;
             }
             continue;
         }
         // Native samples to volts in one pass, whatever the device's format and layout.
-        const AcqBlockView& samples = **view;
+        const SampleBlock& samples = **view;
         const std::size_t n = samples.sampleCount();
-        if (const AcqError error = decode(samples, AcqMatrixRef<float>::columnMajor(block.data(), frame, n));
+        if (const StreamError error = decode(samples, StridedMatrixRef<float>::columnMajor(block.data(), frame, n));
             !error.ok()) {
             std::fprintf(stderr, "Cannot decode %s: %s\n", uri.c_str(), error.text().c_str());
             break; // the lease returns the view
@@ -333,7 +333,7 @@ int main(int argc, char* argv[])
             std::memcpy(&history[(s & (capacity - 1)) * frame], &block[i * frame], frame * sizeof(float));
         }
         for (std::size_t e = 0; e < samples.events().size(); ++e) {
-            const AcqEvent& event = samples.events()[e];
+            const StreamEvent& event = samples.events()[e];
             if ((event.code == kStandard || event.code == kTarget) && event.sample >= pre) {
                 pending.push_back(event);
             }
@@ -343,10 +343,10 @@ int main(int argc, char* argv[])
             std::fprintf(stderr, "The reader fell behind; epochs over the lost samples are skipped\n");
         }
         // An epoch is complete once its last post-stimulus sample has arrived.
-        auto complete = [&](const AcqEvent& event) {
+        auto complete = [&](const StreamEvent& event) {
             return event.sample + post <= received;
         };
-        for (const AcqEvent& event : pending) {
+        for (const StreamEvent& event : pending) {
             if (complete(event)) {
                 cutEpoch(event);
             }

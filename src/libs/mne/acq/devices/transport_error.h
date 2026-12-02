@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../acq_error.h"
+#include "../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -42,23 +42,23 @@ namespace mne::detail
  *
  * @return Success for no error, else the acquisition error with @p what and the system's message.
  */
-inline AcqError transport_error(std::error_code error, AcqErrorCode fallback, std::string_view what)
+inline StreamError transport_error(std::error_code error, StreamErrorCode fallback, std::string_view what)
 {
     if (!error) {
         return {};
     }
     if (error == std::errc::timed_out) {
-        return AcqError(AcqErrorCode::Timeout);
+        return StreamError(StreamErrorCode::Timeout);
     }
-    AcqErrorCode code = fallback;
+    StreamErrorCode code = fallback;
     if (error == std::errc::no_such_file_or_directory || error == std::errc::no_such_device || error == std::errc::no_such_device_or_address) {
-        code = AcqErrorCode::DeviceNotFound;
+        code = StreamErrorCode::DeviceNotFound;
     } else if (error == std::errc::permission_denied || error == std::errc::operation_not_permitted) {
-        code = AcqErrorCode::PermissionDenied;
+        code = StreamErrorCode::PermissionDenied;
     } else if (error == std::errc::invalid_argument) {
-        code = AcqErrorCode::InvalidParameter;
+        code = StreamErrorCode::InvalidParameter;
     } else if (error == std::errc::not_supported) {
-        code = AcqErrorCode::PlatformUnsupported;
+        code = StreamErrorCode::PlatformUnsupported;
     }
     return {code, std::format("{} ({})", what, error.message())};
 }

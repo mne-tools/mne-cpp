@@ -26,10 +26,10 @@
 
 #include <mne/acq/acq.h>
 #if defined(MNE_ACQ_BENCH_RECORDING) // the FIFF bridge brings fiff://
-#include <mne/acq/fiff/acq_fiff_replay.h>
+#include <mne/acq/fiff/fiff_replay_backend.h>
 #endif
 #if defined(MNE_ACQ_BENCH_LSL)
-#include <mne/acq/lsl/acq_lsl.h>
+#include <mne/acq/lsl/lsl_backend.h>
 #include <mne/lsl/lsl_stream_info.h>
 #include <mne/lsl/lsl_stream_outlet.h>
 #endif
@@ -81,11 +81,11 @@ double secondsSince(Clock::time_point start)
 }
 
 /** Copies the samples of @p view frame by frame (all channels of a sample, then the next sample) to @p out. */
-void gather(const AcqBlockView& view, std::size_t sampleBytes, std::byte* out) noexcept
+void gather(const SampleBlock& view, std::size_t sampleBytes, std::byte* out) noexcept
 {
     const std::size_t frame = view.channelCount() * sampleBytes;
     for (std::size_t p = 0; p < view.partCount(); ++p) {
-        const AcqBlockPart& part = view.part(p);
+        const SampleBlockReadPart& part = view.part(p);
         if (part.channelStride == static_cast<std::ptrdiff_t>(sampleBytes) &&
             part.sampleStride == static_cast<std::ptrdiff_t>(frame)) {
             std::memcpy(out, part.data, part.samples * frame);
@@ -131,32 +131,32 @@ public:
 };
 
 /** Opens @p uri and attaches a gating reader, so the source waits for it (an unpaced, lossless replay). */
-AcqExpected<std::pair<AcqDevice, AcqReader>> openGated(const std::string& uri, std::size_t frameBytes)
+StreamExpected<std::pair<AcquisitionDevice, StreamReader>> openGated(const std::string& uri, std::size_t frameBytes)
 {
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         return device.error();
     }
     if (device->stream().info()->frameBytes() != frameBytes) {
-        return AcqError(AcqErrorCode::ShapeMismatch, uri + " has other frames than the checked stream");
+        return StreamError(StreamErrorCode::ShapeMismatch, uri + " has other frames than the checked stream");
     }
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true;
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless, gating);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless, gating);
     if (!reader) {
         return reader.error();
     }
-    if (const AcqError started = device->start(); !started.ok()) {
+    if (const StreamError started = device->start(); !started.ok()) {
         return started;
     }
-    return std::pair<AcqDevice, AcqReader>(std::move(*device), std::move(*reader));
+    return std::pair<AcquisitionDevice, StreamReader>(std::move(*device), std::move(*reader));
 }
 
 /** synthetic://: every sample is a function of seed, index and channel, so an unpaced session of the seed is the reference. */
 class SessionOracle final : public Oracle
 {
 public:
-    static AcqExpected<std::unique_ptr<Oracle>> open(const std::string& uri, std::size_t sampleBytes, std::size_t frameBytes)
+    static StreamExpected<std::unique_ptr<Oracle>> open(const std::string& uri, std::size_t sampleBytes, std::size_t frameBytes)
     {
         auto opened = openGated(uri, frameBytes);
         if (!opened) {
@@ -207,7 +207,7 @@ public:
     }
 
 private:
-    SessionOracle(std::pair<AcqDevice, AcqReader> opened, std::size_t sampleBytes, std::size_t frameBytes)
+    SessionOracle(std::pair<AcquisitionDevice, StreamReader> opened, std::size_t sampleBytes, std::size_t frameBytes)
     : m_device(std::move(opened.first))
     , m_reader(std::move(opened.second))
     , m_sampleBytes(sampleBytes)
@@ -216,8 +216,8 @@ private:
     {
     }
 
-    AcqDevice m_device;
-    AcqReader m_reader;
+    AcquisitionDevice m_device;
+    StreamReader m_reader;
     std::size_t m_sampleBytes;
     std::size_t m_frameBytes;
     std::vector<std::byte> m_frames;
@@ -228,7 +228,7 @@ private:
 class FileOracle final : public Oracle
 {
 public:
-    static AcqExpected<std::unique_ptr<Oracle>> open(const std::string& uri, std::size_t sampleBytes, std::size_t frameBytes)
+    static StreamExpected<std::unique_ptr<Oracle>> open(const std::string& uri, std::size_t sampleBytes, std::size_t frameBytes)
     {
         auto opened = openGated(uri, frameBytes);
         if (!opened) {
@@ -238,10 +238,10 @@ public:
         while (true) {
             auto view = opened->second.acquire(1, 30s, kMaxView);
             if (!view) {
-                if (view.error().code() == AcqErrorCode::EndOfStream) {
+                if (view.error().code() == StreamErrorCode::EndOfStream) {
                     break;
                 }
-                return AcqError(view.error().code(), "reading " + uri + ": " + view.error().text());
+                return StreamError(view.error().code(), "reading " + uri + ": " + view.error().text());
             }
             const std::size_t at = oracle->m_frames.size();
             oracle->m_frames.resize(at + view->sampleCount() * frameBytes);
@@ -251,7 +251,7 @@ public:
         opened->first.close();
         oracle->m_length = oracle->m_frames.size() / frameBytes;
         if (oracle->m_length == 0) {
-            return AcqError(AcqErrorCode::UnsupportedFormat, uri + " has no samples");
+            return StreamError(StreamErrorCode::UnsupportedFormat, uri + " has no samples");
         }
         return std::unique_ptr<Oracle>(std::move(oracle));
     }
@@ -367,7 +367,7 @@ public:
 class Gate final : public ProducerHold
 {
 public:
-    Gate(AcqReader reader, std::uint64_t capacity)
+    Gate(StreamReader reader, std::uint64_t capacity)
     : m_reader(std::move(reader))
     , m_capacity(capacity)
     {
@@ -404,7 +404,7 @@ public:
     }
 
 private:
-    AcqReader m_reader;
+    StreamReader m_reader;
     std::uint64_t m_capacity;
     std::uint64_t m_position = 0;
 };
@@ -439,7 +439,7 @@ public:
     LslFeed& operator=(LslFeed&&) = delete;
 
     /** Starts pushing into @p stream's source, from when lsl:// streams from the outlet. */
-    void start(const AcqStream& stream)
+    void start(const SampleStream& stream)
     {
         m_stream = stream;
         m_thread = std::thread([this] { run(); });
@@ -543,7 +543,7 @@ private:
     LSLStreamOutlet m_outlet;
     std::size_t m_channels;
     double m_rate;
-    AcqStream m_stream;
+    SampleStream m_stream;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
     std::atomic<bool> m_connected{false};
@@ -573,7 +573,7 @@ std::string uniqueName()
 struct SourceHooks
 {
     /** After the start, with the stream; false: the source cannot run. */
-    std::function<bool(const AcqStream&)> afterStart = [](const AcqStream&) {
+    std::function<bool(const SampleStream&)> afterStart = [](const SampleStream&) {
         return true;
     };
     /** Before the stop; returns the samples that must arrive first (0: none). */
@@ -596,22 +596,22 @@ public:
     }
 
     /** Opens the source, runs it for the settings' duration and fills the result. */
-    void run(const SourceHooks& hooks, const std::function<std::unique_ptr<Oracle>(const AcqStreamInfo&)>& makeOracle)
+    void run(const SourceHooks& hooks, const std::function<std::unique_ptr<Oracle>(const StreamInfo&)>& makeOracle)
     {
         m_result.uri = m_plan.uri;
         m_result.nominalRate = m_plan.rate;
-        auto device = AcqDevice::open(m_plan.uri);
+        auto device = AcquisitionDevice::open(m_plan.uri);
         if (!device) {
             violate("cannot open " + m_plan.uri + ": " + device.error().text());
             return;
         }
-        const AcqStream stream = device->stream();
-        const std::shared_ptr<const AcqStreamInfo> info = stream.info();
+        const SampleStream stream = device->stream();
+        const std::shared_ptr<const StreamInfo> info = stream.info();
         m_result.channels = info->channelCount();
         m_sampleBytes = bytesPerSample(info->format);
         m_frames.resize(kMaxView * info->frameBytes());
         m_capacity = stream.stats().capacitySamples;
-        auto reader = stream.reader(AcqReader::ReadMode::Lossless);
+        auto reader = stream.reader(StreamReader::ReadMode::Lossless);
         if (!reader) {
             violate("cannot attach the reader: " + reader.error().text());
             return;
@@ -620,9 +620,9 @@ public:
         std::optional<Gate> gate;
         m_hold = hooks.hold;
         if (m_result.gapRun && m_hold == nullptr) {
-            AcqReaderOptions gating;
+            StreamReaderOptions gating;
             gating.gating = true;
-            auto gated = stream.reader(AcqReader::ReadMode::Lossless, gating);
+            auto gated = stream.reader(StreamReader::ReadMode::Lossless, gating);
             if (!gated) {
                 violate("cannot attach the gate: " + gated.error().text());
                 return;
@@ -635,7 +635,7 @@ public:
             return; // makeOracle named the violation
         }
 
-        if (const AcqError started = device->start(); !started.ok()) {
+        if (const StreamError started = device->start(); !started.ok()) {
             violate("cannot start: " + started.text());
             return;
         }
@@ -671,7 +671,7 @@ public:
         const auto patience = Clock::now() + 10s;
         while (pushed > 0 && stream.stats().committed < pushed && Clock::now() < patience && readOnce(10ms)) {
         }
-        const AcqError stopped = device->stop();
+        const StreamError stopped = device->stop();
         if (!stopped.ok()) {
             violate("stop: " + stopped.text());
         }
@@ -683,7 +683,7 @@ public:
         m_gate = nullptr;
         m_hold = nullptr;
         gate.reset();
-        const AcqReaderStats stats = m_reader.stats();
+        const StreamReaderStats stats = m_reader.stats();
         m_result.committed = stream.stats().committed;
         m_result.reported = stats.lost;
         m_result.overruns = stats.overruns;
@@ -693,7 +693,7 @@ public:
         if (m_oracle->payloadLost()) {
             m_result.upstream = m_result.lost - std::min(m_result.lost, m_result.skippedByIndex);
         }
-        if (const AcqError last = device->lastError(); !last.ok()) {
+        if (const StreamError last = device->lastError(); !last.ok()) {
             violate("the source failed: " + last.text());
         }
         device->close();
@@ -718,10 +718,10 @@ private:
     {
         auto view = m_reader.acquire(1, timeout, kMaxView);
         if (!view) {
-            if (view.error().code() == AcqErrorCode::Timeout) {
+            if (view.error().code() == StreamErrorCode::Timeout) {
                 return timeout > 0ns;
             }
-            if (view.error().code() != AcqErrorCode::EndOfStream || timeout > 0ns) {
+            if (view.error().code() != StreamErrorCode::EndOfStream || timeout > 0ns) {
                 violate("acquire: " + view.error().text());
             }
             return false;
@@ -756,7 +756,7 @@ private:
      * the reader then must report the samples before the oldest retained one as lost: exactly those the
      * producer overwrote, K where it commits whole steps of the hold.
      */
-    void inject(const AcqStream& stream)
+    void inject(const SampleStream& stream)
     {
         const std::uint64_t p = m_next;
         const std::uint64_t k = (m_settings.gap + m_plan.holdStep - 1) / m_plan.holdStep * m_plan.holdStep;
@@ -788,7 +788,7 @@ private:
         m_releaseAt = committed;                        // held until the reader has drained the ring, which may not be overwritten meanwhile
     }
 
-    void verify(const AcqReaderStats& stats)
+    void verify(const StreamReaderStats& stats)
     {
         SoakResult& r = m_result;
         if (r.upstream != 0) {
@@ -835,7 +835,7 @@ private:
     SoakResult& m_result;
     const SourcePlan& m_plan;
     const SoakSettings& m_settings;
-    AcqReader m_reader;
+    StreamReader m_reader;
     std::unique_ptr<Oracle> m_oracle;
     std::vector<std::byte> m_frames;
     std::size_t m_sampleBytes = 0;
@@ -847,10 +847,10 @@ private:
 };
 
 /** @return The oracle of @p source for @p info, or nothing after recording why in @p result. */
-std::unique_ptr<Oracle> oracleOf(const std::string& source, const SourcePlan& plan, const AcqStreamInfo& info, SoakResult& result)
+std::unique_ptr<Oracle> oracleOf(const std::string& source, const SourcePlan& plan, const StreamInfo& info, SoakResult& result)
 {
     if (source == "lsl") {
-        if (info.format != AcqSampleFormat::Float64) {
+        if (info.format != SampleFormat::Float64) {
             result.violations.emplace_back("the LSL stream is not float64");
             return nullptr;
         }
@@ -879,7 +879,7 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
     result.requestedGap = settings.gap;
     const bool gap = result.gapRun;
     SourcePlan plan;
-    const auto oracle = [&](const AcqStreamInfo& info) {
+    const auto oracle = [&](const StreamInfo& info) {
         return oracleOf(source, plan, info, result);
     };
 
@@ -898,7 +898,7 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
     } else if (source == "fiff") {
         plan.uri = fiffUri(settings.fiffPath, gap ? "loop=1&speed=64&block=64" : "loop=1");
         plan.referenceUri = fiffUri(settings.fiffPath, "realtime=0&block=1000");
-        auto probe = AcqDevice::open(plan.referenceUri);
+        auto probe = AcquisitionDevice::open(plan.referenceUri);
         if (!probe) {
             result.uri = plan.uri;
             result.violations.push_back("cannot open " + plan.referenceUri + ": " + probe.error().text());
@@ -920,7 +920,7 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
         LslFeed feed(name, channels, plan.rate);
         SoakRun run(result, plan, settings);
         SourceHooks hooks;
-        hooks.afterStart = [&feed, &run](const AcqStream& stream) {
+        hooks.afterStart = [&feed, &run](const SampleStream& stream) {
             feed.start(stream);
             const auto patience = Clock::now() + 10s;
             while (!feed.connected() && Clock::now() < patience) {

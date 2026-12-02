@@ -3,13 +3,9 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 56,
-      "tested": 53,
-      "untested": [
-        "AcquiredPoints",
-        "DigitizedPoint",
-        "PolhemusCoregistration"
-      ],
+      "classes": 55,
+      "tested": 55,
+      "untested": [],
       "missing_tests": []
     },
     "base": {

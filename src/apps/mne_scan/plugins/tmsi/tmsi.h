@@ -27,7 +27,7 @@
 #include "FormFiles/tmsisetupprojectwidget.h"
 #include "FormFiles/tmsisetupwidget.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -171,9 +171,9 @@ private:
     QSharedPointer<TMSIImpedanceWidget> m_pTmsiImpedanceWidget;                                     /**< Widget for checking the impedances*/
     QSharedPointer<TMSISetupProjectWidget> m_pTmsiSetupProjectWidget;                               /**< Widget for checking the impedances*/
 
-    mne::AcqDevice m_device; /**< The amplifier while streaming or measuring impedances. */
-    mne::AcqReader m_reader; /**< Reads the amplifier's stream in run(). */
-    int m_iStimRow = -1;     /**< Row of the stimulus channel in the blocks, -1 if it is not delivered. */
+    mne::AcquisitionDevice m_device; /**< The amplifier while streaming or measuring impedances. */
+    mne::StreamReader m_reader;      /**< Reads the amplifier's stream in run(). */
+    int m_iStimRow = -1;             /**< Row of the stimulus channel in the blocks, -1 if it is not delivered. */
 
     int m_iSamplingFreq = 2048;      /**< Sampling rate in Hz; the amplifier runs at the supported rate nearest to it.*/
     int m_iNumberOfChannels = 0;     /**< Leading amplifier channels to deliver; 0 = all.*/

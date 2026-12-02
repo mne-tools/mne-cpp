@@ -27,7 +27,7 @@
 #include "FormFiles/eegosportssetupprojectwidget.h"
 #include "FormFiles/eegosportssetupwidget.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -152,8 +152,8 @@ private:
     QSharedPointer<EEGoSportsImpedanceWidget> m_pEEGoSportsImpedanceWidget;                               /**< Widget for checking the impedances. */
     QSharedPointer<EEGoSportsSetupProjectWidget> m_pEEGoSportsSetupProjectWidget;                         /**< Widget for the layout and cardinals. */
 
-    mne::AcqDevice m_device; /**< The amplifier while streaming or measuring impedances. */
-    mne::AcqReader m_reader; /**< Reads the amplifier's stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The amplifier while streaming or measuring impedances. */
+    mne::StreamReader m_reader;      /**< Reads the amplifier's stream in run(). */
 
     int m_iSamplingFreq = 512;       /**< Sampling rate in Hz, one the amplifier supports. */
     int m_iSamplesPerBlock = 512;    /**< Samples per block handed to the connected plugins. */

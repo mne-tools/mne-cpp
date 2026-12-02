@@ -16,9 +16,9 @@
 
 #include "digitizer.h"
 
-#include <mne/acq/acq_convert.h>
-#include <mne/acq/acq_device_registry.h>
-#include <mne/acq/devices/acq_devices.h>
+#include <mne/acq/sample_convert.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/devices/device_schemes.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -65,18 +65,18 @@ bool Digitizer::open(const QString& port)
         return true;
     }
     register_polhemus_scheme();
-    const AcqUri uri{.scheme = "polhemus", .target = port.toStdString(), .params = {{"stations", "1,2"}, {"simulate", port.isEmpty() ? "1" : "0"}}};
-    auto device = AcqDevice::open(uri.toString());
+    const DeviceURI uri{.scheme = "polhemus", .target = port.toStdString(), .params = {{"stations", "1,2"}, {"simulate", port.isEmpty() ? "1" : "0"}}};
+    auto device = AcquisitionDevice::open(uri.toString());
     if (!device) {
         emit errorOccurred(QString::fromStdString(device.error().text()));
         return false;
     }
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
     if (!reader) {
         emit errorOccurred(QString::fromStdString(reader.error().text()));
         return false;
     }
-    if (AcqError e = device->start(); !e.ok()) {
+    if (StreamError e = device->start(); !e.ok()) {
         emit errorOccurred(QString::fromStdString(e.text()));
         return false;
     }
@@ -96,7 +96,7 @@ void Digitizer::close()
         return;
     }
     m_timer.stop();
-    m_reader = AcqReader();
+    m_reader = StreamReader();
     m_device.close();
     m_description.clear();
     emit connectedChanged(false);
@@ -122,7 +122,7 @@ QStringList Digitizer::availablePorts()
 {
     register_polhemus_scheme();
     QStringList ports;
-    for (const AcqDiscoveredDevice& found : AcqDeviceRegistry::instance().discover(std::chrono::milliseconds(200))) {
+    for (const DiscoveredDevice& found : DeviceRegistry::instance().discover(std::chrono::milliseconds(200))) {
         if (found.scheme == "polhemus") {
             ports << QString::fromStdString(found.uri.substr(std::string_view("polhemus://").size()));
         }
@@ -136,16 +136,16 @@ void Digitizer::poll()
 {
     auto view = m_reader.lease(0, std::chrono::nanoseconds(0));
     if (!view) {
-        if (view.error() != AcqErrorCode::Timeout) {
+        if (view.error() != StreamErrorCode::Timeout) {
             emit errorOccurred(QString::fromStdString(view.error().text()));
             close();
         }
         return;
     }
-    const AcqBlockView& block = **view;
+    const SampleBlock& block = **view;
     const std::size_t frames = block.sampleCount();
     m_frames.resize(kWidth * frames);
-    if (AcqError e = decode(block, AcqMatrixRef<float>::columnMajor(m_frames.data(), kWidth, frames)); !e.ok()) {
+    if (StreamError e = decode(block, StridedMatrixRef<float>::columnMajor(m_frames.data(), kWidth, frames)); !e.ok()) {
         emit errorOccurred(QString::fromStdString(e.text()));
         return;
     }

@@ -10,8 +10,8 @@
   ],
   "unreached": [
     {
-      "name": "AcqSampleRange",
-      "header": "src/libs/mne/acq/acq_timebase.h",
+      "name": "SampleRange",
+      "header": "src/libs/mne/acq/stream_timebase.h",
       "reason": "T13.10 pending"
     },
     {

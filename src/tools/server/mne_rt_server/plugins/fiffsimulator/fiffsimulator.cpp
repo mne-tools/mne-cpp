@@ -21,9 +21,9 @@
 #include <mne/base/json.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/acq/acq_device_registry.h>
-#include <mne/acq/acq_eigen.h>
-#include <mne/acq/fiff/acq_fiff_replay.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/eigen_adapters.h>
+#include <mne/acq/fiff/fiff_replay_backend.h>
 #include <mne/io/io.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -322,18 +322,18 @@ bool FiffSimulator::start()
         return false;
     }
     registerFiffScheme();
-    const AcqUri uri{"fiff",
-                     m_RawInfo.info.filename, // the file whose info clients got
-                     {{"loop", "1"},
-                      {"speed", std::to_string(m_AccelerationFactor)},
-                      {"block", std::to_string(m_uiBufferSampleSize)},
-                      {"events", "0"}}};
-    auto device = AcqDevice::open(uri.toString());
+    const DeviceURI uri{"fiff",
+                        m_RawInfo.info.filename, // the file whose info clients got
+                        {{"loop", "1"},
+                         {"speed", std::to_string(m_AccelerationFactor)},
+                         {"block", std::to_string(m_uiBufferSampleSize)},
+                         {"events", "0"}}};
+    auto device = AcquisitionDevice::open(uri.toString());
     if (!device) {
         Log::warning("[FiffSimulator::start] {}", device.error().text());
         return false;
     }
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
     if (!reader || !device->start().ok()) {
         Log::warning("[FiffSimulator::start] Cannot start the replay of {}", m_RawInfo.info.filename);
         return false;
@@ -401,7 +401,7 @@ void FiffSimulator::run()
     while (m_bIsRunning) {
         const auto block = mne::read(*m_reader, m_uiBufferSampleSize, data, std::chrono::milliseconds(100));
         if (!block) {
-            if (block.error().code() != AcqErrorCode::Timeout) {
+            if (block.error().code() != StreamErrorCode::Timeout) {
                 Log::warning("[FiffSimulator::run] {}", block.error().text());
                 return;
             }

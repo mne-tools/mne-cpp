@@ -523,7 +523,7 @@ void AlignWizard::refreshFiducialUi()
             QStringLiteral("Capture %1").arg(fiducialName(m_selectedFiducial)));
     }
     if (m_pFidUndoBtn) {
-        m_pFidUndoBtn->setEnabled(m_pPoints->count_of(PointKind::Fiducial) > 0);
+        m_pFidUndoBtn->setEnabled(m_pPoints->count_of(DigitizedPointKind::Fiducial) > 0);
     }
 }
 
@@ -540,7 +540,7 @@ void AlignWizard::onCaptureFiducial()
     }
 
     DigitizedPoint p;
-    p.kind = PointKind::Fiducial;
+    p.kind = DigitizedPointKind::Fiducial;
     p.label = fiducialName(target).toStdString();
     p.ident_number = static_cast<int>(target);
     p.position = toEigen(m_lastLivePos);
@@ -564,7 +564,7 @@ void AlignWizard::onCaptureFiducial()
 
 void AlignWizard::onUndoFiducial()
 {
-    m_pPoints->undo_last(PointKind::Fiducial);
+    m_pPoints->undo_last(DigitizedPointKind::Fiducial);
 }
 
 //=============================================================================================================
@@ -605,7 +605,7 @@ QWidget* AlignWizard::buildEegCapPage()
 QString AlignWizard::nextEegLabel(int* outIdent) const
 {
     const QStringList names = electrodeNames(m_capKind);
-    const int captured = m_pPoints->count_of(PointKind::Eeg);
+    const int captured = m_pPoints->count_of(DigitizedPointKind::Eeg);
     if (captured >= names.size()) {
         if (outIdent)
             *outIdent = 0;
@@ -622,7 +622,7 @@ void AlignWizard::refreshEegUi()
         return;
 
     const QStringList names = electrodeNames(m_capKind);
-    const int captured = m_pPoints->count_of(PointKind::Eeg);
+    const int captured = m_pPoints->count_of(DigitizedPointKind::Eeg);
 
     if (m_pEegList->count() != names.size()) {
         m_pEegList->clear();
@@ -666,7 +666,7 @@ void AlignWizard::onCaptureEeg()
         return;
 
     DigitizedPoint p;
-    p.kind = PointKind::Eeg;
+    p.kind = DigitizedPointKind::Eeg;
     p.label = name.toStdString();
     p.ident_number = ident;
     p.position = toEigen(m_lastLivePos);
@@ -675,7 +675,7 @@ void AlignWizard::onCaptureEeg()
 
 void AlignWizard::onUndoEeg()
 {
-    m_pPoints->undo_last(PointKind::Eeg);
+    m_pPoints->undo_last(DigitizedPointKind::Eeg);
 }
 
 //=============================================================================================================
@@ -718,7 +718,7 @@ void AlignWizard::refreshHeadShapeUi()
 {
     if (!m_pHspCountLabel)
         return;
-    const int n = m_pPoints->count_of(PointKind::HeadShape);
+    const int n = m_pPoints->count_of(DigitizedPointKind::HeadShape);
     m_pHspCountLabel->setText(QStringLiteral("Captured head-shape points: <b>%1</b>").arg(n));
     if (m_pHspCaptureBtn)
         m_pHspCaptureBtn->setEnabled(m_haveLive);
@@ -730,9 +730,9 @@ void AlignWizard::onCaptureHsp()
 {
     if (!m_haveLive)
         return;
-    const int n = m_pPoints->count_of(PointKind::HeadShape);
+    const int n = m_pPoints->count_of(DigitizedPointKind::HeadShape);
     DigitizedPoint p;
-    p.kind = PointKind::HeadShape;
+    p.kind = DigitizedPointKind::HeadShape;
     p.label = std::format("HSP-{}", n + 1);
     p.ident_number = n + 1;
     p.position = toEigen(m_lastLivePos);
@@ -741,7 +741,7 @@ void AlignWizard::onCaptureHsp()
 
 void AlignWizard::onUndoHsp()
 {
-    m_pPoints->undo_last(PointKind::HeadShape);
+    m_pPoints->undo_last(DigitizedPointKind::HeadShape);
 }
 
 //=============================================================================================================
@@ -846,9 +846,9 @@ QWidget* AlignWizard::buildSavePage()
 void AlignWizard::refreshSaveUi()
 {
     if (m_pSaveSummaryLabel) {
-        const int nFid = m_pPoints->count_of(PointKind::Fiducial);
-        const int nEeg = m_pPoints->count_of(PointKind::Eeg);
-        const int nHsp = m_pPoints->count_of(PointKind::HeadShape);
+        const int nFid = m_pPoints->count_of(DigitizedPointKind::Fiducial);
+        const int nEeg = m_pPoints->count_of(DigitizedPointKind::Eeg);
+        const int nHsp = m_pPoints->count_of(DigitizedPointKind::HeadShape);
         m_pSaveSummaryLabel->setText(
             QStringLiteral("BEM: <b>%1</b><br>"
                            "Cap: <b>%2</b><br>"
@@ -876,7 +876,7 @@ void AlignWizard::refreshSaveUi()
         m_pSaveTransBtn->setEnabled(m_pPoints->has_all_twin_fiducials() && m_pPoints->has_fiducial(FiducialId::NAS) && m_pPoints->has_fiducial(FiducialId::LPA) && m_pPoints->has_fiducial(FiducialId::RPA));
     }
     if (m_pSaveDigiBtn) {
-        m_pSaveDigiBtn->setEnabled(m_pPoints->count_of(PointKind::Fiducial) > 0 || m_pPoints->count_of(PointKind::Eeg) > 0 || m_pPoints->count_of(PointKind::HeadShape) > 0);
+        m_pSaveDigiBtn->setEnabled(m_pPoints->count_of(DigitizedPointKind::Fiducial) > 0 || m_pPoints->count_of(DigitizedPointKind::Eeg) > 0 || m_pPoints->count_of(DigitizedPointKind::HeadShape) > 0);
     }
 }
 
@@ -909,9 +909,9 @@ void AlignWizard::refreshDoneUi()
 {
     if (!m_pDoneLabel)
         return;
-    const int nFid = m_pPoints->count_of(PointKind::Fiducial);
-    const int nEeg = m_pPoints->count_of(PointKind::Eeg);
-    const int nHsp = m_pPoints->count_of(PointKind::HeadShape);
+    const int nFid = m_pPoints->count_of(DigitizedPointKind::Fiducial);
+    const int nEeg = m_pPoints->count_of(DigitizedPointKind::Eeg);
+    const int nHsp = m_pPoints->count_of(DigitizedPointKind::HeadShape);
 
     QString html = QStringLiteral(
                        "<b>BEM:</b> %1<br>"
@@ -1004,7 +1004,7 @@ void AlignWizard::onLoadDigiFiff()
         p.position = Eigen::Vector3f(dp.r[0], dp.r[1], dp.r[2]);
         switch (dp.kind) {
             case FIFFV_POINT_CARDINAL: {
-                p.kind = PointKind::Fiducial;
+                p.kind = DigitizedPointKind::Fiducial;
                 // FIFF cardinal idents: 1=LPA, 2=Nasion, 3=RPA (mne-python convention).
                 FiducialId id = FiducialId::NAS;
                 switch (dp.ident) {
@@ -1027,12 +1027,12 @@ void AlignWizard::onLoadDigiFiff()
                 break;
             }
             case FIFFV_POINT_EEG:
-                p.kind = PointKind::Eeg;
+                p.kind = DigitizedPointKind::Eeg;
                 p.ident_number = eegIdent++;
                 p.label = std::format("EEG-{}", p.ident_number);
                 break;
             case FIFFV_POINT_EXTRA:
-                p.kind = PointKind::HeadShape;
+                p.kind = DigitizedPointKind::HeadShape;
                 p.ident_number = hspIdent++;
                 p.label = std::format("HSP-{}", p.ident_number);
                 break;

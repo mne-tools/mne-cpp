@@ -22,11 +22,11 @@
 //=============================================================================================================
 
 #include "brainamp_transport.h"
-#include "../acq_devices.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../device_schemes.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,15 +62,15 @@ struct Config
     bool simulate = false;
     BrainAmpSetup setup;
     BrainAmpSimulation simulation;
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<BrainAmpResolution> parseResolution(const AcqUri& uri)
+StreamExpected<BrainAmpResolution> parseResolution(const DeviceURI& uri)
 {
     const auto value = uri.param("resolution");
     if (!value || *value == "100nV") {
@@ -88,7 +88,7 @@ AcqExpected<BrainAmpResolution> parseResolution(const AcqUri& uri)
     return invalid("resolution=" + std::string(*value) + " is not one of 100nV, 500nV, 10uV, 152.6uV");
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     if (!uri.target.empty()) {
         return invalid("target '" + uri.target + "': brainamp:// takes no target, only parameters");
@@ -105,9 +105,9 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     const auto gain = paramDouble(uri, "gain", 1.0, 0.0, 1e6);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), channels.error(), block.error(), resolution.error(), lowpass.error(),
-                                  dc.error(), seed.error(), amplifiers.error(), realtime.error(), duration.error(),
-                                  gain.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), channels.error(), block.error(), resolution.error(), lowpass.error(),
+                                     dc.error(), seed.error(), amplifiers.error(), realtime.error(), duration.error(),
+                                     gain.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -134,39 +134,39 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     return c;
 }
 
-AcqStreamInfo streamInfo(const Config& config, const std::string& source)
+StreamInfo streamInfo(const Config& config, const std::string& source)
 {
-    AcqStreamInfo info;
+    StreamInfo info;
     info.name = "eeg";
     info.sourceId = source;
-    info.format = AcqSampleFormat::Int16;
-    info.layout = AcqLayout::Interleaved;
+    info.format = SampleFormat::Int16;
+    info.layout = SampleLayout::Interleaved;
     info.sfreq = kBrainAmpRate;
     const double step = brainAmpVoltsPerBit(config.setup.resolution);
     for (std::size_t c = 0; c < config.setup.channels.size(); ++c) {
-        AcqChannelInfo channel;
+        StreamChannelInfo channel;
         channel.name = std::format("EEG {:03}", c + 1);
-        channel.kind = AcqChannelKind::Eeg;
-        channel.unit = AcqUnit::Volt;
+        channel.kind = StreamChannelKind::Eeg;
+        channel.unit = StreamUnit::Volt;
         channel.scale = step;
         channel.rangeMin = -32768.0 * step;
         channel.rangeMax = 32767.0 * step;
         info.channels.push_back(std::move(channel));
     }
-    AcqChannelInfo marker;
+    StreamChannelInfo marker;
     marker.name = "STI 014";
-    marker.kind = AcqChannelKind::Stim;
-    marker.unit = AcqUnit::None;
+    marker.kind = StreamChannelKind::Stim;
+    marker.unit = StreamUnit::None;
     info.channels.push_back(std::move(marker));
     info.properties = {{"lowpass", config.setup.lowPass250Hz ? "250 Hz" : "1000 Hz"},
                        {"coupling", config.setup.dcCoupling ? "DC" : "AC"}};
     return info;
 }
 
-class BrainAmpBackend final : public AcqBackend
+class BrainAmpBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -188,22 +188,22 @@ public:
             std::find(slots.begin(), slots.end(), BrainAmpAmplifier::None) - slots.begin());
         const std::size_t needed = (config->setup.channels.size() + kBrainAmpChannelsPerAmplifier - 1) / kBrainAmpChannelsPerAmplifier;
         if (connected < needed) {
-            return AcqError(AcqErrorCode::DeviceNotFound,
-                            std::format("{} channels need {} amplifiers, {} connected", config->setup.channels.size(), needed, connected));
+            return StreamError(StreamErrorCode::DeviceNotFound,
+                               std::format("{} channels need {} amplifiers, {} connected", config->setup.channels.size(), needed, connected));
         }
-        if (AcqError e = transport->setup(config->setup); !e.ok()) {
+        if (StreamError e = transport->setup(config->setup); !e.ok()) {
             return e;
         }
 
         std::unique_ptr<BrainAmpBackend> backend(new BrainAmpBackend(*config, std::move(transport), uri.toString()));
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = std::max<std::size_t>(16 * config->setup.points, static_cast<std::size_t>(kBrainAmpRate));
         auto writer = backend->addInputStream(streamInfo(*config, backend->m_transport->description()), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~BrainAmpBackend() override
@@ -214,25 +214,25 @@ public:
     BrainAmpBackend(const BrainAmpBackend&) = delete;
     BrainAmpBackend& operator=(const BrainAmpBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"brainamp", "", "BrainAmp, " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->start(); !e.ok()) {
+        if (StreamError e = m_transport->start(); !e.ok()) {
             return e;
         }
         m_marker = 0;
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = kBrainAmpRate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
 
         m_stop.store(false, std::memory_order_relaxed);
@@ -269,7 +269,7 @@ private:
         const std::size_t width = m_config.setup.channels.size() + 1;
         while (!m_stop.load(std::memory_order_acquire)) {
             auto view = m_writer->beginWrite(points, kPoll);
-            if (!view && view.error() == AcqErrorCode::Timeout) {
+            if (!view && view.error() == StreamErrorCode::Timeout) {
                 continue; // a gating reader has not freed the space yet
             }
             if (!view) {
@@ -281,7 +281,7 @@ private:
             auto* target = direct ? reinterpret_cast<std::int16_t*>(view->part(0).at(0, 0)) : m_scratch.data();
             auto got = m_transport->read(std::span<std::int16_t>(target, points * width));
             if (!got) {
-                if (got.error() == AcqErrorCode::EndOfStream) {
+                if (got.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(got.error());
@@ -295,7 +295,7 @@ private:
             if (!direct) {
                 const std::byte* from = reinterpret_cast<const std::byte*>(m_scratch.data());
                 for (std::size_t p = 0; p < view->partCount(); ++p) {
-                    const AcqWritePart& part = view->part(p);
+                    const SampleBlockWritePart& part = view->part(p);
                     const std::size_t bytes = part.samples * width * sizeof(std::int16_t);
                     std::memcpy(part.at(0, 0), from, bytes);
                     from += bytes;
@@ -315,7 +315,7 @@ private:
         for (std::size_t s = 0; s < points; ++s) {
             const std::int16_t marker = block[s * width + width - 1];
             if (marker != m_marker && marker != 0) {
-                if (AcqError e = m_writer->pushEvent({first + s, 0, marker}); !e.ok()) {
+                if (StreamError e = m_writer->pushEvent({first + s, 0, marker}); !e.ok()) {
                     reportError(e);
                     return false;
                 }
@@ -329,15 +329,15 @@ private:
     std::unique_ptr<BrainAmpTransport> m_transport;
     std::string m_uri;
     std::vector<std::int16_t> m_scratch; // one block, for blocks that wrap around the ring's end
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::int16_t m_marker = 0; // marker word of the previous point; owned by the acquisition thread
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "brainamp";
     info.description = "Brain Products BrainAmp amplifiers (up to four, 32 channels each) at 5 kHz in their 16-bit "
                        "wire format with the marker word; simulate=1 digitises a synthetic:// session instead.";
@@ -360,9 +360,9 @@ AcqSchemeInfo schemeInfo()
     return info;
 }
 
-std::vector<AcqDiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
+std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
 {
-    std::vector<AcqDiscoveredDevice> found;
+    std::vector<DiscoveredDevice> found;
     if (auto driver = openBrainAmpDriver()) {
         found.push_back({"brainamp://", "BrainAmp", "brainamp", (*driver)->description(), true});
     }
@@ -387,18 +387,18 @@ const Registrar kRegistrar;
 //=============================================================================================================
 
 #if !defined(MNE_ACQ_BRAINAMP_HARDWARE)
-AcqExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriver()
+StreamExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriver()
 {
-    return AcqError(AcqErrorCode::BackendUnavailable,
-                    "this build has no BrainAmp driver interface (it needs Windows and the BrainAmp SDK header, "
-                    "CMake variable MNE_BRAINAMP_SDK_DIR); use simulate=1 for the simulator");
+    return StreamError(StreamErrorCode::BackendUnavailable,
+                       "this build has no BrainAmp driver interface (it needs Windows and the BrainAmp SDK header, "
+                       "CMake variable MNE_BRAINAMP_SDK_DIR); use simulate=1 for the simulator");
 }
 #endif
 
 //=============================================================================================================
 
-AcqError mne::registerBrainAmpScheme()
+StreamError mne::registerBrainAmpScheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &BrainAmpBackend::open, &discover);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &BrainAmpBackend::open, &discover);
     return result;
 }

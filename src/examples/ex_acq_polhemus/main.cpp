@@ -18,10 +18,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/acq/acq_convert.h>
-#include <mne/acq/acq_device.h>
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/devices/polhemus/acquired_points.h>
+#include <mne/acq/sample_convert.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 #include <mne/acq/devices/polhemus/polhemus_coregistration.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
@@ -247,12 +247,12 @@ int main()
     register_polhemus_scheme();
     // Stylus on station 1, head tracker on station 2; the simulated stylus button is pressed every 0.4 s.
     // A Fastrak on a serial port: "polhemus:///dev/cu.usbserial-1?stations=1,2"
-    auto device = AcqDevice::open("polhemus://?simulate=1&stations=1,2&button=0.4");
+    auto device = AcquisitionDevice::open("polhemus://?simulate=1&stations=1,2&button=0.4");
     if (!device) {
         std::fprintf(stderr, "Cannot open the digitizer: %s\n", device.error().text().c_str());
         return EXIT_FAILURE;
     }
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless); // 14 channels: per station X Y Z (m), QW QX QY QZ
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless); // 14 channels: per station X Y Z (m), QW QX QY QZ
     if (!reader || !device->start().ok()) {
         return EXIT_FAILURE;
     }
@@ -271,9 +271,9 @@ int main()
         if (!view) {
             break;
         }
-        const AcqBlockView& block = **view;
+        const SampleBlock& block = **view;
         std::vector<float> frames(kWidth * block.sampleCount());
-        if (!decode(block, AcqMatrixRef<float>::columnMajor(frames.data(), kWidth, block.sampleCount())).ok()) {
+        if (!decode(block, StridedMatrixRef<float>::columnMajor(frames.data(), kWidth, block.sampleCount())).ok()) {
             break;
         }
         for (std::size_t i = 0; i < block.sampleCount(); ++i) {
@@ -297,7 +297,7 @@ int main()
     const bool registered = penAt.size() == 3 && coreg.compute_registration();
     //! [polhemus_coregistration_usage]
     const Eigen::Vector3f mapped = registered ? Eigen::Vector3f((coreg.world_to_model() * penAt[1].homogeneous()).head<3>()) : Eigen::Vector3f::Zero();
-    ok &= expect(registered && coreg.acquired_points().has_all_fiducials() && coreg.acquired_points().count_of(PointKind::Fiducial) == 3 &&
+    ok &= expect(registered && coreg.acquired_points().has_all_fiducials() && coreg.acquired_points().count_of(DigitizedPointKind::Fiducial) == 3 &&
                      (mapped - truth * penAt[1]).norm() < 1e-5f,
                  "PolhemusCoregistration maps the LPA captured at a stylus button press onto its model position");
 
@@ -333,17 +333,17 @@ int main()
     }
     //! [polhemus_figure]
 
-    //! [acquired_points_usage]
-    AcquiredPoints points;
+    //! [digitized_point_set_usage]
+    DigitizedPointSet points;
     int changes = 0;
     points.set_on_changed([&changes] { ++changes; }); // a Qt application emits a signal here
-    points.append({PointKind::HeadShape, "HSP-1", 1, Eigen::Vector3f(0.0f, 0.08f, 0.05f)});
-    points.append({PointKind::Eeg, "Cz", 1, Eigen::Vector3f(0.0f, 0.0f, 0.09f)});
-    points.undo_last(PointKind::HeadShape);
+    points.append({DigitizedPointKind::HeadShape, "HSP-1", 1, Eigen::Vector3f(0.0f, 0.08f, 0.05f)});
+    points.append({DigitizedPointKind::Eeg, "Cz", 1, Eigen::Vector3f(0.0f, 0.0f, 0.09f)});
+    points.undo_last(DigitizedPointKind::HeadShape);
     const DigitizedPoint& kept = points.points().front(); // kind, label, FIFF ident, position (m)
-    //! [acquired_points_usage]
-    ok &= expect(points.points().size() == 1 && kept.label == "Cz" && kept.position.z() == 0.09f && points.count_of(PointKind::Eeg) == 1 && !points.has_all_fiducials() && changes == 3,
-                 "AcquiredPoints keeps Cz after undoing the head-shape point");
+    //! [digitized_point_set_usage]
+    ok &= expect(points.points().size() == 1 && kept.label == "Cz" && kept.position.z() == 0.09f && points.count_of(DigitizedPointKind::Eeg) == 1 && !points.has_all_fiducials() && changes == 3,
+                 "DigitizedPointSet keeps Cz after undoing the head-shape point");
 
     std::printf("%s\n", ok ? "All Polhemus checks passed." : "Polhemus checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

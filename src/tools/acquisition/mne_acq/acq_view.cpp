@@ -16,8 +16,8 @@
 
 #include "acq_view.h"
 
-#include <mne/acq/acq_eigen.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/eigen_adapters.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/base/raster_image.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -137,7 +137,7 @@ std::vector<TraceBuffer::ChannelSpec> channelSpecs(const Info& info)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-AcqView::AcqView(AcqDevice& device, double window)
+AcqView::AcqView(AcquisitionDevice& device, double window)
 : m_device(device)
 , m_window(window)
 {
@@ -162,7 +162,7 @@ AcqView::AcqView(AcqDevice& device, double window)
 
 std::string AcqView::open()
 {
-    auto reader = m_device.stream().reader(AcqReader::ReadMode::Lossless);
+    auto reader = m_device.stream().reader(StreamReader::ReadMode::Lossless);
     if (!reader) {
         return reader.error().text();
     }
@@ -191,7 +191,7 @@ std::string AcqView::open()
 
 std::string AcqView::start()
 {
-    const AcqError started = m_device.start();
+    const StreamError started = m_device.start();
     return started.ok() ? std::string() : started.text();
 }
 
@@ -208,17 +208,17 @@ void AcqView::poll()
         // At least one sample: with none, acquire() returns an empty view instead of EndOfStream at the end
         auto acquired = m_reader->acquire(1, 0ms);
         if (!acquired) {
-            const AcqErrorCode code = acquired.error().code();
-            m_ended = code == AcqErrorCode::EndOfStream || code == AcqErrorCode::DeviceStopped;
+            const StreamErrorCode code = acquired.error().code();
+            m_ended = code == StreamErrorCode::EndOfStream || code == StreamErrorCode::DeviceStopped;
             break;
         }
-        AcqBlockView& acquiredView = *acquired;
+        SampleBlock& acquiredView = *acquired;
         if (acquiredView.sampleCount() == 0) {
             static_cast<void>(m_reader->release(acquiredView));
             break;
         }
         m_block.resize(m_channels, static_cast<Eigen::Index>(acquiredView.sampleCount()));
-        const AcqError decoded = decode(acquiredView, ref(m_block));
+        const StreamError decoded = decode(acquiredView, ref(m_block));
         for (const auto* part : {&acquiredView.events().first, &acquiredView.events().second}) {
             m_events.insert(m_events.end(), part->begin(), part->end());
         }
@@ -236,10 +236,10 @@ void AcqView::poll()
     }
     const auto bar = static_cast<int>(m_next % width);
     // Events older than one sweep have been overwritten.
-    std::erase_if(m_events, [&](const AcqEvent& e) { return e.sample + width < m_next; });
+    std::erase_if(m_events, [&](const StreamEvent& e) { return e.sample + width < m_next; });
     std::vector<TraceMarkers::Event> markers;
     markers.reserve(m_events.size() + 1);
-    for (const AcqEvent& e : m_events) {
+    for (const StreamEvent& e : m_events) {
         markers.push_back({static_cast<int>(e.sample % width), e.code, Color::black(), std::to_string(e.code)});
     }
     markers.push_back({bar, 0, Color{0, 110, 230}, "now"});

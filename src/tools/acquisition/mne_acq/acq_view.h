@@ -53,7 +53,7 @@ public:
      * @param[in] device   Opened source; must outlive the view.
      * @param[in] window   Visible time window in seconds.
      */
-    AcqView(mne::AcqDevice& device, double window);
+    AcqView(mne::AcquisitionDevice& device, double window);
 
     //=========================================================================================================
     /**
@@ -124,16 +124,16 @@ public:
     bool save_screenshot(const std::string& path, int width, int height);
 
 private:
-    mne::AcqDevice& m_device;
+    mne::AcquisitionDevice& m_device;
     double m_window;
-    std::optional<mne::AcqReader> m_reader;
+    std::optional<mne::StreamReader> m_reader;
     mne::viz::TraceBuffer m_buffer;
     mne::viz::TraceBrowserClient m_browser;
     Eigen::Index m_channels = 0;
     Eigen::Index m_width = 2;
     Eigen::MatrixXd m_sweep;
     Eigen::MatrixXd m_block;
-    std::vector<mne::AcqEvent> m_events;
+    std::vector<mne::StreamEvent> m_events;
     std::uint64_t m_next = 0;
     bool m_ended = false;
 };
@@ -152,6 +152,6 @@ private:
  *
  * @return 0, or 2 when the source, the window or the screenshot fails.
  */
-int runAcqView(int& argc, char** argv, mne::AcqDevice& device, double window, double duration, const std::string& screenshot);
+int runAcqView(int& argc, char** argv, mne::AcquisitionDevice& device, double window, double duration, const std::string& screenshot);
 
 #endif // MNE_ACQ_VIEW_H

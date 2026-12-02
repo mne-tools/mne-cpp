@@ -22,8 +22,8 @@
 #include "FormFiles/brainampsetupwidget.h"
 #include "FormFiles/brainampsetupprojectwidget.h"
 #include <mne/base/log.h>
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/io/io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
@@ -122,13 +122,13 @@ std::string BrainAMP::uri() const
 bool BrainAMP::start()
 {
     mne::registerBrainAmpScheme();
-    auto device = mne::AcqDevice::open(uri());
+    auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         Log::warning("[BrainAMP::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
     }
     auto fiffInfo = mne::toInfo(*device->stream().info());
-    auto reader = device->stream().reader(mne::AcqReader::ReadMode::Lossless);
+    auto reader = device->stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[BrainAMP::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
         return false;
@@ -138,7 +138,7 @@ bool BrainAMP::start()
     m_pRMTSA_BrainAMP->measurementData()->initFromInfo(std::make_shared<Info>(std::move(*fiffInfo)));
     m_pRMTSA_BrainAMP->measurementData()->setMultiArraySize(1);
 
-    if (mne::AcqError e = device->start(); !e.ok()) {
+    if (mne::StreamError e = device->start(); !e.ok()) {
         Log::warning("[BrainAMP::start] {}", QString::fromStdString(e.text()).toStdString());
         return false;
     }
@@ -156,7 +156,7 @@ bool BrainAMP::stop()
     wait();
 
     m_device.close();
-    m_reader = mne::AcqReader();
+    m_reader = mne::StreamReader();
 
     // Clear all data in the buffer connected to displays and other plugins
     m_pRMTSA_BrainAMP->measurementData()->clear();
@@ -227,11 +227,11 @@ void BrainAMP::run()
     const std::size_t channels = m_reader.channelCount();
     MatrixXd block(static_cast<Index>(channels), m_iSamplesPerBlock);
     while (!isInterruptionRequested()) {
-        const auto read = m_reader.read(mne::AcqMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
+        const auto read = m_reader.read(mne::StridedMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
                                         std::chrono::milliseconds(100));
         if (read) {
             m_pRMTSA_BrainAMP->measurementData()->setValue(block);
-        } else if (read.error() != mne::AcqErrorCode::Timeout && read.error() != mne::AcqErrorCode::Overrun) {
+        } else if (read.error() != mne::StreamErrorCode::Timeout && read.error() != mne::StreamErrorCode::Overrun) {
             Log::warning("[BrainAMP::run] {}", QString::fromStdString(read.error().text()).toStdString());
             return;
         }

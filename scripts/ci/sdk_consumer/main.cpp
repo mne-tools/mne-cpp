@@ -14,7 +14,7 @@
  */
 
 #include <mne/acq/acq.h>
-#include <mne/acq/acq_eigen.h>
+#include <mne/acq/eigen_adapters.h>
 #include <mne/dsp/filter/iir_filter.h>
 #include <mne/core/info.h>
 
@@ -27,12 +27,12 @@ int main()
 {
     using namespace std::chrono_literals;
 
-    auto device = mne::AcqDevice::open("synthetic://?eeg=4&sfreq=250&duration=1&realtime=0&seed=3");
+    auto device = mne::AcquisitionDevice::open("synthetic://?eeg=4&sfreq=250&duration=1&realtime=0&seed=3");
     if (!device) {
         std::fprintf(stderr, "open: %s\n", device.error().text().c_str());
         return EXIT_FAILURE;
     }
-    auto reader = device->stream().reader(mne::AcqReader::ReadMode::Lossless);
+    auto reader = device->stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!reader || !device->start().ok()) {
         std::fprintf(stderr, "cannot start the source\n");
         return EXIT_FAILURE;

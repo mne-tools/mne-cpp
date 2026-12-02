@@ -96,7 +96,7 @@ entries in `screenshots/manifest.json` are the current real grabs.
 | `wizard_step`             | int 0..6 (Setup, Fiducials, EegCap, HeadShape, Verify, Save, Done) | `AlignWizard::goToStep()` is called with the matching `AlignStep` before the grab. |
 | `load_demo_bem`           | bool                                                       | Sets a synthetic BEM path on the wizard so the Setup page reads as "BEM loaded" (no on-disk surfaces are touched). |
 | `load_demo_cap`           | `"10-20"` \| null                                          | Hints which synthetic EEG montage to associate with the EEG-cap page. |
-| `load_demo_digitisation`  | `"demo"` \| null                                           | Pushes the full demo digitisation session (3 fiducials + 8-electrode cap + 40 HSP points) into the shared `AcquiredPoints` store before the grab. |
+| `load_demo_digitisation`  | `"demo"` \| null                                           | Pushes the full demo digitisation session (3 fiducials + 8-electrode cap + 40 HSP points) into the shared `DigitizedPointSet` store before the grab. |
 | `simulate_capture`        | `{ kind: "fiducial"\|"eeg"\|"hsp", count: N }`             | Appends only the requested subset to the point store — used to show partial progress on each capture page. |
 | `fixtures`                | array of named fixture ids                                 | Same `AppFixtureLoaders` escape hatch as `mne_inspect_app`. |
 

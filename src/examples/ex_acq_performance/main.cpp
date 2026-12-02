@@ -225,7 +225,7 @@ std::int64_t nowNs()
  * (macOS) or the right to raise the priority (Linux without CAP_SYS_NICE) the thread still runs.
  */
 template<typename Body>
-std::thread startGated(std::atomic<bool>& go, Body body, const AcqThreadPolicy& policy = {})
+std::thread startGated(std::atomic<bool>& go, Body body, const ThreadPolicy& policy = {})
 {
     std::atomic<bool> placed{false};
     std::thread thread([&go, &placed, body, policy] {
@@ -415,7 +415,7 @@ struct ClosedLoopState
 };
 
 /** The card: writes the input ring in 1 ms blocks at the real-time rate and plays the output ring. */
-void runCard(AcqWriter& input, AcqReader& dac, const SignalGenerator& gen, ClosedLoopState& st, double seconds)
+void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen, ClosedLoopState& st, double seconds)
 {
     const auto blocks = static_cast<std::uint64_t>(seconds * kSfreq / static_cast<double>(kBlock));
     const auto period = std::chrono::nanoseconds(static_cast<std::int64_t>(1e9 * kBlock / kSfreq));
@@ -429,14 +429,14 @@ void runCard(AcqWriter& input, AcqReader& dac, const SignalGenerator& gen, Close
         auto view = input.beginWrite(kBlock);
         std::uint64_t s = view->firstSample();
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqWritePart& part = view->part(p);
+            const SampleBlockWritePart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                 auto* frame = reinterpret_cast<std::int16_t*>(part.at(0, i));
                 for (std::size_t c = 0; c < kChannels; ++c) {
                     frame[c] = gen.value(s, c);
                 }
                 if (SignalGenerator::isSpikeStart(s)) {
-                    AcqEvent marker;
+                    StreamEvent marker;
                     marker.sample = s;
                     marker.duration = kSpikeWidth;
                     marker.code = 1;
@@ -484,13 +484,13 @@ void runCard(AcqWriter& input, AcqReader& dac, const SignalGenerator& gen, Close
 }
 
 /** Lossless recorder: every sample of every channel and every spike marker is checked. */
-void runRecorder(AcqReader& reader, const SignalGenerator& gen, ClosedLoopState& st)
+void runRecorder(StreamReader& reader, const SignalGenerator& gen, ClosedLoopState& st)
 {
     while (true) {
         //! [acq_reader_acquire]
         auto view = reader.acquire(kBlock, 100ms);
         if (!view) {
-            if (view.error() == AcqErrorCode::EndOfStream) {
+            if (view.error() == StreamErrorCode::EndOfStream) {
                 break;
             }
             continue;
@@ -500,7 +500,7 @@ void runRecorder(AcqReader& reader, const SignalGenerator& gen, ClosedLoopState&
         std::uint64_t s = view->firstSample();
         std::uint64_t mismatches = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                 const auto* frame = reinterpret_cast<const std::int16_t*>(part.at(0, i));
                 for (std::size_t c = 0; c < kChannels; ++c) {
@@ -509,7 +509,7 @@ void runRecorder(AcqReader& reader, const SignalGenerator& gen, ClosedLoopState&
             }
         }
         for (std::size_t e = 0; e < view->events().size(); ++e) {
-            const AcqEvent& marker = view->events()[e];
+            const StreamEvent& marker = view->events()[e];
             const bool ok = SignalGenerator::isSpikeStart(marker.sample) && marker.duration == kSpikeWidth;
             (ok ? st.markersVerified : st.markerMismatches).fetch_add(1, std::memory_order_relaxed);
         }
@@ -524,15 +524,15 @@ void runRecorder(AcqReader& reader, const SignalGenerator& gen, ClosedLoopState&
 }
 
 /** Closed-loop controller: spike on channel 0 -> biphasic stimulus exactly kStimDelay samples later. */
-void runController(AcqReader& reader, AcqWriter& stimulator, ClosedLoopState& st)
+void runController(StreamReader& reader, StreamWriter& stimulator, ClosedLoopState& st)
 {
-    const AcqTimebase inClock = reader.stream().timebase();
-    const AcqTimebase outClock = stimulator.stream().timebase();
+    const StreamTimebase inClock = reader.stream().timebase();
+    const StreamTimebase outClock = stimulator.stream().timebase();
     bool above = false;
     while (true) {
         auto view = reader.acquire(1, 100ms);
         if (!view) {
-            if (view.error() == AcqErrorCode::EndOfStream) {
+            if (view.error() == StreamErrorCode::EndOfStream) {
                 break;
             }
             continue;
@@ -542,7 +542,7 @@ void runController(AcqReader& reader, AcqWriter& stimulator, ClosedLoopState& st
 
         std::uint64_t s = view->firstSample();
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                 std::int16_t v = 0;
                 std::memcpy(&v, part.at(0, i), sizeof(v));
@@ -555,9 +555,9 @@ void runController(AcqReader& reader, AcqWriter& stimulator, ClosedLoopState& st
                     if (auto at = mapSampleExact(inClock, outClock, s, kStimDelayTicks)) {
                         if (auto pulse = stimulator.beginWriteAt(*at, kStimWidth, 0ns)) {
                             // encode() handles a pulse that crosses the end of the ring (two parts).
-                            AcqConvertOptions raw;
-                            raw.scaling = AcqScaling::Raw;
-                            (void)encode(AcqMatrixRef<const double>::rowMajor(kBiphasic.data(), 1, kStimWidth), *pulse,
+                            SampleConvertOptions raw;
+                            raw.scaling = SampleScaling::Raw;
+                            (void)encode(StridedMatrixRef<const double>::rowMajor(kBiphasic.data(), 1, kStimWidth), *pulse,
                                          raw);
                             stimulator.commit(kStimWidth);
                             scheduled = true;
@@ -580,7 +580,7 @@ struct DisplayFrame
     std::array<double, 4> rms{};
 };
 
-void updateDisplay(AcqReader& display, DisplayFrame& frame)
+void updateDisplay(StreamReader& display, DisplayFrame& frame)
 {
     constexpr std::size_t kWindow = 7500;
     constexpr std::size_t kColumns = 60;
@@ -595,7 +595,7 @@ void updateDisplay(AcqReader& display, DisplayFrame& frame)
     std::array<double, 4> sum{};
     std::size_t i = 0;
     for (std::size_t p = 0; p < view->partCount(); ++p) {
-        const AcqBlockPart& part = view->part(p);
+        const SampleBlockReadPart& part = view->part(p);
         for (std::size_t j = 0; j < part.samples; ++j, ++i) {
             const auto* f = reinterpret_cast<const std::int16_t*>(part.at(0, j));
             const std::size_t col = i * kColumns / kWindow;
@@ -625,7 +625,7 @@ void updateDisplay(AcqReader& display, DisplayFrame& frame)
 
 constexpr int kDashboardLines = 11;
 
-void printDashboard(const ClosedLoopState& st, const DisplayFrame& frame, const AcqReader& recorder,
+void printDashboard(const ClosedLoopState& st, const DisplayFrame& frame, const StreamReader& recorder,
                     double elapsed, bool redraw)
 {
     if (redraw) {
@@ -667,52 +667,52 @@ bool runClosedLoop(double seconds)
                 "         triggers a biphasic pulse 3 ms later; three readers share the input ring\n\n");
 
     //! [acq_stream_info]
-    AcqStreamInfo inInfo;
+    StreamInfo inInfo;
     inInfo.name = "neural";
-    inInfo.format = AcqSampleFormat::Int16;
+    inInfo.format = SampleFormat::Int16;
     inInfo.sfreq = kSfreq;
     inInfo.channels.resize(kChannels);
     for (std::size_t c = 0; c < kChannels; ++c) {
         inInfo.channels[c].name = "e" + std::to_string(c);
-        inInfo.channels[c].kind = AcqChannelKind::Seeg;
-        inInfo.channels[c].unit = AcqUnit::Volt;
+        inInfo.channels[c].kind = StreamChannelKind::Seeg;
+        inInfo.channels[c].unit = StreamUnit::Volt;
         inInfo.channels[c].scale = 0.195e-6;
     }
     //! [acq_stream_info]
-    AcqStreamInfo outInfo;
+    StreamInfo outInfo;
     outInfo.name = "stim";
-    outInfo.direction = AcqDirection::Output;
-    outInfo.format = AcqSampleFormat::Int16;
+    outInfo.direction = StreamDirection::Output;
+    outInfo.format = SampleFormat::Int16;
     outInfo.sfreq = kSfreq;
     outInfo.channels.resize(1);
     outInfo.channels[0].name = "stim0";
-    outInfo.channels[0].kind = AcqChannelKind::StimCurrent;
-    outInfo.channels[0].unit = AcqUnit::Ampere;
+    outInfo.channels[0].kind = StreamChannelKind::StimCurrent;
+    outInfo.channels[0].unit = StreamUnit::Ampere;
     outInfo.channels[0].scale = 1e-6 / 400.0;
-    outInfo.underrunFill = AcqUnderrunFill::Zero;
+    outInfo.underrunFill = UnderrunFill::Zero;
 
     //! [acq_stream_setup]
-    auto input = AcqWriter::create(inInfo);
-    auto stimulator = AcqWriter::create(outInfo);
+    auto input = StreamWriter::create(inInfo);
+    auto stimulator = StreamWriter::create(outInfo);
     if (!input || !stimulator) {
         std::fprintf(stderr, "%s\n", (!input ? input.error() : stimulator.error()).text().c_str());
         return false;
     }
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true;
-    auto dac = stimulator->stream().reader(AcqReader::ReadMode::Lossless, gating);
-    auto recorder = input->stream().reader(AcqReader::ReadMode::Lossless);
-    auto display = input->stream().reader(AcqReader::ReadMode::Latest);
-    auto controller = input->stream().reader(AcqReader::ReadMode::LowLatency);
+    auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
+    auto recorder = input->stream().reader(StreamReader::ReadMode::Lossless);
+    auto display = input->stream().reader(StreamReader::ReadMode::Latest);
+    auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
     //! [acq_stream_setup]
 
     //! [acq_timebase_setup]
     // One card, one clock: both streams start on the same hardware trigger, so their samples are
     // phase-locked and the controller can schedule a delay sample-exact from input to output.
-    AcqTimebase cardClock;
+    StreamTimebase cardClock;
     cardClock.domain = acqClockDomainId("demo-card:0");
     cardClock.ticksPerSecond = static_cast<std::uint64_t>(kSfreq);
-    cardClock.lock = AcqLockState::PhaseLocked;
+    cardClock.lock = ClockLockState::PhaseLocked;
     input->stream().setTimebase(cardClock);
     stimulator->stream().setTimebase(cardClock);
     //! [acq_timebase_setup]
@@ -728,8 +728,8 @@ bool runClosedLoop(double seconds)
     //! [acq_thread_policy]
     // The closed-loop controller spins on the newest samples: pin it to a core of the ring's NUMA node, so it never
     // wakes up on a cold cache after the scheduler moved it, and raise it above other work.
-    AcqThreadPolicy controllerPolicy;
-    controllerPolicy.priority = AcqThreadPriority::High;
+    ThreadPolicy controllerPolicy;
+    controllerPolicy.priority = ThreadPriority::High;
     if (const auto cpus = acqNumaNodeCpus(std::max(0, input->stream().stats().numaNode)); cpus && cpus->size() > 1) {
         controllerPolicy.cpus = {cpus->back()};
     }
@@ -764,8 +764,8 @@ bool runClosedLoop(double seconds)
     printDashboard(st, frame, *recorder, std::chrono::duration<double>(Clock::now() - start).count(), printed);
 
     //! [acq_stream_stats]
-    const AcqStreamStats produced = input->stream().stats();
-    const AcqReaderStats recorded = recorder->stats();
+    const SampleStreamStats produced = input->stream().stats();
+    const StreamReaderStats recorded = recorder->stats();
     const bool lossless = recorded.lost == 0 && recorded.eventsLost == 0 && recorded.delivered == produced.committed;
     //! [acq_stream_stats]
     const bool ok = lossless && st.sampleMismatches == 0 && st.markerMismatches == 0 &&
@@ -894,7 +894,7 @@ struct DeviceClass
     const char* name;
     std::size_t channels;
     double sfreq;
-    AcqSampleFormat format;
+    SampleFormat format;
 };
 
 struct ThroughputResult
@@ -922,7 +922,7 @@ std::uint64_t sumWords(const std::byte* data, std::size_t bytes) noexcept
 
 ThroughputResult measure(const DeviceClass& dev, double seconds)
 {
-    AcqStreamInfo info;
+    StreamInfo info;
     info.name = dev.name;
     info.format = dev.format;
     info.sfreq = dev.sfreq;
@@ -948,18 +948,18 @@ ThroughputResult measure(const DeviceClass& dev, double seconds)
         capacity /= 2;
     }
     const std::size_t ringBytes = capacity * info.frameBytes();
-    AcqStreamOptions dma;
+    SampleStreamOptions dma;
     dma.external.data = static_cast<std::byte*>(::operator new(ringBytes, std::align_val_t(4096)));
     dma.external.bytes = ringBytes;
-    dma.external.memory = {AcqMemoryKind::HostPinned, 0};
+    dma.external.memory = {RingMemoryKind::HostPinned, 0};
     dma.external.release = [data = dma.external.data] {
         ::operator delete(data, std::align_val_t(4096));
     };
     std::byte* const cardBuffer = dma.external.data;
-    auto writer = AcqWriter::create(info, dma);
-    auto recorder = writer->stream().reader(AcqReader::ReadMode::Lossless);
-    auto display = writer->stream().reader(AcqReader::ReadMode::Latest);
-    auto lowLatency = writer->stream().reader(AcqReader::ReadMode::LowLatency);
+    auto writer = StreamWriter::create(info, dma);
+    auto recorder = writer->stream().reader(StreamReader::ReadMode::Lossless);
+    auto display = writer->stream().reader(StreamReader::ReadMode::Latest);
+    auto lowLatency = writer->stream().reader(StreamReader::ReadMode::LowLatency);
     std::vector<std::atomic<std::int64_t>> commitNs(kCommitSlots);
     LatencyHistogram latency;
     std::atomic<std::uint64_t> recorderSum{0};
@@ -974,7 +974,7 @@ ThroughputResult measure(const DeviceClass& dev, double seconds)
         while (true) {
             auto view = recorder->acquire(block, 100ms);
             if (!view) {
-                if (view.error() == AcqErrorCode::EndOfStream) {
+                if (view.error() == StreamErrorCode::EndOfStream) {
                     break;
                 }
                 continue;
@@ -993,7 +993,7 @@ ThroughputResult measure(const DeviceClass& dev, double seconds)
         while (true) {
             auto view = lowLatency->acquire(1, 100ms);
             if (!view) {
-                if (view.error() == AcqErrorCode::EndOfStream) {
+                if (view.error() == StreamErrorCode::EndOfStream) {
                     break;
                 }
                 continue;
@@ -1008,7 +1008,7 @@ ThroughputResult measure(const DeviceClass& dev, double seconds)
         while (true) {
             auto view = display->acquire(block, 100ms, block);
             if (!view) {
-                if (view.error() == AcqErrorCode::EndOfStream) {
+                if (view.error() == StreamErrorCode::EndOfStream) {
                     break;
                 }
                 continue;
@@ -1068,12 +1068,12 @@ ThroughputResult measure(const DeviceClass& dev, double seconds)
 bool runThroughput(double seconds)
 {
     static constexpr std::array<DeviceClass, 6> kClasses{{
-        {"64-ch EEG, 1 kHz float32", 64, 1000.0, AcqSampleFormat::Float32},
-        {"256-ch HD-EEG/OPM, 5 kHz float32", 256, 5000.0, AcqSampleFormat::Float32},
-        {"1000-ch array, 20 kHz float32", 1000, 20000.0, AcqSampleFormat::Float32},
-        {"4 x 384-ch probes, 30 kHz int16", 1536, 30000.0, AcqSampleFormat::Int16},
-        {"32-coil MR receiver, 10 MS/s cint16", 32, 10.0e6, AcqSampleFormat::ComplexInt16},
-        {"4-ch digitizer card, 250 MS/s int16", 4, 250.0e6, AcqSampleFormat::Int16},
+        {"64-ch EEG, 1 kHz float32", 64, 1000.0, SampleFormat::Float32},
+        {"256-ch HD-EEG/OPM, 5 kHz float32", 256, 5000.0, SampleFormat::Float32},
+        {"1000-ch array, 20 kHz float32", 1000, 20000.0, SampleFormat::Float32},
+        {"4 x 384-ch probes, 30 kHz int16", 1536, 30000.0, SampleFormat::Int16},
+        {"32-coil MR receiver, 10 MS/s cint16", 32, 10.0e6, SampleFormat::ComplexInt16},
+        {"4-ch digitizer card, 250 MS/s int16", 4, 250.0e6, SampleFormat::Int16},
     }};
     std::printf("\nPart 2 - sustained throughput, the card writes 1 ms blocks into the ring by DMA (no host copy);\n"
                 "         per stream: a Lossless recorder that checksums every byte, a Latest display and a\n"

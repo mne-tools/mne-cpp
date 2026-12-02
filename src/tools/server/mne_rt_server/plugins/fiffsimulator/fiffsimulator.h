@@ -21,8 +21,8 @@
 
 #include <rtserver_connector/iconnector.h>
 
-#include <mne/acq/acq_device.h>
-#include <mne/acq/acq_reader.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/stream_reader.h>
 #include <mne/core/raw.h>
 
 //=============================================================================================================
@@ -120,16 +120,16 @@ private:
 
     std::mutex mutex; /**< Guards reading the measurement info. */
 
-    std::optional<mne::AcqDevice> m_device; /**< The fiff:// replay while running. */
-    std::optional<mne::AcqReader> m_reader; /**< Reader of the replay's stream. */
-    mne::Raw m_RawInfo;                     /**< Holds the fiff raw measurement information. */
-    std::string m_sResourceDataPath;        /**< Holds the path to the Fiff resource simulation file.*/
-    std::string m_sSimFile;                 /**< The file the server was given, which FiffSimulation.cfg does not override. */
-    std::uint32_t m_uiBufferSampleSize;     /**< Sample size of the buffer. */
-    float m_AccelerationFactor;             /**< Acceleration factor to simulate different sampling rates. */
-    float m_TrueSamplingRate;               /**< The true sampling rate of the fif file. */
-    std::atomic<bool> m_bIsRunning;         /**< Flag whether the producer is running.*/
-    std::thread m_thread;                   /**< Producer thread while running. */
+    std::optional<mne::AcquisitionDevice> m_device; /**< The fiff:// replay while running. */
+    std::optional<mne::StreamReader> m_reader;      /**< Reader of the replay's stream. */
+    mne::Raw m_RawInfo;                             /**< Holds the fiff raw measurement information. */
+    std::string m_sResourceDataPath;                /**< Holds the path to the Fiff resource simulation file.*/
+    std::string m_sSimFile;                         /**< The file the server was given, which FiffSimulation.cfg does not override. */
+    std::uint32_t m_uiBufferSampleSize;             /**< Sample size of the buffer. */
+    float m_AccelerationFactor;                     /**< Acceleration factor to simulate different sampling rates. */
+    float m_TrueSamplingRate;                       /**< The true sampling rate of the fif file. */
+    std::atomic<bool> m_bIsRunning;                 /**< Flag whether the producer is running.*/
+    std::thread m_thread;                           /**< Producer thread while running. */
 };
 
 } // NAMESPACE

@@ -24,7 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -103,7 +103,7 @@ public:
      *
      * @return An error if the amplifier refuses the setup.
      */
-    virtual AcqError start(const EegoSetup& setup) = 0;
+    virtual StreamError start(const EegoSetup& setup) = 0;
 
     virtual void stop() = 0;
 
@@ -113,7 +113,7 @@ public:
      * @return Whole samples of channels(), interleaved, valid until the next read() or stop(); empty if none is
      *         buffered yet. EndOfStream when a simulated session ends, DeviceIo when the amplifier fails.
      */
-    [[nodiscard]] virtual AcqExpected<std::span<const double>> read() = 0;
+    [[nodiscard]] virtual StreamExpected<std::span<const double>> read() = 0;
 
     /**
      * Measures the impedances of the referential inputs. Not while started.
@@ -122,7 +122,7 @@ public:
      *
      * @return Ohms per referential input, in channel order.
      */
-    [[nodiscard]] virtual AcqExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) = 0;
 };
 
 /** Settings of the simulated amplifier. */
@@ -151,14 +151,14 @@ std::unique_ptr<EegoTransport> make_eego_simulator(const EegoSimulation& simulat
  *
  * @return The amplifier, or BackendUnavailable (no SDK) / DeviceNotFound (no amplifier).
  */
-AcqExpected<std::unique_ptr<EegoTransport>> open_eego_driver(const std::vector<std::string>& library, const std::string& serial);
+StreamExpected<std::unique_ptr<EegoTransport>> open_eego_driver(const std::vector<std::string>& library, const std::string& serial);
 
 /**
  * @param[in] library   Paths or names of the SDK library to try, in order.
  *
  * @return The serial numbers of the connected amplifiers, or BackendUnavailable.
  */
-AcqExpected<std::vector<std::string>> list_eego_amplifiers(const std::vector<std::string>& library);
+StreamExpected<std::vector<std::string>> list_eego_amplifiers(const std::vector<std::string>& library);
 
 } // namespace mne::detail
 

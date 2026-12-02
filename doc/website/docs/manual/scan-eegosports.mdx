@@ -29,11 +29,11 @@ given distance. The bipolar inputs are `BIP 1` onwards, the trigger input `STI 0
 The same source is available to every program that links `mne_acq`:
 
 ```cpp
-#include <mne/acq/acq_device.h>
-#include <mne/acq/devices/acq_devices.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/devices/device_schemes.h>
 
 mne::register_eego_scheme();
-auto device = mne::AcqDevice::open("eego://?simulate=1&reference=32&bipolar=0&rate=1000");
+auto device = mne::AcquisitionDevice::open("eego://?simulate=1&reference=32&bipolar=0&rate=1000");
 auto impedances = device->measureImpedances();
 ```
 

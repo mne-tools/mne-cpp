@@ -10,8 +10,8 @@
 #      current (doc/build-api-docs.sh --check) and the @snippet contract.
 #   2. Examples gallery: committed pages current; the figures and console output
 #      of the examples' run (G11), generated on the fly, never committed.
-#      The acquisition error page (manual/acq-errors.mdx) matches the AcqError
-#      catalogue in src/libs/mne/acq/acq_error.cpp (T2.6).
+#      The acquisition error page (manual/acq-errors.mdx) matches the StreamError
+#      catalogue in src/libs/mne/acq/stream_error.cpp (T2.6).
 #   3. Quality page matches doc/release/v<version>/*.json.
 #   4. Screenshots: every manifest shot present and valid (validate_screenshots.py).
 #   5. Docusaurus build: broken links, anchors and images fail it.

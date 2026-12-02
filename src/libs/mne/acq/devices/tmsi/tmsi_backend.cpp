@@ -22,12 +22,12 @@
 //=============================================================================================================
 
 #include "tmsi_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -62,19 +62,19 @@ constexpr std::chrono::microseconds kPoll(500);
 struct Config
 {
     bool simulate = false;
-    TmsiSetup setup;
+    TMSiSetup setup;
     std::size_t channels = 0; // leading device channels to deliver; 0 = all
     std::size_t block = 64;   // samples per SDK read at most
-    TmsiSimulation simulation;
-    AcqThreadPolicy thread;
+    TMSiSimulation simulation;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     if (!uri.target.empty()) {
         return invalid("target '" + uri.target + "': tmsi:// takes no target, only parameters");
@@ -90,8 +90,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     const auto gain = paramDouble(uri, "gain", 1.0, 0.0, 1e6);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), rate.error(), channels.error(), block.error(), average.error(), seed.error(),
-                                  exg.error(), realtime.error(), duration.error(), gain.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), rate.error(), channels.error(), block.error(), average.error(), seed.error(),
+                                     exg.error(), realtime.error(), duration.error(), gain.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -111,50 +111,50 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     return c;
 }
 
-AcqChannelInfo channelInfo(const TmsiChannel& device, std::size_t& exg, std::size_t& bip, std::size_t& aux, std::size_t& dig)
+StreamChannelInfo channelInfo(const TMSiChannel& device, std::size_t& exg, std::size_t& bip, std::size_t& aux, std::size_t& dig)
 {
-    AcqChannelInfo channel;
-    channel.kind = AcqChannelKind::Misc;
+    StreamChannelInfo channel;
+    channel.kind = StreamChannelKind::Misc;
     switch (device.type) {
-        case TmsiChannelType::Exg:
+        case TMSiChannelType::Exg:
             channel.name = std::format("EEG {:03}", ++exg);
-            channel.kind = AcqChannelKind::Eeg;
+            channel.kind = StreamChannelKind::Eeg;
             break;
-        case TmsiChannelType::Bip:
+        case TMSiChannelType::Bip:
             channel.name = std::format("BIP {}", ++bip);
             break;
-        case TmsiChannelType::Aux:
+        case TMSiChannelType::Aux:
             channel.name = std::format("AUX {}", ++aux);
             break;
-        case TmsiChannelType::Dig:
+        case TMSiChannelType::Dig:
             channel.name = std::format("STI {:03}", 14 + dig++);
-            channel.kind = AcqChannelKind::Stim;
+            channel.kind = StreamChannelKind::Stim;
             break;
-        case TmsiChannelType::Saw:
+        case TMSiChannelType::Saw:
             channel.name = "SAW";
             break;
         default:
             channel.name = device.name;
             break;
     }
-    channel.unit = device.unit == TmsiUnit::Volt ? AcqUnit::Volt : device.unit == TmsiUnit::Bit ? AcqUnit::None
-                                                                                                : AcqUnit::Unknown;
+    channel.unit = device.unit == TMSiUnit::Volt ? StreamUnit::Volt : device.unit == TMSiUnit::Bit ? StreamUnit::None
+                                                                                                   : StreamUnit::Unknown;
     const double power = std::pow(10.0, device.exponent);
     channel.scale = device.gain * power;
     channel.offset = device.offset * power;
     return channel;
 }
 
-class TmsiBackend final : public AcqBackend
+class TmsiBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
             return config.error();
         }
-        std::unique_ptr<TmsiTransport> transport;
+        std::unique_ptr<TMSiTransport> transport;
         if (config->simulate) {
             transport = makeTmsiSimulator(config->simulation);
         } else {
@@ -165,7 +165,7 @@ public:
             transport = std::move(*driver);
         }
 
-        const std::vector<TmsiChannel> device = transport->channels();
+        const std::vector<TMSiChannel> device = transport->channels();
         if (config->channels > device.size()) {
             return invalid(std::format("channels={}: the amplifier has {}", config->channels, device.size()));
         }
@@ -177,16 +177,16 @@ public:
             return rate.error();
         }
 
-        AcqStreamInfo info;
+        StreamInfo info;
         info.name = "eeg";
         info.sourceId = transport->description();
-        info.format = AcqSampleFormat::Int32;
-        info.layout = AcqLayout::Interleaved;
+        info.format = SampleFormat::Int32;
+        info.layout = SampleLayout::Interleaved;
         info.sfreq = *rate;
         std::size_t exg = 0, bip = 0, aux = 0, dig = 0;
         std::optional<std::size_t> digital;
         for (std::size_t c = 0; c < config->channels; ++c) {
-            if (device[c].type == TmsiChannelType::Dig && !digital) {
+            if (device[c].type == TMSiChannelType::Dig && !digital) {
                 digital = c;
             }
             info.channels.push_back(channelInfo(device[c], exg, bip, aux, dig));
@@ -196,14 +196,14 @@ public:
         std::unique_ptr<TmsiBackend> backend(new TmsiBackend(*config, std::move(transport), device, uri.toString()));
         backend->m_digital = digital;
         backend->m_rate = *rate;
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = std::max<std::size_t>(16 * config->block, static_cast<std::size_t>(*rate));
         auto writer = backend->addInputStream(std::move(info), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~TmsiBackend() override
@@ -214,25 +214,25 @@ public:
     TmsiBackend(const TmsiBackend&) = delete;
     TmsiBackend& operator=(const TmsiBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"tmsi", "", "TMSi, " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->start(); !e.ok()) {
+        if (StreamError e = m_transport->start(); !e.ok()) {
             return e;
         }
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
 
         m_stop.store(false, std::memory_order_relaxed);
@@ -254,16 +254,16 @@ public:
         }
     }
 
-    AcqExpected<std::vector<AcqImpedance>> measureImpedances(std::chrono::milliseconds timeout) override
+    StreamExpected<std::vector<ElectrodeImpedance>> measureImpedances(std::chrono::milliseconds timeout) override
     {
         auto ohms = m_transport->impedances(timeout);
         if (!ohms) {
             return ohms.error();
         }
-        std::vector<AcqImpedance> out;
+        std::vector<ElectrodeImpedance> out;
         std::size_t exg = 0;
         for (std::size_t c = 0; c < m_config.channels; ++c) {
-            if (m_device[c].type == TmsiChannelType::Exg && exg < ohms->size()) {
+            if (m_device[c].type == TMSiChannelType::Exg && exg < ohms->size()) {
                 out.push_back({0, c, (*ohms)[exg++]});
             }
         }
@@ -271,7 +271,7 @@ public:
     }
 
 private:
-    TmsiBackend(const Config& config, std::unique_ptr<TmsiTransport> transport, std::vector<TmsiChannel> device, std::string uri)
+    TmsiBackend(const Config& config, std::unique_ptr<TMSiTransport> transport, std::vector<TMSiChannel> device, std::string uri)
     : m_config(config)
     , m_transport(std::move(transport))
     , m_device(std::move(device))
@@ -287,7 +287,7 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto got = m_transport->read(m_scratch);
             if (!got) {
-                if (got.error() == AcqErrorCode::EndOfStream) {
+                if (got.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(got.error());
@@ -299,8 +299,8 @@ private:
                 std::this_thread::sleep_for(kPoll);
                 continue;
             }
-            AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-            while (!view && view.error() == AcqErrorCode::Timeout) {
+            StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+            while (!view && view.error() == StreamErrorCode::Timeout) {
                 if (m_stop.load(std::memory_order_acquire)) {
                     return;
                 }
@@ -312,7 +312,7 @@ private:
             }
             std::size_t s = 0;
             for (std::size_t p = 0; p < view->partCount(); ++p) {
-                const AcqWritePart& part = view->part(p);
+                const SampleBlockWritePart& part = view->part(p);
                 for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                     std::memcpy(part.at(0, i), m_scratch.data() + s * width, delivered * sizeof(std::int32_t));
                 }
@@ -334,7 +334,7 @@ private:
         for (std::size_t s = 0; s < samples; ++s) {
             const std::int32_t word = m_scratch[s * width + *m_digital];
             if (m_trigger.changed(word)) {
-                if (AcqError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
+                if (StreamError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
                     reportError(e);
                     return false;
                 }
@@ -344,11 +344,11 @@ private:
     }
 
     Config m_config;
-    std::unique_ptr<TmsiTransport> m_transport;
-    std::vector<TmsiChannel> m_device;
+    std::unique_ptr<TMSiTransport> m_transport;
+    std::vector<TMSiChannel> m_device;
     std::string m_uri;
     std::vector<std::int32_t> m_scratch; // one read of all device channels
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     double m_rate = 0.0;
     std::optional<std::size_t> m_digital; // stream index of the digital inputs
     TriggerWord m_trigger;                // owned by the acquisition thread while it runs
@@ -356,9 +356,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "tmsi";
     info.description = "TMSi Refa and Porti amplifiers through the TMSi SDK, every channel as a 32-bit integer with "
                        "its gain, offset and exponent; simulate=1 digitises a synthetic:// session instead.";
@@ -380,9 +380,9 @@ AcqSchemeInfo schemeInfo()
     return info;
 }
 
-std::vector<AcqDiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
+std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
 {
-    std::vector<AcqDiscoveredDevice> found;
+    std::vector<DiscoveredDevice> found;
     if (auto driver = openTmsiDriver()) {
         found.push_back({"tmsi://", "TMSi", "tmsi", (*driver)->description(), true});
     }
@@ -407,16 +407,16 @@ const Registrar kRegistrar;
 //=============================================================================================================
 
 #if !defined(_WIN32)
-AcqExpected<std::unique_ptr<TmsiTransport>> mne::detail::openTmsiDriver()
+StreamExpected<std::unique_ptr<TMSiTransport>> mne::detail::openTmsiDriver()
 {
-    return AcqError(AcqErrorCode::BackendUnavailable, "the TMSi SDK is only available on Windows; use simulate=1 for the simulator");
+    return StreamError(StreamErrorCode::BackendUnavailable, "the TMSi SDK is only available on Windows; use simulate=1 for the simulator");
 }
 #endif
 
 //=============================================================================================================
 
-AcqError mne::registerTmsiScheme()
+StreamError mne::registerTmsiScheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &TmsiBackend::open, &discover);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &TmsiBackend::open, &discover);
     return result;
 }

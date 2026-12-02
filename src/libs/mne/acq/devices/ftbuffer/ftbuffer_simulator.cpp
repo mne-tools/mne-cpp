@@ -60,10 +60,10 @@ T get(std::span<const std::byte> data, std::size_t offset)
     return value;
 }
 
-class FtBufferSimulator final : public FtBufferTransport
+class FtBufferSimulator final : public FieldTripBufferTransport
 {
 public:
-    explicit FtBufferSimulator(const FtBufferSimulation& simulation)
+    explicit FtBufferSimulator(const FieldTripBufferSimulation& simulation)
     : m_source(make_neuromag_simulator({.meg = simulation.meg,
                                         .eeg = simulation.eeg,
                                         .rate = simulation.rate,
@@ -81,10 +81,10 @@ public:
         return "simulated neuromag2ft";
     }
 
-    AcqExpected<FtMessage> request(std::uint16_t command, std::span<const std::byte> payload, std::chrono::milliseconds timeout) override
+    StreamExpected<FieldTripBufferMessage> request(std::uint16_t command, std::span<const std::byte> payload, std::chrono::milliseconds timeout) override
     {
         if (!m_started) {
-            if (AcqError e = m_source->start(); !e.ok()) {
+            if (StreamError e = m_source->start(); !e.ok()) {
                 return e;
             }
             m_started = true;
@@ -97,23 +97,23 @@ public:
             case ft::kGetDat:
                 return data(payload);
             default:
-                return FtMessage{ft::kGetErr, {}}; // the relay puts no events
+                return FieldTripBufferMessage{ft::kGetErr, {}}; // the relay puts no events
         }
     }
 
 private:
     /** Takes the acquisition's next tag; @return false when none came within @p timeout. */
-    AcqExpected<bool> pump(std::chrono::milliseconds timeout)
+    StreamExpected<bool> pump(std::chrono::milliseconds timeout)
     {
         if (m_ended) {
-            return AcqError(AcqErrorCode::EndOfStream);
+            return StreamError(StreamErrorCode::EndOfStream);
         }
         auto tag = m_source->next(timeout);
         if (!tag) {
-            if (tag.error() == AcqErrorCode::Timeout) {
+            if (tag.error() == StreamErrorCode::Timeout) {
                 return false;
             }
-            m_ended = tag.error() == AcqErrorCode::EndOfStream;
+            m_ended = tag.error() == StreamErrorCode::EndOfStream;
             return tag.error();
         }
         const NeuromagTag& t = **tag;
@@ -174,7 +174,7 @@ private:
         m_header.insert(m_header.end(), chunks.begin(), chunks.end());
     }
 
-    AcqExpected<FtMessage> header(std::chrono::milliseconds timeout)
+    StreamExpected<FieldTripBufferMessage> header(std::chrono::milliseconds timeout)
     {
         const auto deadline = Clock::now() + timeout;
         while (m_header.empty() && Clock::now() < deadline) {
@@ -183,50 +183,50 @@ private:
             }
         }
         if (m_header.empty()) {
-            return FtMessage{ft::kGetErr, {}};
+            return FieldTripBufferMessage{ft::kGetErr, {}};
         }
-        FtMessage answer{ft::kGetOk, m_header};
+        FieldTripBufferMessage answer{ft::kGetOk, m_header};
         const auto total = static_cast<std::uint32_t>(m_total);
         std::memcpy(answer.payload.data() + m_header_counts, &total, sizeof(total));
         return answer;
     }
 
-    AcqExpected<FtMessage> wait(std::span<const std::byte> payload, std::chrono::milliseconds timeout)
+    StreamExpected<FieldTripBufferMessage> wait(std::span<const std::byte> payload, std::chrono::milliseconds timeout)
     {
         if (payload.size() < 12) {
-            return FtMessage{ft::kWaitErr, {}};
+            return FieldTripBufferMessage{ft::kWaitErr, {}};
         }
         const auto threshold = get<std::uint32_t>(payload, 0);
         const auto deadline = Clock::now() + std::min(timeout, std::chrono::milliseconds(get<std::uint32_t>(payload, 8)));
         while ((m_header.empty() || m_total <= threshold) && Clock::now() < deadline) {
             if (auto pumped = pump(kSlice); !pumped) {
-                if (pumped.error() != AcqErrorCode::EndOfStream || m_total <= threshold) {
+                if (pumped.error() != StreamErrorCode::EndOfStream || m_total <= threshold) {
                     return pumped.error();
                 }
                 break;
             }
         }
-        FtMessage answer{ft::kWaitOk, {}};
+        FieldTripBufferMessage answer{ft::kWaitOk, {}};
         put(answer.payload, static_cast<std::uint32_t>(m_total));
         put(answer.payload, std::uint32_t{0});
         return answer;
     }
 
-    AcqExpected<FtMessage> data(std::span<const std::byte> payload) const
+    StreamExpected<FieldTripBufferMessage> data(std::span<const std::byte> payload) const
     {
         const std::size_t width = m_scales.size();
         const std::size_t held = width == 0 ? 0 : m_samples.size() / width;
         if (payload.size() < 8 || width == 0) {
-            return FtMessage{ft::kGetErr, {}};
+            return FieldTripBufferMessage{ft::kGetErr, {}};
         }
         const std::size_t begin = get<std::uint32_t>(payload, 0);
         const std::size_t end = get<std::uint32_t>(payload, 4);
         const std::size_t first = m_total - held;
         if (begin < first || end < begin || end >= m_total) {
-            return FtMessage{ft::kGetErr, {}};
+            return FieldTripBufferMessage{ft::kGetErr, {}};
         }
         const std::size_t count = end - begin + 1;
-        FtMessage answer{ft::kGetOk, {}};
+        FieldTripBufferMessage answer{ft::kGetOk, {}};
         put(answer.payload, static_cast<std::uint32_t>(width));
         put(answer.payload, static_cast<std::uint32_t>(count));
         put(answer.payload, ft::kTypeFloat32);
@@ -256,7 +256,7 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::unique_ptr<FtBufferTransport> mne::detail::make_ftbuffer_simulator(const FtBufferSimulation& simulation)
+std::unique_ptr<FieldTripBufferTransport> mne::detail::make_ftbuffer_simulator(const FieldTripBufferSimulation& simulation)
 {
     return std::make_unique<FtBufferSimulator>(simulation);
 }

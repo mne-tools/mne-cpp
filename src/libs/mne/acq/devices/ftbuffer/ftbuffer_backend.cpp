@@ -23,13 +23,13 @@
 //=============================================================================================================
 
 #include "ftbuffer_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../neuromag/neuromag_fiff.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,13 +70,13 @@ struct Config
     std::string host = "localhost";
     std::uint16_t port = kDefaultPort;
     std::chrono::milliseconds timeout{10000};
-    FtBufferSimulation simulation;
-    AcqThreadPolicy thread;
+    FieldTripBufferSimulation simulation;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
 template<typename T>
@@ -94,7 +94,7 @@ void put(std::vector<std::byte>& out, T value)
     out.insert(out.end(), bytes, bytes + sizeof(T));
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     const auto simulate = paramBool(uri, "simulate", false);
@@ -107,8 +107,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto realtime = paramBool(uri, "realtime", true);
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), timeout.error(), meg.error(), eeg.error(), rate.error(), block.error(), seed.error(),
-                                  realtime.error(), duration.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), timeout.error(), meg.error(), eeg.error(), rate.error(), block.error(), seed.error(),
+                                     realtime.error(), duration.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -144,37 +144,37 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
 }
 
 /** @return The sample format of a FieldTrip data type, if the stream can hold it as it is. */
-std::optional<AcqSampleFormat> format_of(std::uint32_t type)
+std::optional<SampleFormat> format_of(std::uint32_t type)
 {
     switch (type) {
         case ft::kTypeInt16:
-            return AcqSampleFormat::Int16;
+            return SampleFormat::Int16;
         case ft::kTypeInt32:
-            return AcqSampleFormat::Int32;
+            return SampleFormat::Int32;
         case ft::kTypeFloat32:
-            return AcqSampleFormat::Float32;
+            return SampleFormat::Float32;
         case ft::kTypeFloat64:
-            return AcqSampleFormat::Float64;
+            return SampleFormat::Float64;
         default:
             return std::nullopt;
     }
 }
 
-std::size_t width_of(AcqSampleFormat format)
+std::size_t width_of(SampleFormat format)
 {
-    return format == AcqSampleFormat::Int16 ? 2 : format == AcqSampleFormat::Float64 ? 8
-                                                                                     : 4;
+    return format == SampleFormat::Int16 ? 2 : format == SampleFormat::Float64 ? 8
+                                                                               : 4;
 }
 
 /** @return The value at @p p as a number. */
-double value_at(const std::byte* p, AcqSampleFormat format)
+double value_at(const std::byte* p, SampleFormat format)
 {
     switch (format) {
-        case AcqSampleFormat::Int16:
+        case SampleFormat::Int16:
             return get<std::int16_t>({p, 2}, 0);
-        case AcqSampleFormat::Int32:
+        case SampleFormat::Int32:
             return get<std::int32_t>({p, 4}, 0);
-        case AcqSampleFormat::Float64:
+        case SampleFormat::Float64:
             return get<double>({p, 8}, 0);
         default:
             return get<float>({p, 4}, 0);
@@ -244,10 +244,10 @@ struct Header
     }
 };
 
-AcqExpected<Header> parse_header(std::vector<std::byte> payload)
+StreamExpected<Header> parse_header(std::vector<std::byte> payload)
 {
     if (payload.size() < ft::kHeaderDefBytes) {
-        return AcqError(AcqErrorCode::DeviceIo, "the FieldTrip buffer sent a truncated header");
+        return StreamError(StreamErrorCode::DeviceIo, "the FieldTrip buffer sent a truncated header");
     }
     Header h;
     h.nchans = get<std::uint32_t>(payload, 0);
@@ -269,14 +269,14 @@ AcqExpected<Header> parse_header(std::vector<std::byte> payload)
 }
 
 /** @return The stream of the buffer's header. */
-AcqExpected<AcqStreamInfo> stream_of(const Header& h, const std::string& source)
+StreamExpected<StreamInfo> stream_of(const Header& h, const std::string& source)
 {
     const auto format = format_of(h.data_type);
     if (!format) {
-        return AcqError(AcqErrorCode::UnsupportedFormat, std::format("FieldTrip data type {} (int16, int32, float32 and float64 are read)", h.data_type));
+        return StreamError(StreamErrorCode::UnsupportedFormat, std::format("FieldTrip data type {} (int16, int32, float32 and float64 are read)", h.data_type));
     }
     if (h.nchans == 0 || !(h.fsample > 0.0F)) {
-        return AcqError(AcqErrorCode::UnsupportedFormat, std::format("the FieldTrip header has {} channels at {} Hz", h.nchans, h.fsample));
+        return StreamError(StreamErrorCode::UnsupportedFormat, std::format("the FieldTrip header has {} channels at {} Hz", h.nchans, h.fsample));
     }
     if (const auto neuromag = h.chunk(ft::kChunkNeuromagHeader); !neuromag.empty()) {
         // neuromag2ft writes the acquisition's tags in its own byte order, the isotrak file as a FIFF file
@@ -290,40 +290,40 @@ AcqExpected<AcqStreamInfo> stream_of(const Header& h, const std::string& source)
             return info.error();
         }
         if (info->channelCount() != h.nchans) {
-            return AcqError(AcqErrorCode::UnsupportedFormat,
-                            std::format("the Neuromag header describes {} channels, the FieldTrip header {}", info->channelCount(), h.nchans));
+            return StreamError(StreamErrorCode::UnsupportedFormat,
+                               std::format("the Neuromag header describes {} channels, the FieldTrip header {}", info->channelCount(), h.nchans));
         }
         info->sfreq = h.fsample;
         return info;
     }
-    AcqStreamInfo info;
+    StreamInfo info;
     info.name = "raw";
     info.sourceId = source;
     info.format = *format;
-    info.layout = AcqLayout::Interleaved;
+    info.layout = SampleLayout::Interleaved;
     info.sfreq = h.fsample;
     std::span<const std::byte> names = h.chunk(ft::kChunkChannelNames);
     for (std::uint32_t c = 0; c < h.nchans; ++c) {
-        AcqChannelInfo& channel = info.channels.emplace_back();
+        StreamChannelInfo& channel = info.channels.emplace_back();
         const auto* begin = reinterpret_cast<const char*>(names.data());
         const auto length = static_cast<std::size_t>(std::find(names.begin(), names.end(), std::byte{0}) - names.begin());
         channel.name = length > 0 ? std::string(begin, length) : std::format("CH {:03}", c + 1);
         names = names.subspan(std::min(names.size(), length + 1));
-        channel.kind = AcqChannelKind::Misc;
+        channel.kind = StreamChannelKind::Misc;
     }
     return info;
 }
 
-class FtBufferBackend final : public AcqBackend
+class FtBufferBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
             return config.error();
         }
-        std::unique_ptr<FtBufferTransport> transport;
+        std::unique_ptr<FieldTripBufferTransport> transport;
         if (config->simulate) {
             transport = make_ftbuffer_simulator(config->simulation);
         } else {
@@ -347,7 +347,7 @@ public:
         backend->m_format = info->format;
         backend->m_width = info->channelCount();
         backend->m_trigger_channel = neuromag ? trigger_channel(*info) : std::nullopt;
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = static_cast<std::size_t>(std::max(4.0 * info->sfreq, 4096.0));
         backend->m_chunk = options.capacitySamples / 4;
         backend->m_rate = info->sfreq;
@@ -356,7 +356,7 @@ public:
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~FtBufferBackend() override
@@ -367,12 +367,12 @@ public:
     FtBufferBackend(const FtBufferBackend&) = delete;
     FtBufferBackend& operator=(const FtBufferBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"ftbuffer", "", "FieldTrip buffer " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         // Samples and events already in the buffer belong to the time before the stream
         auto counts = wait({kAll, kAll}, std::chrono::milliseconds(0));
@@ -385,13 +385,13 @@ public:
         m_last_event = 0;
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -411,7 +411,7 @@ public:
     }
 
 private:
-    FtBufferBackend(Config config, std::unique_ptr<FtBufferTransport> transport, std::string uri)
+    FtBufferBackend(Config config, std::unique_ptr<FieldTripBufferTransport> transport, std::string uri)
     : m_config(std::move(config))
     , m_transport(std::move(transport))
     , m_uri(std::move(uri))
@@ -419,7 +419,7 @@ private:
     }
 
     /** @return The header, once a producer has put one. */
-    static AcqExpected<Header> read_header(FtBufferTransport& transport, std::chrono::milliseconds timeout)
+    static StreamExpected<Header> read_header(FieldTripBufferTransport& transport, std::chrono::milliseconds timeout)
     {
         const auto deadline = std::chrono::steady_clock::now() + timeout;
         while (true) {
@@ -431,14 +431,14 @@ private:
                 return parse_header(std::move(answer->payload));
             }
             if (std::chrono::steady_clock::now() >= deadline) {
-                return AcqError(AcqErrorCode::Timeout, std::format("{} has no header; is the producer running?", transport.description()));
+                return StreamError(StreamErrorCode::Timeout, std::format("{} has no header; is the producer running?", transport.description()));
             }
             std::this_thread::sleep_for(kWait);
         }
     }
 
     /** @return The numbers of samples and events in the buffer once they exceed @p threshold, or after @p timeout. */
-    AcqExpected<std::pair<std::uint32_t, std::uint32_t>> wait(std::pair<std::uint32_t, std::uint32_t> threshold, std::chrono::milliseconds timeout)
+    StreamExpected<std::pair<std::uint32_t, std::uint32_t>> wait(std::pair<std::uint32_t, std::uint32_t> threshold, std::chrono::milliseconds timeout)
     {
         std::vector<std::byte> payload;
         put(payload, threshold.first);
@@ -449,13 +449,13 @@ private:
             return answer.error();
         }
         if (answer->command != ft::kWaitOk || answer->payload.size() < 8) {
-            return AcqError(AcqErrorCode::DeviceIo, "the FieldTrip buffer refuses to wait for data; has its header gone?");
+            return StreamError(StreamErrorCode::DeviceIo, "the FieldTrip buffer refuses to wait for data; has its header gone?");
         }
         return std::pair{get<std::uint32_t>(answer->payload, 0), get<std::uint32_t>(answer->payload, 4)};
     }
 
     /** Fetches the events [m_next_event, @p count) into m_pending. */
-    AcqError fetch_events(std::uint32_t count)
+    StreamError fetch_events(std::uint32_t count)
     {
         std::vector<std::byte> payload;
         put(payload, static_cast<std::int32_t>(m_next_event));
@@ -482,12 +482,12 @@ private:
             }
             rest = rest.subspan(ft::kEventDefBytes + size);
         }
-        std::stable_sort(m_pending.begin(), m_pending.end(), [](const AcqEvent& a, const AcqEvent& b) { return a.sample < b.sample; });
+        std::stable_sort(m_pending.begin(), m_pending.end(), [](const StreamEvent& a, const StreamEvent& b) { return a.sample < b.sample; });
         return {};
     }
 
     /** Pushes @p event unless it lies before an event already pushed. */
-    AcqError push(const AcqEvent& event)
+    StreamError push(const StreamEvent& event)
     {
         if (event.sample < m_last_event) {
             return {};
@@ -497,7 +497,7 @@ private:
     }
 
     /** Reads the samples [m_next, m_next + @p count) into the ring. */
-    AcqError fetch_samples(std::uint32_t count)
+    StreamError fetch_samples(std::uint32_t count)
     {
         std::vector<std::byte> payload;
         put(payload, m_next);
@@ -510,14 +510,14 @@ private:
         const std::size_t frame = m_width * value;
         const std::span<const std::byte> data(answer->payload);
         if (answer->command != ft::kGetOk) {
-            return {AcqErrorCode::DeviceIo, "the FieldTrip buffer overwrote samples before they were read; read faster or enlarge it"};
+            return {StreamErrorCode::DeviceIo, "the FieldTrip buffer overwrote samples before they were read; read faster or enlarge it"};
         }
         if (data.size() < ft::kDataDefBytes + count * frame || get<std::uint32_t>(data, 0) != m_width || get<std::uint32_t>(data, 4) != count ||
             format_of(get<std::uint32_t>(data, 8)) != m_format) {
-            return {AcqErrorCode::DeviceIo, "the FieldTrip buffer sent samples that do not match its header"};
+            return {StreamErrorCode::DeviceIo, "the FieldTrip buffer sent samples that do not match its header"};
         }
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (m_stop.load(std::memory_order_acquire)) {
                 return {};
             }
@@ -530,13 +530,13 @@ private:
         const std::byte* source = data.data() + ft::kDataDefBytes;
         std::size_t s = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqWritePart& part = view->part(p);
+            const SampleBlockWritePart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                 const std::byte* values = source + s * frame;
                 std::memcpy(part.at(0, i), values, frame);
                 const std::uint64_t at = first + s;
                 while (!m_pending.empty() && m_pending.front().sample <= at) {
-                    if (AcqError e = push(m_pending.front()); !e.ok()) {
+                    if (StreamError e = push(m_pending.front()); !e.ok()) {
                         return e;
                     }
                     m_pending.pop_front();
@@ -544,7 +544,7 @@ private:
                 if (m_trigger_channel) {
                     const auto code = static_cast<std::int32_t>(std::lround(value_at(values + *m_trigger_channel * value, m_format)));
                     if (m_trigger.changed(code)) {
-                        if (AcqError e = push({at, 0, code}); !e.ok()) {
+                        if (StreamError e = push({at, 0, code}); !e.ok()) {
                             return e;
                         }
                     }
@@ -561,7 +561,7 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto counts = wait({m_next, m_next_event}, kWait);
             if (!counts) {
-                if (counts.error() == AcqErrorCode::EndOfStream) {
+                if (counts.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(counts.error());
@@ -574,13 +574,13 @@ private:
                 return;
             }
             if (events > m_next_event) {
-                if (AcqError e = fetch_events(events); !e.ok()) {
+                if (StreamError e = fetch_events(events); !e.ok()) {
                     reportError(e);
                     return;
                 }
             }
             while (m_next < samples && !m_stop.load(std::memory_order_acquire)) {
-                if (AcqError e = fetch_samples(static_cast<std::uint32_t>(std::min<std::size_t>(samples - m_next, m_chunk))); !e.ok()) {
+                if (StreamError e = fetch_samples(static_cast<std::uint32_t>(std::min<std::size_t>(samples - m_next, m_chunk))); !e.ok()) {
                     reportError(e);
                     return;
                 }
@@ -589,28 +589,28 @@ private:
     }
 
     Config m_config;
-    std::unique_ptr<FtBufferTransport> m_transport;
+    std::unique_ptr<FieldTripBufferTransport> m_transport;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
-    AcqSampleFormat m_format = AcqSampleFormat::Float32;
+    StreamWriter* m_writer = nullptr;
+    SampleFormat m_format = SampleFormat::Float32;
     std::size_t m_width = 0;
     std::size_t m_chunk = 1024; // samples per data request
     double m_rate = 0.0;
     std::optional<std::size_t> m_trigger_channel;
     // Owned by the acquisition thread while it runs
-    std::uint32_t m_offset = 0;     // buffer sample of stream sample 0
-    std::uint32_t m_next = 0;       // next buffer sample to read
-    std::uint32_t m_next_event = 0; // next buffer event to read
-    std::deque<AcqEvent> m_pending; // buffer events whose samples have not arrived
+    std::uint32_t m_offset = 0;        // buffer sample of stream sample 0
+    std::uint32_t m_next = 0;          // next buffer sample to read
+    std::uint32_t m_next_event = 0;    // next buffer event to read
+    std::deque<StreamEvent> m_pending; // buffer events whose samples have not arrived
     std::uint64_t m_last_event = 0;
     TriggerWord m_trigger;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "ftbuffer";
     info.description = "A FieldTrip buffer server (the target, host:port, default localhost:1972), e.g. the one neuromag2ft fills on a "
                        "Neuromag acquisition computer; with its Neuromag header the channels and measurement info of the acquisition. "
@@ -649,8 +649,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_ftbuffer_scheme()
+StreamError mne::register_ftbuffer_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &FtBufferBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &FtBufferBackend::open);
     return result;
 }

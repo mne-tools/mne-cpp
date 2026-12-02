@@ -22,7 +22,7 @@
 
 #include "gusbamp_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -101,8 +101,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSA_GUSBAmp; /**< The EEG data. */
 
-    mne::AcqDevice m_device; /**< The amplifiers while streaming. */
-    mne::AcqReader m_reader; /**< Reads the amplifiers' stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The amplifiers while streaming. */
+    mne::StreamReader m_reader;      /**< Reads the amplifiers' stream in run(). */
 
     std::string m_serials;         /**< Serial numbers separated by commas, master first; empty for the first connected unit. */
     std::string m_inputs = "1-16"; /**< Inputs of every unit, e.g. 1-8,11. */

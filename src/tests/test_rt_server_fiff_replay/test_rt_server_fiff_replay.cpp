@@ -19,9 +19,9 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/acq/acq_device.h>
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/network/tcp_server.h>
@@ -445,8 +445,8 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
     MeasInfoServer server(info);
     QVERIFY(server.port() > 0);
     QVERIFY(mne::register_rtserver_scheme().ok());
-    mne::AcqExpected<mne::AcqDevice> device = mne::AcqError(mne::AcqErrorCode::Timeout);
-    std::thread client([&] { device = mne::AcqDevice::open(std::format("rtserver://127.0.0.1:{}?timeout=5", server.port())); });
+    mne::StreamExpected<mne::AcquisitionDevice> device = mne::StreamError(mne::StreamErrorCode::Timeout);
+    std::thread client([&] { device = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?timeout=5", server.port())); });
     server.serve();
     client.join();
     QVERIFY2(device, device ? "" : device.error().text().c_str());
@@ -526,13 +526,13 @@ void TestRtServerFiffReplay::streamsTheFile()
     notFiff.write("not a FIFF file");
     notFiff.close();
     QVERIFY(mne::register_rtserver_scheme().ok());
-    auto refused = mne::AcqDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}", port, notFiff.fileName().toStdString()));
+    auto refused = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}", port, notFiff.fileName().toStdString()));
     QVERIFY(!refused);
-    QCOMPARE(refused.error().code(), mne::AcqErrorCode::InvalidParameter);
+    QCOMPARE(refused.error().code(), mne::StreamErrorCode::InvalidParameter);
     QCOMPARE(send(command, QStringLiteral("accel 100")), QStringLiteral("\tSet acceleration factor to 100.000\r\n\n"));
 
     const int bufsize = 100;
-    auto device = mne::AcqDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}&buffer={}", port, file.toStdString(), bufsize));
+    auto device = mne::AcquisitionDevice::open(std::format("rtserver://127.0.0.1:{}?simfile={}&buffer={}", port, file.toStdString(), bufsize));
     QVERIFY2(device, device ? "" : device.error().text().c_str());
     QCOMPARE(send(command, QStringLiteral("getbufsize")), QStringLiteral("\t%1\r\n\n").arg(bufsize));
 
@@ -565,9 +565,9 @@ void TestRtServerFiffReplay::streamsTheFile()
     }
 
     // The reader gates the stream, so the client stops reading the socket once the reader stops reading
-    mne::AcqReaderOptions gating;
+    mne::StreamReaderOptions gating;
     gating.gating = true;
-    auto reader = device->stream().reader(mne::AcqReader::ReadMode::Lossless, gating);
+    auto reader = device->stream().reader(mne::StreamReader::ReadMode::Lossless, gating);
     QVERIFY(reader);
     QVERIFY(device->start().ok());
     // Buffers go out calibrated, as read_raw_segment returns them, and follow each other without gaps. A client
@@ -577,7 +577,7 @@ void TestRtServerFiffReplay::streamsTheFile()
     Eigen::MatrixXd received(raw.info.nchan, bufsize);
     // At 100 times real time a buffer is due every 1.7 ms, faster than the server polls its socket.
     for (int b = 0; b < 30; ++b) {
-        const auto read = reader->read(mne::AcqMatrixRef<double>::columnMajor(received.data(), std::size_t(received.rows()), std::size_t(bufsize)),
+        const auto read = reader->read(mne::StridedMatrixRef<double>::columnMajor(received.data(), std::size_t(received.rows()), std::size_t(bufsize)),
                                        std::chrono::seconds(10));
         QVERIFY2(read, read ? "" : read.error().text().c_str());
         for (int k = 0; offset < 0 && k < buffers; ++k) {

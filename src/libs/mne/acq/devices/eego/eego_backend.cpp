@@ -23,13 +23,13 @@
 //=============================================================================================================
 
 #include "eego_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_shared_library.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/shared_library.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,15 +70,15 @@ struct Config
     std::optional<double> referenceRange;
     std::optional<double> bipolarRange;
     EegoSimulation simulation;
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     const auto simulate = paramBool(uri, "simulate", false);
     const auto rate = paramInt(uri, "rate", 0, 1, 1 << 20);
@@ -91,8 +91,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     const auto gain = paramDouble(uri, "gain", 1.0, 0.0, 1e6);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {simulate.error(), rate.error(), referenceRange.error(), bipolarRange.error(), reference.error(),
-                                  bipolar.error(), seed.error(), realtime.error(), duration.error(), gain.error(), thread.error()}) {
+    for (const StreamError& error : {simulate.error(), rate.error(), referenceRange.error(), bipolarRange.error(), reference.error(),
+                                     bipolar.error(), seed.error(), realtime.error(), duration.error(), gain.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -126,10 +126,10 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
 
 /** @return @p wanted if the amplifier supports it, @p fallback if nothing is wanted, else InvalidParameter. */
 template<typename T>
-AcqExpected<T> choose(const char* key, const std::optional<T>& wanted, const std::vector<T>& supported, T fallback)
+StreamExpected<T> choose(const char* key, const std::optional<T>& wanted, const std::vector<T>& supported, T fallback)
 {
     if (supported.empty()) {
-        return AcqError(AcqErrorCode::DeviceIo, std::format("the eego amplifier reports no {}", key));
+        return StreamError(StreamErrorCode::DeviceIo, std::format("the eego amplifier reports no {}", key));
     }
     if (!wanted) {
         return std::find(supported.begin(), supported.end(), fallback) != supported.end() ? fallback : supported.front();
@@ -144,40 +144,40 @@ AcqExpected<T> choose(const char* key, const std::optional<T>& wanted, const std
     return invalid(std::format("{}={}: the amplifier supports {}", key, *wanted, list));
 }
 
-AcqChannelInfo channelInfo(EegoChannelType type, std::size_t& reference, std::size_t& bipolar, std::size_t& other)
+StreamChannelInfo channelInfo(EegoChannelType type, std::size_t& reference, std::size_t& bipolar, std::size_t& other)
 {
-    AcqChannelInfo channel;
-    channel.kind = AcqChannelKind::Misc;
-    channel.unit = AcqUnit::Volt;
+    StreamChannelInfo channel;
+    channel.kind = StreamChannelKind::Misc;
+    channel.unit = StreamUnit::Volt;
     switch (type) {
         case EegoChannelType::Reference:
             channel.name = std::format("EEG {:03}", ++reference);
-            channel.kind = AcqChannelKind::Eeg;
+            channel.kind = StreamChannelKind::Eeg;
             break;
         case EegoChannelType::Bipolar:
             channel.name = std::format("BIP {}", ++bipolar);
             break;
         case EegoChannelType::Trigger:
             channel.name = "STI 014";
-            channel.kind = AcqChannelKind::Stim;
-            channel.unit = AcqUnit::None;
+            channel.kind = StreamChannelKind::Stim;
+            channel.unit = StreamUnit::None;
             break;
         case EegoChannelType::SampleCounter:
             channel.name = "COUNTER";
-            channel.unit = AcqUnit::None;
+            channel.unit = StreamUnit::None;
             break;
         default:
             channel.name = std::format("MISC {:03}", ++other);
-            channel.unit = AcqUnit::Unknown;
+            channel.unit = StreamUnit::Unknown;
             break;
     }
     return channel;
 }
 
-class EegoBackend final : public AcqBackend
+class EegoBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -210,11 +210,11 @@ public:
         EegoSetup setup{*rate, *referenceRange, *bipolarRange};
 
         const std::vector<EegoChannel> device = transport->channels();
-        AcqStreamInfo info;
+        StreamInfo info;
         info.name = "eeg";
         info.sourceId = transport->description();
-        info.format = AcqSampleFormat::Float64;
-        info.layout = AcqLayout::Interleaved;
+        info.format = SampleFormat::Float64;
+        info.layout = SampleLayout::Interleaved;
         info.sfreq = setup.rate;
         std::size_t reference = 0, bipolar = 0, other = 0;
         std::optional<std::size_t> trigger;
@@ -230,7 +230,7 @@ public:
         backend->m_trigger_channel = trigger;
         backend->m_width = device.size();
         backend->m_exg = reference;
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         // At least 4 s, as the other amplifiers hold: readers take blocks of up to a few seconds
         options.capacitySamples = static_cast<std::size_t>(std::max(4 * setup.rate, 4096));
         auto writer = backend->addInputStream(std::move(info), options);
@@ -238,7 +238,7 @@ public:
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~EegoBackend() override
@@ -249,25 +249,25 @@ public:
     EegoBackend(const EegoBackend&) = delete;
     EegoBackend& operator=(const EegoBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"eego", "", "ANT Neuro " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->start(m_setup); !e.ok()) {
+        if (StreamError e = m_transport->start(m_setup); !e.ok()) {
             return e;
         }
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_setup.rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -288,14 +288,14 @@ public:
         }
     }
 
-    AcqExpected<std::vector<AcqImpedance>> measureImpedances(std::chrono::milliseconds timeout) override
+    StreamExpected<std::vector<ElectrodeImpedance>> measureImpedances(std::chrono::milliseconds timeout) override
     {
         auto ohms = m_transport->impedances(timeout);
         if (!ohms) {
             return ohms.error();
         }
         // The referential inputs lead the stream
-        std::vector<AcqImpedance> out;
+        std::vector<ElectrodeImpedance> out;
         for (std::size_t c = 0; c < std::min(m_exg, ohms->size()); ++c) {
             out.push_back({0, c, (*ohms)[c]});
         }
@@ -316,7 +316,7 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto values = m_transport->read();
             if (!values) {
-                if (values.error() == AcqErrorCode::EndOfStream) {
+                if (values.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(values.error());
@@ -337,8 +337,8 @@ private:
     /** Copies @p samples whole samples into the ring and pushes their trigger events. */
     bool write(std::span<const double> values, std::size_t samples)
     {
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (m_stop.load(std::memory_order_acquire)) {
                 return false;
             }
@@ -351,7 +351,7 @@ private:
         const std::size_t frame = m_width * sizeof(double);
         std::size_t done = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqWritePart& part = view->part(p);
+            const SampleBlockWritePart& part = view->part(p);
             std::memcpy(part.at(0, 0), values.data() + done * m_width, part.samples * frame);
             done += part.samples;
         }
@@ -360,7 +360,7 @@ private:
             for (std::size_t s = 0; s < samples; ++s) {
                 const auto word = static_cast<std::int32_t>(std::lround(values[s * m_width + *m_trigger_channel]));
                 if (m_trigger.changed(word)) {
-                    if (AcqError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
+                    if (StreamError e = m_writer->pushEvent({first + s, 0, word}); !e.ok()) {
                         reportError(e);
                         return false;
                     }
@@ -375,7 +375,7 @@ private:
     std::unique_ptr<EegoTransport> m_transport;
     EegoSetup m_setup;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::size_t m_width = 0;                      // channels of a sample
     std::size_t m_exg = 0;                        // referential inputs, leading the stream
     std::optional<std::size_t> m_trigger_channel; // stream index of the trigger word
@@ -384,9 +384,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "eego";
     info.description = "ANT Neuro eego amplifiers through the eego SDK, doubles in volts; the target is the serial number. "
                        "simulate=1 digitises a synthetic:// session instead.";
@@ -409,9 +409,9 @@ AcqSchemeInfo schemeInfo()
     return info;
 }
 
-std::vector<AcqDiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
+std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
 {
-    std::vector<AcqDiscoveredDevice> found;
+    std::vector<DiscoveredDevice> found;
     if (auto serials = list_eego_amplifiers({acqEnvironment("MNE_CPP_EEGO_SDK"), acqSharedLibraryName("eego-SDK")})) {
         for (const std::string& serial : *serials) {
             found.push_back({"eego://" + serial, "ANT Neuro", "eego", "eego " + serial, true});
@@ -437,8 +437,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_eego_scheme()
+StreamError mne::register_eego_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &EegoBackend::open, &discover);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &EegoBackend::open, &discover);
     return result;
 }

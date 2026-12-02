@@ -10,7 +10,7 @@
  * @brief    Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
  *
  * Opens the seeded oddball simulator (8 EEG and 2 MEG channels plus the trigger channel, 10 s), records it with
- * AcqRecorder to a FIFF file while the source produces, and reads the file back with Raw: the samples
+ * FIFFRecorder to a FIFF file while the source produces, and reads the file back with Raw: the samples
  * equal what the source produced, the events are annotations, and the measurement info names the device and
  * its clock. A second run records the same session into a BIDS dataset (sub-01/ses-1/meg/..._meg.fif with
  * channels.tsv, events.tsv and meg.json), which mne_bids.read_raw_bids opens. The figure shows two seconds
@@ -24,8 +24,9 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
-#include <mne/acq/fiff/acq_fiff_replay.h>
-#include <mne/acq/fiff/acq_recorder.h>
+#include <mne/acq/fiff/fiff_replay_backend.h>
+#include <mne/acq/fiff/fiff_recorder.h>
+#include <mne/base/string_utils.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/lineplot.h>
 #include <mne/core/raw.h>
@@ -76,15 +77,15 @@ int main(int argc, char* argv[])
     const char* uri = "synthetic://?eeg=8&meg=2&sfreq=1000&duration=10&realtime=0&seed=7";
 
     //! [acq_record_fiff]
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         std::fprintf(stderr, "%s\n", device.error().text().c_str());
         return 1;
     }
-    AcqRecorderOptions options;
+    FIFFRecorderOptions options;
     options.device = device->description(); // device and URI go into the file's measurement info
     const std::string path = QDir(directory).filePath("oddball_raw.fif").toStdString();
-    auto recorder = AcqRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
+    auto recorder = FIFFRecorder::start(device->stream(), path, options); // attaches its own Lossless reader
     if (!recorder || !device->start().ok()) {
         std::fprintf(stderr, "%s\n", recorder ? "cannot start the source" : recorder.error().text().c_str());
         return 1;
@@ -93,11 +94,11 @@ int main(int argc, char* argv[])
         std::this_thread::sleep_for(std::chrono::milliseconds(20));
     }
     device->close();
-    if (const AcqError error = recorder->stop(); !error.ok()) {
+    if (const StreamError error = recorder->stop(); !error.ok()) {
         std::fprintf(stderr, "%s\n", error.text().c_str());
         return 1;
     }
-    const AcqRecorderStats stats = recorder->stats();
+    const FIFFRecorderStats stats = recorder->stats();
     std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, %.1f MB, direct I/O %s\n",
                 static_cast<unsigned long long>(stats.samples), static_cast<unsigned long long>(stats.lost),
                 static_cast<unsigned long long>(stats.events), static_cast<unsigned long long>(stats.buffers),
@@ -114,11 +115,11 @@ int main(int argc, char* argv[])
 
     //! [acq_replay_fiff]
     // fiff:// replays a raw file as a source in its native format, with the trigger channel's changes as events.
-    registerFiffScheme();                                                                // keeps a static link from dropping the backend
-    auto replay = AcqDevice::open(AcqUri{"fiff", path, {{"realtime", "0"}}}.toString()); // as fast as possible
-    AcqReaderOptions gating;
+    registerFiffScheme();                                                                           // keeps a static link from dropping the backend
+    auto replay = AcquisitionDevice::open(DeviceURI{"fiff", path, {{"realtime", "0"}}}.toString()); // as fast as possible
+    StreamReaderOptions gating;
     gating.gating = true; // the replay waits for this reader, so it reads the whole file
-    auto reader = replay ? replay->stream().reader(AcqReader::ReadMode::Lossless, gating) : replay.error();
+    auto reader = replay ? replay->stream().reader(StreamReader::ReadMode::Lossless, gating) : replay.error();
     if (!reader || !replay->start().ok()) {
         return 1;
     }
@@ -135,17 +136,14 @@ int main(int argc, char* argv[])
     //! [acq_replay_fiff]
 
     //! [acq_record_bids]
-    auto session = AcqDevice::open(uri);
+    auto session = AcquisitionDevice::open(uri);
     if (!session) {
         return 1;
     }
-    AcqBidsPath bids;
-    bids.root = QDir(directory).filePath("bids").toStdString();
-    bids.subject = "01";
-    bids.session = "1";
-    bids.task = "oddball";
-    bids.datasetName = "Simulated oddball";
-    auto bidsRecorder = AcqRecorder::start(session->stream(), bids, options);
+    const BIDSPath bids(path_from_utf8(QDir(directory).filePath("bids").toStdString()), "01", "1", "oddball");
+    FIFFRecorderOptions bidsOptions = options;
+    bidsOptions.datasetName = "Simulated oddball";
+    auto bidsRecorder = FIFFRecorder::start(session->stream(), bids, bidsOptions);
     if (!bidsRecorder || !session->start().ok()) {
         return 1;
     }
@@ -185,7 +183,7 @@ int main(int argc, char* argv[])
     plot.addSeries(t, trigger, QString("%1 x 10").arg(raw.info.ch_names.back()), QColor(), Qt::DashLine);
     FigureExporter::save(plot, "acq_record",
                          QString("The first EEG channels and the trigger channel of a 10 s simulated oddball session, as "
-                                 "AcqRecorder stored them while the source ran (%1 samples, %2 events, none lost).")
+                                 "FIFFRecorder stored them while the source ran (%1 samples, %2 events, none lost).")
                              .arg(stats.samples)
                              .arg(stats.events)
                              .toStdString());

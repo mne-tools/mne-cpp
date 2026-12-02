@@ -112,40 +112,40 @@ struct ChannelStyle
     QString unit;
 };
 
-ChannelStyle channelStyle(const AcqChannelInfo& channel)
+ChannelStyle channelStyle(const StreamChannelInfo& channel)
 {
     QString unit;
     switch (channel.unit) {
-        case AcqUnit::Volt:
+        case StreamUnit::Volt:
             unit = "V";
             break;
-        case AcqUnit::Tesla:
+        case StreamUnit::Tesla:
             unit = "T";
             break;
-        case AcqUnit::Ampere:
+        case StreamUnit::Ampere:
             unit = "A";
             break;
-        case AcqUnit::Molar:
+        case StreamUnit::Molar:
             unit = "M";
             break;
         default:
             break;
     }
     switch (channel.kind) {
-        case AcqChannelKind::Eeg:
+        case StreamChannelKind::Eeg:
             return {QColor(0x7a, 0xa2, 0xf7), unit};
-        case AcqChannelKind::Meg:
-        case AcqChannelKind::Opm:
+        case StreamChannelKind::Meg:
+        case StreamChannelKind::Opm:
             return {QColor(0xbb, 0x9a, 0xf7), unit};
-        case AcqChannelKind::Ecog:
-        case AcqChannelKind::Seeg:
+        case StreamChannelKind::Ecog:
+        case StreamChannelKind::Seeg:
             return {QColor(0x9e, 0xce, 0x6a), unit};
-        case AcqChannelKind::Erg:
+        case StreamChannelKind::Erg:
             return {QColor(0xe0, 0xaf, 0x68), unit};
-        case AcqChannelKind::Fnirs:
+        case StreamChannelKind::Fnirs:
             return {channel.name.ends_with("hbr") ? QColor(0x7d, 0xcf, 0xff) : QColor(0xf7, 0x76, 0x8e), unit};
-        case AcqChannelKind::StimCurrent:
-        case AcqChannelKind::StimVoltage:
+        case StreamChannelKind::StimCurrent:
+        case StreamChannelKind::StimVoltage:
             return {kStimulus, unit};
         default:
             return {QColor(0xa9, 0xb1, 0xd6), unit};
@@ -183,7 +183,7 @@ struct Trace
     StringList names;
     std::vector<ChannelStyle> styles;
 
-    Trace(const AcqStreamInfo& info, std::size_t extraRows)
+    Trace(const StreamInfo& info, std::size_t extraRows)
     : title(QString("%1  %2 Hz").arg(QString::fromStdString(info.name)).arg(info.sfreq).toStdString())
     , sfreq(info.sfreq)
     , window(static_cast<std::uint64_t>(std::llround(kWindowSeconds * info.sfreq)))
@@ -191,7 +191,7 @@ struct Trace
     , length(std::bit_ceil(static_cast<std::size_t>(window) + 1))
     , history(length * rows, 0.0F)
     {
-        for (const AcqChannelInfo& channel : info.channels) {
+        for (const StreamChannelInfo& channel : info.channels) {
             names.push_back(channel.name);
             styles.push_back(channelStyle(channel));
         }
@@ -246,7 +246,7 @@ struct Scheduled
 };
 
 /** Reads everything @p reader has now into trace @p index; used for the device's further streams. */
-void drainInto(AcqReader& reader, std::size_t index, std::vector<float>& block, Shared& shared)
+void drainInto(StreamReader& reader, std::size_t index, std::vector<float>& block, Shared& shared)
 {
     const std::size_t channels = reader.channelCount();
     const std::size_t maxView = block.size() / channels;
@@ -258,7 +258,7 @@ void drainInto(AcqReader& reader, std::size_t index, std::vector<float>& block, 
         const std::size_t n = view->sampleCount();
         const std::uint64_t first = view->firstSample();
         shared.lost.fetch_add(view->lost(), std::memory_order_relaxed);
-        const bool decoded = n > 0 && decode(*view, AcqMatrixRef<float>::columnMajor(block.data(), channels, n)).ok();
+        const bool decoded = n > 0 && decode(*view, StridedMatrixRef<float>::columnMajor(block.data(), channels, n)).ok();
         (void)reader.release(*view);
         if (!decoded) {
             return;
@@ -269,7 +269,7 @@ void drainInto(AcqReader& reader, std::size_t index, std::vector<float>& block, 
 }
 
 /** Acquisition thread: reads the source, schedules pulses, plays the output ring, fills the histories. */
-void acquire(AcqReader& input, std::vector<AcqReader>& others, AcqWriter& stimulator, AcqReader& dac, Shared& shared)
+void acquire(StreamReader& input, std::vector<StreamReader>& others, StreamWriter& stimulator, StreamReader& dac, Shared& shared)
 {
     const std::size_t channels = input.channelCount();
     const double sfreq = shared.traces[0].sfreq;
@@ -293,7 +293,7 @@ void acquire(AcqReader& input, std::vector<AcqReader>& others, AcqWriter& stimul
     while (!shared.stop.load(std::memory_order_relaxed)) {
         auto view = input.acquire(1, 100ms, maxView);
         if (!view) {
-            if (view.error() == AcqErrorCode::EndOfStream) {
+            if (view.error() == StreamErrorCode::EndOfStream) {
                 break;
             }
             continue;
@@ -308,7 +308,7 @@ void acquire(AcqReader& input, std::vector<AcqReader>& others, AcqWriter& stimul
         }
         next = first + n;
 
-        if (const AcqError error = decode(*view, AcqMatrixRef<float>::columnMajor(block.data(), channels, n));
+        if (const StreamError error = decode(*view, StridedMatrixRef<float>::columnMajor(block.data(), channels, n));
             !error.ok()) {
             std::fprintf(stderr, "Cannot decode: %s\n", error.text().c_str());
             (void)input.release(*view);
@@ -317,7 +317,7 @@ void acquire(AcqReader& input, std::vector<AcqReader>& others, AcqWriter& stimul
 
         std::vector<Marker> newTriggers;
         for (std::size_t e = 0; e < view->events().size(); ++e) {
-            const AcqEvent& event = view->events()[e];
+            const StreamEvent& event = view->events()[e];
             if (event.code != kStandard && event.code != kTarget) {
                 continue;
             }
@@ -335,7 +335,7 @@ void acquire(AcqReader& input, std::vector<AcqReader>& others, AcqWriter& stimul
             for (std::size_t j = 0; j < pulseSamples; ++j) {
                 pulse[j] = pulseValue(write->firstSample() + j - at, phaseSamples, amplitude);
             }
-            (void)encode(AcqMatrixRef<const double>::rowMajor(pulse.data(), 1, pulseSamples), *write);
+            (void)encode(StridedMatrixRef<const double>::rowMajor(pulse.data(), 1, pulseSamples), *write);
             const bool wrapped = write->partCount() > 1;
             stimulator.commit(pulseSamples);
             //! [acq_scope_stimulate]
@@ -353,7 +353,7 @@ void acquire(AcqReader& input, std::vector<AcqReader>& others, AcqWriter& stimul
         if (auto out = dac.acquire(0, 0ns, n)) {
             got = out->sampleCount();
             if (got > 0) {
-                (void)decode(*out, AcqMatrixRef<float>::rowMajor(played.data(), 1, got));
+                (void)decode(*out, StridedMatrixRef<float>::rowMajor(played.data(), 1, got));
             }
             (void)dac.release(*out);
         }
@@ -788,7 +788,7 @@ int main(int argc, char* argv[])
         seconds = 3.0;
     }
 
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         std::fprintf(stderr, "Cannot open %s: %s\n", uri.c_str(), device.error().text().c_str());
         return 1;
@@ -802,43 +802,43 @@ int main(int argc, char* argv[])
 
     //! [acq_scope_output]
     // Stimulator output on the input's clock; a small ring makes pulses cross its end often.
-    AcqStreamInfo outInfo;
+    StreamInfo outInfo;
     outInfo.name = "stim";
-    outInfo.direction = AcqDirection::Output;
-    outInfo.format = AcqSampleFormat::Int16;
+    outInfo.direction = StreamDirection::Output;
+    outInfo.format = SampleFormat::Int16;
     outInfo.sfreq = sfreq;
     outInfo.channels.resize(1);
     outInfo.channels[0].name = "STIM OUT";
-    outInfo.channels[0].kind = AcqChannelKind::StimCurrent;
-    outInfo.channels[0].unit = AcqUnit::Ampere;
+    outInfo.channels[0].kind = StreamChannelKind::StimCurrent;
+    outInfo.channels[0].unit = StreamUnit::Ampere;
     outInfo.channels[0].scale = kFullScale / 32767.0;
     outInfo.channels[0].rangeMin = -kFullScale;
     outInfo.channels[0].rangeMax = kFullScale;
-    outInfo.underrunFill = AcqUnderrunFill::Zero;
-    AcqStreamOptions outOptions;
+    outInfo.underrunFill = UnderrunFill::Zero;
+    SampleStreamOptions outOptions;
     outOptions.capacitySamples = std::bit_ceil(static_cast<std::size_t>(
         std::llround((kMaxViewSeconds + kDelaySeconds + 2.0 * kPhaseSeconds) * sfreq) + 1));
-    auto stimulator = AcqWriter::create(outInfo, outOptions);
+    auto stimulator = StreamWriter::create(outInfo, outOptions);
     if (!stimulator) {
         std::fprintf(stderr, "Cannot create the stimulator: %s\n", stimulator.error().text().c_str());
         return 1;
     }
-    AcqReaderOptions gating;
+    StreamReaderOptions gating;
     gating.gating = true; // the emulated DAC: it consumes what was written or plays fill
-    auto dac = stimulator->stream().reader(AcqReader::ReadMode::Lossless, gating);
+    auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
     //! [acq_scope_output]
-    auto input = device->stream().reader(AcqReader::ReadMode::Lossless);
+    auto input = device->stream().reader(StreamReader::ReadMode::Lossless);
     Shared shared;
     shared.traces.emplace_back(*info, 1);
     // Every further real-valued stream at its own rate: fNIRS, ECoG, ERG, ...
-    std::vector<AcqReader> others;
+    std::vector<StreamReader> others;
     for (std::size_t i = 1; i < device->streams().size(); ++i) {
-        const AcqStream stream = device->stream(i);
+        const SampleStream stream = device->stream(i);
         const auto streamInfo = stream.info();
-        if (streamInfo->direction != AcqDirection::Input || isComplex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
+        if (streamInfo->direction != StreamDirection::Input || isComplex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
             continue;
         }
-        if (auto reader = stream.reader(AcqReader::ReadMode::Lossless)) {
+        if (auto reader = stream.reader(StreamReader::ReadMode::Lossless)) {
             others.push_back(std::move(*reader));
             shared.traces.emplace_back(*streamInfo, 0);
         }

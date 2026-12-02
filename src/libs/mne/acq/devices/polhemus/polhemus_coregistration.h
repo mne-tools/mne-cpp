@@ -18,7 +18,7 @@
  *
  *           - **Pen station** — the digitization stylus. The operator
  *             touches anatomical landmarks (NAS, LPA, RPA) and free
- *             head-surface points to build up an @ref AcquiredPoints store.
+ *             head-surface points to build up an @ref DigitizedPointSet store.
  *
  *           After capturing all three fiducials the caller invokes
  *           @ref compute_registration to obtain the head→device rigid
@@ -46,7 +46,7 @@
 //=============================================================================================================
 
 #include <mne/acq/acq_global.h>
-#include "acquired_points.h"
+#include "digitized_point_set.h"
 #include <mne/base/json.h>
 
 //=============================================================================================================
@@ -80,7 +80,7 @@ ACQ_STD_MEMBERS_BEGIN
  * It takes the station poses and stylus button presses of a polhemus:// stream (on_pose(), on_button()) and maintains:
  *   - A continuously updated device-to-world transform (from the tracker
  *     station + user-supplied calibration offset).
- *   - An @ref AcquiredPoints store filled by explicit capture calls or
+ *   - An @ref DigitizedPointSet store filled by explicit capture calls or
  *     automatically on pen-button press.
  *   - The computed head–device transform after @ref compute_registration.
  *
@@ -458,11 +458,11 @@ public:
     // Digitized-point store
     //=========================================================================================================
 
-    AcquiredPoints& acquired_points()
+    DigitizedPointSet& acquired_points()
     {
         return m_points;
     }
-    const AcquiredPoints& acquired_points() const
+    const DigitizedPointSet& acquired_points() const
     {
         return m_points;
     }
@@ -616,7 +616,7 @@ private:
     bool m_mirrorX = false; // negate X of incoming Polhemus positions
     bool m_mirrorY = false; // negate Y of incoming Polhemus positions
 
-    AcquiredPoints m_points;
+    DigitizedPointSet m_points;
     Listener m_listener;
 
     Eigen::Vector3f m_penPosition = Eigen::Vector3f::Zero();

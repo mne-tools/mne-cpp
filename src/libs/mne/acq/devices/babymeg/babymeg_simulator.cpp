@@ -15,8 +15,8 @@
 //=============================================================================================================
 
 #include "babymeg_transport.h"
-#include "../../acq_device.h"
-#include "../../detail/acq_fiff_codes.h"
+#include "../../acquisition_device.h"
+#include "../../detail/fiff_codes.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -50,9 +50,9 @@ constexpr float kTriggerHigh = 5.0F; // an active trigger line, in volts
 constexpr std::size_t kTriggerLines = 8;
 
 /** @return The description of the simulated system: inner and outer magnetometers on spheres, trigger lines. */
-BabyMegInfo simulated_system(const BabyMegSimulation& simulation)
+BabyMEGInfo simulated_system(const BabyMEGSimulation& simulation)
 {
-    BabyMegInfo info;
+    BabyMEGInfo info;
     info.rate = simulation.rate;
     info.samples = simulation.samples;
     const std::size_t sensors = simulation.meg + simulation.ref;
@@ -66,7 +66,7 @@ BabyMegInfo simulated_system(const BabyMegSimulation& simulation)
         const double phi = static_cast<double>(k) * std::numbers::pi * (3.0 - std::sqrt(5.0));
         const std::array<double, 3> normal = {r * std::cos(phi), r * std::sin(phi), z};
         const double radius = inner ? 0.075 : 0.095;
-        BabyMegChannel& channel = info.channels.emplace_back();
+        BabyMEGChannel& channel = info.channels.emplace_back();
         channel.name = std::format("MEG{:03}", i + 1);
         channel.coil_type = inner ? kCoilInner : kCoilOuter;
         channel.cal = kMegCal;
@@ -82,11 +82,11 @@ BabyMegInfo simulated_system(const BabyMegSimulation& simulation)
         channel.loc[8] = static_cast<float>(normal[0] * channel.loc[4] - normal[1] * channel.loc[3]);
     }
     for (std::size_t t = 0; t < kTriggerLines; ++t) {
-        BabyMegChannel& channel = info.channels.emplace_back();
+        BabyMEGChannel& channel = info.channels.emplace_back();
         channel.name = std::format("TRG{:03}", t + 1);
         channel.coil_type = fiff_kind::kStim;
     }
-    BabyMegChannel& digital = info.channels.emplace_back();
+    BabyMEGChannel& digital = info.channels.emplace_back();
     digital.name = "DTRG01";
     digital.coil_type = fiff_kind::kStim;
     return info;
@@ -100,10 +100,10 @@ void put_big(std::byte* out, float value)
     }
 }
 
-class BabyMegSimulator final : public BabyMegTransport
+class BabyMegSimulator final : public BabyMEGTransport
 {
 public:
-    explicit BabyMegSimulator(const BabyMegSimulation& simulation)
+    explicit BabyMegSimulator(const BabyMEGSimulation& simulation)
     : m_simulation(simulation)
     , m_info(simulated_system(simulation))
     {
@@ -114,29 +114,29 @@ public:
         return std::format("simulated BabyMEG server, seed {}", m_simulation.seed);
     }
 
-    AcqExpected<std::string> info(std::chrono::milliseconds /*timeout*/) override
+    StreamExpected<std::string> info(std::chrono::milliseconds /*timeout*/) override
     {
         return babymeg_info_text(m_info);
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         std::string uri = std::format("synthetic://?sfreq={}&meg={}&eeg=0&stim=1&block={}&seed={}&realtime={}", m_simulation.rate,
                                       m_simulation.meg + m_simulation.ref, m_simulation.samples, m_simulation.seed, m_simulation.realtime ? 1 : 0);
         if (m_simulation.duration > 0.0) {
             uri += std::format("&duration={}", m_simulation.duration);
         }
-        auto session = AcqDevice::open(uri);
+        auto session = AcquisitionDevice::open(uri);
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true; // the session waits for this reader instead of overwriting unread samples
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
-        if (AcqError e = session->start(); !e.ok()) {
+        if (StreamError e = session->start(); !e.ok()) {
             return e;
         }
         m_session = std::move(*session);
@@ -144,7 +144,7 @@ public:
         return {};
     }
 
-    AcqExpected<std::span<const std::byte>> next(std::chrono::milliseconds timeout) override
+    StreamExpected<std::span<const std::byte>> next(std::chrono::milliseconds timeout) override
     {
         const std::size_t samples = m_simulation.samples;
         const std::size_t sensors = m_simulation.meg + m_simulation.ref;
@@ -155,13 +155,13 @@ public:
         }
         if (view->sampleCount() < samples) {
             static_cast<void>(m_reader.release(*view)); // whole packages only; the end of the session cuts the rest
-            return AcqError(AcqErrorCode::EndOfStream);
+            return StreamError(StreamErrorCode::EndOfStream);
         }
         m_body.assign(1 + samples * width * sizeof(float), std::byte{0});
         m_body[0] = std::byte{'4'};
         std::byte* out = m_body.data() + 1;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s) {
                 for (std::size_t c = 0; c < sensors; ++c) {
                     float tesla = 0.0F;
@@ -179,7 +179,7 @@ public:
                 out += sizeof(float); // DTRG01 is the client's to fill
             }
         }
-        if (AcqError e = m_reader.release(*view); !e.ok()) {
+        if (StreamError e = m_reader.release(*view); !e.ok()) {
             return e;
         }
         return std::span<const std::byte>(m_body);
@@ -187,15 +187,15 @@ public:
 
     void stop() override
     {
-        m_reader = AcqReader();
+        m_reader = StreamReader();
         m_session.close();
     }
 
 private:
-    BabyMegSimulation m_simulation;
-    BabyMegInfo m_info;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    BabyMEGSimulation m_simulation;
+    BabyMEGInfo m_info;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     std::vector<std::byte> m_body;
 };
 
@@ -205,7 +205,7 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::unique_ptr<BabyMegTransport> mne::detail::make_babymeg_simulator(const BabyMegSimulation& simulation)
+std::unique_ptr<BabyMEGTransport> mne::detail::make_babymeg_simulator(const BabyMEGSimulation& simulation)
 {
     return std::make_unique<BabyMegSimulator>(simulation);
 }

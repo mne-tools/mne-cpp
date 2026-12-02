@@ -76,7 +76,7 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 
 #---------------------------------------------------------------------------
-# mne_align_demo_fixtures: synthetic AcquiredPoints payloads shared
+# mne_align_demo_fixtures: synthetic DigitizedPointSet payloads shared
 # between the screenshot tool (mne_doc_shots) and any future test frame so
 # visual docs and tests render the exact same digitisation session.
 #---------------------------------------------------------------------------

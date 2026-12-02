@@ -44,7 +44,7 @@ using namespace mne::viz::qt;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int runAcqView(int& argc, char** argv, AcqDevice& device, double window, double duration, const std::string& screenshot)
+int runAcqView(int& argc, char** argv, AcquisitionDevice& device, double window, double duration, const std::string& screenshot)
 {
     const QApplication app(argc, argv);
     AcqView view(device, window);

@@ -26,7 +26,7 @@
 //=============================================================================================================
 
 #include "../neuromag/neuromag_fiff.h"
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -71,7 +71,7 @@ public:
      *
      * @return The reply, Timeout, or DeviceIo if the connection failed.
      */
-    [[nodiscard]] virtual AcqExpected<std::string> command(std::string_view line, std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::string> command(std::string_view line, std::chrono::milliseconds timeout) = 0;
 
     /**
      * Sends a command tag on the data port.
@@ -81,7 +81,7 @@ public:
      *
      * @return DeviceIo if the connection failed.
      */
-    virtual AcqError send(std::int32_t command, std::string_view text) = 0;
+    virtual StreamError send(std::int32_t command, std::string_view text) = 0;
 
     /**
      * @param[in] timeout   Maximum wait.
@@ -89,7 +89,7 @@ public:
      * @return The next tag of the data port in native byte order, valid until the next call, or Timeout,
      *         EndOfStream when a simulated session ends, DeviceIo when the server fails.
      */
-    [[nodiscard]] virtual AcqExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) = 0;
 };
 
 /** Settings of the simulated server. */
@@ -117,7 +117,7 @@ std::unique_ptr<RtServerTransport> make_rtserver_simulator(const RtServerSimulat
  *
  * @return Connections to both ports, or DeviceNotFound.
  */
-AcqExpected<std::unique_ptr<RtServerTransport>> connect_rtserver(const std::string& host, std::uint16_t port, std::chrono::milliseconds timeout);
+StreamExpected<std::unique_ptr<RtServerTransport>> connect_rtserver(const std::string& host, std::uint16_t port, std::chrono::milliseconds timeout);
 
 } // namespace mne::detail
 

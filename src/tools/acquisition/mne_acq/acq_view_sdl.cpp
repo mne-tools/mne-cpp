@@ -38,7 +38,7 @@ using namespace mne::viz;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-int runAcqView(int& /*argc*/, char** /*argv*/, AcqDevice& device, double window, double duration, const std::string& screenshot)
+int runAcqView(int& /*argc*/, char** /*argv*/, AcquisitionDevice& device, double window, double duration, const std::string& screenshot)
 {
     AcqView view(device, window);
     if (const std::string error = view.open(); !error.empty()) {

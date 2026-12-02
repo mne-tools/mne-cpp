@@ -45,7 +45,7 @@
 #include "fixtures/align_demo_fixtures.h"
 #include "mne_align.h"
 
-#include <mne/acq/devices/polhemus/acquired_points.h>
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 
 #include <QApplication>
 #include <QJsonArray>
@@ -111,7 +111,7 @@ bool renderMneAlignApp(const ShotSpec& spec,
     const QJsonObject setup = spec.setup;
 
     // Compose the demo digitisation session from the manifest setup before
-    // we hand it to the live AcquiredPoints store.
+    // we hand it to the live DigitizedPointSet store.
     std::vector<DigitizedPoint> session;
 
     if (setup.value(QStringLiteral("load_demo_digitisation")).toString() == QLatin1String("demo")) {

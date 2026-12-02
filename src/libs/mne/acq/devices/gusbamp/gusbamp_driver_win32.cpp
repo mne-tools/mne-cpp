@@ -10,7 +10,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     November, 2015
- * @brief    The g.USBamp API (gUSBamp.dll, installed with the amplifier's driver) behind GusbampTransport.
+ * @brief    The g.USBamp API (gUSBamp.dll, installed with the amplifier's driver) behind GUSBampTransport.
  */
 
 //=============================================================================================================
@@ -18,7 +18,7 @@
 //=============================================================================================================
 
 #include "gusbamp_transport.h"
-#include "../../detail/acq_shared_library.h"
+#include "../../detail/shared_library.h"
 #include <windows.h>
 
 //=============================================================================================================
@@ -95,7 +95,7 @@ constexpr DWORD kStopWaitMs = 1000; // for pending transfers when stopping
 /** The API's entry points. */
 struct Api
 {
-    AcqSharedLibrary library;
+    SharedLibrary library;
     POPENDEVICE openDevice = nullptr;
     POPENDEVICEEX openDeviceEx = nullptr;
     PCLOSEDEVICE closeDevice = nullptr;
@@ -120,44 +120,44 @@ struct Api
     PGETLASTERROR getLastError = nullptr;
 
     /** @return The API's last error message after @p what. */
-    [[nodiscard]] AcqError error(const std::string& what) const
+    [[nodiscard]] StreamError error(const std::string& what) const
     {
         WORD code = 0;
         std::array<char, 1024> text{};
         if (getLastError != nullptr && getLastError(&code, text.data())) {
-            return {AcqErrorCode::DeviceIo, std::format("{}: {} (g.USBamp error {})", what, text.data(), code)};
+            return {StreamErrorCode::DeviceIo, std::format("{}: {} (g.USBamp error {})", what, text.data(), code)};
         }
-        return {AcqErrorCode::DeviceIo, what};
+        return {StreamErrorCode::DeviceIo, what};
     }
 };
 
 template<typename Function>
-AcqError resolve(const AcqSharedLibrary& library, Function& function, const char* name)
+StreamError resolve(const SharedLibrary& library, Function& function, const char* name)
 {
     function = reinterpret_cast<Function>(library.symbol(name));
     if (function == nullptr) {
-        return {AcqErrorCode::BackendUnavailable, std::format("the g.USBamp API lacks {}; update the amplifier's driver", name)};
+        return {StreamErrorCode::BackendUnavailable, std::format("the g.USBamp API lacks {}; update the amplifier's driver", name)};
     }
     return {};
 }
 
-AcqExpected<std::shared_ptr<const Api>> loadApi()
+StreamExpected<std::shared_ptr<const Api>> loadApi()
 {
     // Only from the system directory, where the driver installs it, so no other copy can be planted
     char system[MAX_PATH] = {};
     const UINT length = GetSystemDirectoryA(system, MAX_PATH);
     if (length == 0 || length >= MAX_PATH) {
-        return AcqError(AcqErrorCode::BackendUnavailable, "the Windows system directory is unknown");
+        return StreamError(StreamErrorCode::BackendUnavailable, "the Windows system directory is unknown");
     }
-    auto library = AcqSharedLibrary::load({std::string(system) + "\\gUSBamp.dll"});
+    auto library = SharedLibrary::load({std::string(system) + "\\gUSBamp.dll"});
     if (!library) {
-        return AcqError(AcqErrorCode::BackendUnavailable,
-                        "the g.USBamp API is not installed; install the amplifier's driver (" + library.error().text() + ")");
+        return StreamError(StreamErrorCode::BackendUnavailable,
+                           "the g.USBamp API is not installed; install the amplifier's driver (" + library.error().text() + ")");
     }
     auto api = std::make_shared<Api>();
     api->library = std::move(*library);
-    const AcqSharedLibrary& l = api->library;
-    for (const AcqError& e :
+    const SharedLibrary& l = api->library;
+    for (const StreamError& e :
          {resolve(l, api->openDevice, "GT_OpenDevice"), resolve(l, api->openDeviceEx, "GT_OpenDeviceEx"),
           resolve(l, api->closeDevice, "GT_CloseDevice"), resolve(l, api->getData, "GT_GetData"),
           resolve(l, api->setBufferSize, "GT_SetBufferSize"), resolve(l, api->setSampleRate, "GT_SetSampleRate"),
@@ -184,7 +184,7 @@ struct Unit
     std::array<OVERLAPPED, kQueue> overlapped{};
 };
 
-class GusbampDriver final : public GusbampTransport
+class GusbampDriver final : public GUSBampTransport
 {
 public:
     explicit GusbampDriver(std::shared_ptr<const Api> api)
@@ -203,13 +203,13 @@ public:
     GusbampDriver(const GusbampDriver&) = delete;
     GusbampDriver& operator=(const GusbampDriver&) = delete;
 
-    AcqError open(std::span<const std::string> serials)
+    StreamError open(std::span<const std::string> serials)
     {
         for (const std::string& serial : serials) {
             std::string name = serial; // the API takes a mutable string
             HANDLE handle = m_api->openDeviceEx(name.data());
             if (handle == nullptr) {
-                return {AcqErrorCode::DeviceNotFound, std::format("no g.USBamp {} is connected", serial)};
+                return {StreamErrorCode::DeviceNotFound, std::format("no g.USBamp {} is connected", serial)};
             }
             Unit& unit = m_units.emplace_back();
             unit.serial = serial;
@@ -236,11 +236,11 @@ public:
         return text;
     }
 
-    AcqError start(const GusbampSetup& setup) override
+    StreamError start(const GUSBampSetup& setup) override
     {
         m_setup = setup;
         for (std::size_t u = 0; u < m_units.size(); ++u) {
-            if (AcqError e = configure(m_units[u], u); !e.ok()) {
+            if (StreamError e = configure(m_units[u], u); !e.ok()) {
                 return e;
             }
         }
@@ -254,7 +254,7 @@ public:
                 unit.overlapped[q].hEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
                 if (unit.overlapped[q].hEvent == nullptr) {
                     stop();
-                    return {AcqErrorCode::OutOfMemory, "no event for a g.USBamp transfer"};
+                    return {StreamErrorCode::OutOfMemory, "no event for a g.USBamp transfer"};
                 }
             }
             if (!m_api->start(unit.handle)) {
@@ -294,7 +294,7 @@ public:
         m_started = false;
     }
 
-    AcqExpected<std::span<const std::span<const std::byte>>> read(std::chrono::milliseconds timeout) override
+    StreamExpected<std::span<const std::span<const std::byte>>> read(std::chrono::milliseconds timeout) override
     {
         if (m_held) {
             // The previous transfer has been copied: queue its buffers again
@@ -310,15 +310,15 @@ public:
             Unit& unit = m_units[u];
             const DWORD waited = WaitForSingleObject(unit.overlapped[m_next].hEvent, static_cast<DWORD>(timeout.count()));
             if (waited == WAIT_TIMEOUT) {
-                return AcqError(AcqErrorCode::Timeout);
+                return StreamError(StreamErrorCode::Timeout);
             }
             DWORD bytes = 0;
             if (waited != WAIT_OBJECT_0 || !GetOverlappedResult(unit.handle, &unit.overlapped[m_next], &bytes, FALSE)) {
-                return AcqError(AcqErrorCode::DeviceIo, std::format("the transfer of g.USBamp {} failed (error {})", unit.serial, GetLastError()));
+                return StreamError(StreamErrorCode::DeviceIo, std::format("the transfer of g.USBamp {} failed (error {})", unit.serial, GetLastError()));
             }
             if (bytes != unit.buffers[m_next].size()) {
-                return AcqError(AcqErrorCode::DeviceIo,
-                                std::format("g.USBamp {} delivered {} of {} bytes", unit.serial, bytes, unit.buffers[m_next].size()));
+                return StreamError(StreamErrorCode::DeviceIo,
+                                   std::format("g.USBamp {} delivered {} of {} bytes", unit.serial, bytes, unit.buffers[m_next].size()));
             }
             m_transfers[u] = unit.buffers[m_next];
         }
@@ -326,10 +326,10 @@ public:
         return std::span<const std::span<const std::byte>>(m_transfers);
     }
 
-    AcqExpected<std::vector<double>> impedances(std::span<const std::uint8_t> inputs) override
+    StreamExpected<std::vector<double>> impedances(std::span<const std::uint8_t> inputs) override
     {
         if (m_started) {
-            return AcqError(AcqErrorCode::InvalidState, "the g.USBamp measures impedances only while stopped");
+            return StreamError(StreamErrorCode::InvalidState, "the g.USBamp measures impedances only while stopped");
         }
         std::vector<double> ohms;
         ohms.reserve(m_units.size() * inputs.size());
@@ -347,7 +347,7 @@ public:
 
 private:
     /** Raw signals: no filters, unipolar, no common ground or reference; the master is the first unit. */
-    AcqError configure(const Unit& unit, std::size_t index)
+    StreamError configure(const Unit& unit, std::size_t index)
     {
         std::vector<UCHAR> inputs(m_setup.inputs.begin(), m_setup.inputs.end());
         const bool master = index == 0;
@@ -376,7 +376,7 @@ private:
 
     std::shared_ptr<const Api> m_api;
     std::vector<Unit> m_units; // master first
-    GusbampSetup m_setup;
+    GUSBampSetup m_setup;
     bool m_started = false;
     std::size_t m_next = 0; // queue slot of the next transfer
     bool m_held = false;    // the slot's buffers were handed out by read() and are not queued
@@ -389,7 +389,7 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::vector<std::string>> mne::detail::list_gusbamp_units()
+StreamExpected<std::vector<std::string>> mne::detail::list_gusbamp_units()
 {
     auto api = loadApi();
     if (!api) {
@@ -412,7 +412,7 @@ AcqExpected<std::vector<std::string>> mne::detail::list_gusbamp_units()
 
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<GusbampTransport>> mne::detail::open_gusbamp_driver(std::span<const std::string> serials)
+StreamExpected<std::unique_ptr<GUSBampTransport>> mne::detail::open_gusbamp_driver(std::span<const std::string> serials)
 {
     auto api = loadApi();
     if (!api) {
@@ -425,13 +425,13 @@ AcqExpected<std::unique_ptr<GusbampTransport>> mne::detail::open_gusbamp_driver(
             return units.error();
         }
         if (units->empty()) {
-            return AcqError(AcqErrorCode::DeviceNotFound, "no g.USBamp is connected");
+            return StreamError(StreamErrorCode::DeviceNotFound, "no g.USBamp is connected");
         }
         wanted.push_back(units->front());
     }
     auto driver = std::make_unique<GusbampDriver>(std::move(*api));
-    if (AcqError e = driver->open(wanted); !e.ok()) {
+    if (StreamError e = driver->open(wanted); !e.ok()) {
         return e;
     }
-    return std::unique_ptr<GusbampTransport>(std::move(driver));
+    return std::unique_ptr<GUSBampTransport>(std::move(driver));
 }

@@ -16,7 +16,7 @@
 
 #include "natus_transport.h"
 #include "../transport_error.h"
-#include "../../acq_device.h"
+#include "../../acquisition_device.h"
 #include <mne/network/udp_socket.h>
 
 //=============================================================================================================
@@ -55,10 +55,10 @@ public:
         return std::format("simulated Natus streaming machine, seed {}", m_simulation.seed);
     }
 
-    AcqExpected<std::size_t> receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout) override
+    StreamExpected<std::size_t> receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout) override
     {
         if (!m_reader.isValid()) {
-            if (AcqError e = start(); !e.ok()) {
+            if (StreamError e = start(); !e.ok()) {
                 return e;
             }
         }
@@ -70,18 +70,18 @@ public:
         }
         if (view->sampleCount() < samples) {
             static_cast<void>(m_reader.release(*view)); // whole datagrams only; the end of the session cuts the rest
-            return AcqError(AcqErrorCode::EndOfStream);
+            return StreamError(StreamErrorCode::EndOfStream);
         }
         const std::size_t bytes = (kNatusHeaderFloats + samples * channels) * sizeof(float);
         if (buffer.size() < bytes) {
             static_cast<void>(m_reader.release(*view));
-            return AcqError(AcqErrorCode::Internal, "datagram buffer too small");
+            return StreamError(StreamErrorCode::Internal, "datagram buffer too small");
         }
         const std::array<float, kNatusHeaderFloats> header = {static_cast<float>(m_sent), static_cast<float>(samples), static_cast<float>(channels)};
         std::memcpy(buffer.data(), header.data(), sizeof(header));
         auto* out = buffer.data() + sizeof(header);
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t s = 0; s < part.samples; ++s) {
                 for (std::size_t c = 0; c < channels; ++c) {
                     float volts = 0.0F;
@@ -93,31 +93,31 @@ public:
             }
         }
         ++m_sent;
-        if (AcqError e = m_reader.release(*view); !e.ok()) {
+        if (StreamError e = m_reader.release(*view); !e.ok()) {
             return e;
         }
         return bytes;
     }
 
 private:
-    AcqError start()
+    StreamError start()
     {
         std::string uri = std::format("synthetic://?sfreq={}&stim=0&eeg={}&block={}&seed={}&realtime={}", m_simulation.rate, m_simulation.channels,
                                       m_simulation.block, m_simulation.seed, m_simulation.realtime ? 1 : 0);
         if (m_simulation.duration > 0.0) {
             uri += std::format("&duration={}", m_simulation.duration);
         }
-        auto session = AcqDevice::open(uri);
+        auto session = AcquisitionDevice::open(uri);
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true; // the session waits for this reader instead of overwriting unread samples
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
-        if (AcqError e = session->start(); !e.ok()) {
+        if (StreamError e = session->start(); !e.ok()) {
             return e;
         }
         m_session = std::move(*session);
@@ -126,8 +126,8 @@ private:
     }
 
     NatusSimulation m_simulation;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     std::uint64_t m_sent = 0;
 };
 
@@ -145,11 +145,11 @@ public:
         return m_name;
     }
 
-    AcqExpected<std::size_t> receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout) override
+    StreamExpected<std::size_t> receive(std::span<std::byte> buffer, std::chrono::milliseconds timeout) override
     {
         auto size = m_socket.receive(buffer, timeout);
         if (!size) {
-            return transport_error(size.error(), AcqErrorCode::DeviceIo, "cannot receive on " + m_name);
+            return transport_error(size.error(), StreamErrorCode::DeviceIo, "cannot receive on " + m_name);
         }
         return *size;
     }
@@ -172,11 +172,11 @@ std::unique_ptr<NatusTransport> mne::detail::make_natus_simulator(const NatusSim
 
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<NatusTransport>> mne::detail::open_natus_receiver(const std::string& address, std::uint16_t port)
+StreamExpected<std::unique_ptr<NatusTransport>> mne::detail::open_natus_receiver(const std::string& address, std::uint16_t port)
 {
     auto socket = UDPSocket::bind(address, port);
     if (!socket) {
-        return transport_error(socket.error(), AcqErrorCode::DeviceIo, std::format("cannot receive on {}:{}; is another program using it?", address, port));
+        return transport_error(socket.error(), StreamErrorCode::DeviceIo, std::format("cannot receive on {}:{}; is another program using it?", address, port));
     }
     std::string name = std::format("UDP {}:{}", address, socket->port());
     return std::unique_ptr<NatusTransport>(std::make_unique<NatusReceiver>(std::move(*socket), std::move(name)));

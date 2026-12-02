@@ -21,7 +21,7 @@
 //=============================================================================================================
 
 #include "fastrak_record.h"
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -57,7 +57,7 @@ public:
      *
      * @return DeviceIo if the digitizer went away.
      */
-    virtual AcqError write(std::string_view command) = 0;
+    virtual StreamError write(std::string_view command) = 0;
 
     /**
      * @param[out] buffer    Destination of the record bytes.
@@ -65,7 +65,7 @@ public:
      *
      * @return The bytes read, Timeout if none arrived, EndOfStream when a simulated session ends, or DeviceIo.
      */
-    [[nodiscard]] virtual AcqExpected<std::size_t> read(std::span<char> buffer, std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<std::size_t> read(std::span<char> buffer, std::chrono::milliseconds timeout) = 0;
 };
 
 /** Settings of the simulated digitizer. */

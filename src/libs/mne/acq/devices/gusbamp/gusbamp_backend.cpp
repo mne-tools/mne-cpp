@@ -23,12 +23,12 @@
 //=============================================================================================================
 
 #include "gusbamp_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../trigger_word.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,14 +70,14 @@ struct Config
 {
     bool simulate = false;
     std::vector<std::string> serials; // master first; empty = the first connected unit
-    GusbampSetup setup;
-    GusbampSimulation simulation;
-    AcqThreadPolicy thread;
+    GUSBampSetup setup;
+    GUSBampSimulation simulation;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
 /** @return The tokens of @p text between commas; one empty token for an empty text. */
@@ -96,7 +96,7 @@ std::vector<std::string_view> split(std::string_view text)
 }
 
 /** @return Inputs from a list such as "1-8,11,13", ascending and without repeats. */
-AcqExpected<std::vector<std::uint8_t>> parseInputs(std::string_view text)
+StreamExpected<std::vector<std::uint8_t>> parseInputs(std::string_view text)
 {
     std::array<bool, kGusbampInputs + 1> chosen{};
     for (const std::string_view token : split(text)) {
@@ -124,7 +124,7 @@ AcqExpected<std::vector<std::uint8_t>> parseInputs(std::string_view text)
     return inputs;
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     if (!uri.target.empty()) {
@@ -147,8 +147,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     const auto gain = paramDouble(uri, "gain", 1.0, 0.0, 1e6);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {inputs.error(), simulate.error(), rate.error(), trigger.error(), seed.error(), realtime.error(),
-                                  duration.error(), gain.error(), thread.error()}) {
+    for (const StreamError& error : {inputs.error(), simulate.error(), rate.error(), trigger.error(), seed.error(), realtime.error(),
+                                     duration.error(), gain.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -170,16 +170,16 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     return c;
 }
 
-class GusbampBackend final : public AcqBackend
+class GusbampBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
             return config.error();
         }
-        std::unique_ptr<GusbampTransport> transport;
+        std::unique_ptr<GUSBampTransport> transport;
         if (config->simulate) {
             transport = make_gusbamp_simulator(config->serials.empty() ? std::vector<std::string>{"UB-0000.00.01"} : config->serials,
                                                config->simulation);
@@ -192,35 +192,35 @@ public:
         }
         const std::size_t units = transport->serials().size();
 
-        AcqStreamInfo info;
+        StreamInfo info;
         info.name = "eeg";
         info.sourceId = transport->description();
-        info.format = AcqSampleFormat::Float32;
-        info.layout = AcqLayout::Interleaved;
+        info.format = SampleFormat::Float32;
+        info.layout = SampleLayout::Interleaved;
         info.sfreq = config->setup.rate;
         for (std::size_t c = 0; c < units * config->setup.inputs.size(); ++c) {
-            AcqChannelInfo& channel = info.channels.emplace_back();
+            StreamChannelInfo& channel = info.channels.emplace_back();
             channel.name = std::format("EEG {:03}", c + 1);
-            channel.kind = AcqChannelKind::Eeg;
-            channel.unit = AcqUnit::Volt;
+            channel.kind = StreamChannelKind::Eeg;
+            channel.unit = StreamUnit::Volt;
             channel.scale = 1e-6;
         }
         if (config->setup.trigger) {
-            AcqChannelInfo& channel = info.channels.emplace_back();
+            StreamChannelInfo& channel = info.channels.emplace_back();
             channel.name = "STI 014";
-            channel.kind = AcqChannelKind::Stim;
-            channel.unit = AcqUnit::None;
+            channel.kind = StreamChannelKind::Stim;
+            channel.unit = StreamUnit::None;
         }
 
         std::unique_ptr<GusbampBackend> backend(new GusbampBackend(std::move(*config), std::move(transport), uri.toString()));
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = std::max<std::size_t>(16 * std::size_t{backend->m_config.setup.scans}, backend->m_config.setup.rate);
         auto writer = backend->addInputStream(std::move(info), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~GusbampBackend() override
@@ -231,25 +231,25 @@ public:
     GusbampBackend(const GusbampBackend&) = delete;
     GusbampBackend& operator=(const GusbampBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"gusbamp", "", "g.tec " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->start(m_config.setup); !e.ok()) {
+        if (StreamError e = m_transport->start(m_config.setup); !e.ok()) {
             return e;
         }
         m_trigger.reset();
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_config.setup.rate;
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -270,13 +270,13 @@ public:
         }
     }
 
-    AcqExpected<std::vector<AcqImpedance>> measureImpedances(std::chrono::milliseconds /*timeout*/) override
+    StreamExpected<std::vector<ElectrodeImpedance>> measureImpedances(std::chrono::milliseconds /*timeout*/) override
     {
         auto ohms = m_transport->impedances(m_config.setup.inputs);
         if (!ohms) {
             return ohms.error();
         }
-        std::vector<AcqImpedance> out;
+        std::vector<ElectrodeImpedance> out;
         out.reserve(ohms->size());
         for (std::size_t c = 0; c < ohms->size(); ++c) {
             out.push_back({0, c, (*ohms)[c]});
@@ -285,7 +285,7 @@ public:
     }
 
 private:
-    GusbampBackend(Config config, std::unique_ptr<GusbampTransport> transport, std::string uri)
+    GusbampBackend(Config config, std::unique_ptr<GUSBampTransport> transport, std::string uri)
     : m_config(std::move(config))
     , m_transport(std::move(transport))
     , m_uri(std::move(uri))
@@ -294,23 +294,23 @@ private:
 
     void run()
     {
-        const GusbampSetup& setup = m_config.setup;
+        const GUSBampSetup& setup = m_config.setup;
         const std::size_t inputs = setup.inputs.size();
         while (!m_stop.load(std::memory_order_acquire)) {
             auto transfers = m_transport->read(kWait);
             if (!transfers) {
-                if (transfers.error() == AcqErrorCode::Timeout) {
+                if (transfers.error() == StreamErrorCode::Timeout) {
                     continue;
                 }
-                if (transfers.error() == AcqErrorCode::EndOfStream) {
+                if (transfers.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                 } else {
                     reportError(transfers.error());
                 }
                 return;
             }
-            AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-            while (!view && view.error() == AcqErrorCode::Timeout) {
+            StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+            while (!view && view.error() == StreamErrorCode::Timeout) {
                 if (m_stop.load(std::memory_order_acquire)) {
                     return;
                 }
@@ -324,7 +324,7 @@ private:
             const std::uint64_t first = m_writer->writePosition();
             std::size_t scan = 0;
             for (std::size_t p = 0; p < view->partCount(); ++p) {
-                const AcqWritePart& part = view->part(p);
+                const SampleBlockWritePart& part = view->part(p);
                 for (std::size_t i = 0; i < part.samples; ++i, ++scan) {
                     auto* frame = static_cast<std::byte*>(part.at(0, i));
                     for (std::size_t u = 0; u < transfers->size(); ++u) {
@@ -335,7 +335,7 @@ private:
                             float level = 0.0F;
                             std::memcpy(&level, values + inputs * sizeof(float), sizeof(level));
                             if (const auto code = static_cast<std::int32_t>(std::lround(level)); m_trigger.changed(code)) {
-                                if (AcqError e = m_writer->pushEvent({first + scan, 0, code}); !e.ok()) {
+                                if (StreamError e = m_writer->pushEvent({first + scan, 0, code}); !e.ok()) {
                                     reportError(e);
                                     return;
                                 }
@@ -349,17 +349,17 @@ private:
     }
 
     Config m_config;
-    std::unique_ptr<GusbampTransport> m_transport;
+    std::unique_ptr<GUSBampTransport> m_transport;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     TriggerWord m_trigger; // owned by the acquisition thread while it runs
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "gusbamp";
     info.description = "g.tec g.USBamp amplifiers through the g.USBamp API, up to four synchronised with the first serial number "
                        "as master; floats in microvolts. simulate=1 digitises a synthetic:// session instead.";
@@ -379,9 +379,9 @@ AcqSchemeInfo schemeInfo()
     return info;
 }
 
-std::vector<AcqDiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
+std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
 {
-    std::vector<AcqDiscoveredDevice> found;
+    std::vector<DiscoveredDevice> found;
     if (auto units = list_gusbamp_units()) {
         for (const std::string& serial : *units) {
             found.push_back({"gusbamp://" + serial, "g.tec", "gusbamp", "g.USBamp " + serial, true});
@@ -408,21 +408,21 @@ const Registrar kRegistrar;
 //=============================================================================================================
 
 #if !defined(_WIN32)
-AcqExpected<std::unique_ptr<GusbampTransport>> mne::detail::open_gusbamp_driver(std::span<const std::string> /*serials*/)
+StreamExpected<std::unique_ptr<GUSBampTransport>> mne::detail::open_gusbamp_driver(std::span<const std::string> /*serials*/)
 {
-    return AcqError(AcqErrorCode::BackendUnavailable, "the g.USBamp API is only available on Windows; use simulate=1 for the simulator");
+    return StreamError(StreamErrorCode::BackendUnavailable, "the g.USBamp API is only available on Windows; use simulate=1 for the simulator");
 }
 
-AcqExpected<std::vector<std::string>> mne::detail::list_gusbamp_units()
+StreamExpected<std::vector<std::string>> mne::detail::list_gusbamp_units()
 {
-    return AcqError(AcqErrorCode::BackendUnavailable, "the g.USBamp API is only available on Windows");
+    return StreamError(StreamErrorCode::BackendUnavailable, "the g.USBamp API is only available on Windows");
 }
 #endif
 
 //=============================================================================================================
 
-AcqError mne::register_gusbamp_scheme()
+StreamError mne::register_gusbamp_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &GusbampBackend::open, &discover);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &GusbampBackend::open, &discover);
     return result;
 }

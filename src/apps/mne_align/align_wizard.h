@@ -12,7 +12,7 @@
  *           Steps: Setup → Fiducials → EegCap → HeadShape → Verify → Save → Done.
  *           Each digitisation step listens to a single
  *           @ref MNEALIGN::Digitizer signal for the live cursor and
- *           appends to a shared @ref mne::AcquiredPoints store on demand.
+ *           appends to a shared @ref mne::DigitizedPointSet store on demand.
  *           Digitisation can alternatively be imported from a FIFF .fif
  *           file via the Fiducials page.
  */
@@ -80,7 +80,7 @@ enum class AlignStep
  *
  * Steps: Setup → Fiducials → EegCap → HeadShape → Verify → Save → Done.
  * Each digitisation step listens to the @ref MNEALIGN::Digitizer for the
- * live cursor and appends to a shared @ref mne::AcquiredPoints store. The
+ * live cursor and appends to a shared @ref mne::DigitizedPointSet store. The
  * Fiducials page also exposes a “Load digitisation (FIFF …)” action
  * which imports an existing ISOTRAK point set in lieu of live capture.
  */

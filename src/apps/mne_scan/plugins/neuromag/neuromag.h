@@ -21,7 +21,7 @@
 
 #include "neuromag_global.h"
 
-#include <mne/acq/acq_device.h>
+#include <mne/acq/acquisition_device.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================
@@ -100,8 +100,8 @@ private:
 
     QSharedPointer<mne::scan::PluginOutputData<mne::scan::RealTimeMultiSampleArray>> m_pRTMSA_Neuromag; /**< The MEG data. */
 
-    mne::AcqDevice m_device; /**< The acquisition while streaming. */
-    mne::AcqReader m_reader; /**< Reads the acquisition's stream in run(). */
+    mne::AcquisitionDevice m_device; /**< The acquisition while streaming. */
+    mne::StreamReader m_reader;      /**< Reads the acquisition's stream in run(). */
 
     std::string m_root = "/neuro/dacq"; /**< Directory of the acquisition's sockets, shared memory and files. */
     int m_iBufferSize = 0;              /**< Samples per data buffer to set; 0 keeps the acquisition's setting. */

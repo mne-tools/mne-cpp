@@ -21,8 +21,8 @@
 #include <mne/base/log.h>
 #include "eegosports.h"
 
-#include <mne/acq/devices/acq_devices.h>
-#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
 #include <mne/base/string_utils.h>
 #include <mne/channels/asa_electrode_reader.h>
 #include <mne/io/io.h>
@@ -238,7 +238,7 @@ void EEGoSports::applyElectrodeLayout(Info& info) const
 bool EEGoSports::start()
 {
     mne::register_eego_scheme();
-    auto device = mne::AcqDevice::open(uri());
+    auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         Log::warning("[EEGoSports::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
@@ -250,7 +250,7 @@ bool EEGoSports::start()
     }
 
     auto fiffInfo = mne::toInfo(*m_device.stream().info());
-    auto reader = m_device.stream().reader(mne::AcqReader::ReadMode::Lossless);
+    auto reader = m_device.stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[EEGoSports::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());
         m_device.close();
@@ -262,7 +262,7 @@ bool EEGoSports::start()
     m_pRMTSA_EEGoSports->measurementData()->initFromInfo(std::make_shared<Info>(std::move(*fiffInfo)));
     m_pRMTSA_EEGoSports->measurementData()->setMultiArraySize(1);
 
-    if (mne::AcqError e = m_device.start(); !e.ok()) {
+    if (mne::StreamError e = m_device.start(); !e.ok()) {
         Log::warning("[EEGoSports::start] {}", QString::fromStdString(e.text()).toStdString());
         m_device.close();
         return false;
@@ -279,7 +279,7 @@ bool EEGoSports::stop()
     requestInterruption();
     wait();
 
-    m_reader = mne::AcqReader();
+    m_reader = mne::StreamReader();
     m_device.close();
 
     if (!m_bCheckImpedances) {
@@ -391,7 +391,7 @@ void EEGoSports::run()
             }
             // Electrode i of the cap is referential input i, and those lead the stream
             VectorXd ohms = VectorXd::Zero(static_cast<Index>(impedances->size()));
-            for (const mne::AcqImpedance& impedance : *impedances) {
+            for (const mne::ElectrodeImpedance& impedance : *impedances) {
                 if (impedance.channel < impedances->size()) {
                     ohms[static_cast<Index>(impedance.channel)] = impedance.ohms;
                 }
@@ -408,10 +408,10 @@ void EEGoSports::run()
     const std::size_t channels = m_device.stream().info()->channelCount();
     MatrixXd block(static_cast<Index>(channels), m_iSamplesPerBlock);
     while (!isInterruptionRequested()) {
-        const auto read = m_reader.read(mne::AcqMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
+        const auto read = m_reader.read(mne::StridedMatrixRef<double>::columnMajor(block.data(), channels, static_cast<std::size_t>(block.cols())),
                                         std::chrono::milliseconds(100));
         if (!read) {
-            if (read.error() == mne::AcqErrorCode::Timeout || read.error() == mne::AcqErrorCode::Overrun) {
+            if (read.error() == mne::StreamErrorCode::Timeout || read.error() == mne::StreamErrorCode::Overrun) {
                 continue;
             }
             Log::warning("[EEGoSports::run] {}", QString::fromStdString(read.error().text()).toStdString());

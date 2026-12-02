@@ -23,7 +23,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -118,9 +118,9 @@ public:
      *
      * @return An error if the driver refuses the setup.
      */
-    virtual AcqError setup(const BrainAmpSetup& setup) = 0;
+    virtual StreamError setup(const BrainAmpSetup& setup) = 0;
 
-    virtual AcqError start() = 0;
+    virtual StreamError start() = 0;
     virtual void stop() = 0;
 
     /**
@@ -131,7 +131,7 @@ public:
      * @return true if a block was read, false if none is complete yet; EndOfStream when a simulated session
      *         ends, DeviceIo when the amplifier reports an error.
      */
-    [[nodiscard]] virtual AcqExpected<bool> read(std::span<std::int16_t> block) = 0;
+    [[nodiscard]] virtual StreamExpected<bool> read(std::span<std::int16_t> block) = 0;
 };
 
 /** Settings of the simulated adapter. */
@@ -152,7 +152,7 @@ struct BrainAmpSimulation
 std::unique_ptr<BrainAmpTransport> makeBrainAmpSimulator(const BrainAmpSimulation& simulation);
 
 /** @return The Windows driver of a connected adapter, or BackendUnavailable / DeviceNotFound. */
-AcqExpected<std::unique_ptr<BrainAmpTransport>> openBrainAmpDriver();
+StreamExpected<std::unique_ptr<BrainAmpTransport>> openBrainAmpDriver();
 
 } // namespace mne::detail
 

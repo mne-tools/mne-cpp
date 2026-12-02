@@ -16,13 +16,13 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/acq/acq_device.h>
-#include <mne/acq/acq_device_registry.h>
-#include <mne/acq/acq_reader.h>
-#include <mne/acq/acq_stream.h>
-#include <mne/acq/fiff/acq_fiff.h>
-#include <mne/acq/fiff/acq_fiff_replay.h>
-#include <mne/acq/fiff/acq_recorder.h>
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/device_registry.h>
+#include <mne/acq/stream_reader.h>
+#include <mne/acq/sample_stream.h>
+#include <mne/acq/fiff/stream_info_conversion.h>
+#include <mne/acq/fiff/fiff_replay_backend.h>
+#include <mne/acq/fiff/fiff_recorder.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/core/raw.h>
@@ -89,7 +89,7 @@ int trigger(int sample)
     return sample >= 245 ? 5 : 0;
 }
 
-constexpr std::array<AcqEvent, 4> kEvents = {{{10, 5, 1}, {15, 5, 2}, {160, 10, 4}, {245, 5, 5}}};
+constexpr std::array<StreamEvent, 4> kEvents = {{{10, 5, 1}, {15, 5, 2}, {160, 10, 4}, {245, 5, 5}}};
 
 /** Stored value of channel @p c at file sample @p s (exact in every FIFF type). */
 double storedValue(fiff_int_t type, int s, int c)
@@ -104,19 +104,19 @@ double storedValue(fiff_int_t type, int s, int c)
 /** Writes a raw file of @p type: buffers 0, 1, a one-buffer skip, buffers 3, 4 (zeros at 100-149). */
 bool writeFixture(const QString& path, fiff_int_t type, fiff_int_t lastType = -1)
 {
-    AcqStreamInfo stream;
+    StreamInfo stream;
     stream.sfreq = 1000.0;
     for (const char* name : {"EEG 001", "EEG 002"}) {
-        AcqChannelInfo channel;
+        StreamChannelInfo channel;
         channel.name = name;
-        channel.kind = AcqChannelKind::Eeg;
-        channel.unit = AcqUnit::Volt;
+        channel.kind = StreamChannelKind::Eeg;
+        channel.unit = StreamUnit::Volt;
         stream.channels.push_back(channel);
     }
-    AcqChannelInfo stim;
+    StreamChannelInfo stim;
     stim.name = "STI 014";
-    stim.kind = AcqChannelKind::Stim;
-    stim.unit = AcqUnit::None;
+    stim.kind = StreamChannelKind::Stim;
+    stim.unit = StreamUnit::None;
     stream.channels.push_back(stim);
     auto info = toInfo(stream);
     if (!info) {
@@ -172,27 +172,27 @@ bool writeFixture(const QString& path, fiff_int_t type, fiff_int_t lastType = -1
 /** Everything a gating reader delivered: physical values (scale * stored) per frame, and events. */
 struct Replayed
 {
-    AcqSampleFormat format = AcqSampleFormat::Float32;
+    SampleFormat format = SampleFormat::Float32;
     std::vector<double> values; // frame-major
-    std::vector<AcqEvent> events;
+    std::vector<StreamEvent> events;
     std::uint64_t lost = 0;
-    AcqDeviceDescription description;
+    DeviceDescription description;
 };
 
-double readStored(AcqSampleFormat format, const std::byte* at)
+double readStored(SampleFormat format, const std::byte* at)
 {
     switch (format) {
-        case AcqSampleFormat::Int16: {
+        case SampleFormat::Int16: {
             std::int16_t v = 0;
             std::memcpy(&v, at, sizeof(v));
             return v;
         }
-        case AcqSampleFormat::Int32: {
+        case SampleFormat::Int32: {
             std::int32_t v = 0;
             std::memcpy(&v, at, sizeof(v));
             return v;
         }
-        case AcqSampleFormat::Float32: {
+        case SampleFormat::Float32: {
             float v = 0.0F;
             std::memcpy(&v, at, sizeof(v));
             return v;
@@ -209,15 +209,15 @@ double readStored(AcqSampleFormat format, const std::byte* at)
 Replayed replay(const std::string& uri, std::uint64_t limit = 0)
 {
     Replayed out;
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         Log::warning("open({}): {}", uri, device.error().text());
         return out;
     }
     out.description = device->description();
-    AcqReaderOptions options;
+    StreamReaderOptions options;
     options.gating = true;
-    auto reader = device->stream().reader(AcqReader::ReadMode::Lossless, options);
+    auto reader = device->stream().reader(StreamReader::ReadMode::Lossless, options);
     if (!reader || !device->start().ok()) {
         return out;
     }
@@ -229,7 +229,7 @@ Replayed replay(const std::string& uri, std::uint64_t limit = 0)
             break;
         }
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i) {
                 for (std::size_t c = 0; c < info->channels.size(); ++c) {
                     out.values.push_back(info->channels[c].scale * readStored(info->format, part.at(c, i)));
@@ -319,11 +319,11 @@ void TestAcqFiffReplay::replaysNativeFormats_data()
 {
     QTest::addColumn<int>("type");
     QTest::addColumn<int>("format");
-    QTest::newRow("dau_pack16") << int(FIFFT_DAU_PACK16) << int(AcqSampleFormat::Int16);
-    QTest::newRow("short") << int(FIFFT_SHORT) << int(AcqSampleFormat::Int16);
-    QTest::newRow("int") << int(FIFFT_INT) << int(AcqSampleFormat::Int32);
-    QTest::newRow("float") << int(FIFFT_FLOAT) << int(AcqSampleFormat::Float32);
-    QTest::newRow("double") << int(FIFFT_DOUBLE) << int(AcqSampleFormat::Float64);
+    QTest::newRow("dau_pack16") << int(FIFFT_DAU_PACK16) << int(SampleFormat::Int16);
+    QTest::newRow("short") << int(FIFFT_SHORT) << int(SampleFormat::Int16);
+    QTest::newRow("int") << int(FIFFT_INT) << int(SampleFormat::Int32);
+    QTest::newRow("float") << int(FIFFT_FLOAT) << int(SampleFormat::Float32);
+    QTest::newRow("double") << int(FIFFT_DOUBLE) << int(SampleFormat::Float64);
 }
 
 void TestAcqFiffReplay::replaysNativeFormats()
@@ -368,7 +368,7 @@ void TestAcqFiffReplay::loopsFromStartOffset()
     QVERIFY(bitEqual(std::vector<double>(r.values.begin(), r.values.begin() + static_cast<std::ptrdiff_t>(frames * kChannels)),
                      expectedValues));
     std::vector<std::uint64_t> onsets;
-    for (const AcqEvent& event : r.events) {
+    for (const StreamEvent& event : r.events) {
         if (event.sample < frames) {
             onsets.push_back(event.sample);
         }
@@ -394,7 +394,7 @@ void TestAcqFiffReplay::pacesInRealTime()
     QVERIFY(elapsed >= 45ms);
 
     // stop() wakes a paced producer at once.
-    auto device = AcqDevice::open(uriOf(m_float, "realtime=1&speed=0.01&loop=1"));
+    auto device = AcquisitionDevice::open(uriOf(m_float, "realtime=1&speed=0.01&loop=1"));
     QVERIFY(device);
     QVERIFY(device->start().ok());
     const auto stopping = std::chrono::steady_clock::now();
@@ -407,35 +407,35 @@ void TestAcqFiffReplay::pacesInRealTime()
 void TestAcqFiffReplay::rejectsBadUris()
 {
     const auto code = [](const std::string& uri) {
-        auto device = AcqDevice::open(uri);
-        return device ? AcqErrorCode::None : device.error().code();
+        auto device = AcquisitionDevice::open(uri);
+        return device ? StreamErrorCode::None : device.error().code();
     };
-    QCOMPARE(code("fiff://"), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code(uriOf(m_dir.filePath("missing_raw.fif"))), AcqErrorCode::DeviceNotFound);
+    QCOMPARE(code("fiff://"), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code(uriOf(m_dir.filePath("missing_raw.fif"))), StreamErrorCode::DeviceNotFound);
     const std::string missing = m_dir.filePath("missing_raw.fif").toStdString();
-    const AcqError notFound = AcqDevice::open(uriOf(QString::fromStdString(missing))).error();
+    const StreamError notFound = AcquisitionDevice::open(uriOf(QString::fromStdString(missing))).error();
     const std::string expected = "fiff://" + missing + ": no such file";
     QVERIFY(notFound.context() == expected);
-    QVERIFY(notFound.text().starts_with(acqErrorInfo(AcqErrorCode::DeviceNotFound).message));
-    QCOMPARE(code(uriOf(m_float, "start=0.25")), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code(uriOf(m_float, "stim=STI%20999")), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code(uriOf(m_float, "speed=0")), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code(uriOf(m_float, "colour=red")), AcqErrorCode::InvalidParameter);
-    QCOMPARE(code(uriOf(m_float, "stim=EEG%20001&realtime=0")), AcqErrorCode::None);
-    QCOMPARE(code(uriOf(m_float, "stim=sti014&realtime=0")), AcqErrorCode::None); // names match as in MNE-C
+    QVERIFY(notFound.text().starts_with(acqErrorInfo(StreamErrorCode::DeviceNotFound).message));
+    QCOMPARE(code(uriOf(m_float, "start=0.25")), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code(uriOf(m_float, "stim=STI%20999")), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code(uriOf(m_float, "speed=0")), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code(uriOf(m_float, "colour=red")), StreamErrorCode::InvalidParameter);
+    QCOMPARE(code(uriOf(m_float, "stim=EEG%20001&realtime=0")), StreamErrorCode::None);
+    QCOMPARE(code(uriOf(m_float, "stim=sti014&realtime=0")), StreamErrorCode::None); // names match as in MNE-C
 
     const QString text = m_dir.filePath(QStringLiteral("not_raw.fif"));
     QFile file(text);
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.write("not a FIFF file");
     file.close();
-    QCOMPARE(code(uriOf(text)), AcqErrorCode::UnsupportedFormat);
+    QCOMPARE(code(uriOf(text)), StreamErrorCode::UnsupportedFormat);
     const QString mixed = m_dir.filePath(QStringLiteral("mixed_raw.fif"));
     QVERIFY(writeFixture(mixed, FIFFT_FLOAT, FIFFT_INT));
-    QCOMPARE(code(uriOf(mixed)), AcqErrorCode::UnsupportedFormat);
+    QCOMPARE(code(uriOf(mixed)), StreamErrorCode::UnsupportedFormat);
 
     bool listed = false;
-    for (const AcqSchemeInfo& scheme : AcqDeviceRegistry::instance().schemes()) {
+    for (const DeviceSchemeInfo& scheme : DeviceRegistry::instance().schemes()) {
         listed = listed || scheme.scheme == "fiff";
     }
     QVERIFY(listed);
@@ -448,12 +448,12 @@ void TestAcqFiffReplay::recordsReplayBitExact()
     // record(replay(file)) keeps native samples and the file's cal and range, so both read back identically.
     const QString path = m_dir.filePath(QStringLiteral("dau_raw.fif"));
     QVERIFY(writeFixture(path, FIFFT_DAU_PACK16));
-    auto device = AcqDevice::open(uriOf(path));
+    auto device = AcquisitionDevice::open(uriOf(path));
     QVERIFY(device);
-    AcqRecorderOptions options;
+    FIFFRecorderOptions options;
     options.device = device->description();
     const QString copy = m_dir.filePath(QStringLiteral("copy_raw.fif"));
-    auto recorder = AcqRecorder::start(device->stream(), copy.toStdString(), options);
+    auto recorder = FIFFRecorder::start(device->stream(), copy.toStdString(), options);
     QVERIFY(recorder);
     QVERIFY(device->start().ok());
     QTRY_VERIFY_WITH_TIMEOUT(!recorder->isRecording(), 10000);

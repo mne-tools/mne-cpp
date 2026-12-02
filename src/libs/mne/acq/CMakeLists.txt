@@ -22,20 +22,20 @@ endif()
 
 set(SOURCES
   acq_global.cpp
-  acq_error.cpp
-  acq_thread.cpp
-  acq_timebase.cpp
-  acq_stream.cpp
-  acq_reader.cpp
-  acq_convert.cpp
-  detail/acq_ring_memory.cpp
-  detail/acq_shared_library.cpp
-  acq_uri.cpp
-  acq_backend.cpp
-  acq_device.cpp
-  acq_device_registry.cpp
-  backends/acq_synthetic_backend.cpp
-  devices/acq_devices.cpp
+  stream_error.cpp
+  thread_policy.cpp
+  stream_timebase.cpp
+  sample_stream.cpp
+  stream_reader.cpp
+  sample_convert.cpp
+  detail/ring_memory.cpp
+  detail/shared_library.cpp
+  device_uri.cpp
+  device_backend.cpp
+  acquisition_device.cpp
+  device_registry.cpp
+  backends/synthetic_backend.cpp
+  devices/device_schemes.cpp
   devices/serial_port.cpp
   devices/brainamp/brainamp_backend.cpp
   devices/brainamp/brainamp_simulator.cpp
@@ -73,15 +73,15 @@ set(SOURCES
 )
 
 set(PRIVATE_HEADERS
-  detail/acq_diagnostics.h
-  detail/acq_stream_core.h
-  detail/acq_ring_memory.h
-  detail/acq_backend_impl.h
-  detail/acq_control_queue.h
-  detail/acq_uri_params.h
-  detail/acq_synthetic_backend.h
-  detail/acq_shared_library.h
-  detail/acq_fiff_codes.h
+  detail/diagnostics.h
+  detail/sample_stream_core.h
+  detail/ring_memory.h
+  detail/device_backend_impl.h
+  detail/control_queue.h
+  detail/device_uri_params.h
+  detail/synthetic_backend.h
+  detail/shared_library.h
+  detail/fiff_codes.h
   devices/trigger_word.h
   devices/transport_error.h
   devices/brainamp/brainamp_transport.h
@@ -104,26 +104,26 @@ set(PRIVATE_HEADERS
 set(HEADERS
   acq.h
   acq_global.h
-  acq_error.h
-  acq_memory.h
-  acq_sample_format.h
-  acq_clock_model.h
-  acq_thread.h
-  acq_timebase.h
-  acq_stream_info.h
-  acq_block_view.h
-  acq_convert.h
-  acq_reader.h
-  acq_stream.h
-  acq_backend.h
-  acq_control.h
-  acq_device.h
-  acq_device_registry.h
-  acq_eigen.h
-  acq_dlpack.h
-  devices/acq_devices.h
+  stream_error.h
+  ring_memory_location.h
+  sample_format.h
+  clock_model.h
+  thread_policy.h
+  stream_timebase.h
+  stream_info.h
+  sample_block.h
+  sample_convert.h
+  stream_reader.h
+  sample_stream.h
+  device_backend.h
+  device_control.h
+  acquisition_device.h
+  device_registry.h
+  eigen_adapters.h
+  dlpack_export.h
+  devices/device_schemes.h
   devices/serial_port.h
-  devices/polhemus/acquired_points.h
+  devices/polhemus/digitized_point_set.h
   devices/polhemus/polhemus_coregistration.h
 )
 
@@ -177,9 +177,9 @@ if(_brainamp_hardware)
 endif()
 # The converters define their arithmetic (multiply, then add): no FMA contraction on any target.
 if(MSVC)
-    set_source_files_properties(acq_convert.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise;/fp:contract-")
+    set_source_files_properties(sample_convert.cpp PROPERTIES COMPILE_OPTIONS "/fp:precise;/fp:contract-")
 else()
-    set_source_files_properties(acq_convert.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+    set_source_files_properties(sample_convert.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 endif()
 # Only the file that reports the commit sees its hash, so every other compile command stays the same across commits
 if(DEFINED MNE_GIT_HASH_SHORT)

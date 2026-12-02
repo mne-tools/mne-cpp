@@ -58,7 +58,7 @@ application or client, and a design that cannot meet one is not built.
 - **Fail silent.** On a fault, a missed deadline, a disconnected sensor or
   confidence below threshold, output to the person must stop. Late output is
   dropped, never delivered, and outputs to a person always underrun to zero
-  (`AcqUnderrunFill::Zero`), never hold their last value.
+  (`UnderrunFill::Zero`), never hold their last value.
 - **Independent stop.** Every output path must have a stop that does not depend on
   the software that drives it.
 - **Verified before live.** A new or changed graph or model must pass validation on
@@ -312,7 +312,7 @@ checked by tools:
 - **One standard for all libraries.** There is no separate real-time library.
   Every library meets the same rules, so every algorithm can run live: streaming
   APIs split into `prepare` and `process`, per-block functions are `noexcept` and
-  `nonblocking`, errors are returned as values (`std::expected`; `AcqExpected` in
+  `nonblocking`, errors are returned as values (`std::expected`; `StreamExpected` in
   `mne_acq`), and no per-block call allocates. Whole-recording functions for
   offline analysis are built on the same streaming kernels. The rules are applied library by library, starting with
   those on the real-time path (`mne_acq`, `mne_dsp`, `mne_inv`, `mne_ml`), and tracked

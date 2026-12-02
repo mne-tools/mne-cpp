@@ -151,8 +151,8 @@ examples without a figure from growing.
 ## Acquisition error page
 
 `generate_acq_errors.py` writes `doc/website/docs/manual/acq-errors.mdx` from the
-`AcqError` catalogue (`kCatalogue` in `src/libs/mne/acq/acq_error.cpp`, values
-and causes from `AcqErrorCode` in `acq_error.h`): one heading per code whose id
+`StreamError` catalogue (`kCatalogue` in `src/libs/mne/acq/stream_error.cpp`, values
+and causes from `StreamErrorCode` in `stream_error.h`): one heading per code whose id
 is the part of its `docAnchor` after `#`, so `acq-errors#timeout` resolves to
 `https://mne-cpp.github.io/docs/manual/acq-errors#timeout`. Run it after
 changing the catalogue; `doc/check-docs.sh` runs it with `--check`, which fails

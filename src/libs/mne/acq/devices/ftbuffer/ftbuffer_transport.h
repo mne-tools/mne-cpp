@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "../../acq_error.h"
+#include "../../stream_error.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -78,17 +78,17 @@ inline constexpr std::size_t kEventDefBytes = 32;  /**< 4 types and counts, samp
 } // namespace ft
 
 /** The answer to a request. */
-struct FtMessage
+struct FieldTripBufferMessage
 {
     std::uint16_t command = 0;
     std::vector<std::byte> payload;
 };
 
 /** A FieldTrip buffer server as the backend sees it. */
-class FtBufferTransport
+class FieldTripBufferTransport
 {
 public:
-    virtual ~FtBufferTransport() = default;
+    virtual ~FieldTripBufferTransport() = default;
 
     /** @return The server, e.g. "localhost:1972". */
     [[nodiscard]] virtual std::string description() const = 0;
@@ -102,12 +102,12 @@ public:
      *
      * @return The answer, Timeout, or DeviceIo if the connection failed.
      */
-    [[nodiscard]] virtual AcqExpected<FtMessage> request(std::uint16_t command, std::span<const std::byte> payload,
-                                                         std::chrono::milliseconds timeout) = 0;
+    [[nodiscard]] virtual StreamExpected<FieldTripBufferMessage> request(std::uint16_t command, std::span<const std::byte> payload,
+                                                                         std::chrono::milliseconds timeout) = 0;
 };
 
 /** Settings of the simulated buffer. */
-struct FtBufferSimulation
+struct FieldTripBufferSimulation
 {
     std::size_t meg = 306;  /**< Magnetometers of the relayed Neuromag system. */
     std::size_t eeg = 0;    /**< EEG channels of the relayed Neuromag system. */
@@ -124,7 +124,7 @@ struct FtBufferSimulation
  * @return A buffer that neuromag2ft fills from a simulated Neuromag acquisition: channel names and measurement
  *         info as header chunks, then float samples in physical units.
  */
-std::unique_ptr<FtBufferTransport> make_ftbuffer_simulator(const FtBufferSimulation& simulation);
+std::unique_ptr<FieldTripBufferTransport> make_ftbuffer_simulator(const FieldTripBufferSimulation& simulation);
 
 /**
  * @param[in] host      Host of the buffer server.
@@ -133,7 +133,7 @@ std::unique_ptr<FtBufferTransport> make_ftbuffer_simulator(const FtBufferSimulat
  *
  * @return A connection to the server, or DeviceNotFound.
  */
-AcqExpected<std::unique_ptr<FtBufferTransport>> connect_ftbuffer(const std::string& host, std::uint16_t port, std::chrono::milliseconds timeout);
+StreamExpected<std::unique_ptr<FieldTripBufferTransport>> connect_ftbuffer(const std::string& host, std::uint16_t port, std::chrono::milliseconds timeout);
 
 } // namespace mne::detail
 

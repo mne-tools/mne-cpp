@@ -27,11 +27,11 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
-#include <mne/acq/devices/acq_devices.h>
+#include <mne/acq/devices/device_schemes.h>
 #include <mne/acq/devices/brainflow/brainflow_stream.h>
-#include <mne/acq/fiff/acq_fiff_replay.h>
-#include <mne/acq/fiff/acq_recorder.h>
-#include <mne/acq/lsl/acq_lsl.h>
+#include <mne/acq/fiff/fiff_replay_backend.h>
+#include <mne/acq/fiff/fiff_recorder.h>
+#include <mne/acq/lsl/lsl_backend.h>
 #if defined(MNE_ACQ_VIEW)
 #include "acq_view.h"
 #endif
@@ -78,28 +78,28 @@ extern "C" void onInterrupt(int /*signal*/)
     g_interrupted.store(true);
 }
 
-const char* formatName(AcqSampleFormat format)
+const char* formatName(SampleFormat format)
 {
     switch (format) {
-        case AcqSampleFormat::Int16:
+        case SampleFormat::Int16:
             return "int16";
-        case AcqSampleFormat::Int24Packed:
+        case SampleFormat::Int24Packed:
             return "int24";
-        case AcqSampleFormat::Int32:
+        case SampleFormat::Int32:
             return "int32";
-        case AcqSampleFormat::Float32:
+        case SampleFormat::Float32:
             return "float32";
-        case AcqSampleFormat::Float64:
+        case SampleFormat::Float64:
             return "float64";
-        case AcqSampleFormat::ComplexInt16:
+        case SampleFormat::ComplexInt16:
             return "complex int16";
-        case AcqSampleFormat::ComplexFloat32:
+        case SampleFormat::ComplexFloat32:
             return "complex float32";
     }
     return "?";
 }
 
-const char* kindName(AcqChannelKind kind)
+const char* kindName(StreamChannelKind kind)
 {
     static constexpr const char* kNames[] = {"unknown", "EEG", "MEG", "OPM", "ECG", "EOG", "ERG", "EMG",
                                              "sEEG", "ECoG", "DBS", "fNIRS", "respiration", "GSR", "stim",
@@ -108,7 +108,7 @@ const char* kindName(AcqChannelKind kind)
     return index < std::size(kNames) ? kNames[index] : "other";
 }
 
-std::string unitName(const AcqChannelInfo& channel)
+std::string unitName(const StreamChannelInfo& channel)
 {
     static constexpr const char* kUnits[] = {"?", "", "V", "A", "T", "T/m", "Am", "m/s^2", "rad/s", "degC",
                                              "s", "Ohm", "W", "Pa", "M"};
@@ -129,10 +129,10 @@ void registerSchemes()
 }
 
 /** Opens @p uri, printing the error; all schemes are registered first. */
-AcqExpected<AcqDevice> openSource(const std::string& uri)
+StreamExpected<AcquisitionDevice> openSource(const std::string& uri)
 {
     registerSchemes();
-    auto device = AcqDevice::open(uri);
+    auto device = AcquisitionDevice::open(uri);
     if (!device) {
         std::print(stderr, "mne_acq: {}: {}\n", uri, device.error().text());
     }
@@ -154,9 +154,9 @@ void waitUntil(double seconds, Done done)
 int list(double timeout)
 {
     registerSchemes();
-    AcqDeviceRegistry& registry = AcqDeviceRegistry::instance();
+    DeviceRegistry& registry = DeviceRegistry::instance();
     std::print("Schemes:\n");
-    for (const AcqSchemeInfo& scheme : registry.schemes()) {
+    for (const DeviceSchemeInfo& scheme : registry.schemes()) {
         std::print("  {:<14} {}\n", scheme.scheme + "://", scheme.description);
     }
     std::print("Sources (searched for {:.1f} s):\n", timeout);
@@ -164,7 +164,7 @@ int list(double timeout)
     if (found.empty()) {
         std::print("  none\n");
     }
-    for (const AcqDiscoveredDevice& device : found) {
+    for (const DiscoveredDevice& device : found) {
         std::print("  {}  {} ({}){}\n", device.uri, device.label, device.detail, device.available ? "" : " [unavailable]");
     }
     return 0;
@@ -178,15 +178,15 @@ int info(const std::string& uri)
     if (!device) {
         return kRunError;
     }
-    const AcqDeviceDescription description = device->description();
+    const DeviceDescription description = device->description();
     std::print("{}\n  backend   {}{}\n  device    {}\n", description.uri, description.backend,
                description.backendVersion.empty() ? std::string() : " (" + description.backendVersion + ")", description.device);
-    for (const AcqStream& stream : device->streams()) {
+    for (const SampleStream& stream : device->streams()) {
         const auto streamInfo = stream.info();
         std::print("Stream \"{}\": {} channels, {}, {:g} Hz{}{}\n", streamInfo->name, streamInfo->channels.size(),
                    formatName(streamInfo->format), streamInfo->sfreq, streamInfo->clockDomain.empty() ? "" : ", clock ",
                    streamInfo->clockDomain);
-        for (const AcqChannelInfo& channel : streamInfo->channels) {
+        for (const StreamChannelInfo& channel : streamInfo->channels) {
             std::print("  {:<16} {:<12} {}\n", channel.name, kindName(channel.kind), unitName(channel));
         }
     }
@@ -202,21 +202,21 @@ int record(const std::string& uri, const std::string& path, double duration)
     if (!device) {
         return kRunError;
     }
-    AcqRecorderOptions options;
+    FIFFRecorderOptions options;
     options.device = device->description();
-    auto recorder = AcqRecorder::start(device->stream(), path, options);
+    auto recorder = FIFFRecorder::start(device->stream(), path, options);
     if (!recorder) {
         std::print(stderr, "mne_acq: {}: {}\n", path, recorder.error().text());
         return kRunError;
     }
-    if (const AcqError started = device->start(); !started.ok()) {
+    if (const StreamError started = device->start(); !started.ok()) {
         std::print(stderr, "mne_acq: {}\n", started.text());
         return kRunError;
     }
     waitUntil(duration, [&] { return !recorder->isRecording(); });
     device->close();
-    const AcqError stopped = recorder->stop();
-    const AcqRecorderStats stats = recorder->stats();
+    const StreamError stopped = recorder->stop();
+    const FIFFRecorderStats stats = recorder->stats();
     std::print("Recorded {} samples ({} lost) and {} events to {} file(s):\n", stats.samples, stats.lost, stats.events,
                recorder->files().size());
     for (const std::string& file : recorder->files()) {
@@ -241,9 +241,9 @@ struct Block
 
 /** Hands every block of @p reader to @p sink until the duration (0: none), the end of the source or Ctrl+C. */
 template<typename Sink>
-int pump(AcqDevice& device, AcqReader& reader, double duration, Sink sink)
+int pump(AcquisitionDevice& device, StreamReader& reader, double duration, Sink sink)
 {
-    if (const AcqError started = device.start(); !started.ok()) {
+    if (const StreamError started = device.start(); !started.ok()) {
         std::print(stderr, "mne_acq: {}\n", started.text());
         return kRunError;
     }
@@ -255,13 +255,13 @@ int pump(AcqDevice& device, AcqReader& reader, double duration, Sink sink)
     while (!ended && !g_interrupted.load() && (duration <= 0.0 || std::chrono::steady_clock::now() < deadline)) {
         auto view = reader.acquire(1, 100ms);
         if (!view) {
-            ended = view.error().code() != AcqErrorCode::Timeout;
+            ended = view.error().code() != StreamErrorCode::Timeout;
             continue;
         }
         block.samples = view->sampleCount();
         block.first = view->firstSample();
         block.values.resize(block.samples * channels);
-        const AcqError decoded = decode(*view, AcqMatrixRef<double>::columnMajor(block.values.data(), channels, block.samples));
+        const StreamError decoded = decode(*view, StridedMatrixRef<double>::columnMajor(block.values.data(), channels, block.samples));
         static_cast<void>(reader.release(*view));
         if (!decoded.ok()) {
             std::print(stderr, "mne_acq: {}\n", decoded.text());
@@ -277,7 +277,7 @@ int pump(AcqDevice& device, AcqReader& reader, double duration, Sink sink)
 
 //=============================================================================================================
 
-int streamLsl(AcqDevice& device, AcqReader& reader, const std::string& name, double duration)
+int streamLsl(AcquisitionDevice& device, StreamReader& reader, const std::string& name, double duration)
 {
     const auto streamInfo = reader.stream().info();
     const std::size_t channels = streamInfo->channels.size();
@@ -302,7 +302,7 @@ int streamLsl(AcqDevice& device, AcqReader& reader, const std::string& name, dou
 
 //=============================================================================================================
 
-int streamBrainFlow(AcqDevice& device, AcqReader& reader, const std::string& target, int board, double duration)
+int streamBrainFlow(AcquisitionDevice& device, StreamReader& reader, const std::string& target, int board, double duration)
 {
     const std::size_t colon = target.find(':');
     const std::string address = target.substr(0, colon);
@@ -339,7 +339,7 @@ int streamBrainFlow(AcqDevice& device, AcqReader& reader, const std::string& tar
 
     std::vector<double> scale(mapped, 1.0);
     for (std::size_t c = 0; c < mapped; ++c) {
-        if (streamInfo->channels[c].unit == AcqUnit::Volt) {
+        if (streamInfo->channels[c].unit == StreamUnit::Volt) {
             scale[c] = 1e6;
         }
     }
@@ -429,7 +429,7 @@ int main(int argc, char* argv[])
         if (!device) {
             return kRunError;
         }
-        auto reader = device->stream().reader(AcqReader::ReadMode::Lossless);
+        auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
         if (!reader) {
             std::print(stderr, "mne_acq: {}\n", reader.error().text());
             return kRunError;

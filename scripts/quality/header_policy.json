@@ -15,9 +15,9 @@
   "$optional_comment": "Library -> {public header: reason} for public headers an access header leaves out on purpose.",
   "optional": {
     "mne_acq": {
-      "acq_eigen.h": "Opt-in Eigen adapter: mne_acq builds with the C++20 standard library only, so the access header must not require Eigen.",
-      "acq_dlpack.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require.",
-      "devices/polhemus/acquired_points.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
+      "eigen_adapters.h": "Opt-in Eigen adapter: mne_acq builds with the C++20 standard library only, so the access header must not require Eigen.",
+      "dlpack_export.h": "Opt-in DLPack export: needs <dlpack/dlpack.h>, which the access header must not require.",
+      "devices/polhemus/digitized_point_set.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9).",
       "devices/polhemus/polhemus_coregistration.h": "Opt-in Polhemus coregistration: its API is in Eigen types, which the access header must not require (D9)."
     }
   },

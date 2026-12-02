@@ -70,10 +70,10 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 ### DLPack
 
-- **Used by:** acq (acq_dlpack.h)
+- **Used by:** acq (dlpack_export.h)
 - **Purpose:** Struct layout for handing sample blocks to Python and ML frameworks without a copy.
 - **If it fails:** A layout mismatch with the consumer's DLPack version corrupts shared tensors.
-- **Mitigation:** Plain C structs with version fields; test_acq_dlpack.
+- **Mitigation:** Plain C structs with version fields; test_acq_dlpack_export.
 
 ### BrainFlow
 

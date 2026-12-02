@@ -9,9 +9,9 @@
  * @date     November 2026
  * @brief    Umbrella header of mne_acq, the headless acquisition and stimulation library (standard C++, mne_base and mne_network).
  *
- * Quick start (the complete program; Eigen via the optional acq_eigen.h):
+ * Quick start (the complete program; Eigen via the optional eigen_adapters.h):
  * @code
- * #include <mne/acq/acq_eigen.h>
+ * #include <mne/acq/eigen_adapters.h>
  * #include <cstdio>
  *
  * using namespace mne;
@@ -19,12 +19,12 @@
  *
  * int main()
  * {
- *     auto source = AcqDevice::open("synthetic://");
+ *     auto source = AcquisitionDevice::open("synthetic://");
  *     if (!source) {
  *         std::fprintf(stderr, "%s\n", source.error().text().c_str());
  *         return 1;
  *     }
- *     auto reader = source->stream().reader(AcqReader::ReadMode::Lossless);
+ *     auto reader = source->stream().reader(StreamReader::ReadMode::Lossless);
  *     source->start();
  *     Eigen::MatrixXf data;                                // channels x samples, physical units
  *     for (int i = 0; i < 10; ++i) {
@@ -34,38 +34,38 @@
  *                     static_cast<unsigned long long>(block->firstSample),
  *                     static_cast<unsigned long long>(block->lost), data.row(0).mean());
  *     }
- *     return 0;                                            // ~AcqDevice stops and closes
+ *     return 0;                                            // ~AcquisitionDevice stops and closes
  * }
  * @endcode
  *
- * Layers: AcqDevice and AcqDeviceRegistry form the control path; AcqStream, AcqReader, AcqWriter and
+ * Layers: AcquisitionDevice and DeviceRegistry form the control path; SampleStream, StreamReader, StreamWriter and
  * the views form the data path, which after start() performs no heap allocation and takes no lock, in
- * both directions. Backend authors implement AcqBackend. The device sources and their simulators are in
+ * both directions. Backend authors implement DeviceBackend. The device sources and their simulators are in
  * devices/ (register_device_schemes()), with the SerialPort they use. The library builds without Qt and
- * keeps Eigen out of its public headers apart from the optional acq_eigen.h and the Polhemus coregistration
- * (devices/polhemus); FIFF users include fiff/acq_fiff.h and link mne_acq_fiff.
+ * keeps Eigen out of its public headers apart from the optional eigen_adapters.h and the Polhemus coregistration
+ * (devices/polhemus); FIFF users include fiff/stream_info_conversion.h and link mne_acq_fiff.
  */
 
 #ifndef ACQ_H
 #define ACQ_H
 
 #include "acq_global.h"
-#include "acq_backend.h"
-#include "acq_control.h"
-#include "acq_block_view.h"
-#include "acq_clock_model.h"
-#include "acq_convert.h"
-#include "acq_error.h"
-#include "acq_memory.h"
-#include "acq_reader.h"
-#include "acq_sample_format.h"
-#include "acq_device.h"
-#include "acq_device_registry.h"
-#include "acq_stream.h"
-#include "acq_stream_info.h"
-#include "acq_thread.h"
-#include "acq_timebase.h"
-#include "devices/acq_devices.h"
+#include "device_backend.h"
+#include "device_control.h"
+#include "sample_block.h"
+#include "clock_model.h"
+#include "sample_convert.h"
+#include "stream_error.h"
+#include "ring_memory_location.h"
+#include "stream_reader.h"
+#include "sample_format.h"
+#include "acquisition_device.h"
+#include "device_registry.h"
+#include "sample_stream.h"
+#include "stream_info.h"
+#include "thread_policy.h"
+#include "stream_timebase.h"
+#include "devices/device_schemes.h"
 #include "devices/serial_port.h"
 
 #endif // ACQ_H

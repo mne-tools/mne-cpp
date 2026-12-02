@@ -21,12 +21,12 @@
 //=============================================================================================================
 
 #include "brainflow_stream.h"
-#include "../acq_devices.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_shared_library.h"
-#include "../../detail/acq_uri_params.h"
+#include "../device_schemes.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/shared_library.h"
+#include "../../detail/device_uri_params.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -72,12 +72,12 @@ struct Config
     std::string board; // id or name
     std::vector<std::string> library;
     std::string params; // BrainFlow's input parameters as JSON
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
 void appendJsonString(std::string& out, std::string_view text)
@@ -96,7 +96,7 @@ void appendJsonString(std::string& out, std::string_view text)
     out += '"';
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     auto thread = paramThreadPolicy(uri);
     if (!thread) {
@@ -133,7 +133,7 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
 }
 
 /** @return The board id of @p board, a number or one of BrainFlow's board names. */
-AcqExpected<int> boardId(const BrainFlowLibrary& library, const std::string& board)
+StreamExpected<int> boardId(const BrainFlowLibrary& library, const std::string& board)
 {
     int id = 0;
     const auto [end, error] = std::from_chars(board.data(), board.data() + board.size(), id);
@@ -143,10 +143,10 @@ AcqExpected<int> boardId(const BrainFlowLibrary& library, const std::string& boa
     return library.find_board(board);
 }
 
-class BrainFlowBackend final : public AcqBackend
+class BrainFlowBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -165,24 +165,24 @@ public:
             return description.error();
         }
         if (description->sampling_rate <= 0 || description->rows == 0) {
-            return AcqError(AcqErrorCode::DeviceIo, std::format("BrainFlow board {} describes no samples", *board));
+            return StreamError(StreamErrorCode::DeviceIo, std::format("BrainFlow board {} describes no samples", *board));
         }
         if (const int code = (*library)->prepare_session(*board, config->params.c_str()); code != 0) {
             if (code == kUnsupportedBoard) { // described, but not built into this platform's BrainFlow
-                return AcqError(AcqErrorCode::PlatformUnsupported,
-                                std::format("BrainFlow {} on this platform does not support board {} ({})", (*library)->version(), description->name, *board));
+                return StreamError(StreamErrorCode::PlatformUnsupported,
+                                   std::format("BrainFlow {} on this platform does not support board {} ({})", (*library)->version(), description->name, *board));
             }
             return brainflow_error(code, "prepare_session");
         }
         std::unique_ptr<BrainFlowBackend> backend(new BrainFlowBackend(std::move(*config), std::move(*library), *board, *description, uri.toString()));
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = static_cast<std::size_t>(std::max(4 * description->sampling_rate, 1024));
         auto writer = backend->addInputStream(brainflow_stream_info(*description, std::format("brainflow:{}", *board)), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = BrainFlowRowWriter(**writer, *description);
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~BrainFlowBackend() override
@@ -194,12 +194,12 @@ public:
     BrainFlowBackend(const BrainFlowBackend&) = delete;
     BrainFlowBackend& operator=(const BrainFlowBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"brainflow", m_library->version(), std::format("BrainFlow {} (board {})", m_name, m_board), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         if (const int code = m_library->start_stream(kBrainFlowBuffer, "", m_board, m_config.params.c_str()); code != 0) {
             return brainflow_error(code, "start_stream");
@@ -256,8 +256,8 @@ private:
                 return;
             }
             // BrainFlow's buffer is row after row
-            const AcqError written = m_writer.write(m_data.data(), samples, 1, samples, [this] { return m_stop.load(std::memory_order_acquire); });
-            if (written.code() == AcqErrorCode::DeviceStopped) {
+            const StreamError written = m_writer.write(m_data.data(), samples, 1, samples, [this] { return m_stop.load(std::memory_order_acquire); });
+            if (written.code() == StreamErrorCode::DeviceStopped) {
                 return;
             }
             if (!written.ok()) {
@@ -280,9 +280,9 @@ private:
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "brainflow";
     info.description = "Any board BrainFlow supports, through BrainFlow's BoardController library (BrainFlow 5, loaded at run time); "
                        "the target is a BrainFlow board id or name, the parameters are BrainFlow's input parameters.";
@@ -328,8 +328,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_brainflow_scheme()
+StreamError mne::register_brainflow_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &BrainFlowBackend::open);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &BrainFlowBackend::open);
     return result;
 }

@@ -20,12 +20,12 @@
 //=============================================================================================================
 
 #include "polhemus_transport.h"
-#include "../acq_devices.h"
+#include "../device_schemes.h"
 #include "../transport_error.h"
-#include "../../acq_backend.h"
-#include "../../acq_device_registry.h"
-#include "../../acq_thread.h"
-#include "../../detail/acq_uri_params.h"
+#include "../../device_backend.h"
+#include "../../device_registry.h"
+#include "../../thread_policy.h"
+#include "../../detail/device_uri_params.h"
 #include <mne/acq/devices/serial_port.h>
 
 //=============================================================================================================
@@ -78,15 +78,15 @@ struct Config
     double rate = 120.0;
     std::chrono::milliseconds pause{300};
     PolhemusSimulation simulation;
-    AcqThreadPolicy thread;
+    ThreadPolicy thread;
 };
 
-AcqError invalid(std::string what)
+StreamError invalid(std::string what)
 {
-    return {AcqErrorCode::InvalidParameter, std::move(what)};
+    return {StreamErrorCode::InvalidParameter, std::move(what)};
 }
 
-AcqExpected<std::vector<int>> parseStations(std::string_view text)
+StreamExpected<std::vector<int>> parseStations(std::string_view text)
 {
     std::array<bool, 5> chosen{};
     std::size_t begin = 0;
@@ -110,7 +110,7 @@ AcqExpected<std::vector<int>> parseStations(std::string_view text)
     return stations;
 }
 
-AcqExpected<std::array<double, 3>> parseHemisphere(std::string_view text)
+StreamExpected<std::array<double, 3>> parseHemisphere(std::string_view text)
 {
     std::string spaced(text);
     std::replace(spaced.begin(), spaced.end(), ',', ' ');
@@ -123,7 +123,7 @@ AcqExpected<std::array<double, 3>> parseHemisphere(std::string_view text)
     return h;
 }
 
-AcqExpected<Config> parseConfig(const AcqUri& uri)
+StreamExpected<Config> parseConfig(const DeviceURI& uri)
 {
     Config c;
     c.port = uri.target;
@@ -137,8 +137,8 @@ AcqExpected<Config> parseConfig(const AcqUri& uri)
     const auto duration = paramDouble(uri, "duration", 0.0, 0.0, 1e7);
     const auto button = paramDouble(uri, "button", 0.0, 0.0, 1e6);
     auto thread = paramThreadPolicy(uri);
-    for (const AcqError& error : {stations.error(), simulate.error(), baud.error(), rate.error(), pause.error(), seed.error(), realtime.error(),
-                                  duration.error(), button.error(), thread.error()}) {
+    for (const StreamError& error : {stations.error(), simulate.error(), baud.error(), rate.error(), pause.error(), seed.error(), realtime.error(),
+                                     duration.error(), button.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -183,16 +183,16 @@ public:
         return "Fastrak on " + m_name;
     }
 
-    AcqError write(std::string_view command) override
+    StreamError write(std::string_view command) override
     {
-        return transport_error(m_port.write(command), AcqErrorCode::DeviceIo, "cannot write to " + m_name);
+        return transport_error(m_port.write(command), StreamErrorCode::DeviceIo, "cannot write to " + m_name);
     }
 
-    AcqExpected<std::size_t> read(std::span<char> buffer, std::chrono::milliseconds timeout) override
+    StreamExpected<std::size_t> read(std::span<char> buffer, std::chrono::milliseconds timeout) override
     {
         auto got = m_port.read(buffer, timeout);
         if (!got) {
-            return transport_error(got.error(), AcqErrorCode::DeviceIo, "cannot read " + m_name);
+            return transport_error(got.error(), StreamErrorCode::DeviceIo, "cannot read " + m_name);
         }
         return *got;
     }
@@ -202,19 +202,19 @@ private:
     std::string m_name;
 };
 
-AcqExpected<std::unique_ptr<PolhemusTransport>> openSerial(const Config& config)
+StreamExpected<std::unique_ptr<PolhemusTransport>> openSerial(const Config& config)
 {
     std::string name = config.port;
     if (name.empty()) {
         const std::vector<std::string> ports = list_serial_ports();
         if (ports.empty()) {
-            return AcqError(AcqErrorCode::DeviceNotFound, "no serial port; give the digitizer's port as target or use simulate=1");
+            return StreamError(StreamErrorCode::DeviceNotFound, "no serial port; give the digitizer's port as target or use simulate=1");
         }
         name = ports.front();
     }
     auto port = SerialPort::open(name, config.baud);
     if (!port) {
-        return transport_error(port.error(), AcqErrorCode::DeviceIo, std::format("cannot open serial port {} at {} baud", name, config.baud));
+        return transport_error(port.error(), StreamErrorCode::DeviceIo, std::format("cannot open serial port {} at {} baud", name, config.baud));
     }
     return std::unique_ptr<PolhemusTransport>(std::make_unique<PolhemusSerial>(std::move(*port), std::move(name)));
 }
@@ -236,10 +236,10 @@ std::string setupCommands(const Config& config)
     return commands;
 }
 
-class PolhemusBackend final : public AcqBackend
+class PolhemusBackend final : public DeviceBackend
 {
 public:
-    static AcqExpected<std::unique_ptr<AcqBackend>> open(const AcqUri& uri)
+    static StreamExpected<std::unique_ptr<DeviceBackend>> open(const DeviceURI& uri)
     {
         auto config = parseConfig(uri);
         if (!config) {
@@ -255,40 +255,40 @@ public:
             }
             transport = std::move(*serial);
         }
-        if (AcqError e = transport->write("P\r" + setupCommands(*config)); !e.ok()) {
+        if (StreamError e = transport->write("P\r" + setupCommands(*config)); !e.ok()) {
             return e;
         }
 
-        AcqStreamInfo info;
+        StreamInfo info;
         info.name = "poses";
         info.sourceId = transport->description();
-        info.format = AcqSampleFormat::Float32;
-        info.layout = AcqLayout::Interleaved;
+        info.format = SampleFormat::Float32;
+        info.layout = SampleLayout::Interleaved;
         info.sfreq = config->rate / static_cast<double>(config->stations.size());
         for (const int s : config->stations) {
             for (const char* axis : {"X", "Y", "Z"}) {
-                AcqChannelInfo& channel = info.channels.emplace_back();
+                StreamChannelInfo& channel = info.channels.emplace_back();
                 channel.name = std::format("{} {}", s, axis);
-                channel.kind = AcqChannelKind::Position;
-                channel.unit = AcqUnit::Meter;
+                channel.kind = StreamChannelKind::Position;
+                channel.unit = StreamUnit::Meter;
             }
             for (const char* component : {"QW", "QX", "QY", "QZ"}) {
-                AcqChannelInfo& channel = info.channels.emplace_back();
+                StreamChannelInfo& channel = info.channels.emplace_back();
                 channel.name = std::format("{} {}", s, component);
-                channel.kind = AcqChannelKind::Orientation;
-                channel.unit = AcqUnit::None;
+                channel.kind = StreamChannelKind::Orientation;
+                channel.unit = StreamUnit::None;
             }
         }
 
         std::unique_ptr<PolhemusBackend> backend(new PolhemusBackend(std::move(*config), std::move(transport), uri.toString()));
-        AcqStreamOptions options;
+        SampleStreamOptions options;
         options.capacitySamples = 4096;
         auto writer = backend->addInputStream(std::move(info), options);
         if (!writer) {
             return writer.error();
         }
         backend->m_writer = *writer;
-        return std::unique_ptr<AcqBackend>(std::move(backend));
+        return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
 
     ~PolhemusBackend() override
@@ -299,24 +299,24 @@ public:
     PolhemusBackend(const PolhemusBackend&) = delete;
     PolhemusBackend& operator=(const PolhemusBackend&) = delete;
 
-    AcqDeviceDescription description() const override
+    DeviceDescription description() const override
     {
         return {"polhemus", "", "Polhemus " + m_transport->description(), m_uri};
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        if (AcqError e = m_transport->write("C\r"); !e.ok()) {
+        if (StreamError e = m_transport->write("C\r"); !e.ok()) {
             return e;
         }
         const auto now = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        AcqClockModel clock;
+        ClockModel clock;
         clock.sfreq = m_config.rate / static_cast<double>(m_config.stations.size());
         clock.anchorSample = m_writer->writePosition();
         clock.anchorHostNs = now;
         clock.utcOffsetNs =
             std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() - now;
-        clock.source = AcqClockSource::Nominal;
+        clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
         m_stop.store(false, std::memory_order_relaxed);
         auto thread = start_thread(m_config.thread, [this] { run(); });
@@ -349,8 +349,8 @@ private:
     /** @return false if the frame could not be written. */
     bool commitFrame()
     {
-        AcqExpected<AcqWriteView> view = AcqError(AcqErrorCode::Timeout);
-        while (!view && view.error() == AcqErrorCode::Timeout) {
+        StreamExpected<SampleBlockWriter> view = StreamError(StreamErrorCode::Timeout);
+        while (!view && view.error() == StreamErrorCode::Timeout) {
             if (m_stop.load(std::memory_order_acquire)) {
                 return false;
             }
@@ -402,25 +402,25 @@ private:
         while (!m_stop.load(std::memory_order_acquire)) {
             auto got = m_transport->read(chunk, std::min(kWait, m_config.pause));
             if (!got) {
-                if (got.error() == AcqErrorCode::EndOfStream) {
+                if (got.error() == StreamErrorCode::EndOfStream) {
                     m_writer->finish();
                     return;
                 }
-                if (got.error() != AcqErrorCode::Timeout) {
+                if (got.error() != StreamErrorCode::Timeout) {
                     reportError(got.error());
                     return;
                 }
                 if (streaming && std::chrono::steady_clock::now() - last >= m_config.pause) {
                     // The stylus button paused the output: a frame of its own repeats the pose it was pressed at
                     streaming = false;
-                    if (AcqError e = m_writer->pushEvent({m_writer->writePosition(), 0, kButtonCode}); !e.ok()) {
+                    if (StreamError e = m_writer->pushEvent({m_writer->writePosition(), 0, kButtonCode}); !e.ok()) {
                         reportError(e);
                         return;
                     }
                     if (!commitFrame()) {
                         return;
                     }
-                    if (AcqError e = m_transport->write("C\r"); !e.ok()) {
+                    if (StreamError e = m_transport->write("C\r"); !e.ok()) {
                         reportError(e);
                         return;
                     }
@@ -439,16 +439,16 @@ private:
     Config m_config;
     std::unique_ptr<PolhemusTransport> m_transport;
     std::string m_uri;
-    AcqWriter* m_writer = nullptr;
+    StreamWriter* m_writer = nullptr;
     std::vector<float> m_frame; // owned by the acquisition thread while it runs
     std::string m_line;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
 };
 
-AcqSchemeInfo schemeInfo()
+DeviceSchemeInfo schemeInfo()
 {
-    AcqSchemeInfo info;
+    DeviceSchemeInfo info;
     info.scheme = "polhemus";
     info.description = "Polhemus Fastrak and FastSCAN digitizers on a serial port (the target, e.g. /dev/cu.usbserial-1 or COM3; "
                        "empty for the first USB-serial adapter): positions in metres and orientation quaternions per station, "
@@ -472,9 +472,9 @@ AcqSchemeInfo schemeInfo()
     return info;
 }
 
-std::vector<AcqDiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
+std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
 {
-    std::vector<AcqDiscoveredDevice> found;
+    std::vector<DiscoveredDevice> found;
     for (const std::string& port : list_serial_ports()) {
         found.push_back({"polhemus://" + port, "Polhemus", "polhemus", "serial port " + port, true});
     }
@@ -498,8 +498,8 @@ const Registrar kRegistrar;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqError mne::register_polhemus_scheme()
+StreamError mne::register_polhemus_scheme()
 {
-    static const AcqError result = AcqDeviceRegistry::instance().registerScheme(schemeInfo(), &PolhemusBackend::open, &discover);
+    static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &PolhemusBackend::open, &discover);
     return result;
 }

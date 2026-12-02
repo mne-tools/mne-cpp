@@ -91,9 +91,9 @@ constexpr int kMaxKind = 20000;
 constexpr std::int32_t kMaxSize = 100000000;
 constexpr std::chrono::milliseconds kReply(2000);
 
-AcqError system_error(const std::string& what)
+StreamError system_error(const std::string& what)
 {
-    return {AcqErrorCode::DeviceIo, std::format("{}: {}", what, std::strerror(errno))};
+    return {StreamErrorCode::DeviceIo, std::format("{}: {}", what, std::strerror(errno))};
 }
 
 /** @return true when @p fd becomes readable within @p timeout. */
@@ -120,14 +120,14 @@ public:
         close();
     }
 
-    AcqError open(const std::string& host, int port)
+    StreamError open(const std::string& host, int port)
     {
         addrinfo hints{};
         hints.ai_family = AF_UNSPEC;
         hints.ai_socktype = SOCK_STREAM;
         addrinfo* found = nullptr;
         if (::getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &found) != 0 || found == nullptr) {
-            return {AcqErrorCode::DeviceNotFound, std::format("the Neuromag collector host {} is unknown", host)};
+            return {StreamErrorCode::DeviceNotFound, std::format("the Neuromag collector host {} is unknown", host)};
         }
         for (addrinfo* a = found; a != nullptr && m_fd < 0; a = a->ai_next) {
             const int fd = ::socket(a->ai_family, a->ai_socktype, a->ai_protocol);
@@ -139,10 +139,10 @@ public:
         }
         ::freeaddrinfo(found);
         if (m_fd < 0) {
-            return {AcqErrorCode::DeviceNotFound, std::format("no Neuromag collector answers on {}:{}", host, port)};
+            return {StreamErrorCode::DeviceNotFound, std::format("no Neuromag collector answers on {}:{}", host, port)};
         }
         for (const std::string& command : {std::format("pass {}\r\n", kCollectorPassword), std::string("name mne_acq\r\n")}) {
-            if (AcqError e = send(command); !e.ok()) {
+            if (StreamError e = send(command); !e.ok()) {
                 return e;
             }
         }
@@ -158,14 +158,14 @@ public:
     }
 
     /** Sends @p command and drains the reply. */
-    AcqError send(const std::string& command)
+    StreamError send(const std::string& command)
     {
         if (::send(m_fd, command.data(), command.size(), 0) != static_cast<ssize_t>(command.size())) {
             return system_error("the Neuromag collector closed the connection");
         }
         std::array<char, 4096> reply{};
         if (!readable(m_fd, kReply) || ::recv(m_fd, reply.data(), reply.size(), 0) <= 0) {
-            return {AcqErrorCode::DeviceIo, "the Neuromag collector did not answer " + command.substr(0, 4)};
+            return {StreamErrorCode::DeviceIo, "the Neuromag collector did not answer " + command.substr(0, 4)};
         }
         while (readable(m_fd, std::chrono::milliseconds(0)) && ::recv(m_fd, reply.data(), reply.size(), 0) > 0) {
         }
@@ -179,7 +179,7 @@ private:
 class NeuromagClient final : public NeuromagTransport
 {
 public:
-    explicit NeuromagClient(const NeuromagDacq& dacq)
+    explicit NeuromagClient(const NeuromagDACQ& dacq)
     : m_dacq(dacq)
     , m_path(std::format("{}/sockets/dacq_client_{}", dacq.root, dacq.client))
     {
@@ -198,27 +198,27 @@ public:
         return "DACQ " + m_dacq.root;
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         if (m_dacq.autostart || m_dacq.buffer > 0) {
-            if (AcqError e = m_collector.open(m_dacq.host, m_dacq.port); !e.ok()) {
+            if (StreamError e = m_collector.open(m_dacq.host, m_dacq.port); !e.ok()) {
                 return e;
             }
             if (m_dacq.buffer > 0) {
                 for (const std::string& command : {std::format("vara maxBuflen {}\n", m_dacq.buffer), std::string("setu\n")}) {
-                    if (AcqError e = m_collector.send(command); !e.ok()) {
+                    if (StreamError e = m_collector.send(command); !e.ok()) {
                         stop();
                         return e;
                     }
                 }
             }
         }
-        if (AcqError e = connect(); !e.ok()) {
+        if (StreamError e = connect(); !e.ok()) {
             stop();
             return e;
         }
         if (m_dacq.autostart) {
-            if (AcqError e = m_collector.send("meas\r\n"); !e.ok()) {
+            if (StreamError e = m_collector.send("meas\r\n"); !e.ok()) {
                 stop();
                 return e;
             }
@@ -248,10 +248,10 @@ public:
         m_shmem_file.close();
     }
 
-    AcqExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
+    StreamExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
     {
         if (!readable(m_socket, timeout)) {
-            return AcqError(AcqErrorCode::Timeout);
+            return StreamError(StreamErrorCode::Timeout);
         }
         DataMessage message{};
         if (::recv(m_socket, &message, sizeof(message), 0) != static_cast<ssize_t>(sizeof(message))) {
@@ -265,7 +265,7 @@ public:
         m_tag.type = message.type;
         m_tag.data.resize(static_cast<std::size_t>(message.size));
         if (message.size > 0) {
-            if (AcqError e = read_data(message); !e.ok()) {
+            if (StreamError e = read_data(message); !e.ok()) {
                 return e;
             }
         }
@@ -284,7 +284,7 @@ public:
 
 private:
     /** Opens the client socket and registers with the data server. */
-    AcqError connect()
+    StreamError connect()
     {
         m_socket = ::socket(AF_UNIX, SOCK_DGRAM, 0);
         if (m_socket < 0) {
@@ -296,7 +296,7 @@ private:
         const int bound = ::bind(m_socket, reinterpret_cast<const sockaddr*>(&address), sizeof(address));
         ::umask(mask);
         if (bound != 0) {
-            return {AcqErrorCode::DeviceNotFound,
+            return {StreamErrorCode::DeviceNotFound,
                     std::format("no Neuromag acquisition in {} (cannot create {}: {})", m_dacq.root, m_path, std::strerror(errno))};
         }
         auto result = request(m_dacq.client);
@@ -304,26 +304,26 @@ private:
             return result.error();
         }
         if (*result < 0) {
-            return {AcqErrorCode::DeviceIo, std::format("the Neuromag data server refused client {}", m_dacq.client)};
+            return {StreamErrorCode::DeviceIo, std::format("the Neuromag data server refused client {}", m_dacq.client)};
         }
         return {};
     }
 
     /** Sends a (dis)connect request and returns the server's answer. */
-    AcqExpected<std::int32_t> request(std::int32_t id)
+    StreamExpected<std::int32_t> request(std::int32_t id)
     {
         const sockaddr_un server = unix_address(m_dacq.root + "/sockets/dacq_server");
         if (::sendto(m_socket, &id, sizeof(id), 0, reinterpret_cast<const sockaddr*>(&server), sizeof(server)) != static_cast<ssize_t>(sizeof(id))) {
-            return AcqError(AcqErrorCode::DeviceNotFound, std::format("no Neuromag data server at {}: {}", server.sun_path, std::strerror(errno)));
+            return StreamError(StreamErrorCode::DeviceNotFound, std::format("no Neuromag data server at {}: {}", server.sun_path, std::strerror(errno)));
         }
         std::int32_t result = -1;
         if (!readable(m_socket, kReply) || ::recv(m_socket, &result, sizeof(result), 0) != static_cast<ssize_t>(sizeof(result))) {
-            return AcqError(AcqErrorCode::DeviceIo, "the Neuromag data server did not answer");
+            return StreamError(StreamErrorCode::DeviceIo, "the Neuromag data server did not answer");
         }
         return result;
     }
 
-    AcqError read_data(const DataMessage& message)
+    StreamError read_data(const DataMessage& message)
     {
         const auto size = static_cast<std::size_t>(message.size);
         if (message.loc < 0 && message.shmem_buf < 0 && message.shmem_loc < 0) {
@@ -341,13 +341,13 @@ private:
         const std::int32_t loc = shared && message.shmem_loc >= 0 ? message.shmem_loc : message.loc;
         if (!file.is_open() || !file.seekg(loc) || !file.read(reinterpret_cast<char*>(m_tag.data.data()), static_cast<std::streamsize>(size))) {
             file.clear();
-            return {AcqErrorCode::DeviceIo, std::format("cannot read tag {} of the measurement file", message.kind)};
+            return {StreamErrorCode::DeviceIo, std::format("cannot read tag {} of the measurement file", message.kind)};
         }
         big_to_native(message.type, m_tag.data);
         return {};
     }
 
-    AcqError copy_shared(const DataMessage& message, std::size_t size)
+    StreamError copy_shared(const DataMessage& message, std::size_t size)
     {
         if (m_shm == nullptr) {
             const std::string key_file = m_dacq.root + "/shmem/data_server";
@@ -360,7 +360,7 @@ private:
             m_shm = static_cast<ShmBlock*>(memory);
         }
         if (static_cast<std::size_t>(message.shmem_buf) >= kShmBlocks || size > kShmData) {
-            return {AcqErrorCode::DeviceIo, std::format("the Neuromag data server named shared block {} of {} bytes", message.shmem_buf, size)};
+            return {StreamErrorCode::DeviceIo, std::format("the Neuromag data server named shared block {} of {} bytes", message.shmem_buf, size)};
         }
         ShmBlock& block = m_shm[message.shmem_buf];
         std::memcpy(m_tag.data.data(), block.data, size);
@@ -372,7 +372,7 @@ private:
         return {};
     }
 
-    NeuromagDacq m_dacq;
+    NeuromagDACQ m_dacq;
     std::string m_path; // of the client socket
     Collector m_collector;
     bool m_measuring = false;
@@ -389,10 +389,10 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<NeuromagTransport>> mne::detail::make_neuromag_client(const NeuromagDacq& dacq)
+StreamExpected<std::unique_ptr<NeuromagTransport>> mne::detail::make_neuromag_client(const NeuromagDACQ& dacq)
 {
     if (sizeof(sockaddr_un::sun_path) <= dacq.root.size() + std::string_view("/sockets/dacq_client_000000").size()) {
-        return AcqError(AcqErrorCode::InvalidParameter, "root=" + dacq.root + ": too long for a socket path");
+        return StreamError(StreamErrorCode::InvalidParameter, "root=" + dacq.root + ": too long for a socket path");
     }
     return std::unique_ptr<NeuromagTransport>(std::make_unique<NeuromagClient>(dacq));
 }

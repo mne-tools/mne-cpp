@@ -9,7 +9,7 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     September, 2013
- * @brief    The TMSi SDK (TMSiSDK.dll, installed with the amplifier's driver) behind TmsiTransport.
+ * @brief    The TMSi SDK (TMSiSDK.dll, installed with the amplifier's driver) behind TMSiTransport.
  */
 
 //=============================================================================================================
@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include "tmsi_transport.h"
-#include "../../detail/acq_shared_library.h"
+#include "../../detail/shared_library.h"
 #include <windows.h>
 
 //=============================================================================================================
@@ -120,7 +120,7 @@ std::string narrow(const WCHAR* text, std::size_t size)
     return out;
 }
 
-class TmsiDriver final : public TmsiTransport
+class TmsiDriver final : public TMSiTransport
 {
 public:
     ~TmsiDriver() override
@@ -132,25 +132,25 @@ public:
         }
     }
 
-    AcqError open()
+    StreamError open()
     {
         // Only from the system directory, where the driver installs it, so no other copy can be planted
         char system[MAX_PATH] = {};
         const UINT length = GetSystemDirectoryA(system, MAX_PATH);
         if (length == 0 || length >= MAX_PATH) {
-            return {AcqErrorCode::BackendUnavailable, "the Windows system directory is unknown"};
+            return {StreamErrorCode::BackendUnavailable, "the Windows system directory is unknown"};
         }
-        auto library = AcqSharedLibrary::load({std::string(system) + (sizeof(void*) == 8 ? "\\TMSiSDK.dll" : "\\TMSiSDK32bit.dll")});
+        auto library = SharedLibrary::load({std::string(system) + (sizeof(void*) == 8 ? "\\TMSiSDK.dll" : "\\TMSiSDK32bit.dll")});
         if (!library) {
-            return {AcqErrorCode::BackendUnavailable, "the TMSi SDK is not installed; install the amplifier's driver (" + library.error().text() + ")"};
+            return {StreamErrorCode::BackendUnavailable, "the TMSi SDK is not installed; install the amplifier's driver (" + library.error().text() + ")"};
         }
         m_library = std::move(*library);
-        for (AcqError e : {load(m_open, "Open"), load(m_close, "Close"), load(m_start, "Start"), load(m_stop, "Stop"),
-                           load(m_getSignalFormat, "GetSignalFormat"), load(m_setSignalBuffer, "SetSignalBuffer"),
-                           load(m_getSamples, "GetSamples"), load(m_free, "Free"), load(m_libraryInit, "LibraryInit"),
-                           load(m_libraryExit, "LibraryExit"), load(m_getDeviceList, "GetDeviceList"),
-                           load(m_getFrontEndInfo, "GetFrontEndInfo"), load(m_setRefCalculation, "SetRefCalculation"),
-                           load(m_setMeasuringMode, "SetMeasuringMode"), load(m_getErrorCode, "GetErrorCode")}) {
+        for (StreamError e : {load(m_open, "Open"), load(m_close, "Close"), load(m_start, "Start"), load(m_stop, "Stop"),
+                              load(m_getSignalFormat, "GetSignalFormat"), load(m_setSignalBuffer, "SetSignalBuffer"),
+                              load(m_getSamples, "GetSamples"), load(m_free, "Free"), load(m_libraryInit, "LibraryInit"),
+                              load(m_libraryExit, "LibraryExit"), load(m_getDeviceList, "GetDeviceList"),
+                              load(m_getFrontEndInfo, "GetFrontEndInfo"), load(m_setRefCalculation, "SetRefCalculation"),
+                              load(m_setMeasuringMode, "SetMeasuringMode"), load(m_getErrorCode, "GetErrorCode")}) {
             if (!e.ok()) {
                 return e;
             }
@@ -159,17 +159,17 @@ public:
         int error = 0;
         HANDLE handle = m_libraryInit(TMSiConnectionUSB, &error);
         if (handle == nullptr || handle == INVALID_HANDLE_VALUE || error != 0) {
-            return {AcqErrorCode::DeviceIo, std::format("the TMSi SDK did not start (error {})", error)};
+            return {StreamErrorCode::DeviceIo, std::format("the TMSi SDK did not start (error {})", error)};
         }
         int devices = 0;
         char** list = m_getDeviceList(handle, &devices);
         if (list == nullptr || devices == 0) {
             m_libraryExit(handle);
-            return {AcqErrorCode::DeviceNotFound, "no TMSi amplifier is connected over USB"};
+            return {StreamErrorCode::DeviceNotFound, "no TMSi amplifier is connected over USB"};
         }
         if (!m_open(handle, list[0])) {
             m_libraryExit(handle);
-            return {AcqErrorCode::DeviceIo, "the TMSi amplifier did not open"};
+            return {StreamErrorCode::DeviceIo, "the TMSi amplifier did not open"};
         }
         m_handle = handle;
         m_stop(m_handle); // in case a previous session did not stop it
@@ -178,7 +178,7 @@ public:
         const bool known = m_getFrontEndInfo(m_handle, &frontEnd) != 0;
         SIGNAL_FORMAT* format = m_getSignalFormat(m_handle, nullptr);
         if (format == nullptr) {
-            return {AcqErrorCode::DeviceIo, "the TMSi amplifier reports no channels"};
+            return {StreamErrorCode::DeviceIo, "the TMSi amplifier reports no channels"};
         }
         m_description = narrow(format->PortName, std::size(format->PortName)) + " " + std::to_string(format->SerialNumber);
         if (known) {
@@ -186,7 +186,7 @@ public:
         }
         for (ULONG i = 0; i < format->Elements; ++i) {
             const SIGNAL_FORMAT& f = format[i];
-            m_channels.push_back({narrow(f.Name, std::size(f.Name)), static_cast<TmsiChannelType>(f.Type), static_cast<TmsiUnit>(f.UnitId),
+            m_channels.push_back({narrow(f.Name, std::size(f.Name)), static_cast<TMSiChannelType>(f.Type), static_cast<TMSiUnit>(f.UnitId),
                                   f.UnitGain, f.UnitOffSet, static_cast<int>(f.UnitExponent)});
         }
         m_free(format);
@@ -198,12 +198,12 @@ public:
         return m_description;
     }
 
-    std::vector<TmsiChannel> channels() const override
+    std::vector<TMSiChannel> channels() const override
     {
         return m_channels;
     }
 
-    AcqExpected<double> setup(const TmsiSetup& setup) override
+    StreamExpected<double> setup(const TMSiSetup& setup) override
     {
         m_setup = setup;
         if (!m_setMeasuringMode(m_handle, kModeNormal, 0)) {
@@ -215,9 +215,9 @@ public:
         return setRate();
     }
 
-    AcqError start() override
+    StreamError start() override
     {
-        return m_start(m_handle) ? AcqError() : error("the TMSi amplifier did not start");
+        return m_start(m_handle) ? StreamError() : error("the TMSi amplifier did not start");
     }
 
     void stop() override
@@ -225,7 +225,7 @@ public:
         m_stop(m_handle);
     }
 
-    AcqExpected<std::size_t> read(std::span<std::int32_t> frames) override
+    StreamExpected<std::size_t> read(std::span<std::int32_t> frames) override
     {
         const LONG bytes = m_getSamples(m_handle, reinterpret_cast<PULONG>(frames.data()), static_cast<ULONG>(frames.size_bytes()));
         if (bytes < 0) {
@@ -234,7 +234,7 @@ public:
         return static_cast<std::size_t>(bytes) / (m_channels.size() * sizeof(std::int32_t));
     }
 
-    AcqExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) override
+    StreamExpected<std::vector<double>> impedances(std::chrono::milliseconds timeout) override
     {
         if (!m_setMeasuringMode(m_handle, kModeImpedance, kImpedanceLimit5k)) {
             return error("the TMSi amplifier refused impedance mode");
@@ -261,14 +261,14 @@ public:
             }
             if (std::chrono::steady_clock::now() >= deadline) {
                 restore();
-                return AcqError(AcqErrorCode::Timeout, "the TMSi amplifier sent no impedances");
+                return StreamError(StreamErrorCode::Timeout, "the TMSi amplifier sent no impedances");
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
         restore();
         std::vector<double> ohms;
         for (std::size_t c = 0; c < m_channels.size(); ++c) {
-            if (m_channels[c].type == TmsiChannelType::Exg) {
+            if (m_channels[c].type == TMSiChannelType::Exg) {
                 ohms.push_back(static_cast<double>(sample[c]));
             }
         }
@@ -277,16 +277,16 @@ public:
 
 private:
     template<typename Function>
-    AcqError load(Function& function, const char* name)
+    StreamError load(Function& function, const char* name)
     {
         function = reinterpret_cast<Function>(m_library.symbol(name));
         if (function == nullptr) {
-            return {AcqErrorCode::BackendUnavailable, std::format("the TMSi SDK lacks {}; update the amplifier's driver", name)};
+            return {StreamErrorCode::BackendUnavailable, std::format("the TMSi SDK lacks {}; update the amplifier's driver", name)};
         }
         return {};
     }
 
-    AcqExpected<double> setRate()
+    StreamExpected<double> setRate()
     {
         auto milliHertz = static_cast<ULONG>(std::lround(m_setup.rate * 1000.0));
         ULONG buffer = 0xFFFFFFFF; // the largest buffer the SDK allows
@@ -296,16 +296,16 @@ private:
         return milliHertz / 1000.0;
     }
 
-    AcqError error(const std::string& what) const
+    StreamError error(const std::string& what) const
     {
-        return {AcqErrorCode::DeviceIo, std::format("{} (SDK error {})", what, m_getErrorCode(m_handle))};
+        return {StreamErrorCode::DeviceIo, std::format("{} (SDK error {})", what, m_getErrorCode(m_handle))};
     }
 
-    AcqSharedLibrary m_library;
+    SharedLibrary m_library;
     HANDLE m_handle = nullptr;
     std::string m_description;
-    std::vector<TmsiChannel> m_channels;
-    TmsiSetup m_setup;
+    std::vector<TMSiChannel> m_channels;
+    TMSiSetup m_setup;
 
     POPEN m_open = nullptr;
     PCLOSE m_close = nullptr;
@@ -330,11 +330,11 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-AcqExpected<std::unique_ptr<TmsiTransport>> mne::detail::openTmsiDriver()
+StreamExpected<std::unique_ptr<TMSiTransport>> mne::detail::openTmsiDriver()
 {
     auto driver = std::make_unique<TmsiDriver>();
-    if (AcqError e = driver->open(); !e.ok()) {
+    if (StreamError e = driver->open(); !e.ok()) {
         return e;
     }
-    return std::unique_ptr<TmsiTransport>(std::move(driver));
+    return std::unique_ptr<TMSiTransport>(std::move(driver));
 }

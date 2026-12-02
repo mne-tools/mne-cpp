@@ -23,7 +23,7 @@
 //=============================================================================================================
 
 #include <mne/acq/devices/polhemus/polhemus_coregistration.h>
-#include <mne/acq/devices/polhemus/acquired_points.h>
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 #include <mne/base/json.h>
 
 #include <digitizer.h>
@@ -676,7 +676,7 @@ void TestPolhemusCoregistration::liveCapture_fiducialsHeadShapeVertexAndButton()
         QVERIFY(coreg.capture_current_pen_position_as_fiducial(id));
     }
     // Re-capturing LPA replaced the first one
-    QCOMPARE(coreg.acquired_points().count_of(PointKind::Fiducial), 3);
+    QCOMPARE(coreg.acquired_points().count_of(DigitizedPointKind::Fiducial), 3);
     QCOMPARE(toQt(coreg.acquired_points().fiducial(FiducialId::LPA)), lpa);
     QVERIFY(coreg.has_all_pen_fiducials());
 
@@ -684,7 +684,7 @@ void TestPolhemusCoregistration::liveCapture_fiducialsHeadShapeVertexAndButton()
         feed(coreg, 1, QVector3D(0.01f * i, 0.02f, 0.09f), QQuaternion());
         QVERIFY(coreg.capture_current_pen_position_as_head_shape());
     }
-    QCOMPARE(coreg.acquired_points().count_of(PointKind::HeadShape), 2);
+    QCOMPARE(coreg.acquired_points().count_of(DigitizedPointKind::HeadShape), 2);
     QCOMPARE(coreg.acquired_points().points().back().label, std::string("HSP-2"));
 
     feed(coreg, 1, QVector3D(0.0f, 0.02f, 0.1f), QQuaternion());
@@ -934,7 +934,7 @@ void TestPolhemusCoregistration::opticalSession_roundTripAndRestoreReplacesFiduc
     }
     QVERIFY(second.restore_session_state(saved));
     QVERIFY(second.restore_session_state(saved));
-    QCOMPARE(second.acquired_points().count_of(PointKind::Fiducial), 3);
+    QCOMPARE(second.acquired_points().count_of(DigitizedPointKind::Fiducial), 3);
     for (const auto& [id, pos] : fids) {
         QCOMPARE(toQt(second.acquired_points().fiducial(id)), pos);
     }

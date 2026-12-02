@@ -15,8 +15,8 @@
 //=============================================================================================================
 
 #include "neuromag_transport.h"
-#include "../../acq_device.h"
-#include "../../detail/acq_fiff_codes.h"
+#include "../../acquisition_device.h"
+#include "../../detail/fiff_codes.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -85,7 +85,7 @@ public:
         return std::format("simulated Vectorview, seed {}", m_simulation.seed);
     }
 
-    AcqError start() override
+    StreamError start() override
     {
         // The session restarts at sample 0, as a new measurement does
         std::string uri = std::format("synthetic://?sfreq={}&stim=1&meg={}&eeg={}&block={}&seed={}&realtime={}", m_simulation.rate,
@@ -93,17 +93,17 @@ public:
         if (m_simulation.duration > 0.0) {
             uri += std::format("&duration={}", m_simulation.duration);
         }
-        auto session = AcqDevice::open(uri);
+        auto session = AcquisitionDevice::open(uri);
         if (!session) {
             return session.error();
         }
-        AcqReaderOptions gating;
+        StreamReaderOptions gating;
         gating.gating = true; // the session waits for this reader instead of overwriting unread samples
-        auto reader = session->stream().reader(AcqReader::ReadMode::Lossless, gating);
+        auto reader = session->stream().reader(StreamReader::ReadMode::Lossless, gating);
         if (!reader) {
             return reader.error();
         }
-        if (AcqError e = session->start(); !e.ok()) {
+        if (StreamError e = session->start(); !e.ok()) {
             return e;
         }
         m_session = std::move(*session);
@@ -115,12 +115,12 @@ public:
 
     void stop() override
     {
-        m_reader = AcqReader();
+        m_reader = StreamReader();
         m_session.close();
         m_pending.clear();
     }
 
-    AcqExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
+    StreamExpected<const NeuromagTag*> next(std::chrono::milliseconds timeout) override
     {
         if (m_next < m_pending.size()) {
             return &m_pending[m_next++];
@@ -133,7 +133,7 @@ public:
         if (view->sampleCount() < samples) {
             // The server sends whole buffers only; the end of the session cuts the rest
             static_cast<void>(m_reader.release(*view));
-            return AcqError(AcqErrorCode::EndOfStream);
+            return StreamError(StreamErrorCode::EndOfStream);
         }
         // The session's channels are EEG, MEG, then the trigger code; the server's MEG, EEG, then STI 014
         const std::size_t meg = m_simulation.meg;
@@ -145,7 +145,7 @@ public:
         auto* values = reinterpret_cast<std::int32_t*>(m_buffer.data.data());
         std::size_t s = 0;
         for (std::size_t p = 0; p < view->partCount(); ++p) {
-            const AcqBlockPart& part = view->part(p);
+            const SampleBlockReadPart& part = view->part(p);
             for (std::size_t i = 0; i < part.samples; ++i, ++s) {
                 std::int32_t* frame = values + s * width;
                 for (std::size_t c = 0; c < width; ++c) {
@@ -158,7 +158,7 @@ public:
                 }
             }
         }
-        if (AcqError e = m_reader.release(*view); !e.ok()) {
+        if (StreamError e = m_reader.release(*view); !e.ok()) {
             return e;
         }
         return &m_buffer;
@@ -206,8 +206,8 @@ private:
 
     NeuromagSimulation m_simulation;
     std::vector<NeuromagChannel> m_channels;
-    AcqDevice m_session;
-    AcqReader m_reader;
+    AcquisitionDevice m_session;
+    StreamReader m_reader;
     std::vector<NeuromagTag> m_pending; // tags before the data
     std::size_t m_next = 0;
     NeuromagTag m_buffer; // the last data buffer

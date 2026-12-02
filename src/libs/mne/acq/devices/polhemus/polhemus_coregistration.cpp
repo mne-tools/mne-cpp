@@ -23,7 +23,7 @@
 #include <mne/base/json.h>
 
 #include <format>
-#include "acquired_points.h"
+#include "digitized_point_set.h"
 
 #include <Eigen/Dense>
 #include <cmath>
@@ -126,7 +126,7 @@ bool PolhemusCoregistration::capture_current_pen_position_as_fiducial(FiducialId
     m_points.remove_fiducial(id);
 
     DigitizedPoint dp;
-    dp.kind = PointKind::Fiducial;
+    dp.kind = DigitizedPointKind::Fiducial;
     dp.label = labels[ident];
     dp.ident_number = ident;
     dp.position = m_penPosition;
@@ -140,10 +140,10 @@ bool PolhemusCoregistration::capture_current_pen_position_as_head_shape()
         return false;
     }
 
-    const int n = m_points.count_of(PointKind::HeadShape) + 1;
+    const int n = m_points.count_of(DigitizedPointKind::HeadShape) + 1;
 
     DigitizedPoint dp;
-    dp.kind = PointKind::HeadShape;
+    dp.kind = DigitizedPointKind::HeadShape;
     dp.label = std::format("HSP-{}", n);
     dp.ident_number = n;
     dp.position = m_penPosition;
@@ -1258,7 +1258,7 @@ bool PolhemusCoregistration::restore_session_state(const JsonObject& state)
         m_worldToModel = mat4FromJson(state["worldToModel"]);
     }
 
-    // Re-populate the AcquiredPoints list so that count_of() / UI status
+    // Re-populate the DigitizedPointSet list so that count_of() / UI status
     // reflect the restored fiducials.
     {
         const char* fidLabels[] = {"", "LPA", "NAS", "RPA"};
@@ -1266,7 +1266,7 @@ bool PolhemusCoregistration::restore_session_state(const JsonObject& state)
             m_points.remove_fiducial(static_cast<FiducialId>(i));
             if (m_hasPenFid[i]) {
                 DigitizedPoint dp;
-                dp.kind = PointKind::Fiducial;
+                dp.kind = DigitizedPointKind::Fiducial;
                 dp.label = fidLabels[i];
                 dp.ident_number = i;
                 dp.position = m_penFid[i];
