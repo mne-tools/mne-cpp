@@ -262,18 +262,12 @@
       "missing_tests": []
     },
     "viz_qt": {
-      "classes": 62,
+      "classes": 56,
       "tested": 53,
       "untested": [
-        "AbstractTreeItem",
-        "ChannelDisplayInfo",
         "DraggableFramelessWidget",
-        "LiveMarker",
         "MultiViewWindow",
-        "ScaleControl",
-        "SensorTreeItem",
-        "TimeRulerEventMark",
-        "TimeRulerReferenceMark"
+        "SensorTreeItem"
       ],
       "missing_tests": []
     },

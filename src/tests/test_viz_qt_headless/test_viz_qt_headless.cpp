@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @brief    Headless tests for mne_viz_qt library: Interpolation functions,
  *        GeometryInfo (surface distances & projection), MeshFactory geometry,
- *        BrainDataLoader I/O paths, and SourceDataController / SensorDataController setters.
+ *        and BrainDataLoader I/O paths.
  */
 #include <QTest>
 #include <QCoreApplication>
@@ -20,8 +20,6 @@
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/viz/brain/meshfactory.h>
 #include <mne/viz/brain/brain_data_loader.h>
-#include <mne/viz/backends/qt/3d/workers/source_data_controller.h>
-#include <mne/viz/backends/qt/3d/workers/sensor_data_controller.h>
 
 #include <mne/io/io.h>
 
@@ -31,7 +29,6 @@
 #include <cstddef>
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 class TestVizQtHeadless : public QObject
@@ -352,24 +349,6 @@ private slots:
         mne::Transform trans;
         bool ok = BrainDataLoader::loadHeadToMriTransform(transFile.toStdU16String(), trans);
         QVERIFY(ok);
-    }
-
-    //=========================================================================
-    // SourceDataController - setters
-    //=========================================================================
-    void rtSourceDataController_defaultCtor()
-    {
-        SourceDataController ctrl;
-        QVERIFY(!ctrl.isStreaming());
-    }
-
-    //=========================================================================
-    // SensorDataController - setters
-    //=========================================================================
-    void rtSensorDataController_defaultCtor()
-    {
-        SensorDataController ctrl;
-        QVERIFY(!ctrl.isStreaming());
     }
 };
 

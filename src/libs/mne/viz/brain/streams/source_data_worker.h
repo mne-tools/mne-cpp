@@ -58,7 +58,7 @@ namespace mne::viz
  * It manages a data queue, performs averaging, applies interpolation matrices, and
  * converts source values to per-vertex ABGR colors for rendering.
  *
- * This worker is driven by a timer in the SourceDataController.
+ * This worker is driven by a timer in the SourceStream.
  *
  * @brief Background worker for real-time source estimate streaming.
  */

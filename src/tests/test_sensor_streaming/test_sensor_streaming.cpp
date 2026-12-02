@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February, 2026
- * @brief    Tests for SensorDataWorker and SensorDataController.
+ * @brief    Tests for SensorDataWorker and SensorStream.
  */
 
 //=============================================================================================================
@@ -15,7 +15,6 @@
 //=============================================================================================================
 
 #include <mne/viz/brain/streams/sensor_data_worker.h>
-#include <mne/viz/backends/qt/3d/workers/sensor_data_controller.h>
 #include <mne/viz/brain/streams/periodictask.h>
 #include <mne/viz/brain/streams/sensor_stream.h>
 #include <mne/viz/brain/rendertypes.h>
@@ -26,7 +25,6 @@
 //=============================================================================================================
 
 #include <QtTest/QtTest>
-#include <QSignalSpy>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -41,10 +39,12 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <mutex>
+#include <string>
 #include <thread>
+#include <vector>
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 
 //=============================================================================================================
 /**
@@ -62,6 +62,42 @@ auto recordInto(Calls& calls)
         calls.append(QList<QVariant>{QVariant::fromValue(args)...});
     };
 }
+
+// Colour frames a SensorStream hands over on its streaming thread, read on the test thread
+class ColorFrames
+{
+public:
+    // Declared before the stream, so the stream joins its threads before the frames go away
+    void listen(SensorStream& stream)
+    {
+        stream.setNewSensorColorsAvailableCallback([this](const std::string&, const std::vector<uint32_t>& colors) {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_frames.push_back(colors);
+        });
+    }
+
+    int count() const
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return static_cast<int>(m_frames.size());
+    }
+
+    std::vector<uint32_t> at(int i) const
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_frames.at(static_cast<std::size_t>(i));
+    }
+
+    void clear()
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_frames.clear();
+    }
+
+private:
+    mutable std::mutex m_mutex;
+    std::vector<std::vector<uint32_t>> m_frames;
+};
 
 } // namespace
 
@@ -86,12 +122,12 @@ private slots:
     void testWorkerMneColormapIsDiverging();
     void testWorkerSFreq();
 
-    // ── Controller tests ───────────────────────────────────────────────
+    // ── Stream tests ───────────────────────────────────────────────────
 
-    void testControllerConstruction();
-    void testControllerStreamingState();
-    void testControllerSignalForwarding();
-    void testControllerClearData();
+    void testStreamConstruction();
+    void testStreamStreamingState();
+    void testStreamDeliversColors();
+    void testStreamClearData();
 
     // ── Integration tests ──────────────────────────────────────────────
 
@@ -485,20 +521,20 @@ void TestSensorStreaming::testWorkerSFreq()
 }
 
 //=============================================================================================================
-// CONTROLLER TESTS
+// STREAM TESTS
 //=============================================================================================================
 
-void TestSensorStreaming::testControllerConstruction()
+void TestSensorStreaming::testStreamConstruction()
 {
-    SensorDataController controller;
+    SensorStream controller;
     QVERIFY(!controller.isStreaming());
 }
 
 //=============================================================================================================
 
-void TestSensorStreaming::testControllerStreamingState()
+void TestSensorStreaming::testStreamStreamingState()
 {
-    SensorDataController controller;
+    SensorStream controller;
 
     QVERIFY(!controller.isStreaming());
 
@@ -511,9 +547,11 @@ void TestSensorStreaming::testControllerStreamingState()
 
 //=============================================================================================================
 
-void TestSensorStreaming::testControllerSignalForwarding()
+void TestSensorStreaming::testStreamDeliversColors()
 {
-    SensorDataController controller;
+    ColorFrames frames;
+    SensorStream controller;
+    frames.listen(controller);
 
     const int nSensors = 3;
     const int nVertices = 6;
@@ -527,37 +565,33 @@ void TestSensorStreaming::testControllerSignalForwarding()
     data << 1.0f, 0.5f, -0.5f;
     controller.addData(data);
 
-    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
-
-    // Start streaming and wait for at least one emission
+    // Start streaming and wait for at least one frame
     controller.setStreamingState(true);
-    QVERIFY(spy.wait(500)); // Wait up to 500ms for signal
+    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
 
     controller.setStreamingState(false);
 
-    QVERIFY(spy.count() >= 1);
-
-    // Verify the emitted data structure
-    QList<QVariant> args = spy.first();
-    std::vector<uint32_t> colors = args.at(1).value<std::vector<uint32_t>>();
-    QCOMPARE(colors.size(), nVertices);
+    // Verify the delivered data structure
+    QCOMPARE(frames.at(0).size(), nVertices);
 }
 
 //=============================================================================================================
 
-void TestSensorStreaming::testControllerClearData()
+void TestSensorStreaming::testStreamClearData()
 {
-    SensorDataController controller;
+    ColorFrames frames;
+    SensorStream controller;
+    frames.listen(controller);
     controller.setMappingMatrix("head", createUniformMapping(6, 5));
     controller.addData(Eigen::VectorXf::Constant(5, 1.0f));
     controller.addData(Eigen::VectorXf::Constant(5, 2.0f));
 
     // Cleared data is never streamed
     controller.clearData();
-    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
     controller.setStreamingState(true);
-    QVERIFY(!spy.wait(300));
+    QTest::qWait(300);
     controller.setStreamingState(false);
+    QCOMPARE(frames.count(), 0);
 }
 
 //=============================================================================================================
@@ -566,7 +600,9 @@ void TestSensorStreaming::testControllerClearData()
 
 void TestSensorStreaming::testEndToEndStreaming()
 {
-    SensorDataController controller;
+    ColorFrames frames;
+    SensorStream controller;
+    frames.listen(controller);
 
     const int nSensors = 4;
     const int nVertices = 12;
@@ -585,24 +621,16 @@ void TestSensorStreaming::testEndToEndStreaming()
         controller.addData(data);
     }
 
-    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
-
     controller.setStreamingState(true);
 
-    // Wait for several emissions
-    for (int i = 0; i < 5 && spy.count() < 5; ++i) {
-        spy.wait(200);
-    }
+    // Wait for several frames
+    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 3, 2000);
 
     controller.setStreamingState(false);
 
-    // Should have received multiple color updates
-    QVERIFY(spy.count() >= 3);
-
-    // Each emission should have the right number of vertices
-    for (int i = 0; i < spy.count(); ++i) {
-        std::vector<uint32_t> colors = spy.at(i).at(1).value<std::vector<uint32_t>>();
-        QCOMPARE(colors.size(), nVertices);
+    // Each frame should have the right number of vertices
+    for (int i = 0; i < frames.count(); ++i) {
+        QCOMPARE(frames.at(i).size(), nVertices);
     }
 }
 
@@ -610,7 +638,9 @@ void TestSensorStreaming::testEndToEndStreaming()
 
 void TestSensorStreaming::testMultipleStreamCycles()
 {
-    SensorDataController controller;
+    ColorFrames frames;
+    SensorStream controller;
+    frames.listen(controller);
 
     const int nSensors = 3;
     const int nVertices = 6;
@@ -625,25 +655,24 @@ void TestSensorStreaming::testMultipleStreamCycles()
     controller.addData(data);
 
     // First streaming cycle
-    QSignalSpy spy1(&controller, &SensorDataController::newSensorColorsAvailable);
     controller.setStreamingState(true);
-    QVERIFY(spy1.wait(300));
+    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
     controller.setStreamingState(false);
-    QVERIFY(spy1.count() >= 1);
 
     // Second streaming cycle
-    QSignalSpy spy2(&controller, &SensorDataController::newSensorColorsAvailable);
+    frames.clear();
     controller.setStreamingState(true);
-    QVERIFY(spy2.wait(300));
+    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 1, 2000);
     controller.setStreamingState(false);
-    QVERIFY(spy2.count() >= 1);
 }
 
 //=============================================================================================================
 
 void TestSensorStreaming::testEmptyQueueBehavior()
 {
-    SensorDataController controller;
+    ColorFrames frames;
+    SensorStream controller;
+    frames.listen(controller);
 
     const int nSensors = 3;
     const int nVertices = 6;
@@ -654,14 +683,12 @@ void TestSensorStreaming::testEmptyQueueBehavior()
 
     // Don't add any data
 
-    QSignalSpy spy(&controller, &SensorDataController::newSensorColorsAvailable);
-
     controller.setStreamingState(true);
     QTest::qWait(100); // Wait 100ms
     controller.setStreamingState(false);
 
-    // Should not have emitted anything (empty queue, no looping)
-    QCOMPARE(spy.count(), 0);
+    // Should not have delivered anything (empty queue, no looping)
+    QCOMPARE(frames.count(), 0);
 }
 
 //=============================================================================================================

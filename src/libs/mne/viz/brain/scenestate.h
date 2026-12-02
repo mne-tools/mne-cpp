@@ -115,8 +115,7 @@ struct VIZSHARED_EXPORT SceneLayer
  *     MRI ortho viewer) subscribe to that signal.
  *
  * It is a pure data/dispatch hub with no rendering logic; qt::MultimodalScene
- * adds Qt signals on top. The renderer (`BrainRenderer` or a future
- * `MultimodalRenderer`) reads layers via @ref layers() and per-kind
+ * adds Qt signals on top. A renderer reads layers via @ref layers() and per-kind
  * downcasts the payload pointer.
  *
  * @snippet ex_disp3d_scene/main.cpp multimodal_scene_usage

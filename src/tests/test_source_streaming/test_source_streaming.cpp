@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February, 2026
- * @brief    Unit tests for SourceDataWorker and SourceDataController.
+ * @brief    Unit tests for SourceDataWorker and SourceStream.
  */
 
 //=============================================================================================================
@@ -16,14 +16,13 @@
 
 #include <mne/base/log.h>
 #include <mne/viz/brain/streams/source_data_worker.h>
-#include <mne/viz/backends/qt/3d/workers/source_data_controller.h>
+#include <mne/viz/brain/streams/source_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
 #include <QtTest>
-#include <QSignalSpy>
 #include <QVector>
 
 //=============================================================================================================
@@ -38,13 +37,15 @@
 //=============================================================================================================
 
 #include <memory>
+#include <mutex>
+#include <utility>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
 //=============================================================================================================
 
 using namespace mne::viz;
-using namespace mne::viz::qt;
 using namespace Eigen;
 
 //=============================================================================================================
@@ -66,6 +67,42 @@ auto recordInto(Calls& calls)
     };
 }
 
+// Colour frames (left, right) a SourceStream hands over on its streaming thread, read on the test thread
+class ColorFrames
+{
+public:
+    // Declared before the stream, so the stream joins its threads before the frames go away
+    void listen(SourceStream& stream)
+    {
+        stream.setNewSmoothedDataAvailableCallback([this](const std::vector<uint32_t>& lh, const std::vector<uint32_t>& rh) {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_frames.emplace_back(lh, rh);
+        });
+    }
+
+    int count() const
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return static_cast<int>(m_frames.size());
+    }
+
+    std::pair<std::vector<uint32_t>, std::vector<uint32_t>> at(int i) const
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_frames.at(static_cast<std::size_t>(i));
+    }
+
+    void clear()
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_frames.clear();
+    }
+
+private:
+    mutable std::mutex m_mutex;
+    std::vector<std::pair<std::vector<uint32_t>, std::vector<uint32_t>>> m_frames;
+};
+
 } // namespace
 
 class TestRtSourceStreaming : public QObject
@@ -83,9 +120,9 @@ private slots:
     void testWorkerThresholds();
     void testWorkerColormapSwitch();
     void testWorkerLooping();
-    void testControllerLifecycle();
-    void testControllerStreaming();
-    void testControllerStreamingInterval();
+    void testStreamLifecycle();
+    void testStreamStreaming();
+    void testStreamStreamingInterval();
     void cleanupTestCase();
 
 private:
@@ -350,11 +387,11 @@ void TestRtSourceStreaming::testWorkerLooping()
 
 //=============================================================================================================
 
-void TestRtSourceStreaming::testControllerLifecycle()
+void TestRtSourceStreaming::testStreamLifecycle()
 {
-    // Test that a controller can be created and destroyed without issues
+    // Test that a stream can be created and destroyed without issues
     {
-        SourceDataController controller;
+        SourceStream controller;
         QVERIFY(!controller.isStreaming());
 
         controller.setStreamingState(true);
@@ -364,14 +401,16 @@ void TestRtSourceStreaming::testControllerLifecycle()
         QVERIFY(!controller.isStreaming());
     }
     // Destructor runs here — should not crash
-    QVERIFY2(true, "Controller lifecycle (create/start/stop/destroy) completed without crash.");
+    QVERIFY2(true, "Stream lifecycle (create/start/stop/destroy) completed without crash.");
 }
 
 //=============================================================================================================
 
-void TestRtSourceStreaming::testControllerStreaming()
+void TestRtSourceStreaming::testStreamStreaming()
 {
-    SourceDataController controller;
+    ColorFrames frames;
+    SourceStream controller;
+    frames.listen(controller);
 
     auto interpLh = makeIdentityInterpMat(m_iNumVertsLh, m_iNumSourcesLh);
     auto interpRh = makeIdentityInterpMat(m_iNumVertsRh, m_iNumSourcesRh);
@@ -387,33 +426,30 @@ void TestRtSourceStreaming::testControllerStreaming()
         controller.addData(data);
     }
 
-    // Set up spy for output signal
-    QSignalSpy spy(&controller, &SourceDataController::newSmoothedDataAvailable);
-
     // Start streaming with a fast interval
     controller.setTimeInterval(10); // 10ms
     controller.setStreamingState(true);
 
     // Wait until we have received at least 2 color frames (CI runners may be slow)
-    QTRY_VERIFY_WITH_TIMEOUT(spy.count() >= 2, 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(frames.count() >= 2, 2000);
 
     controller.setStreamingState(false);
 
-    mne::Log::debug("Controller streaming frames received: {}", spy.count());
+    mne::Log::debug("Stream frames received: {}", frames.count());
 
     // Verify first frame has correct structure
-    QList<QVariant> firstArgs = spy.first();
-    std::vector<uint32_t> colorsLh = firstArgs.at(0).value<std::vector<uint32_t>>();
-    std::vector<uint32_t> colorsRh = firstArgs.at(1).value<std::vector<uint32_t>>();
+    const auto [colorsLh, colorsRh] = frames.at(0);
     QCOMPARE(colorsLh.size(), m_iNumVertsLh);
     QCOMPARE(colorsRh.size(), m_iNumVertsRh);
 }
 
 //=============================================================================================================
 
-void TestRtSourceStreaming::testControllerStreamingInterval()
+void TestRtSourceStreaming::testStreamStreamingInterval()
 {
-    SourceDataController controller;
+    ColorFrames frames;
+    SourceStream controller;
+    frames.listen(controller);
 
     auto interpLh = makeIdentityInterpMat(m_iNumVertsLh, m_iNumSourcesLh);
     auto interpRh = makeIdentityInterpMat(m_iNumVertsRh, m_iNumSourcesRh);
@@ -430,12 +466,11 @@ void TestRtSourceStreaming::testControllerStreamingInterval()
     // Stream at 500ms interval — expect fewer frames than 100ms.
     // Use intervals well above typical CI timer granularity (~70ms on loaded macOS)
     // and a generous wait window so the comparison is reliable.
-    QSignalSpy spy500(&controller, &SourceDataController::newSmoothedDataAvailable);
     controller.setTimeInterval(500);
     controller.setStreamingState(true);
     QTest::qWait(3000);
     controller.setStreamingState(false);
-    int count500 = spy500.count();
+    int count500 = frames.count();
 
     // Re-add data for second run
     controller.clearData();
@@ -444,12 +479,12 @@ void TestRtSourceStreaming::testControllerStreamingInterval()
     }
 
     // Stream at 100ms interval — expect more frames
-    QSignalSpy spy100(&controller, &SourceDataController::newSmoothedDataAvailable);
+    frames.clear();
     controller.setTimeInterval(100);
     controller.setStreamingState(true);
     QTest::qWait(3000);
     controller.setStreamingState(false);
-    int count100 = spy100.count();
+    int count100 = frames.count();
 
     mne::Log::debug("Frames at 500ms interval: {} , at 100ms interval: {}", count500, count100);
     // 100ms interval should produce more frames than 500ms

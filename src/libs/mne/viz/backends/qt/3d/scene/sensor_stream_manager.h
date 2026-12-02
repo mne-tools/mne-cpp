@@ -12,7 +12,7 @@
  * SensorStreamManager bridges the streaming side (sensor packets
  * arriving on a worker thread) and the rendering side (per-vertex
  * colour updates on the target head / helmet surface). It owns the
- * @ref mne::viz::qt::SensorDataController plus the dense MEG / EEG mapping
+ * @ref mne::viz::SensorStream plus the dense MEG / EEG mapping
  * matrix produced by @ref mne::viz::SensorFieldMapper and forwards new
  * colour buffers to the bound @ref mne::viz::BrainSurface on every frame.
  */

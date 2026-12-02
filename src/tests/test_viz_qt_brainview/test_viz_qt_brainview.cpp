@@ -21,8 +21,6 @@
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
-#include <mne/viz/backends/qt/3d/view/brainrenderer.h>
-#include <rhi/qrhi.h>
 #include <mne/viz/brain/polylineobject.h>
 #include <mne/viz/backends/qt/3d/view/multiviewlayout.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
@@ -35,17 +33,16 @@
 #include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
 #include <mne/viz/backends/qt/3d/model/items/sourcespacetreeitem.h>
 #include <mne/viz/brain/streams/source_interpolation_matrix_worker.h>
-#include <mne/viz/backends/qt/3d/workers/source_data_controller.h>
+#include <mne/viz/brain/streams/source_stream.h>
 #include <mne/viz/brain/streams/sensor_interpolation_matrix_worker.h>
 #include <mne/viz/brain/streams/source_data_worker.h>
 #include <mne/viz/brain/streams/sensor_data_worker.h>
-#include <mne/viz/backends/qt/3d/workers/sensor_data_controller.h>
+#include <mne/viz/brain/streams/sensor_stream.h>
 #include <mne/viz/backends/qt/3d/scene/sourceestimatemanager.h>
 #include <mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>
 #include <mne/viz/brain/streams/stc_loading_worker.h>
 #include <mne/viz/brain/sourceestimatesession.h>
 #include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/backends/qt/3d/input/cameracontroller.h>
 #include <mne/viz/backends/qt/3d/input/raypicker.h>
 #include <mne/viz/brain/dipoleobject.h>
 #include <mne/viz/brain/electrodeobject.h>
@@ -74,8 +71,6 @@
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <private/qguiapplication_p.h>
-#include <qpa/qplatformintegration.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -241,13 +236,6 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies CameraController setters, computeSingleView, computeMultiView,
-     * applyMouseRotation, and applyMousePan.
-     */
-    void cameraController_basics();
-
-    //=========================================================================================================
-    /**
      * Verifies DigitizerSetTreeItem construction with empty and non-empty
      * digitizer point lists, totalPointCount, and categoryItem.
      */
@@ -271,20 +259,6 @@ private slots:
      * Verifies live ray, live/static markers, probe and video overlay setters on BrainView.
      */
     void brainView_liveOverlays();
-
-    //=========================================================================================================
-    /**
-     * Drives BrainRenderer through whole frames on the Null QRhi backend: render targets, every
-     * renderable, the uniform slot budget and recovery after it overflows.
-     */
-    void brainRenderer_nullRhi();
-
-    //=========================================================================================================
-    /**
-     * Per-draw uniform slots must not overlap on any backend, including OpenGL whose
-     * ubufAlignment() is 1, and two surfaces drawn in one pass must both render.
-     */
-    void brainRenderer_uniformSlotsDoNotOverlap();
 
     //=========================================================================================================
     /**
@@ -797,24 +771,29 @@ void TestVizQtBrainview::rtSourceInterpolationMatWorker_basics()
     QVERIFY(std::fabs(line(2) - 3.0f) < 1e-6f);
     QVERIFY(line(1) > 1.0f && line(1) < 3.0f);
 
-    // The controller computes the matrices on its worker thread and streams one colour per vertex of each hemisphere
-    SourceDataController controller;
+    // The stream computes the matrices on its worker thread and streams one colour per vertex of each hemisphere;
+    // its callbacks run on its threads and hand the results over to this thread
     int nCtrlLh = 0;
     int nCtrlRh = 0;
     std::vector<uint32_t> colorsLh;
     std::vector<uint32_t> colorsRh;
     Eigen::VectorXd rawLh;
-    connect(&controller, &SourceDataController::newInterpolationMatrixLeftAvailable,
-            [&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) { ++nCtrlLh; });
-    connect(&controller, &SourceDataController::newInterpolationMatrixRightAvailable,
-            [&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) { ++nCtrlRh; });
-    connect(&controller, &SourceDataController::newSmoothedDataAvailable,
-            [&](const std::vector<uint32_t>& lh, const std::vector<uint32_t>& rh) {
-                colorsLh = lh;
-                colorsRh = rh;
-            });
-    connect(&controller, &SourceDataController::newRawDataAvailable,
-            [&](const Eigen::VectorXd& lh, const Eigen::VectorXd&) { rawLh = lh; });
+    QObject receiver;
+    SourceStream controller;
+    controller.setNewInterpolationMatrixLeftAvailableCallback([&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) {
+        QMetaObject::invokeMethod(&receiver, [&] { ++nCtrlLh; }, Qt::QueuedConnection);
+    });
+    controller.setNewInterpolationMatrixRightAvailableCallback([&](const std::shared_ptr<Eigen::SparseMatrix<float>>&) {
+        QMetaObject::invokeMethod(&receiver, [&] { ++nCtrlRh; }, Qt::QueuedConnection);
+    });
+    controller.setNewSmoothedDataAvailableCallback([&](const std::vector<uint32_t>& lh, const std::vector<uint32_t>& rh) {
+        QMetaObject::invokeMethod(&receiver, [&, lh, rh] {
+            colorsLh = lh;
+            colorsRh = rh; }, Qt::QueuedConnection);
+    });
+    controller.setNewRawDataAvailableCallback([&](const Eigen::VectorXd& lh, const Eigen::VectorXd&) {
+        QMetaObject::invokeMethod(&receiver, [&, lh] { rawLh = lh; }, Qt::QueuedConnection);
+    });
     b.vertices = Eigen::VectorXi::LinSpaced(3, 3, 5);
     labelIds(3) = 20;
     controller.setVisualizationType(SourceInterpolationMatrixWorker::AnnotationBased);
@@ -914,25 +893,28 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
     }
     worker.setBadChannels({});
 
-    // The controller computes the same mapping on its worker thread and streams colours onto that surface
-    SensorDataController controller;
+    // The stream computes the same mapping on its worker thread and streams colours onto that surface; its
+    // callbacks run on its threads and hand the results over to this thread
     std::string controllerKey;
     int controllerPicks = 0;
     std::string colorKey;
     std::vector<uint32_t> colors;
     Eigen::VectorXf raw;
-    connect(&controller, &SensorDataController::newEegMappingAvailable,
-            [&](const std::string& key, const std::shared_ptr<Eigen::MatrixXf>&, const std::vector<int>& picked) {
-                controllerKey = key;
-                controllerPicks = static_cast<int>(picked.size());
-            });
-    connect(&controller, &SensorDataController::newSensorColorsAvailable,
-            [&](const std::string& key, const std::vector<uint32_t>& vertexColors) {
-                colorKey = key;
-                colors = vertexColors;
-            });
-    connect(&controller, &SensorDataController::newRawSensorDataAvailable,
-            [&](const Eigen::VectorXf& data) { raw = data; });
+    QObject receiver;
+    SensorStream controller;
+    controller.setNewEegMappingAvailableCallback([&](const std::string& key, const std::shared_ptr<Eigen::MatrixXf>&, const std::vector<int>& picked) {
+        QMetaObject::invokeMethod(&receiver, [&, key, count = static_cast<int>(picked.size())] {
+            controllerKey = key;
+            controllerPicks = count; }, Qt::QueuedConnection);
+    });
+    controller.setNewSensorColorsAvailableCallback([&](const std::string& key, const std::vector<uint32_t>& vertexColors) {
+        QMetaObject::invokeMethod(&receiver, [&, key, vertexColors] {
+            colorKey = key;
+            colors = vertexColors; }, Qt::QueuedConnection);
+    });
+    controller.setNewRawSensorDataAvailableCallback([&](const Eigen::VectorXf& values) {
+        QMetaObject::invokeMethod(&receiver, [&, values] { raw = values; }, Qt::QueuedConnection);
+    });
     controller.setEvoked(evoked);
     controller.setTransform(mne::Transform(), false);
     controller.setEegSurface("bem_head", scalp);
@@ -1286,70 +1268,6 @@ void TestVizQtBrainview::multiViewLayout_geometry()
 
 //=============================================================================================================
 
-void TestVizQtBrainview::cameraController_basics()
-{
-    CameraController cam;
-
-    // Default scene geometry
-    QCOMPARE(cam.sceneCenter(), QVector3D(0, 0, 0));
-    QVERIFY(cam.sceneSize() > 0.0f);
-
-    // Setters
-    cam.setSceneCenter(QVector3D(0.01f, 0.02f, 0.03f));
-    QCOMPARE(cam.sceneCenter(), QVector3D(0.01f, 0.02f, 0.03f));
-
-    cam.setSceneSize(0.5f);
-    QCOMPARE(cam.sceneSize(), 0.5f);
-
-    cam.setSceneSize(-1.0f); // negative → clamped to 0.3
-    QVERIFY(cam.sceneSize() > 0.0f);
-
-    cam.setZoom(10.0f);
-    QCOMPARE(cam.zoom(), 10.0f);
-
-    QQuaternion rot = QQuaternion::fromAxisAndAngle(0, 1, 0, 45.0f);
-    cam.setRotation(rot);
-    QVERIFY(!cam.rotation().isNull());
-
-    cam.resetRotation();
-    QVERIFY(cam.rotation().isIdentity());
-
-    // computeSingleView
-    cam.setSceneSize(0.3f);
-    CameraResult single = cam.computeSingleView(16.0f / 9.0f);
-    QVERIFY(single.distance > 0.0f);
-    // projection must not be identity
-    QVERIFY(!single.projection.isIdentity());
-
-    // computeMultiView with default SubView
-    SubView sv;
-    sv.preset = 1;
-    CameraResult multi = cam.computeMultiView(sv, 1.0f);
-    QVERIFY(multi.distance > 0.0f);
-
-    // Test each preset (0–6)
-    for (int preset = 0; preset <= 6; ++preset) {
-        SubView svp;
-        svp.preset = preset;
-        CameraResult r = cam.computeMultiView(svp, 1.333f);
-        QVERIFY(r.distance > 0.0f);
-    }
-
-    // applyMouseRotation — must not crash and must change rotation
-    QQuaternion q = QQuaternion();
-    CameraController::applyMouseRotation(QPoint(10, 5), q, 0.5f);
-    QVERIFY(!q.isIdentity());
-
-    // applyMousePan
-    QVector2D pan(0.0f, 0.0f);
-    CameraController::applyMousePan(QPoint(10, -5), pan, 0.3f);
-    QVERIFY(pan.x() != 0.0f || pan.y() != 0.0f);
-
-    QApplication::processEvents();
-}
-
-//=============================================================================================================
-
 void TestVizQtBrainview::digitizerSetTreeItem_basics()
 {
     // Empty list: item constructs without crashing, zero points
@@ -1503,259 +1421,6 @@ void TestVizQtBrainview::videoOverlay_basics()
     QCOMPARE(overlay.depthFrame().size(), QSize(4, 2));
     QCOMPARE(overlay.depthFrameGeneration(), quint64(1));
     QCOMPARE(overlay.frameGeneration(), quint64(2));
-}
-
-//=============================================================================================================
-
-void TestVizQtBrainview::brainRenderer_nullRhi()
-{
-    QRhiNullInitParams params;
-    std::unique_ptr<QRhi> rhi(QRhi::create(QRhi::Null, &params));
-    QVERIFY(rhi);
-    std::unique_ptr<QRhiTexture> color(rhi->newTexture(QRhiTexture::RGBA8, QSize(64, 48), 1, QRhiTexture::RenderTarget));
-    QVERIFY(color->create());
-
-    BrainRenderer renderer;
-    renderer.ensureRenderTargets(rhi.get(), color.get(), QSize(64, 48));
-    QVERIFY(renderer.rtClear() && renderer.rtPreserve());
-    QCOMPARE(renderer.rtClear()->pixelSize(), QSize(64, 48));
-    QRhiRenderTarget* const firstClear = renderer.rtClear();
-    renderer.ensureRenderTargets(rhi.get(), color.get(), QSize(64, 48));
-    QCOMPARE(renderer.rtClear(), firstClear);
-    renderer.initialize(rhi.get(), renderer.rtClear()->renderPassDescriptor(), 1);
-
-    // Scene: a tetrahedron, a dipole, a two-node network, a polyline, an MRI slice and a video overlay
-    Eigen::MatrixX3f rr(4, 3);
-    rr << 0.0f, 0.0f, 0.0f, 0.05f, 0.0f, 0.0f, 0.0f, 0.05f, 0.0f, 0.0f, 0.0f, 0.05f;
-    Eigen::MatrixX3i tris(4, 3);
-    tris << 0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3;
-    BrainSurface surface;
-    surface.createFromData(rr, tris, toColor(QColor(Qt::gray)));
-    mne::ECD ecd;
-    ecd.rd = Eigen::Vector3f(0.0f, 0.0f, 0.05f);
-    ecd.Q = Eigen::Vector3f(1e-8f, 0.0f, 0.0f);
-    mne::Dipole ecds;
-    ecds.push_back(ecd);
-    DipoleObject dipoles;
-    dipoles.load(ecds);
-    mne::ConnectivityNetwork network("Coherence");
-    network.add_node(Eigen::Vector3f::Zero());
-    network.add_node(Eigen::Vector3f::Constant(0.02f));
-    network.add_edge(mne::NetworkEdge(0, 1, Eigen::MatrixXd::Constant(1, 1, 0.5)));
-    NetworkObject networkObject;
-    networkObject.load(network, "Jet");
-    networkObject.setThreshold(0.0);
-    std::vector<mne::IEEGContact> lead(3);
-    for (int i = 0; i < 3; ++i) {
-        lead[i].name = "LA" + std::to_string(i + 1);
-        lead[i].position = Eigen::Vector3f(0.0f, 0.0f, 0.0035f * float(i));
-    }
-    ElectrodeObject electrodes;
-    electrodes.setImplantation(mne::IEEGImplantation(lead));
-    PolylineObject path;
-    path.setPoints({Eigen::Vector3f(0.0f, 0.0f, 0.0f), Eigen::Vector3f(0.01f, 0.0f, 0.0f), Eigen::Vector3f(0.01f, 0.01f, 0.0f)});
-    QImage mri(4, 3, QImage::Format_Grayscale8);
-    mri.fill(128);
-    SliceObject slice;
-    slice.setSlice(mri, mne::SliceOrientation::Axial, 1, Eigen::Matrix4d::Identity());
-    VideoOverlay video;
-    video.setEnabled(true);
-    QImage frame(8, 4, QImage::Format_RGB32);
-    frame.fill(Qt::green);
-    video.setFrame(frame);
-    video.setDepthEnabled(true);
-    QImage depth(8, 4, QImage::Format_Grayscale8);
-    depth.fill(64);
-    video.setDepthFrame(depth);
-
-    BrainRenderer::SceneData scene;
-    scene.mvp.ortho(-0.1f, 0.1f, -0.1f, 0.1f, -1.0f, 1.0f);
-    scene.cameraPos = QVector3D(0.0f, 0.0f, 1.0f);
-    scene.lightDir = QVector3D(0.0f, 0.0f, -1.0f);
-    scene.lightingEnabled = true;
-
-    // The uniform buffer grows to one slot per draw (at most 16384); a whole frame must stay usable when it overflows
-    QTest::failOnWarning(QRegularExpression(QStringLiteral("exhausted|uniform buffer|inside a render pass")));
-    const auto modes = {mne::viz::ShaderMode::Standard, mne::viz::ShaderMode::Holographic, mne::viz::ShaderMode::Anatomical, mne::viz::ShaderMode::XRay, mne::viz::ShaderMode::ShowNormals};
-    for (int frameIndex = 0; frameIndex < 2; ++frameIndex) {
-        QRhiCommandBuffer* cb = nullptr;
-        QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
-
-        // Prepare phase: every upload and uniform goes into one batch
-        renderer.newFrame();
-        QRhiResourceUpdateBatch* updates = rhi->nextResourceUpdateBatch();
-        QVERIFY(updates);
-        renderer.prepareVideoOverlay(rhi.get(), updates, &video);
-        renderer.prepareSlice(rhi.get(), updates, &slice, 0);
-        renderer.prepareSlice(rhi.get(), updates, nullptr, 1);
-        const int surfaceOffset = renderer.prepareSurfaceDraw(updates, scene, &surface);
-        const int dipoleOffset = renderer.prepareDipoleDraw(updates, scene, &dipoles);
-        const int networkOffset = renderer.prepareNetworkDraw(updates, scene, &networkObject);
-        const int pathOffset = renderer.preparePolylineDraw(updates, scene, &path);
-        const int electrodeOffset = renderer.prepareElectrodeDraw(updates, scene, &electrodes);
-        const int quadOffset = renderer.prepareVideoOverlayDraw(updates, scene, &video, nullptr);
-        const int decalOffset = renderer.prepareVideoOverlayDraw(updates, scene, &video, &surface);
-        const int sliceOffset = renderer.prepareSliceDraw(updates, scene, 0);
-        QCOMPARE(surfaceOffset, 0);
-        QCOMPARE(quadOffset, 0);
-        QVERIFY(decalOffset > quadOffset);
-        QCOMPARE(sliceOffset, 0);
-        QCOMPARE(renderer.prepareSliceDraw(updates, scene, 1), -1);
-        QVERIFY(dipoleOffset > surfaceOffset && networkOffset > dipoleOffset && pathOffset > networkOffset && electrodeOffset > pathOffset);
-        // Surface, dipoles, network nodes and edges, path, electrode bodies and contacts
-        QCOMPARE(renderer.cachedMeshCount(), 7);
-
-        // Slots are aligned and every slot of the buffer is usable
-        int used = 5;
-        int last = electrodeOffset;
-        // One warning per frame, however many draws are skipped
-        mne::LogCapture overflowLog;
-        for (int offset = renderer.prepareSurfaceDraw(updates, scene, &surface); offset >= 0; offset = renderer.prepareSurfaceDraw(updates, scene, &surface)) {
-            QCOMPARE(offset % rhi->ubufAlignment(), 0);
-            QVERIFY(offset > last);
-            last = offset;
-            ++used;
-        }
-        QCOMPARE(used, 16384);
-        QCOMPARE(overflowLog.count(mne::Log::Level::Warning, "BrainRenderer: uniform buffer full at prepareSurfaceDraw; further draws this frame are skipped"), 1);
-        QCOMPARE(renderer.prepareDipoleDraw(updates, scene, &dipoles), -1);
-
-        // Draw phase: bind and draw only
-        renderer.beginFrame(cb, updates);
-        for (const auto mode : modes) {
-            renderer.issueSurfaceDraw(cb, &surface, mode, surfaceOffset);
-        }
-        renderer.issueSliceDraw(cb, 0, sliceOffset);
-        renderer.issueDipoleDraw(cb, &dipoles, dipoleOffset);
-        renderer.issueNetworkDraw(cb, &networkObject, networkOffset);
-        renderer.issuePolylineDraw(cb, &path, pathOffset);
-        renderer.issueElectrodeDraw(cb, &electrodes, electrodeOffset);
-        renderer.issueVideoOverlayDraw(cb, &video, nullptr, quadOffset);
-        renderer.issueVideoOverlayDraw(cb, &video, &surface, decalOffset);
-        renderer.issueSurfaceDraw(cb, &surface, mne::viz::ShaderMode::Standard, last);
-        renderer.issueSurfaceDraw(cb, &surface, mne::viz::ShaderMode::Standard, -1);
-
-        // QRhi forbids resource updates inside a pass, so preparing one there is refused
-        QRhiResourceUpdateBatch* late = rhi->nextResourceUpdateBatch();
-        mne::LogCapture insidePassLog;
-        QCOMPARE(renderer.prepareSurfaceDraw(late, scene, &surface), -1);
-        QCOMPARE(renderer.prepareDipoleDraw(late, scene, &dipoles), -1);
-        QCOMPARE(renderer.prepareVideoOverlayDraw(late, scene, &video, nullptr), -1);
-        QCOMPARE(renderer.prepareSliceDraw(late, scene, 0), -1);
-        renderer.prepareSlice(rhi.get(), late, &slice, 0);
-        renderer.prepareVideoOverlay(rhi.get(), late, &video);
-        for (const char* caller : {"prepareSurfaceDraw", "prepareDipoleDraw", "prepareVideoOverlayDraw", "prepareSliceDraw", "prepareSlice", "prepareVideoOverlay"}) {
-            QCOMPARE(insidePassLog.count(mne::Log::Level::Warning, std::format("BrainRenderer: {} called inside a render pass; resource updates must precede beginFrame()", caller)), 1);
-        }
-        late->release();
-        renderer.endPass(cb);
-
-        renderer.beginPreservingPass(cb);
-        renderer.issueSurfaceDraw(cb, &surface, mne::viz::ShaderMode::Standard, surfaceOffset);
-        renderer.endPass(cb);
-        QCOMPARE(rhi->endOffscreenFrame(), QRhi::FrameOpSuccess);
-    }
-
-    // GPU copies of destroyed renderables are freed at the next frame
-    {
-        BrainSurface transient;
-        transient.createFromData(rr, tris, toColor(QColor(Qt::gray)));
-        QRhiCommandBuffer* cb = nullptr;
-        QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
-        renderer.newFrame();
-        QRhiResourceUpdateBatch* updates = rhi->nextResourceUpdateBatch();
-        QVERIFY(renderer.prepareSurfaceDraw(updates, scene, &transient) >= 0);
-        QCOMPARE(renderer.cachedMeshCount(), 8);
-        renderer.beginFrame(cb, updates);
-        renderer.endPass(cb);
-        QCOMPARE(rhi->endOffscreenFrame(), QRhi::FrameOpSuccess);
-    }
-    renderer.newFrame();
-    QCOMPARE(renderer.cachedMeshCount(), 7);
-
-    // A new colour texture rebuilds the targets
-    std::unique_ptr<QRhiTexture> smaller(rhi->newTexture(QRhiTexture::RGBA8, QSize(32, 24), 1, QRhiTexture::RenderTarget));
-    QVERIFY(smaller->create());
-    renderer.ensureRenderTargets(rhi.get(), smaller.get(), QSize(32, 24));
-    QCOMPARE(renderer.rtClear()->pixelSize(), QSize(32, 24));
-}
-
-//=============================================================================================================
-
-void TestVizQtBrainview::brainRenderer_uniformSlotsDoNotOverlap()
-{
-    // A red square on the left half of clip space and a green one on the right
-    Eigen::MatrixX3i tris(2, 3);
-    tris << 0, 1, 2, 2, 1, 3;
-    Eigen::MatrixX3f rrLeft(4, 3);
-    rrLeft << -0.9f, -0.5f, 0.0f, -0.1f, -0.5f, 0.0f, -0.9f, 0.5f, 0.0f, -0.1f, 0.5f, 0.0f;
-    Eigen::MatrixX3f rrRight = rrLeft;
-    rrRight.col(0).array() += 1.0f;
-    BrainRenderer::SceneData scene;
-    scene.cameraPos = QVector3D(0.0f, 0.0f, 1.0f);
-    scene.lightDir = QVector3D(0.0f, 0.0f, 1.0f);
-    scene.overlayMode = static_cast<float>(mne::viz::ModeScientific);
-
-    const bool hasOpenGl = QGuiApplicationPrivate::platformIntegration()->hasCapability(QPlatformIntegration::OpenGL);
-    std::unique_ptr<QOffscreenSurface> glSurface(hasOpenGl ? QRhiGles2InitParams::newFallbackSurface() : nullptr);
-    QRhiGles2InitParams glParams;
-    glParams.fallbackSurface = glSurface.get();
-    QRhiNullInitParams nullParams;
-    const std::pair<QRhi::Implementation, QRhiInitParams*> backends[] = {{QRhi::Null, &nullParams}, {QRhi::OpenGLES2, &glParams}};
-    int tested = 0;
-    for (const auto& [backend, params] : backends) {
-        if (backend == QRhi::OpenGLES2 && !hasOpenGl)
-            continue;
-        std::unique_ptr<QRhi> rhi(QRhi::create(backend, params));
-        if (!rhi && backend == QRhi::OpenGLES2)
-            continue;
-        QVERIFY(rhi);
-        ++tested;
-        BrainSurface left;
-        left.createFromData(rrLeft, tris, toColor(QColor(Qt::red)));
-        BrainSurface right;
-        right.createFromData(rrRight, tris, toColor(QColor(Qt::green)));
-        const QSize size(64, 32);
-        std::unique_ptr<QRhiTexture> color(rhi->newTexture(QRhiTexture::RGBA8, size, 1, QRhiTexture::RenderTarget | QRhiTexture::UsedAsTransferSource));
-        QVERIFY(color->create());
-        BrainRenderer renderer;
-        renderer.ensureRenderTargets(rhi.get(), color.get(), size);
-        renderer.initialize(rhi.get(), renderer.rtClear()->renderPassDescriptor(), 1);
-        scene.mvp = rhi->clipSpaceCorrMatrix();
-
-        QRhiCommandBuffer* cb = nullptr;
-        QCOMPARE(rhi->beginOffscreenFrame(&cb), QRhi::FrameOpSuccess);
-        renderer.newFrame();
-        QRhiResourceUpdateBatch* updates = rhi->nextResourceUpdateBatch();
-        const int first = renderer.prepareSurfaceDraw(updates, scene, &left);
-        const int second = renderer.prepareSurfaceDraw(updates, scene, &right);
-        QCOMPARE(first, 0);
-        // The shaders' uniform block is bound with 256 bytes
-        QVERIFY2(second >= 256, qPrintable(QStringLiteral("%1: second slot at byte %2").arg(rhi->backendName()).arg(second)));
-        QCOMPARE(second % rhi->ubufAlignment(), 0);
-        renderer.beginFrame(cb, updates);
-        renderer.issueSurfaceDraw(cb, &left, mne::viz::ShaderMode::Standard, first);
-        renderer.issueSurfaceDraw(cb, &right, mne::viz::ShaderMode::Standard, second);
-        renderer.endPass(cb);
-        QRhiReadbackResult readback;
-        QRhiResourceUpdateBatch* read = rhi->nextResourceUpdateBatch();
-        read->readBackTexture(QRhiReadbackDescription(color.get()), &readback);
-        cb->resourceUpdate(read);
-        QCOMPARE(rhi->endOffscreenFrame(), QRhi::FrameOpSuccess);
-        if (backend == QRhi::Null)
-            continue;
-
-        // Both draws of the pass are on screen, each in its own colour
-        QCOMPARE(readback.pixelSize, size);
-        QCOMPARE(readback.data.size(), qsizetype(size.width() * size.height() * 4));
-        const QImage image(reinterpret_cast<const uchar*>(readback.data.constData()), size.width(), size.height(), QImage::Format_RGBA8888);
-        const QColor leftPixel = image.pixelColor(16, 16);
-        const QColor rightPixel = image.pixelColor(48, 16);
-        QVERIFY2(leftPixel.red() > leftPixel.green() + 40, qPrintable(leftPixel.name()));
-        QVERIFY2(rightPixel.green() > rightPixel.red() + 40, qPrintable(rightPixel.name()));
-    }
-    if (tested == 1)
-        Log::info("No OpenGL on this platform plugin; only the Null backend was checked");
 }
 
 //=============================================================================================================

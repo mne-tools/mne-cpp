@@ -36,7 +36,6 @@
 #include "../../../../brain/rendertypes.h"
 #include "multiviewlayout.h"
 #include "../../../../brain/viewstate.h"
-#include "../input/cameracontroller.h"
 #include "../../../../brain/sensorfieldmapper.h"
 #include "../scene/sourceestimatemanager.h"
 #include <mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>
@@ -51,6 +50,12 @@
 //=============================================================================================================
 
 #include <QImage>
+#include <QMatrix4x4>
+#include <QPoint>
+#include <QQuaternion>
+#include <QSize>
+#include <QVector2D>
+#include <QVector3D>
 
 //=============================================================================================================
 // EIGEN INCLUDES

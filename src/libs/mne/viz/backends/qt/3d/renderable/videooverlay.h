@@ -49,7 +49,7 @@ namespace mne::viz::qt
  * @p focusPosition with side length @p sizeMeters, textured with the latest
  * video frame.
  *
- * This class is a passive data holder: BrainRenderer owns the GPU
+ * This class is a passive data holder: the brain view owns the GPU
  * resources (vertex buffer, texture, sampler, pipeline) and reads from
  * here each frame.
  *

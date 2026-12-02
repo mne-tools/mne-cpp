@@ -16,7 +16,7 @@
  * data changes to scene rebuilds, feeds the Qt mouse / wheel / key events to
  * the toolkit-neutral camera, input and pane layout of mne_viz
  * (@ref mne::viz::BrainViewInteraction), paints the 2-D overlay and
- * delegates the actual drawing to @ref mne::viz::qt::BrainRenderer.
+ * records its frames with @ref mne::viz::qt::RhiFrameRenderer.
  * @ref mne::viz::qt::BrainWindow hosts the same core in a QWindow.
  *
  * Live overlays such as digitizer tracker markers or AR avatars are
@@ -37,7 +37,6 @@
 #include "brainviewcore.h"
 #include "multiviewlayout.h"
 #include "../../../../brain/viewstate.h"
-#include "../input/cameracontroller.h"
 #include "../../../../brain/sensorfieldmapper.h"
 #include "../scene/sourceestimatemanager.h"
 #include <mne/viz/backends/qt/3d/scene/sensor_stream_manager.h>
@@ -96,14 +95,13 @@ namespace mne::viz::qt
 {
 
 class BrainTreeModel;
-class BrainRenderer;
 class VideoOverlay;
 class SliceObject;
 
 //=============================================================================================================
 /**
  * BrainView is the main widget for the 3D brain visualization. It handles user interaction,
- * surface loading, and coordinates with the BrainRenderer.
+ * surface loading, and draws through its BrainViewCore.
  *
  * @brief Top-level QWidget hosting the QRhi-based 3-D brain visualization with mouse interaction and multi-view support.
  *

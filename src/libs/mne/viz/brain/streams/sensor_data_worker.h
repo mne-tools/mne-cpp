@@ -60,7 +60,7 @@ namespace mne::viz
  * (MEG or EEG sensor → surface vertex), normalises values symmetrically, and
  * converts them to per-vertex ABGR colours for rendering.
  *
- * This worker is driven by a timer in the SensorDataController and follows
+ * This worker is driven by a timer in the SensorStream and follows
  * the same architecture as SourceDataWorker, adapted for dense sensor-to-surface
  * mapping instead of sparse source interpolation.
  *

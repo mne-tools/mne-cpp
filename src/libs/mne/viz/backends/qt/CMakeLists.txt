@@ -46,7 +46,6 @@ set(SOURCES
     detail/layout_reset.h
     detail/scoped_flag.h
     viewers/abstractview.cpp
-    viewers/helpers/scalecontrol.cpp
     viewers/progressview.cpp
     viewers/quickcontrolview.cpp
     viewers/multiviewwindow.cpp
@@ -65,7 +64,6 @@ set(SOURCES
     viewers/helpers/preprocessing_operator.cpp
     viewers/helpers/draggableframelesswidget.cpp
     viewers/helpers/bids_view_model.cpp
-    3d/input/cameracontroller.cpp
     3d/input/raypicker.cpp
     3d/model/braintreemodel.cpp
     3d/model/items/abstracttreeitem.cpp
@@ -84,10 +82,7 @@ set(SOURCES
     3d/view/brainview.cpp
     3d/view/brainviewcore.cpp
     3d/view/brainwindow.cpp
-    3d/view/brainrenderer.cpp
     3d/view/multiviewlayout.cpp
-    3d/workers/source_data_controller.cpp
-    3d/workers/sensor_data_controller.cpp
 )
 
 set(HEADERS
@@ -104,7 +99,6 @@ set(HEADERS
     plots/helpers/scenepainter.h
     plots/helpers/rhiframerenderer.h
     viewers/abstractview.h
-    viewers/helpers/scalecontrol.h
     viewers/progressview.h
     viewers/quickcontrolview.h
     viewers/multiviewwindow.h
@@ -124,7 +118,6 @@ set(HEADERS
     viewers/helpers/preprocessing_operator.h
     viewers/helpers/draggableframelesswidget.h
     viewers/helpers/bids_view_model.h
-    3d/input/cameracontroller.h
     3d/input/raypicker.h
     3d/model/braintreemodel.h
     3d/model/items/abstracttreeitem.h
@@ -144,17 +137,13 @@ set(HEADERS
     3d/view/brainview.h
     3d/view/brainviewcore.h
     3d/view/brainwindow.h
-    3d/view/brainrenderer.h
     3d/view/multiviewlayout.h
-    3d/workers/source_data_controller.h
-    3d/workers/sensor_data_controller.h
     qtconversions.h
     qtdispatcher.h
     qtsettingsstore.h
 )
 
 set(UI
-    viewers/formfiles/scalecontrol.ui
     viewers/formfiles/progressview.ui
     viewers/formfiles/quickcontrolview.ui
 )
