@@ -17,11 +17,11 @@
   ],
   "floors": {
     "acq": 55,
-    "base": 29,
+    "base": 30,
     "bids": 2,
     "channels": 13,
     "connectivity": 6,
-    "core": 11,
+    "core": 12,
     "dsp": 52,
     "engine": 14,
     "fs": 4,
