@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     spectral.cpp
+ * @file     multitaper.cpp
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -13,7 +13,7 @@
  * @date     March 2018
  * @brief    FFT, multi-taper combination and PSD/CSD assembly kernels.
  *
- * Implements the static estimators declared in @ref spectral.h. Each
+ * Implements the static estimators declared in @ref multitaper.h. Each
  * tapered FFT runs through @c Eigen::FFT (Kiss-FFT backend) at
  * @c O(N log N); the @c K taper streams are then averaged into a PSD
  * with the one-sided scaling convention or combined into a complex
@@ -31,7 +31,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "spectral.h"
+#include "multitaper.h"
 
 #include "math.h"
 
@@ -63,9 +63,9 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MatrixXcd Spectral::computeTaperedSpectraRow(const RowVectorXd& vecData,
-                                             const MatrixXd& matTaper,
-                                             int iNfft)
+MatrixXcd Multitaper::computeTaperedSpectraRow(const RowVectorXd& vecData,
+                                               const MatrixXd& matTaper,
+                                               int iNfft)
 {
     FFT<double> fft;
     fft.SetFlag(fft.HalfSpectrum);
@@ -90,10 +90,10 @@ MatrixXcd Spectral::computeTaperedSpectraRow(const RowVectorXd& vecData,
 
 //=============================================================================================================
 
-std::vector<MatrixXcd> Spectral::computeTaperedSpectraMatrix(const MatrixXd& matData,
-                                                             const MatrixXd& matTaper,
-                                                             int iNfft,
-                                                             bool bUseThreads)
+std::vector<MatrixXcd> Multitaper::computeTaperedSpectraMatrix(const MatrixXd& matData,
+                                                               const MatrixXd& matTaper,
+                                                               int iNfft,
+                                                               bool bUseThreads)
 {
     std::vector<MatrixXcd> finalResult;
 
@@ -131,11 +131,7 @@ std::vector<MatrixXcd> Spectral::computeTaperedSpectraMatrix(const MatrixXd& mat
         for (std::size_t w = 0; w < workers; ++w) {
             tasks.push_back(std::async(std::launch::async, [&, w] {
                 for (std::size_t i = w; i < rows; i += workers) {
-                    TaperedSpectraInputData input;
-                    input.vecData = matData.row(static_cast<Eigen::Index>(i));
-                    input.matTaper = matTaper;
-                    input.iNfft = iNfft;
-                    finalResult[i] = compute(input);
+                    finalResult[i] = computeTaperedSpectraRow(matData.row(static_cast<Eigen::Index>(i)), matTaper, iNfft);
                 }
             }));
         }
@@ -149,19 +145,10 @@ std::vector<MatrixXcd> Spectral::computeTaperedSpectraMatrix(const MatrixXd& mat
 
 //=============================================================================================================
 
-MatrixXcd Spectral::compute(const TaperedSpectraInputData& inputData)
-{
-    return computeTaperedSpectraRow(inputData.vecData,
-                                    inputData.matTaper,
-                                    inputData.iNfft);
-}
-
-//=============================================================================================================
-
-Eigen::RowVectorXd Spectral::psdFromTaperedSpectra(const Eigen::MatrixXcd& matTapSpectrum,
-                                                   const Eigen::VectorXd& vecTapWeights,
-                                                   int iNfft,
-                                                   double dSampFreq)
+Eigen::RowVectorXd Multitaper::psdFromTaperedSpectra(const Eigen::MatrixXcd& matTapSpectrum,
+                                                     const Eigen::VectorXd& vecTapWeights,
+                                                     int iNfft,
+                                                     double dSampFreq)
 {
     //Check inputs
     if (matTapSpectrum.rows() != vecTapWeights.rows()) {
@@ -184,12 +171,12 @@ Eigen::RowVectorXd Spectral::psdFromTaperedSpectra(const Eigen::MatrixXcd& matTa
 
 //=============================================================================================================
 
-Eigen::RowVectorXcd Spectral::csdFromTaperedSpectra(const Eigen::MatrixXcd& vecTapSpectrumSeed,
-                                                    const Eigen::MatrixXcd& vecTapSpectrumTarget,
-                                                    const Eigen::VectorXd& vecTapWeightsSeed,
-                                                    const Eigen::VectorXd& vecTapWeightsTarget,
-                                                    int iNfft,
-                                                    double dSampFreq)
+Eigen::RowVectorXcd Multitaper::csdFromTaperedSpectra(const Eigen::MatrixXcd& vecTapSpectrumSeed,
+                                                      const Eigen::MatrixXcd& vecTapSpectrumTarget,
+                                                      const Eigen::VectorXd& vecTapWeightsSeed,
+                                                      const Eigen::VectorXd& vecTapWeightsTarget,
+                                                      int iNfft,
+                                                      double dSampFreq)
 {
     //Check inputs
     if (vecTapSpectrumSeed.rows() != vecTapSpectrumTarget.rows()) {
@@ -225,7 +212,7 @@ Eigen::RowVectorXcd Spectral::csdFromTaperedSpectra(const Eigen::MatrixXcd& vecT
 
 //=============================================================================================================
 
-VectorXd Spectral::calculateFFTFreqs(int iNfft, double dSampFreq)
+VectorXd Multitaper::calculateFFTFreqs(int iNfft, double dSampFreq)
 {
     //Compute FFT frequencies
     RowVectorXd vecFFTFreqs;
@@ -239,7 +226,7 @@ VectorXd Spectral::calculateFFTFreqs(int iNfft, double dSampFreq)
 
 //=============================================================================================================
 
-std::pair<MatrixXd, VectorXd> Spectral::generateTapers(int iSignalLength, const std::string& sWindowType)
+std::pair<MatrixXd, VectorXd> Multitaper::generateTapers(int iSignalLength, const std::string& sWindowType)
 {
     std::pair<MatrixXd, VectorXd> pairOut;
     if (sWindowType == "hanning") {
@@ -257,7 +244,7 @@ std::pair<MatrixXd, VectorXd> Spectral::generateTapers(int iSignalLength, const 
 
 //=============================================================================================================
 
-MatrixXd Spectral::hanningWindow(int iSignalLength)
+MatrixXd Multitaper::hanningWindow(int iSignalLength)
 {
     MatrixXd matHann = MatrixXd::Zero(1, iSignalLength);
 

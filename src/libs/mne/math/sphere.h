@@ -54,17 +54,6 @@ namespace mne
 {
 
 //=============================================================================================================
-// TYPEDEFS
-//=============================================================================================================
-
-/** @brief Cost-function workspace for @ref mne::Sphere::fit_sphere_simplex "Sphere::fit_sphere_simplex": holds the @c nx3 point cloud and a verbose-report flag. */
-struct FitUser
-{
-    Eigen::MatrixXf rr;
-    bool report;
-};
-
-//=============================================================================================================
 /**
  * Best-fit sphere primitive carrying centre and radius, with static
  * factories for the closed-form algebraic fit (Jennings) and the
@@ -191,16 +180,6 @@ private:
      */
     static Eigen::MatrixXf make_initial_simplex(const Eigen::VectorXf& pars, float size);
 
-    //=========================================================================================================
-    /**
-     * The simplex cost function
-     *
-     * @param[in] fitpar     A simplex vertex to evaluate.
-     * @param[in] user_data  The user data containing the n x 3 matrix of cartesian data.
-     *
-     * @return the distance (cost) of the given vertex (sphere center).
-     */
-    static float fit_eval(const Eigen::VectorXf& fitpar, const void* user_data);
 
     //=========================================================================================================
     /**
@@ -215,17 +194,6 @@ private:
      * @return true if reporting was successful.
      */
     static bool report_func(int loop, const Eigen::VectorXf& fitpar, double fval_lo, double fval_hi, double par_diff);
-
-    //=========================================================================================================
-    /**
-     * Calculates the optimal radius based on a given center.
-     *
-     * @param[in] r0      The center.
-     * @param[in] user    The user data containing the n x 3 matrix of cartesian data.
-     *
-     * @return the optimal radius.
-     */
-    static float opt_rad(const Eigen::VectorXf& r0, const FitUser* user);
 };
 } // NAMESPACE
 

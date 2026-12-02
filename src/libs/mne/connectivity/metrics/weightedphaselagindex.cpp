@@ -24,7 +24,7 @@
 #include "../network/network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
-#include <mne/math/spectral.h>
+#include <mne/math/multitaper.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -85,7 +85,7 @@ Network WeightedPhaseLagIndex::calculate(ConnectivitySettings& connectivitySetti
     int iNfft = connectivitySettings.getFFTSize();
 
     // Generate tapers
-    std::pair<MatrixXd, VectorXd> tapers = Spectral::generateTapers(iSignalLength, connectivitySettings.getWindowType());
+    std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iSignalLength, connectivitySettings.getWindowType());
 
     // Initialize
     int iNRows = connectivitySettings.at(0).matData.rows();

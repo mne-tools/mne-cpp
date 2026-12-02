@@ -13,7 +13,7 @@ set(SOURCES
   sphere.cpp
   warp.cpp
   kmeans.cpp
-  spectral.cpp
+  multitaper.cpp
   mat_file.cpp
 )
 
@@ -26,7 +26,7 @@ set(HEADERS
   simplex_algorithm.h
   matrix_io.h
   kmeans.h
-  spectral.h
+  multitaper.h
   mat_file.h
 )
 

@@ -4,21 +4,21 @@
 
 #include <QtTest/QtTest>
 #include <Eigen/Dense>
-#include <mne/math/spectral.h>
+#include <mne/math/multitaper.h>
 #include <cmath>
 #include <numbers>
 
 using namespace mne;
 using namespace Eigen;
 
-class TestMathSpectral : public QObject
+class TestMathMultitaper : public QObject
 {
     Q_OBJECT
 
 private slots:
     void testGenerateTapersHanningProperties()
     {
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(64, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(64, "hanning");
         MatrixXd hann = tapResult.first;
         QCOMPARE(hann.rows(), 1);
         QCOMPARE(hann.cols(), 64);
@@ -36,13 +36,13 @@ private slots:
 
     void testGenerateTapersHanningSmall()
     {
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(8, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(8, "hanning");
         QCOMPARE(tapResult.first.cols(), 8);
     }
 
     void testGenerateTapersQString()
     {
-        QPair<MatrixXd, VectorXd> result = Spectral::generateTapers(64, "hanning");
+        QPair<MatrixXd, VectorXd> result = Multitaper::generateTapers(64, "hanning");
         QCOMPARE(result.first.cols(), 64);
         QVERIFY(result.first.rows() >= 1);
         QCOMPARE(result.second.size(), result.first.rows());
@@ -50,21 +50,21 @@ private slots:
 
     void testGenerateTapersStdString()
     {
-        std::pair<MatrixXd, VectorXd> result = Spectral::generateTapers(64, std::string("hanning"));
+        std::pair<MatrixXd, VectorXd> result = Multitaper::generateTapers(64, std::string("hanning"));
         QCOMPARE(result.first.cols(), 64);
         QVERIFY(result.first.rows() >= 1);
     }
 
     void testGenerateTapersOnes()
     {
-        QPair<MatrixXd, VectorXd> result = Spectral::generateTapers(32, "ones");
+        QPair<MatrixXd, VectorXd> result = Multitaper::generateTapers(32, "ones");
         QCOMPARE(result.first.cols(), 32);
         // "ones" taper should have all ones (or near constant)
     }
 
     void testCalculateFFTFreqs()
     {
-        VectorXd freqs = Spectral::calculateFFTFreqs(128, 1000.0);
+        VectorXd freqs = Multitaper::calculateFFTFreqs(128, 1000.0);
         QCOMPARE(freqs.size(), 65); // N/2+1 (half spectrum)
         // First element is DC = 0 Hz
         QVERIFY(std::abs(freqs(0)) < 1e-10);
@@ -74,7 +74,7 @@ private slots:
 
     void testCalculateFFTFreqs256()
     {
-        VectorXd freqs = Spectral::calculateFFTFreqs(256, 500.0);
+        VectorXd freqs = Multitaper::calculateFFTFreqs(256, 500.0);
         QCOMPARE(freqs.size(), 129); // N/2+1 (half spectrum)
         QVERIFY(std::abs(freqs(0)) < 1e-10);
     }
@@ -82,9 +82,9 @@ private slots:
     void testCalculateFFTFreqsMatchesMnePython()
     {
         // Reference values produced by mne.time_frequency.stftfreq(10, 250.0) and stftfreq(9, 250.0) (mne 1.11)
-        const VectorXd even = Spectral::calculateFFTFreqs(10, 250.0);
+        const VectorXd even = Multitaper::calculateFFTFreqs(10, 250.0);
         QVERIFY((even - (VectorXd(6) << 0.0, 25.0, 50.0, 75.0, 100.0, 125.0).finished()).cwiseAbs().maxCoeff() < 1e-12);
-        const VectorXd odd = Spectral::calculateFFTFreqs(9, 250.0);
+        const VectorXd odd = Multitaper::calculateFFTFreqs(9, 250.0);
         QVERIFY((odd - (VectorXd(5) << 0.0, 27.777777777777775, 55.55555555555555, 83.33333333333333, 111.1111111111111).finished())
                     .cwiseAbs()
                     .maxCoeff() < 1e-12);
@@ -94,11 +94,11 @@ private slots:
     {
         int N = 64;
         RowVectorXd data = RowVectorXd::Random(N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
         MatrixXd tapers = tapResult.first;
         int iNfft = N;
 
-        MatrixXcd result = Spectral::computeTaperedSpectraRow(data, tapers, iNfft);
+        MatrixXcd result = Multitaper::computeTaperedSpectraRow(data, tapers, iNfft);
         // Result should be nTapers x (iNfft/2+1) for half spectrum
         QCOMPARE(result.rows(), tapers.rows());
         QCOMPARE(result.cols(), int(floor(iNfft / 2.0)) + 1);
@@ -109,10 +109,10 @@ private slots:
         // Test with varying lengths (no zero-padding to avoid Eigen FFT row-vector bug)
         int N = 128;
         RowVectorXd data = RowVectorXd::Random(N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
         MatrixXd tapers = tapResult.first;
 
-        MatrixXcd result = Spectral::computeTaperedSpectraRow(data, tapers, N);
+        MatrixXcd result = Multitaper::computeTaperedSpectraRow(data, tapers, N);
         QCOMPARE(result.cols(), int(floor(N / 2.0)) + 1); // half spectrum
         QCOMPARE(result.rows(), tapers.rows());
     }
@@ -122,11 +122,11 @@ private slots:
         int nChannels = 4;
         int N = 128;
         MatrixXd data = MatrixXd::Random(nChannels, N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
         MatrixXd tapers = tapResult.first;
         int iNfft = N;
 
-        std::vector<MatrixXcd> result = Spectral::computeTaperedSpectraMatrix(
+        std::vector<MatrixXcd> result = Multitaper::computeTaperedSpectraMatrix(
             data, tapers, iNfft, false /* sequential */);
         QCOMPARE(result.size(), static_cast<std::size_t>(nChannels));
         for (int ch = 0; ch < nChannels; ++ch) {
@@ -139,11 +139,11 @@ private slots:
         int nChannels = 4;
         int N = 128;
         MatrixXd data = MatrixXd::Random(nChannels, N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
         MatrixXd tapers = tapResult.first;
         int iNfft = N;
 
-        std::vector<MatrixXcd> result = Spectral::computeTaperedSpectraMatrix(
+        std::vector<MatrixXcd> result = Multitaper::computeTaperedSpectraMatrix(
             data, tapers, iNfft, true /* parallel */);
         QCOMPARE(result.size(), static_cast<std::size_t>(nChannels));
     }
@@ -152,10 +152,10 @@ private slots:
     {
         int N = 64;
         RowVectorXd data = RowVectorXd::Random(N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
-        MatrixXcd tapSpectra = Spectral::computeTaperedSpectraRow(data, tapResult.first, N);
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
+        MatrixXcd tapSpectra = Multitaper::computeTaperedSpectraRow(data, tapResult.first, N);
 
-        RowVectorXd psd = Spectral::psdFromTaperedSpectra(
+        RowVectorXd psd = Multitaper::psdFromTaperedSpectra(
             tapSpectra, tapResult.second, N, 1000.0);
 
         QCOMPARE(psd.size(), int(floor(N / 2.0)) + 1); // half spectrum
@@ -170,12 +170,12 @@ private slots:
         int N = 64;
         RowVectorXd data1 = RowVectorXd::Random(N);
         RowVectorXd data2 = RowVectorXd::Random(N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
 
-        MatrixXcd tapSpectra1 = Spectral::computeTaperedSpectraRow(data1, tapResult.first, N);
-        MatrixXcd tapSpectra2 = Spectral::computeTaperedSpectraRow(data2, tapResult.first, N);
+        MatrixXcd tapSpectra1 = Multitaper::computeTaperedSpectraRow(data1, tapResult.first, N);
+        MatrixXcd tapSpectra2 = Multitaper::computeTaperedSpectraRow(data2, tapResult.first, N);
 
-        RowVectorXcd csd = Spectral::csdFromTaperedSpectra(
+        RowVectorXcd csd = Multitaper::csdFromTaperedSpectra(
             tapSpectra1, tapSpectra2,
             tapResult.second, tapResult.second,
             N, 1000.0);
@@ -194,14 +194,14 @@ private slots:
             data(i) = std::sin(2.0 * std::numbers::pi * fSine * i / sFreq);
         }
 
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
-        MatrixXcd tapSpectra = Spectral::computeTaperedSpectraRow(data, tapResult.first, N);
-        RowVectorXd psd = Spectral::psdFromTaperedSpectra(tapSpectra, tapResult.second, N, sFreq);
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
+        MatrixXcd tapSpectra = Multitaper::computeTaperedSpectraRow(data, tapResult.first, N);
+        RowVectorXd psd = Multitaper::psdFromTaperedSpectra(tapSpectra, tapResult.second, N, sFreq);
 
         // Find peak
         int peakIdx = 0;
         double peakVal = psd(0);
-        VectorXd freqs = Spectral::calculateFFTFreqs(N, sFreq);
+        VectorXd freqs = Multitaper::calculateFFTFreqs(N, sFreq);
         for (int i = 1; i < N / 2; ++i) {
             if (psd(i) > peakVal) {
                 peakVal = psd(i);
@@ -218,10 +218,10 @@ private slots:
         // Verify CSD function can be called with same spectrum as seed and target
         int N = 64;
         RowVectorXd data = RowVectorXd::Random(N);
-        QPair<MatrixXd, VectorXd> tapResult = Spectral::generateTapers(N, "hanning");
-        MatrixXcd tapSpectra = Spectral::computeTaperedSpectraRow(data, tapResult.first, N);
+        QPair<MatrixXd, VectorXd> tapResult = Multitaper::generateTapers(N, "hanning");
+        MatrixXcd tapSpectra = Multitaper::computeTaperedSpectraRow(data, tapResult.first, N);
 
-        RowVectorXcd csd = Spectral::csdFromTaperedSpectra(
+        RowVectorXcd csd = Multitaper::csdFromTaperedSpectra(
             tapSpectra, tapSpectra,
             tapResult.second, tapResult.second,
             N, 1000.0);
@@ -234,5 +234,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TestMathSpectral)
-#include "test_math_spectral.moc"
+QTEST_GUILESS_MAIN(TestMathMultitaper)
+#include "test_math_multitaper.moc"

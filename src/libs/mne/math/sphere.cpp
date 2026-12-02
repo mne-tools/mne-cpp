@@ -56,6 +56,56 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
+// DEFINE STATIC METHODS
+//=============================================================================================================
+
+namespace
+{
+
+/** Cost-function workspace of Sphere::fit_sphere_to_points: the n x 3 point cloud. */
+struct FitUser
+{
+    MatrixXf rr;
+};
+
+//=============================================================================================================
+/**
+ * The simplex cost function: the spread of the point distances around a centre, with the radius optimised out.
+ *
+ * @param[in] r0     A simplex vertex to evaluate (sphere centre).
+ * @param[in] user   The points.
+ *
+ * @return The cost of the given centre.
+ */
+float fit_eval(const VectorXf& r0, const FitUser& user)
+{
+    const MatrixXf diff = user.rr.rowwise() - r0.transpose();
+    const VectorXf one = diff.rowwise().norm();
+
+    const float sum = one.sum();
+    const float sum2 = one.dot(one);
+
+    return sum2 - sum * sum / static_cast<float>(user.rr.rows());
+}
+
+//=============================================================================================================
+/**
+ * The optimal radius for a given centre: the mean distance of the points.
+ *
+ * @param[in] r0     The centre.
+ * @param[in] user   The points.
+ *
+ * @return The optimal radius.
+ */
+float opt_rad(const VectorXf& r0, const FitUser& user)
+{
+    const MatrixXf diff = user.rr.rowwise() - r0.transpose();
+    return diff.rowwise().norm().mean();
+}
+
+} // namespace
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
@@ -176,17 +226,13 @@ bool Sphere::fit_sphere_to_points(const MatrixXf& rr, float simplex_size, Vector
 
     init_simplex = make_initial_simplex(cm, simplex_size);
 
-    user.report = false;
-
     for (int k = 0; k < 4; k++) {
-        init_vals[k] = fit_eval(static_cast<VectorXf>(init_simplex.row(k)), &user);
+        init_vals[k] = fit_eval(static_cast<VectorXf>(init_simplex.row(k)), user);
     }
-
-    user.report = false;
 
     // Capture user data in type-safe lambda — no void* needed
     auto cost = [&user](const VectorXf& x) -> float {
-        return fit_eval(x, &user);
+        return fit_eval(x, user);
     };
 
     //Start the minimization
@@ -204,7 +250,7 @@ bool Sphere::fit_sphere_to_points(const MatrixXf& rr, float simplex_size, Vector
     }
 
     r0 = init_simplex.row(0);
-    R = opt_rad(r0, &user);
+    R = opt_rad(r0, user);
 
     return true;
 }
@@ -243,37 +289,4 @@ MatrixXf Sphere::make_initial_simplex(const VectorXf& pars, float size)
     }
 
     return simplex;
-}
-
-//=============================================================================================================
-
-float Sphere::fit_eval(const VectorXf& fitpar, const void* user_data)
-{
-    /*
-     * Calculate the cost function value
-     * Optimize for the radius inside here
-     */
-    const FitUser* user = static_cast<const FitUser*>(user_data);
-    const VectorXf& r0 = fitpar;
-
-    float F;
-
-    MatrixXf diff = user->rr.rowwise() - r0.transpose();
-    VectorXf one = diff.rowwise().norm();
-
-    float sum = one.sum();
-    float sum2 = one.dot(one);
-
-    F = sum2 - sum * sum / static_cast<float>(user->rr.rows());
-
-
-    return F;
-}
-
-//=============================================================================================================
-
-float Sphere::opt_rad(const VectorXf& r0, const FitUser* user)
-{
-    MatrixXf diff = user->rr.rowwise() - r0.transpose();
-    return diff.rowwise().norm().mean();
 }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     spectral.h
+ * @file     multitaper.h
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>;
@@ -14,7 +14,7 @@
  * @date     March 2018
  * @brief    Multi-taper spectral estimation: tapered FFT, power and cross-spectral density, DPSS weighting.
  *
- * @ref mne::Spectral implements the multi-taper / Welch family of
+ * @ref mne::Multitaper implements the multi-taper / Welch family of
  * spectral estimators that the connectivity and time-frequency pipelines
  * in mne-cpp rely on. A single segment of length @c N is windowed by
  * each of @c K Slepian (DPSS) tapers, FFT'd to length @c iNfft, and the
@@ -36,8 +36,8 @@
  * Applications", chapters 7–8.
  */
 
-#ifndef SPECTRAL_H
-#define SPECTRAL_H
+#ifndef MATH_MULTITAPER_H
+#define MATH_MULTITAPER_H
 
 //=============================================================================================================
 // INCLUDES
@@ -65,16 +65,6 @@
 namespace mne
 {
 
-/**
- * @brief Per-row input bundle for parallel multi-taper spectral estimation (data row, taper matrix, FFT length).
- */
-struct TaperedSpectraInputData
-{
-    Eigen::RowVectorXd vecData;
-    Eigen::MatrixXd matTaper;
-    int iNfft;
-};
-
 //=============================================================================================================
 /**
  * Static multi-taper spectral estimator producing tapered spectra, PSDs
@@ -84,16 +74,16 @@ struct TaperedSpectraInputData
  *
  * @brief Static multi-taper spectra, PSD and CSD estimator for MEG/EEG time series.
  *
- * @snippet ex_math/main.cpp spectral_psd
+ * @snippet ex_math/main.cpp multitaper_psd
  */
-class MATHSHARED_EXPORT Spectral
+class MATHSHARED_EXPORT Multitaper
 {
 public:
     //=========================================================================================================
     /**
      * deleted default constructor (static class).
      */
-    Spectral() = delete;
+    Multitaper() = delete;
 
     //=========================================================================================================
     /**
@@ -124,16 +114,6 @@ public:
                                                                      const Eigen::MatrixXd& matTaper,
                                                                      int iNfft,
                                                                      bool bUseThreads = true);
-
-    //=========================================================================================================
-    /**
-     * Computes the tapered spectra for a row vector. This function gets called in parallel.
-     *
-     * @param[in] inputData    The input data.
-     *
-     * @return                 The tapered spectra for one data row.
-     */
-    static Eigen::MatrixXcd compute(const TaperedSpectraInputData& inputData);
 
     //=========================================================================================================
     /**
@@ -211,4 +191,4 @@ private:
 //=============================================================================================================
 } //namespace
 
-#endif // SPECTRAL_H
+#endif // MATH_MULTITAPER_H

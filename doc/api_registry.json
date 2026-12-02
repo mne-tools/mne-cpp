@@ -7197,7 +7197,7 @@
       "kind": "module"
     },
     {
-      "name": "MatVariable",
+      "name": "MATVariable",
       "module": "math",
       "header": "math/mat_file.h",
       "origin": "custom",
@@ -8056,17 +8056,17 @@
       "python_url": null
     },
     {
-      "name": "Spectral",
+      "name": "Multitaper",
       "module": "math",
-      "header": "math/spectral.h",
+      "header": "math/multitaper.h",
       "origin": "mne-c + custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_math_spectral",
+      "test": "test_math_multitaper",
       "example": "ex_math",
       "example_snippet": [
-        "ex_math/main.cpp#spectral_psd"
+        "ex_math/main.cpp#multitaper_psd"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10702,28 +10702,6 @@
       "python_url": null
     },
     {
-      "name": "FitUser",
-      "module": "math",
-      "header": "math/sphere.h",
-      "origin": "mne-c + scipy",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 6,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Cost-function workspace of Sphere::fit_sphere_simplex; built and consumed only there.",
-      "example_used_in": [
-        "ex_math/main.cpp#sphere_fit"
-      ]
-    },
-    {
       "name": "HeadPosEntry",
       "module": "dsp",
       "header": "dsp/maxwell_movement_comp.h",
@@ -11046,28 +11024,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "TaperedSpectraInputData",
-      "module": "math",
-      "header": "math/spectral.h",
-      "origin": "mne-c + custom",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 65,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-row work item of the parallel tapered-spectra computation in Spectral; built and consumed only there.",
-      "example_used_in": [
-        "ex_math/main.cpp#spectral_psd"
-      ]
     },
     {
       "name": "WelchPsdResult",
@@ -18255,9 +18211,9 @@
       {
         "python": "mne.time_frequency.stftfreq",
         "status": "implemented",
-        "mne_cpp": "mne::Spectral::calculateFFTFreqs",
+        "mne_cpp": "mne::Multitaper::calculateFFTFreqs",
         "note": "",
-        "test": "test_math_spectral",
+        "test": "test_math_multitaper",
         "equivalence": "equivalent"
       },
       {

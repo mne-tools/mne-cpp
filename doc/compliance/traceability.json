@@ -283,12 +283,9 @@
       "missing_tests": []
     },
     "math": {
-      "classes": 12,
+      "classes": 10,
       "tested": 10,
-      "untested": [
-        "FitUser",
-        "TaperedSpectraInputData"
-      ],
+      "untested": [],
       "missing_tests": []
     },
     "ml": {

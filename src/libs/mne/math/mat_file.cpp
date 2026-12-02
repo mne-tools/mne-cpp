@@ -84,11 +84,11 @@ void writeName(std::ostream& out, std::string_view name)
         // Small data element: size and type share the tag, the bytes fill the other 4
         writeLittleEndian(out, (size << 16) | miINT8);
         const char zeros[4] = {};
-        out.write(name.data(), size);
+        out.write(name.data(), static_cast<std::streamsize>(name.size()));
         out.write(zeros, 4 - size);
     } else {
         writeTag(out, miINT8, size);
-        out.write(name.data(), size);
+        out.write(name.data(), static_cast<std::streamsize>(name.size()));
         writePad(out, size);
     }
 }
@@ -98,7 +98,7 @@ std::uint64_t nameElementSize(std::string_view name)
     return name.size() <= 4 ? 8 : 8 + padded(name.size());
 }
 
-void writeMatrix(std::ostream& out, const MatVariable& variable, std::uint32_t payload, std::uint32_t dataSize)
+void writeMatrix(std::ostream& out, const MATVariable& variable, std::uint32_t payload, std::uint32_t dataSize)
 {
     const Eigen::MatrixXd& matrix = variable.value;
     writeTag(out, miMATRIX, payload);
@@ -130,10 +130,10 @@ void writeMatrix(std::ostream& out, const MatVariable& variable, std::uint32_t p
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Expected<void> mne::write_mat_file(const std::filesystem::path& path, std::string_view creator, std::initializer_list<MatVariable> variables)
+Expected<void> mne::write_mat_file(const std::filesystem::path& path, std::string_view creator, std::initializer_list<MATVariable> variables)
 {
     constexpr std::uint64_t maxElement = std::numeric_limits<std::uint32_t>::max();
-    for (const MatVariable& variable : variables) {
+    for (const MATVariable& variable : variables) {
         if (variable.name.empty()) {
             return std::unexpected(Error(ErrorCode::Format, "write_mat_file: a variable has no name"));
         }
@@ -157,7 +157,7 @@ Expected<void> mne::write_mat_file(const std::filesystem::path& path, std::strin
     writeLittleEndian(out, std::uint16_t{0x0100});
     writeLittleEndian(out, std::uint16_t{0x4D49});
 
-    for (const MatVariable& variable : variables) {
+    for (const MATVariable& variable : variables) {
         const std::uint64_t dataSize = static_cast<std::uint64_t>(variable.value.size()) * 8;
         const std::uint64_t payload = 16 + 16 + nameElementSize(variable.name) + 8 + padded(dataSize);
         writeMatrix(out, variable, static_cast<std::uint32_t>(payload), static_cast<std::uint32_t>(dataSize));

@@ -38,11 +38,11 @@ The documented classes this example uses most:
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`Pen`](../../api/viz/pen.mdx) | Visualization |
-| [`Spectral`](../../api/math/spectral.mdx) | Math |
 | [`Brush`](../../api/viz/brush.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`KMeans`](../../api/math/k-means.mdx) | Math |
+| [`Point`](../../api/viz/point.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -93,7 +93,7 @@ The documented classes this example uses most:
 #include <mne/math/matrix_io.h>
 #include <mne/math/numerics.h>
 #include <mne/math/simplex_algorithm.h>
-#include <mne/math/spectral.h>
+#include <mne/math/multitaper.h>
 #include <mne/math/sphere.h>
 #include <mne/math/warp.h>
 #include <mne/viz/figures/canvas.h>
@@ -361,18 +361,18 @@ int main(int argc, char* argv[])
     ok &= expectValues(percent, {-0.5, 0.0, 0.0, 0.0, 0.5, 0.0, 1.0, 1.0, 2.0, 1.0, 3.0, 1.0}, 1e-12, "percent baseline = mne.baseline.rescale");
     ok &= expect(Numerics::gcd(84, 36) == 12 && Numerics::nchoose2(10) == 45, "gcd(84, 36) = 12, 10 choose 2 = 45");
 
-    //! [spectral_psd]
+    //! [multitaper_psd]
     const int nSamples = 200;
     const double sFreq = 100.0;
     RowVectorXd signal(nSamples);
     for (int t = 0; t < nSamples; ++t) {
         signal(t) = 2.0 * std::sin(2.0 * kPi * 10.0 * t / sFreq); // 10 Hz, amplitude 2
     }
-    const auto [tapers, weights] = Spectral::generateTapers(nSamples, std::string("hanning"));
-    const MatrixXcd spectra = Spectral::computeTaperedSpectraRow(signal, tapers, nSamples);
-    const RowVectorXd psd = Spectral::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
-    const VectorXd freqs = Spectral::calculateFFTFreqs(nSamples, sFreq);
-    //! [spectral_psd]
+    const auto [tapers, weights] = Multitaper::generateTapers(nSamples, std::string("hanning"));
+    const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
+    const RowVectorXd psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);
+    const VectorXd freqs = Multitaper::calculateFFTFreqs(nSamples, sFreq);
+    //! [multitaper_psd]
     Index peak = 0;
     psd.maxCoeff(&peak);
     const double power = psd.sum() * (freqs(1) - freqs(0)); // integrated one-sided PSD = signal variance
@@ -467,7 +467,7 @@ int main(int argc, char* argv[])
     spectrum.add_series(std::vector<double>(freqs.data(), freqs.data() + freqs.size()), std::vector<double>(psd.data(), psd.data() + psd.size()), "PSD");
     spectrum.add_series({10.0, 10.0}, {0.0, psd.maxCoeff()}, "10 Hz (expected peak)", viz::Color{150, 150, 150}, viz::LineStyle::Dash);
     viz::FigureWriter::save(spectrum.render(900, 460, metrics, font), "spectrum",
-                            std::format("Spectral::psdFromTaperedSpectra of a 10 Hz sine: the peak lies at {:g} Hz and the integrated PSD, {:.3f}, "
+                            std::format("Multitaper::psdFromTaperedSpectra of a 10 Hz sine: the peak lies at {:g} Hz and the integrated PSD, {:.3f}, "
                                         "equals the variance 2 of the signal.",
                                         freqs(peak), power));
 

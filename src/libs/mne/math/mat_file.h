@@ -53,7 +53,7 @@ namespace mne
 /**
  * One variable of a MAT-file: its name and the matrix it holds. The matrix is referenced, not copied.
  */
-struct MatVariable
+struct MATVariable
 {
     std::string_view name;        /**< Variable name in MATLAB, e.g. "data". */
     const Eigen::MatrixXd& value; /**< Matrix stored under the name, written column-major. */
@@ -72,7 +72,7 @@ struct MatVariable
  */
 [[nodiscard]] MATHSHARED_EXPORT Expected<void> write_mat_file(const std::filesystem::path& path,
                                                               std::string_view creator,
-                                                              std::initializer_list<MatVariable> variables);
+                                                              std::initializer_list<MATVariable> variables);
 
 } // namespace mne
 
