@@ -39,30 +39,30 @@ The documented classes this example uses most:
 | [`ThreadPool`](../../api/base/thread-pool.mdx) | Base |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
-| [`JsonDocument`](../../api/base/json-document.mdx) | Base |
-| [`Sha256`](../../api/base/sha256.mdx) | Base |
-| [`CborValue`](../../api/base/cbor-value.mdx) | Base |
+| [`JSONDocument`](../../api/base/json-document.mdx) | Base |
+| [`SHA256`](../../api/base/sha256.mdx) | Base |
+| [`CBORValue`](../../api/base/cbor-value.mdx) | Base |
 | [`FileByteStream`](../../api/base/file-byte-stream.mdx) | Base |
 
 ## Used in the API reference
 
 - [ByteStream](../../api/base/byte-stream.mdx)
-- [CborArray](../../api/base/cbor-array.mdx)
-- [CborMap](../../api/base/cbor-map.mdx)
-- [CborParseError](../../api/base/cbor-parse-error.mdx)
-- [CborValue](../../api/base/cbor-value.mdx)
+- [CBORArray](../../api/base/cbor-array.mdx)
+- [CBORMap](../../api/base/cbor-map.mdx)
+- [CBORParseError](../../api/base/cbor-parse-error.mdx)
+- [CBORValue](../../api/base/cbor-value.mdx)
 - [CircularBuffer](../../api/base/circular-buffer.mdx)
 - [CommandLineOption](../../api/base/command-line-option.mdx)
 - [CommandLineParser](../../api/base/command-line-parser.mdx)
 - [Expected](../../api/base/expected.mdx)
 - [FileByteStream](../../api/base/file-byte-stream.mdx)
-- [JsonArray](../../api/base/json-array.mdx)
-- [JsonDocument](../../api/base/json-document.mdx)
-- [JsonHandler](../../api/base/json-handler.mdx)
-- [JsonObject](../../api/base/json-object.mdx)
-- [JsonParseError](../../api/base/json-parse-error.mdx)
-- [JsonStreamParser](../../api/base/json-stream-parser.mdx)
-- [JsonValue](../../api/base/json-value.mdx)
+- [JSONArray](../../api/base/json-array.mdx)
+- [JSONDocument](../../api/base/json-document.mdx)
+- [JSONHandler](../../api/base/json-handler.mdx)
+- [JSONObject](../../api/base/json-object.mdx)
+- [JSONParseError](../../api/base/json-parse-error.mdx)
+- [JSONStreamParser](../../api/base/json-stream-parser.mdx)
+- [JSONValue](../../api/base/json-value.mdx)
 - [LogCapture](../../api/base/log-capture.mdx)
 - [Log](../../api/base/log.mdx)
 - [MemoryByteStream](../../api/base/memory-byte-stream.mdx)
@@ -70,10 +70,10 @@ The documented classes this example uses most:
 - [ProcessOptions](../../api/base/process-options.mdx)
 - [ProcessResult](../../api/base/process-result.mdx)
 - [RasterImage](../../api/base/raster-image.mdx)
-- [Rgb](../../api/base/rgb.mdx)
-- [Sha256](../../api/base/sha256.mdx)
+- [RGB](../../api/base/rgb.mdx)
+- [SHA256](../../api/base/sha256.mdx)
 - [ThreadPool](../../api/base/thread-pool.mdx)
-- [XmlElement](../../api/base/xml-element.mdx)
+- [XMLElement](../../api/base/xml-element.mdx)
 
 ## Source
 
@@ -357,23 +357,23 @@ int main()
     //       int rate = cfg.value("sfreq").toInt(1000);
     //       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};
     //       QByteArray out = QJsonDocument(cfg).toJson(QJsonDocument::Compact);
-    JsonParseError parseError;
-    JsonObject cfg = JsonDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
+    JSONParseError parseError;
+    JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
     const int rate = cfg.value("sfreq").to_int(1000);       // safe fallback on a missing key or wrong type
     const bool hasGain = !cfg.value("gain").is_undefined(); // missing keys are undefined; non-const [] inserts, as in Qt
-    cfg["channels"] = JsonArray{"MEG 0113", "EEG 001"};
-    const std::string out = JsonDocument(cfg).to_json(JsonDocument::Compact); // keys sorted, like Qt
+    cfg["channels"] = JSONArray{"MEG 0113", "EEG 001"};
+    const std::string out = JSONDocument(cfg).to_json(JSONDocument::Compact); // keys sorted, like Qt
     //! [json_usage]
-    ok &= expect(parseError.error == JsonParseError::NoError && rate == 600 && !hasGain && out == R"({"channels":["MEG 0113","EEG 001"],"device":"neuromag","sfreq":600})",
-                 "JsonDocument parsed, edited and wrote the configuration");
+    ok &= expect(parseError.error == JSONParseError::NoError && rate == 600 && !hasGain && out == R"({"channels":["MEG 0113","EEG 001"],"device":"neuromag","sfreq":600})",
+                 "JSONDocument parsed, edited and wrote the configuration");
 
     //! [xml_usage]
     // Qt:   QXmlStreamReader xml(&file);
     //       while (!xml.atEnd()) if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"sensor") ...
-    const Expected<XmlElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
+    const Expected<XMLElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");
     std::string firstSensor;
     if (layout) {
-        for (const XmlElement& sensor : layout->children) // XmlElement::child() finds the first one by local name
+        for (const XMLElement& sensor : layout->children) // XMLElement::child() finds the first one by local name
             if (sensor.local_name() == "sensor" && sensor.child("name"))
                 firstSensor = firstSensor.empty() ? sensor.child("name")->text : firstSensor;
     } else {
@@ -388,21 +388,21 @@ int main()
     //       header["payload"] = QByteArray(raw, 3);
     //       QByteArray encoded = QCborValue(header).toCbor();
     //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);
-    CborMap header{{"sfreq", 600}, {"device", "neuromag"}};
+    CBORMap header{{"sfreq", 600}, {"device", "neuromag"}};
     header["payload"] = CborByteArray{std::byte{1}, std::byte{2}, std::byte{3}}; // binary stays binary
-    const CborByteArray encoded = CborValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
-    CborParseError cborError;
-    const CborValue decoded = CborValue::from_cbor(encoded, &cborError);
+    const CborByteArray encoded = CBORValue(header).to_cbor();                   // same bytes as QCborValue::toCbor()
+    CBORParseError cborError;
+    const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
     const std::int64_t sfreq = decoded["sfreq"].to_integer();
-    const JsonValue asJson = decoded.to_json_value(); // byte strings become base64url text
+    const JSONValue asJson = decoded.to_json_value(); // byte strings become base64url text
     //! [cbor_usage]
-    ok &= expect(cborError.error == CborParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
-                 "CborValue encoded and decoded a header with a byte string");
+    ok &= expect(cborError.error == CBORParseError::NoError && sfreq == 600 && decoded["payload"].to_byte_array().size() == 3 && asJson["payload"].to_string() == "AQID",
+                 "CBORValue encoded and decoded a header with a byte string");
 
     //! [json_stream_parser_usage]
-    JsonStreamParser stream; // NDJSON from a socket, split anywhere
+    JSONStreamParser stream; // NDJSON from a socket, split anywhere
     std::vector<double> latencies;
-    stream.set_document_callback([&](JsonDocument&& event) { latencies.push_back(event["latency"].to_double()); });
+    stream.set_document_callback([&](JSONDocument&& event) { latencies.push_back(event["latency"].to_double()); });
     for (const std::string_view packet : {"{\"latency\":1.5}\n{\"lat", "ency\":2", ".25}\n{\"latency\":3}"}) {
         if (!stream.feed(packet)) { // malformed input: report and resynchronize
             Log::warning("bad JSON at byte {}: {}", stream.error().offset, stream.error().error_string());
@@ -410,16 +410,16 @@ int main()
         }
     }
     //! [json_stream_parser_usage]
-    ok &= expect(latencies == std::vector<double>({1.5, 2.25, 3.0}), "JsonStreamParser emitted each event as it closed");
+    ok &= expect(latencies == std::vector<double>({1.5, 2.25, 3.0}), "JSONStreamParser emitted each event as it closed");
 
     //! [sha256_usage]
     // Qt:   QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex()
-    const std::string fingerprint = to_hex(Sha256::hash("abc"));
-    Sha256 incremental; // or feed a large file block by block
+    const std::string fingerprint = to_hex(SHA256::hash("abc"));
+    SHA256 incremental; // or feed a large file block by block
     incremental.update("a").update("bc");
     //! [sha256_usage]
-    ok &= expect(fingerprint == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" && incremental.digest() == Sha256::hash("abc"),
-                 "Sha256 hashed a message in one call and incrementally");
+    ok &= expect(fingerprint == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" && incremental.digest() == SHA256::hash("abc"),
+                 "SHA256 hashed a message in one call and incrementally");
 
     //! [raster_image_usage]
     // Qt:   QImage image(64, 48, QImage::Format_RGB32); QPainter p(&image); p.drawPolygon(...); image.save("frame.png");
@@ -429,7 +429,7 @@ int main()
     frame.draw_text(2, 47, "t = 12.5 ms", {255, 255, 255});
     const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(path)
     //! [raster_image_usage]
-    ok &= expect(frame.pixel(32, 30) == Rgb{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
+    ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");
 
     //! [process_usage]
     // Qt:   QProcess p; p.start("python3", {"--version"}); p.waitForFinished(5000); p.readAllStandardOutput();

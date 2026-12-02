@@ -49,13 +49,13 @@ namespace mne
  *
  * @since 3.0.0
  */
-struct Rgb
+struct RGB
 {
     std::uint8_t r = 0; /**< Red. */
     std::uint8_t g = 0; /**< Green. */
     std::uint8_t b = 0; /**< Blue. */
 
-    friend bool operator==(const Rgb&, const Rgb&) = default;
+    friend bool operator==(const RGB&, const RGB&) = default;
 };
 
 //=============================================================================================================
@@ -80,12 +80,12 @@ struct PointF
  *
  * @since 3.0.0
  */
-struct PngText
+struct PNGText
 {
     std::string keyword; /**< Keyword of 1 to 79 Latin-1 characters in UTF-8, e.g. "Description", "Title" or "Software". */
     std::string value;   /**< Text in UTF-8; it ends at a NUL character. */
 
-    friend bool operator==(const PngText&, const PngText&) = default;
+    friend bool operator==(const PNGText&, const PNGText&) = default;
 };
 
 //=============================================================================================================
@@ -110,7 +110,7 @@ public:
      * @param[in] height       Height in pixels; negative values count as 0.
      * @param[in] background   Colour of every pixel.
      */
-    RasterImage(int width, int height, Rgb background = {});
+    RasterImage(int width, int height, RGB background = {});
 
     /** @return The width in pixels. */
     int width() const
@@ -131,7 +131,7 @@ public:
      *
      * @return The colour of the pixel, or black outside the image.
      */
-    Rgb pixel(int x, int y) const;
+    RGB pixel(int x, int y) const;
 
     //=========================================================================================================
     /**
@@ -141,7 +141,7 @@ public:
      * @param[in] y       Row.
      * @param[in] color   New colour.
      */
-    void set_pixel(int x, int y, Rgb color);
+    void set_pixel(int x, int y, RGB color);
 
     //=========================================================================================================
     /**
@@ -149,7 +149,7 @@ public:
      *
      * @param[in] color   New colour.
      */
-    void fill(Rgb color);
+    void fill(RGB color);
 
     //=========================================================================================================
     /**
@@ -159,7 +159,7 @@ public:
      * @param[in] color     Fill colour.
      * @param[in] opacity   Opacity of the fill, 0 (transparent) to 255 (opaque).
      */
-    void fill_polygon(std::span<const PointF> points, Rgb color, int opacity = 255);
+    void fill_polygon(std::span<const PointF> points, RGB color, int opacity = 255);
 
     //=========================================================================================================
     /**
@@ -172,7 +172,7 @@ public:
      *
      * @since 3.0.0
      */
-    void fill_polygons(std::span<const std::vector<PointF>> polygons, Rgb color, int opacity = 255);
+    void fill_polygons(std::span<const std::vector<PointF>> polygons, RGB color, int opacity = 255);
 
     //=========================================================================================================
     /**
@@ -185,7 +185,7 @@ public:
      *
      * @since 3.0.0
      */
-    void blend_pixel(int x, int y, Rgb color, int alpha);
+    void blend_pixel(int x, int y, RGB color, int alpha);
 
     //=========================================================================================================
     /**
@@ -200,7 +200,7 @@ public:
      * @param[in] color      Text colour.
      * @param[in] scale      Size of a font pixel in image pixels, at least 1.
      */
-    void draw_text(int x, int baseline, std::string_view text, Rgb color, int scale = 1);
+    void draw_text(int x, int baseline, std::string_view text, RGB color, int scale = 1);
 
     //=========================================================================================================
     /**
@@ -220,7 +220,7 @@ public:
      *
      * @return Nothing, or an Io error if the file cannot be written.
      */
-    [[nodiscard]] Expected<void> save_png(const std::filesystem::path& path, const std::vector<PngText>& text = {}) const;
+    [[nodiscard]] Expected<void> save_png(const std::filesystem::path& path, const std::vector<PNGText>& text = {}) const;
 
     //=========================================================================================================
     /**
@@ -234,7 +234,7 @@ public:
      *
      * @return The file contents.
      */
-    std::vector<std::uint8_t> encode_png(const std::vector<PngText>& text = {}) const;
+    std::vector<std::uint8_t> encode_png(const std::vector<PNGText>& text = {}) const;
 
     //=========================================================================================================
     /**
@@ -247,7 +247,7 @@ public:
      *
      * @since 3.0.0
      */
-    static std::vector<PngText> png_text(std::span<const std::uint8_t> png);
+    static std::vector<PNGText> png_text(std::span<const std::uint8_t> png);
 
     //=========================================================================================================
     /**
@@ -275,8 +275,8 @@ public:
     static Expected<RasterImage> load_png(const std::filesystem::path& path);
 
 private:
-    void blend(int x, int y, Rgb color, int coverage);
-    void fill_contours(std::span<const std::span<const PointF>> polygons, Rgb color, int opacity);
+    void blend(int x, int y, RGB color, int coverage);
+    void fill_contours(std::span<const std::span<const PointF>> polygons, RGB color, int opacity);
 
     int m_width = 0;
     int m_height = 0;

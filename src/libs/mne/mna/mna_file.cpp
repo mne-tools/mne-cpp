@@ -87,9 +87,9 @@ Expected<MnaProject> MnaFile::read(const std::filesystem::path& path)
         if (!text) {
             return std::unexpected(text.error());
         }
-        JsonParseError error;
-        const JsonDocument doc = JsonDocument::from_json(*text, &error);
-        if (error.error != JsonParseError::NoError) {
+        JSONParseError error;
+        const JSONDocument doc = JSONDocument::from_json(*text, &error);
+        if (error.error != JSONParseError::NoError) {
             return fail(ErrorCode::Format, "{} is not valid JSON: {} at byte {}", utf8_from_path(path), error.error_string(), error.offset);
         }
         return checkVersion(MnaProject::from_json(doc.object()), path);
@@ -103,9 +103,9 @@ Expected<MnaProject> MnaFile::read(const std::filesystem::path& path)
         if (data.size() < kMagic.size() || !std::ranges::equal(data.first(kMagic.size()), kMagic)) {
             return fail(ErrorCode::Format, "{} does not start with the MNX1 magic bytes", utf8_from_path(path));
         }
-        CborParseError error;
-        const CborValue root = CborValue::from_cbor(data.subspan(kMagic.size()), &error);
-        if (error.error != CborParseError::NoError || !root.is_map()) {
+        CBORParseError error;
+        const CBORValue root = CBORValue::from_cbor(data.subspan(kMagic.size()), &error);
+        if (error.error != CBORParseError::NoError || !root.is_map()) {
             return fail(ErrorCode::Format, "{} does not hold a CBOR map: {}", utf8_from_path(path), error.error_string());
         }
         return checkVersion(MnaProject::from_cbor(root.to_map()), path);
@@ -119,7 +119,7 @@ Expected<void> MnaFile::write(const MnaProject& project, const std::filesystem::
 {
     const std::string extension = to_lower(utf8_from_path(path.extension()));
     if (extension == ".mna") {
-        return write_text_file(path, JsonDocument(project.to_json()).to_json(JsonDocument::Indented));
+        return write_text_file(path, JSONDocument(project.to_json()).to_json(JSONDocument::Indented));
     }
     if (extension != ".mnx") {
         return fail(ErrorCode::Format, "{} is neither a .mna nor a .mnx file", utf8_from_path(path));
@@ -132,7 +132,7 @@ Expected<void> MnaFile::write(const MnaProject& project, const std::filesystem::
 std::vector<std::byte> MnaFile::to_mnx(const MnaProject& project)
 {
     std::vector<std::byte> bytes(kMagic.begin(), kMagic.end());
-    const CborByteArray cbor = CborValue(project.to_cbor()).to_cbor();
+    const CborByteArray cbor = CBORValue(project.to_cbor()).to_cbor();
     bytes.insert(bytes.end(), cbor.begin(), cbor.end());
     return bytes;
 }

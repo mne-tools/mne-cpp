@@ -212,14 +212,14 @@ void MNERTServer::comHelp(const Command& p_command)
         //
         //create JSON help object
         //
-        mne::JsonObject t_qJsonObjectCommands;
+        mne::JSONObject t_qJsonObjectCommands;
         for (const auto& [key, command] : t_qMapCommands) {
             t_qJsonObjectCommands.insert(key, command.toJsonObject());
         }
-        mne::JsonObject t_qJsonObjectRoot;
+        mne::JSONObject t_qJsonObjectRoot;
         t_qJsonObjectRoot.insert("commands", t_qJsonObjectCommands);
 
-        m_commandManager["help"].reply(mne::JsonDocument(t_qJsonObjectRoot).to_json());
+        m_commandManager["help"].reply(mne::JSONDocument(t_qJsonObjectRoot).to_json());
     }
 }
 
@@ -289,7 +289,7 @@ void MNERTServer::init()
         "    }"
         "}";
 
-    m_commandManager.insert(mne::JsonDocument::from_json(t_sJsonCommand));
+    m_commandManager.insert(mne::JSONDocument::from_json(t_sJsonCommand));
 
     //connect handlers
     m_commandManager["help"].connectExecuted([this](const Command& command) { comHelp(command); });

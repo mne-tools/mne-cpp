@@ -118,7 +118,7 @@ Each node represents a single processing step:
 |---|---|---|
 | `id` | `std::string` | Unique identifier (e.g., `"filter_01"`) |
 | `op_type` | `std::string` | Operation type looked up in `OperationRegistry` (e.g., `"dsp.band_pass_filter"`) |
-| `attributes` | `JsonObject` | Operation parameters (e.g., `{"low_freq": 1.0, "high_freq": 40.0}`) |
+| `attributes` | `JSONObject` | Operation parameters (e.g., `{"low_freq": 1.0, "high_freq": 40.0}`) |
 | `inputs` | `std::vector<MnaPort>` | Input ports with upstream connections |
 | `outputs` | `std::vector<MnaPort>` | Output ports |
 | `exec_mode` | `MnaNodeExecMode` | Execution mode: `Batch`, `Stream`, `Ipc`, or `Script` |
@@ -202,7 +202,7 @@ registry.register_op(my_schema);
 
 // Register an implementation
 registry.register_op_func("custom.my_filter",
-                          [](const mne::MnaValues& inputs, const mne::JsonObject& attributes) {
+                          [](const mne::MnaValues& inputs, const mne::JSONObject& attributes) {
                               const auto& raw = std::any_cast<const MyData&>(inputs.at("raw"));
                               return mne::MnaValues{{"filtered", filter(raw, attributes["low_freq"].to_double())}};
                           });
@@ -344,7 +344,7 @@ Inline code that can be embedded in nodes (for `Script` exec mode) or verificati
 The `.mna` format serializes the project as indented UTF-8 JSON. Every MNA class implements `to_json()` / `from_json()`:
 
 ```cpp
-const mne::JsonObject json = project.to_json();
+const mne::JSONObject json = project.to_json();
 const mne::MnaProject copy = mne::MnaProject::from_json(json);
 ```
 
@@ -388,7 +388,7 @@ const bool is_mnx = file.read(magic.data(), magic.size()) && std::string_view(ma
 Every MNA class implements `to_cbor()` / `from_cbor()`:
 
 ```cpp
-const mne::CborMap cbor = project.to_cbor();
+const mne::CBORMap cbor = project.to_cbor();
 const mne::MnaProject copy = mne::MnaProject::from_cbor(cbor);
 ```
 
@@ -503,7 +503,7 @@ All CBOR map keys are **identical to their JSON counterparts** — no abbreviati
 | `int` / `std::int64_t` | JSON number | CBOR integer |
 | `bool` | JSON `true`/`false` | CBOR `true`/`false` |
 | `StringList` | JSON array of strings | CBOR array of text strings |
-| `JsonObject` (attributes) | JSON object | CBOR map via `CborMap::from_json_object()` |
+| `JSONObject` (attributes) | JSON object | CBOR map via `CBORMap::from_json_object()` |
 
 #### Size comparison example
 
@@ -535,7 +535,7 @@ auto cbor = mne::MnaFile::write(*project, "pipeline.mnx");
 
 ### Round-Trip Fidelity
 
-Both formats guarantee **lossless round-trip serialization**. Every MNA struct carries an `extras` field (`JsonObject`) that captures any JSON/CBOR keys not recognized by the current software version. On serialization, these unknown keys are written back. This means:
+Both formats guarantee **lossless round-trip serialization**. Every MNA struct carries an `extras` field (`JSONObject`) that captures any JSON/CBOR keys not recognized by the current software version. On serialization, these unknown keys are written back. This means:
 
 - A project created by a **newer** MNA version (with additional fields) can be opened and re-saved by an **older** version without losing the new fields
 - **Cross-application round-trips** preserve foreign data: mne_browse, mne_inspect, and mne_scan each only modify the fields they own, leaving everything else intact (enriching mode)

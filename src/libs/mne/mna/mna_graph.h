@@ -137,16 +137,16 @@ public:
     StringList dirty_nodes() const;
 
     /** @return The graph as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A graph as written by to_json(). @return The graph. */
-    static MnaGraph from_json(const JsonObject& json);
+    static MnaGraph from_json(const JSONObject& json);
 
     /** @return The graph as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A graph as written by to_cbor(). @return The graph. */
-    static MnaGraph from_cbor(const CborMap& cbor);
+    static MnaGraph from_cbor(const CBORMap& cbor);
 
 private:
     std::vector<MnaNode> m_nodes;

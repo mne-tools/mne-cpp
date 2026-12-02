@@ -273,11 +273,11 @@ bool AcqView::save_screenshot(const std::string& path, int width, int height)
     renderer.set_fonts(FontLibrary::shared());
     const Image image = renderer.render(m_browser.frame(target), m_browser.resources());
     // The browser paints an opaque background; compose over white all the same
-    RasterImage rgb(image.width, image.height, Rgb{255, 255, 255});
+    RasterImage rgb(image.width, image.height, RGB{255, 255, 255});
     for (int y = 0; y < image.height; ++y) {
         for (int x = 0; x < image.width; ++x) {
             const Color c = image.pixel(x, y);
-            rgb.blend_pixel(x, y, Rgb{c.r, c.g, c.b}, c.a);
+            rgb.blend_pixel(x, y, RGB{c.r, c.g, c.b}, c.a);
         }
     }
     return image.width > 0 && image.height > 0 && rgb.save_png(path_from_utf8(path)).has_value();

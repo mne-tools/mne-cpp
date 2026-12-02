@@ -9,7 +9,7 @@
  * @date     November 2026
  * @brief    Definition of the incremental JSON parser in base/json_stream_parser.h.
  *
- * One state machine serves both streams and JsonDocument::from_json(), so both accept exactly the same input.
+ * One state machine serves both streams and JSONDocument::from_json(), so both accept exactly the same input.
  * Within a chunk, strings and numbers are scanned in tight loops and handed out as views of the chunk; only
  * tokens that span chunks or contain escapes are copied, into one reused buffer.
  */
@@ -50,23 +50,23 @@ namespace mne
  */
 struct JsonAccess
 {
-    static JsonArray& array(JsonValue& value) noexcept
+    static JSONArray& array(JSONValue& value) noexcept
     {
-        return *std::get_if<JsonArray>(&value.m_value);
+        return *std::get_if<JSONArray>(&value.m_value);
     }
 
-    static JsonObject& object(JsonValue& value) noexcept
+    static JSONObject& object(JSONValue& value) noexcept
     {
-        return *std::get_if<JsonObject>(&value.m_value);
+        return *std::get_if<JSONObject>(&value.m_value);
     }
 
     /** Appends without keeping the order; sort_members() restores it. */
-    static void append_member(JsonObject& object, std::string&& key, JsonValue&& value)
+    static void append_member(JSONObject& object, std::string&& key, JSONValue&& value)
     {
-        object.m_members.push_back(JsonObject::Member(std::move(key), std::move(value)));
+        object.m_members.push_back(JSONObject::Member(std::move(key), std::move(value)));
     }
 
-    static void sort_members(JsonObject& object)
+    static void sort_members(JSONObject& object)
     {
         object.sort_members();
     }
@@ -74,12 +74,12 @@ struct JsonAccess
 
 //=============================================================================================================
 /**
- * @brief Builds a JsonDocument from the tokens of one root at a time.
+ * @brief Builds a JSONDocument from the tokens of one root at a time.
  *
  * Finished values wait on one stack until their array or object closes, which then allocates its storage once at
  * the exact size, instead of growing it element by element.
  */
-class JsonStreamParser::DocumentBuilder final : public JsonHandler
+class JSONStreamParser::DocumentBuilder final : public JSONHandler
 {
 public:
     void on_start_object() override
@@ -91,7 +91,7 @@ public:
     {
         const Frame frame = m_frames.back();
         m_frames.pop_back();
-        JsonObject object;
+        JSONObject object;
         object.reserve(m_values.size() - frame.firstValue);
         for (std::size_t i = frame.firstValue, k = frame.firstKey; i < m_values.size(); ++i, ++k) {
             JsonAccess::append_member(object, std::move(m_keys[k]), std::move(m_values[i]));
@@ -99,7 +99,7 @@ public:
         m_values.resize(frame.firstValue);
         m_keys.resize(frame.firstKey);
         JsonAccess::sort_members(object);
-        add(JsonValue(std::move(object)));
+        add(JSONValue(std::move(object)));
     }
 
     void on_start_array() override
@@ -111,13 +111,13 @@ public:
     {
         const Frame frame = m_frames.back();
         m_frames.pop_back();
-        JsonArray array;
+        JSONArray array;
         array.reserve(m_values.size() - frame.firstValue);
         for (std::size_t i = frame.firstValue; i < m_values.size(); ++i) {
             array.append(std::move(m_values[i]));
         }
         m_values.resize(frame.firstValue);
-        add(JsonValue(std::move(array)));
+        add(JSONValue(std::move(array)));
     }
 
     void on_key(std::string_view key) override
@@ -151,11 +151,11 @@ public:
     }
 
     /** @return The document whose root just closed. */
-    JsonDocument take_document()
+    JSONDocument take_document()
     {
-        JsonDocument document = m_root.is_array() ? JsonDocument(std::move(JsonAccess::array(m_root)))
-                                                  : JsonDocument(std::move(JsonAccess::object(m_root)));
-        m_root = JsonValue();
+        JSONDocument document = m_root.is_array() ? JSONDocument(std::move(JsonAccess::array(m_root)))
+                                                  : JSONDocument(std::move(JsonAccess::object(m_root)));
+        m_root = JSONValue();
         return document;
     }
 
@@ -165,7 +165,7 @@ public:
         m_frames.clear();
         m_values.clear();
         m_keys.clear();
-        m_root = JsonValue();
+        m_root = JSONValue();
     }
 
 private:
@@ -176,21 +176,21 @@ private:
         std::size_t firstKey;
     };
 
-    /** Constructs the value where it is stored; moving a JsonValue temporary trips GCC's -Wmaybe-uninitialized. */
+    /** Constructs the value where it is stored; moving a JSONValue temporary trips GCC's -Wmaybe-uninitialized. */
     template<typename T>
     void add(T value)
     {
         if (m_frames.empty()) {
-            m_root = JsonValue(value);
+            m_root = JSONValue(value);
         } else {
             m_values.emplace_back(value);
         }
     }
 
     std::vector<Frame> m_frames;     /**< Arrays and objects not closed yet, from the root inward. */
-    std::vector<JsonValue> m_values; /**< Values of the open arrays and objects, innermost last. */
+    std::vector<JSONValue> m_values; /**< Values of the open arrays and objects, innermost last. */
     std::vector<std::string> m_keys; /**< Keys of the values of the open objects, innermost last. */
-    JsonValue m_root;                /**< The last root closed. */
+    JSONValue m_root;                /**< The last root closed. */
 };
 
 } // namespace mne
@@ -333,14 +333,14 @@ bool parse_double(std::string_view text, double& value) noexcept
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonStreamParser::JsonStreamParser()
-: JsonStreamParser(Options())
+JSONStreamParser::JSONStreamParser()
+: JSONStreamParser(Options())
 {
 }
 
 //=============================================================================================================
 
-JsonStreamParser::JsonStreamParser(const Options& options)
+JSONStreamParser::JSONStreamParser(const Options& options)
 : m_options(options)
 , m_builder(std::make_unique<DocumentBuilder>())
 , m_handler(m_builder.get())
@@ -350,36 +350,36 @@ JsonStreamParser::JsonStreamParser(const Options& options)
 
 //=============================================================================================================
 
-JsonStreamParser::~JsonStreamParser() = default;
+JSONStreamParser::~JSONStreamParser() = default;
 
-JsonStreamParser::JsonStreamParser(JsonStreamParser&&) noexcept = default;
+JSONStreamParser::JSONStreamParser(JSONStreamParser&&) noexcept = default;
 
-JsonStreamParser& JsonStreamParser::operator=(JsonStreamParser&&) noexcept = default;
+JSONStreamParser& JSONStreamParser::operator=(JSONStreamParser&&) noexcept = default;
 
 //=============================================================================================================
 
-void JsonStreamParser::set_document_callback(DocumentCallback callback)
+void JSONStreamParser::set_document_callback(DocumentCallback callback)
 {
     m_callback = std::move(callback);
 }
 
 //=============================================================================================================
 
-void JsonStreamParser::set_handler(JsonHandler* handler) noexcept
+void JSONStreamParser::set_handler(JSONHandler* handler) noexcept
 {
     m_handler = handler ? handler : m_builder.get();
 }
 
 //=============================================================================================================
 
-bool JsonStreamParser::feed(std::span<const std::byte> chunk)
+bool JSONStreamParser::feed(std::span<const std::byte> chunk)
 {
     return feed(std::string_view(reinterpret_cast<const char*>(chunk.data()), chunk.size()));
 }
 
 //=============================================================================================================
 
-bool JsonStreamParser::feed(std::string_view chunk)
+bool JSONStreamParser::feed(std::string_view chunk)
 {
     if (m_state == State::Error) {
         return false;
@@ -403,10 +403,10 @@ bool JsonStreamParser::feed(std::string_view chunk)
                     break;
                 }
                 if (m_state == State::Done) {
-                    return fail(JsonParseError::GarbageAtEnd, offsetOf(p));
+                    return fail(JSONParseError::GarbageAtEnd, offsetOf(p));
                 }
                 if (*p != '{' && *p != '[') {
-                    return fail(JsonParseError::IllegalValue, offsetOf(p));
+                    return fail(JSONParseError::IllegalValue, offsetOf(p));
                 }
                 m_documentStart = offsetOf(p);
                 if (!open_container(*p == '{', offsetOf(p))) {
@@ -449,12 +449,12 @@ bool JsonStreamParser::feed(std::string_view chunk)
                             ++p;
                             break;
                         }
-                        return fail(JsonParseError::MissingObject, offsetOf(p));
+                        return fail(JSONParseError::MissingObject, offsetOf(p));
                     case '}':
-                        return fail(JsonParseError::MissingObject, offsetOf(p));
+                        return fail(JSONParseError::MissingObject, offsetOf(p));
                     default:
                         if (*p != '-' && (*p < '0' || *p > '9')) {
-                            return fail(JsonParseError::IllegalValue, offsetOf(p));
+                            return fail(JSONParseError::IllegalValue, offsetOf(p));
                         }
                         m_tokenBuffered = false;
                         m_tokenStart = p;
@@ -481,7 +481,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                     ++p;
                     break;
                 }
-                return fail(m_state == State::Key ? JsonParseError::MissingObject : JsonParseError::UnterminatedObject, offsetOf(p));
+                return fail(m_state == State::Key ? JSONParseError::MissingObject : JSONParseError::UnterminatedObject, offsetOf(p));
 
             case State::Colon:
                 p = skip_whitespace(p, end);
@@ -489,7 +489,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                     break;
                 }
                 if (*p != ':') {
-                    return fail(JsonParseError::MissingNameSeparator, offsetOf(p));
+                    return fail(JSONParseError::MissingNameSeparator, offsetOf(p));
                 }
                 m_state = State::Value;
                 ++p;
@@ -508,7 +508,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                     close_container();
                     ++p;
                 } else {
-                    return fail(inObject ? JsonParseError::UnterminatedObject : JsonParseError::MissingValueSeparator, offsetOf(p));
+                    return fail(inObject ? JSONParseError::UnterminatedObject : JSONParseError::MissingValueSeparator, offsetOf(p));
                 }
                 break;
             }
@@ -519,13 +519,13 @@ bool JsonStreamParser::feed(std::string_view chunk)
                     const unsigned char c = static_cast<unsigned char>(*q);
                     if (c < 0x80) {
                         if (m_utf8Pending != 0) {
-                            return fail(JsonParseError::IllegalUTF8String, offsetOf(q));
+                            return fail(JSONParseError::IllegalUTF8String, offsetOf(q));
                         }
                         if (c == '"' || c == '\\') {
                             break;
                         }
                     } else if (!accept_utf8(c)) {
-                        return fail(JsonParseError::IllegalUTF8String, offsetOf(q));
+                        return fail(JSONParseError::IllegalUTF8String, offsetOf(q));
                     }
                 }
                 if (q == end) {
@@ -534,7 +534,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                 }
                 if (*q == '\\') {
                     if (!append_token(m_tokenStart, q)) {
-                        return fail(JsonParseError::DocumentTooLarge, offsetOf(q));
+                        return fail(JSONParseError::DocumentTooLarge, offsetOf(q));
                     }
                     m_state = State::Escape;
                     p = q + 1;
@@ -542,7 +542,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                 }
                 std::string_view text;
                 if (!take_token(q, text)) {
-                    return fail(JsonParseError::DocumentTooLarge, offsetOf(q));
+                    return fail(JSONParseError::DocumentTooLarge, offsetOf(q));
                 }
                 p = q + 1;
                 if (m_inKey) {
@@ -591,10 +591,10 @@ bool JsonStreamParser::feed(std::string_view chunk)
                         ++p;
                         continue;
                     default:
-                        return fail(JsonParseError::IllegalEscapeSequence, offsetOf(p));
+                        return fail(JSONParseError::IllegalEscapeSequence, offsetOf(p));
                 }
                 if (!append_token(&decoded, &decoded + 1)) {
-                    return fail(JsonParseError::DocumentTooLarge, offsetOf(p));
+                    return fail(JSONParseError::DocumentTooLarge, offsetOf(p));
                 }
                 m_state = State::String;
                 m_tokenStart = ++p;
@@ -604,13 +604,13 @@ bool JsonStreamParser::feed(std::string_view chunk)
             case State::Unicode: {
                 const int digit = hex_value(*p);
                 if (digit < 0) {
-                    return fail(JsonParseError::IllegalEscapeSequence, offsetOf(p));
+                    return fail(JSONParseError::IllegalEscapeSequence, offsetOf(p));
                 }
                 m_codeUnit = m_codeUnit * 16 + static_cast<std::uint32_t>(digit);
                 ++p;
                 if (++m_hexDigits == 4) {
                     if (!decode_code_unit()) {
-                        return fail(JsonParseError::DocumentTooLarge, offsetOf(p));
+                        return fail(JSONParseError::DocumentTooLarge, offsetOf(p));
                     }
                     m_tokenStart = p;
                 }
@@ -626,7 +626,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                 // A high surrogate without its low half becomes U+FFFD so that the string stays valid UTF-8.
                 m_highSurrogate = 0;
                 if (!append_code_point(0xFFFD)) {
-                    return fail(JsonParseError::DocumentTooLarge, offsetOf(p));
+                    return fail(JSONParseError::DocumentTooLarge, offsetOf(p));
                 }
                 m_state = State::String;
                 m_tokenStart = p;
@@ -642,7 +642,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
                 }
                 m_highSurrogate = 0;
                 if (!append_code_point(0xFFFD)) {
-                    return fail(JsonParseError::DocumentTooLarge, offsetOf(p));
+                    return fail(JSONParseError::DocumentTooLarge, offsetOf(p));
                 }
                 m_state = State::Escape; // the backslash already read starts another escape
                 break;
@@ -658,10 +658,10 @@ bool JsonStreamParser::feed(std::string_view chunk)
                 }
                 std::string_view text;
                 if (!take_token(q, text)) {
-                    return fail(JsonParseError::DocumentTooLarge, offsetOf(q));
+                    return fail(JSONParseError::DocumentTooLarge, offsetOf(q));
                 }
                 if (!emit_number(text)) {
-                    return fail(JsonParseError::IllegalNumber, offsetOf(q));
+                    return fail(JSONParseError::IllegalNumber, offsetOf(q));
                 }
                 m_token.clear();
                 m_tokenBuffered = false;
@@ -673,7 +673,7 @@ bool JsonStreamParser::feed(std::string_view chunk)
             case State::Literal:
                 while (p < end && m_literalPos < m_literal.size()) {
                     if (*p != m_literal[m_literalPos]) {
-                        return fail(JsonParseError::IllegalValue, offsetOf(p));
+                        return fail(JSONParseError::IllegalValue, offsetOf(p));
                     }
                     ++p;
                     ++m_literalPos;
@@ -695,20 +695,20 @@ bool JsonStreamParser::feed(std::string_view chunk)
 
     if (m_state == State::String || m_state == State::Number) {
         if (!append_token(m_tokenStart, end)) {
-            return fail(JsonParseError::DocumentTooLarge, offsetOf(end));
+            return fail(JSONParseError::DocumentTooLarge, offsetOf(end));
         }
         m_tokenBuffered = true;
     }
     m_offset += chunk.size();
     if (!is_idle() && m_offset - m_documentStart > m_options.maxDocumentSize) {
-        return fail(JsonParseError::DocumentTooLarge, m_offset);
+        return fail(JSONParseError::DocumentTooLarge, m_offset);
     }
     return true;
 }
 
 //=============================================================================================================
 
-bool JsonStreamParser::finish()
+bool JSONStreamParser::finish()
 {
     switch (m_state) {
         case State::Error:
@@ -721,24 +721,24 @@ bool JsonStreamParser::finish()
         case State::Unicode:
         case State::SurrogateBackslash:
         case State::SurrogateU:
-            return fail(JsonParseError::UnterminatedString, m_offset);
+            return fail(JSONParseError::UnterminatedString, m_offset);
         case State::Colon:
-            return fail(JsonParseError::MissingNameSeparator, m_offset);
+            return fail(JSONParseError::MissingNameSeparator, m_offset);
         case State::Literal:
-            return fail(JsonParseError::IllegalValue, m_offset);
+            return fail(JSONParseError::IllegalValue, m_offset);
         default:
-            return fail(m_containers.back() ? JsonParseError::UnterminatedObject : JsonParseError::UnterminatedArray, m_offset);
+            return fail(m_containers.back() ? JSONParseError::UnterminatedObject : JSONParseError::UnterminatedArray, m_offset);
     }
 }
 
 //=============================================================================================================
 
-void JsonStreamParser::reset()
+void JSONStreamParser::reset()
 {
     m_builder->clear();
     m_containers.clear();
     m_token.clear();
-    m_error = JsonParseError();
+    m_error = JSONParseError();
     m_offset = 0;
     m_documentStart = 0;
     m_highSurrogate = 0;
@@ -749,40 +749,40 @@ void JsonStreamParser::reset()
 
 //=============================================================================================================
 
-bool JsonStreamParser::has_error() const noexcept
+bool JSONStreamParser::has_error() const noexcept
 {
     return m_state == State::Error;
 }
 
 //=============================================================================================================
 
-const JsonParseError& JsonStreamParser::error() const noexcept
+const JSONParseError& JSONStreamParser::error() const noexcept
 {
     return m_error;
 }
 
 //=============================================================================================================
 
-bool JsonStreamParser::has_document() const noexcept
+bool JSONStreamParser::has_document() const noexcept
 {
     return m_firstDocument < m_documents.size();
 }
 
 //=============================================================================================================
 
-std::size_t JsonStreamParser::document_count() const noexcept
+std::size_t JSONStreamParser::document_count() const noexcept
 {
     return m_documents.size() - m_firstDocument;
 }
 
 //=============================================================================================================
 
-JsonDocument JsonStreamParser::take_document()
+JSONDocument JSONStreamParser::take_document()
 {
     if (!has_document()) {
-        return JsonDocument();
+        return JSONDocument();
     }
-    JsonDocument document = std::move(m_documents[m_firstDocument++]);
+    JSONDocument document = std::move(m_documents[m_firstDocument++]);
     if (m_firstDocument == m_documents.size()) {
         m_documents.clear(); // keeps the capacity for the next documents
         m_firstDocument = 0;
@@ -792,35 +792,35 @@ JsonDocument JsonStreamParser::take_document()
 
 //=============================================================================================================
 
-std::size_t JsonStreamParser::bytes_fed() const noexcept
+std::size_t JSONStreamParser::bytes_fed() const noexcept
 {
     return m_offset;
 }
 
 //=============================================================================================================
 
-std::size_t JsonStreamParser::depth() const noexcept
+std::size_t JSONStreamParser::depth() const noexcept
 {
     return m_containers.size();
 }
 
 //=============================================================================================================
 
-bool JsonStreamParser::is_idle() const noexcept
+bool JSONStreamParser::is_idle() const noexcept
 {
     return m_state == State::Root || m_state == State::Done;
 }
 
 //=============================================================================================================
 
-const JsonStreamParser::Options& JsonStreamParser::options() const noexcept
+const JSONStreamParser::Options& JSONStreamParser::options() const noexcept
 {
     return m_options;
 }
 
 //=============================================================================================================
 
-bool JsonStreamParser::fail(JsonParseError::ParseError error, std::size_t offset)
+bool JSONStreamParser::fail(JSONParseError::ParseError error, std::size_t offset)
 {
     m_error = {offset, error};
     m_state = State::Error;
@@ -830,13 +830,13 @@ bool JsonStreamParser::fail(JsonParseError::ParseError error, std::size_t offset
 
 //=============================================================================================================
 
-bool JsonStreamParser::open_container(bool object, std::size_t offset)
+bool JSONStreamParser::open_container(bool object, std::size_t offset)
 {
     if (m_containers.size() >= m_options.maxDepth) {
-        return fail(JsonParseError::DeepNesting, offset);
+        return fail(JSONParseError::DeepNesting, offset);
     }
     if (!m_containers.empty() && offset - m_documentStart > m_options.maxDocumentSize) {
-        return fail(JsonParseError::DocumentTooLarge, offset);
+        return fail(JSONParseError::DocumentTooLarge, offset);
     }
     m_containers.push_back(object);
     if (object) {
@@ -851,7 +851,7 @@ bool JsonStreamParser::open_container(bool object, std::size_t offset)
 
 //=============================================================================================================
 
-void JsonStreamParser::close_container()
+void JSONStreamParser::close_container()
 {
     const bool object = m_containers.back();
     m_containers.pop_back();
@@ -865,7 +865,7 @@ void JsonStreamParser::close_container()
 
 //=============================================================================================================
 
-void JsonStreamParser::end_value()
+void JSONStreamParser::end_value()
 {
     if (!m_containers.empty()) {
         m_state = State::CommaOrEnd;
@@ -883,7 +883,7 @@ void JsonStreamParser::end_value()
 
 //=============================================================================================================
 
-bool JsonStreamParser::append_token(const char* begin, const char* end)
+bool JSONStreamParser::append_token(const char* begin, const char* end)
 {
     const std::size_t size = static_cast<std::size_t>(end - begin);
     if (size > m_options.maxBufferSize - std::min(m_token.size(), m_options.maxBufferSize)) {
@@ -895,7 +895,7 @@ bool JsonStreamParser::append_token(const char* begin, const char* end)
 
 //=============================================================================================================
 
-bool JsonStreamParser::take_token(const char* end, std::string_view& token)
+bool JSONStreamParser::take_token(const char* end, std::string_view& token)
 {
     if (!m_tokenBuffered && m_token.empty()) {
         token = std::string_view(m_tokenStart, static_cast<std::size_t>(end - m_tokenStart)); // no copy
@@ -910,7 +910,7 @@ bool JsonStreamParser::take_token(const char* end, std::string_view& token)
 
 //=============================================================================================================
 
-bool JsonStreamParser::emit_number(std::string_view text)
+bool JSONStreamParser::emit_number(std::string_view text)
 {
     bool integral = false;
     if (!is_json_number(text, integral)) {
@@ -935,7 +935,7 @@ bool JsonStreamParser::emit_number(std::string_view text)
 
 //=============================================================================================================
 
-bool JsonStreamParser::append_code_point(std::uint32_t codePoint)
+bool JSONStreamParser::append_code_point(std::uint32_t codePoint)
 {
     char utf8[4];
     std::size_t size = 0;
@@ -959,7 +959,7 @@ bool JsonStreamParser::append_code_point(std::uint32_t codePoint)
 
 //=============================================================================================================
 
-bool JsonStreamParser::decode_code_unit()
+bool JSONStreamParser::decode_code_unit()
 {
     std::uint32_t unit = m_codeUnit;
     if (m_highSurrogate != 0) {
@@ -986,7 +986,7 @@ bool JsonStreamParser::decode_code_unit()
 
 //=============================================================================================================
 
-bool JsonStreamParser::accept_utf8(unsigned char byte) noexcept
+bool JSONStreamParser::accept_utf8(unsigned char byte) noexcept
 {
     if (m_utf8Pending != 0) {
         if (byte < m_utf8Lower || byte > m_utf8Upper) {

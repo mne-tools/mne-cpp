@@ -995,13 +995,13 @@ std::vector<SoakResult> runSoak(const SoakSettings& settings)
 
 //=============================================================================================================
 
-JsonObject soakJson(const SoakResult& result)
+JSONObject soakJson(const SoakResult& result)
 {
-    JsonArray violations;
+    JSONArray violations;
     for (const std::string& violation : result.violations) {
         violations.append(violation);
     }
-    return JsonObject{{"source", result.source},
+    return JSONObject{{"source", result.source},
                       {"uri", result.uri},
                       {"gap_run", result.gapRun},
                       {"channels", result.channels},

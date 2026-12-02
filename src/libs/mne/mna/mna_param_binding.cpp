@@ -37,9 +37,9 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaParamBinding::to_json() const
+JSONObject MnaParamBinding::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     json["target"] = target_path;
     json["expression"] = expression;
     json["trigger"] = trigger;
@@ -47,14 +47,14 @@ JsonObject MnaParamBinding::to_json() const
         json["period_ms"] = period_ms;
     }
     if (!dependencies.empty()) {
-        json["dependencies"] = JsonArray::from_string_list(dependencies);
+        json["dependencies"] = JSONArray::from_string_list(dependencies);
     }
     return json;
 }
 
 //=============================================================================================================
 
-MnaParamBinding MnaParamBinding::from_json(const JsonObject& json)
+MnaParamBinding MnaParamBinding::from_json(const JSONObject& json)
 {
     MnaParamBinding b;
     b.target_path = json["target"].to_std_string();
@@ -67,14 +67,14 @@ MnaParamBinding MnaParamBinding::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaParamBinding::to_cbor() const
+CBORMap MnaParamBinding::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaParamBinding MnaParamBinding::from_cbor(const CborMap& cbor)
+MnaParamBinding MnaParamBinding::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

@@ -186,7 +186,7 @@ private:
     /**
      * Stores a fiducial the way session_state() does, so restore_session_state() reads it back.
      */
-    static void writeFid(JsonObject& state, const char* group, const char* name, const QVector3D& v);
+    static void writeFid(JSONObject& state, const char* group, const char* name, const QVector3D& v);
 
 private slots:
     void defaultsAndConfiguration();
@@ -329,12 +329,12 @@ void TestPolhemusCoregistration::pivotAndRegistrationReset()
 
 //=============================================================================================================
 
-void TestPolhemusCoregistration::writeFid(JsonObject& state, const char* group, const char* name, const QVector3D& v)
+void TestPolhemusCoregistration::writeFid(JSONObject& state, const char* group, const char* name, const QVector3D& v)
 {
     if (!state[group].is_object())
-        state[group] = JsonObject();
-    JsonObject fids = state[group].to_object();
-    JsonObject xyz;
+        state[group] = JSONObject();
+    JSONObject fids = state[group].to_object();
+    JSONObject xyz;
     xyz["x"] = static_cast<double>(v.x());
     xyz["y"] = static_cast<double>(v.y());
     xyz["z"] = static_cast<double>(v.z());
@@ -352,7 +352,7 @@ void TestPolhemusCoregistration::seedFiducials(PolhemusCoregistration& coreg,
                                                const QVector3D& modelNas,
                                                const QVector3D& modelRpa)
 {
-    JsonObject state;
+    JSONObject state;
     writeFid(state, "penFid", "LPA", penLpa);
     writeFid(state, "penFid", "NAS", penNas);
     writeFid(state, "penFid", "RPA", penRpa);
@@ -522,7 +522,7 @@ void TestPolhemusCoregistration::registration_requiresAllFiducials()
 
     // Only two of the three captured, which is not enough to fix a rigid
     // transform and must be refused rather than fitted.
-    JsonObject state;
+    JSONObject state;
     writeFid(state, "penFid", "LPA", QVector3D(-0.075f, 0.0f, 0.0f));
     writeFid(state, "penFid", "NAS", QVector3D(0.0f, 0.095f, 0.0f));
     coreg.restore_session_state(state);
@@ -546,7 +546,7 @@ void TestPolhemusCoregistration::sessionState_keepsTheStations()
     QCOMPARE(second.probe_station(), 7);
 
     // A state without stations leaves the default assignment, not pen and tracker swapped
-    JsonObject partial;
+    JSONObject partial;
     partial["mirrorX"] = true;
     PolhemusCoregistration third;
     third.restore_session_state(partial);
@@ -567,7 +567,7 @@ void TestPolhemusCoregistration::sessionState_namesTheFiducials()
         QVERIFY(coreg.capture_current_pen_position_as_fiducial(id));
         coreg.set_model_fiducial(id, toEigen(pos));
     }
-    const JsonObject saved = coreg.session_state();
+    const JSONObject saved = coreg.session_state();
     for (const auto& [name, pos] : {std::pair{"LPA", lpa}, std::pair{"NAS", nas}, std::pair{"RPA", rpa}}) {
         QCOMPARE(static_cast<float>(saved["penFid"][name]["x"].to_double()), pos.x());
         QCOMPARE(static_cast<float>(saved["penFid"][name]["y"].to_double()), pos.y());
@@ -591,7 +591,7 @@ void TestPolhemusCoregistration::sessionState_roundTrip()
     QVERIFY(first.compute_registration());
 
     // Through text, the way an application stores it
-    const JsonObject saved = JsonDocument::from_json(JsonDocument(first.session_state()).to_json()).object();
+    const JSONObject saved = JSONDocument::from_json(JSONDocument(first.session_state()).to_json()).object();
 
     PolhemusCoregistration second;
     // Here the saved state does carry a valid registration, so the return
@@ -924,7 +924,7 @@ void TestPolhemusCoregistration::opticalSession_roundTripAndRestoreReplacesFiduc
     }
     QVERIFY(first.compute_registration());
 
-    const JsonObject saved = first.session_state();
+    const JSONObject saved = first.session_state();
 
     // The restoring side already holds different live fiducials; the restored ones must replace them
     PolhemusCoregistration second;
@@ -958,7 +958,7 @@ void TestPolhemusCoregistration::opticalSession_roundTripAndRestoreReplacesFiduc
     QVERIFY((toQt(second.optical_axis_local()) - axis).length() < 1e-4f);
     QVERIFY(second.solve_optical_calibration());
 
-    QVERIFY(!second.restore_session_state(JsonObject()));
+    QVERIFY(!second.restore_session_state(JSONObject()));
 }
 
 //=============================================================================================================

@@ -6997,7 +6997,7 @@
       "python_url": null
     },
     {
-      "name": "JsonDocument",
+      "name": "JSONDocument",
       "module": "base",
       "header": "base/json.h",
       "origin": "custom",
@@ -7018,7 +7018,7 @@
       "python_url": null
     },
     {
-      "name": "JsonStreamParser",
+      "name": "JSONStreamParser",
       "module": "base",
       "header": "base/json_stream_parser.h",
       "origin": "custom",
@@ -7039,7 +7039,7 @@
       "python_url": null
     },
     {
-      "name": "JsonValue",
+      "name": "JSONValue",
       "module": "base",
       "header": "base/json.h",
       "origin": "custom",
@@ -7060,7 +7060,7 @@
       "python_url": null
     },
     {
-      "name": "JsonArray",
+      "name": "JSONArray",
       "module": "base",
       "header": "base/json.h",
       "origin": "custom",
@@ -7081,7 +7081,7 @@
       "python_url": null
     },
     {
-      "name": "JsonObject",
+      "name": "JSONObject",
       "module": "base",
       "header": "base/json.h",
       "origin": "custom",
@@ -7102,7 +7102,7 @@
       "python_url": null
     },
     {
-      "name": "JsonParseError",
+      "name": "JSONParseError",
       "module": "base",
       "header": "base/json.h",
       "origin": "custom",
@@ -7123,7 +7123,7 @@
       "python_url": null
     },
     {
-      "name": "CborValue",
+      "name": "CBORValue",
       "module": "base",
       "header": "base/cbor.h",
       "origin": "custom",
@@ -7144,7 +7144,7 @@
       "python_url": null
     },
     {
-      "name": "CborArray",
+      "name": "CBORArray",
       "module": "base",
       "header": "base/cbor.h",
       "origin": "custom",
@@ -7165,7 +7165,7 @@
       "python_url": null
     },
     {
-      "name": "CborMap",
+      "name": "CBORMap",
       "module": "base",
       "header": "base/cbor.h",
       "origin": "custom",
@@ -7186,7 +7186,7 @@
       "python_url": null
     },
     {
-      "name": "CborParseError",
+      "name": "CBORParseError",
       "module": "base",
       "header": "base/cbor.h",
       "origin": "custom",
@@ -7228,7 +7228,7 @@
       "python_url": null
     },
     {
-      "name": "PngText",
+      "name": "PNGText",
       "module": "base",
       "header": "base/raster_image.h",
       "origin": "custom",
@@ -7249,7 +7249,7 @@
       "python_url": null
     },
     {
-      "name": "Rgb",
+      "name": "RGB",
       "module": "base",
       "header": "base/raster_image.h",
       "origin": "custom",
@@ -7291,7 +7291,7 @@
       "python_url": null
     },
     {
-      "name": "Sha256",
+      "name": "SHA256",
       "module": "base",
       "header": "base/sha256.h",
       "origin": "custom",
@@ -7312,7 +7312,7 @@
       "python_url": null
     },
     {
-      "name": "XmlElement",
+      "name": "XMLElement",
       "module": "base",
       "header": "base/xml.h",
       "origin": "custom",
@@ -7375,7 +7375,7 @@
       "python_url": null
     },
     {
-      "name": "JsonHandler",
+      "name": "JSONHandler",
       "module": "base",
       "header": "base/json_stream_parser.h",
       "origin": "custom",

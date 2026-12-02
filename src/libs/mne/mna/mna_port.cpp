@@ -38,9 +38,9 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaPort::to_json() const
+JSONObject MnaPort::to_json() const
 {
-    JsonObject json = extras;
+    JSONObject json = extras;
     json["name"] = name;
     json["data_kind"] = data_kind_key(data_kind);
     json["direction"] = direction == MnaPortDirection::Output ? "output" : "input";
@@ -66,7 +66,7 @@ JsonObject MnaPort::to_json() const
 
 //=============================================================================================================
 
-MnaPort MnaPort::from_json(const JsonObject& json)
+MnaPort MnaPort::from_json(const JSONObject& json)
 {
     MnaPort port;
     port.name = json["name"].to_std_string();
@@ -86,14 +86,14 @@ MnaPort MnaPort::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaPort::to_cbor() const
+CBORMap MnaPort::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaPort MnaPort::from_cbor(const CborMap& cbor)
+MnaPort MnaPort::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

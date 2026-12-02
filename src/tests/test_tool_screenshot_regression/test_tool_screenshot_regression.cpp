@@ -119,8 +119,8 @@ double expectedRmse(const RasterImage& a, const RasterImage& b)
     double sum = 0.0;
     for (int y = 0; y < a.height(); ++y) {
         for (int x = 0; x < a.width(); ++x) {
-            const Rgb p = a.pixel(x, y);
-            const Rgb q = b.pixel(x, y);
+            const RGB p = a.pixel(x, y);
+            const RGB q = b.pixel(x, y);
             const double dr = static_cast<double>(p.r) - static_cast<double>(q.r);
             const double dg = static_cast<double>(p.g) - static_cast<double>(q.g);
             const double db = static_cast<double>(p.b) - static_cast<double>(q.b);
@@ -213,11 +213,11 @@ void TestToolScreenshotRegression::softwareRenderMatchesGolden()
     int lit = 0;
     for (int y = 0; y < shot->height(); ++y) {
         for (int x = 0; x < shot->width(); ++x) {
-            lit += shot->pixel(x, y) == Rgb{0, 0, 0} ? 0 : 1;
+            lit += shot->pixel(x, y) == RGB{0, 0, 0} ? 0 : 1;
         }
     }
     QVERIFY2(lit > 320 * 240 / 10 && lit < 320 * 240 * 9 / 10, qPrintable(QString::number(lit)));
-    QVERIFY(shot->pixel(0, 0) == (Rgb{0, 0, 0}));
+    QVERIFY(shot->pixel(0, 0) == (RGB{0, 0, 0}));
 
     // The committed golden, with a tolerance for the floating-point differences between compilers
     const ToolResult golden = render(fixtures() + QStringLiteral("/subjects"), m_dir.filePath(QStringLiteral("golden_run.png")),
@@ -245,8 +245,8 @@ void TestToolScreenshotRegression::deliberateMismatchesFail()
     // Invert a block that covers background and brain
     for (int y = 100; y < 140; ++y) {
         for (int x = 40; x < 280; ++x) {
-            const Rgb c = image->pixel(x, y);
-            image->set_pixel(x, y, Rgb{static_cast<std::uint8_t>(255 - c.r), static_cast<std::uint8_t>(255 - c.g), static_cast<std::uint8_t>(255 - c.b)});
+            const RGB c = image->pixel(x, y);
+            image->set_pixel(x, y, RGB{static_cast<std::uint8_t>(255 - c.r), static_cast<std::uint8_t>(255 - c.g), static_cast<std::uint8_t>(255 - c.b)});
         }
     }
     const QString changed = m_dir.filePath(QStringLiteral("changed.png"));
@@ -265,7 +265,7 @@ void TestToolScreenshotRegression::deliberateMismatchesFail()
 
     // Images of different sizes differ by 1, the largest RMSE; only a tolerance of 1 accepts them
     const QString smaller = m_dir.filePath(QStringLiteral("smaller.png"));
-    QVERIFY(RasterImage(160, 120, Rgb{0, 0, 0}).save_png(path(smaller)).has_value());
+    QVERIFY(RasterImage(160, 120, RGB{0, 0, 0}).save_png(path(smaller)).has_value());
     const ToolResult size = render(fixtures() + QStringLiteral("/subjects"), out, smaller, QStringLiteral("0.99"));
     QCOMPARE(size.exitCode, 1);
     QCOMPARE(reportedRmse(size), 1.0);

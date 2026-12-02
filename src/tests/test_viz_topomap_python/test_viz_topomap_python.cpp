@@ -61,19 +61,19 @@ struct Oracle
     Point origin;
     double radius = 0.0;
     int resolution = 0;
-    mne::JsonArray cases;
+    mne::JSONArray cases;
 };
 
 Oracle read_oracle()
 {
     std::ifstream in(DATA_DIR "/topomap_oracle.json");
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    const mne::JsonDocument doc = mne::JsonDocument::from_json(text);
+    const mne::JSONDocument doc = mne::JSONDocument::from_json(text);
     Oracle oracle;
-    for (const mne::JsonValue& p : doc["positions"].to_array()) {
+    for (const mne::JSONValue& p : doc["positions"].to_array()) {
         oracle.positions.push_back({p.to_array()[0].to_double(), p.to_array()[1].to_double()});
     }
-    for (const mne::JsonValue& v : doc["values"].to_array()) {
+    for (const mne::JSONValue& v : doc["values"].to_array()) {
         oracle.values.push_back(v.to_double());
     }
     oracle.origin = {doc["clip_origin"].to_array()[0].to_double(), doc["clip_origin"].to_array()[1].to_double()};
@@ -95,7 +95,7 @@ void test_against_mne()
 {
     const Oracle oracle = read_oracle();
     CHECK(oracle.positions.size() == 64 && oracle.values.size() == 64 && oracle.cases.size() == 6);
-    for (const mne::JsonValue& item : oracle.cases) {
+    for (const mne::JSONValue& item : oracle.cases) {
         const std::string mode(item["extrapolate"].to_string());
         const std::string interp(item["interpolation"].to_string());
         TopoInterpolatorOptions options;
@@ -107,13 +107,13 @@ void test_against_mne()
         CHECK(topo.valid());
         CHECK(static_cast<int>(topo.extra_points().size()) == item["extra_points"].to_int());
 
-        const mne::JsonArray extent = item["extent"].to_array();
+        const mne::JSONArray extent = item["extent"].to_array();
         const std::vector<double> grid = topo.grid(extent[0].to_double(), extent[1].to_double(), extent[2].to_double(),
                                                    extent[3].to_double(), oracle.resolution, oracle.resolution);
-        const mne::JsonArray expected = item["grid"].to_array();
+        const mne::JSONArray expected = item["grid"].to_array();
         double lo = std::numeric_limits<double>::infinity();
         double hi = -lo;
-        for (const mne::JsonValue& v : expected) {
+        for (const mne::JSONValue& v : expected) {
             if (!v.is_null()) {
                 lo = std::min(lo, v.to_double());
                 hi = std::max(hi, v.to_double());
@@ -142,7 +142,7 @@ void test_against_mne()
 void test_own_spacing()
 {
     const Oracle oracle = read_oracle();
-    const mne::JsonValue& head = oracle.cases[0];
+    const mne::JSONValue& head = oracle.cases[0];
     TopoInterpolator topo(oracle.positions, oracle.origin, oracle.radius);
     CHECK(std::abs(topo.spacing() / head["spacing"].to_double() - 1.0) < 0.01);
 }

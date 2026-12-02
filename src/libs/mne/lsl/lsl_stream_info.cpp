@@ -320,11 +320,11 @@ std::string LSLStreamInfo::xml(bool full) const
 LSLStreamInfo LSLStreamInfo::from_string(const std::string& data)
 {
     LSLStreamInfo info;
-    const Expected<XmlElement> root = parse_xml(data);
+    const Expected<XMLElement> root = parse_xml(data);
     if (!root || root->local_name() != "info") {
         return {};
     }
-    for (const XmlElement& element : root->children) {
+    for (const XMLElement& element : root->children) {
         const std::string_view key = element.local_name();
         const std::string& value = element.text;
         if (key == "name") {
@@ -352,13 +352,13 @@ LSLStreamInfo LSLStreamInfo::from_string(const std::string& data)
         } else if (key == "v4address" && !value.empty()) {
             info.m_data_host = value;
         } else if (key == "desc") {
-            if (const XmlElement* channels = element.child("channels")) {
-                for (const XmlElement& channel : channels->children) {
+            if (const XMLElement* channels = element.child("channels")) {
+                for (const XMLElement& channel : channels->children) {
                     if (channel.local_name() != "channel") {
                         continue;
                     }
                     LSLChannelDescription description;
-                    for (const XmlElement& property : channel.children) {
+                    for (const XMLElement& property : channel.children) {
                         const std::string_view tag = property.local_name();
                         if (tag == "label") {
                             description.label = property.text;

@@ -10,7 +10,7 @@
  * @brief    CBOR (RFC 8949) values, arrays and maps in standard C++, the counterpart of Qt's QCborValue, QCborArray
  *           and QCborMap.
  *
- * CborValue, CborArray and CborMap follow their Qt counterparts call for call, so porting is mostly a rename. The
+ * CBORValue, CBORArray and CBORMap follow their Qt counterparts call for call, so porting is mostly a rename. The
  * differences are:
  *  - Text is UTF-8 in std::string, byte strings are std::vector<std::byte>.
  *  - Map keys are text. Decoding turns integer keys into their decimal text, as QCborMap::toJsonObject() does,
@@ -19,7 +19,7 @@
  *
  * Encoding uses definite lengths and the shortest integer heads, and writes doubles as 64-bit floats, which gives
  * the same bytes as QCborValue::toCbor(). Decoding also accepts indefinite lengths and 16- and 32-bit floats.
- * Nothing throws on malformed input: decoding reports a CborParseError.
+ * Nothing throws on malformed input: decoding reports a CBORParseError.
  */
 
 #ifndef BASE_CBOR_H
@@ -58,10 +58,10 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class CborValue;
-class JsonArray;
-class JsonObject;
-class JsonValue;
+class CBORValue;
+class JSONArray;
+class JSONObject;
+class JSONValue;
 
 /** A CBOR byte string. */
 using CborByteArray = std::vector<std::byte>;
@@ -72,7 +72,7 @@ using CborByteArray = std::vector<std::byte>;
  *
  * @snippet ex_base/main.cpp cbor_usage
  */
-struct BASESHARED_EXPORT CborParseError
+struct BASESHARED_EXPORT CBORParseError
 {
     /** The reasons decoding can fail, with the names and values of QCborError::Code. */
     enum Code
@@ -106,17 +106,17 @@ struct BASESHARED_EXPORT CborParseError
  *
  * @snippet ex_base/main.cpp cbor_usage
  */
-class CborArray
+class CBORArray
 {
 public:
-    using value_type = CborValue;
-    using iterator = std::vector<CborValue>::iterator;
-    using const_iterator = std::vector<CborValue>::const_iterator;
+    using value_type = CBORValue;
+    using iterator = std::vector<CBORValue>::iterator;
+    using const_iterator = std::vector<CBORValue>::const_iterator;
 
-    CborArray() = default;
+    CBORArray() = default;
 
-    /** @param[in] values   The elements, e.g. CborArray{1, "two", CborByteArray{}}. */
-    BASESHARED_EXPORT CborArray(std::initializer_list<CborValue> values);
+    /** @param[in] values   The elements, e.g. CBORArray{1, "two", CborByteArray{}}. */
+    BASESHARED_EXPORT CBORArray(std::initializer_list<CBORValue> values);
 
     /** @return The number of elements. */
     BASESHARED_EXPORT std::size_t size() const noexcept;
@@ -125,13 +125,13 @@ public:
     BASESHARED_EXPORT bool empty() const noexcept;
 
     /** @param[in] i   An index. @return The element at @p i, or an undefined value if out of range. */
-    BASESHARED_EXPORT const CborValue& at(std::size_t i) const noexcept;
+    BASESHARED_EXPORT const CBORValue& at(std::size_t i) const noexcept;
 
     /** @param[in] i   An index. @return The element at @p i, or an undefined value if out of range. */
-    BASESHARED_EXPORT const CborValue& operator[](std::size_t i) const noexcept;
+    BASESHARED_EXPORT const CBORValue& operator[](std::size_t i) const noexcept;
 
     /** @param[in] value   Appended at the end. */
-    BASESHARED_EXPORT void append(CborValue value);
+    BASESHARED_EXPORT void append(CBORValue value);
 
     /** @param[in] capacity   Number of elements to make room for. */
     BASESHARED_EXPORT void reserve(std::size_t capacity);
@@ -142,19 +142,19 @@ public:
     BASESHARED_EXPORT const_iterator end() const noexcept;
 
     /** @param[in] other   Another array. @return Whether both hold equal elements in the same order. */
-    BASESHARED_EXPORT bool operator==(const CborArray& other) const;
+    BASESHARED_EXPORT bool operator==(const CBORArray& other) const;
 
     /** @param[in] array   A JSON array. @return The same elements as CBOR, like QCborArray::fromJsonArray(). */
-    BASESHARED_EXPORT static CborArray from_json_array(const JsonArray& array);
+    BASESHARED_EXPORT static CBORArray from_json_array(const JSONArray& array);
 
-    /** @return The elements as JSON, converted as CborValue::to_json_value() does. */
-    BASESHARED_EXPORT JsonArray to_json_array() const;
+    /** @return The elements as JSON, converted as CBORValue::to_json_value() does. */
+    BASESHARED_EXPORT JSONArray to_json_array() const;
 
     /** @param[in] list   Strings. @return An array of those strings, like QCborArray::fromStringList(). */
-    BASESHARED_EXPORT static CborArray from_string_list(std::span<const std::string> list);
+    BASESHARED_EXPORT static CBORArray from_string_list(std::span<const std::string> list);
 
 private:
-    std::vector<CborValue> m_values; /**< The elements. */
+    std::vector<CBORValue> m_values; /**< The elements. */
 };
 
 //=============================================================================================================
@@ -165,17 +165,17 @@ private:
  *
  * @snippet ex_base/main.cpp cbor_usage
  */
-class CborMap
+class CBORMap
 {
 public:
-    using value_type = std::pair<std::string, CborValue>;
+    using value_type = std::pair<std::string, CBORValue>;
     using iterator = std::vector<value_type>::iterator;
     using const_iterator = std::vector<value_type>::const_iterator;
 
-    CborMap() = default;
+    CBORMap() = default;
 
-    /** @param[in] members   The members in order, e.g. CborMap{{"name", "x"}, {"size", 3}}. */
-    BASESHARED_EXPORT CborMap(std::initializer_list<value_type> members);
+    /** @param[in] members   The members in order, e.g. CBORMap{{"name", "x"}, {"size", 3}}. */
+    BASESHARED_EXPORT CBORMap(std::initializer_list<value_type> members);
 
     /** @return The number of members. */
     BASESHARED_EXPORT std::size_t size() const noexcept;
@@ -187,19 +187,19 @@ public:
     BASESHARED_EXPORT bool contains(std::string_view key) const noexcept;
 
     /** @param[in] key   A key. @return The value of the first member with that key, or an undefined value. */
-    BASESHARED_EXPORT const CborValue& value(std::string_view key) const noexcept;
+    BASESHARED_EXPORT const CBORValue& value(std::string_view key) const noexcept;
 
     /** @param[in] key   A key. @return The value of the first member with that key, or an undefined value. */
-    BASESHARED_EXPORT const CborValue& operator[](std::string_view key) const noexcept;
+    BASESHARED_EXPORT const CBORValue& operator[](std::string_view key) const noexcept;
 
     /** @param[in] key   A key. @return The value of the member with that key, appended as undefined if missing. */
-    BASESHARED_EXPORT CborValue& operator[](std::string_view key);
+    BASESHARED_EXPORT CBORValue& operator[](std::string_view key);
 
     /**
      * @param[in] key     A key.
      * @param[in] value   Replaces the value of the member with that key, or is appended with it.
      */
-    BASESHARED_EXPORT void insert(std::string_view key, CborValue value);
+    BASESHARED_EXPORT void insert(std::string_view key, CBORValue value);
 
     //=========================================================================================================
     /**
@@ -209,7 +209,7 @@ public:
      * @param[in] key     A key not yet in the map.
      * @param[in] value   Its value.
      */
-    BASESHARED_EXPORT void append(std::string key, CborValue value);
+    BASESHARED_EXPORT void append(std::string key, CBORValue value);
 
     /** @param[in] key   Every member with that key is removed. */
     BASESHARED_EXPORT void remove(std::string_view key);
@@ -226,18 +226,18 @@ public:
     BASESHARED_EXPORT const_iterator end() const noexcept;
 
     /** @param[in] other   Another map. @return Whether both hold equal members in the same order. */
-    BASESHARED_EXPORT bool operator==(const CborMap& other) const;
+    BASESHARED_EXPORT bool operator==(const CBORMap& other) const;
 
     /** @param[in] object   A JSON object. @return The same members as CBOR, like QCborMap::fromJsonObject(). */
-    BASESHARED_EXPORT static CborMap from_json_object(const JsonObject& object);
+    BASESHARED_EXPORT static CBORMap from_json_object(const JSONObject& object);
 
     //=========================================================================================================
     /**
      * @param[in] except   Keys to leave out, e.g. large byte strings that would otherwise become base64 text.
      *
-     * @return The members as JSON, converted as CborValue::to_json_value() does; later duplicate keys win.
+     * @return The members as JSON, converted as CBORValue::to_json_value() does; later duplicate keys win.
      */
-    BASESHARED_EXPORT JsonObject to_json_object(std::initializer_list<std::string_view> except = {}) const;
+    BASESHARED_EXPORT JSONObject to_json_object(std::initializer_list<std::string_view> except = {}) const;
 
 private:
     std::vector<value_type> m_members; /**< The members in insertion order. */
@@ -250,7 +250,7 @@ private:
  *
  * @snippet ex_base/main.cpp cbor_usage
  */
-class BASESHARED_EXPORT CborValue
+class BASESHARED_EXPORT CBORValue
 {
 public:
     /** The CBOR type, with the names and values of QCborValue::Type. */
@@ -259,8 +259,8 @@ public:
         Integer = 0x00,    /**< A signed 64-bit integer. */
         ByteArray = 0x40,  /**< A byte string. */
         String = 0x60,     /**< UTF-8 text. */
-        Array = 0x80,      /**< A CborArray. */
-        Map = 0xa0,        /**< A CborMap. */
+        Array = 0x80,      /**< A CBORArray. */
+        Map = 0xa0,        /**< A CBORMap. */
         Tag = 0xc0,        /**< A tag number and the value it applies to. */
         False = 0x114,     /**< false. */
         True = 0x115,      /**< true. */
@@ -270,46 +270,46 @@ public:
     };
 
     /** Constructs undefined. */
-    CborValue() noexcept = default;
+    CBORValue() noexcept = default;
 
     /** Constructs null. */
-    CborValue(std::nullptr_t) noexcept;
+    CBORValue(std::nullptr_t) noexcept;
 
     /** @param[in] value   A boolean. */
-    CborValue(bool value) noexcept;
+    CBORValue(bool value) noexcept;
 
     /** @param[in] value   An integer; unsigned values beyond std::int64_t become doubles. */
     template<std::integral T>
     requires(!std::same_as<T, bool>)
-        CborValue(T value) noexcept;
+        CBORValue(T value) noexcept;
 
     /** @param[in] value   A floating-point number. */
     template<std::floating_point T>
-    CborValue(T value) noexcept
+    CBORValue(T value) noexcept
     : m_value(static_cast<double>(value))
     {
     }
 
     /** @param[in] value   Null-terminated UTF-8 text. */
-    CborValue(const char* value);
+    CBORValue(const char* value);
 
     /** @param[in] value   UTF-8 text. */
-    CborValue(std::string_view value);
+    CBORValue(std::string_view value);
 
     /** @param[in] value   UTF-8 text, moved in. */
-    CborValue(std::string value) noexcept;
+    CBORValue(std::string value) noexcept;
 
     /** @param[in] value   A byte string, moved in. */
-    CborValue(CborByteArray value) noexcept;
+    CBORValue(CborByteArray value) noexcept;
 
     /** @param[in] value   An array, moved in. */
-    CborValue(CborArray value) noexcept;
+    CBORValue(CBORArray value) noexcept;
 
     /** @param[in] value   A map, moved in. */
-    CborValue(CborMap value) noexcept;
+    CBORValue(CBORMap value) noexcept;
 
     /** Pointers other than text would silently become booleans. */
-    CborValue(const void*) = delete;
+    CBORValue(const void*) = delete;
 
     //=========================================================================================================
     /**
@@ -318,7 +318,7 @@ public:
      *
      * @return The tagged value, like QCborValue(QCborTag, QCborValue).
      */
-    static CborValue tagged(std::uint64_t tag, CborValue value);
+    static CBORValue tagged(std::uint64_t tag, CBORValue value);
 
     /** @return The type. */
     Type type() const noexcept;
@@ -350,25 +350,25 @@ public:
     const CborByteArray& to_byte_array() const noexcept;
 
     /** @return The array, or an empty array if the value is not one. */
-    const CborArray& to_array() const noexcept;
+    const CBORArray& to_array() const noexcept;
 
     /** @return The map, or an empty map if the value is not one. */
-    const CborMap& to_map() const noexcept;
+    const CBORMap& to_map() const noexcept;
 
     /** @param[in] defaultValue   Fallback. @return The tag number, or @p defaultValue if the value is not tagged. */
     std::uint64_t tag(std::uint64_t defaultValue = 0) const noexcept;
 
     /** @return The tagged value, or an undefined value if the value is not tagged. */
-    const CborValue& tagged_value() const noexcept;
+    const CBORValue& tagged_value() const noexcept;
 
     /** @param[in] key   A key. @return The member called @p key if the value is a map with one, else undefined. */
-    const CborValue& operator[](std::string_view key) const noexcept;
+    const CBORValue& operator[](std::string_view key) const noexcept;
 
     /** @param[in] i   An index. @return The element at @p i if the value is an array that long, else undefined. */
-    const CborValue& operator[](std::size_t i) const noexcept;
+    const CBORValue& operator[](std::size_t i) const noexcept;
 
     /** @param[in] other   Another value. @return Whether both have the same type and content. */
-    bool operator==(const CborValue& other) const;
+    bool operator==(const CBORValue& other) const;
 
     //=========================================================================================================
     /**
@@ -377,7 +377,7 @@ public:
      * @return The same value as CBOR, like QCborValue::fromJsonValue(): JSON integers become integers, other
      *         numbers doubles, and an undefined JSON value becomes undefined.
      */
-    static CborValue from_json_value(const JsonValue& value);
+    static CBORValue from_json_value(const JSONValue& value);
 
     //=========================================================================================================
     /**
@@ -385,7 +385,7 @@ public:
      *         padding (base64 for tag 22, hex for tag 23), other tagged values the value they tag, undefined and
      *         non-finite doubles null.
      */
-    JsonValue to_json_value() const;
+    JSONValue to_json_value() const;
 
     /** @return The value encoded as CBOR, with the same bytes as QCborValue::toCbor(). */
     CborByteArray to_cbor() const;
@@ -397,10 +397,10 @@ public:
      *
      * @return The decoded value, or undefined on error.
      */
-    static CborValue from_cbor(std::span<const std::byte> data, CborParseError* error = nullptr);
+    static CBORValue from_cbor(std::span<const std::byte> data, CBORParseError* error = nullptr);
 
     /** @return The shared undefined value that lookups return when nothing is found. */
-    static const CborValue& undefined_value() noexcept;
+    static const CBORValue& undefined_value() noexcept;
 
 private:
     friend struct CborAccess;
@@ -415,12 +415,12 @@ private:
     struct Tagged
     {
         std::uint64_t tag = 0;
-        CborArray value;
+        CBORArray value;
         bool operator==(const Tagged&) const = default;
     };
 
     using Storage = std::variant<UndefinedTag, std::nullptr_t, bool, std::int64_t, double, std::string, CborByteArray,
-                                 CborArray, CborMap, Tagged>;
+                                 CBORArray, CBORMap, Tagged>;
 
     Storage m_value; /**< The value. */
 };
@@ -431,7 +431,7 @@ private:
 
 template<std::integral T>
 requires(!std::same_as<T, bool>)
-    CborValue::CborValue(T value) noexcept
+    CBORValue::CBORValue(T value) noexcept
 {
     if constexpr (std::is_unsigned_v<T> && sizeof(T) >= sizeof(std::int64_t)) {
         if (value > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {

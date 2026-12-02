@@ -42,9 +42,9 @@ namespace mne::detail
  * @return Each item's to_json() in a JSON array.
  */
 template<class T>
-JsonArray to_json_array(const std::vector<T>& items)
+JSONArray to_json_array(const std::vector<T>& items)
 {
-    JsonArray array;
+    JSONArray array;
     array.reserve(items.size());
     for (const T& item : items) {
         array.push_back(item.to_json());
@@ -57,11 +57,11 @@ JsonArray to_json_array(const std::vector<T>& items)
  * @return T::from_json() of each object in @p value, if it is an array.
  */
 template<class T>
-std::vector<T> from_json_array(const JsonValue& value)
+std::vector<T> from_json_array(const JSONValue& value)
 {
     std::vector<T> items;
     items.reserve(value.to_array().size());
-    for (const JsonValue& item : value.to_array()) {
+    for (const JSONValue& item : value.to_array()) {
         items.push_back(T::from_json(item.to_object()));
     }
     return items;
@@ -72,9 +72,9 @@ std::vector<T> from_json_array(const JsonValue& value)
  * @return Each item's to_cbor() in a CBOR array.
  */
 template<class T>
-CborArray to_cbor_array(const std::vector<T>& items)
+CBORArray to_cbor_array(const std::vector<T>& items)
 {
-    CborArray array;
+    CBORArray array;
     array.reserve(items.size());
     for (const T& item : items) {
         array.append(item.to_cbor());
@@ -87,11 +87,11 @@ CborArray to_cbor_array(const std::vector<T>& items)
  * @return T::from_cbor() of each map in @p value, if it is an array.
  */
 template<class T>
-std::vector<T> from_cbor_array(const CborValue& value)
+std::vector<T> from_cbor_array(const CBORValue& value)
 {
     std::vector<T> items;
     items.reserve(value.to_array().size());
-    for (const CborValue& item : value.to_array()) {
+    for (const CBORValue& item : value.to_array()) {
         items.push_back(T::from_cbor(item.to_map()));
     }
     return items;
@@ -102,9 +102,9 @@ std::vector<T> from_cbor_array(const CborValue& value)
  * @return The CBOR form of @p item.
  */
 template<class T>
-CborMap to_cbor_via_json(const T& item)
+CBORMap to_cbor_via_json(const T& item)
 {
-    return CborMap::from_json_object(item.to_json());
+    return CBORMap::from_json_object(item.to_json());
 }
 
 } // namespace mne::detail

@@ -28,28 +28,28 @@ namespace mne
  *
  * @return The names as a JSON array of strings.
  */
-mne::JsonArray names_to_json(const std::vector<std::string>& names);
+mne::JSONArray names_to_json(const std::vector<std::string>& names);
 
 /**
  * @param[in] array   A JSON array of strings.
  *
  * @return The strings.
  */
-std::vector<std::string> names_from_json(const mne::JsonArray& array);
+std::vector<std::string> names_from_json(const mne::JSONArray& array);
 
 /**
  * @param[in] extras   Annotation extras.
  *
  * @return The extras as a JSON object.
  */
-mne::JsonObject extras_to_json(const Annotation::Extras& extras);
+mne::JSONObject extras_to_json(const Annotation::Extras& extras);
 
 /**
  * @param[in] object   A JSON object.
  *
  * @return Its values as extras; values other than null, bool, number or string are skipped.
  */
-Annotation::Extras extras_from_json(const mne::JsonObject& object);
+Annotation::Extras extras_from_json(const mne::JSONObject& object);
 
 } // namespace mne
 

@@ -50,12 +50,12 @@ namespace mne
  *
  * @snippet ex_base/main.cpp xml_usage
  */
-struct BASESHARED_EXPORT XmlElement
+struct BASESHARED_EXPORT XMLElement
 {
     std::string name;                                            /**< Qualified name as written, e.g. "egi:sensor". */
     std::vector<std::pair<std::string, std::string>> attributes; /**< Attributes in document order, values decoded. */
     std::string text;                                            /**< Character data directly inside, child elements left out. */
-    std::vector<XmlElement> children;                            /**< Child elements in document order. */
+    std::vector<XMLElement> children;                            /**< Child elements in document order. */
 
     //=========================================================================================================
     /**
@@ -75,7 +75,7 @@ struct BASESHARED_EXPORT XmlElement
      * @param[in] local   Local name of the child.
      * @return The first child element with that local name, nullptr if there is none.
      */
-    const XmlElement* child(std::string_view local) const;
+    const XMLElement* child(std::string_view local) const;
 };
 
 //=============================================================================================================
@@ -85,7 +85,7 @@ struct BASESHARED_EXPORT XmlElement
  * @param[in] document   The document, UTF-8 or ISO-8859-1 as its declaration says.
  * @return The root element, or a Format error naming the line where the document is not well formed.
  */
-BASESHARED_EXPORT Expected<XmlElement> parse_xml(std::string_view document);
+BASESHARED_EXPORT Expected<XMLElement> parse_xml(std::string_view document);
 
 //=============================================================================================================
 /**
@@ -94,7 +94,7 @@ BASESHARED_EXPORT Expected<XmlElement> parse_xml(std::string_view document);
  * @param[in] path   The file.
  * @return The root element, an Io error if the file cannot be read or a Format error naming file and line.
  */
-BASESHARED_EXPORT Expected<XmlElement> read_xml_file(const std::filesystem::path& path);
+BASESHARED_EXPORT Expected<XMLElement> read_xml_file(const std::filesystem::path& path);
 
 } // namespace mne
 

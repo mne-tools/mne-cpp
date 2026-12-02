@@ -168,10 +168,10 @@ std::string ConnectorManager::getConnectorList(bool p_bFlagJSON) const
     std::string t_blockConnectorList;
 
     if (p_bFlagJSON) {
-        mne::JsonObject t_qJsonObjectConnectors;
+        mne::JSONObject t_qJsonObjectConnectors;
 
         for (const auto& connector : m_vecConnectors) {
-            mne::JsonObject t_qJsonObjectConnector;
+            mne::JSONObject t_qJsonObjectConnector;
 
             //insert id
             t_qJsonObjectConnector.insert("id", static_cast<int>(connector->getConnectorID()));
@@ -179,14 +179,14 @@ std::string ConnectorManager::getConnectorList(bool p_bFlagJSON) const
             //insert isActive
             t_qJsonObjectConnector.insert("active", connector->isActive());
 
-            //insert Connector JsonObject
+            //insert Connector JSONObject
             t_qJsonObjectConnectors.insert(connector->getName(), t_qJsonObjectConnector);
         }
 
-        mne::JsonObject t_qJsonObjectRoot;
+        mne::JSONObject t_qJsonObjectRoot;
         t_qJsonObjectRoot.insert("connectors", t_qJsonObjectConnectors);
 
-        t_blockConnectorList += mne::JsonDocument(t_qJsonObjectRoot).to_json();
+        t_blockConnectorList += mne::JSONDocument(t_qJsonObjectRoot).to_json();
     } else {
         if (!m_vecConnectors.empty()) {
             for (const auto& connector : m_vecConnectors) {
@@ -224,7 +224,7 @@ void ConnectorManager::loadConnectors(const std::string& simFile)
         t_pIConnector->setStatus(false);
 
         //Add the connector meta data
-        const mne::JsonDocument t_jsonDocumentOrigin = mne::JsonDocument::from_json(t_pIConnector->getMetaData());
+        const mne::JSONDocument t_jsonDocumentOrigin = mne::JSONDocument::from_json(t_pIConnector->getMetaData());
         t_pIConnector->setMetaData(t_jsonDocumentOrigin.object());
         t_pIConnector->getCommandManager().insert(t_jsonDocumentOrigin);
         t_pIConnector->connectCommandManager();

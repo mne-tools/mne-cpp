@@ -68,16 +68,16 @@ struct MNASHARED_EXPORT MnaParamBinding
     StringList dependencies; ///< Paths this binding reads from
 
     /** @return The binding as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A binding as written by to_json(). @return The binding. */
-    static MnaParamBinding from_json(const JsonObject& json);
+    static MnaParamBinding from_json(const JSONObject& json);
 
     /** @return The binding as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A binding as written by to_cbor(). @return The binding. */
-    static MnaParamBinding from_cbor(const CborMap& cbor);
+    static MnaParamBinding from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

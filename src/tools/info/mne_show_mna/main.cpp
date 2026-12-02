@@ -91,7 +91,7 @@ int main(int argc, char* argv[])
 
     // ── JSON dump mode ──────────────────────────────────────────────────
     if (parser.is_set("json")) {
-        std::print("{}", JsonDocument(proj.to_json()).to_json(JsonDocument::Indented));
+        std::print("{}", JSONDocument(proj.to_json()).to_json(JSONDocument::Indented));
         return 0;
     }
 

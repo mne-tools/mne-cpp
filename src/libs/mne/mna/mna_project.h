@@ -81,19 +81,19 @@ public:
     std::optional<UtcTime> modified;  /**< Last modification timestamp. */
     std::vector<MnaSubject> subjects; /**< Subjects in the project. */
     std::vector<MnaNode> pipeline;    /**< Processing pipeline nodes. */
-    JsonObject extras;                /**< Unknown keys preserved for lossless round-trip. */
+    JSONObject extras;                /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The project as a JSON object, dates as ISO 8601 text. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A project as written by to_json(). @return The project; unknown keys go to extras. */
-    static MnaProject from_json(const JsonObject& json);
+    static MnaProject from_json(const JSONObject& json);
 
     /** @return The project as a CBOR map, dates as tag 0 (ISO 8601 with milliseconds). */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A project as written by to_cbor(). @return The project; unknown keys go to extras. */
-    static MnaProject from_cbor(const CborMap& cbor);
+    static MnaProject from_cbor(const CBORMap& cbor);
 
     /** @param[in] path   A .mna or .mnx file. @return The project, or why it cannot be read. Delegates to MnaFile. */
     static Expected<MnaProject> read(const std::filesystem::path& path);

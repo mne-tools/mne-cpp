@@ -304,7 +304,7 @@ void TestMnaFile::testNodeConstruction()
 void TestMnaFile::testProjectJsonRoundTrip()
 {
     MnaProject original = createSampleProject();
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaProject restored = MnaProject::from_json(json);
 
     QCOMPARE(restored.name, original.name);
@@ -327,7 +327,7 @@ void TestMnaFile::testSubjectJsonRoundTrip()
     original.id = "sub-02";
     original.freesurfer_dir = "/data/fs/sub-02";
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaSubject restored = MnaSubject::from_json(json);
 
     QCOMPARE(restored.id, original.id);
@@ -345,7 +345,7 @@ void TestMnaFile::testSessionJsonRoundTrip()
     rec.id = "rec-01";
     original.recordings.push_back(rec);
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaSession restored = MnaSession::from_json(json);
 
     QCOMPARE(restored.id, original.id);
@@ -364,7 +364,7 @@ void TestMnaFile::testRecordingJsonRoundTrip()
     ref.path = "cov.fif";
     original.files.push_back(ref);
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaRecording restored = MnaRecording::from_json(json);
 
     QCOMPARE(restored.id, original.id);
@@ -384,7 +384,7 @@ void TestMnaFile::testFileRefJsonRoundTrip()
     original.size_bytes = 999999;
     original.embedded = false;
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaFileRef restored = MnaFileRef::from_json(json);
 
     QCOMPARE(restored.role, original.role);
@@ -424,7 +424,7 @@ void TestMnaFile::testNodeJsonRoundTrip()
 
     original.executed_at = mne::UtcTime(std::chrono::milliseconds(1'800'000'000'000));
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaNode restored = MnaNode::from_json(json);
 
     QCOMPARE(restored.id, original.id);
@@ -439,7 +439,7 @@ void TestMnaFile::testNodeJsonRoundTrip()
 void TestMnaFile::testProjectCborRoundTrip()
 {
     MnaProject original = createSampleProject();
-    CborMap cbor = original.to_cbor();
+    CBORMap cbor = original.to_cbor();
     MnaProject restored = MnaProject::from_cbor(cbor);
 
     QCOMPARE(restored.name, original.name);
@@ -510,7 +510,7 @@ void TestMnaFile::testMnaIoStaticWrite()
 void TestMnaFile::testEmptyProject()
 {
     MnaProject empty;
-    JsonObject json = empty.to_json();
+    JSONObject json = empty.to_json();
     MnaProject restored = MnaProject::from_json(json);
 
     QVERIFY(restored.subjects.empty());

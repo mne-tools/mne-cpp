@@ -81,16 +81,16 @@ struct MNASHARED_EXPORT MnaVerificationCheck
     std::string on_fail;     ///< Optional remediation hint
 
     /** @return The check as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A check as written by to_json(). @return The check. */
-    static MnaVerificationCheck from_json(const JsonObject& json);
+    static MnaVerificationCheck from_json(const JSONObject& json);
 
     /** @return The check as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A check as written by to_cbor(). @return The check. */
-    static MnaVerificationCheck from_cbor(const CborMap& cbor);
+    static MnaVerificationCheck from_cbor(const CBORMap& cbor);
 };
 
 /**
@@ -106,20 +106,20 @@ struct MNASHARED_EXPORT MnaVerificationResult
     bool passed = false;                 ///< true if the expression evaluated to true
     std::string severity;                ///< Echoed from the check definition
     std::string message;                 ///< Formatted message: "PASS: ..." or "FAIL [error]: ..."
-    JsonValue actual_value;              ///< The evaluated expression result
+    JSONValue actual_value;              ///< The evaluated expression result
     std::optional<UtcTime> evaluated_at; ///< When this check was evaluated
 
     /** @return The result as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A result as written by to_json(). @return The result. */
-    static MnaVerificationResult from_json(const JsonObject& json);
+    static MnaVerificationResult from_json(const JSONObject& json);
 
     /** @return The result as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A result as written by to_cbor(). @return The result. */
-    static MnaVerificationResult from_cbor(const CborMap& cbor);
+    static MnaVerificationResult from_cbor(const CBORMap& cbor);
 };
 
 /**
@@ -133,7 +133,7 @@ struct MNASHARED_EXPORT MnaVerificationResult
 struct MNASHARED_EXPORT MnaProvenance
 {
     std::map<std::string, std::string> input_hashes; ///< portName → SHA-256
-    JsonObject resolved_attributes;                  ///< Attributes at execution time (after param-tree evaluation)
+    JSONObject resolved_attributes;                  ///< Attributes at execution time (after param-tree evaluation)
 
     std::string mne_cpp_version; ///< e.g. "2.2.0"
     std::string compiler_info;   ///< e.g. "AppleClang 16.0.0"
@@ -150,16 +150,16 @@ struct MNASHARED_EXPORT MnaProvenance
     std::int64_t random_seed = -1; ///< Seed of stochastic operations; -1 if not applicable
 
     /** @return The provenance as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A provenance record as written by to_json(). @return The provenance. */
-    static MnaProvenance from_json(const JsonObject& json);
+    static MnaProvenance from_json(const JSONObject& json);
 
     /** @return The provenance as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A provenance record as written by to_cbor(). @return The provenance. */
-    static MnaProvenance from_cbor(const CborMap& cbor);
+    static MnaProvenance from_cbor(const CBORMap& cbor);
 };
 
 /**
@@ -180,16 +180,16 @@ struct MNASHARED_EXPORT MnaVerification
     MnaProvenance provenance;                        ///< Complete provenance snapshot (populated by executor)
 
     /** @return The verification as a JSON object, empty if nothing is set. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A verification as written by to_json(). @return The verification. */
-    static MnaVerification from_json(const JsonObject& json);
+    static MnaVerification from_json(const JSONObject& json);
 
     /** @return The verification as a CBOR map, empty if nothing is set. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A verification as written by to_cbor(). @return The verification. */
-    static MnaVerification from_cbor(const CborMap& cbor);
+    static MnaVerification from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

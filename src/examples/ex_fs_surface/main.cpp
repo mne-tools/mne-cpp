@@ -108,13 +108,13 @@ bool writeSurfaceFigure(const std::string& subject, const std::filesystem::path&
         snapshot.view().preset = static_cast<int>(presets[i]);
         views[i] = snapshot.render(kWidth, kHeight, kScale);
     }
-    RasterImage figure(views[0].width + views[1].width, views[0].height, Rgb{255, 255, 255});
+    RasterImage figure(views[0].width + views[1].width, views[0].height, RGB{255, 255, 255});
     for (std::size_t i = 0; i < views.size(); ++i) {
         const int left = static_cast<int>(i) * views[0].width;
         for (int y = 0; y < views[i].height; ++y) {
             for (int x = 0; x < views[i].width; ++x) {
                 const Color c = views[i].pixel(x, y);
-                figure.set_pixel(left + x, y, Rgb{c.r, c.g, c.b});
+                figure.set_pixel(left + x, y, RGB{c.r, c.g, c.b});
             }
         }
     }

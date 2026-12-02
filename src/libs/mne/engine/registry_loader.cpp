@@ -91,7 +91,7 @@ std::string_view attrTypeToString(OperationAttributeType type)
     return "string";
 }
 
-OperationSchemaPort parsePort(const JsonObject& obj)
+OperationSchemaPort parsePort(const JSONObject& obj)
 {
     OperationSchemaPort port;
     port.name = obj["name"].to_std_string();
@@ -101,9 +101,9 @@ OperationSchemaPort parsePort(const JsonObject& obj)
     return port;
 }
 
-JsonObject portToJson(const OperationSchemaPort& port)
+JSONObject portToJson(const OperationSchemaPort& port)
 {
-    JsonObject obj;
+    JSONObject obj;
     obj["name"] = port.name;
     obj["kind"] = to_string(port.data_kind);
     obj["description"] = port.description;
@@ -112,7 +112,7 @@ JsonObject portToJson(const OperationSchemaPort& port)
     return obj;
 }
 
-OperationSchemaAttribute parseAttr(const JsonObject& obj)
+OperationSchemaAttribute parseAttr(const JSONObject& obj)
 {
     OperationSchemaAttribute attr;
     attr.name = obj["name"].to_std_string();
@@ -123,9 +123,9 @@ OperationSchemaAttribute parseAttr(const JsonObject& obj)
     return attr;
 }
 
-JsonObject attrToJson(const OperationSchemaAttribute& attr)
+JSONObject attrToJson(const OperationSchemaAttribute& attr)
 {
-    JsonObject obj;
+    JSONObject obj;
     obj["name"] = attr.name;
     obj["type"] = attrTypeToString(attr.type);
     if (attr.required)
@@ -138,26 +138,26 @@ JsonObject attrToJson(const OperationSchemaAttribute& attr)
 }
 
 template<class T, class Parse>
-std::vector<T> parseList(const JsonValue& value, Parse parse)
+std::vector<T> parseList(const JSONValue& value, Parse parse)
 {
     std::vector<T> items;
-    for (const JsonValue& item : value.to_array()) {
+    for (const JSONValue& item : value.to_array()) {
         items.push_back(parse(item.to_object()));
     }
     return items;
 }
 
 template<class T, class Write>
-JsonArray writeList(const std::vector<T>& items, Write write)
+JSONArray writeList(const std::vector<T>& items, Write write)
 {
-    JsonArray array;
+    JSONArray array;
     for (const T& item : items) {
         array.push_back(write(item));
     }
     return array;
 }
 
-OperationSchema parseOp(const JsonObject& obj)
+OperationSchema parseOp(const JSONObject& obj)
 {
     OperationSchema schema;
     schema.op_type = obj["type"].to_std_string();
@@ -174,9 +174,9 @@ OperationSchema parseOp(const JsonObject& obj)
     return schema;
 }
 
-JsonObject opToJson(const OperationSchema& schema)
+JSONObject opToJson(const OperationSchema& schema)
 {
-    JsonObject obj;
+    JSONObject obj;
     obj["type"] = schema.op_type;
     obj["description"] = schema.description;
     if (!schema.version.empty())
@@ -210,20 +210,20 @@ int RegistryLoader::load_file(const std::filesystem::path& path, OperationRegist
         Log::warning("RegistryLoader: Cannot open {}", utf8_from_path(path));
         return -1;
     }
-    JsonParseError parseError;
-    const JsonDocument doc = JsonDocument::from_json(*text, &parseError);
-    if (parseError.error != JsonParseError::NoError) {
+    JSONParseError parseError;
+    const JSONDocument doc = JSONDocument::from_json(*text, &parseError);
+    if (parseError.error != JSONParseError::NoError) {
         Log::warning("RegistryLoader: JSON parse error in {} : {}", utf8_from_path(path), parseError.error_string());
         return -1;
     }
-    const JsonObject& root = doc.object();
+    const JSONObject& root = doc.object();
     if (!root.contains("mna_registry_version")) {
         Log::warning("RegistryLoader: Missing 'mna_registry_version' in {}", utf8_from_path(path));
         return -1;
     }
 
     int count = 0;
-    for (const JsonValue& op : root["ops"].to_array()) {
+    for (const JSONValue& op : root["ops"].to_array()) {
         OperationSchema schema = parseOp(op.to_object());
         if (!schema.op_type.empty()) {
             registry.register_op(schema);
@@ -261,16 +261,16 @@ int RegistryLoader::load_directory(const std::filesystem::path& dir, OperationRe
 
 bool RegistryLoader::save_file(const std::filesystem::path& path, std::string_view provider, const OperationRegistry& registry)
 {
-    JsonObject root;
+    JSONObject root;
     root["mna_registry_version"] = "1.0";
     root["provider"] = provider;
-    JsonArray ops;
+    JSONArray ops;
     for (const std::string& op : registry.registered_ops()) {
         ops.push_back(opToJson(registry.schema(op)));
     }
     root["ops"] = std::move(ops);
 
-    if (!write_text_file(path, JsonDocument(root).to_json(JsonDocument::Indented))) {
+    if (!write_text_file(path, JSONDocument(root).to_json(JSONDocument::Indented))) {
         Log::warning("RegistryLoader: Cannot write {}", utf8_from_path(path));
         return false;
     }

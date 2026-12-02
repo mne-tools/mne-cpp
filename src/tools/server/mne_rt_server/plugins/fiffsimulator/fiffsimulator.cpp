@@ -159,9 +159,9 @@ void FiffSimulator::comBufsize(const Command& p_command)
 void FiffSimulator::comGetBufsize(const Command& p_command)
 {
     if (p_command.isJson()) {
-        JsonObject t_qJsonObjectRoot;
+        JSONObject t_qJsonObjectRoot;
         t_qJsonObjectRoot.insert(Commands::BUFSIZE, static_cast<double>(m_uiBufferSampleSize));
-        m_commandManager[Commands::GETBUFSIZE].reply(JsonDocument(t_qJsonObjectRoot).to_json());
+        m_commandManager[Commands::GETBUFSIZE].reply(JSONDocument(t_qJsonObjectRoot).to_json());
     } else {
         m_commandManager[Commands::GETBUFSIZE].reply(std::format("\t{}\r\n\n", m_uiBufferSampleSize));
     }
@@ -199,9 +199,9 @@ void FiffSimulator::comAccel(const Command& p_command)
 void FiffSimulator::comGetAccel(const Command& p_command)
 {
     if (p_command.isJson()) {
-        JsonObject t_qJsonObjectRoot;
+        JSONObject t_qJsonObjectRoot;
         t_qJsonObjectRoot.insert(Commands::ACCEL, static_cast<double>(m_AccelerationFactor));
-        m_commandManager[Commands::GETACCEL].reply(JsonDocument(t_qJsonObjectRoot).to_json());
+        m_commandManager[Commands::GETACCEL].reply(JSONDocument(t_qJsonObjectRoot).to_json());
     } else {
         m_commandManager[Commands::GETACCEL].reply(std::format("\t{:.3f}\r\n\n", m_AccelerationFactor));
     }

@@ -132,7 +132,7 @@ inline bool matches_png(const mne::RasterImage& image, const QString& path, int 
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
             const QRgb e = expected.pixel(x, y);
-            const mne::Rgb a = image.pixel(x, y);
+            const mne::RGB a = image.pixel(x, y);
             const int diff = std::max({std::abs(qRed(e) - a.r), std::abs(qGreen(e) - a.g), std::abs(qBlue(e) - a.b)});
             beyond += diff > tolerance ? 1 : 0;
         }

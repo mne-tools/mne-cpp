@@ -48,14 +48,14 @@ BIDSCoordinateSystem BIDSCoordinateSystem::read_json(const std::filesystem::path
         return cs;
     }
 
-    mne::JsonParseError error;
-    const mne::JsonDocument doc = mne::JsonDocument::from_json(*text, &error);
-    if (error.error != mne::JsonParseError::NoError) {
+    mne::JSONParseError error;
+    const mne::JSONDocument doc = mne::JSONDocument::from_json(*text, &error);
+    if (error.error != mne::JSONParseError::NoError) {
         mne::Log::warning("[BIDSCoordinateSystem::read_json] Parse error in {} : {}", mne::utf8_from_path(path), error.error_string());
         return cs;
     }
 
-    const mne::JsonObject& json = doc.object();
+    const mne::JSONObject& json = doc.object();
 
     // iEEG fields first, then EEG, then MEG
     const auto field = [&json](std::string_view name) {
@@ -81,10 +81,10 @@ BIDSCoordinateSystem BIDSCoordinateSystem::read_json(const std::filesystem::path
         : json.contains("Transform")                                                         ? "Transform"
                                                                                              : "";
     if (!transformKey.empty()) {
-        const mne::JsonArray& rows = json.value(transformKey).to_array();
+        const mne::JSONArray& rows = json.value(transformKey).to_array();
         if (rows.size() == 4) {
             for (int r = 0; r < 4; ++r) {
-                const mne::JsonArray& cols = rows[static_cast<std::size_t>(r)].to_array();
+                const mne::JSONArray& cols = rows[static_cast<std::size_t>(r)].to_array();
                 if (cols.size() == 4) {
                     for (int c = 0; c < 4; ++c)
                         cs.transform(r, c) = cols[static_cast<std::size_t>(c)].to_double();
@@ -103,7 +103,7 @@ bool BIDSCoordinateSystem::write_json(const std::filesystem::path& path,
                                       std::string_view sModality)
 {
     const std::string modality(sModality);
-    mne::JsonObject json{{modality + "CoordinateSystem", cs.system},
+    mne::JSONObject json{{modality + "CoordinateSystem", cs.system},
                          {modality + "CoordinateUnits", cs.units}};
 
     if (!cs.description.empty())
@@ -115,10 +115,10 @@ bool BIDSCoordinateSystem::write_json(const std::filesystem::path& path,
 
     // Serialize the 4x4 transform matrix
     if (!cs.transform.isIdentity(1e-15) && sModality == "iEEG") {
-        mne::JsonArray rows;
+        mne::JSONArray rows;
         rows.reserve(4);
         for (int r = 0; r < 4; ++r) {
-            mne::JsonArray cols;
+            mne::JSONArray cols;
             cols.reserve(4);
             for (int c = 0; c < 4; ++c)
                 cols.push_back(cs.transform(r, c));
@@ -127,7 +127,7 @@ bool BIDSCoordinateSystem::write_json(const std::filesystem::path& path,
         json.insert("iEEGCoordinateProcessingTransform", std::move(rows));
     }
 
-    if (!mne::write_text_file(path, mne::JsonDocument(std::move(json)).to_json())) {
+    if (!mne::write_text_file(path, mne::JSONDocument(std::move(json)).to_json())) {
         mne::Log::warning("[BIDSCoordinateSystem::write_json] Cannot open {} for writing", mne::utf8_from_path(path));
         return false;
     }

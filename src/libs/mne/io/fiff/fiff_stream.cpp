@@ -531,8 +531,8 @@ bool FIFFStream::read_annotations(const std::shared_ptr<FIFFDirNode>& p_Node, An
     std::vector<float> onsets;
     std::vector<float> ends;
     std::vector<std::string> descriptions;
-    mne::JsonDocument channelNames;
-    mne::JsonDocument extras;
+    mne::JSONDocument channelNames;
+    mne::JSONDocument extras;
     std::optional<FIFFTag> tag;
     for (const FIFFDirEntry& entry : blocks.front()->dir) {
         if (tag = this->read_tag(entry.pos); !tag) {
@@ -567,10 +567,10 @@ bool FIFFStream::read_annotations(const std::shared_ptr<FIFFDirNode>& p_Node, An
                 }
                 break;
             case FIFF_MNE_EPOCHS_DROP_LOG:
-                channelNames = mne::JsonDocument::from_json(tag->to_string());
+                channelNames = mne::JSONDocument::from_json(tag->to_string());
                 break;
             case FIFF_FREE_LIST:
-                extras = mne::JsonDocument::from_json(tag->to_string());
+                extras = mne::JSONDocument::from_json(tag->to_string());
                 break;
             default:
                 break;
@@ -597,8 +597,8 @@ fiff_long_t FIFFStream::write_annotations(const Annotations& annotations, const 
     std::vector<float> onsets;
     std::vector<float> ends;
     std::string descriptions;
-    mne::JsonArray channelNames;
-    mne::JsonArray extras;
+    mne::JSONArray channelNames;
+    mne::JSONArray extras;
     channelNames.reserve(annotations.size());
     extras.reserve(annotations.size());
     bool anyChannels = false;
@@ -625,10 +625,10 @@ fiff_long_t FIFFStream::write_annotations(const Annotations& annotations, const 
         write_double(FIFF_MEAS_DATE, stamp, 2);
     }
     if (anyChannels) {
-        write_string(FIFF_MNE_EPOCHS_DROP_LOG, mne::JsonDocument(std::move(channelNames)).to_json(mne::JsonDocument::Compact));
+        write_string(FIFF_MNE_EPOCHS_DROP_LOG, mne::JSONDocument(std::move(channelNames)).to_json(mne::JSONDocument::Compact));
     }
     if (anyExtras) {
-        write_string(FIFF_FREE_LIST, mne::JsonDocument(std::move(extras)).to_json(mne::JsonDocument::Compact));
+        write_string(FIFF_FREE_LIST, mne::JSONDocument(std::move(extras)).to_json(mne::JSONDocument::Compact));
     }
     end_block(FIFFB_MNE_ANNOTATIONS);
     return pos;

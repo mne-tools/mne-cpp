@@ -63,19 +63,19 @@ struct MNASHARED_EXPORT MnaRecording
 {
     std::string id;                /**< Recording identifier. */
     std::vector<MnaFileRef> files; /**< Files belonging to this recording. */
-    JsonObject extras;             /**< Unknown keys preserved for lossless round-trip. */
+    JSONObject extras;             /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The recording as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A recording as written by to_json(). @return The recording. */
-    static MnaRecording from_json(const JsonObject& json);
+    static MnaRecording from_json(const JSONObject& json);
 
     /** @return The recording as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A recording as written by to_cbor(). @return The recording. */
-    static MnaRecording from_cbor(const CborMap& cbor);
+    static MnaRecording from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

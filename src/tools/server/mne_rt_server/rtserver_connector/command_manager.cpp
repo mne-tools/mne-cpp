@@ -12,7 +12,7 @@
  * Implements the callback channels (@c triggered / @c response /
  * schema changes), the
  * three @c insert overloads (single keyword, full @ref Command,
- * @c mne::JsonDocument bulk import), and the @c IObserver::update() hook
+ * @c mne::JSONDocument bulk import), and the @c IObserver::update() hook
  * called by @ref CommandParser when a new @ref RawCommand has arrived.
  * The @c m_qMapCommands lookup table backs both the @c [] operator and
  * @c hasCommand() so attached clients can introspect the accepted
@@ -53,14 +53,14 @@ CommandManager::CommandManager(bool p_bIsActive)
 
 CommandManager::CommandManager(std::string_view p_sJsonDoc, bool p_bIsActive)
 : m_bIsActive(p_bIsActive)
-, m_jsonDocumentOrigin(mne::JsonDocument::from_json(p_sJsonDoc))
+, m_jsonDocumentOrigin(mne::JSONDocument::from_json(p_sJsonDoc))
 {
     insert(m_jsonDocumentOrigin);
 }
 
 //=============================================================================================================
 
-CommandManager::CommandManager(const mne::JsonDocument& p_jsonDoc, bool p_bIsActive)
+CommandManager::CommandManager(const mne::JSONDocument& p_jsonDoc, bool p_bIsActive)
 : m_bIsActive(p_bIsActive)
 , m_jsonDocumentOrigin(p_jsonDoc)
 {
@@ -80,7 +80,7 @@ void CommandManager::clear()
 
 //=============================================================================================================
 
-void CommandManager::insert(const mne::JsonDocument& p_jsonDocument)
+void CommandManager::insert(const mne::JSONDocument& p_jsonDocument)
 {
     if (!p_jsonDocument.is_object() || p_jsonDocument.object().value("commands").is_undefined()) {
         return;

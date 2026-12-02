@@ -37,15 +37,15 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaScript::to_json() const
+JSONObject MnaScript::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     json["language"] = language;
     if (!interpreter.empty()) {
         json["interpreter"] = interpreter;
     }
     if (!interpreter_args.empty()) {
-        json["interpreter_args"] = JsonArray::from_string_list(interpreter_args);
+        json["interpreter_args"] = JSONArray::from_string_list(interpreter_args);
     }
     json["code"] = code;
     if (!source_uri.empty()) {
@@ -62,7 +62,7 @@ JsonObject MnaScript::to_json() const
 
 //=============================================================================================================
 
-MnaScript MnaScript::from_json(const JsonObject& json)
+MnaScript MnaScript::from_json(const JSONObject& json)
 {
     MnaScript s;
     s.language = json["language"].to_std_string();
@@ -77,14 +77,14 @@ MnaScript MnaScript::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaScript::to_cbor() const
+CBORMap MnaScript::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaScript MnaScript::from_cbor(const CborMap& cbor)
+MnaScript MnaScript::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

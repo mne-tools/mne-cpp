@@ -820,7 +820,7 @@ int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
                  soak.gap > 0 ? std::format(", dropping {} samples on purpose", soak.gap) : std::string());
     std::fflush(stdout);
     const std::vector<acqbench::SoakResult> results = acqbench::runSoak(soak);
-    JsonArray runs;
+    JSONArray runs;
     bool passed = true;
     for (const acqbench::SoakResult& r : results) {
         std::println("  {:<10} {:>5} ch x {:>8.1f} Hz {:>7.1f} s  samples {:>10}  blocks {:>8}  lost {:>6}  reported {:>6}  "
@@ -836,7 +836,7 @@ int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
     }
     std::fflush(stdout);
     if (!json.empty()) {
-        const JsonObject report{{"tool", "mne_acq_bench"},
+        const JSONObject report{{"tool", "mne_acq_bench"},
                                 {"mode", "soak"},
                                 {"version", MNE_CPP_VERSION},
                                 {"build", acq_build_hash()},
@@ -847,7 +847,7 @@ int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
                                 {"passed", passed},
                                 {"runs", runs}};
         std::ofstream file(path_from_utf8(json), std::ios::binary | std::ios::trunc);
-        file << JsonDocument(report).to_json();
+        file << JSONDocument(report).to_json();
         if (!file.flush()) {
             Log::critical("Cannot write {}", json);
             return 1;
@@ -862,9 +862,9 @@ int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
 
 bool writeJson(const std::string& path, const std::vector<Metric>& metrics, const Settings& s)
 {
-    JsonArray list;
+    JSONArray list;
     for (const Metric& m : metrics) {
-        JsonObject metric{{"name", m.name},
+        JSONObject metric{{"name", m.name},
                           {"value", m.value},
                           {"unit", m.unit},
                           {"better", m.higherIsBetter ? "higher" : "lower"},
@@ -876,7 +876,7 @@ bool writeJson(const std::string& path, const std::vector<Metric>& metrics, cons
         }
         list.append(metric);
     }
-    const JsonObject report{{"tool", "mne_acq_bench"},
+    const JSONObject report{{"tool", "mne_acq_bench"},
                             {"version", MNE_CPP_VERSION},
                             {"build", acq_build_hash()},
                             {"quick", s.quick},
@@ -885,7 +885,7 @@ bool writeJson(const std::string& path, const std::vector<Metric>& metrics, cons
                             {"threads", static_cast<int>(std::thread::hardware_concurrency())},
                             {"metrics", list}};
     std::ofstream file(path_from_utf8(path), std::ios::binary | std::ios::trunc);
-    file << JsonDocument(report).to_json();
+    file << JSONDocument(report).to_json();
     return static_cast<bool>(file.flush());
 }
 } // namespace

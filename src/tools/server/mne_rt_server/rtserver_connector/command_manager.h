@@ -23,10 +23,10 @@
  * description via @c insert(std::string, std::string), one at a time by handing
  * over a fully-formed @c Command via @c insert(std::string, Command) (the
  * manager becomes the owner that routes the replies of the stored copy),
- * or in bulk by loading a @c mne::JsonDocument that describes a whole
+ * or in bulk by loading a @c mne::JSONDocument that describes a whole
  * command set in the same JSON layout the server itself emits when a
  * client asks for its command list. The CTOR overload that takes a
- * JSON text or a @c mne::JsonDocument is the convenience entry point for
+ * JSON text or a @c mne::JSONDocument is the convenience entry point for
  * that bulk path.
  *
  * Outbound traffic uses three callback channels. @c commandMapChanged() notifies
@@ -105,7 +105,7 @@ public:
      * @param[in] p_jsonDoc      Document holding a "commands" object.
      * @param[in] p_bIsActive    If the manager executes parsed commands (optional, default true).
      */
-    explicit CommandManager(const mne::JsonDocument& p_jsonDoc, bool p_bIsActive = true);
+    explicit CommandManager(const mne::JSONDocument& p_jsonDoc, bool p_bIsActive = true);
 
     CommandManager(const CommandManager&) = delete;
     CommandManager& operator=(const CommandManager&) = delete;
@@ -138,7 +138,7 @@ public:
      *
      * @param[in] p_jsonDocument     Document holding a "commands" object.
      */
-    void insert(const mne::JsonDocument& p_jsonDocument);
+    void insert(const mne::JSONDocument& p_jsonDocument);
 
     //=========================================================================================================
     /**
@@ -219,7 +219,7 @@ private:
     void commandMapChanged();
 
     bool m_bIsActive;                                           /**< Whether parsed commands are executed. */
-    mne::JsonDocument m_jsonDocumentOrigin;                     /**< Document the manager was constructed from. */
+    mne::JSONDocument m_jsonDocumentOrigin;                     /**< Document the manager was constructed from. */
     std::map<std::string, Command> m_qMapCommands;              /**< Lookup table of the available commands. */
     std::vector<CommandMapChangedCallback> m_commandMapChanged; /**< Callbacks of a schema change. */
     std::vector<TriggeredCallback> m_triggered;                 /**< Callbacks of @ref triggered. */

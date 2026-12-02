@@ -255,14 +255,14 @@ std::optional<std::string> inflateText(std::span<const std::uint8_t> data)
 }
 
 // One tEXt, zTXt or iTXt chunk, or nothing when it is damaged
-std::optional<PngText> readTextChunk(std::string_view type, std::span<const std::uint8_t> data)
+std::optional<PNGText> readTextChunk(std::string_view type, std::span<const std::uint8_t> data)
 {
     const std::string_view body(reinterpret_cast<const char*>(data.data()), data.size());
     const std::size_t keywordEnd = body.find('\0');
     if (keywordEnd == std::string_view::npos || keywordEnd == 0) {
         return std::nullopt;
     }
-    PngText chunk{latin1_to_utf8(body.substr(0, keywordEnd)), {}};
+    PNGText chunk{latin1_to_utf8(body.substr(0, keywordEnd)), {}};
     const std::size_t at = keywordEnd + 1;
     if (type == "tEXt") {
         chunk.value = latin1_to_utf8(body.substr(at));
@@ -306,7 +306,7 @@ std::optional<PngText> readTextChunk(std::string_view type, std::span<const std:
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RasterImage::RasterImage(int width, int height, Rgb background)
+RasterImage::RasterImage(int width, int height, RGB background)
 : m_width(std::max(width, 0))
 , m_height(std::max(height, 0))
 , m_rgb(static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height) * 3)
@@ -316,7 +316,7 @@ RasterImage::RasterImage(int width, int height, Rgb background)
 
 //=============================================================================================================
 
-Rgb RasterImage::pixel(int x, int y) const
+RGB RasterImage::pixel(int x, int y) const
 {
     if (x < 0 || y < 0 || x >= m_width || y >= m_height) {
         return {};
@@ -327,14 +327,14 @@ Rgb RasterImage::pixel(int x, int y) const
 
 //=============================================================================================================
 
-void RasterImage::set_pixel(int x, int y, Rgb color)
+void RasterImage::set_pixel(int x, int y, RGB color)
 {
     blend(x, y, color, kFullCoverage);
 }
 
 //=============================================================================================================
 
-void RasterImage::fill(Rgb color)
+void RasterImage::fill(RGB color)
 {
     for (std::size_t i = 0; i < m_rgb.size(); i += 3) {
         m_rgb[i] = color.r;
@@ -345,7 +345,7 @@ void RasterImage::fill(Rgb color)
 
 //=============================================================================================================
 
-void RasterImage::blend(int x, int y, Rgb color, int coverage)
+void RasterImage::blend(int x, int y, RGB color, int coverage)
 {
     if (x < 0 || y < 0 || x >= m_width || y >= m_height || coverage <= 0) {
         return;
@@ -361,7 +361,7 @@ void RasterImage::blend(int x, int y, Rgb color, int coverage)
 
 //=============================================================================================================
 
-void RasterImage::blend_pixel(int x, int y, Rgb color, int alpha)
+void RasterImage::blend_pixel(int x, int y, RGB color, int alpha)
 {
     if (x < 0 || y < 0 || x >= m_width || y >= m_height || alpha <= 0) {
         return;
@@ -378,7 +378,7 @@ void RasterImage::blend_pixel(int x, int y, Rgb color, int alpha)
 
 //=============================================================================================================
 
-void RasterImage::fill_polygon(std::span<const PointF> points, Rgb color, int opacity)
+void RasterImage::fill_polygon(std::span<const PointF> points, RGB color, int opacity)
 {
     const std::span<const PointF> contours[1] = {points};
     fill_contours(contours, color, opacity);
@@ -386,7 +386,7 @@ void RasterImage::fill_polygon(std::span<const PointF> points, Rgb color, int op
 
 //=============================================================================================================
 
-void RasterImage::fill_polygons(std::span<const std::vector<PointF>> polygons, Rgb color, int opacity)
+void RasterImage::fill_polygons(std::span<const std::vector<PointF>> polygons, RGB color, int opacity)
 {
     const std::vector<std::span<const PointF>> contours(polygons.begin(), polygons.end());
     fill_contours(contours, color, opacity);
@@ -394,7 +394,7 @@ void RasterImage::fill_polygons(std::span<const std::vector<PointF>> polygons, R
 
 //=============================================================================================================
 
-void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygons, Rgb color, int opacity)
+void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygons, RGB color, int opacity)
 {
     if (m_width == 0 || m_height == 0 || opacity <= 0) {
         return;
@@ -482,7 +482,7 @@ void RasterImage::fill_contours(std::span<const std::span<const PointF>> polygon
 
 //=============================================================================================================
 
-void RasterImage::draw_text(int x, int baseline, std::string_view text, Rgb color, int scale)
+void RasterImage::draw_text(int x, int baseline, std::string_view text, RGB color, int scale)
 {
     scale = std::max(scale, 1);
     const int top = baseline - 7 * scale;
@@ -505,7 +505,7 @@ void RasterImage::draw_text(int x, int baseline, std::string_view text, Rgb colo
 
 //=============================================================================================================
 
-std::vector<std::uint8_t> RasterImage::encode_png(const std::vector<PngText>& text) const
+std::vector<std::uint8_t> RasterImage::encode_png(const std::vector<PNGText>& text) const
 {
     std::vector<std::uint8_t> png(kPngSignature.begin(), kPngSignature.end());
 
@@ -517,7 +517,7 @@ std::vector<std::uint8_t> RasterImage::encode_png(const std::vector<PngText>& te
     appendChunk(png, "IHDR", header);
 
     // Text before the image data, so readers that stop at the image data still find it
-    for (const PngText& chunk : text) {
+    for (const PNGText& chunk : text) {
         const std::optional<std::string> keyword = pngKeyword(chunk.keyword);
         if (!keyword) {
             continue;
@@ -666,9 +666,9 @@ Expected<RasterImage> RasterImage::decode_png(std::span<const std::uint8_t> png)
 
 //=============================================================================================================
 
-std::vector<PngText> RasterImage::png_text(std::span<const std::uint8_t> png)
+std::vector<PNGText> RasterImage::png_text(std::span<const std::uint8_t> png)
 {
-    std::vector<PngText> text;
+    std::vector<PNGText> text;
     if (!hasPngSignature(png)) {
         return text;
     }
@@ -679,7 +679,7 @@ std::vector<PngText> RasterImage::png_text(std::span<const std::uint8_t> png)
         }
         const std::string_view type(reinterpret_cast<const char*>(png.data() + at + 4), 4);
         if (type == "tEXt" || type == "zTXt" || type == "iTXt") {
-            if (std::optional<PngText> chunk = readTextChunk(type, png.subspan(at + 8, length))) {
+            if (std::optional<PNGText> chunk = readTextChunk(type, png.subspan(at + 8, length))) {
                 text.push_back(std::move(*chunk));
             }
         } else if (type == "IEND") {
@@ -708,7 +708,7 @@ Expected<RasterImage> RasterImage::load_png(const std::filesystem::path& path)
 
 //=============================================================================================================
 
-Expected<void> RasterImage::save_png(const std::filesystem::path& path, const std::vector<PngText>& text) const
+Expected<void> RasterImage::save_png(const std::filesystem::path& path, const std::vector<PNGText>& text) const
 {
     const std::vector<std::uint8_t> png = encode_png(text);
     std::ofstream out(path, std::ios::binary | std::ios::trunc);

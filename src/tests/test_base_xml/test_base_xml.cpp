@@ -48,15 +48,15 @@ namespace
 {
 
 /** The element tree QXmlStreamReader sees, or nothing if it finds the document malformed. */
-std::optional<XmlElement> qtTree(std::string_view document)
+std::optional<XMLElement> qtTree(std::string_view document)
 {
     QXmlStreamReader xml(QByteArray(document.data(), qsizetype(document.size())));
-    std::vector<XmlElement> open;
-    std::optional<XmlElement> root;
+    std::vector<XMLElement> open;
+    std::optional<XMLElement> root;
     while (!xml.atEnd()) {
         switch (xml.readNext()) {
             case QXmlStreamReader::StartElement: {
-                XmlElement element;
+                XMLElement element;
                 element.name = xml.qualifiedName().toString().toStdString();
                 // Qt reports namespace declarations apart; the documents here declare them before other attributes
                 for (const QXmlStreamNamespaceDeclaration& ns : xml.namespaceDeclarations())
@@ -67,7 +67,7 @@ std::optional<XmlElement> qtTree(std::string_view document)
                 break;
             }
             case QXmlStreamReader::EndElement: {
-                XmlElement done = std::move(open.back());
+                XMLElement done = std::move(open.back());
                 open.pop_back();
                 if (open.empty())
                     root = std::move(done);
@@ -88,7 +88,7 @@ std::optional<XmlElement> qtTree(std::string_view document)
     return root;
 }
 
-bool same(const XmlElement& a, const XmlElement& b)
+bool same(const XMLElement& a, const XMLElement& b)
 {
     if (a.name != b.name || a.attributes != b.attributes || a.text != b.text || a.children.size() != b.children.size())
         return false;
@@ -150,9 +150,9 @@ void TestBaseXml::readsWellFormedDocumentsLikeQt()
 {
     QFETCH(QByteArray, document);
     const std::string_view text(document.constData(), std::size_t(document.size()));
-    const std::optional<XmlElement> qt = qtTree(text);
+    const std::optional<XMLElement> qt = qtTree(text);
     QVERIFY(qt.has_value());
-    const Expected<XmlElement> ours = parse_xml(text);
+    const Expected<XMLElement> ours = parse_xml(text);
     QVERIFY2(ours.has_value(), ours ? "" : ours.error().what());
     QVERIFY(same(*ours, *qt));
 }
@@ -185,7 +185,7 @@ void TestBaseXml::rejectsMalformedDocumentsLikeQt()
     QFETCH(QByteArray, document);
     const std::string_view text(document.constData(), std::size_t(document.size()));
     QVERIFY(!qtTree(text).has_value());
-    const Expected<XmlElement> ours = parse_xml(text);
+    const Expected<XMLElement> ours = parse_xml(text);
     QVERIFY(!ours.has_value());
     QCOMPARE(ours.error().code, ErrorCode::Format);
 }
@@ -194,10 +194,10 @@ void TestBaseXml::rejectsMalformedDocumentsLikeQt()
 
 void TestBaseXml::findsAttributesAndChildrenByName()
 {
-    const Expected<XmlElement> root = parse_xml("<egi:sensors xmlns:egi='u'><egi:sensor id='7'><x>1</x><x>2</x></egi:sensor></egi:sensors>");
+    const Expected<XMLElement> root = parse_xml("<egi:sensors xmlns:egi='u'><egi:sensor id='7'><x>1</x><x>2</x></egi:sensor></egi:sensors>");
     QVERIFY(root.has_value());
     QCOMPARE(root->local_name(), std::string_view("sensors"));
-    const XmlElement* sensor = root->child("sensor");
+    const XMLElement* sensor = root->child("sensor");
     QVERIFY(sensor != nullptr);
     QCOMPARE(sensor->name, std::string("egi:sensor"));
     QCOMPARE(*sensor->attribute("id"), std::string("7"));
@@ -218,9 +218,9 @@ void TestBaseXml::readsDeeplyNestedDocuments()
     document += "leaf";
     for (int i = 0; i < depth; ++i)
         document += "</a>";
-    const Expected<XmlElement> root = parse_xml(document);
+    const Expected<XMLElement> root = parse_xml(document);
     QVERIFY(root.has_value());
-    const XmlElement* element = &*root;
+    const XMLElement* element = &*root;
     for (int i = 1; i < depth; ++i)
         element = &element->children.front();
     QCOMPARE(element->text, std::string("leaf"));
@@ -237,17 +237,17 @@ void TestBaseXml::readsFilesAndNamesThemInErrors()
     QVERIFY(write_text_file(good, "<a><b>1</b></a>").has_value());
     QVERIFY(write_text_file(bad, "<a>\n<b></a>").has_value());
 
-    const Expected<XmlElement> read = read_xml_file(good);
+    const Expected<XMLElement> read = read_xml_file(good);
     QVERIFY(read.has_value());
     QCOMPARE(read->child("b")->text, std::string("1"));
 
-    const Expected<XmlElement> malformed = read_xml_file(bad);
+    const Expected<XMLElement> malformed = read_xml_file(bad);
     QVERIFY(!malformed.has_value());
     QCOMPARE(malformed.error().code, ErrorCode::Format);
     const std::string message = malformed.error().what();
     QVERIFY2(message.find("bad.xml") != std::string::npos && message.find("line 2") != std::string::npos, message.c_str());
 
-    const Expected<XmlElement> missing = read_xml_file(std::filesystem::path(dir.path().toStdString()) / "missing.xml");
+    const Expected<XMLElement> missing = read_xml_file(std::filesystem::path(dir.path().toStdString()) / "missing.xml");
     QVERIFY(!missing.has_value());
     QCOMPARE(missing.error().code, ErrorCode::Io);
 }

@@ -113,10 +113,10 @@ int main()
     //! [mna_registry_loader_usage]
     OperationRegistry& registry = OperationRegistry::instance();
     const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
-    registry.register_op_func("ex_constant", [](const MnaValues&, const JsonObject& attrs) -> MnaValues {
+    registry.register_op_func("ex_constant", [](const MnaValues&, const JSONObject& attrs) -> MnaValues {
         return {{"out", attrs["value"].to_double()}};
     });
-    registry.register_op_func("ex_affine", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
+    registry.register_op_func("ex_affine", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
         return {{"out", attrs["gain"].to_double(1.0) * std::any_cast<double>(inputs.at("in")) + attrs["offset"].to_double(0.0)}};
     });
     //! [mna_registry_loader_usage]
@@ -200,7 +200,7 @@ int main()
     const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
     //! [mna_verification_usage]
     // gain is 2 again, so shift::out = 2 * -2 + 0.5 = -3.5 fails the check
-    ok &= expect(!verdict.passed && verdict.actual_value == JsonValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
+    ok &= expect(!verdict.passed && verdict.actual_value == JSONValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
                      provenance.mne_cpp_version == MNE_CPP_VERSION && provenance.input_hashes.contains("in"),
                  "MnaVerification: " + verdict.message);
 

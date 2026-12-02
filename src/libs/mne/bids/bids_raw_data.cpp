@@ -170,10 +170,10 @@ void applyElectrodePositions(Info& info,
 }
 
 //=========================================================================================================
-mne::JsonDocument readJsonFile(const std::filesystem::path& path)
+mne::JSONDocument readJsonFile(const std::filesystem::path& path)
 {
     const mne::Expected<std::string> text = mne::read_text_file(path);
-    return text ? mne::JsonDocument::from_json(*text) : mne::JsonDocument();
+    return text ? mne::JSONDocument::from_json(*text) : mne::JSONDocument();
 }
 
 //=========================================================================================================
@@ -181,8 +181,8 @@ void readSidecarJson(const std::filesystem::path& path,
                      Info& info,
                      BIDSRawData& data)
 {
-    const mne::JsonDocument doc = readJsonFile(path);
-    const mne::JsonObject& json = doc.object();
+    const mne::JSONDocument doc = readJsonFile(path);
+    const mne::JSONObject& json = doc.object();
     if (json.empty())
         return;
 
@@ -338,10 +338,10 @@ std::vector<BIDSElectrode> buildElectrodeRecords(const Info& info)
 }
 
 //=========================================================================================================
-mne::JsonObject buildSidecarJson(const BIDSRawData& data,
+mne::JSONObject buildSidecarJson(const BIDSRawData& data,
                                  const BIDSPath& bidsPath)
 {
-    mne::JsonObject json;
+    mne::JSONObject json;
     const Info& info = data.raw.info;
     const std::string& datatype = bidsPath.datatype();
 
@@ -924,7 +924,7 @@ BIDSPath BIDSRawData::write(const BIDSPath& bidsPath,
             return result;
         }
 
-        if (!mne::write_text_file(sidecarPath, mne::JsonDocument(buildSidecarJson(*this, bidsPath)).to_json())) {
+        if (!mne::write_text_file(sidecarPath, mne::JSONDocument(buildSidecarJson(*this, bidsPath)).to_json())) {
             mne::Log::warning("[BIDSRawData::write] Failed to write sidecar JSON");
             return result;
         }

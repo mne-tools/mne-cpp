@@ -77,8 +77,8 @@ inline bool matches_png(const mne::RasterImage& rgb, const std::string& path)
     int differing = 0;
     for (int y = 0; y < rgb.height(); ++y) {
         for (int x = 0; x < rgb.width(); ++x) {
-            const mne::Rgb a = rgb.pixel(x, y);
-            const mne::Rgb b = expected->pixel(x, y);
+            const mne::RGB a = rgb.pixel(x, y);
+            const mne::RGB b = expected->pixel(x, y);
             differing += std::max({std::abs(a.r - b.r), std::abs(a.g - b.g), std::abs(a.b - b.b)}) > 2 ? 1 : 0;
         }
     }

@@ -19,7 +19,7 @@
  *
  * Two wire dialects are accepted on the same entry point. CLI input is
  * whitespace-tokenised into a command keyword plus string arguments;
- * JSON input is decoded with @c mne::JsonDocument and may contain either a
+ * JSON input is decoded with @c mne::JSONDocument and may contain either a
  * single command object or an array of commands, allowing batched
  * requests in one round-trip. In either case the result is the same
  * untyped @ref RTSERVER::RawCommand handed to the observers — the type-aware

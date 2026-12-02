@@ -301,7 +301,7 @@ public:
     }
 
 private:
-    static Rgb rgb(Color c)
+    static RGB rgb(Color c)
     {
         return {c.r, c.g, c.b};
     }

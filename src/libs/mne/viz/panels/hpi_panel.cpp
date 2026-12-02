@@ -128,7 +128,7 @@ std::string fixed(double value, const char* unit)
 HpiPanel::HpiPanel()
 : Panel("HpiSettingsView", "HPI Fitting")
 , m_frequencies{293, 307, 314, 321}
-, m_presets(JsonDocument::from_json(kVectorViewPresets).object())
+, m_presets(JSONDocument::from_json(kVectorViewPresets).object())
 {
     SettingsForm& f = form();
     SettingField file = make(kDigitizerFile, SettingField::Kind::Path, "Load digitizers:", std::string(), kSetup);
@@ -202,13 +202,13 @@ void HpiPanel::changed(const std::string& key)
         report_frequencies();
     } else if (key == kCoilPreset) {
         const std::string name = form().get<std::string>(kCoilPreset);
-        for (const JsonValue& entry : m_presets[std::to_string(m_frequencies.size())].to_array()) {
-            const JsonObject& preset = entry.to_object();
+        for (const JSONValue& entry : m_presets[std::to_string(m_frequencies.size())].to_array()) {
+            const JSONObject& preset = entry.to_object();
             if (preset["name"].to_std_string() == name) {
                 std::vector<int> coils;
-                const JsonArray& values = preset["coils"].to_array();
+                const JSONArray& values = preset["coils"].to_array();
                 coils.reserve(values.size());
-                for (const JsonValue& coil : values) {
+                for (const JSONValue& coil : values) {
                     coils.push_back(coil.to_int());
                 }
                 set_coil_frequencies(coils);
@@ -313,10 +313,10 @@ void HpiPanel::setup_presets()
 
 std::vector<std::string> HpiPanel::coil_presets() const
 {
-    const JsonArray& presets = m_presets[std::to_string(m_frequencies.size())].to_array();
+    const JSONArray& presets = m_presets[std::to_string(m_frequencies.size())].to_array();
     std::vector<std::string> names;
     names.reserve(presets.size());
-    for (const JsonValue& entry : presets) {
+    for (const JSONValue& entry : presets) {
         names.push_back(entry.to_object()["name"].to_std_string());
     }
     return names;
@@ -441,9 +441,9 @@ bool HpiPanel::load_coil_presets(const std::filesystem::path& file)
         Log::warning("Cannot read HPI coil presets: {}", text.error().what());
         return false;
     }
-    JsonParseError error;
-    const JsonDocument presets = JsonDocument::from_json(*text, &error);
-    if (error.error != JsonParseError::NoError || !presets.is_object()) {
+    JSONParseError error;
+    const JSONDocument presets = JSONDocument::from_json(*text, &error);
+    if (error.error != JSONParseError::NoError || !presets.is_object()) {
         Log::warning("{} holds no JSON object of HPI coil presets", utf8_from_path(file));
         return false;
     }

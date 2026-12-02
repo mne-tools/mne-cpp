@@ -75,9 +75,9 @@ MnaNodeExecMode execModeFromString(std::string_view text)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaNode::to_json() const
+JSONObject MnaNode::to_json() const
 {
-    JsonObject json = extras;
+    JSONObject json = extras;
     json["id"] = id;
     json["op_type"] = op_type;
     json["exec_mode"] = execModeToString(exec_mode);
@@ -87,14 +87,14 @@ JsonObject MnaNode::to_json() const
 
     if (exec_mode == MnaNodeExecMode::Ipc) {
         json["ipc_command"] = ipc_command;
-        json["ipc_args"] = JsonArray::from_string_list(ipc_args);
+        json["ipc_args"] = JSONArray::from_string_list(ipc_args);
         json["ipc_work_dir"] = ipc_work_dir;
         json["ipc_transport"] = ipc_transport;
     }
     if (exec_mode == MnaNodeExecMode::Script) {
         json["script"] = script.to_json();
     }
-    if (JsonObject verificationJson = verification.to_json(); !verificationJson.empty()) {
+    if (JSONObject verificationJson = verification.to_json(); !verificationJson.empty()) {
         json["verification"] = std::move(verificationJson);
     }
     if (!tool_version.empty())
@@ -107,7 +107,7 @@ JsonObject MnaNode::to_json() const
 
 //=============================================================================================================
 
-MnaNode MnaNode::from_json(const JsonObject& json)
+MnaNode MnaNode::from_json(const JSONObject& json)
 {
     MnaNode node;
     node.id = json["id"].to_std_string();
@@ -137,14 +137,14 @@ MnaNode MnaNode::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaNode::to_cbor() const
+CBORMap MnaNode::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaNode MnaNode::from_cbor(const CborMap& cbor)
+MnaNode MnaNode::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

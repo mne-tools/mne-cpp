@@ -109,11 +109,11 @@ std::filesystem::path FigureWriter::save(const Image& image, const std::string& 
     if (!enabled()) {
         return {};
     }
-    RasterImage rgb(image.width, image.height, Rgb{255, 255, 255});
+    RasterImage rgb(image.width, image.height, RGB{255, 255, 255});
     for (int y = 0; y < image.height; ++y) {
         for (int x = 0; x < image.width; ++x) {
             const Color c = image.pixel(x, y);
-            rgb.blend_pixel(x, y, Rgb{c.r, c.g, c.b}, c.a);
+            rgb.blend_pixel(x, y, RGB{c.r, c.g, c.b}, c.a);
         }
     }
     return save(rgb, name, caption);

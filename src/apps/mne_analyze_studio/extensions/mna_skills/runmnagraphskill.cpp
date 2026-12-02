@@ -122,7 +122,7 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
 
     const QByteArray inputsJson = QJsonDocument(nodeState.parameters.value("graph_inputs").toObject()).toJson(QJsonDocument::Compact);
     MnaValues graphInputs;
-    const JsonDocument inputsDocument = JsonDocument::from_json(inputsJson.toStdString());
+    const JSONDocument inputsDocument = JSONDocument::from_json(inputsJson.toStdString());
     for (const auto& [key, value] : inputsDocument.object()) {
         graphInputs.emplace(key, value);
     }

@@ -500,8 +500,8 @@ void TestVizRender::rasterFillsWholePixelsOfAlignedRects()
         for (int x = 0; x < 8; ++x) {
             const bool white = x >= 2 && x < 6 && y >= 3 && y < 5;
             const bool red = x < 2 && y < 2;
-            QCOMPARE(image.pixel(x, y), (white ? Rgb{255, 255, 255} : red ? Rgb{128, 0, 0}
-                                                                          : Rgb{}));
+            QCOMPARE(image.pixel(x, y), (white ? RGB{255, 255, 255} : red ? RGB{128, 0, 0}
+                                                                          : RGB{}));
         }
     }
 }
@@ -517,8 +517,8 @@ void TestVizRender::rasterClipsShapesAndText()
     canvas.draw_text(Rect{0, 0, 20, 20}, Align::Left | Align::Top, "WW");
     const RasterImage image = to_raster(canvas.display_list());
     for (int y = 0; y < 20; ++y) {
-        QCOMPARE(image.pixel(5, y), (Rgb{0, 0, 0}));
-        QCOMPARE(image.pixel(15, y), (Rgb{255, 255, 255}));
+        QCOMPARE(image.pixel(5, y), (RGB{0, 0, 0}));
+        QCOMPARE(image.pixel(15, y), (RGB{255, 255, 255}));
     }
 }
 
@@ -533,9 +533,9 @@ void TestVizRender::rasterScalesTheFigure()
     const RasterImage image = to_raster(canvas.display_list(), options);
     QCOMPARE(image.width(), 8);
     QCOMPARE(image.height(), 6);
-    QCOMPARE(image.pixel(2, 2), (Rgb{255, 255, 255}));
-    QCOMPARE(image.pixel(3, 3), (Rgb{255, 255, 255}));
-    QCOMPARE(image.pixel(4, 4), (Rgb{10, 20, 30}));
+    QCOMPARE(image.pixel(2, 2), (RGB{255, 255, 255}));
+    QCOMPARE(image.pixel(3, 3), (RGB{255, 255, 255}));
+    QCOMPARE(image.pixel(4, 4), (RGB{10, 20, 30}));
 }
 
 //=============================================================================================================
@@ -554,7 +554,7 @@ void TestVizRender::cubicPathsFlattenAndExport()
     // The curve passes through its midpoint B(0.5) = (20, 10)
     const RasterImage image = to_raster(canvas.display_list());
     QVERIFY(image.pixel(20, 9).r < 128);
-    QCOMPARE(image.pixel(20, 18), (Rgb{255, 255, 255}));
+    QCOMPARE(image.pixel(20, 18), (RGB{255, 255, 255}));
 }
 
 //=============================================================================================================

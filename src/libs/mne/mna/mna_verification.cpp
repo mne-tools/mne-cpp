@@ -37,9 +37,9 @@ using namespace mne;
 // MnaVerificationCheck
 //=============================================================================================================
 
-JsonObject MnaVerificationCheck::to_json() const
+JSONObject MnaVerificationCheck::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     json["id"] = id;
     json["description"] = description;
     json["phase"] = phase;
@@ -56,7 +56,7 @@ JsonObject MnaVerificationCheck::to_json() const
 
 //=============================================================================================================
 
-MnaVerificationCheck MnaVerificationCheck::from_json(const JsonObject& json)
+MnaVerificationCheck MnaVerificationCheck::from_json(const JSONObject& json)
 {
     MnaVerificationCheck c;
     c.id = json["id"].to_std_string();
@@ -73,14 +73,14 @@ MnaVerificationCheck MnaVerificationCheck::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaVerificationCheck::to_cbor() const
+CBORMap MnaVerificationCheck::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaVerificationCheck MnaVerificationCheck::from_cbor(const CborMap& cbor)
+MnaVerificationCheck MnaVerificationCheck::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }
@@ -89,14 +89,14 @@ MnaVerificationCheck MnaVerificationCheck::from_cbor(const CborMap& cbor)
 // MnaVerificationResult
 //=============================================================================================================
 
-JsonObject MnaVerificationResult::to_json() const
+JSONObject MnaVerificationResult::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     json["check_id"] = check_id;
     json["passed"] = passed;
     json["severity"] = severity;
     json["message"] = message;
-    json["actual_value"] = actual_value.is_undefined() ? JsonValue() : actual_value;
+    json["actual_value"] = actual_value.is_undefined() ? JSONValue() : actual_value;
     if (evaluated_at) {
         json["evaluated_at"] = format_iso8601(*evaluated_at, true);
     }
@@ -105,7 +105,7 @@ JsonObject MnaVerificationResult::to_json() const
 
 //=============================================================================================================
 
-MnaVerificationResult MnaVerificationResult::from_json(const JsonObject& json)
+MnaVerificationResult MnaVerificationResult::from_json(const JSONObject& json)
 {
     MnaVerificationResult r;
     r.check_id = json["check_id"].to_std_string();
@@ -119,14 +119,14 @@ MnaVerificationResult MnaVerificationResult::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaVerificationResult::to_cbor() const
+CBORMap MnaVerificationResult::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaVerificationResult MnaVerificationResult::from_cbor(const CborMap& cbor)
+MnaVerificationResult MnaVerificationResult::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }
@@ -135,11 +135,11 @@ MnaVerificationResult MnaVerificationResult::from_cbor(const CborMap& cbor)
 // MnaProvenance
 //=============================================================================================================
 
-JsonObject MnaProvenance::to_json() const
+JSONObject MnaProvenance::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     if (!input_hashes.empty()) {
-        JsonObject hashes;
+        JSONObject hashes;
         for (const auto& [port, hash] : input_hashes) {
             hashes.insert(port, hash);
         }
@@ -172,7 +172,7 @@ JsonObject MnaProvenance::to_json() const
 
 //=============================================================================================================
 
-MnaProvenance MnaProvenance::from_json(const JsonObject& json)
+MnaProvenance MnaProvenance::from_json(const JSONObject& json)
 {
     MnaProvenance p;
     for (const auto& [port, hash] : json["input_hashes"].to_object()) {
@@ -194,14 +194,14 @@ MnaProvenance MnaProvenance::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaProvenance::to_cbor() const
+CBORMap MnaProvenance::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaProvenance MnaProvenance::from_cbor(const CborMap& cbor)
+MnaProvenance MnaProvenance::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }
@@ -210,9 +210,9 @@ MnaProvenance MnaProvenance::from_cbor(const CborMap& cbor)
 // MnaVerification
 //=============================================================================================================
 
-JsonObject MnaVerification::to_json() const
+JSONObject MnaVerification::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     if (!explanation.empty()) {
         json["explanation"] = explanation;
     }
@@ -225,7 +225,7 @@ JsonObject MnaVerification::to_json() const
     if (!post_results.empty()) {
         json["post_results"] = detail::to_json_array(post_results);
     }
-    if (JsonObject provenanceJson = provenance.to_json(); !provenanceJson.empty()) {
+    if (JSONObject provenanceJson = provenance.to_json(); !provenanceJson.empty()) {
         json["provenance"] = std::move(provenanceJson);
     }
     return json;
@@ -233,7 +233,7 @@ JsonObject MnaVerification::to_json() const
 
 //=============================================================================================================
 
-MnaVerification MnaVerification::from_json(const JsonObject& json)
+MnaVerification MnaVerification::from_json(const JSONObject& json)
 {
     MnaVerification v;
     v.explanation = json["explanation"].to_std_string();
@@ -248,14 +248,14 @@ MnaVerification MnaVerification::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaVerification::to_cbor() const
+CBORMap MnaVerification::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaVerification MnaVerification::from_cbor(const CborMap& cbor)
+MnaVerification MnaVerification::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

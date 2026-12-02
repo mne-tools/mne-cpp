@@ -149,7 +149,7 @@ public:
     /**
      * @param[in] p_MetaData     The meta data of the connector.
      */
-    inline void setMetaData(const mne::JsonObject& p_MetaData);
+    inline void setMetaData(const mne::JSONObject& p_MetaData);
 
     //=========================================================================================================
     /**
@@ -197,7 +197,7 @@ protected:
      */
     void remitRawBuffer(std::shared_ptr<const Eigen::MatrixXf> p_buffer);
 
-    mne::JsonObject m_qJsonObjectMetaData; /**< The meta data of the connector. */
+    mne::JSONObject m_qJsonObjectMetaData; /**< The meta data of the connector. */
 
     RTSERVER::CommandManager m_commandManager; /**< The CommandManager of the connector. */
 
@@ -226,7 +226,7 @@ inline bool IConnector::isActive() const
 
 //=============================================================================================================
 
-inline void IConnector::setMetaData(const mne::JsonObject& p_MetaData)
+inline void IConnector::setMetaData(const mne::JSONObject& p_MetaData)
 {
     m_qJsonObjectMetaData = p_MetaData;
 }

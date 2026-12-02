@@ -51,15 +51,15 @@ bool contains(const std::string& text, const std::string& part)
 }
 
 /** @return A "commands" document with one command and one parameter of @p type. */
-mne::JsonDocument oneCommandDocument(const std::string& name, const std::string& description, const std::string& param, const std::string& type)
+mne::JSONDocument oneCommandDocument(const std::string& name, const std::string& description, const std::string& param, const std::string& type)
 {
-    mne::JsonObject params;
+    mne::JSONObject params;
     if (!param.empty()) {
-        params.insert(param, mne::JsonObject{{"type", type}, {"description", "Client ID"}});
+        params.insert(param, mne::JSONObject{{"type", type}, {"description", "Client ID"}});
     }
-    mne::JsonObject commands;
-    commands.insert(name, mne::JsonObject{{"description", description}, {"parameters", params}});
-    return mne::JsonDocument(mne::JsonObject{{"commands", commands}});
+    mne::JSONObject commands;
+    commands.insert(name, mne::JSONObject{{"description", description}, {"parameters", params}});
+    return mne::JSONDocument(mne::JSONObject{{"commands", commands}});
 }
 
 } // namespace
@@ -238,7 +238,7 @@ void TestRtServerCommands::testCommandWithParamsAndDescriptions()
 
 void TestRtServerCommands::testCommandFromJson()
 {
-    const mne::JsonDocument doc = oneCommandDocument("measinfo", "Get measurement info", "id", "int");
+    const mne::JSONDocument doc = oneCommandDocument("measinfo", "Get measurement info", "id", "int");
     Command cmd("measinfo", doc.object().value("commands").to_object().value("measinfo").to_object(), true);
     QCOMPARE(cmd.command(), std::string("measinfo"));
     QCOMPARE(cmd.description(), std::string("Get measurement info"));
@@ -274,9 +274,9 @@ void TestRtServerCommands::testCommandAssignment()
 void TestRtServerCommands::testCommandToJsonObject()
 {
     Command cmd("measinfo", "Get info", {"id"}, {CommandValue("0")}, {"Client ID"}, true);
-    const mne::JsonObject json = cmd.toJsonObject();
+    const mne::JSONObject json = cmd.toJsonObject();
     QCOMPARE(json.value("description").to_std_string(), std::string("Get info"));
-    const mne::JsonObject& params = json.value("parameters").to_object();
+    const mne::JSONObject& params = json.value("parameters").to_object();
     QVERIFY(params.contains("id"));
     QCOMPARE(params.value("id").to_object().value("description").to_std_string(), std::string("Client ID"));
     QCOMPARE(params.value("id").to_object().value("type").to_std_string(), std::string("QString"));
@@ -631,7 +631,7 @@ void TestRtServerCommands::testCommandParserGetRawCommand()
 
 void TestRtServerCommands::testCommandManagerFromJsonText()
 {
-    const std::string json = oneCommandDocument("stop", "Stop acquisition", "", "").to_json(mne::JsonDocument::Compact);
+    const std::string json = oneCommandDocument("stop", "Stop acquisition", "", "").to_json(mne::JSONDocument::Compact);
     CommandManager mgr(json);
     QVERIFY(mgr.hasCommand("stop"));
     QCOMPARE(mgr["stop"].description(), std::string("Stop acquisition"));
@@ -704,7 +704,7 @@ void TestRtServerCommands::testCommandReserializeRoundTrip()
 void TestRtServerCommands::testCommandEmptyParamsToJson()
 {
     Command cmd("help", "Show help", true);
-    const mne::JsonObject json = cmd.toJsonObject();
+    const mne::JSONObject json = cmd.toJsonObject();
     QCOMPARE(json.value("description").to_std_string(), std::string("Show help"));
     QVERIFY(json.value("parameters").is_object());
     QVERIFY(json.value("parameters").to_object().empty());
@@ -749,11 +749,11 @@ void TestRtServerCommands::testCommandManagerOverwriteCommand()
 
 void TestRtServerCommands::testCommandManagerInsertMultipleFromJson()
 {
-    mne::JsonObject commands;
-    commands.insert("start", mne::JsonObject{{"description", "Start acquisition"}, {"parameters", mne::JsonObject()}});
-    commands.insert("stop", mne::JsonObject{{"description", "Stop acquisition"}, {"parameters", mne::JsonObject()}});
-    commands.insert("help", mne::JsonObject{{"description", "Show help"}, {"parameters", mne::JsonObject()}});
-    CommandManager mgr(mne::JsonDocument(mne::JsonObject{{"commands", commands}}));
+    mne::JSONObject commands;
+    commands.insert("start", mne::JSONObject{{"description", "Start acquisition"}, {"parameters", mne::JSONObject()}});
+    commands.insert("stop", mne::JSONObject{{"description", "Stop acquisition"}, {"parameters", mne::JSONObject()}});
+    commands.insert("help", mne::JSONObject{{"description", "Show help"}, {"parameters", mne::JSONObject()}});
+    CommandManager mgr(mne::JSONDocument(mne::JSONObject{{"commands", commands}}));
     QCOMPARE(mgr.commandMap().size(), std::size_t(3));
     QVERIFY(mgr.hasCommand("start"));
     QVERIFY(mgr.hasCommand("stop"));

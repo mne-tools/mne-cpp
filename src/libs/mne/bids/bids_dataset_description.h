@@ -18,7 +18,7 @@
  * @c License); additional recommended/optional fields can be added
  * without breaking the JSON-pass-through wire format.
  *
- * I/O goes through mne::JsonDocument; missing required fields fall
+ * I/O goes through mne::JSONDocument; missing required fields fall
  * back to safe defaults (BIDS version pinned to the spec version this
  * library was tested against) so a partially-populated dataset still
  * round-trips.

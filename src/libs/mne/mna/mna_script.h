@@ -70,16 +70,16 @@ struct MNASHARED_EXPORT MnaScript
     bool keep_temp_file = false; ///< true → preserve temp script file after execution (debug aid)
 
     /** @return The script as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A script as written by to_json(). @return The script. */
-    static MnaScript from_json(const JsonObject& json);
+    static MnaScript from_json(const JSONObject& json);
 
     /** @return The script as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A script as written by to_cbor(). @return The script. */
-    static MnaScript from_cbor(const CborMap& cbor);
+    static MnaScript from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

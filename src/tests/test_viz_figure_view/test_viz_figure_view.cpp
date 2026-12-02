@@ -794,7 +794,7 @@ std::string png_caption(const std::filesystem::path& path)
 {
     std::ifstream in(path, std::ios::binary);
     const std::vector<std::uint8_t> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    for (const mne::PngText& chunk : mne::RasterImage::png_text(bytes)) {
+    for (const mne::PNGText& chunk : mne::RasterImage::png_text(bytes)) {
         if (chunk.keyword == "Description") {
             return chunk.value;
         }
@@ -806,7 +806,7 @@ void test_figure_writer()
 {
     const std::filesystem::path dir = std::filesystem::path(OUTPUT_DIR) / "figure_writer";
     std::filesystem::remove_all(dir);
-    const mne::RasterImage plain(40, 30, mne::Rgb{200, 30, 40});
+    const mne::RasterImage plain(40, 30, mne::RGB{200, 30, 40});
 
     // Nothing is written without MNE_CPP_FIGURE_DIR
     set_figure_dir(nullptr);
@@ -836,10 +836,10 @@ void test_figure_writer()
     CHECK(png_caption(second) == "Second figure, 3 \u00b5V \u2265 0");
     const mne::Expected<mne::RasterImage> figure = mne::RasterImage::load_png(second);
     // Twice the figure size; the rectangle is filled
-    CHECK(figure && figure->width() == 200 && figure->height() == 100 && figure->pixel(50, 30) == (mne::Rgb{70, 130, 180}));
+    CHECK(figure && figure->width() == 200 && figure->height() == 100 && figure->pixel(50, 30) == (mne::RGB{70, 130, 180}));
     // Transparent pixels of an RGBA image are white
     const mne::Expected<mne::RasterImage> composed = mne::RasterImage::load_png(third);
-    CHECK(composed && composed->pixel(0, 0) == (mne::Rgb{255, 255, 255}) && composed->pixel(1, 1) == (mne::Rgb{0, 0, 255}));
+    CHECK(composed && composed->pixel(0, 0) == (mne::RGB{255, 255, 255}) && composed->pixel(1, 1) == (mne::RGB{0, 0, 255}));
     std::filesystem::remove_all(dir);
 }
 

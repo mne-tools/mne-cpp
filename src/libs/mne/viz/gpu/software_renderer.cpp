@@ -596,8 +596,8 @@ Image mne::viz::to_rgba_image(const DisplayList& list, double scale, const FontS
     Image image = Image::transparent(onBlack.width(), onBlack.height());
     for (int y = 0; y < image.height; ++y) {
         for (int x = 0; x < image.width; ++x) {
-            const Rgb black = onBlack.pixel(x, y);
-            const Rgb white = onWhite.pixel(x, y);
+            const RGB black = onBlack.pixel(x, y);
+            const RGB white = onWhite.pixel(x, y);
             // On black a pixel is c * a, on white c * a + 255 * (1 - a)
             const int alpha = std::clamp(255 - ((white.r - black.r) + (white.g - black.g) + (white.b - black.b)) / 3, 0, 255);
             if (alpha == 0) {

@@ -44,7 +44,7 @@ namespace mne
  *
  * @snippet ex_base/main.cpp sha256_usage
  */
-class BASESHARED_EXPORT Sha256
+class BASESHARED_EXPORT SHA256
 {
 public:
     /** The 32-byte digest. */
@@ -58,7 +58,7 @@ public:
      *
      * @return This hash, to chain calls.
      */
-    Sha256& update(std::span<const std::byte> data);
+    SHA256& update(std::span<const std::byte> data);
 
     //=========================================================================================================
     /**
@@ -68,7 +68,7 @@ public:
      *
      * @return This hash, to chain calls.
      */
-    Sha256& update(std::string_view text);
+    SHA256& update(std::string_view text);
 
     //=========================================================================================================
     /**

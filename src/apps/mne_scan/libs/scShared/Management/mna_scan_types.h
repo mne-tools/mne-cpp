@@ -101,7 +101,7 @@ inline ConnectorDataType mnaDataKindToConnectorDataType(MnaDataKind k)
  *
  * @return The same attributes as MNA node attributes.
  */
-SCSHAREDSHARED_EXPORT JsonObject toNodeAttributes(const QVariantMap& attributes);
+SCSHAREDSHARED_EXPORT JSONObject toNodeAttributes(const QVariantMap& attributes);
 
 //=============================================================================================================
 /**
@@ -109,7 +109,7 @@ SCSHAREDSHARED_EXPORT JsonObject toNodeAttributes(const QVariantMap& attributes)
  *
  * @return The same attributes as plugin attributes.
  */
-SCSHAREDSHARED_EXPORT QVariantMap toPluginAttributes(const JsonObject& attributes);
+SCSHAREDSHARED_EXPORT QVariantMap toPluginAttributes(const JSONObject& attributes);
 
 } // namespace mne::scan
 

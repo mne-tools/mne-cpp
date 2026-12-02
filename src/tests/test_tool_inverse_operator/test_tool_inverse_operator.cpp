@@ -86,19 +86,19 @@ constexpr double kOperatorTolerance = 1e-5;
 // MNE-C's inverse operators of the sample data set, see testInverseOperatorMatchesMneC
 constexpr double kMneCTolerance = 1e-3;
 
-JsonDocument readJson(const QString& path)
+JSONDocument readJson(const QString& path)
 {
     std::ifstream in(path.toStdString());
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    return JsonDocument::from_json(text);
+    return JSONDocument::from_json(text);
 }
 
-std::vector<double> doubles(const JsonValue& value)
+std::vector<double> doubles(const JSONValue& value)
 {
     std::vector<double> result;
-    const JsonArray& array = value.to_array();
+    const JSONArray& array = value.to_array();
     result.reserve(array.size());
-    for (const JsonValue& v : array)
+    for (const JSONValue& v : array)
         result.push_back(v.to_double());
     return result;
 }
@@ -139,11 +139,11 @@ bool readStcPair(const QString& prefix, StcPair& pair)
 }
 
 /** The largest difference to an oracle case, relative to the largest oracle value; values maps the estimate. */
-double stcError(const StcPair& stc, const JsonValue& oracleCase, const std::function<double(double)>& values = {})
+double stcError(const StcPair& stc, const JSONValue& oracleCase, const std::function<double(double)>& values = {})
 {
-    const JsonArray& vertices = oracleCase["vertices"].to_array();
-    const JsonArray& hemis = oracleCase["hemis"].to_array();
-    const JsonArray& expected = oracleCase["values"].to_array();
+    const JSONArray& vertices = oracleCase["vertices"].to_array();
+    const JSONArray& hemis = oracleCase["hemis"].to_array();
+    const JSONArray& expected = oracleCase["values"].to_array();
     const std::vector<double> cols = doubles(oracleCase["cols"]);
     double maxError = 0.0;
     double maxValue = 0.0;
@@ -202,7 +202,7 @@ private:
     QString m_sFwdFile;
     QString m_sInvFile;
     QTemporaryDir m_scratch;
-    JsonDocument m_oracle;
+    JSONDocument m_oracle;
 
     QString toolPath(const QString& tool) const
     {
@@ -252,7 +252,7 @@ private:
         auto read = InverseOperator::read(invFile.toStdU16String());
         QVERIFY2(read.has_value(), qPrintable(invFile));
         const InverseOperator& inv = *read;
-        const JsonValue& expected = m_oracle["operators"][key];
+        const JSONValue& expected = m_oracle["operators"][key];
         QCOMPARE(inv.nchan, expected["nchan"].to_int());
         QCOMPARE(inv.nsource, expected["nsource"].to_int());
 
@@ -267,9 +267,9 @@ private:
         // dSPM noise normalisation for the nave of set 1 and lambda2 = 1/9, at the oracle's sources
         const InverseOperator prepared = inv.prepare_inverse_operator(m_oracle["nave"].to_int(), 1.0f / 9.0f, true, false);
         const std::vector<VectorXi> vertno = inv.src.get_vertno();
-        const JsonValue& rows = m_oracle["stc"]["mne"];
-        const JsonArray& vertices = rows["vertices"].to_array();
-        const JsonArray& hemis = rows["hemis"].to_array();
+        const JSONValue& rows = m_oracle["stc"]["mne"];
+        const JSONArray& vertices = rows["vertices"].to_array();
+        const JSONArray& hemis = rows["hemis"].to_array();
         const std::vector<double> noiseNorm = doubles(expected["noise_norm"]);
         for (std::size_t i = 0; i < vertices.size(); ++i) {
             const int hemi = hemis[i].to_int();
@@ -285,24 +285,24 @@ private:
     /** Writes an MNA project of IPC nodes; each node is {id, args, after}. */
     QString writeProject(const QString& name, const std::vector<std::array<QString, 3>>& nodes, const QString& check = "exit_code == 0") const
     {
-        JsonArray pipeline;
+        JSONArray pipeline;
         for (const auto& [id, args, after] : nodes) {
-            JsonObject node;
+            JSONObject node;
             node["id"] = id.toStdString();
             node["op_type"] = "ipc_command";
             node["exec_mode"] = "ipc";
-            JsonObject attributes;
+            JSONObject attributes;
             attributes["command"] = "mne_compute_mne";
             attributes["inv"] = m_sInvFile.toStdString();
             node["attributes"] = attributes;
             node["ipc_command"] = toolPath("mne_compute_mne").toStdString();
-            JsonArray ipcArgs;
+            JSONArray ipcArgs;
             for (const QString& arg : args.split(' '))
                 ipcArgs.push_back(arg.toStdString());
             node["ipc_args"] = ipcArgs;
-            JsonArray inputs;
+            JSONArray inputs;
             if (!after.isEmpty()) {
-                JsonObject input;
+                JSONObject input;
                 input["name"] = "previous";
                 input["data_kind"] = "custom";
                 input["direction"] = "input";
@@ -311,32 +311,32 @@ private:
                 inputs.push_back(input);
             }
             node["inputs"] = inputs;
-            JsonArray outputs;
+            JSONArray outputs;
             for (const char* port : {"stdout", "stderr", "exit_code"}) {
-                JsonObject output;
+                JSONObject output;
                 output["name"] = port;
                 output["data_kind"] = "custom";
                 output["direction"] = "output";
                 outputs.push_back(output);
             }
             node["outputs"] = outputs;
-            JsonObject checkJson;
+            JSONObject checkJson;
             checkJson["id"] = "succeeded";
             checkJson["phase"] = "post";
             checkJson["expression"] = check.toStdString();
             checkJson["severity"] = "error";
             checkJson["description"] = "the tool succeeded";
-            JsonObject verification;
-            verification["checks"] = JsonArray{JsonValue(checkJson)};
+            JSONObject verification;
+            verification["checks"] = JSONArray{JSONValue(checkJson)};
             node["verification"] = verification;
             pipeline.push_back(node);
         }
-        JsonObject project;
+        JSONObject project;
         project["mna_version"] = "1.0";
         project["name"] = name.toStdString();
         project["pipeline"] = pipeline;
         const QString path = scratch(name + ".mna");
-        std::ofstream(path.toStdString()) << JsonDocument(project).to_json(JsonDocument::Indented);
+        std::ofstream(path.toStdString()) << JSONDocument(project).to_json(JSONDocument::Indented);
         return path;
     }
 
@@ -516,7 +516,7 @@ void TestToolInverseOperator::testComputeMneMatchesPython()
 void TestToolInverseOperator::testComputeMneTextOutputs()
 {
     // dSPM with label, snapshot, dipole and prediction outputs at the oracle's 13th window sample (101.6 ms)
-    const JsonValue& dspm = m_oracle["stc"]["dspm"];
+    const JSONValue& dspm = m_oracle["stc"]["dspm"];
     const double pickMs = dspm["times"].to_array()[3].to_double() * 1000.0;
     const Index pickCol = static_cast<Index>(dspm["cols"].to_array()[3].to_int());
     const QString v1 = m_sTestData + "subjects/sample/label/lh.V1.label";
@@ -557,10 +557,10 @@ void TestToolInverseOperator::testComputeMneTextOutputs()
     // --dip: position and normal of each source as MNE-Python reads them from the operator, and the estimate
     const std::vector<QStringList> dip = dataLines(scratch("dspm.dip"));
     QCOMPARE(static_cast<int>(dip.size()), m_oracle["nsource"].to_int());
-    const JsonArray& vertices = dspm["vertices"].to_array();
-    const JsonArray& hemis = dspm["hemis"].to_array();
-    const JsonArray& rr = m_oracle["sources"]["rr"].to_array();
-    const JsonArray& nn = m_oracle["sources"]["nn"].to_array();
+    const JSONArray& vertices = dspm["vertices"].to_array();
+    const JSONArray& hemis = dspm["hemis"].to_array();
+    const JSONArray& rr = m_oracle["sources"]["rr"].to_array();
+    const JSONArray& nn = m_oracle["sources"]["nn"].to_array();
     const int nLh = m_oracle["nsource_lh"].to_int();
     for (std::size_t i = 0; i < vertices.size(); ++i) {
         const int hemi = hemis[i].to_int();
@@ -581,9 +581,9 @@ void TestToolInverseOperator::testComputeMneTextOutputs()
     QVERIFY(inv.has_value());
     const std::vector<QStringList> pred = dataLines(scratch("dspm-pred.txt"));
     QCOMPARE(static_cast<int>(pred.size()), inv->nchan);
-    const JsonValue& predicted = m_oracle["predicted"];
-    const JsonArray& channels = predicted["channels"].to_array();
-    const JsonArray& values = predicted["values"].to_array();
+    const JSONValue& predicted = m_oracle["predicted"];
+    const JSONArray& channels = predicted["channels"].to_array();
+    const JSONArray& values = predicted["values"].to_array();
     const std::vector<double> cols = doubles(predicted["cols"]);
     double maxError = 0.0;
     double maxValue = 0.0;

@@ -123,7 +123,7 @@ std::vector<SoakResult> runSoak(const SoakSettings& settings);
  *
  * @since 3.0.0
  */
-mne::JsonObject soakJson(const SoakResult& result);
+mne::JSONObject soakJson(const SoakResult& result);
 
 } // namespace acqbench
 

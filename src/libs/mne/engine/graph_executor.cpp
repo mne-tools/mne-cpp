@@ -87,33 +87,33 @@ UtcTime now()
 }
 
 /** @return A number, boolean, text or JSON value held by @p value as JSON; nothing for other objects. */
-std::optional<JsonValue> scalar(const std::any& value)
+std::optional<JSONValue> scalar(const std::any& value)
 {
-    if (const auto* v = std::any_cast<JsonValue>(&value))
+    if (const auto* v = std::any_cast<JSONValue>(&value))
         return *v;
     if (const auto* v = std::any_cast<double>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     if (const auto* v = std::any_cast<float>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     if (const auto* v = std::any_cast<int>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     if (const auto* v = std::any_cast<std::int64_t>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     if (const auto* v = std::any_cast<bool>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     if (const auto* v = std::any_cast<std::string>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     if (const auto* v = std::any_cast<const char*>(&value))
-        return JsonValue(*v);
+        return JSONValue(*v);
     return std::nullopt;
 }
 
 /** @return The scalar values of @p values as a JSON object. */
-JsonObject scalars(const MnaValues& values)
+JSONObject scalars(const MnaValues& values)
 {
-    JsonObject json;
+    JSONObject json;
     for (const auto& [key, value] : values) {
-        if (std::optional<JsonValue> v = scalar(value)) {
+        if (std::optional<JSONValue> v = scalar(value)) {
             json.insert(key, std::move(*v));
         }
     }
@@ -121,7 +121,7 @@ JsonObject scalars(const MnaValues& values)
 }
 
 /** @return The text of a scalar JSON value as it is substituted for a placeholder: 3.0 gives "3". */
-std::string text(const JsonValue& value)
+std::string text(const JSONValue& value)
 {
     if (value.is_string())
         return std::string(value.to_string());
@@ -137,12 +137,12 @@ std::string text(const JsonValue& value)
 /** @return The text of a run-time value; empty for objects that are not scalar. */
 std::string text(const std::any& value)
 {
-    const std::optional<JsonValue> v = scalar(value);
+    const std::optional<JSONValue> v = scalar(value);
     return v ? text(*v) : std::string();
 }
 
 /** Replaces every {{name}} in @p subject by the text of the input, else attribute, called name. */
-std::string substitute(std::string subject, const MnaValues& inputs, const JsonObject& attributes)
+std::string substitute(std::string subject, const MnaValues& inputs, const JSONObject& attributes)
 {
     for (const auto& [key, value] : inputs) {
         for (std::size_t at = 0; (at = subject.find("{{" + key + "}}", at)) != std::string::npos;) {
@@ -193,7 +193,7 @@ constexpr std::array<Language, 6> kLanguages{{
 }};
 
 /** Writes the script to a temporary file, runs its interpreter on it and removes it unless asked to keep it. */
-MnaValues runScript(const MnaScript& script, const MnaValues& inputs, const JsonObject& attributes)
+MnaValues runScript(const MnaScript& script, const MnaValues& inputs, const JSONObject& attributes)
 {
     const auto language = std::ranges::find(kLanguages, std::string_view(script.language), &Language::name);
     const std::string_view extension = language != kLanguages.end() ? language->extension : ".txt";
@@ -325,7 +325,7 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
         const auto it = context.results.find(p.source_node_id + "::" + p.source_port_name);
         inputs[p.name] = it != context.results.end() ? it->second : std::any();
     }
-    JsonObject scope = node.attributes; // checks see attributes and inputs by name, post checks the outputs too
+    JSONObject scope = node.attributes; // checks see attributes and inputs by name, post checks the outputs too
     for (auto& [key, value] : scalars(inputs)) {
         scope.insert(key, value);
     }
@@ -338,7 +338,7 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
     provenance.host_name = host_name();
     provenance.resolved_attributes = node.attributes;
     for (const auto& [port, value] : inputs) {
-        provenance.input_hashes.emplace(port, to_hex(Sha256::hash(text(value))));
+        provenance.input_hashes.emplace(port, to_hex(SHA256::hash(text(value))));
     }
 
     const auto failsHard = [](const std::vector<MnaVerificationResult>& results) {
@@ -378,7 +378,7 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
 
 //=============================================================================================================
 
-std::vector<MnaVerificationResult> GraphExecutor::run_checks(const MnaGraph& graph, const MnaNode& node, std::string_view phase, const JsonObject& scope)
+std::vector<MnaVerificationResult> GraphExecutor::run_checks(const MnaGraph& graph, const MnaNode& node, std::string_view phase, const JSONObject& scope)
 {
     std::vector<MnaVerificationResult> results;
     for (const MnaVerificationCheck& check : node.verification.checks) {

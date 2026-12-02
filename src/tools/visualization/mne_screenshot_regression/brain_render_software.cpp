@@ -64,11 +64,11 @@ std::string renderBrainSoftware(const std::vector<HemisphereSurface>& surfaces, 
     }
 
     const Image image = snapshot.render(width, height);
-    RasterImage rgb(image.width, image.height, Rgb{0, 0, 0});
+    RasterImage rgb(image.width, image.height, RGB{0, 0, 0});
     for (int y = 0; y < image.height; ++y) {
         for (int x = 0; x < image.width; ++x) {
             const Color c = image.pixel(x, y);
-            rgb.blend_pixel(x, y, Rgb{c.r, c.g, c.b}, c.a);
+            rgb.blend_pixel(x, y, RGB{c.r, c.g, c.b}, c.a);
         }
     }
     if (const auto saved = rgb.save_png(out); !saved) {

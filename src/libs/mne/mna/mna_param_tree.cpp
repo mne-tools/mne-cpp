@@ -52,7 +52,7 @@ namespace
 {
 
 /** @return The value as a number: numbers as they are, booleans as 0 or 1, numeric text parsed. */
-std::optional<double> toNumber(const JsonValue& value)
+std::optional<double> toNumber(const JSONValue& value)
 {
     if (value.is_number()) {
         return value.to_double();
@@ -70,7 +70,7 @@ std::optional<double> toNumber(const JsonValue& value)
 class Evaluator
 {
 public:
-    using Lookup = std::function<JsonValue(std::string_view)>;
+    using Lookup = std::function<JSONValue(std::string_view)>;
 
     Evaluator(std::string_view text, Lookup lookup)
     : m_text(text)
@@ -78,11 +78,11 @@ public:
     {
     }
 
-    JsonValue run()
+    JSONValue run()
     {
-        JsonValue value = comparison();
+        JSONValue value = comparison();
         skipSpace();
-        return m_pos == m_text.size() ? value : JsonValue(JsonValue::Undefined);
+        return m_pos == m_text.size() ? value : JSONValue(JSONValue::Undefined);
     }
 
 private:
@@ -112,16 +112,16 @@ private:
         return false;
     }
 
-    JsonValue comparison()
+    JSONValue comparison()
     {
-        JsonValue left = sum();
+        JSONValue left = sum();
         for (const std::string_view op : {">=", "<=", "==", "!=", ">", "<"}) {
             if (!accept(op)) {
                 continue;
             }
-            const JsonValue right = sum();
+            const JSONValue right = sum();
             if (left.is_undefined() || right.is_undefined()) {
-                return JsonValue(JsonValue::Undefined);
+                return JSONValue(JSONValue::Undefined);
             }
             if (left.is_string() && right.is_string() && (op == "==" || op == "!=")) {
                 return (left.to_string() == right.to_string()) == (op == "==");
@@ -129,7 +129,7 @@ private:
             const std::optional<double> a = toNumber(left);
             const std::optional<double> b = toNumber(right);
             if (!a || !b) {
-                return JsonValue(JsonValue::Undefined);
+                return JSONValue(JSONValue::Undefined);
             }
             return op == ">=" ? *a >= *b : op == "<=" ? *a <= *b
                 : op == "=="                          ? *a == *b
@@ -140,9 +140,9 @@ private:
         return left;
     }
 
-    JsonValue sum()
+    JSONValue sum()
     {
-        JsonValue value = product();
+        JSONValue value = product();
         for (;;) {
             const bool plus = accept("+");
             if (!plus && !accept("-")) {
@@ -152,9 +152,9 @@ private:
         }
     }
 
-    JsonValue product()
+    JSONValue product()
     {
-        JsonValue value = unary();
+        JSONValue value = unary();
         for (;;) {
             const bool times = accept("*");
             if (!times && !accept("/")) {
@@ -164,21 +164,21 @@ private:
         }
     }
 
-    JsonValue unary()
+    JSONValue unary()
     {
         if (accept("-")) {
             const std::optional<double> v = toNumber(unary());
-            return v ? JsonValue(-*v) : JsonValue(JsonValue::Undefined);
+            return v ? JSONValue(-*v) : JSONValue(JSONValue::Undefined);
         }
         return primary();
     }
 
-    static JsonValue arithmetic(const JsonValue& left, const JsonValue& right, char op)
+    static JSONValue arithmetic(const JSONValue& left, const JSONValue& right, char op)
     {
         const std::optional<double> a = toNumber(left);
         const std::optional<double> b = toNumber(right);
         if (left.is_undefined() || right.is_undefined() || !a || !b) {
-            return JsonValue(JsonValue::Undefined);
+            return JSONValue(JSONValue::Undefined);
         }
         switch (op) {
             case '+':
@@ -188,28 +188,28 @@ private:
             case '*':
                 return *a * *b;
             default:
-                return std::abs(*b) < 1e-15 ? JsonValue(JsonValue::Undefined) : JsonValue(*a / *b);
+                return std::abs(*b) < 1e-15 ? JSONValue(JSONValue::Undefined) : JSONValue(*a / *b);
         }
     }
 
-    JsonValue primary()
+    JSONValue primary()
     {
         skipSpace();
         if (m_pos >= m_text.size()) {
-            return JsonValue(JsonValue::Undefined);
+            return JSONValue(JSONValue::Undefined);
         }
         const char c = m_text[m_pos];
         if (c == '(') {
             ++m_pos;
-            JsonValue value = comparison();
-            return accept(")") ? value : JsonValue(JsonValue::Undefined);
+            JSONValue value = comparison();
+            return accept(")") ? value : JSONValue(JSONValue::Undefined);
         }
         if (c == '\'') {
             const std::size_t end = m_text.find('\'', m_pos + 1);
             if (end == std::string_view::npos) {
-                return JsonValue(JsonValue::Undefined);
+                return JSONValue(JSONValue::Undefined);
             }
-            JsonValue text(m_text.substr(m_pos + 1, end - m_pos - 1));
+            JSONValue text(m_text.substr(m_pos + 1, end - m_pos - 1));
             m_pos = end + 1;
             return text;
         }
@@ -217,13 +217,13 @@ private:
             double number = 0.0;
             const auto [next, ec] = std::from_chars(m_text.data() + m_pos, m_text.data() + m_text.size(), number);
             if (ec != std::errc{}) {
-                return JsonValue(JsonValue::Undefined);
+                return JSONValue(JSONValue::Undefined);
             }
             m_pos = static_cast<std::size_t>(next - m_text.data());
             return number;
         }
         if (!isNameStart(c)) {
-            return JsonValue(JsonValue::Undefined);
+            return JSONValue(JSONValue::Undefined);
         }
         const std::size_t start = m_pos;
         while (m_pos < m_text.size() && isNameChar(m_text[m_pos])) {
@@ -236,28 +236,28 @@ private:
             }
             return m_lookup(name);
         }
-        std::vector<JsonValue> args;
+        std::vector<JSONValue> args;
         if (!accept(")")) {
             do {
                 args.push_back(comparison());
             } while (accept(","));
             if (!accept(")")) {
-                return JsonValue(JsonValue::Undefined);
+                return JSONValue(JSONValue::Undefined);
             }
         }
         return call(name, args);
     }
 
-    JsonValue call(std::string_view name, const std::vector<JsonValue>& args) const
+    JSONValue call(std::string_view name, const std::vector<JSONValue>& args) const
     {
         if (name == "ref") {
-            return args.size() == 1 && args[0].is_string() ? m_lookup(args[0].to_string()) : JsonValue(JsonValue::Undefined);
+            return args.size() == 1 && args[0].is_string() ? m_lookup(args[0].to_string()) : JSONValue(JSONValue::Undefined);
         }
         std::vector<double> x;
-        for (const JsonValue& arg : args) {
+        for (const JSONValue& arg : args) {
             const std::optional<double> v = toNumber(arg);
             if (arg.is_undefined() || !v) {
-                return JsonValue(JsonValue::Undefined);
+                return JSONValue(JSONValue::Undefined);
             }
             x.push_back(*v);
         }
@@ -273,7 +273,7 @@ private:
         if (name == "lerp" && x.size() == 3) {
             return x[0] + ((x[1] - x[0]) * x[2]);
         }
-        return JsonValue(JsonValue::Undefined);
+        return JSONValue(JSONValue::Undefined);
     }
 
     std::string_view m_text;
@@ -287,17 +287,17 @@ private:
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void MnaParamTree::set_param(std::string_view path, JsonValue value)
+void MnaParamTree::set_param(std::string_view path, JSONValue value)
 {
     m_params.insert_or_assign(std::string(path), std::move(value));
 }
 
 //=============================================================================================================
 
-const JsonValue& MnaParamTree::param(std::string_view path) const
+const JSONValue& MnaParamTree::param(std::string_view path) const
 {
     const auto it = m_params.find(path);
-    return it != m_params.end() ? it->second : JsonValue::undefined_value();
+    return it != m_params.end() ? it->second : JSONValue::undefined_value();
 }
 
 //=============================================================================================================
@@ -356,14 +356,14 @@ bool MnaParamTree::has_binding(std::string_view target_path) const
 
 //=============================================================================================================
 
-StringList MnaParamTree::evaluate(const JsonObject& results)
+StringList MnaParamTree::evaluate(const JSONObject& results)
 {
     StringList changed;
     for (const auto& [path, binding] : m_bindings) {
         if (binding.trigger == "manual") { // manual bindings need explicit invocation
             continue;
         }
-        JsonValue value = evaluate_expression(binding.expression, results);
+        JSONValue value = evaluate_expression(binding.expression, results);
         if (value.is_undefined() || param(path) == value) {
             continue;
         }
@@ -375,7 +375,7 @@ StringList MnaParamTree::evaluate(const JsonObject& results)
 
 //=============================================================================================================
 
-JsonValue MnaParamTree::evaluate_expression(std::string_view expression, const JsonObject& results) const
+JSONValue MnaParamTree::evaluate_expression(std::string_view expression, const JSONObject& results) const
 {
     return Evaluator(expression, [&](std::string_view name) {
                const auto it = m_params.find(name);
@@ -386,16 +386,16 @@ JsonValue MnaParamTree::evaluate_expression(std::string_view expression, const J
 
 //=============================================================================================================
 
-JsonObject MnaParamTree::to_json() const
+JSONObject MnaParamTree::to_json() const
 {
-    JsonObject json;
-    JsonArray bindingList;
+    JSONObject json;
+    JSONArray bindingList;
     for (const auto& [path, binding] : m_bindings) {
         bindingList.push_back(binding.to_json());
     }
     json["bindings"] = std::move(bindingList);
 
-    JsonObject params; // only parameters without a binding; bound ones are recomputed
+    JSONObject params; // only parameters without a binding; bound ones are recomputed
     for (const auto& [path, value] : m_params) {
         if (!m_bindings.contains(path)) {
             params.insert(path, value);
@@ -409,10 +409,10 @@ JsonObject MnaParamTree::to_json() const
 
 //=============================================================================================================
 
-MnaParamTree MnaParamTree::from_json(const JsonObject& json)
+MnaParamTree MnaParamTree::from_json(const JSONObject& json)
 {
     MnaParamTree tree;
-    for (const JsonValue& binding : json["bindings"].to_array()) {
+    for (const JSONValue& binding : json["bindings"].to_array()) {
         tree.add_binding(MnaParamBinding::from_json(binding.to_object()));
     }
     for (const auto& [path, value] : json["parameters"].to_object()) {

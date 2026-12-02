@@ -233,15 +233,15 @@ DigMontage makeDigMontage(Montage montage)
 using XmlRecord = std::map<std::string, std::string, std::less<>>;
 
 // The records of every element named @p element, outside other records, in document order.
-void collectXmlRecords(const XmlElement& node, std::string_view element, std::vector<XmlRecord>& records)
+void collectXmlRecords(const XMLElement& node, std::string_view element, std::vector<XmlRecord>& records)
 {
     if (node.local_name() != element) {
-        for (const XmlElement& child : node.children)
+        for (const XMLElement& child : node.children)
             collectXmlRecords(child, element, records);
         return;
     }
     XmlRecord record;
-    for (const XmlElement& child : node.children)
+    for (const XMLElement& child : node.children)
         record.insert_or_assign(std::string(child.local_name()), child.text);
     records.push_back(std::move(record));
 }
@@ -249,7 +249,7 @@ void collectXmlRecords(const XmlElement& node, std::string_view element, std::ve
 // The text of each child element of every <element> in an XML file (namespaces ignored).
 Expected<std::vector<XmlRecord>> readXmlRecords(const std::filesystem::path& path, std::string_view element)
 {
-    const Expected<XmlElement> root = read_xml_file(path);
+    const Expected<XMLElement> root = read_xml_file(path);
     if (!root)
         return std::unexpected(root.error());
     std::vector<XmlRecord> records;

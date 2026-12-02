@@ -198,8 +198,8 @@ bool CMNE::applyCmne(const MatrixXd& matDspmData,
         mne::Log::warning("[CMNE] Cannot load CMNE model {}", onnxModelPath);
         return false;
     }
-    const mne::JsonDocument metadata = mne::JsonDocument::from_json(model.metadata("cmne_config"));
-    const mne::JsonObject& config = metadata.object();
+    const mne::JSONDocument metadata = mne::JSONDocument::from_json(model.metadata("cmne_config"));
+    const mne::JSONObject& config = metadata.object();
     const int k = config.value("look_back").to_int();
     const int nSources = config.value("n_sources").to_int();
     if (k <= 0 || nSources != matDspmData.rows()) {

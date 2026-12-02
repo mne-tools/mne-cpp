@@ -39,15 +39,15 @@ namespace
 {
 
 /** @return The JSON form without the files, which differ between JSON and CBOR. */
-JsonObject metadata(const MnaRecording& item)
+JSONObject metadata(const MnaRecording& item)
 {
-    JsonObject json = item.extras;
+    JSONObject json = item.extras;
     json["id"] = item.id;
     return json;
 }
 
 /** @return The recording described by @p json, without the files. */
-MnaRecording from_metadata(const JsonObject& json)
+MnaRecording from_metadata(const JSONObject& json)
 {
     MnaRecording item;
     item.id = json["id"].to_std_string();
@@ -61,16 +61,16 @@ MnaRecording from_metadata(const JsonObject& json)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaRecording::to_json() const
+JSONObject MnaRecording::to_json() const
 {
-    JsonObject json = metadata(*this);
+    JSONObject json = metadata(*this);
     json["files"] = detail::to_json_array(files);
     return json;
 }
 
 //=============================================================================================================
 
-MnaRecording MnaRecording::from_json(const JsonObject& json)
+MnaRecording MnaRecording::from_json(const JSONObject& json)
 {
     MnaRecording item = from_metadata(json);
     item.files = detail::from_json_array<MnaFileRef>(json["files"]);
@@ -79,16 +79,16 @@ MnaRecording MnaRecording::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaRecording::to_cbor() const
+CBORMap MnaRecording::to_cbor() const
 {
-    CborMap cbor = CborMap::from_json_object(metadata(*this));
+    CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     cbor.insert("files", detail::to_cbor_array(files));
     return cbor;
 }
 
 //=============================================================================================================
 
-MnaRecording MnaRecording::from_cbor(const CborMap& cbor)
+MnaRecording MnaRecording::from_cbor(const CBORMap& cbor)
 {
     MnaRecording item = from_metadata(cbor.to_json_object({"files"}));
     item.files = detail::from_cbor_array<MnaFileRef>(cbor["files"]);

@@ -10,8 +10,8 @@
  * @brief    Push parser for JSON that arrives in pieces, e.g. NDJSON or concatenated documents from a socket.
  *
  * The parser is a state machine that takes input in chunks of any size, down to single bytes, and never needs
- * the whole document in memory. It either builds a JsonDocument per root object or array, or reports tokens to
- * a JsonHandler without building anything.
+ * the whole document in memory. It either builds a JSONDocument per root object or array, or reports tokens to
+ * a JSONHandler without building anything.
  */
 
 #ifndef BASE_JSON_STREAM_PARSER_H
@@ -46,19 +46,19 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Receives the tokens of a JSON stream from JsonStreamParser, in document order, without a DOM.
+ * @brief Receives the tokens of a JSON stream from JSONStreamParser, in document order, without a DOM.
  *
  * Override the callbacks of interest; the others do nothing. Strings and keys are views that are valid only
- * during the call: they point into the chunk passed to JsonStreamParser::feed() when the token was complete and
+ * during the call: they point into the chunk passed to JSONStreamParser::feed() when the token was complete and
  * unescaped in it, and into a reused buffer otherwise, so no callback allocates.
  * Callbacks must not call feed(), finish() or reset() of the parser that calls them.
  *
  * @snippet ex_base/main.cpp json_stream_parser_usage
  */
-class BASESHARED_EXPORT JsonHandler
+class BASESHARED_EXPORT JSONHandler
 {
 public:
-    virtual ~JsonHandler() = default;
+    virtual ~JSONHandler() = default;
 
     /** An object starts: '{'. */
     virtual void on_start_object()
@@ -129,7 +129,7 @@ public:
  * NDJSON (one document per line) and concatenated JSON ({"event":1}{"event":2}). Every root that closes is either
  *  - queued for take_document(), the default,
  *  - passed to the callback set with set_document_callback(), or
- *  - reported token by token to the JsonHandler set with set_handler(), without building any JsonDocument.
+ *  - reported token by token to the JSONHandler set with set_handler(), without building any JSONDocument.
  *
  * Memory is bounded by Options: nesting depth, the bytes of one string or number held between chunks, and the
  * bytes of one document. On malformed input feed() returns false, error() tells why and where, and the parser
@@ -137,7 +137,7 @@ public:
  *
  * @snippet ex_base/main.cpp json_stream_parser_usage
  */
-class BASESHARED_EXPORT JsonStreamParser
+class BASESHARED_EXPORT JSONStreamParser
 {
 public:
     /** Limits and stream layout. */
@@ -146,24 +146,24 @@ public:
         std::size_t maxDepth = 64;              /**< Deepest nesting of arrays and objects; deeper input fails with DeepNesting. */
         std::size_t maxBufferSize = 1 << 20;    /**< Most bytes of one string or number the parser copies, i.e. one that spans chunks or has escapes; more fails with DocumentTooLarge. */
         std::size_t maxDocumentSize = 64 << 20; /**< Most bytes of one document from its '{' or '[' on, checked at every '{' and '[' and at the end of each chunk; more fails with DocumentTooLarge. */
-        bool singleDocument = false;            /**< Whether anything but whitespace after the first document fails with GarbageAtEnd, as for JsonDocument::from_json(). */
+        bool singleDocument = false;            /**< Whether anything but whitespace after the first document fails with GarbageAtEnd, as for JSONDocument::from_json(). */
     };
 
     /** Receives each document as soon as its root closes. */
-    using DocumentCallback = std::function<void(JsonDocument&& document)>;
+    using DocumentCallback = std::function<void(JSONDocument&& document)>;
 
     /** Constructs a parser with the default Options. */
-    JsonStreamParser();
+    JSONStreamParser();
 
     /** @param[in] options   Limits and stream layout. */
-    explicit JsonStreamParser(const Options& options);
+    explicit JSONStreamParser(const Options& options);
 
-    ~JsonStreamParser();
+    ~JSONStreamParser();
 
-    JsonStreamParser(const JsonStreamParser&) = delete;
-    JsonStreamParser& operator=(const JsonStreamParser&) = delete;
-    JsonStreamParser(JsonStreamParser&&) noexcept;
-    JsonStreamParser& operator=(JsonStreamParser&&) noexcept;
+    JSONStreamParser(const JSONStreamParser&) = delete;
+    JSONStreamParser& operator=(const JSONStreamParser&) = delete;
+    JSONStreamParser(JSONStreamParser&&) noexcept;
+    JSONStreamParser& operator=(JSONStreamParser&&) noexcept;
 
     //=========================================================================================================
     /**
@@ -179,7 +179,7 @@ public:
      *
      * @param[in] handler   Receives the tokens and must outlive its use; nullptr builds documents again.
      */
-    void set_handler(JsonHandler* handler) noexcept;
+    void set_handler(JSONHandler* handler) noexcept;
 
     //=========================================================================================================
     /**
@@ -214,7 +214,7 @@ public:
     bool has_error() const noexcept;
 
     /** @return The error, or NoError; offsets count the bytes fed since construction or the last reset(). */
-    const JsonParseError& error() const noexcept;
+    const JSONParseError& error() const noexcept;
 
     /** @return Whether complete documents are waiting in the queue. */
     bool has_document() const noexcept;
@@ -223,7 +223,7 @@ public:
     std::size_t document_count() const noexcept;
 
     /** @return The oldest complete document from the queue, or a null document if there is none. */
-    JsonDocument take_document();
+    JSONDocument take_document();
 
     /** @return The number of bytes fed since construction or the last reset(). */
     std::size_t bytes_fed() const noexcept;
@@ -261,7 +261,7 @@ private:
         Error               /**< After an error, until reset(). */
     };
 
-    bool fail(JsonParseError::ParseError error, std::size_t offset);
+    bool fail(JSONParseError::ParseError error, std::size_t offset);
     bool open_container(bool object, std::size_t offset);
     void close_container();
     void end_value();
@@ -274,14 +274,14 @@ private:
 
     Options m_options;                          /**< Limits and stream layout. */
     std::unique_ptr<DocumentBuilder> m_builder; /**< Builds documents unless a handler is set. */
-    JsonHandler* m_handler = nullptr;           /**< Receives the tokens: the user's handler or m_builder. */
+    JSONHandler* m_handler = nullptr;           /**< Receives the tokens: the user's handler or m_builder. */
     DocumentCallback m_callback;                /**< Receives completed documents if set. */
-    std::vector<JsonDocument> m_documents;      /**< Completed documents not taken yet, from m_firstDocument on. */
+    std::vector<JSONDocument> m_documents;      /**< Completed documents not taken yet, from m_firstDocument on. */
     std::size_t m_firstDocument = 0;            /**< Index of the oldest document not taken in m_documents. */
 
     std::vector<bool> m_containers;     /**< Open containers from the root inward: true for objects. */
     std::string m_token;                /**< A string or number spanning chunks or unescaped, reused. */
-    JsonParseError m_error;             /**< The error, if any. */
+    JSONParseError m_error;             /**< The error, if any. */
     std::size_t m_offset = 0;           /**< Bytes fed before the current chunk. */
     std::size_t m_documentStart = 0;    /**< Offset of the root bracket of the current document. */
     const char* m_tokenStart = nullptr; /**< Start of the current token's bytes in the current chunk. */

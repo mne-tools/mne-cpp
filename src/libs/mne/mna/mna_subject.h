@@ -65,19 +65,19 @@ struct MNASHARED_EXPORT MnaSubject
     std::string id;                   /**< Subject identifier. */
     std::string freesurfer_dir;       /**< Relative path to FreeSurfer SUBJECTS_DIR. */
     std::vector<MnaSession> sessions; /**< Sessions for this subject. */
-    JsonObject extras;                /**< Unknown keys preserved for lossless round-trip. */
+    JSONObject extras;                /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The subject as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A subject as written by to_json(). @return The subject. */
-    static MnaSubject from_json(const JsonObject& json);
+    static MnaSubject from_json(const JSONObject& json);
 
     /** @return The subject as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A subject as written by to_cbor(). @return The subject. */
-    static MnaSubject from_cbor(const CborMap& cbor);
+    static MnaSubject from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

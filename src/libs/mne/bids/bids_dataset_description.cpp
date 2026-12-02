@@ -41,14 +41,14 @@ BIDSDatasetDescription BIDSDatasetDescription::read(const std::filesystem::path&
         return desc;
     }
 
-    mne::JsonParseError error;
-    const mne::JsonDocument doc = mne::JsonDocument::from_json(*text, &error);
-    if (error.error != mne::JsonParseError::NoError) {
+    mne::JSONParseError error;
+    const mne::JSONDocument doc = mne::JSONDocument::from_json(*text, &error);
+    if (error.error != mne::JSONParseError::NoError) {
         mne::Log::warning("[BIDSDatasetDescription::read] Parse error in {} : {}", mne::utf8_from_path(path), error.error_string());
         return desc;
     }
 
-    const mne::JsonObject& json = doc.object();
+    const mne::JSONObject& json = doc.object();
     desc.name = json.value("Name").to_string();
     desc.bidsVersion = json.value("BIDSVersion").to_string();
     desc.datasetType = json.value("DatasetType").to_string();
@@ -62,13 +62,13 @@ BIDSDatasetDescription BIDSDatasetDescription::read(const std::filesystem::path&
 bool BIDSDatasetDescription::write(const std::filesystem::path& path,
                                    const BIDSDatasetDescription& desc)
 {
-    mne::JsonObject json{{"Name", desc.name}, {"BIDSVersion", desc.bidsVersion}};
+    mne::JSONObject json{{"Name", desc.name}, {"BIDSVersion", desc.bidsVersion}};
     if (!desc.datasetType.empty())
         json.insert("DatasetType", desc.datasetType);
     if (!desc.license.empty())
         json.insert("License", desc.license);
 
-    if (!mne::write_text_file(path, mne::JsonDocument(std::move(json)).to_json())) {
+    if (!mne::write_text_file(path, mne::JSONDocument(std::move(json)).to_json())) {
         mne::Log::warning("[BIDSDatasetDescription::write] Cannot open {} for writing", mne::utf8_from_path(path));
         return false;
     }

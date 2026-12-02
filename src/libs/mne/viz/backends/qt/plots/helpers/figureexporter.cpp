@@ -101,7 +101,7 @@ std::filesystem::path FigureExporter::save(const QImage& image,
     for (int y = 0; y < figure.height(); ++y) {
         const auto* line = reinterpret_cast<const std::uint8_t*>(figure.constScanLine(y));
         for (int x = 0; x < figure.width(); ++x) {
-            rgb.set_pixel(x, y, mne::Rgb{line[3 * x], line[3 * x + 1], line[3 * x + 2]});
+            rgb.set_pixel(x, y, mne::RGB{line[3 * x], line[3 * x + 1], line[3 * x + 2]});
         }
     }
     return FigureWriter::save(rgb, name, caption);

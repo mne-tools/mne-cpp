@@ -82,19 +82,19 @@ QString fixture(const char* name)
 // The tools write float32 STC files and six-digit text; MNE-Python and MNE-CPP agree to about 1e-7 of the largest value
 constexpr double kTolerance = 1e-5;
 
-JsonDocument readJson(const QString& path)
+JSONDocument readJson(const QString& path)
 {
     std::ifstream in(path.toStdString());
     const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    return JsonDocument::from_json(text);
+    return JSONDocument::from_json(text);
 }
 
-std::vector<double> doubles(const JsonValue& value)
+std::vector<double> doubles(const JSONValue& value)
 {
     std::vector<double> result;
-    const JsonArray& array = value.to_array();
+    const JSONArray& array = value.to_array();
     result.reserve(array.size());
-    for (const JsonValue& v : array)
+    for (const JSONValue& v : array)
         result.push_back(v.to_double());
     return result;
 }
@@ -119,11 +119,11 @@ SourceEstimate readStc(const QString& path)
  * The largest difference to the oracle case's sources of the given hemispheres that the estimates have, relative
  * to the largest oracle value, and the number of sources compared.
  */
-std::pair<double, int> stcError(const SourceEstimate& lh, const SourceEstimate& rh, const JsonValue& oracleCase)
+std::pair<double, int> stcError(const SourceEstimate& lh, const SourceEstimate& rh, const JSONValue& oracleCase)
 {
-    const JsonArray& vertices = oracleCase["vertices"].to_array();
-    const JsonArray& hemis = oracleCase["hemis"].to_array();
-    const JsonArray& expected = oracleCase["values"].to_array();
+    const JSONArray& vertices = oracleCase["vertices"].to_array();
+    const JSONArray& hemis = oracleCase["hemis"].to_array();
+    const JSONArray& expected = oracleCase["values"].to_array();
     const std::vector<double> cols = doubles(oracleCase["cols"]);
     double maxError = 0.0;
     double maxValue = 0.0;
@@ -204,7 +204,7 @@ private:
     QString m_sInvFile;
     QString m_sV1Label;
     QTemporaryDir m_scratch;
-    JsonDocument m_oracle;
+    JSONDocument m_oracle;
 
     QString toolPath(const QString& tool) const
     {
@@ -527,7 +527,7 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
     // The MNE estimate of each set projected through the forward solution onto the target's channels, with the
     // operator of --inv and with the one made from an identity noise covariance when --inv is omitted
     const QString target = m_sTestData + "MEG/sample/sample_audvis_trunc_raw.fif";
-    const JsonValue& oracle = m_oracle["map_data"];
+    const JSONValue& oracle = m_oracle["map_data"];
     for (const auto& [key, withInv] : {std::pair{"inv", true}, std::pair{"identity", false}}) {
         const QString out = scratch(QString("mapped-%1-ave.fif").arg(key));
         QStringList args = {"--from", m_sAveFile, "--to", target, "--fwd", m_sFwdFile, "--out", out, "--snr", "3"};
@@ -544,8 +544,8 @@ void TestToolInverseEstimates::testMapDataMatchesPython()
         QCOMPARE(mapped->info.nchan, oracle["nchan"].to_int());
         QCOMPARE(mapped->data.rows(), static_cast<Index>(mapped->info.nchan));
 
-        const JsonArray& channels = oracle["channels"].to_array();
-        const JsonArray& values = oracle[key].to_array();
+        const JSONArray& channels = oracle["channels"].to_array();
+        const JSONArray& values = oracle[key].to_array();
         const std::vector<double> cols = doubles(oracle["cols"]);
         double maxError = 0.0;
         double maxValue = 0.0;
@@ -587,7 +587,7 @@ void TestToolInverseEstimates::testMapDataRejectsBadInput()
 void TestToolInverseEstimates::testSmoothMatchesOracle()
 {
     // Two steps of neighbour averaging on the left white surface, read from the surface or from the source space
-    const JsonDocument oracle = readJson(fixture("smooth_oracle.json"));
+    const JSONDocument oracle = readJson(fixture("smooth_oracle.json"));
     const std::vector<double> vertices = doubles(oracle["vertices"]);
     const std::vector<double> values = doubles(oracle["values"]);
     const QStringList sources[] = {{"--surf", m_sTestData + "subjects/sample/surf/lh.white"}, {"--src", m_sTestData + "subjects/sample/bem/sample-oct-6-src.fif"}};

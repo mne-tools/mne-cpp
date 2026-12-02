@@ -308,9 +308,9 @@ StringList MnaGraph::dirty_nodes() const
 
 //=============================================================================================================
 
-JsonObject MnaGraph::to_json() const
+JSONObject MnaGraph::to_json() const
 {
-    JsonObject json;
+    JSONObject json;
     json["nodes"] = detail::to_json_array(m_nodes);
     if (!graph_inputs.empty()) {
         json["graph_inputs"] = detail::to_json_array(graph_inputs);
@@ -318,7 +318,7 @@ JsonObject MnaGraph::to_json() const
     if (!graph_outputs.empty()) {
         json["graph_outputs"] = detail::to_json_array(graph_outputs);
     }
-    if (JsonObject tree = param_tree.to_json(); !tree.empty()) {
+    if (JSONObject tree = param_tree.to_json(); !tree.empty()) {
         json["param_tree"] = std::move(tree);
     }
     return json;
@@ -326,7 +326,7 @@ JsonObject MnaGraph::to_json() const
 
 //=============================================================================================================
 
-MnaGraph MnaGraph::from_json(const JsonObject& json)
+MnaGraph MnaGraph::from_json(const JSONObject& json)
 {
     MnaGraph graph;
     graph.m_nodes = detail::from_json_array<MnaNode>(json["nodes"]);
@@ -340,14 +340,14 @@ MnaGraph MnaGraph::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaGraph::to_cbor() const
+CBORMap MnaGraph::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaGraph MnaGraph::from_cbor(const CborMap& cbor)
+MnaGraph MnaGraph::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

@@ -58,9 +58,9 @@ std::string lowerExtension(const std::filesystem::path& path)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-mne::JsonArray mne::names_to_json(const std::vector<std::string>& names)
+mne::JSONArray mne::names_to_json(const std::vector<std::string>& names)
 {
-    mne::JsonArray array;
+    mne::JSONArray array;
     array.reserve(names.size());
     for (const std::string& name : names) {
         array.push_back(name);
@@ -70,11 +70,11 @@ mne::JsonArray mne::names_to_json(const std::vector<std::string>& names)
 
 //=============================================================================================================
 
-std::vector<std::string> mne::names_from_json(const mne::JsonArray& array)
+std::vector<std::string> mne::names_from_json(const mne::JSONArray& array)
 {
     std::vector<std::string> names;
     names.reserve(array.size());
-    for (const mne::JsonValue& name : array) {
+    for (const mne::JSONValue& name : array) {
         names.push_back(name.to_std_string());
     }
     return names;
@@ -82,12 +82,12 @@ std::vector<std::string> mne::names_from_json(const mne::JsonArray& array)
 
 //=============================================================================================================
 
-mne::JsonObject mne::extras_to_json(const Annotation::Extras& extras)
+mne::JSONObject mne::extras_to_json(const Annotation::Extras& extras)
 {
-    mne::JsonObject object;
+    mne::JSONObject object;
     object.reserve(extras.size());
     for (const auto& [key, value] : extras) {
-        object.insert(key, std::visit([](const auto& v) -> mne::JsonValue {
+        object.insert(key, std::visit([](const auto& v) -> mne::JSONValue {
                           if constexpr (std::is_same_v<std::decay_t<decltype(v)>, std::monostate>) {
                               return nullptr;
                           } else {
@@ -101,7 +101,7 @@ mne::JsonObject mne::extras_to_json(const Annotation::Extras& extras)
 
 //=============================================================================================================
 
-Annotation::Extras mne::extras_from_json(const mne::JsonObject& object)
+Annotation::Extras mne::extras_from_json(const mne::JSONObject& object)
 {
     Annotation::Extras extras;
     for (const auto& [key, value] : object) {
@@ -139,15 +139,15 @@ Expected<Annotations> mne::read_annotations_json(const std::filesystem::path& pa
     if (!bytes) {
         return std::unexpected(bytes.error());
     }
-    mne::JsonParseError parseError;
-    const mne::JsonDocument doc = mne::JsonDocument::from_json(*bytes, &parseError);
-    if (parseError.error != mne::JsonParseError::NoError || !doc.is_object()) {
+    mne::JSONParseError parseError;
+    const mne::JSONDocument doc = mne::JSONDocument::from_json(*bytes, &parseError);
+    if (parseError.error != mne::JSONParseError::NoError || !doc.is_object()) {
         return fail(ErrorCode::Format, "{} is not an annotation JSON file: {}", mne::utf8_from_path(path), parseError.error_string());
     }
 
     Annotations annot;
-    for (const mne::JsonValue& entry : doc.object().value("annotations").to_array()) {
-        const mne::JsonObject& obj = entry.to_object();
+    for (const mne::JSONValue& entry : doc.object().value("annotations").to_array()) {
+        const mne::JSONObject& obj = entry.to_object();
         annot.push_back({obj.value("onset").to_double(0.0),
                          obj.value("duration").to_double(0.0),
                          obj.value("description").to_std_string(),
@@ -162,17 +162,17 @@ Expected<Annotations> mne::read_annotations_json(const std::filesystem::path& pa
 
 Expected<void> mne::write_annotations_json(const std::filesystem::path& path, const Annotations& annotations)
 {
-    mne::JsonArray arr;
+    mne::JSONArray arr;
     arr.reserve(annotations.size());
     for (const Annotation& a : annotations) {
-        arr.push_back(mne::JsonObject{{"onset", a.onset},
+        arr.push_back(mne::JSONObject{{"onset", a.onset},
                                       {"duration", a.duration},
                                       {"description", a.description},
                                       {"channel_names", names_to_json(a.ch_names)},
                                       {"comment", a.comment},
                                       {"extras", extras_to_json(a.extras)}});
     }
-    return mne::write_text_file(path, mne::JsonDocument(mne::JsonObject{{"annotations", std::move(arr)}}).to_json());
+    return mne::write_text_file(path, mne::JSONDocument(mne::JSONObject{{"annotations", std::move(arr)}}).to_json());
 }
 
 //=============================================================================================================

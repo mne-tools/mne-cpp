@@ -43,7 +43,7 @@ namespace
 /** Doubles of at most this magnitude with no fraction are written as integers, as Qt 6 does. */
 constexpr double kMaxExactInteger = 9007199254740992.0; // 2^53
 
-/** Spaces per indentation level of JsonDocument::Indented. */
+/** Spaces per indentation level of JSONDocument::Indented. */
 constexpr std::size_t kIndent = 4;
 
 /** Escape sequences of the control characters; empty where \\u00XX is used. */
@@ -71,7 +71,7 @@ public:
      *
      * @return An upper estimate of the bytes value() writes for @p value, short only for unusual escapes.
      */
-    std::size_t estimate(const JsonValue& value, std::size_t depth) const
+    std::size_t estimate(const JSONValue& value, std::size_t depth) const
     {
         const std::size_t indent = m_indented ? (depth + 1) * kIndent + 1 : 0;
         if (value.is_string()) {
@@ -79,7 +79,7 @@ public:
         }
         if (value.is_array()) {
             std::size_t size = 2 + indent;
-            for (const JsonValue& element : value.to_array()) {
+            for (const JSONValue& element : value.to_array()) {
                 size += 1 + indent + estimate(element, depth + 1);
             }
             return size;
@@ -99,26 +99,26 @@ public:
      * @param[in] value   The value to write.
      * @param[in] depth   Nesting level of @p value, for indentation.
      */
-    void value(const JsonValue& value, std::size_t depth)
+    void value(const JSONValue& value, std::size_t depth)
     {
         switch (value.type()) {
-            case JsonValue::Bool:
+            case JSONValue::Bool:
                 m_out += value.to_bool() ? "true" : "false";
                 break;
-            case JsonValue::Double:
+            case JSONValue::Double:
                 if (value.is_integer()) {
                     integer(value.to_integer());
                 } else {
                     number(value.to_double());
                 }
                 break;
-            case JsonValue::String:
+            case JSONValue::String:
                 string(value.to_string());
                 break;
-            case JsonValue::Array:
+            case JSONValue::Array:
                 array(value.to_array(), depth);
                 break;
-            case JsonValue::Object:
+            case JSONValue::Object:
                 object(value.to_object(), depth);
                 break;
             default:
@@ -132,11 +132,11 @@ public:
      * @param[in] array   An array.
      * @param[in] depth   Nesting level of @p array.
      */
-    void array(const JsonArray& array, std::size_t depth)
+    void array(const JSONArray& array, std::size_t depth)
     {
         m_out += '[';
         bool first = true;
-        for (const JsonValue& element : array) {
+        for (const JSONValue& element : array) {
             if (!first) {
                 m_out += ',';
             }
@@ -153,7 +153,7 @@ public:
      * @param[in] object   An object.
      * @param[in] depth    Nesting level of @p object.
      */
-    void object(const JsonObject& object, std::size_t depth)
+    void object(const JSONObject& object, std::size_t depth)
     {
         m_out += '{';
         bool first = true;
@@ -278,7 +278,7 @@ private:
     }
 
     std::string& m_out; /**< Destination. */
-    bool m_indented;    /**< Whether to write JsonDocument::Indented. */
+    bool m_indented;    /**< Whether to write JSONDocument::Indented. */
 };
 
 //=============================================================================================================
@@ -292,7 +292,7 @@ template<typename Members>
 auto lower_bound(Members& members, std::string_view key)
 {
     return std::lower_bound(members.begin(), members.end(), key,
-                            [](const JsonObject::Member& member, std::string_view k) { return member.key() < k; });
+                            [](const JSONObject::Member& member, std::string_view k) { return member.key() < k; });
 }
 
 } // namespace
@@ -301,7 +301,7 @@ auto lower_bound(Members& members, std::string_view key)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::string_view JsonParseError::error_string() const noexcept
+std::string_view JSONParseError::error_string() const noexcept
 {
     switch (error) {
         case NoError:
@@ -340,7 +340,7 @@ std::string_view JsonParseError::error_string() const noexcept
 
 //=============================================================================================================
 
-JsonValue::JsonValue(Type type)
+JSONValue::JSONValue(Type type)
 {
     switch (type) {
         case Bool:
@@ -353,10 +353,10 @@ JsonValue::JsonValue(Type type)
             m_value.emplace<std::string>();
             break;
         case Array:
-            m_value.emplace<JsonArray>();
+            m_value.emplace<JSONArray>();
             break;
         case Object:
-            m_value.emplace<JsonObject>();
+            m_value.emplace<JSONObject>();
             break;
         case Undefined:
             m_value.emplace<UndefinedTag>();
@@ -368,15 +368,15 @@ JsonValue::JsonValue(Type type)
 
 //=============================================================================================================
 
-const JsonValue& JsonValue::undefined_value() noexcept
+const JSONValue& JSONValue::undefined_value() noexcept
 {
-    static const JsonValue undefined(Undefined);
+    static const JSONValue undefined(Undefined);
     return undefined;
 }
 
 //=============================================================================================================
 
-int JsonValue::to_int(int defaultValue) const noexcept
+int JSONValue::to_int(int defaultValue) const noexcept
 {
     if (const std::int64_t* value = std::get_if<std::int64_t>(&m_value)) {
         return std::in_range<int>(*value) ? static_cast<int>(*value) : defaultValue;
@@ -391,7 +391,7 @@ int JsonValue::to_int(int defaultValue) const noexcept
 
 //=============================================================================================================
 
-std::int64_t JsonValue::to_integer(std::int64_t defaultValue) const noexcept
+std::int64_t JSONValue::to_integer(std::int64_t defaultValue) const noexcept
 {
     if (const std::int64_t* value = std::get_if<std::int64_t>(&m_value)) {
         return *value;
@@ -408,41 +408,41 @@ std::int64_t JsonValue::to_integer(std::int64_t defaultValue) const noexcept
 
 //=============================================================================================================
 
-const JsonArray& JsonValue::to_array() const noexcept
+const JSONArray& JSONValue::to_array() const noexcept
 {
-    static const JsonArray empty;
-    const JsonArray* value = std::get_if<JsonArray>(&m_value);
+    static const JSONArray empty;
+    const JSONArray* value = std::get_if<JSONArray>(&m_value);
     return value ? *value : empty;
 }
 
 //=============================================================================================================
 
-const JsonObject& JsonValue::to_object() const noexcept
+const JSONObject& JSONValue::to_object() const noexcept
 {
-    static const JsonObject empty;
-    const JsonObject* value = std::get_if<JsonObject>(&m_value);
+    static const JSONObject empty;
+    const JSONObject* value = std::get_if<JSONObject>(&m_value);
     return value ? *value : empty;
 }
 
 //=============================================================================================================
 
-const JsonValue& JsonValue::operator[](std::string_view key) const noexcept
+const JSONValue& JSONValue::operator[](std::string_view key) const noexcept
 {
-    const JsonObject* object = std::get_if<JsonObject>(&m_value);
+    const JSONObject* object = std::get_if<JSONObject>(&m_value);
     return object ? object->value(key) : undefined_value();
 }
 
 //=============================================================================================================
 
-const JsonValue& JsonValue::operator[](std::size_t i) const noexcept
+const JSONValue& JSONValue::operator[](std::size_t i) const noexcept
 {
-    const JsonArray* array = std::get_if<JsonArray>(&m_value);
+    const JSONArray* array = std::get_if<JSONArray>(&m_value);
     return array ? array->at(i) : undefined_value();
 }
 
 //=============================================================================================================
 
-bool JsonValue::operator==(const JsonValue& other) const
+bool JSONValue::operator==(const JSONValue& other) const
 {
     if (is_number() && other.is_number()) {
         if (is_integer() && other.is_integer()) {
@@ -455,47 +455,47 @@ bool JsonValue::operator==(const JsonValue& other) const
 
 //=============================================================================================================
 
-JsonValue& JsonArray::operator[](std::size_t i) noexcept
+JSONValue& JSONArray::operator[](std::size_t i) noexcept
 {
     if (i < m_values.size()) {
         return m_values[i];
     }
-    thread_local JsonValue scratch;
-    scratch = JsonValue(JsonValue::Undefined);
+    thread_local JSONValue scratch;
+    scratch = JSONValue(JSONValue::Undefined);
     return scratch;
 }
 
 //=============================================================================================================
 
-JsonValue JsonArray::take_at(std::size_t i)
+JSONValue JSONArray::take_at(std::size_t i)
 {
     if (i >= m_values.size()) {
-        return JsonValue(JsonValue::Undefined);
+        return JSONValue(JSONValue::Undefined);
     }
-    JsonValue value = std::move(m_values[i]);
+    JSONValue value = std::move(m_values[i]);
     m_values.erase(m_values.begin() + static_cast<std::ptrdiff_t>(i));
     return value;
 }
 
 //=============================================================================================================
 
-bool JsonArray::contains(const JsonValue& value) const
+bool JSONArray::contains(const JSONValue& value) const
 {
     return std::find(m_values.begin(), m_values.end(), value) != m_values.end();
 }
 
 //=============================================================================================================
 
-bool JsonArray::operator==(const JsonArray& other) const
+bool JSONArray::operator==(const JSONArray& other) const
 {
     return m_values == other.m_values;
 }
 
 //=============================================================================================================
 
-JsonArray JsonArray::from_string_list(std::span<const std::string> list)
+JSONArray JSONArray::from_string_list(std::span<const std::string> list)
 {
-    JsonArray array;
+    JSONArray array;
     array.reserve(list.size());
     for (const std::string& item : list) {
         array.append(item);
@@ -505,11 +505,11 @@ JsonArray JsonArray::from_string_list(std::span<const std::string> list)
 
 //=============================================================================================================
 
-std::vector<std::string> JsonArray::to_string_list() const
+std::vector<std::string> JSONArray::to_string_list() const
 {
     std::vector<std::string> list;
     list.reserve(size());
-    for (const JsonValue& value : *this) {
+    for (const JSONValue& value : *this) {
         list.emplace_back(value.to_string());
     }
     return list;
@@ -517,7 +517,7 @@ std::vector<std::string> JsonArray::to_string_list() const
 
 //=============================================================================================================
 
-JsonObject::JsonObject(std::initializer_list<std::pair<std::string_view, JsonValue>> members)
+JSONObject::JSONObject(std::initializer_list<std::pair<std::string_view, JSONValue>> members)
 {
     m_members.reserve(members.size());
     for (const auto& [key, value] : members) {
@@ -528,7 +528,7 @@ JsonObject::JsonObject(std::initializer_list<std::pair<std::string_view, JsonVal
 
 //=============================================================================================================
 
-std::vector<std::string> JsonObject::keys() const
+std::vector<std::string> JSONObject::keys() const
 {
     std::vector<std::string> keys;
     keys.reserve(m_members.size());
@@ -540,18 +540,18 @@ std::vector<std::string> JsonObject::keys() const
 
 //=============================================================================================================
 
-JsonValue& JsonObject::operator[](std::string_view key)
+JSONValue& JSONObject::operator[](std::string_view key)
 {
     auto it = lower_bound(m_members, key);
     if (it == m_members.end() || it->key() != key) {
-        it = m_members.insert(it, Member(std::string(key), JsonValue()));
+        it = m_members.insert(it, Member(std::string(key), JSONValue()));
     }
     return it->m_value;
 }
 
 //=============================================================================================================
 
-JsonObject::iterator JsonObject::insert(std::string_view key, JsonValue value)
+JSONObject::iterator JSONObject::insert(std::string_view key, JSONValue value)
 {
     const auto it = lower_bound(m_members, key);
     if (it != m_members.end() && it->m_key == key) {
@@ -563,7 +563,7 @@ JsonObject::iterator JsonObject::insert(std::string_view key, JsonValue value)
 
 //=============================================================================================================
 
-void JsonObject::remove(std::string_view key)
+void JSONObject::remove(std::string_view key)
 {
     const const_iterator it = find(key);
     if (it != m_members.cend()) {
@@ -573,22 +573,22 @@ void JsonObject::remove(std::string_view key)
 
 //=============================================================================================================
 
-JsonValue JsonObject::take(std::string_view key)
+JSONValue JSONObject::take(std::string_view key)
 {
     const iterator it = find(key);
     if (it == m_members.end()) {
-        return JsonValue(JsonValue::Undefined);
+        return JSONValue(JSONValue::Undefined);
     }
-    JsonValue value = std::move(it->m_value);
+    JSONValue value = std::move(it->m_value);
     m_members.erase(it);
     return value;
 }
 
 //=============================================================================================================
 
-JsonObject JsonObject::without(std::initializer_list<std::string_view> keys) const
+JSONObject JSONObject::without(std::initializer_list<std::string_view> keys) const
 {
-    JsonObject result;
+    JSONObject result;
     result.m_members.reserve(m_members.size());
     for (const Member& member : m_members) {
         if (std::ranges::find(keys, std::string_view(member.key())) == keys.end()) {
@@ -600,7 +600,7 @@ JsonObject JsonObject::without(std::initializer_list<std::string_view> keys) con
 
 //=============================================================================================================
 
-JsonObject::iterator JsonObject::find(std::string_view key) noexcept
+JSONObject::iterator JSONObject::find(std::string_view key) noexcept
 {
     const auto it = lower_bound(m_members, key);
     return it != m_members.end() && it->m_key == key ? it : m_members.end();
@@ -608,7 +608,7 @@ JsonObject::iterator JsonObject::find(std::string_view key) noexcept
 
 //=============================================================================================================
 
-JsonObject::const_iterator JsonObject::find(std::string_view key) const noexcept
+JSONObject::const_iterator JSONObject::find(std::string_view key) const noexcept
 {
     const auto it = lower_bound(m_members, key);
     return it != m_members.end() && it->m_key == key ? it : m_members.end();
@@ -616,21 +616,21 @@ JsonObject::const_iterator JsonObject::find(std::string_view key) const noexcept
 
 //=============================================================================================================
 
-JsonObject::iterator JsonObject::erase(const_iterator it)
+JSONObject::iterator JSONObject::erase(const_iterator it)
 {
     return m_members.erase(it);
 }
 
 //=============================================================================================================
 
-bool JsonObject::operator==(const JsonObject& other) const
+bool JSONObject::operator==(const JSONObject& other) const
 {
     return m_members == other.m_members;
 }
 
 //=============================================================================================================
 
-void JsonObject::sort_members()
+void JSONObject::sort_members()
 {
     const auto byKey = [](const Member& a, const Member& b) {
         return a.m_key < b.m_key;
@@ -665,32 +665,32 @@ void JsonObject::sort_members()
 
 //=============================================================================================================
 
-JsonDocument JsonDocument::from_json(std::string_view json, JsonParseError* error)
+JSONDocument JSONDocument::from_json(std::string_view json, JSONParseError* error)
 {
     constexpr std::string_view kByteOrderMark = "\xEF\xBB\xBF";
     const std::size_t skipped = json.starts_with(kByteOrderMark) ? kByteOrderMark.size() : 0;
 
-    JsonStreamParser::Options options;
+    JSONStreamParser::Options options;
     options.maxDepth = 1024;
     options.maxBufferSize = std::numeric_limits<std::size_t>::max();
     options.maxDocumentSize = std::numeric_limits<std::size_t>::max();
     options.singleDocument = true;
-    JsonStreamParser parser(options);
+    JSONStreamParser parser(options);
     parser.feed(json.substr(skipped));
     parser.finish();
 
-    JsonParseError result = parser.error();
-    JsonDocument document;
-    if (result.error == JsonParseError::NoError) {
+    JSONParseError result = parser.error();
+    JSONDocument document;
+    if (result.error == JSONParseError::NoError) {
         if (parser.has_document()) {
             document = parser.take_document();
         } else {
-            result = {json.size() - skipped, JsonParseError::IllegalValue}; // nothing but whitespace
+            result = {json.size() - skipped, JSONParseError::IllegalValue}; // nothing but whitespace
         }
     }
     if (error) {
         *error = result;
-        if (result.error != JsonParseError::NoError) {
+        if (result.error != JSONParseError::NoError) {
             error->offset += skipped;
         }
     }
@@ -699,7 +699,7 @@ JsonDocument JsonDocument::from_json(std::string_view json, JsonParseError* erro
 
 //=============================================================================================================
 
-std::string JsonDocument::to_json(JsonFormat format) const
+std::string JSONDocument::to_json(JsonFormat format) const
 {
     std::string out;
     if (is_null()) {

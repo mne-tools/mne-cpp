@@ -61,19 +61,19 @@ struct MNASHARED_EXPORT MnaSession
 {
     std::string id;                       /**< Session identifier. */
     std::vector<MnaRecording> recordings; /**< Recordings in this session. */
-    JsonObject extras;                    /**< Unknown keys preserved for lossless round-trip. */
+    JSONObject extras;                    /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The session as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A session as written by to_json(). @return The session. */
-    static MnaSession from_json(const JsonObject& json);
+    static MnaSession from_json(const JSONObject& json);
 
     /** @return The session as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A session as written by to_cbor(). @return The session. */
-    static MnaSession from_cbor(const CborMap& cbor);
+    static MnaSession from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

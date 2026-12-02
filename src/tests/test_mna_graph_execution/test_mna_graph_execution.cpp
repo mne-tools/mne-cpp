@@ -224,16 +224,16 @@ void TestMnaGraphExecution::registerTestOps()
         reg.register_op_func(opType, std::move(func));
     };
 
-    registerOp("test_source", "Emit a constant value", false, true, [](const MnaValues&, const JsonObject& attrs) -> MnaValues {
+    registerOp("test_source", "Emit a constant value", false, true, [](const MnaValues&, const JSONObject& attrs) -> MnaValues {
         return {{"out", attrs["value"].to_double(1.0)}};
     });
-    registerOp("test_double", "Double the input value", true, true, [](const MnaValues& inputs, const JsonObject&) -> MnaValues {
+    registerOp("test_double", "Double the input value", true, true, [](const MnaValues& inputs, const JSONObject&) -> MnaValues {
         return {{"out", value<double>(inputs, "in") * 2.0}};
     });
-    registerOp("test_add_one", "Add one to input", true, true, [](const MnaValues& inputs, const JsonObject&) -> MnaValues {
+    registerOp("test_add_one", "Add one to input", true, true, [](const MnaValues& inputs, const JSONObject&) -> MnaValues {
         return {{"out", value<double>(inputs, "in") + 1.0}};
     });
-    registerOp("test_sink", "Consume input", true, false, [](const MnaValues&, const JsonObject&) -> MnaValues {
+    registerOp("test_sink", "Consume input", true, false, [](const MnaValues&, const JSONObject&) -> MnaValues {
         return {};
     });
 }
@@ -685,7 +685,7 @@ void TestMnaGraphExecution::testVerificationChecksAndProvenance()
     QVERIFY(v.provenance.started_at && v.provenance.finished_at && *v.provenance.finished_at >= *v.provenance.started_at);
 
     // Comparison operators of check expressions, at their boundaries
-    const JsonObject at6{{"out", 6.0}};
+    const JSONObject at6{{"out", 6.0}};
     for (const auto& [expr, expected] : {std::pair{"out >= 6", true}, {"out <= 6", true}, {"out > 6", false}, {"out < 6", false}, {"out != 6", false}, {"out == 6.0", true}}) {
         QCOMPARE(graph.param_tree.evaluate_expression(expr, at6).to_bool(), expected);
     }

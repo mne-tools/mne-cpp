@@ -77,19 +77,19 @@ struct MNASHARED_EXPORT MnaPort
     std::string cached_result_path; ///< Relative path to cached result
     std::string cached_result_hash; ///< SHA-256 for invalidation
 
-    JsonObject extras; ///< Unknown keys preserved for lossless round-trip
+    JSONObject extras; ///< Unknown keys preserved for lossless round-trip
 
     /** @return The port as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A port as written by to_json(). @return The port. */
-    static MnaPort from_json(const JsonObject& json);
+    static MnaPort from_json(const JSONObject& json);
 
     /** @return The port as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A port as written by to_cbor(). @return The port. */
-    static MnaPort from_cbor(const CborMap& cbor);
+    static MnaPort from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

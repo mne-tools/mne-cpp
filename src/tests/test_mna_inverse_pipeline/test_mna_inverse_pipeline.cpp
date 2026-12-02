@@ -103,7 +103,7 @@ std::shared_ptr<T> result(const MnaValues& values, std::string_view key)
 }
 
 /** @return The path attribute @p key with ${TEST_DATA} replaced by @p dataPath. */
-std::string dataFile(const JsonObject& attrs, std::string_view key, const std::string& dataPath)
+std::string dataFile(const JSONObject& attrs, std::string_view key, const std::string& dataPath)
 {
     std::string path = attrs[key].to_std_string();
     constexpr std::string_view placeholder = "${TEST_DATA}";
@@ -201,29 +201,29 @@ void TestMnaInversePipeline::registerRealOps()
     const std::string dataPath = m_testDataPath.toStdString();
 
     // load_fiff_raw — reads raw FIFF and outputs Info
-    reg.register_op_func("load_fiff_raw", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
+    reg.register_op_func("load_fiff_raw", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
         Raw raw = read_raw_fif(dataFile(attrs, "raw_path", dataPath)).value();
         return {{"raw_data", std::any()}, {"info", std::make_shared<Info>(raw.info)}};
     });
 
     // load_fiff_evoked — reads evoked response
-    reg.register_op_func("load_fiff_evoked", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
+    reg.register_op_func("load_fiff_evoked", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
         const QPair<float, float> noBaseline(-1.0f, -1.0f);
         return {{"evoked", std::make_shared<Evoked>(read_evoked(dataFile(attrs, "evoked_path", dataPath), attrs["setno"].to_int(0), noBaseline).value())}};
     });
 
     // load_fiff_cov — reads noise covariance matrix
-    reg.register_op_func("load_fiff_cov", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
+    reg.register_op_func("load_fiff_cov", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
         return {{"noise_cov", std::make_shared<Covariance>(read_cov(dataFile(attrs, "cov_path", dataPath)).value())}};
     });
 
     // load_forward — reads pre-computed forward solution
-    reg.register_op_func("load_forward", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
+    reg.register_op_func("load_forward", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
         return {{"forward", std::make_shared<Forward>(path_from_utf8(dataFile(attrs, "fwd_path", dataPath)))}};
     });
 
     // make_inverse_operator — builds InverseOperator from Info + forward + covariance
-    reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
+    reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
         const auto info = result<Info>(inputs, "info");
         const auto fwd = result<Forward>(inputs, "forward");
         const auto cov = result<Covariance>(inputs, "noise_cov");
@@ -233,7 +233,7 @@ void TestMnaInversePipeline::registerRealOps()
     });
 
     // apply_inverse — applies dSPM/MNE/sLORETA to evoked data, produces source estimate
-    reg.register_op_func("apply_inverse", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
+    reg.register_op_func("apply_inverse", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
         const auto invOp = result<InverseOperator>(inputs, "inverse_operator");
         const auto evoked = result<Evoked>(inputs, "evoked");
         const auto snr = static_cast<float>(attrs["snr"].to_double(3.0));

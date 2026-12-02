@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Sha256 class definition.
+ * @brief    SHA256 class definition.
  */
 
 //=============================================================================================================
@@ -50,7 +50,7 @@ constexpr std::array<std::uint32_t, 64> K{
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void Sha256::compress(const std::byte* block)
+void SHA256::compress(const std::byte* block)
 {
     std::array<std::uint32_t, 64> w{};
     for (std::size_t i = 0; i < 16; ++i) {
@@ -88,7 +88,7 @@ void Sha256::compress(const std::byte* block)
 
 //=============================================================================================================
 
-Sha256& Sha256::update(std::span<const std::byte> data)
+SHA256& SHA256::update(std::span<const std::byte> data)
 {
     m_length += data.size();
     if (m_blockSize > 0) {
@@ -110,16 +110,16 @@ Sha256& Sha256::update(std::span<const std::byte> data)
 
 //=============================================================================================================
 
-Sha256& Sha256::update(std::string_view text)
+SHA256& SHA256::update(std::string_view text)
 {
     return update(std::as_bytes(std::span(text)));
 }
 
 //=============================================================================================================
 
-Sha256::Digest Sha256::digest() const
+SHA256::Digest SHA256::digest() const
 {
-    Sha256 last = *this;
+    SHA256 last = *this;
     const std::uint64_t bits = m_length * 8;
     const std::size_t padding = (m_blockSize < 56 ? 56 : 120) - m_blockSize;
     std::array<std::byte, 72> tail{};
@@ -138,21 +138,21 @@ Sha256::Digest Sha256::digest() const
 
 //=============================================================================================================
 
-void Sha256::reset()
+void SHA256::reset()
 {
-    *this = Sha256();
+    *this = SHA256();
 }
 
 //=============================================================================================================
 
-Sha256::Digest Sha256::hash(std::span<const std::byte> data)
+SHA256::Digest SHA256::hash(std::span<const std::byte> data)
 {
-    return Sha256().update(data).digest();
+    return SHA256().update(data).digest();
 }
 
 //=============================================================================================================
 
-Sha256::Digest Sha256::hash(std::string_view text)
+SHA256::Digest SHA256::hash(std::string_view text)
 {
-    return Sha256().update(text).digest();
+    return SHA256().update(text).digest();
 }

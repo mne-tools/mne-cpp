@@ -39,15 +39,15 @@ namespace
 {
 
 /** @return The JSON form without the recordings, which differ between JSON and CBOR. */
-JsonObject metadata(const MnaSession& item)
+JSONObject metadata(const MnaSession& item)
 {
-    JsonObject json = item.extras;
+    JSONObject json = item.extras;
     json["id"] = item.id;
     return json;
 }
 
 /** @return The session described by @p json, without the recordings. */
-MnaSession from_metadata(const JsonObject& json)
+MnaSession from_metadata(const JSONObject& json)
 {
     MnaSession item;
     item.id = json["id"].to_std_string();
@@ -61,16 +61,16 @@ MnaSession from_metadata(const JsonObject& json)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaSession::to_json() const
+JSONObject MnaSession::to_json() const
 {
-    JsonObject json = metadata(*this);
+    JSONObject json = metadata(*this);
     json["recordings"] = detail::to_json_array(recordings);
     return json;
 }
 
 //=============================================================================================================
 
-MnaSession MnaSession::from_json(const JsonObject& json)
+MnaSession MnaSession::from_json(const JSONObject& json)
 {
     MnaSession item = from_metadata(json);
     item.recordings = detail::from_json_array<MnaRecording>(json["recordings"]);
@@ -79,16 +79,16 @@ MnaSession MnaSession::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaSession::to_cbor() const
+CBORMap MnaSession::to_cbor() const
 {
-    CborMap cbor = CborMap::from_json_object(metadata(*this));
+    CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     cbor.insert("recordings", detail::to_cbor_array(recordings));
     return cbor;
 }
 
 //=============================================================================================================
 
-MnaSession MnaSession::from_cbor(const CborMap& cbor)
+MnaSession MnaSession::from_cbor(const CBORMap& cbor)
 {
     MnaSession item = from_metadata(cbor.to_json_object({"recordings"}));
     item.recordings = detail::from_cbor_array<MnaRecording>(cbor["recordings"]);

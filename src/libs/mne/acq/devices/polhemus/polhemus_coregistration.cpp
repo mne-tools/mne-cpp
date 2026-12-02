@@ -1050,36 +1050,36 @@ void PolhemusCoregistration::clear_optical_fine_adjust()
 namespace
 {
 
-JsonValue vec3ToJson(const Eigen::Vector3f& v)
+JSONValue vec3ToJson(const Eigen::Vector3f& v)
 {
-    JsonObject o;
+    JSONObject o;
     o["x"] = static_cast<double>(v.x());
     o["y"] = static_cast<double>(v.y());
     o["z"] = static_cast<double>(v.z());
     return o;
 }
 
-Eigen::Vector3f vec3FromJson(const JsonValue& v)
+Eigen::Vector3f vec3FromJson(const JSONValue& v)
 {
     return Eigen::Vector3f(static_cast<float>(v["x"].to_double()), static_cast<float>(v["y"].to_double()), static_cast<float>(v["z"].to_double()));
 }
 
 // Column-major, like Eigen stores it
-JsonValue mat4ToJson(const Eigen::Matrix4f& m)
+JSONValue mat4ToJson(const Eigen::Matrix4f& m)
 {
-    JsonArray a;
+    JSONArray a;
     for (int i = 0; i < 16; ++i) {
-        // A named value: moving a JsonValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O1
-        const JsonValue value(static_cast<double>(m.data()[i]));
+        // A named value: moving a JSONValue temporary into the array trips GCC 14's -Wmaybe-uninitialized at -O1
+        const JSONValue value(static_cast<double>(m.data()[i]));
         a.append(value);
     }
     return a;
 }
 
-Eigen::Matrix4f mat4FromJson(const JsonValue& v)
+Eigen::Matrix4f mat4FromJson(const JSONValue& v)
 {
     Eigen::Matrix4f m = Eigen::Matrix4f::Identity();
-    const JsonArray& a = v.to_array();
+    const JSONArray& a = v.to_array();
     if (a.size() == 16) {
         for (int i = 0; i < 16; ++i)
             m.data()[i] = static_cast<float>(a[static_cast<std::size_t>(i)].to_double());
@@ -1087,9 +1087,9 @@ Eigen::Matrix4f mat4FromJson(const JsonValue& v)
     return m;
 }
 
-JsonValue quatToJson(const Eigen::Quaternionf& q)
+JSONValue quatToJson(const Eigen::Quaternionf& q)
 {
-    JsonObject o;
+    JSONObject o;
     o["w"] = static_cast<double>(q.w());
     o["x"] = static_cast<double>(q.x());
     o["y"] = static_cast<double>(q.y());
@@ -1097,7 +1097,7 @@ JsonValue quatToJson(const Eigen::Quaternionf& q)
     return o;
 }
 
-Eigen::Quaternionf quatFromJson(const JsonValue& v)
+Eigen::Quaternionf quatFromJson(const JSONValue& v)
 {
     return Eigen::Quaternionf(static_cast<float>(v["w"].to_double(1.0)), static_cast<float>(v["x"].to_double()), static_cast<float>(v["y"].to_double()), static_cast<float>(v["z"].to_double()));
 }
@@ -1109,9 +1109,9 @@ constexpr const char* kFidNames[] = {"", "LPA", "NAS", "RPA"};
 
 //=============================================================================================================
 
-JsonObject PolhemusCoregistration::session_state() const
+JSONObject PolhemusCoregistration::session_state() const
 {
-    JsonObject state;
+    JSONObject state;
 
     // Stations & axis mirror
     state["trackerStation"] = m_trackerStation;
@@ -1121,8 +1121,8 @@ JsonObject PolhemusCoregistration::session_state() const
     state["mirrorY"] = m_mirrorY;
 
     // Pen and model fiducials, by name
-    JsonObject penFid;
-    JsonObject modelFid;
+    JSONObject penFid;
+    JSONObject modelFid;
     for (int i = 1; i < 4; ++i) {
         if (m_hasPenFid[i])
             penFid[kFidNames[i]] = vec3ToJson(m_penFid[i]);
@@ -1162,9 +1162,9 @@ JsonObject PolhemusCoregistration::session_state() const
     }
 
     // Optical calibration samples (so calibration can be re-solved after restart)
-    JsonArray samples;
+    JSONArray samples;
     for (const OpticalCalibSample& sample : m_opticalCalibSamples) {
-        JsonObject o;
+        JSONObject o;
         o["trackerPos"] = vec3ToJson(sample.tracker_pos);
         o["trackerOri"] = quatToJson(sample.tracker_ori);
         o["focusPoint"] = vec3ToJson(sample.focus_point);
@@ -1184,7 +1184,7 @@ JsonObject PolhemusCoregistration::session_state() const
 
 //=============================================================================================================
 
-bool PolhemusCoregistration::restore_session_state(const JsonObject& state)
+bool PolhemusCoregistration::restore_session_state(const JSONObject& state)
 {
     if (state.empty())
         return false;
@@ -1198,11 +1198,11 @@ bool PolhemusCoregistration::restore_session_state(const JsonObject& state)
 
     // Pen and model fiducials
     for (int i = 1; i < 4; ++i) {
-        const JsonValue& pen = state["penFid"][kFidNames[i]];
+        const JSONValue& pen = state["penFid"][kFidNames[i]];
         m_hasPenFid[i] = pen.is_object();
         if (m_hasPenFid[i])
             m_penFid[i] = vec3FromJson(pen);
-        const JsonValue& model = state["modelFid"][kFidNames[i]];
+        const JSONValue& model = state["modelFid"][kFidNames[i]];
         m_hasModelFid[i] = model.is_object();
         if (m_hasModelFid[i])
             m_modelFid[i] = vec3FromJson(model);
@@ -1242,7 +1242,7 @@ bool PolhemusCoregistration::restore_session_state(const JsonObject& state)
 
     // Optical calibration samples
     m_opticalCalibSamples.clear();
-    for (const JsonValue& o : state["opticalCalibSamples"].to_array()) {
+    for (const JSONValue& o : state["opticalCalibSamples"].to_array()) {
         OpticalCalibSample sample;
         sample.tracker_pos = vec3FromJson(o["trackerPos"]);
         sample.tracker_ori = quatFromJson(o["trackerOri"]);

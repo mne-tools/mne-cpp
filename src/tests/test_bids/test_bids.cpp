@@ -71,10 +71,10 @@ std::filesystem::path stdpath(const QString& path)
     return mne::path_from_utf8(path.toStdString());
 }
 
-mne::JsonObject readJsonObject(const std::filesystem::path& path)
+mne::JSONObject readJsonObject(const std::filesystem::path& path)
 {
     const mne::Expected<std::string> text = mne::read_text_file(path);
-    return text ? mne::JsonDocument::from_json(*text).object() : mne::JsonObject();
+    return text ? mne::JSONDocument::from_json(*text).object() : mne::JSONObject();
 }
 
 } // namespace
@@ -1081,7 +1081,7 @@ void TestBids::testWriteSidecarsPerDatatype()
 
     const BIDSPath meg(stdpath(dir.path()), "01", {}, "rest", "meg", "meg", ".fif");
     QVERIFY(data.write(meg, {}, opts) == meg);
-    const mne::JsonObject megJson = sidecar(meg.sidecar_json_path());
+    const mne::JSONObject megJson = sidecar(meg.sidecar_json_path());
     for (const char* key : {"TaskName", "SamplingFrequency", "PowerLineFrequency", "DewarPosition", "SoftwareFilters",
                             "DigitizedLandmarks", "DigitizedHeadPoints"}) {
         QVERIFY2(megJson.contains(key), key);
@@ -1094,7 +1094,7 @@ void TestBids::testWriteSidecarsPerDatatype()
     QVERIFY(!megJson.contains("ECOGChannelCount"));
     // An EEG channel without a position gives no electrodes.tsv; MEG always has its coordinate system.
     QVERIFY(!meg.electrodes_tsv_path().exists());
-    const mne::JsonObject megCoords = sidecar(meg.coordsystem_json_path());
+    const mne::JSONObject megCoords = sidecar(meg.coordsystem_json_path());
     QCOMPARE(megCoords.value("MEGCoordinateSystem").to_std_string(), std::string("Other"));
     QCOMPARE(megCoords.value("MEGCoordinateUnits").to_std_string(), std::string("m"));
     QVERIFY(megCoords.contains("MEGCoordinateSystemDescription"));
@@ -1102,7 +1102,7 @@ void TestBids::testWriteSidecarsPerDatatype()
     const BIDSPath eeg(stdpath(dir.path()), "02", {}, "rest", "eeg", "eeg", ".edf");
     info.chs[1].chpos.r0 = Eigen::Vector3f(0.01f, 0.02f, 0.03f);
     QVERIFY(data.write(eeg, {}, opts) == eeg);
-    const mne::JsonObject eegJson = sidecar(eeg.sidecar_json_path());
+    const mne::JSONObject eegJson = sidecar(eeg.sidecar_json_path());
     for (const char* key : {"TaskName", "SamplingFrequency", "PowerLineFrequency", "SoftwareFilters", "EEGReference"}) {
         QVERIFY2(eegJson.contains(key), key);
     }
@@ -1113,7 +1113,7 @@ void TestBids::testWriteSidecarsPerDatatype()
 
     const BIDSPath ieeg(stdpath(dir.path()), "03", {}, "rest", "ieeg", "ieeg", ".edf");
     QVERIFY(data.write(ieeg, {}, opts) == ieeg);
-    const mne::JsonObject ieegJson = sidecar(ieeg.sidecar_json_path());
+    const mne::JSONObject ieegJson = sidecar(ieeg.sidecar_json_path());
     for (const char* key : {"TaskName", "SamplingFrequency", "PowerLineFrequency", "SoftwareFilters", "iEEGReference"}) {
         QVERIFY2(ieegJson.contains(key), key);
     }
@@ -1183,7 +1183,7 @@ void TestBids::testWriteFromInfoAndReadRejects()
     QCOMPARE(electrodes[2].x, std::string("n/a"));
     QCOMPARE(BIDSCoordinateSystem::read_json(path.coordsystem_json_path().file_path()).system, std::string("CapTrak"));
 
-    const mne::JsonObject json = readJsonObject(path.sidecar_json_path().file_path());
+    const mne::JSONObject json = readJsonObject(path.sidecar_json_path().file_path());
     for (const char* key : {"ECOGChannelCount", "SEEGChannelCount", "DBSChannelCount", "EEGChannelCount", "EOGChannelCount",
                             "ECGChannelCount", "EMGChannelCount", "MiscChannelCount", "TriggerChannelCount"})
         QVERIFY2(json.value(key).to_int() == 1, key);

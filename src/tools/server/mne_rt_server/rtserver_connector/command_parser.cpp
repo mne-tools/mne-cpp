@@ -11,7 +11,7 @@
  *
  * Implements the dual-dialect @c parse() entry point. CLI input is
  * split on whitespace into a keyword and string arguments; JSON input
- * is decoded with @c mne::JsonDocument and may contain either a single
+ * is decoded with @c mne::JSONDocument and may contain either a single
  * command object or an array of them, supporting batched requests in a
  * single payload. In either case the result is a populated
  * @ref RawCommand handed to every attached @ref CommandManager via the
@@ -65,7 +65,7 @@ bool CommandParser::parse(const std::string& p_sInput, mne::StringList& p_qListC
     if (p_sInput.front() == '{') {
         mne::Log::debug("JSON command recognized");
 
-        const mne::JsonDocument t_jsonDocument = mne::JsonDocument::from_json(p_sInput);
+        const mne::JSONDocument t_jsonDocument = mne::JSONDocument::from_json(p_sInput);
 
         //Switch to command object
         if (!t_jsonDocument.is_object() || t_jsonDocument.object().value("commands").is_undefined()) {

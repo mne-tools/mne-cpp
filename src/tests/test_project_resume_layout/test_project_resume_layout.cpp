@@ -120,7 +120,7 @@ void TestProjectResumeLayout::layoutBlob_roundTripsThroughMnaExtras()
 
     // 4. Reopen and read back through the same code path used by MNE Scan.
     const MnaProject reloaded = MnaFile::read(file).value();
-    QVERIFY2(reloaded.extras.contains(key), (key + " missing; have: " + JsonDocument(reloaded.extras).to_json(JsonDocument::Compact)).c_str());
+    QVERIFY2(reloaded.extras.contains(key), (key + " missing; have: " + JSONDocument(reloaded.extras).to_json(JSONDocument::Compact)).c_str());
 
     const std::string_view restoredBase64 = reloaded.extras[key].to_string();
     QVERIFY(!restoredBase64.empty());

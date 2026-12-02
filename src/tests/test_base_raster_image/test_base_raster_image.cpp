@@ -88,7 +88,7 @@ void TestBaseRasterImage::pngDecodesToTheSamePixels()
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
             const QRgb qt = decoded.pixel(x, y);
-            const Rgb own = image.pixel(x, y);
+            const RGB own = image.pixel(x, y);
             QCOMPARE(qRed(qt), int(own.r));
             QCOMPARE(qGreen(qt), int(own.g));
             QCOMPARE(qBlue(qt), int(own.b));
@@ -122,7 +122,7 @@ void TestBaseRasterImage::decodePngReadsOwnAndForeignFiles()
     QImage qt(image.width(), image.height(), QImage::Format_RGB888);
     for (int y = 0; y < image.height(); ++y) {
         for (int x = 0; x < image.width(); ++x) {
-            const Rgb c = image.pixel(x, y);
+            const RGB c = image.pixel(x, y);
             qt.setPixel(x, y, qRgb(c.r, c.g, c.b));
         }
     }
@@ -150,14 +150,14 @@ void TestBaseRasterImage::translucentPolygonBlendsWithWhatIsUnderneath()
     RasterImage image(8, 8, {0, 0, 200});
     const std::array<PointF, 4> rectangle = {{{2, 2}, {6, 2}, {6, 6}, {2, 6}}};
     image.fill_polygon(rectangle, {255, 0, 0}, 128);
-    QCOMPARE(image.pixel(3, 3), (Rgb{128, 0, 100}));
-    QCOMPARE(image.pixel(1, 1), (Rgb{0, 0, 200}));
+    QCOMPARE(image.pixel(3, 3), (RGB{128, 0, 100}));
+    QCOMPARE(image.pixel(1, 1), (RGB{0, 0, 200}));
 
     // Opacity 255 is the opaque fill, 0 leaves the image alone
     image.fill_polygon(rectangle, {0, 255, 0}, 0);
-    QCOMPARE(image.pixel(3, 3), (Rgb{128, 0, 100}));
+    QCOMPARE(image.pixel(3, 3), (RGB{128, 0, 100}));
     image.fill_polygon(rectangle, {0, 255, 0}, 255);
-    QCOMPARE(image.pixel(3, 3), (Rgb{0, 255, 0}));
+    QCOMPARE(image.pixel(3, 3), (RGB{0, 255, 0}));
 }
 
 //=============================================================================================================
@@ -166,13 +166,13 @@ void TestBaseRasterImage::blendPixelMixesByAlpha()
 {
     RasterImage image(2, 1, {100, 100, 100});
     image.blend_pixel(0, 0, {200, 0, 255}, 64);
-    QCOMPARE(image.pixel(0, 0), (Rgb{125, 75, 139}));
+    QCOMPARE(image.pixel(0, 0), (RGB{125, 75, 139}));
     image.blend_pixel(1, 0, {1, 2, 3}, 255);
-    QCOMPARE(image.pixel(1, 0), (Rgb{1, 2, 3}));
+    QCOMPARE(image.pixel(1, 0), (RGB{1, 2, 3}));
     // Outside the image and alpha 0 change nothing
     image.blend_pixel(5, 0, {1, 2, 3}, 255);
     image.blend_pixel(0, 0, {0, 0, 0}, 0);
-    QCOMPARE(image.pixel(0, 0), (Rgb{125, 75, 139}));
+    QCOMPARE(image.pixel(0, 0), (RGB{125, 75, 139}));
 }
 
 //=============================================================================================================
@@ -182,9 +182,9 @@ void TestBaseRasterImage::overlappingPolygonsBlendOnce()
     RasterImage image(10, 4, {0, 0, 0});
     const std::vector<std::vector<PointF>> polygons = {{{0, 0}, {6, 0}, {6, 4}, {0, 4}}, {{4, 0}, {10, 0}, {10, 4}, {4, 4}}};
     image.fill_polygons(polygons, {200, 100, 0}, 128);
-    QCOMPARE(image.pixel(1, 1), (Rgb{100, 50, 0}));
-    QCOMPARE(image.pixel(5, 1), (Rgb{100, 50, 0}));
-    QCOMPARE(image.pixel(8, 1), (Rgb{100, 50, 0}));
+    QCOMPARE(image.pixel(1, 1), (RGB{100, 50, 0}));
+    QCOMPARE(image.pixel(5, 1), (RGB{100, 50, 0}));
+    QCOMPARE(image.pixel(8, 1), (RGB{100, 50, 0}));
 }
 
 //=============================================================================================================
@@ -197,7 +197,7 @@ void TestBaseRasterImage::alignedRectangleCoversWholePixels()
     for (int y = 0; y < 8; ++y) {
         for (int x = 0; x < 8; ++x) {
             const bool inside = x >= 2 && x < 6 && y >= 3 && y < 5;
-            QCOMPARE(image.pixel(x, y), (inside ? Rgb{255, 255, 255} : Rgb{}));
+            QCOMPARE(image.pixel(x, y), (inside ? RGB{255, 255, 255} : RGB{}));
         }
     }
 }
@@ -218,8 +218,8 @@ void TestBaseRasterImage::triangleCoverageMatchesItsArea()
     }
     const double area = std::abs((triangle[1].x - triangle[0].x) * (triangle[2].y - triangle[0].y) - (triangle[2].x - triangle[0].x) * (triangle[1].y - triangle[0].y)) / 2;
     QVERIFY2(std::abs(covered - area) < 0.005 * area, qPrintable(QString("%1 vs %2").arg(covered).arg(area)));
-    QCOMPARE(image.pixel(25, 25), (Rgb{255, 255, 255}));
-    QCOMPARE(image.pixel(60, 60), Rgb{});
+    QCOMPARE(image.pixel(25, 25), (RGB{255, 255, 255}));
+    QCOMPARE(image.pixel(60, 60), RGB{});
 }
 
 //=============================================================================================================
@@ -234,9 +234,9 @@ void TestBaseRasterImage::overlappingPolygonUsesTheNonZeroRule()
     }
     RasterImage image(100, 100);
     image.fill_polygon(star, {0, 200, 0});
-    QCOMPARE(image.pixel(50, 50), (Rgb{0, 200, 0}));
-    QCOMPARE(image.pixel(50, 15), (Rgb{0, 200, 0}));
-    QCOMPARE(image.pixel(5, 5), Rgb{});
+    QCOMPARE(image.pixel(50, 50), (RGB{0, 200, 0}));
+    QCOMPARE(image.pixel(50, 15), (RGB{0, 200, 0}));
+    QCOMPARE(image.pixel(5, 5), RGB{});
 }
 
 //=============================================================================================================
@@ -246,21 +246,21 @@ void TestBaseRasterImage::textDrawsTheGlyphs()
     RasterImage image(20, 20);
     image.draw_text(1, 8, "1-", {255, 0, 0});
     // "1": stem in column 2 of the glyph, foot from column 1 to 3 in the last row
-    QCOMPARE(image.pixel(3, 1), (Rgb{255, 0, 0}));
-    QCOMPARE(image.pixel(2, 7), (Rgb{255, 0, 0}));
-    QCOMPARE(image.pixel(4, 7), (Rgb{255, 0, 0}));
-    QCOMPARE(image.pixel(1, 4), Rgb{});
+    QCOMPARE(image.pixel(3, 1), (RGB{255, 0, 0}));
+    QCOMPARE(image.pixel(2, 7), (RGB{255, 0, 0}));
+    QCOMPARE(image.pixel(4, 7), (RGB{255, 0, 0}));
+    QCOMPARE(image.pixel(1, 4), RGB{});
     // "-": the middle row of the second glyph, six pixels to the right
     for (int x = 7; x < 12; ++x) {
-        QCOMPARE(image.pixel(x, 4), (Rgb{255, 0, 0}));
+        QCOMPARE(image.pixel(x, 4), (RGB{255, 0, 0}));
     }
-    QCOMPARE(image.pixel(7, 3), Rgb{});
+    QCOMPARE(image.pixel(7, 3), RGB{});
 
     RasterImage scaled(20, 20);
     scaled.draw_text(0, 14, "-", {1, 2, 3}, 2);
-    QCOMPARE(scaled.pixel(0, 6), (Rgb{1, 2, 3}));
-    QCOMPARE(scaled.pixel(9, 7), (Rgb{1, 2, 3}));
-    QCOMPARE(scaled.pixel(0, 5), Rgb{});
+    QCOMPARE(scaled.pixel(0, 6), (RGB{1, 2, 3}));
+    QCOMPARE(scaled.pixel(9, 7), (RGB{1, 2, 3}));
+    QCOMPARE(scaled.pixel(0, 5), RGB{});
 }
 
 //=============================================================================================================
@@ -288,10 +288,10 @@ void TestBaseRasterImage::pngTextRoundTripsAndQtReadsIt()
     const std::string_view bytes(reinterpret_cast<const char*>(png.data()), png.size());
     QVERIFY(bytes.find("tEXtDescription") < bytes.find("iTXtTitle"));
     QVERIFY(bytes.find("iTXtTitle") < bytes.find("IDAT"));
-    const std::vector<PngText> text = RasterImage::png_text(png);
+    const std::vector<PNGText> text = RasterImage::png_text(png);
     QCOMPARE(text.size(), std::size_t{2});
-    QVERIFY((text[0] == PngText{"Description", latin1}));
-    QVERIFY((text[1] == PngText{"Title", unicode}));
+    QVERIFY((text[0] == PNGText{"Description", latin1}));
+    QVERIFY((text[1] == PNGText{"Title", unicode}));
 
     // Another reader decodes the text and the pixels
     QImage decoded;
@@ -324,10 +324,10 @@ void TestBaseRasterImage::pngTextReadsQtWrittenChunks()
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
     const QByteArray data = file.readAll();
-    const std::vector<PngText> text = RasterImage::png_text(std::span(reinterpret_cast<const std::uint8_t*>(data.constData()),
+    const std::vector<PNGText> text = RasterImage::png_text(std::span(reinterpret_cast<const std::uint8_t*>(data.constData()),
                                                                       static_cast<std::size_t>(data.size())));
     const auto valueOf = [&text](const std::string& keyword) {
-        const auto it = std::find_if(text.begin(), text.end(), [&keyword](const PngText& chunk) {
+        const auto it = std::find_if(text.begin(), text.end(), [&keyword](const PNGText& chunk) {
             return chunk.keyword == keyword;
         });
         return it == text.end() ? std::string("<missing>") : it->value;

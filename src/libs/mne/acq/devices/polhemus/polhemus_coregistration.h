@@ -539,7 +539,7 @@ public:
     /**
      * @return Stations, fiducials, calibrations and the registration, to store and give to restore_session_state().
      */
-    JsonObject session_state() const;
+    JSONObject session_state() const;
 
     /**
      * Restores a state from session_state(); entries it lacks keep their current values.
@@ -547,7 +547,7 @@ public:
      * @param[in] state   The stored state.
      * @return Whether it holds a valid registration.
      */
-    bool restore_session_state(const JsonObject& state);
+    bool restore_session_state(const JSONObject& state);
 
     bool registration_valid() const
     {

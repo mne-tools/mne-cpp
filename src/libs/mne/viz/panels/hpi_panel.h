@@ -223,7 +223,7 @@ private:
     std::vector<int> m_frequencies;      /**< Coil frequencies in Hz, -1 for none. */
     std::vector<std::string> m_errors;   /**< Shown error of each coil. */
     std::vector<std::string> m_goodness; /**< Shown goodness of fit of each coil. */
-    mne::JsonObject m_presets;           /**< Coil frequency presets by number of coils. */
+    mne::JSONObject m_presets;           /**< Coil frequency presets by number of coils. */
     int m_listener = 0;                  /**< Listener on the form. */
     bool m_updating = false;             /**< Whether changes are not reported. */
 };

@@ -85,10 +85,10 @@ public:
         }
     }
 
-    void value(const CborValue& v)
+    void value(const CBORValue& v)
     {
         switch (v.type()) {
-            case CborValue::Integer: {
+            case CBORValue::Integer: {
                 const std::int64_t i = v.to_integer();
                 if (i >= 0) {
                     head(0, static_cast<std::uint64_t>(i));
@@ -97,45 +97,45 @@ public:
                 }
                 break;
             }
-            case CborValue::ByteArray: {
+            case CBORValue::ByteArray: {
                 const CborByteArray& bytes = v.to_byte_array();
                 head(2, bytes.size());
                 m_out.insert(m_out.end(), bytes.begin(), bytes.end());
                 break;
             }
-            case CborValue::String:
+            case CBORValue::String:
                 text(v.to_string());
                 break;
-            case CborValue::Array:
+            case CBORValue::Array:
                 head(4, v.to_array().size());
-                for (const CborValue& element : v.to_array()) {
+                for (const CBORValue& element : v.to_array()) {
                     value(element);
                 }
                 break;
-            case CborValue::Map:
+            case CBORValue::Map:
                 head(5, v.to_map().size());
                 for (const auto& [key, member] : v.to_map()) {
                     text(key);
                     value(member);
                 }
                 break;
-            case CborValue::Tag:
+            case CBORValue::Tag:
                 head(6, v.tag());
                 value(v.tagged_value());
                 break;
-            case CborValue::False:
+            case CBORValue::False:
                 m_out.push_back(std::byte{0xf4});
                 break;
-            case CborValue::True:
+            case CBORValue::True:
                 m_out.push_back(std::byte{0xf5});
                 break;
-            case CborValue::Null:
+            case CBORValue::Null:
                 m_out.push_back(std::byte{0xf6});
                 break;
-            case CborValue::Undefined:
+            case CBORValue::Undefined:
                 m_out.push_back(std::byte{0xf7});
                 break;
-            case CborValue::Double:
+            case CBORValue::Double:
                 m_out.push_back(std::byte{0xfb});
                 big_endian(std::bit_cast<std::uint64_t>(v.to_double()), 8);
                 break;
@@ -155,7 +155,7 @@ public:
     {
     }
 
-    CborParseError error;
+    CBORParseError error;
 
     std::size_t pos() const
     {
@@ -164,7 +164,7 @@ public:
 
     bool failed() const
     {
-        return error.error != CborParseError::NoError;
+        return error.error != CBORParseError::NoError;
     }
 
     std::size_t remaining() const
@@ -172,20 +172,20 @@ public:
         return m_data.size() - m_pos;
     }
 
-    CborValue value(int depth)
+    CBORValue value(int depth)
     {
         const std::size_t start = m_pos;
         if (remaining() == 0) {
-            return fail(CborParseError::EndOfFile, start);
+            return fail(CBORParseError::EndOfFile, start);
         }
         const auto initial = std::to_integer<unsigned>(m_data[m_pos++]);
         const unsigned major = initial >> 5;
         const unsigned info = initial & 31;
         if (info >= 28 && info <= 30) {
-            return fail(CborParseError::UnknownType, start);
+            return fail(CBORParseError::UnknownType, start);
         }
         if (info == 31 && (major <= 1 || major == 6)) {
-            return fail(CborParseError::IllegalNumber, start);
+            return fail(CBORParseError::IllegalNumber, start);
         }
         if (major == 7) {
             return simple(info, start);
@@ -196,11 +196,11 @@ public:
         }
         switch (major) {
             case 0:
-                return argument <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ? CborValue(static_cast<std::int64_t>(argument))
-                                                                                                        : CborValue(static_cast<double>(argument));
+                return argument <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ? CBORValue(static_cast<std::int64_t>(argument))
+                                                                                                        : CBORValue(static_cast<double>(argument));
             case 1:
-                return argument <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ? CborValue(-1 - static_cast<std::int64_t>(argument))
-                                                                                                        : CborValue(-1.0 - static_cast<double>(argument));
+                return argument <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ? CBORValue(-1 - static_cast<std::int64_t>(argument))
+                                                                                                        : CBORValue(-1.0 - static_cast<double>(argument));
             case 2:
             case 3:
                 return string(major, info == 31, argument, start);
@@ -208,17 +208,17 @@ public:
             case 5:
             case 6:
                 if (depth >= kMaxNesting) {
-                    return fail(CborParseError::NestingTooDeep, start);
+                    return fail(CBORParseError::NestingTooDeep, start);
                 }
                 return major == 4 ? array(info == 31, argument, depth) : major == 5 ? map(info == 31, argument, depth)
-                                                                                    : CborValue::tagged(argument, value(depth + 1));
+                                                                                    : CBORValue::tagged(argument, value(depth + 1));
             default:
                 return {};
         }
     }
 
 private:
-    CborValue fail(CborParseError::Code code, std::size_t offset)
+    CBORValue fail(CBORParseError::Code code, std::size_t offset)
     {
         if (!failed()) {
             error.error = code;
@@ -235,7 +235,7 @@ private:
         }
         const std::size_t bytes = std::size_t{1} << (info - 24);
         if (remaining() < bytes) {
-            fail(CborParseError::EndOfFile, start);
+            fail(CBORParseError::EndOfFile, start);
             return false;
         }
         argument = 0;
@@ -254,7 +254,7 @@ private:
         return false;
     }
 
-    CborValue simple(unsigned info, std::size_t start)
+    CBORValue simple(unsigned info, std::size_t start)
     {
         switch (info) {
             case 20:
@@ -267,10 +267,10 @@ private:
                 return {};
             case 24:
                 if (remaining() < 1) {
-                    return fail(CborParseError::EndOfFile, start);
+                    return fail(CBORParseError::EndOfFile, start);
                 }
                 ++m_pos;
-                return fail(CborParseError::IllegalSimpleType, start);
+                return fail(CBORParseError::IllegalSimpleType, start);
             case 25:
             case 26:
             case 27: {
@@ -287,9 +287,9 @@ private:
                 return half_to_double(static_cast<std::uint16_t>(bits));
             }
             case 31:
-                return fail(CborParseError::UnexpectedBreak, start);
+                return fail(CBORParseError::UnexpectedBreak, start);
             default:
-                return fail(CborParseError::IllegalSimpleType, start);
+                return fail(CBORParseError::IllegalSimpleType, start);
         }
     }
 
@@ -308,7 +308,7 @@ private:
         return (half & 0x8000) ? -value : value;
     }
 
-    CborValue string(unsigned major, bool indefinite, std::uint64_t length, std::size_t start)
+    CBORValue string(unsigned major, bool indefinite, std::uint64_t length, std::size_t start)
     {
         std::string bytes;
         if (!indefinite) {
@@ -319,15 +319,15 @@ private:
             while (!at_break()) {
                 const std::size_t chunkStart = m_pos;
                 if (remaining() == 0) {
-                    return fail(CborParseError::EndOfFile, chunkStart);
+                    return fail(CBORParseError::EndOfFile, chunkStart);
                 }
                 const auto initial = std::to_integer<unsigned>(m_data[m_pos++]);
                 const unsigned info = initial & 31;
                 if ((initial >> 5) != major || info == 31) {
-                    return fail(CborParseError::IllegalType, chunkStart);
+                    return fail(CBORParseError::IllegalType, chunkStart);
                 }
                 if (info >= 28) {
-                    return fail(CborParseError::UnknownType, chunkStart);
+                    return fail(CBORParseError::UnknownType, chunkStart);
                 }
                 std::uint64_t chunk = 0;
                 if (!read_argument(info, chunk, chunkStart) || !append_chunk(bytes, chunk, chunkStart)) {
@@ -340,7 +340,7 @@ private:
             return CborByteArray(first, first + bytes.size());
         }
         if (!is_utf8(bytes)) {
-            return fail(CborParseError::InvalidUtf8String, start);
+            return fail(CBORParseError::InvalidUtf8String, start);
         }
         return bytes;
     }
@@ -348,7 +348,7 @@ private:
     bool append_chunk(std::string& bytes, std::uint64_t length, std::size_t start)
     {
         if (length > remaining()) {
-            fail(CborParseError::DataTooLarge, start);
+            fail(CBORParseError::DataTooLarge, start);
             return false;
         }
         bytes.append(reinterpret_cast<const char*>(m_data.data() + m_pos), static_cast<std::size_t>(length));
@@ -356,9 +356,9 @@ private:
         return true;
     }
 
-    CborValue array(bool indefinite, std::uint64_t count, int depth)
+    CBORValue array(bool indefinite, std::uint64_t count, int depth)
     {
-        CborArray array;
+        CBORArray array;
         if (indefinite) {
             while (!failed() && !at_break()) {
                 array.append(value(depth + 1));
@@ -366,43 +366,43 @@ private:
         } else {
             // Every element takes at least one byte
             if (count > remaining()) {
-                return fail(CborParseError::DataTooLarge, m_pos);
+                return fail(CBORParseError::DataTooLarge, m_pos);
             }
             array.reserve(static_cast<std::size_t>(count));
             for (std::uint64_t i = 0; i < count && !failed(); ++i) {
                 array.append(value(depth + 1));
             }
         }
-        return failed() ? CborValue() : CborValue(std::move(array));
+        return failed() ? CBORValue() : CBORValue(std::move(array));
     }
 
-    CborValue map(bool indefinite, std::uint64_t count, int depth)
+    CBORValue map(bool indefinite, std::uint64_t count, int depth)
     {
-        CborMap map;
+        CBORMap map;
         if (!indefinite) {
             // Every key and every value takes at least one byte
             if (count > remaining() / 2) {
-                return fail(CborParseError::DataTooLarge, m_pos);
+                return fail(CBORParseError::DataTooLarge, m_pos);
             }
             map.reserve(static_cast<std::size_t>(count));
         }
         for (std::uint64_t i = 0; !failed() && (indefinite ? !at_break() : i < count); ++i) {
             const std::size_t keyStart = m_pos;
-            const CborValue key = value(depth + 1);
+            const CBORValue key = value(depth + 1);
             std::string text;
             if (key.is_string()) {
                 text = key.to_string();
             } else if (key.is_integer()) {
                 text = std::to_string(key.to_integer());
             } else if (!failed()) {
-                return fail(CborParseError::UnsupportedType, keyStart);
+                return fail(CBORParseError::UnsupportedType, keyStart);
             }
-            CborValue member = value(depth + 1);
+            CBORValue member = value(depth + 1);
             if (!failed()) {
                 map.append(std::move(text), std::move(member));
             }
         }
-        return failed() ? CborValue() : CborValue(std::move(map));
+        return failed() ? CBORValue() : CBORValue(std::move(map));
     }
 
     std::span<const std::byte> m_data;
@@ -412,10 +412,10 @@ private:
 } // namespace
 
 //=============================================================================================================
-// CborParseError
+// CBORParseError
 //=============================================================================================================
 
-std::string_view CborParseError::error_string() const noexcept
+std::string_view CBORParseError::error_string() const noexcept
 {
     switch (error) {
         case NoError:
@@ -447,82 +447,82 @@ std::string_view CborParseError::error_string() const noexcept
 }
 
 //=============================================================================================================
-// CborArray
+// CBORArray
 //=============================================================================================================
 
-CborArray::CborArray(std::initializer_list<CborValue> values)
+CBORArray::CBORArray(std::initializer_list<CBORValue> values)
 : m_values(values)
 {
 }
 
-std::size_t CborArray::size() const noexcept
+std::size_t CBORArray::size() const noexcept
 {
     return m_values.size();
 }
 
-bool CborArray::empty() const noexcept
+bool CBORArray::empty() const noexcept
 {
     return m_values.empty();
 }
 
-const CborValue& CborArray::at(std::size_t i) const noexcept
+const CBORValue& CBORArray::at(std::size_t i) const noexcept
 {
-    return i < m_values.size() ? m_values[i] : CborValue::undefined_value();
+    return i < m_values.size() ? m_values[i] : CBORValue::undefined_value();
 }
 
-const CborValue& CborArray::operator[](std::size_t i) const noexcept
+const CBORValue& CBORArray::operator[](std::size_t i) const noexcept
 {
     return at(i);
 }
 
-void CborArray::append(CborValue value)
+void CBORArray::append(CBORValue value)
 {
     m_values.push_back(std::move(value));
 }
 
-void CborArray::reserve(std::size_t capacity)
+void CBORArray::reserve(std::size_t capacity)
 {
     m_values.reserve(capacity);
 }
 
-CborArray::iterator CborArray::begin() noexcept
+CBORArray::iterator CBORArray::begin() noexcept
 {
     return m_values.begin();
 }
 
-CborArray::iterator CborArray::end() noexcept
+CBORArray::iterator CBORArray::end() noexcept
 {
     return m_values.end();
 }
 
-CborArray::const_iterator CborArray::begin() const noexcept
+CBORArray::const_iterator CBORArray::begin() const noexcept
 {
     return m_values.begin();
 }
 
-CborArray::const_iterator CborArray::end() const noexcept
+CBORArray::const_iterator CBORArray::end() const noexcept
 {
     return m_values.end();
 }
 
-bool CborArray::operator==(const CborArray& other) const
+bool CBORArray::operator==(const CBORArray& other) const
 {
     return m_values == other.m_values;
 }
 
-CborArray CborArray::from_json_array(const JsonArray& array)
+CBORArray CBORArray::from_json_array(const JSONArray& array)
 {
-    CborArray result;
+    CBORArray result;
     result.reserve(array.size());
-    for (const JsonValue& value : array) {
-        result.append(CborValue::from_json_value(value));
+    for (const JSONValue& value : array) {
+        result.append(CBORValue::from_json_value(value));
     }
     return result;
 }
 
-CborArray CborArray::from_string_list(std::span<const std::string> list)
+CBORArray CBORArray::from_string_list(std::span<const std::string> list)
 {
-    CborArray result;
+    CBORArray result;
     result.reserve(list.size());
     for (const std::string& item : list) {
         result.append(item);
@@ -530,76 +530,76 @@ CborArray CborArray::from_string_list(std::span<const std::string> list)
     return result;
 }
 
-JsonArray CborArray::to_json_array() const
+JSONArray CBORArray::to_json_array() const
 {
-    JsonArray result;
+    JSONArray result;
     result.reserve(m_values.size());
-    for (const CborValue& value : m_values) {
+    for (const CBORValue& value : m_values) {
         result.append(value.to_json_value());
     }
     return result;
 }
 
 //=============================================================================================================
-// CborMap
+// CBORMap
 //=============================================================================================================
 
-CborMap::CborMap(std::initializer_list<value_type> members)
+CBORMap::CBORMap(std::initializer_list<value_type> members)
 : m_members(members)
 {
 }
 
-std::size_t CborMap::size() const noexcept
+std::size_t CBORMap::size() const noexcept
 {
     return m_members.size();
 }
 
-bool CborMap::empty() const noexcept
+bool CBORMap::empty() const noexcept
 {
     return m_members.empty();
 }
 
-bool CborMap::contains(std::string_view key) const noexcept
+bool CBORMap::contains(std::string_view key) const noexcept
 {
     return std::ranges::any_of(m_members, [key](const value_type& member) { return member.first == key; });
 }
 
-const CborValue& CborMap::value(std::string_view key) const noexcept
+const CBORValue& CBORMap::value(std::string_view key) const noexcept
 {
     const auto it = std::ranges::find(m_members, key, &value_type::first);
-    return it == m_members.end() ? CborValue::undefined_value() : it->second;
+    return it == m_members.end() ? CBORValue::undefined_value() : it->second;
 }
 
-const CborValue& CborMap::operator[](std::string_view key) const noexcept
+const CBORValue& CBORMap::operator[](std::string_view key) const noexcept
 {
     return value(key);
 }
 
-CborValue& CborMap::operator[](std::string_view key)
+CBORValue& CBORMap::operator[](std::string_view key)
 {
     const auto it = std::ranges::find(m_members, key, &value_type::first);
     if (it != m_members.end()) {
         return it->second;
     }
-    return m_members.emplace_back(std::string(key), CborValue()).second;
+    return m_members.emplace_back(std::string(key), CBORValue()).second;
 }
 
-void CborMap::insert(std::string_view key, CborValue value)
+void CBORMap::insert(std::string_view key, CBORValue value)
 {
     (*this)[key] = std::move(value);
 }
 
-void CborMap::append(std::string key, CborValue value)
+void CBORMap::append(std::string key, CBORValue value)
 {
     m_members.emplace_back(std::move(key), std::move(value));
 }
 
-void CborMap::remove(std::string_view key)
+void CBORMap::remove(std::string_view key)
 {
     std::erase_if(m_members, [key](const value_type& member) { return member.first == key; });
 }
 
-std::vector<std::string> CborMap::keys() const
+std::vector<std::string> CBORMap::keys() const
 {
     std::vector<std::string> keys;
     keys.reserve(m_members.size());
@@ -609,49 +609,49 @@ std::vector<std::string> CborMap::keys() const
     return keys;
 }
 
-void CborMap::reserve(std::size_t capacity)
+void CBORMap::reserve(std::size_t capacity)
 {
     m_members.reserve(capacity);
 }
 
-CborMap::iterator CborMap::begin() noexcept
+CBORMap::iterator CBORMap::begin() noexcept
 {
     return m_members.begin();
 }
 
-CborMap::iterator CborMap::end() noexcept
+CBORMap::iterator CBORMap::end() noexcept
 {
     return m_members.end();
 }
 
-CborMap::const_iterator CborMap::begin() const noexcept
+CBORMap::const_iterator CBORMap::begin() const noexcept
 {
     return m_members.begin();
 }
 
-CborMap::const_iterator CborMap::end() const noexcept
+CBORMap::const_iterator CBORMap::end() const noexcept
 {
     return m_members.end();
 }
 
-bool CborMap::operator==(const CborMap& other) const
+bool CBORMap::operator==(const CBORMap& other) const
 {
     return m_members == other.m_members;
 }
 
-CborMap CborMap::from_json_object(const JsonObject& object)
+CBORMap CBORMap::from_json_object(const JSONObject& object)
 {
-    CborMap result;
+    CBORMap result;
     result.reserve(object.size());
     for (const auto& [key, value] : object) {
-        result.append(key, CborValue::from_json_value(value));
+        result.append(key, CBORValue::from_json_value(value));
     }
     return result;
 }
 
-JsonObject CborMap::to_json_object(std::initializer_list<std::string_view> except) const
+JSONObject CBORMap::to_json_object(std::initializer_list<std::string_view> except) const
 {
-    JsonObject result;
+    JSONObject result;
     result.reserve(m_members.size());
     for (const auto& [key, value] : m_members) {
         if (std::ranges::find(except, std::string_view(key)) == except.end()) {
@@ -662,57 +662,57 @@ JsonObject CborMap::to_json_object(std::initializer_list<std::string_view> excep
 }
 
 //=============================================================================================================
-// CborValue
+// CBORValue
 //=============================================================================================================
 
-CborValue::CborValue(std::nullptr_t) noexcept
+CBORValue::CBORValue(std::nullptr_t) noexcept
 : m_value(nullptr)
 {
 }
 
-CborValue::CborValue(bool value) noexcept
+CBORValue::CBORValue(bool value) noexcept
 : m_value(value)
 {
 }
 
-CborValue::CborValue(const char* value)
+CBORValue::CBORValue(const char* value)
 : m_value(std::string(value))
 {
 }
 
-CborValue::CborValue(std::string_view value)
+CBORValue::CBORValue(std::string_view value)
 : m_value(std::string(value))
 {
 }
 
-CborValue::CborValue(std::string value) noexcept
+CBORValue::CBORValue(std::string value) noexcept
 : m_value(std::move(value))
 {
 }
 
-CborValue::CborValue(CborByteArray value) noexcept
+CBORValue::CBORValue(CborByteArray value) noexcept
 : m_value(std::move(value))
 {
 }
 
-CborValue::CborValue(CborArray value) noexcept
+CBORValue::CBORValue(CBORArray value) noexcept
 : m_value(std::move(value))
 {
 }
 
-CborValue::CborValue(CborMap value) noexcept
+CBORValue::CBORValue(CBORMap value) noexcept
 : m_value(std::move(value))
 {
 }
 
-CborValue CborValue::tagged(std::uint64_t tag, CborValue value)
+CBORValue CBORValue::tagged(std::uint64_t tag, CBORValue value)
 {
-    CborValue result;
-    result.m_value = Tagged{tag, CborArray{std::move(value)}};
+    CBORValue result;
+    result.m_value = Tagged{tag, CBORArray{std::move(value)}};
     return result;
 }
 
-CborValue::Type CborValue::type() const noexcept
+CBORValue::Type CBORValue::type() const noexcept
 {
     static constexpr Type types[] = {Undefined, Null, False, Integer, Double, String, ByteArray, Array, Map, Tag};
     if (const bool* b = std::get_if<bool>(&m_value)) {
@@ -721,69 +721,69 @@ CborValue::Type CborValue::type() const noexcept
     return types[m_value.index()];
 }
 
-bool CborValue::is_integer() const noexcept
+bool CBORValue::is_integer() const noexcept
 {
     return std::holds_alternative<std::int64_t>(m_value);
 }
 
-bool CborValue::is_byte_array() const noexcept
+bool CBORValue::is_byte_array() const noexcept
 {
     return std::holds_alternative<CborByteArray>(m_value);
 }
 
-bool CborValue::is_string() const noexcept
+bool CBORValue::is_string() const noexcept
 {
     return std::holds_alternative<std::string>(m_value);
 }
 
-bool CborValue::is_array() const noexcept
+bool CBORValue::is_array() const noexcept
 {
-    return std::holds_alternative<CborArray>(m_value);
+    return std::holds_alternative<CBORArray>(m_value);
 }
 
-bool CborValue::is_map() const noexcept
+bool CBORValue::is_map() const noexcept
 {
-    return std::holds_alternative<CborMap>(m_value);
+    return std::holds_alternative<CBORMap>(m_value);
 }
 
-bool CborValue::is_tag() const noexcept
+bool CBORValue::is_tag() const noexcept
 {
     return std::holds_alternative<Tagged>(m_value);
 }
 
-bool CborValue::is_bool() const noexcept
+bool CBORValue::is_bool() const noexcept
 {
     return std::holds_alternative<bool>(m_value);
 }
 
-bool CborValue::is_null() const noexcept
+bool CBORValue::is_null() const noexcept
 {
     return std::holds_alternative<std::nullptr_t>(m_value);
 }
 
-bool CborValue::is_undefined() const noexcept
+bool CBORValue::is_undefined() const noexcept
 {
     return std::holds_alternative<UndefinedTag>(m_value);
 }
 
-bool CborValue::is_double() const noexcept
+bool CBORValue::is_double() const noexcept
 {
     return std::holds_alternative<double>(m_value);
 }
 
-bool CborValue::to_bool(bool defaultValue) const noexcept
+bool CBORValue::to_bool(bool defaultValue) const noexcept
 {
     const bool* value = std::get_if<bool>(&m_value);
     return value ? *value : defaultValue;
 }
 
-std::int64_t CborValue::to_integer(std::int64_t defaultValue) const noexcept
+std::int64_t CBORValue::to_integer(std::int64_t defaultValue) const noexcept
 {
     const std::int64_t* value = std::get_if<std::int64_t>(&m_value);
     return value ? *value : defaultValue;
 }
 
-double CborValue::to_double(double defaultValue) const noexcept
+double CBORValue::to_double(double defaultValue) const noexcept
 {
     if (const double* value = std::get_if<double>(&m_value)) {
         return *value;
@@ -794,82 +794,82 @@ double CborValue::to_double(double defaultValue) const noexcept
     return defaultValue;
 }
 
-std::string_view CborValue::to_string(std::string_view defaultValue) const noexcept
+std::string_view CBORValue::to_string(std::string_view defaultValue) const noexcept
 {
     const std::string* value = std::get_if<std::string>(&m_value);
     return value ? std::string_view(*value) : defaultValue;
 }
 
-const CborByteArray& CborValue::to_byte_array() const noexcept
+const CborByteArray& CBORValue::to_byte_array() const noexcept
 {
     static const CborByteArray empty;
     const CborByteArray* value = std::get_if<CborByteArray>(&m_value);
     return value ? *value : empty;
 }
 
-const CborArray& CborValue::to_array() const noexcept
+const CBORArray& CBORValue::to_array() const noexcept
 {
-    static const CborArray empty;
-    const CborArray* value = std::get_if<CborArray>(&m_value);
+    static const CBORArray empty;
+    const CBORArray* value = std::get_if<CBORArray>(&m_value);
     return value ? *value : empty;
 }
 
-const CborMap& CborValue::to_map() const noexcept
+const CBORMap& CBORValue::to_map() const noexcept
 {
-    static const CborMap empty;
-    const CborMap* value = std::get_if<CborMap>(&m_value);
+    static const CBORMap empty;
+    const CBORMap* value = std::get_if<CBORMap>(&m_value);
     return value ? *value : empty;
 }
 
-std::uint64_t CborValue::tag(std::uint64_t defaultValue) const noexcept
+std::uint64_t CBORValue::tag(std::uint64_t defaultValue) const noexcept
 {
     const Tagged* value = std::get_if<Tagged>(&m_value);
     return value ? value->tag : defaultValue;
 }
 
-const CborValue& CborValue::tagged_value() const noexcept
+const CBORValue& CBORValue::tagged_value() const noexcept
 {
     const Tagged* value = std::get_if<Tagged>(&m_value);
     return value ? value->value.at(0) : undefined_value();
 }
 
-const CborValue& CborValue::operator[](std::string_view key) const noexcept
+const CBORValue& CBORValue::operator[](std::string_view key) const noexcept
 {
     return to_map().value(key);
 }
 
-const CborValue& CborValue::operator[](std::size_t i) const noexcept
+const CBORValue& CBORValue::operator[](std::size_t i) const noexcept
 {
     return to_array().at(i);
 }
 
-bool CborValue::operator==(const CborValue& other) const
+bool CBORValue::operator==(const CBORValue& other) const
 {
     return m_value == other.m_value;
 }
 
-CborValue CborValue::from_json_value(const JsonValue& value)
+CBORValue CBORValue::from_json_value(const JSONValue& value)
 {
     switch (value.type()) {
-        case JsonValue::Null:
+        case JSONValue::Null:
             return nullptr;
-        case JsonValue::Bool:
+        case JSONValue::Bool:
             return value.to_bool();
-        case JsonValue::Double:
-            return value.is_integer() ? CborValue(value.to_integer()) : CborValue(value.to_double());
-        case JsonValue::String:
+        case JSONValue::Double:
+            return value.is_integer() ? CBORValue(value.to_integer()) : CBORValue(value.to_double());
+        case JSONValue::String:
             return value.to_string();
-        case JsonValue::Array:
-            return CborArray::from_json_array(value.to_array());
-        case JsonValue::Object:
-            return CborMap::from_json_object(value.to_object());
-        case JsonValue::Undefined:
+        case JSONValue::Array:
+            return CBORArray::from_json_array(value.to_array());
+        case JSONValue::Object:
+            return CBORMap::from_json_object(value.to_object());
+        case JSONValue::Undefined:
             break;
     }
     return {};
 }
 
-JsonValue CborValue::to_json_value() const
+JSONValue CBORValue::to_json_value() const
 {
     switch (type()) {
         case Integer:
@@ -883,7 +883,7 @@ JsonValue CborValue::to_json_value() const
         case Map:
             return to_map().to_json_object();
         case Tag: {
-            const CborValue& content = tagged_value();
+            const CBORValue& content = tagged_value();
             if (content.is_byte_array() && (tag() == 22 || tag() == 23)) {
                 return tag() == 22 ? to_base64(content.to_byte_array()) : to_hex(content.to_byte_array());
             }
@@ -902,28 +902,28 @@ JsonValue CborValue::to_json_value() const
     return nullptr;
 }
 
-CborByteArray CborValue::to_cbor() const
+CborByteArray CBORValue::to_cbor() const
 {
     CborByteArray out;
     Encoder(out).value(*this);
     return out;
 }
 
-CborValue CborValue::from_cbor(std::span<const std::byte> data, CborParseError* error)
+CBORValue CBORValue::from_cbor(std::span<const std::byte> data, CBORParseError* error)
 {
     Decoder decoder(data);
-    CborValue value = decoder.value(0);
+    CBORValue value = decoder.value(0);
     if (!decoder.failed() && decoder.pos() != data.size()) {
-        decoder.error = {decoder.pos(), CborParseError::GarbageAtEnd};
+        decoder.error = {decoder.pos(), CBORParseError::GarbageAtEnd};
     }
     if (error) {
         *error = decoder.error;
     }
-    return decoder.failed() ? CborValue() : value;
+    return decoder.failed() ? CBORValue() : value;
 }
 
-const CborValue& CborValue::undefined_value() noexcept
+const CBORValue& CBORValue::undefined_value() noexcept
 {
-    static const CborValue undefined;
+    static const CBORValue undefined;
     return undefined;
 }

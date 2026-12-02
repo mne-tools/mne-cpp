@@ -99,7 +99,7 @@ struct ENGINESHARED_EXPORT OperationSchemaAttribute
     std::string name;                                             ///< Attribute key
     OperationAttributeType type = OperationAttributeType::String; ///< Expected value type
     bool required = false;                                        ///< Must be set?
-    JsonValue default_value{JsonValue::Undefined};                ///< Default when not set; undefined if there is none
+    JSONValue default_value{JSONValue::Undefined};                ///< Default when not set; undefined if there is none
     std::string description;                                      ///< Human-readable description
 };
 

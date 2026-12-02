@@ -379,7 +379,7 @@ void TestMnaSerialization::testFileRefEmbeddedJsonRoundTrip()
     original.data = bytes({0x00, 0x01, 0x02, 0x03, 0xFF, 0xFE, 0xFD});
     original.sha256 = "abc123def456";
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     QVERIFY(json.contains("data"));
     QVERIFY(json["embedded"].to_bool());
 
@@ -402,7 +402,7 @@ void TestMnaSerialization::testFileRefEmbeddedCborRoundTrip()
     original.embedded = true;
     original.data.assign(1024, std::byte{'X'}); // 1KB of 'X'
 
-    CborMap cbor = original.to_cbor();
+    CBORMap cbor = original.to_cbor();
     MnaFileRef restored = MnaFileRef::from_cbor(cbor);
     QCOMPARE(restored.role, original.role);
     QCOMPARE(restored.path, original.path);
@@ -426,13 +426,13 @@ void TestMnaSerialization::testFileRefEmbeddedLargeData()
     ref.size_bytes = static_cast<std::int64_t>(largeData.size());
 
     // JSON round-trip
-    JsonObject json = ref.to_json();
+    JSONObject json = ref.to_json();
     MnaFileRef fromJ = MnaFileRef::from_json(json);
     QCOMPARE(fromJ.data.size(), largeData.size());
     QCOMPARE(fromJ.data, largeData);
 
     // CBOR round-trip
-    CborMap cbor = ref.to_cbor();
+    CBORMap cbor = ref.to_cbor();
     MnaFileRef fromC = MnaFileRef::from_cbor(cbor);
     QCOMPARE(fromC.data.size(), largeData.size());
     QCOMPARE(fromC.data, largeData);
@@ -446,7 +446,7 @@ void TestMnaSerialization::testFileRefNonEmbeddedHasNoData()
     ref.embedded = false;
     ref.data.clear();
 
-    JsonObject json = ref.to_json();
+    JSONObject json = ref.to_json();
     QVERIFY(!json.contains("data"));
 
     MnaFileRef restored = MnaFileRef::from_json(json);
@@ -468,7 +468,7 @@ void TestMnaSerialization::testPortStreamFieldsJson()
     port.stream_endpoint = "type='EEG'";
     port.stream_buffer_ms = 5000;
 
-    JsonObject json = port.to_json();
+    JSONObject json = port.to_json();
     MnaPort restored = MnaPort::from_json(json);
 
     QCOMPARE(restored.stream_protocol, "lsl");
@@ -486,7 +486,7 @@ void TestMnaSerialization::testPortStreamFieldsCbor()
     port.stream_endpoint = "localhost:4217";
     port.stream_buffer_ms = 2000;
 
-    CborMap cbor = port.to_cbor();
+    CBORMap cbor = port.to_cbor();
     MnaPort restored = MnaPort::from_cbor(cbor);
 
     QCOMPARE(restored.stream_protocol, "fiff-rt");
@@ -503,7 +503,7 @@ void TestMnaSerialization::testPortCachedResultFields()
     port.cached_result_path = "/tmp/inv_cache.fif";
     port.cached_result_hash = "sha256:aabbccdd";
 
-    JsonObject json = port.to_json();
+    JSONObject json = port.to_json();
     MnaPort restored = MnaPort::from_json(json);
 
     QCOMPARE(restored.cached_result_path, "/tmp/inv_cache.fif");
@@ -537,7 +537,7 @@ void TestMnaSerialization::testScriptJsonRoundTrip()
     original.code_sha256 = "deadbeef1234";
     original.keep_temp_file = true;
 
-    JsonObject json = original.to_json();
+    JSONObject json = original.to_json();
     MnaScript restored = MnaScript::from_json(json);
 
     QCOMPARE(restored.language, original.language);
@@ -557,7 +557,7 @@ void TestMnaSerialization::testScriptCborRoundTrip()
     original.code = "echo 'test'";
     original.keep_temp_file = false;
 
-    CborMap cbor = original.to_cbor();
+    CBORMap cbor = original.to_cbor();
     MnaScript restored = MnaScript::from_cbor(cbor);
 
     QCOMPARE(restored.language, original.language);
@@ -578,14 +578,14 @@ void TestMnaSerialization::testScriptWithAllFields()
     script.keep_temp_file = true;
 
     // JSON
-    JsonObject json = script.to_json();
+    JSONObject json = script.to_json();
     MnaScript rJ = MnaScript::from_json(json);
     QCOMPARE(rJ.language, "r");
     QCOMPARE(rJ.interpreter_args.size(), std::size_t(1));
     QCOMPARE(rJ.interpreter_args.front(), "--vanilla");
 
     // CBOR
-    CborMap cbor = script.to_cbor();
+    CBORMap cbor = script.to_cbor();
     MnaScript rC = MnaScript::from_cbor(cbor);
     QCOMPARE(rC.language, "r");
     QCOMPARE(rC.code_sha256, "abcdef0123456789");
@@ -605,7 +605,7 @@ void TestMnaSerialization::testVerificationCheckJsonRoundTrip()
     check.severity = "error";
     check.on_fail = "Recompute noise covariance with longer data";
 
-    JsonObject json = check.to_json();
+    JSONObject json = check.to_json();
     MnaVerificationCheck restored = MnaVerificationCheck::from_json(json);
 
     QCOMPARE(restored.id, check.id);
@@ -625,7 +625,7 @@ void TestMnaSerialization::testVerificationCheckCborRoundTrip()
     check.expression = "snr >= 3.0";
     check.severity = "warning";
 
-    CborMap cbor = check.to_cbor();
+    CBORMap cbor = check.to_cbor();
     MnaVerificationCheck restored = MnaVerificationCheck::from_cbor(cbor);
 
     QCOMPARE(restored.id, "snr_threshold");
@@ -642,7 +642,7 @@ void TestMnaSerialization::testVerificationCheckWithScript()
     check.script.language = "python";
     check.script.code = "import sys; sys.exit(0)";
 
-    JsonObject json = check.to_json();
+    JSONObject json = check.to_json();
     MnaVerificationCheck restored = MnaVerificationCheck::from_json(json);
 
     QCOMPARE(restored.script.language, "python");
@@ -663,7 +663,7 @@ void TestMnaSerialization::testVerificationResultJsonRoundTrip()
     result.actual_value = 64;
     result.evaluated_at = utc(2026, 4, 19, 12, 0, 0);
 
-    JsonObject json = result.to_json();
+    JSONObject json = result.to_json();
     MnaVerificationResult restored = MnaVerificationResult::from_json(json);
 
     QCOMPARE(restored.check_id, "cov_posdef");
@@ -683,7 +683,7 @@ void TestMnaSerialization::testVerificationResultCborRoundTrip()
     result.actual_value = 1.5;
     result.evaluated_at = now();
 
-    CborMap cbor = result.to_cbor();
+    CBORMap cbor = result.to_cbor();
     MnaVerificationResult restored = MnaVerificationResult::from_cbor(cbor);
 
     QCOMPARE(restored.check_id, "snr_check");
@@ -713,7 +713,7 @@ void TestMnaSerialization::testProvenanceJsonRoundTrip()
     prov.resolved_attributes["lambda2"] = 0.111;
     prov.resolved_attributes["method"] = "dSPM";
 
-    JsonObject json = prov.to_json();
+    JSONObject json = prov.to_json();
     MnaProvenance restored = MnaProvenance::from_json(json);
 
     QCOMPARE(restored.mne_cpp_version, "2.2.0");
@@ -734,7 +734,7 @@ void TestMnaSerialization::testProvenanceCborRoundTrip()
     prov.wall_time_ms = 9876;
     prov.external_tool_version = "FreeSurfer 7.4.1";
 
-    CborMap cbor = prov.to_cbor();
+    CBORMap cbor = prov.to_cbor();
     MnaProvenance restored = MnaProvenance::from_cbor(cbor);
 
     QCOMPARE(restored.mne_cpp_version, "2.2.0");
@@ -759,14 +759,14 @@ void TestMnaSerialization::testProvenanceAllFields()
     prov.resolved_attributes["n_components"] = 20;
 
     // JSON round-trip
-    JsonObject json = prov.to_json();
+    JSONObject json = prov.to_json();
     MnaProvenance rJ = MnaProvenance::from_json(json);
     QCOMPARE(rJ.host_name, "cluster-node-01");
     QCOMPARE(rJ.external_tool_version, "Python 3.11.5");
     QCOMPARE(rJ.peak_memory_bytes, std::int64_t(1024 * 1024 * 1024));
 
     // CBOR round-trip
-    CborMap cbor = prov.to_cbor();
+    CBORMap cbor = prov.to_cbor();
     MnaProvenance rC = MnaProvenance::from_cbor(cbor);
     QCOMPARE(rC.os_info, "Ubuntu 24.04 x86_64");
     QCOMPARE(rC.random_seed, std::int64_t(12345));
@@ -798,7 +798,7 @@ void TestMnaSerialization::testVerificationJsonRoundTrip()
     verif.provenance.mne_cpp_version = "2.2.0";
     verif.provenance.wall_time_ms = 5000;
 
-    JsonObject json = verif.to_json();
+    JSONObject json = verif.to_json();
     MnaVerification restored = MnaVerification::from_json(json);
 
     QCOMPARE(restored.explanation, "Compute dSPM inverse solution");
@@ -826,7 +826,7 @@ void TestMnaSerialization::testVerificationCborRoundTrip()
     postRes.severity = "error";
     verif.post_results.push_back(postRes);
 
-    CborMap cbor = verif.to_cbor();
+    CBORMap cbor = verif.to_cbor();
     MnaVerification restored = MnaVerification::from_cbor(cbor);
 
     QCOMPARE(restored.explanation, "BEM solution check");
@@ -951,7 +951,7 @@ void TestMnaSerialization::testNodeExecModeIpcJson()
     node.ipc_work_dir = "/data/freesurfer";
     node.ipc_transport = "subprocess";
 
-    JsonObject json = node.to_json();
+    JSONObject json = node.to_json();
     MnaNode restored = MnaNode::from_json(json);
 
     QCOMPARE(restored.exec_mode, MnaNodeExecMode::Ipc);
@@ -971,7 +971,7 @@ void TestMnaSerialization::testNodeExecModeScriptJson()
     node.script.interpreter = "python3";
     node.script.code = "import mne\nraw.filter(1, 40)";
 
-    JsonObject json = node.to_json();
+    JSONObject json = node.to_json();
     MnaNode restored = MnaNode::from_json(json);
 
     QCOMPARE(restored.exec_mode, MnaNodeExecMode::Script);
@@ -999,7 +999,7 @@ void TestMnaSerialization::testNodeExecModeCbor()
     node.op_type = "test_op";
     node.exec_mode = static_cast<MnaNodeExecMode>(exec_mode);
 
-    CborMap cbor = node.to_cbor();
+    CBORMap cbor = node.to_cbor();
     MnaNode restored = MnaNode::from_cbor(cbor);
 
     QCOMPARE(static_cast<int>(restored.exec_mode), exec_mode);
@@ -1096,14 +1096,14 @@ void TestMnaSerialization::testNodeWithVerificationRoundTrip()
     node.verification.provenance.mne_cpp_version = "2.2.0";
 
     // JSON
-    JsonObject json = node.to_json();
+    JSONObject json = node.to_json();
     MnaNode rJ = MnaNode::from_json(json);
     QCOMPARE(rJ.verification.explanation, "MNE inverse computation");
     QCOMPARE(rJ.verification.checks.size(), std::size_t(1));
     QCOMPARE(rJ.dirty, true);
 
     // CBOR
-    CborMap cbor = node.to_cbor();
+    CBORMap cbor = node.to_cbor();
     MnaNode rC = MnaNode::from_cbor(cbor);
     QCOMPARE(rC.verification.checks[0].id, "inv_rank");
     QCOMPARE(rC.verification.provenance.mne_cpp_version, "2.2.0");
@@ -1132,7 +1132,7 @@ void TestMnaSerialization::testParamBindingJsonRoundTrip()
     binding.period_ms = 0;
     binding.dependencies = {"noise_est/snr"};
 
-    JsonObject json = binding.to_json();
+    JSONObject json = binding.to_json();
     MnaParamBinding restored = MnaParamBinding::from_json(json);
 
     QCOMPARE(restored.target_path, binding.target_path);
@@ -1151,7 +1151,7 @@ void TestMnaSerialization::testParamBindingCborRoundTrip()
     binding.period_ms = 1000;
     binding.dependencies = {"input/sfreq", "input/nfft"};
 
-    CborMap cbor = binding.to_cbor();
+    CBORMap cbor = binding.to_cbor();
     MnaParamBinding restored = MnaParamBinding::from_cbor(cbor);
 
     QCOMPARE(restored.target_path, "filter/cutoff_hz");
@@ -1234,10 +1234,10 @@ void TestMnaSerialization::testParamTreeEvaluateExpression()
     MnaParamTree tree;
 
     // ref() expression that looks up from results map
-    JsonObject results;
+    JSONObject results;
     results["step1::output"] = 42;
 
-    const JsonValue val = tree.evaluate_expression("ref('step1::output')", results);
+    const JSONValue val = tree.evaluate_expression("ref('step1::output')", results);
     QCOMPARE(val.to_int(), 42);
 
     // An unresolved ref stays unresolved inside functions instead of evaluating as 0
@@ -1253,7 +1253,7 @@ void TestMnaSerialization::testParamTreeEvaluateExpression()
     const std::pair<std::string_view, bool> comparisons[] = {
         {"1 < 2", true}, {"4 < 3", false}, {"2 <= 2", true}, {"3 >= 4", false}, {"2 == 2", true}, {"2 != 2", false}, {"5 > 4", true}, {"ref('a::x') > 2", true}, {"p/gain >= 2.5", false}, {" true ", true}, {"false", false}};
     for (const auto& c : comparisons) {
-        const JsonValue v = eval(c.first);
+        const JSONValue v = eval(c.first);
         QVERIFY(v.is_bool());
         QCOMPARE(v.to_bool(), c.second);
     }
@@ -1263,7 +1263,7 @@ void TestMnaSerialization::testParamTreeEvaluateExpression()
     const std::pair<std::string_view, double> numeric[] = {
         {"ref('p/gain')", 2.0}, {"clamp(ref('a::x'), 0, 1)", 1.0}, {"clamp(-5, 0, 1)", 0.0}, {"clamp(0.5, 0, 1)", 0.5}, {"scale(ref('a::x'), 0.5)", 1.5}, {"threshold(ref('a::x'), 2.5, 10, 20)", 10.0}, {"threshold(ref('a::x'), 3.5, 10, 20)", 20.0}, {"lerp(0, 10, 0.25)", 2.5}, {" 1e-3 ", 1e-3}, {"p/gain", 2.0}, {"a::x", 3.0}, {"ref('a::x') * 4", 12.0}, {"1 / (ref('a::x') + 1)", 0.25}, {"ref('a::x') + 0.5", 3.5}};
     for (const auto& n : numeric) {
-        const JsonValue v = eval(n.first);
+        const JSONValue v = eval(n.first);
         QVERIFY2(v.is_number(), n.first.data());
         QCOMPARE(v.to_double(), n.second);
     }
@@ -1292,7 +1292,7 @@ void TestMnaSerialization::testParamTreeEvaluateBindings()
         tree.add_binding(b);
     }
 
-    JsonObject results;
+    JSONObject results;
     results["a::x"] = 3.0;
     QCOMPARE(tree.evaluate(results), StringList{"out/a"});
     QCOMPARE(tree.param("out/a").to_double(), 6.0);
@@ -1314,7 +1314,7 @@ void TestMnaSerialization::testParamTreeJsonRoundTrip()
     b.trigger = "manual";
     tree.add_binding(b);
 
-    JsonObject json = tree.to_json();
+    JSONObject json = tree.to_json();
     MnaParamTree restored = MnaParamTree::from_json(json);
 
     // Unbound params survive round-trip
@@ -1456,7 +1456,7 @@ void TestMnaSerialization::testGraphJsonRoundTrip()
 
     graph.connect("read_raw", "raw", "filter", "raw");
 
-    JsonObject json = graph.to_json();
+    JSONObject json = graph.to_json();
     MnaGraph restored = MnaGraph::from_json(json);
 
     QCOMPARE(restored.nodes().size(), 2);
@@ -1477,7 +1477,7 @@ void TestMnaSerialization::testGraphCborRoundTrip()
     n1.outputs.push_back(n1out);
     graph.add_node(n1);
 
-    CborMap cbor = graph.to_cbor();
+    CBORMap cbor = graph.to_cbor();
     MnaGraph restored = MnaGraph::from_cbor(cbor);
 
     QCOMPARE(restored.nodes().size(), 1);
@@ -1658,13 +1658,13 @@ void TestMnaSerialization::testProjectMultiSubjectRoundTrip()
 void TestMnaSerialization::testEmptyScriptRoundTrip()
 {
     MnaScript empty;
-    JsonObject json = empty.to_json();
+    JSONObject json = empty.to_json();
     MnaScript restored = MnaScript::from_json(json);
     QVERIFY(restored.language.empty());
     QVERIFY(restored.code.empty());
     QCOMPARE(restored.keep_temp_file, false);
 
-    CborMap cbor = empty.to_cbor();
+    CBORMap cbor = empty.to_cbor();
     MnaScript rC = MnaScript::from_cbor(cbor);
     QVERIFY(rC.language.empty());
 }
@@ -1672,7 +1672,7 @@ void TestMnaSerialization::testEmptyScriptRoundTrip()
 void TestMnaSerialization::testEmptyVerificationRoundTrip()
 {
     MnaVerification empty;
-    JsonObject json = empty.to_json();
+    JSONObject json = empty.to_json();
     MnaVerification restored = MnaVerification::from_json(json);
     QVERIFY(restored.explanation.empty());
     QVERIFY(restored.checks.empty());
@@ -1683,7 +1683,7 @@ void TestMnaSerialization::testEmptyVerificationRoundTrip()
 void TestMnaSerialization::testEmptyProvenanceRoundTrip()
 {
     MnaProvenance empty;
-    JsonObject json = empty.to_json();
+    JSONObject json = empty.to_json();
     MnaProvenance restored = MnaProvenance::from_json(json);
     QVERIFY(restored.mne_cpp_version.empty());
     QCOMPARE(restored.wall_time_ms, std::int64_t(0));
@@ -1712,12 +1712,12 @@ void TestMnaSerialization::testNodeWithAllExecModes()
     node.exec_mode = static_cast<MnaNodeExecMode>(mode);
 
     // JSON
-    JsonObject json = node.to_json();
+    JSONObject json = node.to_json();
     MnaNode rJ = MnaNode::from_json(json);
     QCOMPARE(static_cast<int>(rJ.exec_mode), mode);
 
     // CBOR
-    CborMap cbor = node.to_cbor();
+    CBORMap cbor = node.to_cbor();
     MnaNode rC = MnaNode::from_cbor(cbor);
     QCOMPARE(static_cast<int>(rC.exec_mode), mode);
 }

@@ -76,10 +76,10 @@ class MNASHARED_EXPORT MnaParamTree
 {
 public:
     /** @param[in] path   "nodeId/attrKey". @param[in] value   The value. */
-    void set_param(std::string_view path, JsonValue value);
+    void set_param(std::string_view path, JSONValue value);
 
     /** @param[in] path   "nodeId/attrKey". @return The value, or an undefined value if there is none. */
-    const JsonValue& param(std::string_view path) const;
+    const JSONValue& param(std::string_view path) const;
 
     /** @param[in] path   "nodeId/attrKey". @return Whether the parameter is set. */
     bool has_param(std::string_view path) const;
@@ -107,7 +107,7 @@ public:
      *
      * @return The paths whose value changed.
      */
-    StringList evaluate(const JsonObject& results);
+    StringList evaluate(const JSONObject& results);
 
     //=========================================================================================================
     /**
@@ -117,16 +117,16 @@ public:
      * @return The value of @p expression, or an undefined value if it cannot be evaluated (unknown name or
      *         function, syntax error, division by zero).
      */
-    JsonValue evaluate_expression(std::string_view expression, const JsonObject& results) const;
+    JSONValue evaluate_expression(std::string_view expression, const JSONObject& results) const;
 
     /** @return The bindings and the parameters without a binding as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A tree as written by to_json(). @return The tree. */
-    static MnaParamTree from_json(const JsonObject& json);
+    static MnaParamTree from_json(const JSONObject& json);
 
 private:
-    std::map<std::string, JsonValue, std::less<>> m_params;
+    std::map<std::string, JSONValue, std::less<>> m_params;
     std::map<std::string, MnaParamBinding, std::less<>> m_bindings;
 };
 

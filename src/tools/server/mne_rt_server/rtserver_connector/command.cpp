@@ -352,7 +352,7 @@ Command::Command(bool p_bIsJson)
 
 //=============================================================================================================
 
-Command::Command(const std::string& p_sCommand, const mne::JsonObject& p_qCommandDescription, bool p_bIsJson)
+Command::Command(const std::string& p_sCommand, const mne::JSONObject& p_qCommandDescription, bool p_bIsJson)
 : m_sCommand(p_sCommand)
 , m_sDescription(p_qCommandDescription.value("description").to_string())
 , m_bIsJson(p_bIsJson)
@@ -460,14 +460,14 @@ void Command::send()
 
 //=============================================================================================================
 
-mne::JsonObject Command::toJsonObject() const
+mne::JSONObject Command::toJsonObject() const
 {
-    mne::JsonObject p_jsonCommandObject;
+    mne::JSONObject p_jsonCommandObject;
     p_jsonCommandObject.insert("description", m_sDescription);
 
-    mne::JsonObject t_jsonAllParametersObject;
+    mne::JSONObject t_jsonAllParametersObject;
     for (std::size_t i = 0; i < m_qListParamValues.size(); ++i) {
-        mne::JsonObject t_jsonParameterObject;
+        mne::JSONObject t_jsonParameterObject;
         t_jsonParameterObject.insert("description", m_qListParamDescriptions[i]);
         t_jsonParameterObject.insert("type", m_qListParamValues[i].typeName());
         t_jsonAllParametersObject.insert(m_qListParamNames[i], t_jsonParameterObject);

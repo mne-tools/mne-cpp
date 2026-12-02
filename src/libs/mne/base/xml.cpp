@@ -97,7 +97,7 @@ public:
     {
     }
 
-    Expected<XmlElement> run();
+    Expected<XMLElement> run();
 
 private:
     std::unexpected<Error> error(std::string_view what) const
@@ -146,7 +146,7 @@ private:
 
     std::optional<std::unexpected<Error>> reference(std::string& out);
     std::optional<std::unexpected<Error>> misc(bool prolog);
-    std::optional<std::unexpected<Error>> start_tag(std::vector<XmlElement>& open, bool& empty);
+    std::optional<std::unexpected<Error>> start_tag(std::vector<XMLElement>& open, bool& empty);
 
     std::string_view m_doc;
     std::size_t m_pos = 0;
@@ -236,10 +236,10 @@ std::optional<std::unexpected<Error>> Parser::misc(bool prolog)
 }
 
 // At '<' of a start tag: pushes the element, with its attributes, onto the open elements
-std::optional<std::unexpected<Error>> Parser::start_tag(std::vector<XmlElement>& open, bool& empty)
+std::optional<std::unexpected<Error>> Parser::start_tag(std::vector<XMLElement>& open, bool& empty)
 {
     ++m_pos;
-    XmlElement element;
+    XMLElement element;
     element.name = name();
     if (element.name.empty())
         return error("expected an element name");
@@ -292,17 +292,17 @@ std::optional<std::unexpected<Error>> Parser::start_tag(std::vector<XmlElement>&
     return std::nullopt;
 }
 
-Expected<XmlElement> Parser::run()
+Expected<XMLElement> Parser::run()
 {
     if (auto failed = misc(true))
         return *failed;
     if (at_end() || m_doc[m_pos] != '<')
         return error("expected the root element");
 
-    std::vector<XmlElement> open;
-    std::optional<XmlElement> root;
+    std::vector<XMLElement> open;
+    std::optional<XMLElement> root;
     const auto close = [&open, &root]() {
-        XmlElement done = std::move(open.back());
+        XMLElement done = std::move(open.back());
         open.pop_back();
         if (open.empty())
             root = std::move(done);
@@ -369,7 +369,7 @@ Expected<XmlElement> Parser::run()
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::string_view XmlElement::local_name() const
+std::string_view XMLElement::local_name() const
 {
     const std::string_view qualified = name;
     const std::size_t colon = qualified.find(':');
@@ -378,7 +378,7 @@ std::string_view XmlElement::local_name() const
 
 //=============================================================================================================
 
-const std::string* XmlElement::attribute(std::string_view key) const
+const std::string* XMLElement::attribute(std::string_view key) const
 {
     const auto it = std::ranges::find(attributes, key, [](const auto& attr) { return std::string_view(attr.first); });
     return it == attributes.end() ? nullptr : &it->second;
@@ -386,15 +386,15 @@ const std::string* XmlElement::attribute(std::string_view key) const
 
 //=============================================================================================================
 
-const XmlElement* XmlElement::child(std::string_view local) const
+const XMLElement* XMLElement::child(std::string_view local) const
 {
-    const auto it = std::ranges::find(children, local, &XmlElement::local_name);
+    const auto it = std::ranges::find(children, local, &XMLElement::local_name);
     return it == children.end() ? nullptr : &*it;
 }
 
 //=============================================================================================================
 
-Expected<XmlElement> mne::parse_xml(std::string_view document)
+Expected<XMLElement> mne::parse_xml(std::string_view document)
 {
     if (document.starts_with("\xEF\xBB\xBF"))
         document.remove_prefix(3);
@@ -431,12 +431,12 @@ Expected<XmlElement> mne::parse_xml(std::string_view document)
 
 //=============================================================================================================
 
-Expected<XmlElement> mne::read_xml_file(const std::filesystem::path& path)
+Expected<XMLElement> mne::read_xml_file(const std::filesystem::path& path)
 {
     Expected<std::string> text = read_text_file(path);
     if (!text)
         return std::unexpected(text.error());
-    Expected<XmlElement> root = parse_xml(*text);
+    Expected<XMLElement> root = parse_xml(*text);
     if (!root)
         return fail(ErrorCode::Format, "{}: {}", utf8_from_path(path), root.error().what());
     return root;

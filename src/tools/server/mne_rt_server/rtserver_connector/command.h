@@ -19,7 +19,7 @@
  * object goes out on the command port of mne_rt_server.
  *
  * Two construction paths matter. The data path: an incoming JSON object
- * is parsed into a fully-populated @c Command by the @c mne::JsonObject
+ * is parsed into a fully-populated @c Command by the @c mne::JSONObject
  * constructor, so the server’s self-described command list (returned by
  * @c requestCommands()) can be replayed locally without hard-coding the
  * schema. The authoring path: client code constructs an empty
@@ -153,7 +153,7 @@ private:
  *
  * Holds the command keyword, description, parallel lists of parameter
  * names / values / descriptions, and a JSON-vs-CLI flag. Constructible
- * either from a parsed @c mne::JsonObject (when echoing the server's
+ * either from a parsed @c mne::JSONObject (when echoing the server's
  * advertised command list) or from explicit string/value lists (when
  * authoring a command locally). Execution runs the callbacks registered
  * with @c connectExecuted; @c reply and @c send are routed through the
@@ -178,10 +178,10 @@ public:
      * Constructor which parses a command stored in a json object
      *
      * @param[in] p_sCommand         Command.
-     * @param[in] p_qCommandContent  Content encapsulated in a JsonObject.
+     * @param[in] p_qCommandContent  Content encapsulated in a JSONObject.
      * @param[in] p_bIsJson          If is received/should be send as JSON (optional, default true).
      */
-    explicit Command(const std::string& p_sCommand, const mne::JsonObject& p_qCommandContent, bool p_bIsJson = true);
+    explicit Command(const std::string& p_sCommand, const mne::JSONObject& p_qCommandContent, bool p_bIsJson = true);
 
     //=========================================================================================================
     /**
@@ -324,7 +324,7 @@ public:
     /**
      * @return The command description and its parameters (description and type) as JSON object.
      */
-    mne::JsonObject toJsonObject() const;
+    mne::JSONObject toJsonObject() const;
 
     //=========================================================================================================
     /**

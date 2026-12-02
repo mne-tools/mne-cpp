@@ -78,7 +78,7 @@ class ENGINESHARED_EXPORT OperationRegistry
 {
 public:
     /** Implementation of an operation: input values by port name and the node attributes in, output values out. */
-    using OpFunc = std::function<MnaValues(const MnaValues& inputs, const JsonObject& attributes)>;
+    using OpFunc = std::function<MnaValues(const MnaValues& inputs, const JSONObject& attributes)>;
 
     /** @return The registry, loaded from resources/mna on first use. */
     static OperationRegistry& instance();

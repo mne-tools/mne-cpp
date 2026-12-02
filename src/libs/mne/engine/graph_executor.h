@@ -189,7 +189,7 @@ private:
     static bool run_node(MnaGraph& graph, MnaNode& node, Context& context);
 
     /** Evaluates the node's checks of one phase against its attributes, inputs and outputs. */
-    static std::vector<MnaVerificationResult> run_checks(const MnaGraph& graph, const MnaNode& node, std::string_view phase, const JsonObject& scope);
+    static std::vector<MnaVerificationResult> run_checks(const MnaGraph& graph, const MnaNode& node, std::string_view phase, const JSONObject& scope);
 };
 
 } // namespace mne

@@ -76,19 +76,19 @@ struct MNASHARED_EXPORT MnaFileRef
     std::int64_t size_bytes = 0;            /**< File size in bytes. */
     bool embedded = false;                  /**< Whether data is embedded in the container. */
     std::vector<std::byte> data;            /**< Embedded file data (only when embedded == true). */
-    JsonObject extras;                      /**< Unknown keys preserved for lossless round-trip. */
+    JSONObject extras;                      /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The reference as a JSON object, embedded data as base64. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A reference as written by to_json(). @return The reference. */
-    static MnaFileRef from_json(const JsonObject& json);
+    static MnaFileRef from_json(const JSONObject& json);
 
     /** @return The reference as a CBOR map, embedded data as a byte string. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A reference as written by to_cbor(). @return The reference. */
-    static MnaFileRef from_cbor(const CborMap& cbor);
+    static MnaFileRef from_cbor(const CBORMap& cbor);
 
     //=========================================================================================================
     /**

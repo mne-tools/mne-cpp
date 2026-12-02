@@ -51,9 +51,9 @@ namespace
 constexpr std::uint64_t kDateTimeTag = 0;
 
 /** @return The JSON form without the dates, subjects and pipeline. */
-JsonObject metadata(const MnaProject& project)
+JSONObject metadata(const MnaProject& project)
 {
-    JsonObject json = project.extras;
+    JSONObject json = project.extras;
     json["mna_version"] = project.mna_version;
     json["name"] = project.name;
     json["description"] = project.description;
@@ -61,7 +61,7 @@ JsonObject metadata(const MnaProject& project)
 }
 
 /** @return The project described by @p json, without the dates, subjects and pipeline. */
-MnaProject fromMetadata(const JsonObject& json)
+MnaProject fromMetadata(const JSONObject& json)
 {
     MnaProject project;
     project.mna_version = json["mna_version"].to_std_string();
@@ -72,7 +72,7 @@ MnaProject fromMetadata(const JsonObject& json)
 }
 
 /** @return A tag 0 date, or text; nothing for anything else. */
-std::optional<UtcTime> timeFromCbor(const CborValue& value)
+std::optional<UtcTime> timeFromCbor(const CBORValue& value)
 {
     return parse_iso8601(value.is_tag() ? value.tagged_value().to_string() : value.to_string());
 }
@@ -92,9 +92,9 @@ MnaProject::MnaProject()
 
 //=============================================================================================================
 
-JsonObject MnaProject::to_json() const
+JSONObject MnaProject::to_json() const
 {
-    JsonObject json = metadata(*this);
+    JSONObject json = metadata(*this);
     json["created"] = created ? format_iso8601(*created) : std::string();
     json["modified"] = modified ? format_iso8601(*modified) : std::string();
     json["subjects"] = detail::to_json_array(subjects);
@@ -104,7 +104,7 @@ JsonObject MnaProject::to_json() const
 
 //=============================================================================================================
 
-MnaProject MnaProject::from_json(const JsonObject& json)
+MnaProject MnaProject::from_json(const JSONObject& json)
 {
     MnaProject project = fromMetadata(json);
     project.created = parse_iso8601(json["created"].to_string());
@@ -116,11 +116,11 @@ MnaProject MnaProject::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaProject::to_cbor() const
+CBORMap MnaProject::to_cbor() const
 {
-    CborMap cbor = CborMap::from_json_object(metadata(*this));
+    CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     const auto date = [](const std::optional<UtcTime>& time) {
-        return time ? CborValue::tagged(kDateTimeTag, format_iso8601(*time, true)) : CborValue(nullptr);
+        return time ? CBORValue::tagged(kDateTimeTag, format_iso8601(*time, true)) : CBORValue(nullptr);
     };
     cbor.insert("created", date(created));
     cbor.insert("modified", date(modified));
@@ -131,7 +131,7 @@ CborMap MnaProject::to_cbor() const
 
 //=============================================================================================================
 
-MnaProject MnaProject::from_cbor(const CborMap& cbor)
+MnaProject MnaProject::from_cbor(const CBORMap& cbor)
 {
     MnaProject project = fromMetadata(cbor.to_json_object({"subjects", "pipeline"}));
     project.created = timeFromCbor(cbor["created"]);

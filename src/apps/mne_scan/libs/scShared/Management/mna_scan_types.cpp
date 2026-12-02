@@ -29,15 +29,15 @@
 
 // Attributes are a handful of settings saved with the pipeline, so going through JSON text is cheap and exact.
 
-mne::JsonObject mne::scan::toNodeAttributes(const QVariantMap& attributes)
+mne::JSONObject mne::scan::toNodeAttributes(const QVariantMap& attributes)
 {
     const QByteArray text = QJsonDocument(QJsonObject::fromVariantMap(attributes)).toJson(QJsonDocument::Compact);
-    return JsonDocument::from_json(std::string_view(text.constData(), static_cast<std::size_t>(text.size()))).object();
+    return JSONDocument::from_json(std::string_view(text.constData(), static_cast<std::size_t>(text.size()))).object();
 }
 
 //=============================================================================================================
 
-QVariantMap mne::scan::toPluginAttributes(const JsonObject& attributes)
+QVariantMap mne::scan::toPluginAttributes(const JSONObject& attributes)
 {
-    return QJsonDocument::fromJson(QByteArray::fromStdString(JsonDocument(attributes).to_json(JsonDocument::Compact))).object().toVariantMap();
+    return QJsonDocument::fromJson(QByteArray::fromStdString(JSONDocument(attributes).to_json(JSONDocument::Compact))).object().toVariantMap();
 }

@@ -46,7 +46,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [PngText](../../api/base/png-text.mdx)
+- [PNGText](../../api/base/png-text.mdx)
 - [ApproximateTextMetrics](../../api/viz/approximate-text-metrics.mdx)
 - [AverageLayout](../../api/viz/average-layout.mdx)
 - [AverageTile](../../api/viz/average-tile.mdx)
@@ -227,7 +227,7 @@ int main()
     ok &= expect(figure.commands.size() == 2 && svg && png && std::filesystem::file_size(dir / "plot.svg") > 0,
                  "a figure was recorded and a line plot written as SVG and PNG");
     ok &= expect(to_svg(figure).find("Hello scene") != std::string::npos, "the figure's text is in its SVG document");
-    ok &= expect(to_raster(figure).pixel(60, 45) == Rgb{70, 130, 180}, "the figure's rectangle is filled in its image");
+    ok &= expect(to_raster(figure).pixel(60, 45) == RGB{70, 130, 180}, "the figure's rectangle is filled in its image");
 
     //! [sensor_layout_usage]
     // Three sensors of an .lout layout; the click selects the middle one, as in the channel selection view

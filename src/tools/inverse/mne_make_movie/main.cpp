@@ -65,7 +65,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-static Rgb valueToColor(double value, double fthresh, [[maybe_unused]] double fmid, double fmax, bool isSigned)
+static RGB valueToColor(double value, double fthresh, [[maybe_unused]] double fmid, double fmax, bool isSigned)
 {
     double absVal = std::abs(value);
     if (absVal < fthresh)
@@ -193,7 +193,7 @@ static RasterImage renderFrame(const FreeSurferSurface& surf,
         if (count > 0)
             triVal /= count;
 
-        const Rgb color = valueToColor(triVal, fthresh, fmid, fmax, isSigned);
+        const RGB color = valueToColor(triVal, fthresh, fmid, fmax, isSigned);
 
         auto project = [&](int idx) -> PointF {
             float px = flipX * (rr(idx, xIdx) - (xIdx == 0 ? cx : (xIdx == 1 ? cy : cz)));

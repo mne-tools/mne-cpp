@@ -76,7 +76,7 @@ struct MNASHARED_EXPORT MnaNode
 {
     std::string id;        ///< Unique node identifier
     std::string op_type;   ///< Operation type (looked up in OperationRegistry)
-    JsonObject attributes; ///< Operation parameters
+    JSONObject attributes; ///< Operation parameters
 
     std::vector<MnaPort> inputs;  ///< Input ports
     std::vector<MnaPort> outputs; ///< Output ports
@@ -95,19 +95,19 @@ struct MNASHARED_EXPORT MnaNode
     std::string tool_version;           ///< Version of tool that last executed this node
     std::optional<UtcTime> executed_at; ///< Timestamp of last execution
     bool dirty = true;                  ///< Whether node needs re-execution
-    JsonObject extras;                  ///< Unknown keys preserved for lossless round-trip
+    JSONObject extras;                  ///< Unknown keys preserved for lossless round-trip
 
     /** @return The node as a JSON object. */
-    JsonObject to_json() const;
+    JSONObject to_json() const;
 
     /** @param[in] json   A node as written by to_json(). @return The node. */
-    static MnaNode from_json(const JsonObject& json);
+    static MnaNode from_json(const JSONObject& json);
 
     /** @return The node as a CBOR map. */
-    CborMap to_cbor() const;
+    CBORMap to_cbor() const;
 
     /** @param[in] cbor   A node as written by to_cbor(). @return The node. */
-    static MnaNode from_cbor(const CborMap& cbor);
+    static MnaNode from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

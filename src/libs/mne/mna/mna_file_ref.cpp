@@ -43,9 +43,9 @@ namespace
 {
 
 /** @return The JSON form without the embedded data. */
-JsonObject metadata(const MnaFileRef& ref)
+JSONObject metadata(const MnaFileRef& ref)
 {
-    JsonObject json = ref.extras;
+    JSONObject json = ref.extras;
     json["role"] = to_string(ref.role);
     json["path"] = ref.path;
     json["sha256"] = ref.sha256;
@@ -56,7 +56,7 @@ JsonObject metadata(const MnaFileRef& ref)
 }
 
 /** @return The reference described by @p json, without the embedded data. */
-MnaFileRef from_metadata(const JsonObject& json)
+MnaFileRef from_metadata(const JSONObject& json)
 {
     MnaFileRef ref;
     ref.role = file_role_from_string(json["role"].to_string());
@@ -75,9 +75,9 @@ MnaFileRef from_metadata(const JsonObject& json)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JsonObject MnaFileRef::to_json() const
+JSONObject MnaFileRef::to_json() const
 {
-    JsonObject json = metadata(*this);
+    JSONObject json = metadata(*this);
     if (embedded && !data.empty()) {
         json["data"] = to_base64(data);
     }
@@ -86,7 +86,7 @@ JsonObject MnaFileRef::to_json() const
 
 //=============================================================================================================
 
-MnaFileRef MnaFileRef::from_json(const JsonObject& json)
+MnaFileRef MnaFileRef::from_json(const JSONObject& json)
 {
     MnaFileRef ref = from_metadata(json);
     if (ref.embedded) {
@@ -97,9 +97,9 @@ MnaFileRef MnaFileRef::from_json(const JsonObject& json)
 
 //=============================================================================================================
 
-CborMap MnaFileRef::to_cbor() const
+CBORMap MnaFileRef::to_cbor() const
 {
-    CborMap cbor = CborMap::from_json_object(metadata(*this));
+    CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     if (embedded && !data.empty()) {
         cbor.insert("data", data);
     }
@@ -108,7 +108,7 @@ CborMap MnaFileRef::to_cbor() const
 
 //=============================================================================================================
 
-MnaFileRef MnaFileRef::from_cbor(const CborMap& cbor)
+MnaFileRef MnaFileRef::from_cbor(const CBORMap& cbor)
 {
     MnaFileRef ref = from_metadata(cbor.to_json_object({"data"})); // the payload stays binary
     if (ref.embedded) {
