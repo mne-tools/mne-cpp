@@ -28,7 +28,7 @@
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
 #include <mne/ml/backends/onnx/onnx_model.h>
-#include <mne/ml/tensor.h>
+#include <mne/ml/inference_tensor.h>
 #ifndef WASMBUILD
 #include <mne/ml/model_trainer.h>
 #endif
@@ -219,7 +219,7 @@ bool InvCMNE::applyCmne(const MatrixXd& matDspmData,
     std::vector<float> window(static_cast<size_t>(k) * static_cast<size_t>(nSources));
     for (int t = k; t < q.cols(); ++t) {
         Map<MatrixXf>(window.data(), nSources, k) = b.middleCols(t - k, k);
-        const mne::Tensor out = model.predict(mne::Tensor::view(window.data(), {1, k, nSources}));
+        const mne::InferenceTensor out = model.predict(mne::InferenceTensor::view(window.data(), {1, k, nSources}));
         const Map<const VectorXf> p(out.data(), nSources);
         pred.col(t) = p;
         const VectorXf w = p.cwiseAbs();

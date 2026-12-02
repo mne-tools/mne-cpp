@@ -2755,9 +2755,9 @@
       "python_url": null
     },
     {
-      "name": "Tensor",
+      "name": "InferenceTensor",
       "module": "ml",
-      "header": "ml/tensor.h",
+      "header": "ml/inference_tensor.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,

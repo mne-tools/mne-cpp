@@ -447,7 +447,7 @@ void TestStatsClusterPermutationTest::testClusterPvalueFloorOneSampleAndFtest()
     }
     const SparseMatrix<int> adj = createChainAdjacency(nSpace);
 
-    const ClusterPermutationTest oneSample = ClusterPermutationTest::oneSamplePermutationTest(shifted, adj, 3.0, 99, Tail::Both);
+    const ClusterPermutationTest oneSample = ClusterPermutationTest::oneSamplePermutationTest(shifted, adj, 3.0, 99, TestTail::Both);
     const ClusterPermutationTest fTest = ClusterPermutationTest::fTestPermutationTest({shifted, zero}, adj, 10.0, 99);
     for (const ClusterPermutationTest* result : {&oneSample, &fTest}) {
         QVERIFY(!result->vecClusterPvals.empty());
@@ -531,10 +531,10 @@ void TestStatsClusterPermutationTest::testPermutationTtestMatchesMne()
         for (int j = 0; j < 5; ++j)
             x(i, j) = std::sin(1.1 * i + 0.7 * j) + (j == 1 ? 0.4 : 0.0) + (j == 3 ? 0.9 : 0.0);
     const QVector<double> tObs = {0.570336573217, 2.36446106969, 0.74546251532, 3.7920759658, -0.317399308059};
-    const QVector<std::pair<Tail, QVector<double>>> cases = {
-        {Tail::Both, {0.9140625, 0.1875, 0.8359375, 0.0703125, 0.984375}},
-        {Tail::Right, {0.9140625, 0.1875, 0.8359375, 0.0703125, 1.0}},
-        {Tail::Left, {1.0, 1.0, 1.0, 1.0, 0.984375}}};
+    const QVector<std::pair<TestTail, QVector<double>>> cases = {
+        {TestTail::Both, {0.9140625, 0.1875, 0.8359375, 0.0703125, 0.984375}},
+        {TestTail::Right, {0.9140625, 0.1875, 0.8359375, 0.0703125, 1.0}},
+        {TestTail::Left, {1.0, 1.0, 1.0, 1.0, 0.984375}}};
     for (const auto& [tail, pvals] : cases) {
         const TTest r = TTest::permutation(x, 10000, tail);
         compareValues(r.matTstat, tObs, 1e-9);
@@ -543,7 +543,7 @@ void TestStatsClusterPermutationTest::testPermutationTtestMatchesMne()
     }
 
     // Fewer permutations than sign flips: 49 random distinct flips plus the observed data, as in mne
-    const TTest sampled = TTest::permutation(x, 50, Tail::Both, 3);
+    const TTest sampled = TTest::permutation(x, 50, TestTail::Both, 3);
     for (int j = 0; j < 5; ++j) {
         const double count = sampled.matPval(j) * 50.0;
         QVERIFY(count >= 1.0 && count <= 50.0 && std::fabs(count - std::round(count)) < 1e-9);
@@ -567,16 +567,16 @@ void TestStatsClusterPermutationTest::testTtestsMatchScipy()
     // scipy.stats.ttest_1samp(A, 0.25) / ttest_rel(A, P) / ttest_ind(A, B), alternative two-sided/less/greater
     const QVector<double> tOne = {1.72357449612, 1.56814718017, 1.94780768253, -1.06363101376, -0.984430170265};
     const QVector<double> tInd = {1.65862122237, 1.82881258626, 2.41803907298, -0.00604345427716, 0.0115994204498};
-    const QVector<std::pair<Tail, QVector<QVector<double>>>> cases = {
-        {Tail::Both,
+    const QVector<std::pair<TestTail, QVector<QVector<double>>>> cases = {
+        {TestTail::Both,
          {{0.123076383077, 0.155483847471, 0.0872873289603, 0.318544347626, 0.353736367667},
           {0.0287087666695, 0.237767250709, 0.138169331563, 0.0189591048384, 0.0556362253499},
           {0.113609656123, 0.0831697203862, 0.025816756409, 0.995241054318, 0.990866140445}}},
-        {Tail::Left,
+        {TestTail::Left,
          {{0.938461808462, 0.922258076265, 0.95635633552, 0.159272173813, 0.176868183834},
           {0.985645616665, 0.881116374645, 0.930915334219, 0.990520447581, 0.972181887325},
           {0.943195171939, 0.958415139807, 0.987091621795, 0.497620527159, 0.504566929778}}},
-        {Tail::Right,
+        {TestTail::Right,
          {{0.0615381915383, 0.0777419237353, 0.0436436644802, 0.840727826187, 0.823131816166},
           {0.0143543833348, 0.118883625355, 0.0690846657814, 0.00947955241922, 0.0278181126749},
           {0.0568048280615, 0.0415848601931, 0.0129083782045, 0.502379472841, 0.495433070222}}},
@@ -602,9 +602,9 @@ void TestStatsClusterPermutationTest::testTtestsMatchScipy()
         steep(i, 1) = -steep(i, 0);
     }
     const double tail = 1.2304123550866324e-26;
-    for (const auto& [which, expected] : {std::pair{Tail::Right, Vector2d(tail, 1.0)},
-                                          std::pair{Tail::Left, Vector2d(1.0, tail)},
-                                          std::pair{Tail::Both, Vector2d(2 * tail, 2 * tail)}}) {
+    for (const auto& [which, expected] : {std::pair{TestTail::Right, Vector2d(tail, 1.0)},
+                                          std::pair{TestTail::Left, Vector2d(1.0, tail)},
+                                          std::pair{TestTail::Both, Vector2d(2 * tail, 2 * tail)}}) {
         const TTest r = TTest::oneSample(steep, 0.0, which);
         QVERIFY(std::abs(r.matTstat(0, 0) - 1000.0) < 1e-6);
         for (int j = 0; j < 2; ++j)
@@ -767,8 +767,8 @@ void TestStatsClusterPermutationTest::testClusterThresholdMatchesMne()
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
     const SparseMatrix<int> adj = Adjacency::fromSourceSpace(tris, 6);
-    const QVector<std::pair<Tail, double>> cases = {
-        {Tail::Both, 2.3060041352}, {Tail::Right, 1.85954803752}, {Tail::Left, 1.85954803752}};
+    const QVector<std::pair<TestTail, double>> cases = {
+        {TestTail::Both, 2.3060041352}, {TestTail::Right, 1.85954803752}, {TestTail::Left, 1.85954803752}};
     for (const auto& [tail, expected] : cases) {
         const ClusterPermutationTest r = ClusterPermutationTest::permutationTest(a, b, adj, 8, 0.05, 0.05, tail);
         QVERIFY2(std::fabs(r.clusterThreshold - expected) < 1e-8,
@@ -797,10 +797,10 @@ void TestStatsClusterPermutationTest::testClusterSumsMatchMne()
                                   7.61210535246, -0.916448350028, -0.778289560636, -0.653600837936, -0.444949805677,
                                   -0.199903537471, -0.040595395669, 0.159587916852, 0.351235431264, -7.23003113546,
                                   0.395060347363, 0.420482170674, 0.377301852783, -7.17373102444};
-    const QVector<std::pair<Tail, QVector<double>>> cases = {
-        {Tail::Both, {-14.4037621599, 49.9452159248}},
-        {Tail::Right, {49.9452159248}},
-        {Tail::Left, {-14.4037621599}}};
+    const QVector<std::pair<TestTail, QVector<double>>> cases = {
+        {TestTail::Both, {-14.4037621599, 49.9452159248}},
+        {TestTail::Right, {49.9452159248}},
+        {TestTail::Left, {-14.4037621599}}};
     for (const auto& [tail, sums] : cases) {
         const ClusterPermutationTest r = ClusterPermutationTest::oneSamplePermutationTest(x, adj, 2.0, 16, tail);
         MatrixXd t = r.matTObs.transpose();

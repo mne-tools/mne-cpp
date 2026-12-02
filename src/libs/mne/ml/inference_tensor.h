@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     tensor.h
+ * @file     inference_tensor.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    N-dimensional, row-major, reference-counted float32 tensor used as the universal mne_ml data carrier.
  *
- * @ref mne::Tensor is the interchange type that crosses every
+ * @ref mne::InferenceTensor is the interchange type that crosses every
  * mne_ml boundary: feature matrices going into a classifier, batched
  * activations between pre-processing and inference, prediction tensors
  * coming back from ONNX Runtime. The storage is contiguous row-major
@@ -27,8 +27,8 @@
  * data in without restructuring their math code.
  */
 
-#ifndef ML_TENSOR_H
-#define ML_TENSOR_H
+#ifndef ML_INFERENCE_TENSOR_H
+#define ML_INFERENCE_TENSOR_H
 
 //=============================================================================================================
 // INCLUDES
@@ -72,7 +72,7 @@ namespace mne
  *
  * @snippet ex_ml/main.cpp tensor_usage
  */
-class MLSHARED_EXPORT Tensor
+class MLSHARED_EXPORT InferenceTensor
 {
 public:
     //  --- type aliases used in the public API --------------------------------
@@ -84,7 +84,7 @@ public:
     /**
      * Default constructor – creates an empty 0-element tensor with shape {}.
      */
-    Tensor();
+    InferenceTensor();
 
     //=========================================================================================================
     /**
@@ -94,7 +94,7 @@ public:
      * @param[in] data   Flat float32 buffer (row-major order). Moved in.
      * @param[in] shape  Dimension sizes (e.g. {batch, seq, features}).
      */
-    Tensor(std::vector<float>&& data, std::vector<int64_t> shape);
+    InferenceTensor(std::vector<float>&& data, std::vector<int64_t> shape);
 
     //=========================================================================================================
     /**
@@ -103,7 +103,7 @@ public:
      * @param[in] data   Pointer to contiguous float32 data (row-major).
      * @param[in] shape  Dimension sizes.
      */
-    Tensor(const float* data, std::vector<int64_t> shape);
+    InferenceTensor(const float* data, std::vector<int64_t> shape);
 
     //=========================================================================================================
     /**
@@ -113,7 +113,7 @@ public:
      *
      * @param[in] mat   Source matrix (column-major).
      */
-    explicit Tensor(const Eigen::MatrixXf& mat);
+    explicit InferenceTensor(const Eigen::MatrixXf& mat);
 
     //=========================================================================================================
     /**
@@ -123,7 +123,7 @@ public:
      *
      * @param[in] mat   Source matrix (column-major, double precision).
      */
-    explicit Tensor(const Eigen::MatrixXd& mat);
+    explicit InferenceTensor(const Eigen::MatrixXd& mat);
 
     //=========================================================================================================
     /**
@@ -133,9 +133,9 @@ public:
      *
      * @param[in] data   Pointer to external float32 data (row-major).
      * @param[in] shape  Dimension sizes.
-     * @return A non-owning Tensor.
+     * @return A non-owning InferenceTensor.
      */
-    static Tensor view(float* data, std::vector<int64_t> shape);
+    static InferenceTensor view(float* data, std::vector<int64_t> shape);
 
     //=========================================================================================================
     /**
@@ -146,7 +146,7 @@ public:
      * @param[in] cols   Number of columns.
      * @return Newly constructed tensor with shape {rows, cols}.
      */
-    static Tensor fromBuffer(const float* data, int rows, int cols);
+    static InferenceTensor fromBuffer(const float* data, int rows, int cols);
 
     //  --- shape access -------------------------------------------------------
 
@@ -249,7 +249,7 @@ public:
      * @param[in] newShape   New shape (product must equal size()).
      * @return Reshaped tensor (zero-copy).
      */
-    Tensor reshape(std::vector<int64_t> newShape) const;
+    InferenceTensor reshape(std::vector<int64_t> newShape) const;
 
     //=========================================================================================================
     /**
@@ -274,4 +274,4 @@ private:
 
 } // namespace mne
 
-#endif // ML_TENSOR_H
+#endif // ML_INFERENCE_TENSOR_H

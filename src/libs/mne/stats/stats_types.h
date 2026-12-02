@@ -9,7 +9,7 @@
  * @date     April 2026
  * @brief    The tail direction shared by the tests of mne_stats.
  *
- * Centralising the @ref mne::Tail (left / right / both) enum in a header
+ * Centralising the @ref mne::TestTail (left / right / both) enum in a header
  * with no Eigen dependency lets @c t_test and @c f_test take the same
  * tail argument as the cluster permutation entry points in
  * @c cluster_permutation_test without dragging the rest of mne_stats
@@ -32,7 +32,7 @@ namespace mne
  *
  * @brief Direction of the alternative hypothesis for a t- or F-test (left, right, or two-sided).
  */
-enum class Tail
+enum class TestTail
 {
     Left,  /**< Left-tailed test. */
     Right, /**< Right-tailed test. */

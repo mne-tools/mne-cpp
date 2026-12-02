@@ -146,7 +146,7 @@ int main(int argc, char* argv[])
     const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
     const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
     const TTest independent = TTest::independent(a, b); // pooled variance, df = 10
-    const TTest rightTail = TTest::oneSample(a, 0.0, Tail::Right);
+    const TTest rightTail = TTest::oneSample(a, 0.0, TestTail::Right);
     //! [t_test_usage]
     // scipy.stats.ttest_1samp / ttest_rel / ttest_ind
     ok &= expectRow(oneSample.matTstat, {10.285912696499036, 0.24544034683690788, -0.12327841818038444}, 1e-10, "one-sample t = scipy");

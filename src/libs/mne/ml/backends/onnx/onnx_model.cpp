@@ -23,7 +23,7 @@
  * memory patterns to keep peak RSS small, and caches input/output node
  * names and shapes once so @c predict only pays for the actual
  * @c Session::Run call. @c predict builds a zero-copy @c Ort::Value over
- * the @ref mne::Tensor buffer, runs the session, and copies the
+ * the @ref mne::InferenceTensor buffer, runs the session, and copies the
  * first output back into an owning tensor. @c save is intentionally a
  * no-op: ONNX graphs are produced by their training framework, not by
  * this thin inference wrapper.
@@ -83,14 +83,14 @@ ONNXModel::~ONNXModel()
 
 //=============================================================================================================
 
-Tensor ONNXModel::predict(const Tensor& input) const
+InferenceTensor ONNXModel::predict(const InferenceTensor& input) const
 {
 #ifdef MNE_USE_ONNXRUNTIME
     if (!m_session) {
         throw std::runtime_error("ONNXModel::predict – No ONNX model loaded. Call load() first.");
     }
 
-    // Create input Ort::Value — zero-copy from Tensor's row-major float buffer
+    // Create input Ort::Value — zero-copy from InferenceTensor's row-major float buffer
     auto inputShape = input.shape();
     Ort::Value inputTensor = Ort::Value::CreateTensor<float>(
         *m_memoryInfo,
@@ -121,12 +121,12 @@ Tensor ONNXModel::predict(const Tensor& input) const
         throw std::runtime_error("ONNXModel::predict – Model produced no valid output tensor.");
     }
 
-    // Extract output shape and data — copy into an owning Tensor
+    // Extract output shape and data — copy into an owning InferenceTensor
     auto outputInfo = outputTensors[0].GetTensorTypeAndShapeInfo();
     std::vector<int64_t> outputShape = outputInfo.GetShape();
     const float* outputData = outputTensors[0].GetTensorData<float>();
 
-    return Tensor(outputData, std::move(outputShape));
+    return InferenceTensor(outputData, std::move(outputShape));
 #else
     static_cast<void>(input);
     throw std::runtime_error("ONNX Runtime not available. Build with -DUSE_ONNXRUNTIME=ON");

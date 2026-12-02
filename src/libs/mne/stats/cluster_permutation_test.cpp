@@ -73,7 +73,7 @@ ClusterPermutationTest ClusterPermutationTest::permutationTest(
     int nPermutations,
     double clusterAlpha,
     double pThreshold,
-    Tail tail)
+    TestTail tail)
 {
     static_cast<void>(pThreshold);
 
@@ -85,7 +85,7 @@ ClusterPermutationTest ClusterPermutationTest::permutationTest(
     // Step 2: Determine cluster-forming threshold from clusterAlpha and df.
     // inverseTCdf is two-tailed; a one-tailed test puts all of clusterAlpha in one tail (as mne-python).
     int df = nA - 1;
-    double threshold = inverseTCdf(tail == Tail::Both ? clusterAlpha : 2.0 * clusterAlpha, df);
+    double threshold = inverseTCdf(tail == TestTail::Both ? clusterAlpha : 2.0 * clusterAlpha, df);
 
     // Step 3: Find observed clusters
     auto [clusterIds, clusterStats] = findClusters(tObs, threshold, adjacency, tail);
@@ -170,7 +170,7 @@ std::pair<MatrixXi, std::vector<double>> ClusterPermutationTest::findClusters(
     const MatrixXd& tMap,
     double threshold,
     const SparseMatrix<int>& adjacency,
-    Tail tail)
+    TestTail tail)
 {
     const int nChannels = static_cast<int>(tMap.rows());
     const int nTimes = static_cast<int>(tMap.cols());
@@ -236,10 +236,10 @@ std::pair<MatrixXi, std::vector<double>> ClusterPermutationTest::findClusters(
         }
     };
 
-    if (tail == Tail::Both || tail == Tail::Right) {
+    if (tail == TestTail::Both || tail == TestTail::Right) {
         bfsClusters(true);
     }
-    if (tail == Tail::Both || tail == Tail::Left) {
+    if (tail == TestTail::Both || tail == TestTail::Left) {
         bfsClusters(false);
     }
 
@@ -253,7 +253,7 @@ double ClusterPermutationTest::permuteOnce(
     int nA,
     const SparseMatrix<int>& adjacency,
     double threshold,
-    Tail tail)
+    TestTail tail)
 {
     const int nTotal = static_cast<int>(allData.size());
 
@@ -474,7 +474,7 @@ double ClusterPermutationTest::permuteOnceOneSample(
     const std::vector<MatrixXd>& data,
     const SparseMatrix<int>& adjacency,
     double threshold,
-    Tail tail)
+    TestTail tail)
 {
     const int nSubjects = static_cast<int>(data.size());
 
@@ -496,14 +496,14 @@ double ClusterPermutationTest::permuteOnceOneSample(
 
     double maxStat = 0.0;
 
-    if (tail == Tail::Both || tail == Tail::Right) {
+    if (tail == TestTail::Both || tail == TestTail::Right) {
         auto [ids, stats] = findClustersFlat(tMap, threshold, adjacency, true);
         for (double s : stats) {
             if (std::fabs(s) > maxStat)
                 maxStat = std::fabs(s);
         }
     }
-    if (tail == Tail::Both || tail == Tail::Left) {
+    if (tail == TestTail::Both || tail == TestTail::Left) {
         auto [ids, stats] = findClustersFlat(tMap, threshold, adjacency, false);
         for (double s : stats) {
             if (std::fabs(s) > maxStat)
@@ -566,7 +566,7 @@ ClusterPermutationTest ClusterPermutationTest::oneSamplePermutationTest(
     const SparseMatrix<int>& adjacency,
     double threshold,
     int nPermutations,
-    Tail tail)
+    TestTail tail)
 {
     // Step 1: Compute observed one-sample t-map
     MatrixXd tObs = computeOneSampleTMap(data);
@@ -575,12 +575,12 @@ ClusterPermutationTest ClusterPermutationTest::oneSamplePermutationTest(
     MatrixXi clusterIdsPos, clusterIdsNeg;
     std::vector<double> clusterStats;
 
-    if (tail == Tail::Both || tail == Tail::Right) {
+    if (tail == TestTail::Both || tail == TestTail::Right) {
         auto [ids, stats] = findClustersFlat(tObs, threshold, adjacency, true);
         clusterIdsPos = ids;
         clusterStats.insert(clusterStats.end(), stats.begin(), stats.end());
     }
-    if (tail == Tail::Both || tail == Tail::Left) {
+    if (tail == TestTail::Both || tail == TestTail::Left) {
         auto [ids, stats] = findClustersFlat(tObs, threshold, adjacency, false);
         clusterIdsNeg = ids;
         clusterStats.insert(clusterStats.end(), stats.begin(), stats.end());

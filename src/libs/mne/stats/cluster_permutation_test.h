@@ -97,7 +97,7 @@ public:
         int nPermutations = 1024,
         double clusterAlpha = 0.05,
         double pThreshold = 0.05,
-        Tail tail = Tail::Both);
+        TestTail tail = TestTail::Both);
 
     //=========================================================================================================
     /**
@@ -121,7 +121,7 @@ public:
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
         int nPermutations,
-        Tail tail);
+        TestTail tail);
 
     //=========================================================================================================
     /**
@@ -199,7 +199,7 @@ private:
         const Eigen::MatrixXd& tMap,
         double threshold,
         const Eigen::SparseMatrix<int>& adjacency,
-        Tail tail);
+        TestTail tail);
 
     //=========================================================================================================
     /**
@@ -210,7 +210,7 @@ private:
         int nA,
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
-        Tail tail);
+        TestTail tail);
 
     //=========================================================================================================
     /**
@@ -252,7 +252,7 @@ private:
         const std::vector<Eigen::MatrixXd>& data,
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
-        Tail tail);
+        TestTail tail);
 
     //=========================================================================================================
     /**

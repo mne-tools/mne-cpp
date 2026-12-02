@@ -17,7 +17,7 @@
  * descriptors - so any backend can be slotted in without leaking
  * runtime-specific types into the public API.
  *
- * Inputs and outputs flow through @ref mne::Tensor, the shared
+ * Inputs and outputs flow through @ref mne::InferenceTensor, the shared
  * N-dimensional float32 carrier, which gives ONNX Runtime a zero-copy
  * path into its own tensor representation while keeping Eigen-based
  * pre/post-processing in mne-cpp idiomatic. Implementations are
@@ -35,7 +35,7 @@
 
 #include "ml_global.h"
 #include "ml_types.h"
-#include "tensor.h"
+#include "inference_tensor.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -73,7 +73,7 @@ public:
      * @param[in] input   The input data.
      * @return The prediction result.
      */
-    virtual Tensor predict(const Tensor& input) const = 0;
+    virtual InferenceTensor predict(const InferenceTensor& input) const = 0;
 
     //=========================================================================================================
     /**

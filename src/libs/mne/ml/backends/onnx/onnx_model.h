@@ -12,14 +12,14 @@
  * @ref mne::ONNXModel is the default inference backend in mne_ml:
  * load any model exported to the ONNX format - from PyTorch,
  * scikit-learn (via @c skl2onnx), TensorFlow, or hand-crafted - and
- * predict on @ref mne::Tensor inputs without any framework runtime
+ * predict on @ref mne::InferenceTensor inputs without any framework runtime
  * other than ONNX Runtime itself. The class owns the @c Ort::Session,
  * a reusable CPU @c Ort::MemoryInfo, and the cached input/output node
  * names and shapes so per-call overhead stays minimal.
  *
  * Each @c predict wraps the input tensor's row-major float buffer in
  * an @c Ort::Value zero-copy, dispatches @c Session::Run, and copies
- * the first output tensor into a fresh @ref mne::Tensor; multi-IO
+ * the first output tensor into a fresh @ref mne::InferenceTensor; multi-IO
  * graphs are supported by the cached name arrays but the public API
  * intentionally exposes a single-in / single-out shape until a use
  * case requires more. When mne-cpp is built without
@@ -95,7 +95,7 @@ public:
     ~ONNXModel() override;
 
     //=========================================================================================================
-    Tensor predict(const Tensor& input) const override;
+    InferenceTensor predict(const InferenceTensor& input) const override;
     bool save(const std::string& path) const override;
     bool load(const std::string& path) override;
     std::string modelType() const override;

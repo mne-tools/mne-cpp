@@ -53,7 +53,7 @@ using namespace Eigen;
 // DEFINE METHODS
 //=============================================================================================================
 
-TTest TTest::oneSample(const MatrixXd& data, double mu, Tail tail)
+TTest TTest::oneSample(const MatrixXd& data, double mu, TestTail tail)
 {
     const int n = static_cast<int>(data.rows());
     const int nVars = static_cast<int>(data.cols());
@@ -85,14 +85,14 @@ TTest TTest::oneSample(const MatrixXd& data, double mu, Tail tail)
 
 //=============================================================================================================
 
-TTest TTest::paired(const MatrixXd& dataA, const MatrixXd& dataB, Tail tail)
+TTest TTest::paired(const MatrixXd& dataA, const MatrixXd& dataB, TestTail tail)
 {
     return oneSample(dataA - dataB, 0.0, tail);
 }
 
 //=============================================================================================================
 
-TTest TTest::permutation(const MatrixXd& data, int nPermutations, Tail tail, unsigned int seed)
+TTest TTest::permutation(const MatrixXd& data, int nPermutations, TestTail tail, unsigned int seed)
 {
     // Adapted from mne.stats.permutation_t_test / _get_1samp_orders / _max_stat (MNE-Python, BSD-3-Clause).
     const int n = static_cast<int>(data.rows());
@@ -105,7 +105,7 @@ TTest TTest::permutation(const MatrixXd& data, int nPermutations, Tail tail, uns
     const RowVectorXd tObs = tValues(data.colwise().mean());
 
     // Sign flips as n-bit numbers, sample 0 in the most significant bit; a two-sided test never flips sample 0
-    const int bits = n - (tail == Tail::Both ? 1 : 0);
+    const int bits = n - (tail == TestTail::Both ? 1 : 0);
     if (n < 2 || bits > 63) {
         mne::Log::warning("TTest::permutation: needs 2 to 63 samples, got {}.", n);
         return TTest();
@@ -140,8 +140,8 @@ TTest TTest::permutation(const MatrixXd& data, int nPermutations, Tail tail, uns
     for (int j = 0; j < tObs.size(); ++j) {
         const double t = tObs(j);
         const auto count = std::count_if(h0.begin(), h0.end(), [&](double h) {
-            return tail == Tail::Both ? h >= std::abs(t) : tail == Tail::Right ? h >= t
-                                                                               : -h <= t;
+            return tail == TestTail::Both ? h >= std::abs(t) : tail == TestTail::Right ? h >= t
+                                                                                       : -h <= t;
         });
         pvals(0, j) = static_cast<double>(count) / static_cast<double>(h0.size());
     }
@@ -155,7 +155,7 @@ TTest TTest::permutation(const MatrixXd& data, int nPermutations, Tail tail, uns
 
 //=============================================================================================================
 
-TTest TTest::independent(const MatrixXd& dataA, const MatrixXd& dataB, Tail tail)
+TTest TTest::independent(const MatrixXd& dataA, const MatrixXd& dataB, TestTail tail)
 {
     const int nA = static_cast<int>(dataA.rows());
     const int nB = static_cast<int>(dataB.rows());
@@ -207,17 +207,17 @@ double TTest::tCdf(double t, int df)
 
 //=============================================================================================================
 
-double TTest::tToPval(double t, int df, Tail tail)
+double TTest::tToPval(double t, int df, TestTail tail)
 {
     // Each tail directly from I_x(df/2, 1/2) = P(|T| >= |t|), so p-values below 1e-16 are not lost to 1 - CDF
     const double x = static_cast<double>(df) / (static_cast<double>(df) + t * t);
     const double twoSided = regularizedBeta(x, static_cast<double>(df) / 2.0, 0.5);
     switch (tail) {
-        case Tail::Left:
+        case TestTail::Left:
             return t < 0.0 ? 0.5 * twoSided : 1.0 - 0.5 * twoSided;
-        case Tail::Right:
+        case TestTail::Right:
             return t >= 0.0 ? 0.5 * twoSided : 1.0 - 0.5 * twoSided;
-        case Tail::Both:
+        case TestTail::Both:
         default:
             return twoSided;
     }

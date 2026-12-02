@@ -35,7 +35,7 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`Tensor`](../../api/ml/tensor.mdx) | Machine Learning |
+| [`InferenceTensor`](../../api/ml/inference-tensor.mdx) | Machine Learning |
 | [`ONNXModel`](../../api/ml/onnx-model.mdx) | Machine Learning |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`ModelTrainer`](../../api/ml/model-trainer.mdx) | Machine Learning |
@@ -47,9 +47,9 @@ The documented classes this example uses most:
 ## Used in the API reference
 
 - [InferenceModel](../../api/ml/inference-model.mdx)
+- [InferenceTensor](../../api/ml/inference-tensor.mdx)
 - [ModelTrainer](../../api/ml/model-trainer.mdx)
 - [ONNXModel](../../api/ml/onnx-model.mdx)
-- [Tensor](../../api/ml/tensor.mdx)
 
 ## Source
 
@@ -79,7 +79,7 @@ The documented classes this example uses most:
 
 #include <mne/ml/inference_model.h>
 #include <mne/ml/backends/onnx/onnx_model.h>
-#include <mne/ml/tensor.h>
+#include <mne/ml/inference_tensor.h>
 #include <mne/ml/model_trainer.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -140,18 +140,18 @@ int main(int argc, char* argv[])
     MatrixXf features(2, 3);
     features << 1.0f, 2.0f, 0.5f,
         0.0f, -1.0f, 1.5f;
-    Tensor batch(features);                          // owning row-major copy, shape {2, 3}
-    Tensor flat = batch.reshape({6});                // shares the buffer
-    Tensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
+    InferenceTensor batch(features);                          // owning row-major copy, shape {2, 3}
+    InferenceTensor flat = batch.reshape({6});                // shares the buffer
+    InferenceTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
     //! [tensor_usage]
     ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows(1, 2) == 1.5f && batch.toMatrixXd().isApprox(features.cast<double>()),
-                 "Tensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
+                 "InferenceTensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
 
 #ifdef MNE_USE_ONNXRUNTIME
     //! [onnx_model_usage]
     std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
     const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
-    const Tensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
+    const InferenceTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
     const std::string classes = static_cast<ONNXModel&>(*model).metadata("classes");
     //! [onnx_model_usage]
     // NumPy: softmax(x @ W + b) = [[0.6681878, 0.33181223], [0.00235232, 0.9976477]]
@@ -171,7 +171,7 @@ int main(int argc, char* argv[])
         const auto s = static_cast<float>(position[static_cast<std::size_t>(i)]);
         sweep.row(i) = (1.0f - s) * features.row(0) + s * features.row(1);
     }
-    const MatrixXf predicted = loaded ? model->predict(Tensor(sweep)).toMatrixXf() : MatrixXf();
+    const MatrixXf predicted = loaded ? model->predict(InferenceTensor(sweep)).toMatrixXf() : MatrixXf();
     Matrix<float, 3, 2> weights;
     weights << 1.0f, -1.0f, 0.5f, 0.25f, -2.0f, 2.0f;
     const MatrixXf logits = (sweep * weights).rowwise() + RowVector2f(0.1f, -0.1f);

@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_ml LANGUAGES CXX)
 
 set(SOURCES
-  tensor.cpp
+  inference_tensor.cpp
   backends/onnx/onnx_model.cpp
   model_trainer.cpp
   decoding/csp.cpp
@@ -18,7 +18,7 @@ set(SOURCES
 set(HEADERS
   ml_global.h
   ml_types.h
-  tensor.h
+  inference_tensor.h
   inference_model.h
   backends/onnx/onnx_model.h
   model_trainer.h

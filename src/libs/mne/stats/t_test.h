@@ -12,7 +12,7 @@
  * Provides the three single-sample / paired / two-sample independent
  * variants of Student's t-test that the rest of mne_stats needs. All three
  * test the null hypothesis that the mean (or mean difference) equals
- * @c mu, with the alternative selected via @ref mne::Tail
+ * @c mu, with the alternative selected via @ref mne::TestTail
  * (left, right, both). The statistic is the textbook
  * @f$t = (\bar{x}-\mu) / (s/\sqrt{n})@f$ with @c n-1 / @c n-1 / @c n_A+n_B-2
  * degrees of freedom; columns of the input matrix are tested in parallel
@@ -77,7 +77,7 @@ public:
      */
     static TTest oneSample(const Eigen::MatrixXd& data,
                            double mu = 0.0,
-                           Tail tail = Tail::Both);
+                           TestTail tail = TestTail::Both);
 
     //=========================================================================================================
     /**
@@ -91,7 +91,7 @@ public:
      */
     static TTest paired(const Eigen::MatrixXd& dataA,
                         const Eigen::MatrixXd& dataB,
-                        Tail tail = Tail::Both);
+                        TestTail tail = TestTail::Both);
 
     //=========================================================================================================
     /**
@@ -105,7 +105,7 @@ public:
      */
     static TTest independent(const Eigen::MatrixXd& dataA,
                              const Eigen::MatrixXd& dataB,
-                             Tail tail = Tail::Both);
+                             TestTail tail = TestTail::Both);
 
     //=========================================================================================================
     /**
@@ -123,7 +123,7 @@ public:
      */
     static TTest permutation(const Eigen::MatrixXd& data,
                              int nPermutations = 10000,
-                             Tail tail = Tail::Both,
+                             TestTail tail = TestTail::Both,
                              unsigned int seed = 0);
 
     //=========================================================================================================
@@ -173,7 +173,7 @@ private:
     /**
      * Convert t-statistic and df to a p-value based on tail type.
      */
-    static double tToPval(double t, int df, Tail tail);
+    static double tToPval(double t, int df, TestTail tail);
 };
 
 } // namespace mne
