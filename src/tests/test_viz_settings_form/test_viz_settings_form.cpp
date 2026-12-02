@@ -380,6 +380,15 @@ void test_processing_panels()
     });
     timeFrequency.form().set_value("rowNumber", 4);
     CHECK(trialRows.size() == 1 && trialRows.back().second == 4 && timeFrequency.row() == 4);
+    // The counts of the data shown clamp the choice; select() reports trial and row at once
+    timeFrequency.set_counts(10, 3);
+    CHECK(trialRows.size() == 2 && trialRows.back() == std::make_pair(0, 2));
+    timeFrequency.set_counts(10, 3);
+    CHECK(trialRows.size() == 2);
+    timeFrequency.select(12, 1);
+    CHECK(trialRows.size() == 3 && trialRows.back() == std::make_pair(9, 1) && timeFrequency.trial() == 9);
+    timeFrequency.select(9, 1);
+    CHECK(trialRows.size() == 3);
 
     // SPHARA: the system sets labels and limits and reports clamped values
     SPHARAPanel sphara;

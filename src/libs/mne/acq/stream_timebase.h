@@ -184,7 +184,9 @@ enum class SampleRounding : std::uint8_t
 
 //=============================================================================================================
 /**
- * Half-open range of sample indices [first, end).
+ * Half-open range of sample indices [first, end), e.g. the samples mapRangeExact() finds in another stream.
+ *
+ * @snippet ex_acq_oddball/main.cpp acq_map_range
  */
 struct SampleRange
 {
@@ -206,6 +208,8 @@ struct SampleRange
  *
  * @return The range in @p to, NotSynchronized unless both are PhaseLocked in the same domain,
  *         InvalidParameter if @p end < @p first.
+ *
+ * @snippet ex_acq_oddball/main.cpp acq_map_range
  */
 [[nodiscard]] inline StreamExpected<SampleRange> mapRangeExact(const StreamTimebase& from, const StreamTimebase& to,
                                                                std::uint64_t first, std::uint64_t end) noexcept

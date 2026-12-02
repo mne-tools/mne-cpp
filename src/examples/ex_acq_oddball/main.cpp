@@ -14,11 +14,16 @@
  * trigger as soon as its post-stimulus part has arrived. Each epoch is low-pass filtered at 30 Hz,
  * baseline-corrected and added to running sums per condition, so memory stays constant however long the session runs.
  *
+ * The default session also records 8 ECoG contacts at 2 kHz in a stream of their own on the same clock. Each EEG
+ * epoch is cut from that stream too: mapRangeExact() gives the ECoG samples in the time span of the EEG epoch,
+ * in integer arithmetic, so the two averages are aligned to the sample whatever the ratio of the rates. Any further
+ * stream with ECoG channels on the clock of the EEG is averaged like this.
+ *
  * At the end it reports the N100 of the standard response, the P300 of the target-minus-standard difference
  * wave with its standard error, and how the residual noise of the target average, measured with the
- * plus-minus average, falls with the number of trials next to the sigma/sqrt(N) law that averaging promises. A figure shows both averages and the difference
- * wave. Any source whose events code standards as 1 and targets as 2 can be passed instead, e.g. a live
- * amplifier with the same paradigm.
+ * plus-minus average, falls with the number of trials next to the sigma/sqrt(N) law that averaging promises, and
+ * the P300 of each ECoG stream. A figure shows both averages and the difference wave. Any source whose events code
+ * standards as 1 and targets as 2 can be passed instead, e.g. a live amplifier with the same paradigm.
  *
  * Run it without arguments for the simulated session, with a URI to analyse another source, or with --list to
  * print the registered schemes with their parameters and the sources discovery finds.
@@ -53,10 +58,13 @@
 #include <array>
 #include <string_view>
 #include <cmath>
+#include <bit>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <limits>
 #include <string>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -147,6 +155,35 @@ struct Average
     }
 };
 
+/** An epoch of a further stream that waits for its last sample: the condition and its samples [first, end). */
+struct PendingRange
+{
+    std::int32_t code = 0;
+    SampleRange samples;
+};
+
+/** A further stream with ECoG channels on the clock of the EEG, cut along the EEG epochs. */
+struct EcogStream
+{
+    std::string name;
+    double sfreq = 0.0;
+    StreamTimebase clock;
+    StreamReader reader;
+    std::vector<std::size_t> channels; // the ECoG channels
+    std::vector<std::string> names;    // their names
+    std::size_t frame = 0;             // channels per sample
+    std::size_t capacity = 0;          // samples of the history, a power of two
+    std::size_t pre = 0;               // baseline samples
+    std::size_t length = 0;            // samples per epoch, from the first mapped epoch
+    std::vector<float> history;
+    std::vector<float> block;
+    std::uint64_t oldest = 0; // first sample read
+    std::uint64_t received = 0;
+    bool started = false;
+    std::vector<PendingRange> pending;
+    std::array<Average, 3> average; // indexed by event code
+};
+
 /** Residual noise of the target average after N trials, next to the 1/sqrt(N) prediction. */
 struct NoiseStep
 {
@@ -182,8 +219,8 @@ Peak findPeak(const std::vector<double>& wave, std::size_t from, std::size_t to,
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
-    // A session of 400 trials, replayed a hundred times faster than real time.
-    const std::string uri = argc > 1 ? argv[1] : "synthetic://?seed=7&interval=1&duration=400&speed=100";
+    // A session of 400 trials with 8 ECoG contacts besides the EEG, replayed a hundred times faster than real time.
+    const std::string uri = argc > 1 ? argv[1] : "synthetic://?seed=7&interval=1&duration=400&speed=100&ecog=8";
 
     //! [acq_registry_list]
     if (uri == "--list") {
@@ -282,6 +319,40 @@ int main(int argc, char* argv[])
     std::size_t nextStep = 4;
     std::uint64_t received = 0;
 
+    // Further streams with ECoG channels on the clock of the EEG
+    const StreamTimebase eegClock = stream.timebase();
+    std::vector<EcogStream> ecogStreams;
+    for (std::size_t i = 1; i < device->streams().size(); ++i) {
+        const SampleStream other = device->stream(i);
+        const auto otherInfo = other.info();
+        if (otherInfo->direction != StreamDirection::Input || isComplex(otherInfo->format) || otherInfo->sfreq <= 0.0) {
+            continue;
+        }
+        EcogStream ecog;
+        for (std::size_t c = 0; c < otherInfo->channelCount(); ++c) {
+            if (otherInfo->channels[c].kind == StreamChannelKind::Ecog) {
+                ecog.channels.push_back(c);
+                ecog.names.push_back(otherInfo->channels[c].name);
+            }
+        }
+        StreamReaderOptions fromStart;
+        fromStart.startAtOldest = true; // the device is already running
+        auto otherReader = other.reader(StreamReader::ReadMode::Lossless, fromStart);
+        if (ecog.channels.empty() || !otherReader || !mapRangeExact(eegClock, other.timebase(), 0, 0)) {
+            continue; // no ECoG, or not on the clock of the EEG
+        }
+        ecog.name = otherInfo->name;
+        ecog.sfreq = otherInfo->sfreq;
+        ecog.clock = other.timebase();
+        ecog.reader = std::move(*otherReader);
+        ecog.frame = otherInfo->channelCount();
+        ecog.pre = static_cast<std::size_t>(std::llround(kPreSeconds * ecog.sfreq));
+        ecog.capacity = std::bit_ceil(static_cast<std::size_t>(std::llround((kPreSeconds + kPostSeconds + 2.0) * ecog.sfreq)));
+        ecog.history.resize(ecog.capacity * ecog.frame);
+        ecog.block.resize(ecog.capacity / 2 * ecog.frame);
+        ecogStreams.push_back(std::move(ecog));
+    }
+
     Eigen::MatrixXd raw(static_cast<Eigen::Index>(eeg.size()), static_cast<Eigen::Index>(length));
     auto cutEpoch = [&](const StreamEvent& event) {
         for (std::size_t e = 0; e < eeg.size(); ++e) {
@@ -311,6 +382,54 @@ int main(int argc, char* argv[])
         }
     };
 
+    // Reads what a further stream has now into its history and cuts its complete epochs.
+    Eigen::MatrixXd ecogRaw;
+    auto drainEcog = [&](EcogStream& ecog) {
+        while (auto view = ecog.reader.lease(0, std::chrono::nanoseconds(0), ecog.capacity / 2)) {
+            const SampleBlock& samples = **view;
+            const std::size_t n = samples.sampleCount();
+            if (n == 0 || !decode(samples, StridedMatrixRef<float>::columnMajor(ecog.block.data(), ecog.frame, n)).ok()) {
+                break;
+            }
+            if (!ecog.started) {
+                ecog.oldest = samples.firstSample();
+                ecog.started = true;
+            }
+            std::uint64_t s = samples.firstSample();
+            for (std::size_t i = 0; i < n; ++i, ++s) {
+                std::memcpy(&ecog.history[(s & (ecog.capacity - 1)) * ecog.frame], &ecog.block[i * ecog.frame], ecog.frame * sizeof(float));
+            }
+            ecog.received = s;
+        }
+        const auto complete = [&](const PendingRange& epoch) {
+            return epoch.samples.first + ecog.length <= ecog.received;
+        };
+        for (const PendingRange& epoch : ecog.pending) {
+            if (!complete(epoch) || epoch.samples.first < ecog.oldest || epoch.samples.first + ecog.capacity < ecog.received) {
+                continue; // not complete yet, or before the first sample read, or no longer held
+            }
+            ecogRaw.resize(static_cast<Eigen::Index>(ecog.channels.size()), static_cast<Eigen::Index>(ecog.length));
+            for (std::size_t e = 0; e < ecog.channels.size(); ++e) {
+                for (std::size_t t = 0; t < ecog.length; ++t) {
+                    const std::uint64_t sample = epoch.samples.first + t;
+                    ecogRaw(static_cast<Eigen::Index>(e), static_cast<Eigen::Index>(t)) =
+                        ecog.history[(sample & (ecog.capacity - 1)) * ecog.frame + ecog.channels[e]];
+                }
+            }
+            const Eigen::MatrixXd filtered = FIRFilter::filterData(ecogRaw, ecog.sfreq, -1.0, kLowPassHz);
+            std::vector<double> ecogEpoch(ecog.channels.size() * ecog.length);
+            for (std::size_t e = 0; e < ecog.channels.size(); ++e) {
+                const auto row = static_cast<Eigen::Index>(e);
+                const double baseline = filtered.row(row).head(static_cast<Eigen::Index>(ecog.pre)).mean();
+                for (std::size_t t = 0; t < ecog.length; ++t) {
+                    ecogEpoch[e * ecog.length + t] = filtered(row, static_cast<Eigen::Index>(t)) - baseline;
+                }
+            }
+            ecog.average[epoch.code].add(ecogEpoch);
+        }
+        ecog.pending.erase(std::remove_if(ecog.pending.begin(), ecog.pending.end(), complete), ecog.pending.end());
+    };
+
     //! [acq_epoch_stream]
     while (average[kTarget].count < kEnoughTargets) {
         auto view = reader->lease(1, 2s, maxView);
@@ -336,6 +455,21 @@ int main(int argc, char* argv[])
             const StreamEvent& event = samples.events()[e];
             if ((event.code == kStandard || event.code == kTarget) && event.sample >= pre) {
                 pending.push_back(event);
+                for (EcogStream& ecog : ecogStreams) {
+                    //! [acq_map_range]
+                    // The ECoG samples in the time span of the EEG epoch, exact in integer arithmetic
+                    const auto window = mapRangeExact(eegClock, ecog.clock, event.sample - pre, event.sample + post);
+                    //! [acq_map_range]
+                    if (!window || window->end == window->first) {
+                        continue;
+                    }
+                    if (ecog.length == 0) {
+                        ecog.length = static_cast<std::size_t>(window->end - window->first);
+                        ecog.average[kStandard].reset(ecog.channels.size(), ecog.length);
+                        ecog.average[kTarget].reset(ecog.channels.size(), ecog.length);
+                    }
+                    ecog.pending.push_back({event.code, *window});
+                }
             }
         }
         received = s;
@@ -352,6 +486,9 @@ int main(int argc, char* argv[])
             }
         }
         pending.erase(std::remove_if(pending.begin(), pending.end(), complete), pending.end());
+        for (EcogStream& ecog : ecogStreams) {
+            drainEcog(ecog);
+        }
     }
     //! [acq_epoch_stream]
     reportAlerts();
@@ -406,6 +543,39 @@ int main(int argc, char* argv[])
     std::printf("  %8s %12s %16s\n", "trials", "measured", "sigma/sqrt(N)");
     for (const NoiseStep& step : noise) {
         std::printf("  %8zu %9.2f uV %13.2f uV\n", step.trials, step.measured * 1e6, step.predicted * 1e6);
+    }
+
+    // The same epochs in each ECoG stream: the P300 on the contact where targets exceed standards most
+    for (const EcogStream& ecog : ecogStreams) {
+        const Average& ecogStandards = ecog.average[kStandard];
+        const Average& ecogTargets = ecog.average[kTarget];
+        if (ecogStandards.count < 2 || ecogTargets.count < 2) {
+            continue;
+        }
+        const auto ecogLag = [&](double seconds) {
+            return static_cast<std::size_t>(std::llround((seconds + kPreSeconds) * ecog.sfreq));
+        };
+        std::size_t contact = 0;
+        double strongest = -std::numeric_limits<double>::infinity();
+        for (std::size_t e = 0; e < ecog.channels.size(); ++e) {
+            double effect = 0.0;
+            for (std::size_t t = ecogLag(0.25); t < ecogLag(0.5); ++t) {
+                effect += ecogTargets.mean(e, t) - ecogStandards.mean(e, t);
+            }
+            if (effect > strongest) {
+                strongest = effect;
+                contact = e;
+            }
+        }
+        std::vector<double> ecogDifference(ecog.length);
+        for (std::size_t t = 0; t < ecog.length; ++t) {
+            ecogDifference[t] = ecogTargets.mean(contact, t) - ecogStandards.mean(contact, t);
+        }
+        const Peak ecogP300 = findPeak(ecogDifference, ecogLag(0.25), ecogLag(0.5), true);
+        std::printf("\n  %s at %.0f Hz: %zu standards, %zu targets, %zu samples per epoch\n", ecog.name.c_str(), ecog.sfreq,
+                    ecogStandards.count, ecogTargets.count, ecog.length);
+        std::printf("  P300, target - standard  %6.1f uV at %3.0f ms at %s\n", ecogP300.value * 1e6,
+                    (static_cast<double>(ecogP300.index) / ecog.sfreq - kPreSeconds) * 1e3, ecog.names[contact].c_str());
     }
 
     LinePlot plot;

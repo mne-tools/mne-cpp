@@ -9,21 +9,31 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     September, 2018
- * @brief    Spectrogram of one evoked channel shown as a time-frequency plot.
+ * @brief    Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
+ *
+ * Cuts the trials of one event from the raw sample recording and shows the Gaussian-window spectrogram of one
+ * trial of one MEG or EEG channel. A TimeFrequencyPanel next to the plot chooses the trial and the channel (row);
+ * the plot follows every change. Single trials keep the induced activity that averaging into an evoked response
+ * cancels.
+ *
+ * With MNE_CPP_FIGURE_DIR set, the spectrogram of the first trial is written as a figure and the example exits.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/io.h>
+#include <mne/core/epochs.h>
+#include <mne/io/fiff/fiff_events_io.h>
+#include <mne/io/fiff/fiff_raw_io.h>
 
 #include <mne/dsp/tfr/spectrogram.h>
 #include <mne/base/log.h>
 
+#include <mne/viz/panels/time_frequency_panel.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/backends/qt/plots/time_frequency_plot.h>
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -31,7 +41,18 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
-#include <QFile>
+#include <QHBoxLayout>
+#include <QWidget>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <cmath>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -41,6 +62,14 @@ using namespace mne;
 using namespace mne::viz;
 using namespace mne::viz::qt;
 using namespace Eigen;
+
+namespace
+{
+
+constexpr float kTmin = -0.2f; // trial start relative to the stimulus in s
+constexpr float kTmax = 0.8f;  // trial end in s
+
+} // namespace
 
 //=============================================================================================================
 // MAIN
@@ -64,32 +93,85 @@ int main(int argc, char* argv[])
     parser.setApplicationDescription("TF Plot Example");
     parser.addHelpOption();
 
-    QCommandLineOption evokedFileOption("ave", "Path to the evoked/average <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif");
-    QCommandLineOption evokedIdxOption("aveIdx", "The average <index> to choose from the average file.", "index", "1");
+    QCommandLineOption rawFileOption("fileIn", "Path to the raw <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
+    QCommandLineOption eventsFileOption("eve", "Path to the event <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw-eve.fif");
+    QCommandLineOption eventOption("event", "The <event> code the trials are cut around.", "event", "2");
+    QCommandLineOption channelOption("channel", "The <channel> shown first.", "channel", "MEG 0741");
 
-    parser.addOption(evokedFileOption);
-    parser.addOption(evokedIdxOption);
+    parser.addOption(rawFileOption);
+    parser.addOption(eventsFileOption);
+    parser.addOption(eventOption);
+    parser.addOption(channelOption);
 
     parser.process(a);
 
-    //generate Evoked object
-    Evoked p_Evoked = read_evoked(parser.value(evokedFileOption).toStdU16String(), parser.value(evokedIdxOption).toInt()).value();
+    // The trials of one event, MEG and EEG channels without the bad ones
+    auto raw = read_raw_fif(parser.value(rawFileOption).toStdString());
+    auto events = read_events(parser.value(eventsFileOption).toStdU16String());
+    if (!raw || !events) {
+        Log::critical("Cannot read {} or {}", parser.value(rawFileOption).toStdString(), parser.value(eventsFileOption).toStdString());
+        return 1;
+    }
+    const RowVectorXi picks = raw->info.pick_types(true, true, false, {}, raw->info.bads);
+    const Epochs epochs = Epochs::readEpochs(*raw, events->events, kTmin, kTmax, parser.value(eventOption).toInt(), std::map<std::string, double>(), {}, picks);
+    std::vector<std::shared_ptr<EpochData>> trials;
+    trials.reserve(static_cast<std::size_t>(epochs.size()));
+    for (const std::shared_ptr<EpochData>& epoch : epochs) {
+        trials.push_back(epoch);
+    }
+    if (trials.empty() || picks.size() == 0) {
+        Log::critical("No trials of event {}", parser.value(eventOption).toStdString());
+        return 1;
+    }
+    int firstRow = 0;
+    for (int c = 0; c < picks.size(); ++c) {
+        if (raw->info.ch_names[picks(c)] == parser.value(channelOption).toStdString()) {
+            firstRow = c;
+        }
+    }
+    const double sfreq = raw->info.sfreq;
+    const auto windowSize = static_cast<int>(std::lround(0.1 * sfreq));
 
-    //tf plot
-    VectorXd dataCol = p_Evoked.data.row(83).transpose();
-    MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_Evoked.info.sfreq * 0.1);
+    // Spectrogram of one trial of one channel; time 0 is the stimulus
+    const auto spectrogram = [&](int trial, int row) {
+        const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
+        const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
+        auto plot = std::make_unique<TimeFrequencyPlot>(power, sfreq, 1, 50, ColorMaps::Jet, kTmin);
+        plot->setTitle(QString("%1, trial %2 of %3").arg(QString::fromStdString(raw->info.ch_names[picks(row)])).arg(trial + 1).arg(static_cast<int>(trials.size())));
+        return plot;
+    };
 
-    TimeFrequencyPlot tfplot(dataSpectrum, p_Evoked.info.sfreq, 1, 50, ColorMaps::Jet, p_Evoked.times(0));
-    tfplot.setTitle(QString("%1, %2").arg(p_Evoked.info.ch_names[83], p_Evoked.comment));
-    FigureExporter::save(tfplot, "spectrogram", QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the '%2' evoked response; time 0 is the stimulus.").arg(p_Evoked.info.ch_names[83], p_Evoked.comment).toStdString());
     if (!FigureExporter::directory().empty()) {
+        const auto plot = spectrogram(0, firstRow);
+        FigureExporter::save(*plot, "spectrogram",
+                             QString("Gaussian-window spectrogram (1-50 Hz) of %1 in the first of %2 trials of event %3; time 0 is the stimulus.")
+                                 .arg(QString::fromStdString(raw->info.ch_names[picks(firstRow)]))
+                                 .arg(static_cast<int>(trials.size()))
+                                 .arg(parser.value(eventOption))
+                                 .toStdString());
         return 0;
     }
-    tfplot.show();
+
+    //! [time_frequency_panel_usage]
+    // The tool panel chooses the trial and the channel; the plot follows
+    auto panel = std::make_shared<TimeFrequencyPanel>();
+    panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));
+    panel->select(0, firstRow);
+
+    QWidget window;
+    auto* layout = new QHBoxLayout(&window);
+    layout->addWidget(new PanelWidget(panel, QString(), &window));
+    QWidget* plot = spectrogram(panel->trial(), panel->row()).release();
+    layout->addWidget(plot, 1);
+    panel->set_callback([&](int trial, int row) {
+        QWidget* next = spectrogram(trial, row).release();
+        delete layout->replaceWidget(plot, next);
+        delete plot;
+        plot = next;
+    });
+    //! [time_frequency_panel_usage]
+    window.resize(1000, 600);
+    window.show();
 
     return a.exec();
 }
-
-//=============================================================================================================
-// STATIC DEFINITIONS
-//=============================================================================================================

@@ -38,6 +38,8 @@ namespace mne::viz
 /**
  * @brief Tool panel of a time-frequency plot: the trial and the row (channel) it shows.
  *
+ * @snippet ex_tf_plot/main.cpp time_frequency_panel_usage
+ *
  * @since 3.0.0
  */
 class VIZSHARED_EXPORT TimeFrequencyPanel : public Panel
@@ -60,6 +62,28 @@ public:
         m_callback = std::move(callback);
     }
 
+    //=========================================================================================================
+    /**
+     * Limits the choice to the data shown, clamping the current trial and row; the callback reports a change.
+     *
+     * @param[in] trials   Number of trials; the trial lies in [0, trials).
+     * @param[in] rows     Number of rows; the row lies in [0, rows).
+     *
+     * @since 3.0.0
+     */
+    void set_counts(int trials, int rows);
+
+    //=========================================================================================================
+    /**
+     * Shows @p trial and @p row, clamped to the counts; the callback reports a change once.
+     *
+     * @param[in] trial   Trial to show.
+     * @param[in] row     Row to show.
+     *
+     * @since 3.0.0
+     */
+    void select(int trial, int row);
+
     /** @return The trial. */
     int trial() const;
 
@@ -69,6 +93,7 @@ public:
 private:
     std::function<void(int, int)> m_callback; /**< Called on changes. */
     int m_listener = 0;                       /**< Listener on the form. */
+    bool m_selecting = false;                 /**< select() reports its change once. */
 };
 
 } // namespace mne::viz

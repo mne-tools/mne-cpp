@@ -64,6 +64,8 @@ namespace mne::viz::qt
  * may offer the camera presets and apply the choice with @ref BrainViewCore::setViewportCameraPreset.
  *
  * @brief Widgets-free QWindow host of the 3-D brain view with its own QRhi, swap chain and input forwarding.
+ *
+ * @snippet ex_fs_surface/main.cpp brain_window_usage
  */
 class VIZQTSHARED_EXPORT BrainWindow : public QWindow
 {

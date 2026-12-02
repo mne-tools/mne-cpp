@@ -10411,8 +10411,11 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Plain result type of mapRangeExact(), which maps an epoch of one stream to the samples of another stream."
+      "example": "ex_acq_oddball",
+      "example_snippet": [
+        "ex_acq_oddball/main.cpp#acq_map_range"
+      ],
+      "example_mode": "run"
     },
     {
       "name": "IIRStreamFilter",
@@ -12815,14 +12818,17 @@
       "mne_python": null,
       "sklearn": null,
       "test": "test_viz_qt_brain_window",
-      "example_exempt": true,
-      "example_exempt_reason": "Native QWindow that needs an exposed platform surface; covered by the Null-backend test.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 128,
       "guide": null,
       "python_equiv": null,
-      "python_url": null
+      "python_url": null,
+      "example": "ex_fs_surface",
+      "example_snippet": [
+        "ex_fs_surface/main.cpp#brain_window_usage"
+      ],
+      "example_mode": "run"
     },
     {
       "name": "SettingsStore",
@@ -13393,10 +13399,12 @@
       "module": "viz",
       "header": "viz/panels/time_frequency_panel.h",
       "test": "test_viz_settings_form",
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Tool panel of an MNE Scan plugin, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern.",
-      "sidebar_position": 178
+      "example": "ex_tf_plot",
+      "sidebar_position": 178,
+      "example_snippet": [
+        "ex_tf_plot/main.cpp#time_frequency_panel_usage"
+      ],
+      "example_mode": "run"
     },
     {
       "origin": "custom",
@@ -17356,7 +17364,8 @@
           "real-time"
         ],
         "modalities": [
-          "eeg"
+          "eeg",
+          "ieeg"
         ],
         "level": "start",
         "library": "acq"
@@ -18202,13 +18211,14 @@
         "level": "start"
       },
       "ex_tf_plot": {
-        "title": "Time-frequency plot of an evoked channel",
+        "title": "Time-frequency plot of single trials",
         "tasks": [
           "signal-analysis",
           "visualization"
         ],
         "modalities": [
-          "meg"
+          "meg",
+          "eeg"
         ],
         "level": "start"
       },

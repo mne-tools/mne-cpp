@@ -92,7 +92,8 @@
         "real-time"
       ],
       "modalities": [
-        "eeg"
+        "eeg",
+        "ieeg"
       ],
       "level": "start",
       "topics": []
@@ -1924,14 +1925,16 @@
     },
     {
       "name": "ex_tf_plot",
-      "title": "Time-frequency plot of an evoked channel",
-      "brief": "Spectrogram of one evoked channel shown as a time-frequency plot",
+      "title": "Time-frequency plot of single trials",
+      "brief": "Spectrogram of one trial of one channel, chosen in a time-frequency tool panel",
       "url": "/docs/examples/viz_qt/ex_tf_plot/",
       "library": "viz_qt",
       "libraries": [
         "viz_qt",
+        "viz",
         "dsp",
         "io",
+        "core",
         "base"
       ],
       "tasks": [
@@ -1939,7 +1942,8 @@
         "visualization"
       ],
       "modalities": [
-        "meg"
+        "meg",
+        "eeg"
       ],
       "level": "start",
       "topics": [
@@ -2330,8 +2334,8 @@
         {
           "name": "ex_tf_plot",
           "start": false,
-          "title": "Time-frequency plot of an evoked channel",
-          "brief": "Spectrogram of one evoked channel shown as a time-frequency plot",
+          "title": "Time-frequency plot of single trials",
+          "brief": "Spectrogram of one trial of one channel, chosen in a time-frequency tool panel",
           "url": "/docs/examples/viz_qt/ex_tf_plot/"
         }
       ]
