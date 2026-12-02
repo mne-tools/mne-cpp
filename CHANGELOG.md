@@ -437,6 +437,120 @@ Not installed (`detail`, device transports): `AcqBackend::Impl` -> `DeviceBacken
 `test_acq_sample_convert`, `test_acq_acquisition_device`, `test_acq_dlpack_export`, `test_acq_stream_error`,
 `test_acq_fiff_recorder`, `test_acq_sample_stream`, `test_acq_thread_policy`, `test_acq_stream_timebase`.
 
+Forward-modeling classes are named by meaning (T13.8) and sorted into `fwd/bem`, `fwd/source_space`, `fwd/surface`
+and `fwd/compute` (T13.9); `Forward`, `FieldMap` and `ForwardClusterInfo` stay at the root. The MNE-C viewer display
+classes are gone (D31): `FwdMshDisplaySurfaceSet::add_bem_surface()` becomes reading a `BEMSurfaceSet`, and the
+fiducial and ICP alignment of `FwdMshDisplaySurface` together with the free functions of `fwd_icp.h` (now
+`Coregistration::performIcp()`, `fitMatchedPoints()`, `discard3DPointOutliers()`) form the new `Coregistration`
+(`mne.coreg.Coregistration`). The volume geometry of a FreeSurfer surface footer is an `MRIVolume` (sizes and centre in
+mm, as in the file and in `mne.read_surface(read_metadata=True)`; they were in metres) and its tags are
+`MGHReader::Tag`s. Thread work items and caches became internal (`FwdThreadArg`, `FwdFilterThreadArg`, `FwdProjData`,
+`FwdRegionData`, `fitUserRec`); `MeshSurface::project_to_surface(r, dist)` loses its projection-cache argument. Generic words are qualified by meaning: the
+mesh is a `MeshSurface` of `MeshTriangle`s, a coil definition a `SensorCoil`, and the viz host interface `Surface` is now
+`RenderSurface` (with `RenderSurfaceClient`, `RenderSurfaceSize`). The numbers are unchanged.
+
+| Before | Now |
+|---|---|
+| `<mne/fwd/compute_fwd/compute_fwd.h>`, `ComputeFwd` | `<mne/fwd/compute/forward_solver.h>`, `ForwardSolver` |
+| `<mne/fwd/compute_fwd/compute_fwd_settings.h>`, `ComputeFwdSettings` | `<mne/fwd/compute/forward_solver_settings.h>`, `ForwardSolverSettings` |
+| `<mne/fwd/fwd_coil.h>`, `FwdCoil` | `<mne/fwd/compute/sensor_coil.h>`, `SensorCoil` |
+| `<mne/fwd/fwd_coil_set.h>`, `FwdCoilSet` | `<mne/fwd/compute/sensor_coil_set.h>`, `SensorCoilSet` |
+| `<mne/fwd/fwd_comp_data.h>`, `FwdCompData` | `<mne/fwd/compute/forward_compensator.h>`, `ForwardCompensator` |
+| `<mne/fwd/fwd_bem.h>`, `FwdBem` | `<mne/fwd/bem/bem_surface_set.h>`, `BEMSurfaceSet` |
+| `<mne/fwd/fwd_bem_model.h>`, `FwdBemModel` | `<mne/fwd/bem/conductor_model.h>`, `ConductorModel` |
+| `<mne/fwd/fwd_bem_solution.h>`, `FwdBemSolution` | `<mne/fwd/bem/bem_coil_solution.h>`, `BEMCoilSolution` |
+| `<mne/fwd/fwd_bem_surface.h>`, `FwdBemSurface` | `<mne/fwd/bem/bem_surface.h>`, `BEMSurface` |
+| `<mne/fwd/fwd_eeg_sphere_layer.h>`, `FwdEegSphereLayer` | `<mne/fwd/bem/eeg_sphere_layer.h>`, `EEGSphereLayer` |
+| `<mne/fwd/fwd_eeg_sphere_model.h>`, `FwdEegSphereModel` | `<mne/fwd/bem/eeg_sphere_model.h>`, `EEGSphereModel` |
+| `<mne/fwd/fwd_eeg_sphere_model_set.h>`, `FwdEegSphereModelSet` | `<mne/fwd/bem/eeg_sphere_model_set.h>`, `EEGSphereModelSet` |
+| `<mne/fwd/fwd_source_spaces.h>`, `FwdSourceSpaces` | `<mne/fwd/source_space/source_spaces.h>`, `SourceSpaces` |
+| `<mne/fwd/fwd_source_space.h>`, `FwdSourceSpace` | `<mne/fwd/source_space/source_space.h>`, `SourceSpace` |
+| `<mne/fwd/fwd_hemisphere.h>`, `FwdHemisphere` | `<mne/fwd/source_space/source_space_hemisphere.h>`, `SourceSpaceHemisphere` |
+| `<mne/fwd/fwd_nearest.h>`, `FwdNearest` | `<mne/fwd/source_space/nearest_source.h>`, `NearestSource` |
+| `<mne/fwd/fwd_patch_info.h>`, `FwdPatchInfo` | `<mne/fwd/source_space/source_patch.h>`, `SourcePatch` |
+| `<mne/fwd/fwd_surface.h>`, `FwdSurface` | `<mne/fwd/surface/mesh_surface.h>`, `MeshSurface` |
+| `<mne/fwd/fwd_surface_or_volume.h>`, `FwdSurfaceOrVolume` | `<mne/fwd/surface/surface_or_volume.h>`, `SurfaceOrVolume` |
+| `<mne/fwd/fwd_triangle.h>`, `FwdTriangle` | `<mne/fwd/surface/mesh_triangle.h>`, `MeshTriangle` |
+| `<mne/fwd/fwd_project_to_surface.h>`, `FwdProjectToSurface` | `<mne/fwd/surface/surface_projector.h>`, `SurfaceProjector` |
+| `<mne/fwd/fwd_morph_map.h>`, `FwdMorphMap` | `<mne/fwd/surface/morph_map.h>`, `MorphMap` |
+| `<mne/fwd/fwd_icp.h>`, `performIcp()`, `fitMatchedPoints()`, `discard3DPointOutliers()` | `<mne/fwd/surface/coregistration.h>`, `Coregistration::performIcp()`, `fitMatchedPoints()`, `discard3DPointOutliers()` |
+| `<mne/fwd/fwd_msh_display_surface.h>`, `FwdMshDisplaySurface` (alignment) | `<mne/fwd/surface/coregistration.h>`, `Coregistration` |
+| `<mne/fwd/fwd_msh_display_surface_set.h>`, `FwdMshDisplaySurfaceSet::add_bem_surface()` | `<mne/fwd/bem/bem_surface_set.h>`, `BEMSurfaceSet::read()` |
+| `FwdMshColorScaleDef`, `FwdMshEyes`, `FwdMshLight`, `FwdMshLightSet`, `FwdMshPicked`, `FwdSurfacePatch` | removed (display state; `viz` has its own) |
+| `<mne/fwd/fwd_vol_geom.h>`, `FwdVolGeom` | `<mne/mri/mri_volume.h>`, `MRIVolume` |
+| `<mne/fwd/fwd_mgh_tag.h>`, `<mne/fwd/fwd_mgh_tag_group.h>`, `FwdMghTag`, `FwdMghTagGroup` | `<mne/mri/mgh_reader.h>`, `MGHReader::Tag` (`SurfaceOrVolume::mgh_tags` is a `std::vector`) |
+| `FwdThreadArg`, `FwdFilterThreadArg`, `FwdProjData`, `FwdRegionData`, `FwdRegionDataOut`, `fitUserRec` | internal |
+| `<mne/fwd/fwd_solution.h>`, `FwdSolution` | `<mne/fwd/forward.h>`, `Forward` |
+| `<mne/fwd/fwd_cluster_info.h>`, `FwdClusterInfo` | `<mne/fwd/forward_cluster_info.h>`, `ForwardClusterInfo` |
+| `<mne/fwd/fwd_field_map.h>`, `FwdFieldMap` | `<mne/fwd/field_map.h>`, `FieldMap` |
+| `<mne/viz/host/surface.h>`, `Surface`, `SurfaceClient`, `SurfaceSize` | `<mne/viz/host/render_surface.h>`, `RenderSurface`, `RenderSurfaceClient`, `RenderSurfaceSize` |
+
+Inverse classes are named by meaning, acronyms in capitals (T13.8), and a fitted method holds its results (D34):
+`CMNE::compute()`, `MxNE::compute()`, `TFMxNE::compute()` and `GammaMAP::compute()` return a `CMNE`, `MxNE`,
+`TFMxNE` or `GammaMAP` with the members of the former result structs; `HPIFit::fit()` no longer takes a result
+argument and sets `hpiFreqs`, `fittedCoils`, `devHeadTrans`, `errorDistances` and `GoF` on the `HPIFit` (the
+transform and errors of the previous fit seed the next one, as the reused result did); `TRAPMUSIC::compute()`
+returns the found dipoles as a `Dipole` (`rd` position, `Q` unit orientation, `good` the subspace correlation) and
+keeps `sourceIndices` and `correlations`. The CSV and matrix I/O of `InvSourceEstimateIO` are members of
+`SourceEstimate` (`write_csv()`, `read_csv()`, `write_matrix()`); `InvCorticalMap::makeCorticalMap()` is
+`ResolutionMatrix::compute(fwd, inv, info)` and the single-estimate metrics of `StatsSourceMetrics` are
+`ResolutionMatrix::peakLocalisationError(truePos, estimatedPos)`, `spatialDispersion()` and `findPeakIndex()`. The
+tokeniser `tokenize()` / `fromTokens()` moved to `<mne/inv/source_token.h>`, the source-space kind to
+`<mne/fwd/source_space/source_space.h>`. The shared beamformer math is in a `detail/` header; the MNE-C function
+table and objective workspace of the dipole fit and the HPI sort helper are internal; the HPI fit error is
+`HPIDipoleFitter::FitError`. The MNE-C data structures (`InvCovMatrix`, `InvProjOp`, `InvMeasData`, `InvRawData`,
+`InvMneData`, ...) keep their names until they converge onto the data model (T13.11). The numbers are unchanged.
+
+| Before | Now |
+|---|---|
+| `<mne/inv/inv_operator.h>`, `InvOperator` | `<mne/inv/inverse_operator.h>`, `InverseOperator` |
+| `<mne/inv/inv_source_estimate.h>`, `InvSourceEstimate` | `<mne/inv/source_estimate.h>`, `SourceEstimate` |
+| `<mne/inv/inv_source_estimate_io.h>`, `InvSourceEstimateIO` | `<mne/inv/source_estimate.h>`, `SourceEstimate::write_csv()`, `read_csv()`, `write_matrix()` |
+| `<mne/inv/inv_vector_source_estimate.h>`, `InvVectorSourceEstimate` | `<mne/inv/vector_source_estimate.h>`, `VectorSourceEstimate` |
+| `<mne/inv/inv_volume_source_estimate.h>`, `InvVolumeSourceEstimate` | `<mne/inv/vol_source_estimate.h>`, `VolSourceEstimate` |
+| `<mne/inv/inv_connectivity.h>`, `InvConnectivity` | `<mne/inv/source_connectivity.h>`, `SourceConnectivity` |
+| `<mne/inv/inv_focal_dipole.h>`, `InvFocalDipole` | `<mne/inv/focal_dipole.h>`, `FocalDipole` |
+| `<mne/inv/inv_source_coupling.h>`, `InvSourceCoupling` | `<mne/inv/source_coupling.h>`, `SourceCoupling` |
+| `<mne/inv/inv_token.h>`, `<mne/inv/inv_source_estimate_token.h>`, `InvToken`, `InvTokenId`, `InvTokenizeOptions` | `<mne/inv/source_token.h>`, `SourceToken`, `SourceTokenId`, `SourceTokenizeOptions` |
+| `<mne/inv/inv_label_time_course.h>`, `InvLabelTimeCourse` | `<mne/inv/label_time_course.h>`, `LabelTimeCourse` |
+| `<mne/inv/inv_resolution_matrix.h>`, `InvResolutionMatrix` | `<mne/inv/resolution_matrix.h>`, `ResolutionMatrix` |
+| `<mne/inv/inv_cortical_map.h>`, `InvCorticalMap::makeCorticalMap()` | `<mne/inv/resolution_matrix.h>`, `ResolutionMatrix::compute(fwd, inv, info)` |
+| `<mne/stats/stats_source_metrics.h>`, `StatsSourceMetrics` | `<mne/inv/resolution_matrix.h>`, `ResolutionMatrix` (`peakLocalizationError()` is `peakLocalisationError()`) |
+| `<mne/inv/inv_sss_data.h>`, `InvSssData` | `<mne/inv/sss_info.h>`, `SSSInfo` |
+| `InvEstimateMethod`, `InvOrientationType` (`<mne/inv/inv_types.h>`) | `InverseMethod`, `SourceOrientation` |
+| `InvSourceSpaceType` (`<mne/inv/inv_types.h>`) | `<mne/fwd/source_space/source_space.h>`, `SourceSpaceType` |
+| `<mne/inv/beamformer/inv_beamformer.h>`, `InvBeamformer` | `<mne/inv/beamformer/beamformer.h>`, `Beamformer` |
+| `<mne/inv/beamformer/inv_beamformer_settings.h>` | `<mne/inv/beamformer/beamformer_settings.h>` |
+| `<mne/inv/beamformer/inv_beamformer_compute.h>`, `InvBeamformerCompute` | `<mne/inv/beamformer/detail/beamformer_compute.h>`, `BeamformerCompute` (internal) |
+| `<mne/inv/beamformer/inv_dics.h>`, `InvDICS` | `<mne/inv/beamformer/dics.h>`, `DICS` |
+| `<mne/inv/beamformer/inv_lcmv.h>`, `InvLCMV` | `<mne/inv/beamformer/lcmv.h>`, `LCMV` |
+| `<mne/inv/dipole_fit/inv_dipole_fit.h>`, `InvDipoleFit` | `<mne/inv/dipole_fit/dipole_fit.h>`, `DipoleFit` |
+| `<mne/inv/dipole_fit/inv_dipole_fit_data.h>`, `InvDipoleFitData` | `<mne/inv/dipole_fit/dipole_fit_data.h>`, `DipoleFitData` |
+| `<mne/inv/dipole_fit/inv_dipole_fit_settings.h>`, `InvDipoleFitSettings` | `<mne/inv/dipole_fit/dipole_fit_settings.h>`, `DipoleFitSettings` |
+| `<mne/inv/dipole_fit/inv_dipole_forward.h>`, `InvDipoleForward` | `<mne/inv/dipole_fit/dipole_forward.h>`, `DipoleForward` |
+| `<mne/inv/dipole_fit/inv_ecd.h>`, `InvEcd` | `<mne/inv/dipole_fit/ecd.h>`, `ECD` |
+| `<mne/inv/dipole_fit/inv_ecd_set.h>`, `InvEcdSet` | `<mne/inv/dipole_fit/dipole.h>`, `Dipole` |
+| `<mne/inv/dipole_fit/inv_guess_data.h>`, `InvGuessData` | `<mne/inv/dipole_fit/dipole_guess_grid.h>`, `DipoleGuessGrid` |
+| `dipoleFitFuncsRec`, `FitDipUserRec` | internal |
+| `<mne/inv/hpi/inv_hpi_fit.h>`, `InvHpiFit`, `HpiFitResult` | `<mne/inv/hpi/hpi_fit.h>`, `HPIFit` |
+| `CoilParam` | `HPICoilFit` |
+| `<mne/inv/hpi/inv_hpi_fit_data.h>`, `InvHpiFitData`, `DipFitError` | `<mne/inv/hpi/hpi_dipole_fitter.h>`, `HPIDipoleFitter`, `HPIDipoleFitter::FitError` |
+| `HPISortStruct` | internal |
+| `<mne/inv/hpi/inv_hpi_data_updater.h>`, `InvHpiDataUpdater` | `<mne/inv/hpi/hpi_data_updater.h>`, `HPIDataUpdater` |
+| `<mne/inv/hpi/inv_hpi_model_parameters.h>`, `InvHpiModelParameters` | `<mne/inv/hpi/hpi_model_parameters.h>`, `HPIModelParameters` |
+| `<mne/inv/hpi/inv_sensor_set.h>`, `InvSensorSet`, `InvSensorSetCreator`, `Accuracy` | `<mne/inv/hpi/hpi_sensor_set.h>`, `HPISensorSet`, `HPISensorSetCreator`, `CoilAccuracy` |
+| `<mne/inv/hpi/inv_signal_model.h>`, `InvSignalModel` | `<mne/inv/hpi/hpi_signal_model.h>`, `HPISignalModel` |
+| `<mne/inv/minimum_norm/inv_minimum_norm.h>`, `InvMinimumNorm` | `<mne/inv/minimum_norm/minimum_norm.h>`, `MinimumNorm` |
+| `<mne/inv/minimum_norm/inv_cmne.h>`, `InvCMNE`, `InvCMNEResult` | `<mne/inv/minimum_norm/cmne.h>`, `CMNE` |
+| `<mne/inv/minimum_norm/inv_cmne_settings.h>`, `InvCMNESettings` | `<mne/inv/minimum_norm/cmne_settings.h>`, `CMNESettings` |
+| `<mne/inv/rap_music/inv_dipole.h>`, `InvDipole`, `InvDipolePair` | `<mne/inv/rap_music/music_dipole.h>`, `MUSICDipole`, `MUSICDipolePair` |
+| `<mne/inv/rap_music/inv_rap_music.h>`, `InvRapMusic`, `Pair` | `<mne/inv/rap_music/rap_music.h>`, `RAPMUSIC`, `RAPMUSIC::Pair` (protected) |
+| `<mne/inv/rap_music/inv_pwl_rap_music.h>`, `InvPwlRapMusic` | `<mne/inv/rap_music/powell_rap_music.h>`, `PowellRAPMUSIC` |
+| `<mne/inv/rap_music/inv_trap_music.h>`, `InvTrapMusic`, `TrapMusicDipole` | `<mne/inv/rap_music/trap_music.h>`, `TRAPMUSIC` (result as `Dipole`) |
+| `<mne/inv/sparse/inv_gamma_map.h>`, `InvGammaMap`, `InvGammaMapResult` | `<mne/inv/sparse/gamma_map.h>`, `GammaMAP` |
+| `<mne/inv/sparse/inv_mxne.h>`, `InvMxne`, `InvMxneResult` | `<mne/inv/sparse/mxne.h>`, `MxNE` |
+| `<mne/inv/sparse/inv_tf_mxne.h>`, `InvTfMxne`, `InvTfMxneParams`, `InvTfMxneResult` | `<mne/inv/sparse/tf_mxne.h>`, `TFMxNE`, `TFMxNEParams` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
