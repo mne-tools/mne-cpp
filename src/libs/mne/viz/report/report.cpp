@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of @ref mne::Report.
+ * @brief    Implementation of @ref mne::viz::Report.
  */
 
 //=============================================================================================================
@@ -35,6 +35,7 @@
 //=============================================================================================================
 
 using namespace mne;
+using namespace mne::viz;
 
 //=============================================================================================================
 // DEFINE STATIC METHODS
@@ -64,30 +65,30 @@ constexpr std::string_view kStyle =
     ".toc ul { margin: 0; padding-left: 20px; }\n"
     ".footer { margin-top: 40px; padding-top: 10px; border-top: 1px solid #ddd; color: #999; font-size: 0.85em; }\n";
 
-std::string_view mimeType(ImageFormat format)
+std::string_view mimeType(ReportImageFormat format)
 {
     switch (format) {
-        case ImageFormat::Png:
+        case ReportImageFormat::Png:
             return "image/png";
-        case ImageFormat::Jpeg:
+        case ReportImageFormat::Jpeg:
             return "image/jpeg";
-        case ImageFormat::Svg:
+        case ReportImageFormat::Svg:
             return "image/svg+xml";
     }
     return "application/octet-stream";
 }
 
-std::optional<ImageFormat> formatOfExtension(const std::filesystem::path& path)
+std::optional<ReportImageFormat> formatOfExtension(const std::filesystem::path& path)
 {
     const std::string extension = to_lower(utf8_from_path(path.extension()));
     if (extension == ".png") {
-        return ImageFormat::Png;
+        return ReportImageFormat::Png;
     }
     if (extension == ".jpg" || extension == ".jpeg") {
-        return ImageFormat::Jpeg;
+        return ReportImageFormat::Jpeg;
     }
     if (extension == ".svg") {
-        return ImageFormat::Svg;
+        return ReportImageFormat::Svg;
     }
     return std::nullopt;
 }
@@ -104,7 +105,7 @@ void appendElement(std::string& html, std::string_view tag, std::string_view tex
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::string mne::html_escape(std::string_view text)
+std::string mne::viz::html_escape(std::string_view text)
 {
     std::string escaped;
     escaped.reserve(text.size());
@@ -134,7 +135,7 @@ std::string mne::html_escape(std::string_view text)
 
 //=============================================================================================================
 
-std::string mne::base64_encode(std::string_view data)
+std::string mne::viz::base64_encode(std::string_view data)
 {
     constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string encoded;
@@ -227,7 +228,7 @@ void Report::add_code(std::string_view title, std::string_view code)
 
 //=============================================================================================================
 
-void Report::add_image(std::string_view title, std::string_view data, ImageFormat format, std::string_view caption)
+void Report::add_image(std::string_view title, std::string_view data, ReportImageFormat format, std::string_view caption)
 {
     std::string html = std::format("<figure>\n<img src=\"data:{};base64,{}\" alt=\"{}\">\n", mimeType(format),
                                    base64_encode(data), html_escape(title));
@@ -242,7 +243,7 @@ void Report::add_image(std::string_view title, std::string_view data, ImageForma
 
 bool Report::add_image_file(std::string_view title, const std::filesystem::path& path, std::string_view caption)
 {
-    const std::optional<ImageFormat> format = formatOfExtension(path);
+    const std::optional<ReportImageFormat> format = formatOfExtension(path);
     if (!format) {
         Log::warning("[Report::add_image_file] Unsupported image format: {}", utf8_from_path(path));
         return false;

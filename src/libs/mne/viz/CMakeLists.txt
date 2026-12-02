@@ -114,6 +114,7 @@ set(SOURCES
   models/item_tree.cpp
   models/spectrum_table.cpp
   models/sweep_trace_source.cpp
+  report/report.cpp
   views/brain_view_interaction.cpp
   views/brain_view_overlay.cpp
   views/camera.cpp
@@ -242,6 +243,7 @@ set(HEADERS
   models/item_tree.h
   models/spectrum_table.h
   models/sweep_trace_source.h
+  report/report.h
   views/brain_view_interaction.h
   views/brain_view_overlay.h
   views/camera.h

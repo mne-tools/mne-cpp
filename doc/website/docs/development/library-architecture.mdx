@@ -8,8 +8,9 @@ sidebar_label: Library Architecture
 :::info Status
 Design for MNE-CPP 3.0, partly implemented: steps 1 to 4 of the work plan are done
 (`network`, `stats`, `ml/decoding`, `channels/ieeg`, `acq` with its devices, `core`,
-`io`, and `mne` dissolved into `fwd`, `inv`, `channels` and `io`); names by meaning,
-the `mna`/`engine` split, `viz/report`, `ml_onnx` and `engine` are not yet. It describes how the libraries are organised so that programmers find
+`io`, and `mne` dissolved into `fwd`, `inv`, `channels` and `io`), `report` is
+`viz/report`, and names by meaning are applied library by library; the `mna`/`engine`
+split, `ml_onnx` and `engine` are not yet. It describes how the libraries are organised so that programmers find
 things where they expect them, without pulling in dependencies they do not need, and
 where the [engine](automation-architecture.mdx) fits in.
 :::

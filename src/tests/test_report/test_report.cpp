@@ -14,7 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/report/report.h>
+#include <mne/viz/report/report.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -39,6 +39,7 @@
 //=============================================================================================================
 
 using namespace mne;
+using namespace mne::viz;
 
 namespace
 {
@@ -186,8 +187,8 @@ private slots:
     void testAddImage()
     {
         Report report("Figures");
-        report.add_image("Butterfly <MEG>", std::string_view("\x89PNG\r\n\x1a\n", 8), ImageFormat::Png, "Evoked & averaged");
-        report.add_image("Topomap", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", ImageFormat::Svg);
+        report.add_image("Butterfly <MEG>", std::string_view("\x89PNG\r\n\x1a\n", 8), ReportImageFormat::Png, "Evoked & averaged");
+        report.add_image("Topomap", "<svg xmlns=\"http://www.w3.org/2000/svg\"/>", ReportImageFormat::Svg);
         QCOMPARE(report.section_count(), std::size_t(2));
 
         const std::string html = report.to_html();

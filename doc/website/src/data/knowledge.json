@@ -50,7 +50,6 @@
     "math": "Math",
     "channels": "Channels",
     "pybridge": "Python Bridge",
-    "report": "Report",
     "base": "Base"
   },
   "examples": [
@@ -1772,12 +1771,11 @@
     {
       "name": "ex_report",
       "title": "Summarise an analysis run as an HTML report",
-      "brief": "Report library: summarise an analysis run, figures included, as a self-contained HTML page",
-      "url": "/docs/examples/report/ex_report/",
-      "library": "report",
+      "brief": "Report: summarise an analysis run, figures included, as a self-contained HTML page",
+      "url": "/docs/examples/viz/ex_report/",
+      "library": "viz",
       "libraries": [
-        "viz",
-        "report"
+        "viz"
       ],
       "tasks": [
         "infrastructure"

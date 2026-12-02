@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Report library: summarise an analysis run, figures included, as a self-contained HTML page.
+ * @brief    Report: summarise an analysis run, figures included, as a self-contained HTML page.
  *
  * Every step checks its result and the example exits non-zero on a mismatch. The report is written to the
  * temporary directory and removed afterwards.
@@ -17,13 +17,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/report/report.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/line_chart.h>
 #include <mne/viz/figures/svg_renderer.h>
+#include <mne/viz/report/report.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -97,12 +97,12 @@ int main(int argc, char* argv[])
     const std::filesystem::path path = std::filesystem::temp_directory_path() / "ex_report.html";
 
     //! [report_usage]
-    Report report("Auditory evoked responses, sub-01");
+    viz::Report report("Auditory evoked responses, sub-01");
     report.add_key_value("Data", {{"Raw file", "sample_audvis_raw.fif"}, {"Channels", "306 MEG, 60 EEG"}});
     report.add_table("Inverse", {"Parameter", "Value"}, {{"Method", "dSPM"}, {"SNR", "3"}, {"Depth", "0.8"}});
     report.add_text("Notes", "Bad channels MEG 2443 and EEG 053 were excluded.");
     const viz::DisplayList evoked = evokedFigure();
-    report.add_image("Evoked response", viz::to_svg(evoked), ImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
+    report.add_image("Evoked response", viz::to_svg(evoked), viz::ReportImageFormat::Svg, "MEG 1332, 0 to 400 ms"); // or add_image_file("...", "plot.png")
     report.add_code("Pipeline", "mne_process_raw --raw sample_audvis_raw.fif --lowpass 40");
     const std::string html = report.to_html();
     report.save(path); // one self-contained page: open it in any browser

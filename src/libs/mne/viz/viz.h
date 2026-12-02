@@ -51,6 +51,7 @@
 #include "models/channel_table.h"
 #include "models/evoked_conditions.h"
 #include "models/spectrum_table.h"
+#include "report/report.h"
 #include "views/brain_view_interaction.h"
 #include "views/brain_view_overlay.h"
 #include "views/camera.h"

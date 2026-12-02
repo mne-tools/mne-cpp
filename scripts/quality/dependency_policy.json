@@ -18,10 +18,9 @@
     },
     {
       "name": "support",
-      "description": "Cross-cutting services used by everything above: the Python bridge, HTML reports, the Lab Streaming Layer on the transports of mne_network, the standard-C++ acquisition library with its device sources, their simulators, the serial port and the Polhemus coregistration, and the data model independent of file formats (mne_core).",
+      "description": "Cross-cutting services used by everything above: the Python bridge, the Lab Streaming Layer on the transports of mne_network, the standard-C++ acquisition library with its device sources, their simulators, the serial port and the Polhemus coregistration, and the data model independent of file formats (mne_core).",
       "libraries": [
         "mne_pybridge",
-        "mne_report",
         "mne_lsl",
         "mne_acq",
         "mne_core"
@@ -193,8 +192,7 @@
       },
       {
         "name": "viz", "level": 9, "from": ["mne_viz"],
-        "merges": [{"library": "mne_report", "allowed": []}],
-        "change": "takes report as viz/report (D33)"
+        "change": "took report (mne_report) as viz/report (D33)"
       },
       {"name": "viz_qt", "level": 10, "from": ["mne_viz_qt"]},
       {"name": "viz_sdl", "level": 10, "from": ["mne_viz_sdl"]}

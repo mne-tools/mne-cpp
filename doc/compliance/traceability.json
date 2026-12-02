@@ -344,12 +344,6 @@
       "untested": [],
       "missing_tests": []
     },
-    "report": {
-      "classes": 1,
-      "tested": 1,
-      "untested": [],
-      "missing_tests": []
-    },
     "stats": {
       "classes": 9,
       "tested": 8,
@@ -359,8 +353,8 @@
       "missing_tests": []
     },
     "viz": {
-      "classes": 195,
-      "tested": 186,
+      "classes": 196,
+      "tested": 187,
       "untested": [
         "ElectrodeObject",
         "GeometryInfo",

@@ -88,7 +88,7 @@ LIBRARIES = {
     "stats": "Statistics", "inv": "Inverse", "fwd": "Forward", "viz_qt": "Visualization (Qt)", "viz_sdl": "Visualization (SDL)",
     "viz": "Visualization", "dsp": "Signal Processing", "bids": "BIDS",
     "lsl": "Lab Streaming Layer", "network": "Network", "mna": "MNA Pipelines", "mri": "MRI", "fs": "FreeSurfer",
-    "io": "File I/O", "core": "Data Model", "math": "Math", "channels": "Channels", "pybridge": "Python Bridge", "report": "Report", "base": "Base",
+    "io": "File I/O", "core": "Data Model", "math": "Math", "channels": "Channels", "pybridge": "Python Bridge", "base": "Base",
 }
 DATASETS = {
     "MNE-sample-data": "the [MNE sample dataset](../../manual/sample-dataset.mdx) in "

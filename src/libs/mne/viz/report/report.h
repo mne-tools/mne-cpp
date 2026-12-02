@@ -9,21 +9,21 @@
  * @date     May 2026
  * @brief    HTML report builder, mne-cpp's counterpart of @c mne.Report for summarising analysis pipelines.
  *
- * @ref mne::Report collects titled sections (free text, tables, key-value pairs, preformatted code and figures)
+ * @ref mne::viz::Report collects titled sections (free text, tables, key-value pairs, preformatted code and figures)
  * and emits a single self-contained HTML document that opens directly in a browser or can be attached to an email.
  * Figures are embedded as base64 data, so the page needs no files next to it; CSS is inline and there is no
  * JavaScript, so it stays readable in restricted environments where MEG/EEG processing reports are typically
  * reviewed. A table of contents links the sections. All text is HTML-escaped; strings are UTF-8.
  */
 
-#ifndef REPORTLIB_REPORT_H
-#define REPORTLIB_REPORT_H
+#ifndef VIZ_REPORT_H
+#define VIZ_REPORT_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "report_global.h"
+#include <mne/viz/viz_global.h>
 
 #include <mne/base/string_utils.h>
 
@@ -39,17 +39,17 @@
 #include <vector>
 
 //=============================================================================================================
-// DEFINE NAMESPACE mne
+// DEFINE NAMESPACE mne::viz
 //=============================================================================================================
 
-namespace mne
+namespace mne::viz
 {
 
 //=============================================================================================================
 /**
  * Encoding of an embedded figure.
  */
-enum class ImageFormat
+enum class ReportImageFormat
 {
     Png,  /**< image/png, e.g. a rendered plot or screenshot. */
     Jpeg, /**< image/jpeg, e.g. a photograph of the electrode cap. */
@@ -62,7 +62,7 @@ enum class ImageFormat
  *
  * @snippet ex_report/main.cpp report_usage
  */
-class REPORTSHARED_EXPORT Report
+class VIZSHARED_EXPORT Report
 {
 public:
     //=========================================================================================================
@@ -119,7 +119,7 @@ public:
      * @param[in] format   Encoding of @p data.
      * @param[in] caption  Text shown below the figure; none if empty.
      */
-    void add_image(std::string_view title, std::string_view data, ImageFormat format, std::string_view caption = {});
+    void add_image(std::string_view title, std::string_view data, ReportImageFormat format, std::string_view caption = {});
 
     //=========================================================================================================
     /**
@@ -184,7 +184,7 @@ private:
  *
  * @return The escaped text.
  */
-REPORTSHARED_EXPORT std::string html_escape(std::string_view text);
+VIZSHARED_EXPORT std::string html_escape(std::string_view text);
 
 //=============================================================================================================
 /**
@@ -194,8 +194,8 @@ REPORTSHARED_EXPORT std::string html_escape(std::string_view text);
  *
  * @return The encoded text.
  */
-REPORTSHARED_EXPORT std::string base64_encode(std::string_view data);
+VIZSHARED_EXPORT std::string base64_encode(std::string_view data);
 
-} // namespace mne
+} // namespace mne::viz
 
-#endif // REPORTLIB_REPORT_H
+#endif // VIZ_REPORT_H

@@ -143,15 +143,6 @@
       "sidebar_position": 14,
       "namespace": "mne"
     },
-    "report": {
-      "dir": "src/libs/mne/report",
-      "sidebar_label": "Report Library",
-      "origin": "mne-python",
-      "include": "report",
-      "dir_slug": "report",
-      "sidebar_position": 14,
-      "namespace": "mne"
-    },
     "network": {
       "dir": "src/libs/mne/network",
       "sidebar_label": "Network Library",
@@ -3274,8 +3265,8 @@
     },
     {
       "name": "Report",
-      "module": "report",
-      "header": "report/report.h",
+      "module": "viz",
+      "header": "viz/report/report.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.Report",
@@ -3288,7 +3279,7 @@
       "example_mode": "run",
       "status": "done",
       "documented": true,
-      "sidebar_position": 2,
+      "sidebar_position": 212,
       "guide": null,
       "python_equiv": "mne.Report",
       "python_url": null
@@ -18912,7 +18903,7 @@
           "generic"
         ],
         "level": "start",
-        "library": "report"
+        "library": "viz"
       },
       "ex_bids": {
         "title": "Read and write BIDS datasets",
