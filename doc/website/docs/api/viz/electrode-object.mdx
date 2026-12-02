@@ -18,13 +18,13 @@ class mne::viz::ElectrodeObject
 Renderable sEEG / ECoG electrodes: contact spheres plus lead bodies.
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
-std::vector<IeegContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
+std::vector<IEEGContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
 for (int k = 0; k < 4; ++k) {
     shaft[k].name = "LH" + std::to_string(k + 1);
     shaft[k].position = Eigen::Vector3f(0.010f + 0.0035f * float(k), -0.020f, 0.005f); // surface RAS, metres
 }
 ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
-electrodes.setImplantation(IeegImplantation(shaft));
+electrodes.setImplantation(IEEGImplantation(shaft));
 electrodes.selectContact("LH3");
 float contactDistance = 0.0f;
 const int pickedContact = electrodes.intersect(Vector3f(0.017f, -0.020f, 1.0f), Vector3f(0.0f, 0.0f, -1.0f), contactDistance);
@@ -50,7 +50,7 @@ Clears the selection, hover and contact colours.
 
 **Parameters:**
 
-- **implantation** : *const [IeegImplantation](/docs/api/channels/ieeg-implantation) &*
+- **implantation** : *const [IEEGImplantation](/docs/api/channels/ieeg-implantation) &*
   Contacts and leads, positions in the frame of the surfaces.
 
 ---
@@ -59,7 +59,7 @@ Clears the selection, hover and contact colours.
 
 **Returns:**
 
-- *const [IeegImplantation](/docs/api/channels/ieeg-implantation) &* — The drawn implantation.
+- *const [IEEGImplantation](/docs/api/channels/ieeg-implantation) &* — The drawn implantation.
 
 ---
 
@@ -189,7 +189,7 @@ Intersect a ray with the contact spheres.
 
 **Returns:**
 
-- *const [IeegContact](/docs/api/channels/ieeg-contact) ** — The contact, or nullptr when out of range.
+- *const [IEEGContact](/docs/api/channels/ieeg-contact) ** — The contact, or nullptr when out of range.
 
 ---
 

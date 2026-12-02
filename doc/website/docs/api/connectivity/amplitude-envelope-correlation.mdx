@@ -1,29 +1,29 @@
 ---
-id: connectivity-aec
-title: "mne::ConnectivityAec"
-sidebar_label: ConnectivityAec
+id: amplitude-envelope-correlation
+title: "mne::AmplitudeEnvelopeCorrelation"
+sidebar_label: AmplitudeEnvelopeCorrelation
 sidebar_position: 27
 ---
 
-# ConnectivityAec
+# AmplitudeEnvelopeCorrelation
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/connectivity_aec.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/connectivity_aec.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/amplitude_envelope_correlation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/amplitude_envelope_correlation.h)
 
 :::info[Python equivalent]
 `mne_connectivity.envelope_correlation` in MNE-Python.
 :::
 
-`#include <mne/dsp/connectivity_aec.h>`
+`#include <mne/connectivity/amplitude_envelope_correlation.h>`
 
 ```cpp
-class mne::ConnectivityAec
+class mne::AmplitudeEnvelopeCorrelation
 ```
 
 Amplitude Envelope [`Correlation`](/docs/api/connectivity/correlation) connectivity.
 
 ```cpp title="src/examples/ex_dsp_analysis/main.cpp"
-const MatrixXd aec = ConnectivityAec::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
-const MatrixXd aecOrth = ConnectivityAec::computeOrthogonalized(envelopeSignals); // leakage-corrected
+const MatrixXd aec = AmplitudeEnvelopeCorrelation::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
+const MatrixXd aecOrth = AmplitudeEnvelopeCorrelation::computeOrthogonalized(envelopeSignals); // leakage-corrected
 ```
 
 ---
@@ -113,11 +113,11 @@ Pearson correlation between two vectors.
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
 ````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 193"
-const MatrixXd aec = ConnectivityAec::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
-const MatrixXd aecOrth = ConnectivityAec::computeOrthogonalized(envelopeSignals); // leakage-corrected
+const MatrixXd aec = AmplitudeEnvelopeCorrelation::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
+const MatrixXd aecOrth = AmplitudeEnvelopeCorrelation::computeOrthogonalized(envelopeSignals); // leakage-corrected
 // numpy corrcoef(|scipy.signal.hilbert(x)|): r(a,b) = 0.98006658, r(a,c) = -0.00701172; orthogonalized r(a,c) = 0.09799620
 ok &= expect(std::fabs(aec(0, 1) - 0.9800665778412415) < 1e-9 && std::fabs(aec(0, 2) + 0.007011719607347298) < 1e-9 && std::fabs(aecOrth(0, 2) - 0.09799619541278072) < 1e-9 && aecOrth(0, 1) > 0.98,
-             std::format("ConnectivityAec: r(a,b) = {:.6f}, r(a,c) = {:.6f} match scipy", aec(0, 1), aec(0, 2)));
+             std::format("AmplitudeEnvelopeCorrelation: r(a,b) = {:.6f}, r(a,c) = {:.6f} match scipy", aec(0, 1), aec(0, 2)));
 ````
 
 ## Authors of this file

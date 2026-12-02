@@ -2313,7 +2313,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "mne::StatsAdjacency::fromChannelPositions",
+      "mne_cpp": "mne::Adjacency::fromChannelPositions",
       "note": "distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2361,7 +2361,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "mne::LayoutLoader::read_elc",
+      "mne_cpp": "mne::ASAElectrodeReader::read_elc",
       "note": ".elc only; no .sfp/.loc/.bvef",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2373,7 +2373,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "mne::SelectionIO::read_sel",
+      "mne_cpp": "mne::ChannelSelectionFile::read_sel",
       "note": "reads .sel; no name filter or space fixing",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2385,7 +2385,7 @@
       "kind": "function",
       "domain": "channels",
       "status": "partial",
-      "mne_cpp": "SelectionIO::read_sel",
+      "mne_cpp": "ChannelSelectionFile::read_sel",
       "note": "reads .sel; no name filter or space fixing",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2805,7 +2805,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "StatsCovEstimators / RtCov",
+      "mne_cpp": "CovarianceEstimator / RtCov",
       "note": "epochs covariance",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2817,7 +2817,7 @@
       "kind": "function",
       "domain": "cov",
       "status": "implemented",
-      "mne_cpp": "StatsCovEstimators",
+      "mne_cpp": "CovarianceEstimator",
       "note": "raw covariance",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3621,7 +3621,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "StatsAdjacency::fromSourceSpace",
+      "mne_cpp": "Adjacency::fromSourceSpace",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3633,7 +3633,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "StatsAdjacency",
+      "mne_cpp": "Adjacency",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3645,7 +3645,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "StatsAdjacency::fromSourceSpaceTemporal",
+      "mne_cpp": "Adjacency::fromSourceSpaceTemporal",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3657,7 +3657,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "StatsAdjacency",
+      "mne_cpp": "Adjacency",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3825,7 +3825,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "IeegSurfaceMap::weights",
+      "mne_cpp": "IEEGSurfaceMap::weights",
       "note": "surface weights only; the caller multiplies them with the contact data",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4353,7 +4353,7 @@
       "kind": "function",
       "domain": "time_frequency",
       "status": "implemented",
-      "mne_cpp": "mne::Spectral::calculateFFTFreqs",
+      "mne_cpp": "mne::Multitaper::calculateFFTFreqs",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4833,7 +4833,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "implemented",
-      "mne_cpp": "DecodingCsp",
+      "mne_cpp": "CSP",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4845,7 +4845,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "implemented",
-      "mne_cpp": "DecodingSpoc",
+      "mne_cpp": "SPoC",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4857,7 +4857,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "implemented",
-      "mne_cpp": "DecodingSsd",
+      "mne_cpp": "SSD",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4893,7 +4893,7 @@
       "kind": "class",
       "domain": "decoding",
       "status": "partial",
-      "mne_cpp": "DecodingCsp::filters/patterns",
+      "mne_cpp": "CSP::filters/patterns",
       "note": "no shared base class; each decoder has its own filters/patterns",
       "evidence": "parity-record",
       "equivalence": ""
@@ -5121,7 +5121,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "mne::StatsMcCorrection::bonferroni",
+      "mne_cpp": "mne::MultipleComparisonCorrection::bonferroni",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5133,8 +5133,8 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "mne::StatsAdjacency::combine",
-      "note": "integer dimensions via StatsAdjacency::chain",
+      "mne_cpp": "mne::Adjacency::combine",
+      "note": "integer dimensions via Adjacency::chain",
       "evidence": "parity-record",
       "equivalence": "equivalent"
     },
@@ -5145,7 +5145,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster f-test",
+      "mne_cpp": "ClusterPermutationTest f-test",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5157,7 +5157,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "mne::StatsMcCorrection::fdr",
+      "mne_cpp": "mne::MultipleComparisonCorrection::fdr",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5169,7 +5169,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster::oneSamplePermutationTest",
+      "mne_cpp": "ClusterPermutationTest::oneSamplePermutationTest",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5181,7 +5181,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster::fTestPermutationTest",
+      "mne_cpp": "ClusterPermutationTest::fTestPermutationTest",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5193,7 +5193,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "mne::StatsTtest::permutation",
+      "mne_cpp": "mne::TTest::permutation",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5205,7 +5205,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5217,7 +5217,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5229,7 +5229,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -5241,7 +5241,7 @@
       "kind": "function",
       "domain": "stats",
       "status": "implemented",
-      "mne_cpp": "StatsCluster t-test",
+      "mne_cpp": "ClusterPermutationTest t-test",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"

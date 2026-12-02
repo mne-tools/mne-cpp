@@ -1,22 +1,22 @@
 ---
-id: decoding-csp
-title: "mne::DecodingCsp"
-sidebar_label: DecodingCsp
+id: csp
+title: "mne::CSP"
+sidebar_label: CSP
 sidebar_position: 6
 ---
 
-# DecodingCsp
+# CSP
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/decoding/decoding_csp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/decoding_csp.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/decoding/csp.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/csp.h)
 
 :::info[Python equivalent]
 `mne.decoding.CSP` in MNE-Python.
 :::
 
-`#include <mne/ml/decoding_csp.h>`
+`#include <mne/ml/csp.h>`
 
 ```cpp
-class mne::DecodingCsp
+class mne::CSP
 ```
 
 Common Spatial Patterns decoder for two-class discriminative spatial filtering.
@@ -24,10 +24,10 @@ Common Spatial Patterns decoder for two-class discriminative spatial filtering.
 Estimates the joint diagonaliser of two class-conditional covariance matrices estimated from labelled, band-passed epochs and exposes the top and bottom `n_components` eigenvectors as a bank of spatial filters; the corresponding patterns (the columns of the pseudoinverse of the filter matrix) describe the sensor-space activity that each filter is sensitive to and are what should be plotted as topographies for neurophysiological interpretation, as discussed by Haufe et al.
 After `fit` the class works as a deterministic feature extractor: `transform` reduces an epoch tensor either to one log-power (or z-scored) value per component (`AveragePower`, the standard input to an LDA / logistic-regression classifier) or to the full time-resolved projection (`CspSpace`, useful for downstream Riemannian or deep-learning stages).
 
-The implementation expects exactly two unique class labels in `y` and epochs already restricted to the discriminative frequency band (e.g. 8–30 Hz for sensorimotor rhythms); no regularisation is applied to the covariance estimate, so callers should ensure enough trials per class to avoid the ill-conditioned regime that motivates the regularised variants of Lotte & Guan 2011. `inverseTransform` provides the closed-form back-projection of a power-feature vector into sensor space, which is what the application layer uses to render CSP topographies side-by-side with the discriminative scores.
+The implementation expects exactly two unique class labels in `y` and epochs already restricted to the discriminative frequency band (e.g. 8–30 Hz for sensorimotor rhythms); no regularisation is applied to the covariance estimate, so callers should ensure enough trials per class to avoid the ill-conditioned regime that motivates the regularised variants of Lotte & Guan 2011. `inverseTransform` provides the closed-form back-projection of a power-feature vector into sensor space, which is what the application layer uses to render [`CSP`](/docs/api/ml/csp) topographies side-by-side with the discriminative scores.
 
 ```cpp title="src/examples/ex_decoding/main.cpp"
-DecodingCsp csp(2); // one filter per class
+CSP csp(2); // one filter per class
 csp.fit(cspEpochs, classes);
 const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power
 ```
@@ -36,14 +36,14 @@ const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, l
 
 ## Public Methods
 
-### DecodingCsp(nComponents, transformInto, useLog)
+### CSP(nComponents, transformInto, useLog)
 
-Constructs a CSP decoder.
+Constructs a [`CSP`](/docs/api/ml/csp) decoder.
 
 **Parameters:**
 
 - **nComponents** : *int*
-  Number of CSP components (split between classes). Default: 4.
+  Number of [`CSP`](/docs/api/ml/csp) components (split between classes). Default: 4.
 
 - **transformInto** : *TransformMode*
   Feature extraction mode. Default: AveragePower.
@@ -55,7 +55,7 @@ Constructs a CSP decoder.
 
 ### fit(epochs, y)
 
-Fit CSP from labelled epoch data (binary classification).
+Fit [`CSP`](/docs/api/ml/csp) from labelled epoch data (binary classification).
 
 **Parameters:**
 
@@ -69,7 +69,7 @@ Fit CSP from labelled epoch data (binary classification).
 
 ### transform(epochs)
 
-[`Transform`](/docs/api/core/transform) epoch data using the fitted CSP filters.
+[`Transform`](/docs/api/core/transform) epoch data using the fitted [`CSP`](/docs/api/ml/csp) filters.
 
 When transformInto == AveragePower, returns (n_epochs × n_components) with log-transformed or z-scored mean band power.
 
@@ -106,7 +106,7 @@ Fit and transform in one step.
 
 ### inverseTransform(X)
 
-Project CSP power features back to sensor space.
+Project [`CSP`](/docs/api/ml/csp) power features back to sensor space.
 
 Only valid when transformInto == AveragePower.
 
@@ -174,7 +174,7 @@ Only valid when transformInto == AveragePower.
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
 ````cpp title="src/examples/ex_decoding/main.cpp, line 266"
-DecodingCsp csp(2); // one filter per class
+CSP csp(2); // one filter per class
 csp.fit(cspEpochs, classes);
 const MatrixXd cspFeatures = csp.transform(cspEpochs); // epochs x components, log band power
 // Which component favours which class depends on the eigenvector order; score both assignments

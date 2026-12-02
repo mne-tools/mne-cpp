@@ -668,6 +668,7 @@
       "url": "/docs/examples/dsp/ex_dsp_analysis/",
       "library": "dsp",
       "libraries": [
+        "connectivity",
         "inv",
         "viz",
         "dsp"
@@ -2783,7 +2784,7 @@
       "api": [
         {
           "name": "ConnectivityData",
-          "url": "/docs/api/connectivity/connectivity-settings/",
+          "url": "/docs/api/connectivity/connectivity-data/",
           "methods": []
         },
         {

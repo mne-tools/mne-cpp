@@ -22,7 +22,7 @@ Per-trial correlation matrices are computed in parallel on the global [`ThreadPo
 Pearson correlation estimator; broadband, zero-lag time-domain baseline.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network correlation = Correlation::calculate(settings);
+ConnectivityNetwork correlation = Correlation::calculate(settings);
 const double cor01 = edgeWeight(correlation, 0, 1);
 ```
 
@@ -30,8 +30,8 @@ const double cor01 = edgeWeight(correlation, 0, 1);
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- Correlation
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- Correlation
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -52,12 +52,12 @@ Calculates the correlation coefficient between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -74,9 +74,9 @@ Calculates the correlation coefficient between the rows of the data matrix.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 239"
-Network correlation = Correlation::calculate(settings);
+ConnectivityNetwork correlation = Correlation::calculate(settings);
 const double cor01 = edgeWeight(correlation, 0, 1);
-Network crossCorrelation = CrossCorrelation::calculate(settings);
+ConnectivityNetwork crossCorrelation = CrossCorrelation::calculate(settings);
 const double xcor01 = edgeWeight(crossCorrelation, 0, 1);
 // Zero-lag Pearson r of the model: 0.5 cos(2 pi 10 Hz 12 ms) / sqrt(0.75 * 1.0) = 0.42
 ok &= expect(std::fabs(cor01 - 0.42) < 0.05 && std::fabs(edgeWeight(correlation, 0, 2)) < 0.1,

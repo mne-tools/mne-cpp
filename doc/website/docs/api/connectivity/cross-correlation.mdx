@@ -7,9 +7,9 @@ sidebar_position: 12
 
 # CrossCorrelation
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/crosscorrelation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/crosscorrelation.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/cross_correlation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/cross_correlation.h)
 
-`#include <mne/connectivity/crosscorrelation.h>`
+`#include <mne/connectivity/cross_correlation.h>`
 
 ```cpp
 class mne::CrossCorrelation
@@ -22,7 +22,7 @@ Per-trial computations run on the global [`ThreadPool`](/docs/api/base/thread-po
 Time-lagged cross-correlation estimator; broadband, sensitive to delayed coupling.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network crossCorrelation = CrossCorrelation::calculate(settings);
+ConnectivityNetwork crossCorrelation = CrossCorrelation::calculate(settings);
 const double xcor01 = edgeWeight(crossCorrelation, 0, 1);
 ```
 
@@ -30,8 +30,8 @@ const double xcor01 = edgeWeight(crossCorrelation, 0, 1);
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- CrossCorrelation
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- CrossCorrelation
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -52,12 +52,12 @@ Calculates the cross correlation between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -75,7 +75,7 @@ Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 240"
 const double cor01 = edgeWeight(correlation, 0, 1);
-Network crossCorrelation = CrossCorrelation::calculate(settings);
+ConnectivityNetwork crossCorrelation = CrossCorrelation::calculate(settings);
 const double xcor01 = edgeWeight(crossCorrelation, 0, 1);
 // Zero-lag Pearson r of the model: 0.5 cos(2 pi 10 Hz 12 ms) / sqrt(0.75 * 1.0) = 0.42
 ok &= expect(std::fabs(cor01 - 0.42) < 0.05 && std::fabs(edgeWeight(correlation, 0, 2)) < 0.1,

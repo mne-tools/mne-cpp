@@ -1,29 +1,31 @@
 ---
-id: stats-ttest
-title: "mne::StatsTtest"
-sidebar_label: StatsTtest
+id: t-test
+title: "mne::TTest"
+sidebar_label: TTest
 sidebar_position: 7
 ---
 
-# StatsTtest
+# TTest
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/stats_ttest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/stats_ttest.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/t_test.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/t_test.h)
 
-`#include <mne/stats/stats_ttest.h>`
+`#include <mne/stats/t_test.h>`
 
 ```cpp
-class mne::StatsTtest
+class mne::TTest
 ```
 
 Provides t-test implementations: one-sample, paired, and independent two-sample.
 
+Each test returns a [`TTest`](/docs/api/stats/t-test) that holds its t-statistics, p-values and degrees of freedom, as mne.stats.ttest_1samp_no_p returns t.
+
 One-sample, paired and independent two-sample Student t-tests with exact p-values via the regularised incomplete beta function.
 
 ```cpp title="src/examples/ex_stats/main.cpp"
-const StatsTtestResult oneSample = StatsTtest::oneSample(a);        // H0: column mean = 0
-const StatsTtestResult paired = StatsTtest::paired(a, b);           // H0: mean(a - b) = 0
-const StatsTtestResult independent = StatsTtest::independent(a, b); // pooled variance, df = 10
-const StatsTtestResult rightTail = StatsTtest::oneSample(a, 0.0, StatsTailType::Right);
+const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
+const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
+const TTest independent = TTest::independent(a, b); // pooled variance, df = 10
+const TTest rightTail = TTest::oneSample(a, 0.0, Tail::Right);
 ```
 
 ---
@@ -44,12 +46,12 @@ Each column of data is tested against mu.
 - **mu** : *double*
   Hypothesized mean (default 0.0).
 
-- **tail** : *StatsTailType*
-  Tail type for the test.
+- **tail** : *Tail*
+  `Tail` type for the test.
 
 **Returns:**
 
-- *[StatsTtestResult](/docs/api/stats/stats-ttest-result)* — [`StatsTtestResult`](/docs/api/stats/stats-ttest-result) with t-statistics, p-values, and degrees of freedom.
+- *[TTest](/docs/api/stats/t-test)* — [`TTest`](/docs/api/stats/t-test) with t-statistics, p-values, and degrees of freedom.
 
 ---
 
@@ -67,12 +69,12 @@ Tests dataA - dataB against 0.
 - **dataB** : *const Eigen::MatrixXd &*
   Matrix of observations for condition B (same dimensions as dataA).
 
-- **tail** : *StatsTailType*
-  Tail type for the test.
+- **tail** : *Tail*
+  `Tail` type for the test.
 
 **Returns:**
 
-- *[StatsTtestResult](/docs/api/stats/stats-ttest-result)* — [`StatsTtestResult`](/docs/api/stats/stats-ttest-result) with t-statistics, p-values, and degrees of freedom.
+- *[TTest](/docs/api/stats/t-test)* — [`TTest`](/docs/api/stats/t-test) with t-statistics, p-values, and degrees of freedom.
 
 ---
 
@@ -88,12 +90,12 @@ Independent two-sample t-test.
 - **dataB** : *const Eigen::MatrixXd &*
   Matrix of observations for group B (same number of columns as dataA).
 
-- **tail** : *StatsTailType*
-  Tail type for the test.
+- **tail** : *Tail*
+  `Tail` type for the test.
 
 **Returns:**
 
-- *[StatsTtestResult](/docs/api/stats/stats-ttest-result)* — [`StatsTtestResult`](/docs/api/stats/stats-ttest-result) with t-statistics, p-values, and degrees of freedom.
+- *[TTest](/docs/api/stats/t-test)* — [`TTest`](/docs/api/stats/t-test) with t-statistics, p-values, and degrees of freedom.
 
 ---
 
@@ -111,15 +113,15 @@ Every column is tested against 0; the p-values compare each t with the distribut
 - **nPermutations** : *int*
   Number of permutations including the observed data; when it exceeds the number of distinct sign flips, all of them are used (exact test).
 
-- **tail** : *StatsTailType*
-  Tail type for the test.
+- **tail** : *Tail*
+  `Tail` type for the test.
 
 - **seed** : *unsigned int*
   Seed for the random subset of sign flips.
 
 **Returns:**
 
-- *[StatsTtestResult](/docs/api/stats/stats-ttest-result)* — [`StatsTtestResult`](/docs/api/stats/stats-ttest-result) with t-statistics (1 x n_tests), corrected p-values and n - 1 degrees of freedom.
+- *[TTest](/docs/api/stats/t-test)* — [`TTest`](/docs/api/stats/t-test) with t-statistics (1 x n_tests), corrected p-values and n - 1 degrees of freedom.
 
 ---
 
@@ -145,7 +147,7 @@ Compute the CDF of the t-distribution using the regularized incomplete beta func
 
 Regularized incomplete beta function I_x(a, b).
 
-Public because it is also used by [`StatsFtest`](/docs/api/stats/stats-ftest).
+Public because it is also used by [`FTest`](/docs/api/stats/f-test).
 
 **Parameters:**
 
@@ -177,10 +179,10 @@ Public because it is also used by [`StatsFtest`](/docs/api/stats/stats-ftest).
 Statistics library on small literal data sets with known answers.
 
 ````cpp title="src/examples/ex_stats/main.cpp, line 146"
-const StatsTtestResult oneSample = StatsTtest::oneSample(a);        // H0: column mean = 0
-const StatsTtestResult paired = StatsTtest::paired(a, b);           // H0: mean(a - b) = 0
-const StatsTtestResult independent = StatsTtest::independent(a, b); // pooled variance, df = 10
-const StatsTtestResult rightTail = StatsTtest::oneSample(a, 0.0, StatsTailType::Right);
+const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
+const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
+const TTest independent = TTest::independent(a, b); // pooled variance, df = 10
+const TTest rightTail = TTest::oneSample(a, 0.0, Tail::Right);
 // scipy.stats.ttest_1samp / ttest_rel / ttest_ind
 ok &= expectRow(oneSample.matTstat, {10.285912696499036, 0.24544034683690788, -0.12327841818038444}, 1e-10, "one-sample t = scipy");
 ok &= expectRow(oneSample.matPval, {0.00014930867649425364, 0.8158714843641037, 0.9066888237538449}, 1e-10, "one-sample p = scipy");

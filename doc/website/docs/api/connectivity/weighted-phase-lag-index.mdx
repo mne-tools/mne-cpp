@@ -7,9 +7,9 @@ sidebar_position: 20
 
 # WeightedPhaseLagIndex
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/weightedphaselagindex.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/weightedphaselagindex.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/weighted_phase_lag_index.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/weighted_phase_lag_index.h)
 
-`#include <mne/connectivity/weightedphaselagindex.h>`
+`#include <mne/connectivity/weighted_phase_lag_index.h>`
 
 ```cpp
 class mne::WeightedPhaseLagIndex
@@ -19,12 +19,12 @@ Computes the Weighted Phase Lag Index of Vinck et al.
 
 (NeuroImage 2011).
 
-Each channel pair is reduced to `|sum` Im(S_\{xy\})| / sum |Im(S_\{xy\})|, weighting every cross-spectrum sample by the magnitude of its imaginary part. This down-weights near-zero-lag samples that dominate the bias of the plain [`PhaseLagIndex`](/docs/api/connectivity/phase-lag-index) and yields higher detection power for true delayed interactions while preserving the volume-conduction rejection property. Per-trial sums are accumulated in `ConnectivitySettings::IntermediateSumData` and shared with [`DebiasedSquaredWeightedPhaseLagIndex`](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index) when both metrics are requested in one batch.
+Each channel pair is reduced to `|sum` Im(S_\{xy\})| / sum |Im(S_\{xy\})|, weighting every cross-spectrum sample by the magnitude of its imaginary part. This down-weights near-zero-lag samples that dominate the bias of the plain [`PhaseLagIndex`](/docs/api/connectivity/phase-lag-index) and yields higher detection power for true delayed interactions while preserving the volume-conduction rejection property. Per-trial sums are accumulated in `ConnectivityData::IntermediateSumData` and shared with [`DebiasedSquaredWeightedPhaseLagIndex`](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index) when both metrics are requested in one batch.
 
 Weighted Phase Lag Index estimator (Vinck et al. 2011); volume-conduction-robust with lower bias than PLI.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network wpli = WeightedPhaseLagIndex::calculate(settings);
+ConnectivityNetwork wpli = WeightedPhaseLagIndex::calculate(settings);
 wpli.set_frequency_range(8.0f, 12.0f);
 ```
 
@@ -32,8 +32,8 @@ wpli.set_frequency_range(8.0f, 12.0f);
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- WeightedPhaseLagIndex
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- WeightedPhaseLagIndex
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -54,12 +54,12 @@ Calculates the WPLI between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -77,11 +77,11 @@ Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 213"
 pli.set_frequency_range(8.0f, 12.0f);
-Network wpli = WeightedPhaseLagIndex::calculate(settings);
+ConnectivityNetwork wpli = WeightedPhaseLagIndex::calculate(settings);
 wpli.set_frequency_range(8.0f, 12.0f);
-Network uspli = UnbiasedSquaredPhaseLagIndex::calculate(settings);
+ConnectivityNetwork uspli = UnbiasedSquaredPhaseLagIndex::calculate(settings);
 uspli.set_frequency_range(8.0f, 12.0f);
-Network dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
+ConnectivityNetwork dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
 dswpli.set_frequency_range(8.0f, 12.0f);
 ````
 

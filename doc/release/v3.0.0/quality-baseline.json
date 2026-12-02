@@ -37,6 +37,9 @@
       },
       "ci_not_executed": {
         "macos-26": [
+          "test_channels_channel_derivation",
+          "test_connectivity_amplitude_envelope_correlation",
+          "test_connectivity_network",
           "test_core_annotation_event_utils",
           "test_core_annotations",
           "test_core_covariance",
@@ -60,9 +63,19 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
-          "test_io_read_raw"
+          "test_io_read_raw",
+          "test_math_multitaper",
+          "test_ml_csp",
+          "test_ml_model_trainer",
+          "test_ml_spoc",
+          "test_ml_ssd",
+          "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimator"
         ],
         "macos-26-qt-min": [
+          "test_channels_channel_derivation",
+          "test_connectivity_amplitude_envelope_correlation",
+          "test_connectivity_network",
           "test_core_annotation_event_utils",
           "test_core_annotations",
           "test_core_covariance",
@@ -86,9 +99,19 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
-          "test_io_read_raw"
+          "test_io_read_raw",
+          "test_math_multitaper",
+          "test_ml_csp",
+          "test_ml_model_trainer",
+          "test_ml_spoc",
+          "test_ml_ssd",
+          "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimator"
         ],
         "ubuntu-24.04": [
+          "test_channels_channel_derivation",
+          "test_connectivity_amplitude_envelope_correlation",
+          "test_connectivity_network",
           "test_core_annotation_event_utils",
           "test_core_annotations",
           "test_core_covariance",
@@ -112,9 +135,19 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
-          "test_io_read_raw"
+          "test_io_read_raw",
+          "test_math_multitaper",
+          "test_ml_csp",
+          "test_ml_model_trainer",
+          "test_ml_spoc",
+          "test_ml_ssd",
+          "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimator"
         ],
         "ubuntu-24.04-qt-min": [
+          "test_channels_channel_derivation",
+          "test_connectivity_amplitude_envelope_correlation",
+          "test_connectivity_network",
           "test_core_annotation_event_utils",
           "test_core_annotations",
           "test_core_covariance",
@@ -138,9 +171,19 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
-          "test_io_read_raw"
+          "test_io_read_raw",
+          "test_math_multitaper",
+          "test_ml_csp",
+          "test_ml_model_trainer",
+          "test_ml_spoc",
+          "test_ml_ssd",
+          "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimator"
         ],
         "windows-2025-vs2026": [
+          "test_channels_channel_derivation",
+          "test_connectivity_amplitude_envelope_correlation",
+          "test_connectivity_network",
           "test_core_annotation_event_utils",
           "test_core_annotations",
           "test_core_covariance",
@@ -164,9 +207,19 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
-          "test_io_read_raw"
+          "test_io_read_raw",
+          "test_math_multitaper",
+          "test_ml_csp",
+          "test_ml_model_trainer",
+          "test_ml_spoc",
+          "test_ml_ssd",
+          "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimator"
         ],
         "windows-2025-vs2026-qt-min": [
+          "test_channels_channel_derivation",
+          "test_connectivity_amplitude_envelope_correlation",
+          "test_connectivity_network",
           "test_core_annotation_event_utils",
           "test_core_annotations",
           "test_core_covariance",
@@ -190,7 +243,14 @@
           "test_inv_raw_data_python",
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
-          "test_io_read_raw"
+          "test_io_read_raw",
+          "test_math_multitaper",
+          "test_ml_csp",
+          "test_ml_model_trainer",
+          "test_ml_spoc",
+          "test_ml_ssd",
+          "test_stats_cluster_permutation_test",
+          "test_stats_covariance_estimator"
         ]
       },
       "ci_failures": 0,
@@ -214,12 +274,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 733,
+      "public_api_units": 727,
       "exported_not_registered": 2,
-      "example_eligible": 489,
+      "example_eligible": 486,
       "eligible_backed_percent": 99.59,
-      "snippets": 536,
-      "registered_test_percent": 64.57
+      "snippets": 530,
+      "registered_test_percent": 66.21
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -251,17 +311,17 @@
         "missing": 145,
         "not-applicable": 8
       },
-      "claims": 369,
+      "claims": 373,
       "claims_by_evidence": {
-        "cross-validated-static": 181,
+        "cross-validated-static": 183,
         "cross-validated-live": 1,
-        "tested": 185,
+        "tested": 187,
         "unverified": 2
       },
       "claims_by_status": {
         "equivalent": 139,
         "exceeds": 0,
-        "implemented": 135,
+        "implemented": 139,
         "partial": 95
       },
       "equivalence_without_static_evidence": []

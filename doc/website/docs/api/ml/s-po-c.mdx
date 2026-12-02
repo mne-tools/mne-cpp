@@ -1,32 +1,32 @@
 ---
-id: decoding-spoc
-title: "mne::DecodingSpoc"
-sidebar_label: DecodingSpoc
+id: s-po-c
+title: "mne::SPoC"
+sidebar_label: SPoC
 sidebar_position: 7
 ---
 
-# DecodingSpoc
+# SPoC
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/decoding/decoding_spoc.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/decoding_spoc.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/decoding/spoc.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/decoding/spoc.h)
 
 :::info[Python equivalent]
 `mne.decoding.SPoC` in MNE-Python.
 :::
 
-`#include <mne/ml/decoding_spoc.h>`
+`#include <mne/ml/spoc.h>`
 
 ```cpp
-class mne::DecodingSpoc
+class mne::SPoC
 ```
 
 Source Power Comodulation decoder for continuous-target regression on band-power.
 
-Estimates a bank of spatial filters whose log band-power envelope is maximally correlated with a continuous trial-level target. The fit builds the unweighted trial-mean covariance and a target-weighted covariance from centred labels, solves the resulting generalised eigenvalue problem, and keeps the top `n_components` eigenvectors as filters and the columns of their pseudoinverse as the corresponding activation patterns. As with CSP, the patterns — not the filters — are the quantity that should be plotted as topographies when interpreting which cortical sources drive the regression, in line with Haufe et al. 2014.
+Estimates a bank of spatial filters whose log band-power envelope is maximally correlated with a continuous trial-level target. The fit builds the unweighted trial-mean covariance and a target-weighted covariance from centred labels, solves the resulting generalised eigenvalue problem, and keeps the top `n_components` eigenvectors as filters and the columns of their pseudoinverse as the corresponding activation patterns. As with [`CSP`](/docs/api/ml/csp), the patterns — not the filters — are the quantity that should be plotted as topographies when interpreting which cortical sources drive the regression, in line with Haufe et al. 2014.
 
 After `fit` the decoder behaves as a deterministic feature extractor. `AveragePower` returns one (optionally log- or z-scored) band-power value per component and epoch, which plugs directly into a linear regressor; `CspSpace` returns the time- resolved filtered signal, useful when the downstream model consumes envelopes or instantaneous phase. Inputs must be epoched and already filtered in the relevant frequency band; the target vector $z$ is a real-valued vector of length `n_epochs`.
 
 ```cpp title="src/examples/ex_decoding/main.cpp"
-DecodingSpoc spoc(1);
+SPoC spoc(1);
 spoc.fit(spocEpochs, target);
 const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power
 ```
@@ -35,9 +35,9 @@ const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log ban
 
 ## Public Methods
 
-### DecodingSpoc(nComponents, transformInto, useLog)
+### SPoC(nComponents, transformInto, useLog)
 
-Constructs a SPoC decoder.
+Constructs a [`SPoC`](/docs/api/ml/s-po-c) decoder.
 
 **Parameters:**
 
@@ -54,7 +54,7 @@ Constructs a SPoC decoder.
 
 ### fit(epochs, y)
 
-Fit SPoC from epoch data and a continuous target variable.
+Fit [`SPoC`](/docs/api/ml/s-po-c) from epoch data and a continuous target variable.
 
 **Parameters:**
 
@@ -68,7 +68,7 @@ Fit SPoC from epoch data and a continuous target variable.
 
 ### transform(epochs)
 
-[`Transform`](/docs/api/core/transform) epoch data using the fitted SPoC filters.
+[`Transform`](/docs/api/core/transform) epoch data using the fitted [`SPoC`](/docs/api/ml/s-po-c) filters.
 
 **Parameters:**
 
@@ -152,7 +152,7 @@ Fit and transform in one step.
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
 ````cpp title="src/examples/ex_decoding/main.cpp, line 290"
-DecodingSpoc spoc(1);
+SPoC spoc(1);
 spoc.fit(spocEpochs, target);
 const MatrixXd spocFeatures = spoc.transform(spocEpochs); // epochs x 1, log band power
 const double spocCorr = correlation(spocFeatures.col(0), target.array().log().matrix());

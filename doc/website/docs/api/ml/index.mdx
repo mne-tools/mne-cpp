@@ -20,41 +20,39 @@ Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Qt
 
 | Class / Struct | Header | Description |
 |---|---|---|
-| `MlModel` | `ml/ml_model.h` | Abstract base class for all ML models |
-| `MlOnnxModel` | `ml/ml_onnx_model.h` | ONNX Runtime backed model for neural network inference |
-| `MlTensor` | `ml/ml_tensor.h` | N-dimensional row-major float32 tensor with zero-copy semantics |
-| `MLTrainer` | `ml/ml_trainer.h` | Python training script launcher (not available in WASM builds) |
-| `DecodingCsp` | `ml/decoding/decoding_csp.h` | Common Spatial Patterns (`mne.decoding.CSP`) |
-| `DecodingSpoc` | `ml/decoding/decoding_spoc.h` | Source Power Comodulation (`mne.decoding.SPoC`) |
-| `DecodingSsd` | `ml/decoding/decoding_ssd.h` | Spatio-Spectral Decomposition (`mne.decoding.SSD`) |
-| `MlIcaLabel` | `ml/decoding/decoding_ica_label.h` | ICA component labelling |
+| `InferenceModel` | `ml/inference_model.h` | Abstract base class for all ML models |
+| `ONNXModel` | `ml/backends/onnx/onnx_model.h` | ONNX Runtime backed model for neural network inference |
+| `Tensor` | `ml/tensor.h` | N-dimensional row-major float32 tensor with zero-copy semantics |
+| `ModelTrainer` | `ml/model_trainer.h` | Python training script launcher (not available in WASM builds) |
+| `CSP` | `ml/decoding/csp.h` | Common Spatial Patterns (`mne.decoding.CSP`) |
+| `SPoC` | `ml/decoding/spoc.h` | Source Power Comodulation (`mne.decoding.SPoC`) |
+| `SSD` | `ml/decoding/ssd.h` | Spatio-Spectral Decomposition (`mne.decoding.SSD`) |
+| `ICALabel`, `ICAComponentLabel` | `ml/decoding/ica_label.h` | ICA component labelling: a label and a confidence per component (`mne_icalabel.label_components`) |
 
 ### Enumerations (`ml/ml_types.h`)
 
 | Enum | Values | Description |
 |---|---|---|
-| `MlBackend` | `OnnxRuntime`, `BuiltIn` | ML back-end engine |
-| `MlDataType` | `Float32`, `Float64`, `Int64` | Tensor data types |
-| `MlTaskType` | `Classification`, `Regression`, `FeatureExtraction` | ML task categories |
+| `ModelTask` | `Classification`, `Regression`, `FeatureExtraction` | ML task categories |
 
 ---
 
-## MlModel (Abstract Base)
+## InferenceModel (Abstract Base)
 
 All ML models implement this interface:
 
 ```cpp
-#include <mne/ml/ml_model.h>
+#include <mne/ml/inference_model.h>
 
-class MlModel {
+class InferenceModel {
 public:
-    typedef QSharedPointer<MlModel> SPtr;
+    typedef QSharedPointer<InferenceModel> SPtr;
 
-    virtual MlTensor predict(const MlTensor& input) const = 0;
+    virtual Tensor predict(const Tensor& input) const = 0;
     virtual bool save(const QString& path) const = 0;
     virtual bool load(const QString& path) = 0;
     virtual QString modelType() const = 0;
-    virtual MlTaskType taskType() const = 0;
+    virtual ModelTask taskType() const = 0;
 };
 ```
 
@@ -68,23 +66,23 @@ public:
 
 ---
 
-## MlOnnxModel
+## ONNXModel
 
 ONNX Runtime backed model for deploying pre-trained neural networks (e.g., CMNE LSTM):
 
 ```cpp
-#include <mne/ml/ml_onnx_model.h>
+#include <mne/ml/backends/onnx/onnx_model.h>
 
-mne::MlOnnxModel model;
+mne::ONNXModel model;
 if (model.load("cmne_lstm.onnx")) {
     qDebug() << "Model loaded, type:" << model.modelType();
 
     // Prepare input tensor: [batch, sequence_length, features]
     std::vector<float> data(1 * 20 * 204, 0.0f);
-    mne::MlTensor input(std::move(data), {1, 20, 204});
+    mne::Tensor input(std::move(data), {1, 20, 204});
 
     // Run inference
-    mne::MlTensor output = model.predict(input);
+    mne::Tensor output = model.predict(input);
     qDebug() << "Output shape:" << output.shape();
 }
 ```
@@ -104,24 +102,24 @@ When built without `USE_ONNXRUNTIME`, all methods throw `std::runtime_error`. Th
 
 ---
 
-## MlTensor
+## Tensor
 
 N-dimensional tensor with contiguous row-major (C-order) float32 storage. Data is held in a reference-counted buffer, making copy, reshape, and slice O(1). Storage layout is row-major to match ONNX Runtime, PyTorch, and NumPy conventions.
 
 ```cpp
-#include <mne/ml/ml_tensor.h>
+#include <mne/ml/tensor.h>
 
 // From moved buffer
 std::vector<float> buf(1 * 20 * 204, 0.0f);
-mne::MlTensor t1(std::move(buf), {1, 20, 204});
+mne::Tensor t1(std::move(buf), {1, 20, 204});
 
 // From Eigen matrix (copied + transposed to row-major)
 Eigen::MatrixXf mat(100, 50);
-mne::MlTensor t2(mat);
+mne::Tensor t2(mat);
 
 // From raw pointer
 float* ptr = ...;
-mne::MlTensor t3(ptr, {10, 20});
+mne::Tensor t3(ptr, {10, 20});
 
 // Access shape
 std::vector<int64_t> shape = t1.shape();  // {1, 20, 204}
@@ -142,21 +140,21 @@ auto eigenMap = t2.matrix();  // RowMajorMatrixMap
 
 | Constructor | Description |
 |---|---|
-| `MlTensor()` | Empty 0-element tensor |
-| `MlTensor(data&&, shape)` | From moved `std::vector<float>` buffer and shape |
-| `MlTensor(ptr, shape)` | Copy from raw pointer and shape |
-| `MlTensor(MatrixXf)` | From Eigen column-major matrix (copied to row-major) |
+| `Tensor()` | Empty 0-element tensor |
+| `Tensor(data&&, shape)` | From moved `std::vector<float>` buffer and shape |
+| `Tensor(ptr, shape)` | Copy from raw pointer and shape |
+| `Tensor(MatrixXf)` | From Eigen column-major matrix (copied to row-major) |
 
 ---
 
-## MLTrainer
+## ModelTrainer
 
 ML-specific convenience wrapper over `mne::PythonRunner` for launching Python training scripts. Not available in WASM builds.
 
 ```cpp
-#include <mne/ml/ml_trainer.h>
+#include <mne/ml/model_trainer.h>
 
-mne::MLTrainer trainer;
+mne::ModelTrainer trainer;
 
 // Check prerequisites
 if (trainer.check_prerequisites({"torch", "mne", "numpy"}).empty()) {
@@ -178,15 +176,15 @@ if (trainer.check_prerequisites({"torch", "mne", "numpy"}).empty()) {
 
 ## CMNE Workflow
 
-CMNE is implemented by `mne::InvCMNE` in the inverse library: it z-scores the dSPM estimate and re-weights each time point with the prediction of an LSTM run in ONNX Runtime from the previous contextual estimates (Dinh et al. 2021); see the [Inverse Estimation API](/docs/api/inv/). Use `MlOnnxModel` directly for other ONNX networks.
+CMNE is implemented by `mne::InvCMNE` in the inverse library: it z-scores the dSPM estimate and re-weights each time point with the prediction of an LSTM run in ONNX Runtime from the previous contextual estimates (Dinh et al. 2021); see the [Inverse Estimation API](/docs/api/inv/). Use `ONNXModel` directly for other ONNX networks.
 
 ## MNE-Python Cross-Reference
 
 | MNE-CPP (mne_ml) | Python Equivalent |
 |---|---|
-| `MlOnnxModel` | `onnxruntime.InferenceSession` |
-| `MlTensor` | `numpy.ndarray` / `torch.Tensor` |
-| `MLTrainer` | Direct Python execution (no equivalent needed) |
+| `ONNXModel` | `onnxruntime.InferenceSession` |
+| `Tensor` | `numpy.ndarray` / `torch.Tensor` |
+| `ModelTrainer` | Direct Python execution (no equivalent needed) |
 
 ## See Also
 

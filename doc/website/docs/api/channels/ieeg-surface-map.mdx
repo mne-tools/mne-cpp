@@ -1,11 +1,11 @@
 ---
 id: ieeg-surface-map
-title: "mne::IeegSurfaceMap"
-sidebar_label: IeegSurfaceMap
+title: "mne::IEEGSurfaceMap"
+sidebar_label: IEEGSurfaceMap
 sidebar_position: 6
 ---
 
-# IeegSurfaceMap
+# IEEGSurfaceMap
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/ieeg/ieeg_surface_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_surface_map.h)
 
@@ -16,7 +16,7 @@ sidebar_position: 6
 `#include <mne/channels/ieeg_surface_map.h>`
 
 ```cpp
-class mne::IeegSurfaceMap
+class mne::IEEGSurfaceMap
 ```
 
 Weights that paint contact values onto a surface.
@@ -26,8 +26,8 @@ Weights that paint contact values onto a surface.
 // Depth contacts lie inside the brain, so they are not projected onto the surface first.
 Eigen::MatrixX3f vertices(2, 3);
 vertices << -0.03f, 0.0f, 0.0f, -0.03f, 0.0f, 0.02f;
-const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, 0.01,
-                                                                    IeegSurfaceMapMode::Sum, false);
+const Eigen::SparseMatrix<double> weights = IEEGSurfaceMap::weights(implantation.positions(), vertices, 0.01,
+                                                                    IEEGSurfaceMapMode::Sum, false);
 const Eigen::MatrixXd vertexData = weights * data; // vertices x samples
 ```
 
@@ -52,7 +52,7 @@ Equivalent to MNE-Python's `stc_near_sensors` for a surface. Contacts with a non
 - **distance** : *double*
   Reach of each contact in metres.
 
-- **mode** : *IeegSurfaceMapMode*
+- **mode** : *IEEGSurfaceMapMode*
   How weights near one vertex combine.
 
 - **project** : *bool*
@@ -80,7 +80,7 @@ IEEG library: group sEEG contacts into a lead, derive a bipolar montage and pain
 std::shared_ptr<BrainSurface> cortex = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.029f, Color{200, 190, 180}, 5);
 cortex->setTissueType(BrainSurface::TissueBrain);
 const Eigen::MatrixX3f vertices = cortex->vertexPositions();
-const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, reach, IeegSurfaceMapMode::Sum, false);
+const Eigen::SparseMatrix<double> weights = IEEGSurfaceMap::weights(implantation.positions(), vertices, reach, IEEGSurfaceMapMode::Sum, false);
 const Eigen::VectorXd painted = weights * data;
 const double top = std::max(painted.maxCoeff(), data.maxCoeff());
 std::vector<std::uint32_t> colors(static_cast<std::size_t>(painted.size()), 0u);

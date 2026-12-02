@@ -1,50 +1,50 @@
 ---
-id: ml-onnx-model
-title: "mne::MlOnnxModel"
-sidebar_label: MlOnnxModel
+id: onnx-model
+title: "mne::ONNXModel"
+sidebar_label: ONNXModel
 sidebar_position: 3
 ---
 
-# MlOnnxModel
+# ONNXModel
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/ml_onnx_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/ml_onnx_model.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/backends/onnx/onnx_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/backends/onnx/onnx_model.h)
 
-`#include <mne/ml/ml_onnx_model.h>`
+`#include <mne/ml/onnx_model.h>`
 
 ```cpp
-class mne::MlOnnxModel
+class mne::ONNXModel
 ```
 
-[`MlModel`](/docs/api/ml/ml-model) backend that runs .onnx graphs through ONNX Runtime with a cached CPU session.
+[`InferenceModel`](/docs/api/ml/inference-model) backend that runs .onnx graphs through ONNX Runtime with a cached CPU session.
 
 When mne-cpp is configured without `USE_ONNXRUNTIME` every method either throws `std::runtime_error` (`predict`) or returns false / logs a warning (`load`, `save`), so the same client code compiles and links on minimal builds and on WebAssembly without conditional call sites.
 
 ```cpp title="src/examples/ex_ml/main.cpp"
-std::unique_ptr<MlModel> model = std::make_unique<MlOnnxModel>();
+std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
 const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
-const MlTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
-const std::string classes = static_cast<MlOnnxModel&>(*model).metadata("classes");
+const Tensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
+const std::string classes = static_cast<ONNXModel&>(*model).metadata("classes");
 ```
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    MlModel <|-- MlOnnxModel
-    click MlModel href "../../ml/ml-model/"
+    InferenceModel <|-- ONNXModel
+    click InferenceModel href "../../ml/inference-model/"
 ```
 
 ---
 
 ## Public Methods
 
-### MlOnnxModel()
+### ONNXModel()
 
 Default constructor.
 
 ---
 
-### ~MlOnnxModel()
+### ~ONNXModel()
 
 Destructor.
 
@@ -56,12 +56,12 @@ Run inference on the given input tensor.
 
 **Parameters:**
 
-- **input** : *const [MlTensor](/docs/api/ml/ml-tensor) &*
+- **input** : *const [Tensor](/docs/api/ml/tensor) &*
   The input data.
 
 **Returns:**
 
-- *[MlTensor](/docs/api/ml/ml-tensor)* — The prediction result.
+- *[Tensor](/docs/api/ml/tensor)* — The prediction result.
 
 ---
 
@@ -107,7 +107,7 @@ Load a model from disk.
 
 **Returns:**
 
-- *MlTaskType* — The task type this model is configured for.
+- *ModelTask* — The task type this model is configured for.
 
 ---
 
@@ -134,7 +134,7 @@ Load a model from disk.
 
 ## Example
 
-- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer.
+- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 - Full source: [`src/examples/ex_ml/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ml/main.cpp)
 - Build target: `ex_ml` (runs under CTest)
 
@@ -142,19 +142,19 @@ Load a model from disk.
 
 ### [ex_ml](../../examples/ml/ex_ml.mdx)
 
-ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer.
+ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
 ````cpp title="src/examples/ex_ml/main.cpp, line 92"
 #ifdef MNE_USE_ONNXRUNTIME
-    std::unique_ptr<MlModel> model = std::make_unique<MlOnnxModel>();
+    std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
     const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
-    const MlTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
-    const std::string classes = static_cast<MlOnnxModel&>(*model).metadata("classes");
+    const Tensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
+    const std::string classes = static_cast<ONNXModel&>(*model).metadata("classes");
     // NumPy: softmax(x @ W + b) = [[0.6681878, 0.33181223], [0.00235232, 0.9976477]]
     Matrix2f expected;
     expected << 0.6681878f, 0.33181223f, 0.00235232f, 0.9976477f;
     ok &= expect(loaded && model->modelType() == "onnx" && probabilities.shape() == std::vector<int64_t>({2, 2}) && (probabilities.toMatrixXf() - expected).cwiseAbs().maxCoeff() < 1e-6f && classes == "rest,task",
-                 std::format("MlOnnxModel: p(task) = {:g}, {:g} match NumPy; classes '{}'", probabilities.matrix()(0, 1), probabilities.matrix()(1, 1), classes));
+                 std::format("ONNXModel: p(task) = {:g}, {:g} match NumPy; classes '{}'", probabilities.matrix()(0, 1), probabilities.matrix()(1, 1), classes));
 ````
 
 ## Authors of this file

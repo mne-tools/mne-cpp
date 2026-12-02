@@ -95,7 +95,6 @@ The data model of `mne_core` holds no file I/O; these functions read and write i
 | `read_evoked()` | `fiff/fiff_evoked_io.h` | One evoked response of a FIFF file by condition, with baseline correction and projection | `mne.read_evokeds(condition=...)` |
 | `read_evokeds()`, `write_evokeds()` | `fiff/fiff_evoked_io.h` | All or selected evoked responses of a FIFF file as an `EvokedSet`, and writing one | `mne.read_evokeds()`, `mne.write_evokeds()` |
 | `read_cov()`, `write_cov()` | `fiff/fiff_cov_io.h` | A noise covariance as stored in `-cov.fif` files | `mne.read_cov()`, `mne.write_cov()` |
-| `read_dig_polhemus_isotrak()`, `read_polhemus_fastscan()`, `read_dig_captrak()`, `read_dig_egi()`, `read_dig_localite()`, `read_dig_dat()` | `fiff/fiff_montage_io.h` | A `DigMontage` from the digitizer formats of Polhemus, BrainVision CapTrak, EGI, Localite and Neuroscan | `mne.channels.read_dig_*()` |
 
 ### Readers of Other Formats (`io/edf`, `io/brainvision`)
 

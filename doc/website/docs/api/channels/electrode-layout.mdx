@@ -7,9 +7,9 @@ sidebar_position: 58
 
 # ElectrodeLayout
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/layoutloader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layoutloader.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/asa_electrode_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/asa_electrode_reader.h)
 
-`#include <mne/channels/layoutloader.h>`
+`#include <mne/channels/asa_electrode_reader.h>`
 
 ```cpp
 struct mne::ElectrodeLayout
@@ -19,7 +19,7 @@ The electrodes of an .elc file, in file order.
 
 ```cpp title="src/examples/ex_channels/main.cpp"
 // ANT .elc electrode file: names, 3-D positions and their unit
-const std::optional<ElectrodeLayout> cap = LayoutLoader::read_elc(dir / "cap.elc");
+const std::optional<ElectrodeLayout> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
 ```
 
 ---
@@ -39,9 +39,9 @@ Channels library: montages, layouts and selections.
 ````cpp title="src/examples/ex_channels/main.cpp, line 325"
                                   "Labels\nFp1\tCz\n";
 // ANT .elc electrode file: names, 3-D positions and their unit
-const std::optional<ElectrodeLayout> cap = LayoutLoader::read_elc(dir / "cap.elc");
+const std::optional<ElectrodeLayout> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
 ok &= expect(cap && cap->names == StringList({"Fp1", "Cz"}) && cap->unit == "mm" && cap->positions_3d.size() == 2 && cap->positions_3d[1] == Vector3d(0.0, 0.0, 87.0),
-             "LayoutLoader reads the electrode names, positions and unit of an .elc file");
+             "ASAElectrodeReader reads the electrode names, positions and unit of an .elc file");
 ````
 
 ## Authors of this file

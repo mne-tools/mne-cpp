@@ -40,7 +40,7 @@ const auto written = mne::write_mat_file(matPath, "ex_math", {{"data", matrix}, 
 ### write_mat_file(path, creator, variables)
 
 ```cpp
-[Expected](/docs/api/base/expected)< void > write_mat_file(const std::filesystem::path & path, std::string_view creator, std::initializer_list< [MatVariable](/docs/api/math/mat-variable) > variables);
+[Expected](/docs/api/base/expected)< void > write_mat_file(const std::filesystem::path & path, std::string_view creator, std::initializer_list< [MATVariable](/docs/api/math/mat-variable) > variables);
 ```
 
 Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
@@ -53,7 +53,7 @@ Writes matrices as double arrays to an uncompressed MATLAB Level 5 MAT-file.
 - **creator** : *std::string_view*
   Named in the file's text header ("MATLAB 5.0 MAT-file, created by &lt;creator&gt;").
 
-- **variables** : *std::initializer_list&lt; [MatVariable](/docs/api/math/mat-variable) &gt;*
+- **variables** : *std::initializer_list&lt; [MATVariable](/docs/api/math/mat-variable) &gt;*
   Variables in the order they are written.
 
 **Returns:**

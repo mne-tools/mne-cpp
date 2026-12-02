@@ -23,7 +23,7 @@ The networks equal those `mne::compute_connectivity` computes from the trials in
 
 ```cpp title="src/examples/ex_dsp_rt/main.cpp"
 RtConnectivity rtConnectivity(settings, 5); // networks of the five newest trials
-std::vector<Network> networks;
+std::vector<ConnectivityNetwork> networks;
 for (const MatrixXd& trial : trials) {
     networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
 }
@@ -37,7 +37,7 @@ for (const MatrixXd& trial : trials) {
 
 **Parameters:**
 
-- **settings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings)*
+- **settings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data)*
   Methods, sampling rate, FFT size, window type, frequency bins and node positions; trials it already holds start the window.
 
 - **trials** : *int*
@@ -58,7 +58,7 @@ A trial of another size than those in the window starts the window over.
 
 **Returns:**
 
-- *std::vector&lt; [Network](/docs/api/connectivity/network) &gt;* — One network per method of the settings.
+- *std::vector&lt; [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &gt;* — One network per method of the settings.
 
 ---
 
@@ -66,7 +66,7 @@ A trial of another size than those in the window starts the window over.
 
 **Returns:**
 
-- *std::vector&lt; [Network](/docs/api/connectivity/network) &gt;* — The networks of the trials in the window, e.g. after the methods changed; none for an empty window.
+- *std::vector&lt; [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &gt;* — The networks of the trials in the window, e.g. after the methods changed; none for an empty window.
 
 ---
 
@@ -83,7 +83,7 @@ A trial of another size than those in the window starts the window over.
 
 **Returns:**
 
-- *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &* — The settings with the trials of the window, to change the methods, frequency bins or window type; the kept spectra stay valid for a change of methods.
+- *[ConnectivityData](/docs/api/connectivity/connectivity-data) &* — The settings with the trials of the window, to change the methods, frequency bins or window type; the kept spectra stay valid for a change of methods.
 
 ---
 
@@ -108,11 +108,11 @@ DSP real-time workers: averaging, covariance, noise spectrum, connectivity, HPI 
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 231"
 RtConnectivity rtConnectivity(settings, 5); // networks of the five newest trials
-std::vector<Network> networks;
+std::vector<ConnectivityNetwork> networks;
 for (const MatrixXd& trial : trials) {
     networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
 }
-ConnectivitySettings newest = settings;
+ConnectivityData newest = settings;
 newest.append(std::span(trials).last(5));
 const MatrixXd offline = compute_connectivity(newest).front().connectivity_matrix();
 const MatrixXd online = networks.front().connectivity_matrix();

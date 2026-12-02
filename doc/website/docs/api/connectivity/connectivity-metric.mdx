@@ -1,26 +1,26 @@
 ---
-id: abstract-metric
-title: "mne::AbstractMetric"
-sidebar_label: AbstractMetric
+id: connectivity-metric
+title: "mne::ConnectivityMetric"
+sidebar_label: ConnectivityMetric
 sidebar_position: 8
 ---
 
-# AbstractMetric
+# ConnectivityMetric
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/abstractmetric.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/abstractmetric.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/connectivity_metric.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/connectivity_metric.h)
 
-`#include <mne/connectivity/abstractmetric.h>`
+`#include <mne/connectivity/connectivity_metric.h>`
 
 ```cpp
-class mne::AbstractMetric
+class mne::ConnectivityMetric
 ```
 
 Common base of the connectivity metrics.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
 settings.setConnectivityMethods({"COH", "PLV", "WPLI"});
-std::vector<Network> networks = compute_connectivity(settings);
-for (Network network : networks) {
+std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
+for (ConnectivityNetwork network : networks) {
     network.set_frequency_range(8.0f, 12.0f); // average the per-bin weights over the alpha band
     std::println("{} 0-1: {:g}", network.method(), edgeWeight(network, 0, 1));
 }
@@ -30,31 +30,31 @@ for (Network network : networks) {
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- Coherence
+    ConnectivityMetric <|-- Coherence
     click Coherence href "../../connectivity/coherence/"
-    AbstractMetric <|-- Coherency
+    ConnectivityMetric <|-- Coherency
     click Coherency href "../../connectivity/coherency/"
-    AbstractMetric <|-- Correlation
+    ConnectivityMetric <|-- Correlation
     click Correlation href "../../connectivity/correlation/"
-    AbstractMetric <|-- CrossCorrelation
+    ConnectivityMetric <|-- CrossCorrelation
     click CrossCorrelation href "../../connectivity/cross-correlation/"
-    AbstractMetric <|-- DebiasedSquaredWeightedPhaseLagIndex
+    ConnectivityMetric <|-- DebiasedSquaredWeightedPhaseLagIndex
     click DebiasedSquaredWeightedPhaseLagIndex href "../../connectivity/debiased-squared-weighted-phase-lag-index/"
-    AbstractMetric <|-- DirectedTransferFunction
+    ConnectivityMetric <|-- DirectedTransferFunction
     click DirectedTransferFunction href "../../connectivity/directed-transfer-function/"
-    AbstractMetric <|-- GrangerCausality
+    ConnectivityMetric <|-- GrangerCausality
     click GrangerCausality href "../../connectivity/granger-causality/"
-    AbstractMetric <|-- ImagCoherence
+    ConnectivityMetric <|-- ImagCoherence
     click ImagCoherence href "../../connectivity/imag-coherence/"
-    AbstractMetric <|-- PartialDirectedCoherence
+    ConnectivityMetric <|-- PartialDirectedCoherence
     click PartialDirectedCoherence href "../../connectivity/partial-directed-coherence/"
-    AbstractMetric <|-- PhaseLagIndex
+    ConnectivityMetric <|-- PhaseLagIndex
     click PhaseLagIndex href "../../connectivity/phase-lag-index/"
-    AbstractMetric <|-- PhaseLockingValue
+    ConnectivityMetric <|-- PhaseLockingValue
     click PhaseLockingValue href "../../connectivity/phase-locking-value/"
-    AbstractMetric <|-- UnbiasedSquaredPhaseLagIndex
+    ConnectivityMetric <|-- UnbiasedSquaredPhaseLagIndex
     click UnbiasedSquaredPhaseLagIndex href "../../connectivity/unbiased-squared-phase-lag-index/"
-    AbstractMetric <|-- WeightedPhaseLagIndex
+    ConnectivityMetric <|-- WeightedPhaseLagIndex
     click WeightedPhaseLagIndex href "../../connectivity/weighted-phase-lag-index/"
 ```
 
@@ -62,9 +62,9 @@ classDiagram
 
 ## Public Methods
 
-### AbstractMetric()
+### ConnectivityMetric()
 
-Constructs a [`AbstractMetric`](/docs/api/connectivity/abstract-metric) object.
+Constructs a [`ConnectivityMetric`](/docs/api/connectivity/connectivity-metric) object.
 
 ---
 

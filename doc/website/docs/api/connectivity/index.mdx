@@ -18,27 +18,27 @@ The library is organized into three groups of classes:
 
 | Group | Key Classes | Role |
 |-------|-------------|------|
-| **API** | `Connectivity`, `ConnectivitySettings` | User-facing entry point — configure inputs, select metrics, launch computation |
+| **API** | `Connectivity`, `ConnectivityData` | User-facing entry point — configure inputs, select metrics, launch computation |
 | **Metrics** | One class per metric (e.g., `ConnectivityPLI`) | Implement the spectral/statistical estimator for each measure |
-| **Network containers** | `Network`, `NetworkNode`, `NetworkEdge` | Store and query the resulting connectivity graph |
+| **Network containers** | `ConnectivityNetwork`, `NetworkNode`, `NetworkEdge` | Store and query the resulting connectivity graph |
 
 ### Data Flow
 
 ```mermaid
 flowchart LR
-    A[ConnectivitySettings] --> B[compute_connectivity]
+    A[ConnectivityData] --> B[compute_connectivity]
     B --> C1[Metric 1]
     B --> C2[Metric 2]
-    C1 --> D[Network]
+    C1 --> D[ConnectivityNetwork]
     C2 --> D
     D --> E[NetworkNode / NetworkEdge]
 ```
 
-1. The user populates a `ConnectivitySettings` object with trial data, node positions, desired metrics, and sampling frequency.
+1. The user populates a `ConnectivityData` object with trial data, node positions, desired metrics, and sampling frequency.
 2. `compute_connectivity()` dispatches each requested metric to its dedicated class.
-3. Results are returned as one `Network` per metric, containing `NetworkNode` and `NetworkEdge` objects.
+3. Results are returned as one `ConnectivityNetwork` per metric, containing `NetworkNode` and `NetworkEdge` objects.
 
-`NetworkEdge` instances are stored as smart pointers, which keeps memory usage manageable for large, fully connected graphs. `Network` also exposes functions for distance-matrix computation, basic graph measures, and weight-based thresholding.
+`NetworkEdge` instances are stored as smart pointers, which keeps memory usage manageable for large, fully connected graphs. `ConnectivityNetwork` also exposes functions for distance-matrix computation, basic graph measures, and weight-based thresholding.
 
 ### Trial-Based Computation
 
@@ -63,15 +63,15 @@ MNE::read_events("sample_audvis_raw-eve.fif", events);
 Epochs data = Epochs::readEpochs(raw, events, -0.1f, 0.4f, 3, {}, {}, picks);
 
 // Configure connectivity
-ConnectivitySettings settings;
+ConnectivityData settings;
 settings.setNodePositions(raw.info, picks);
 settings.setConnectivityMethods(QStringList() << "pli" << "imagcohy");
 settings.setSamplingFrequency(raw.info.sfreq);
 for (const std::shared_ptr<EpochData>& pItem : data)
     settings.append(pItem->data);
 
-// Compute — returns one Network per metric
-std::vector<Network> networks = compute_connectivity(settings);
+// Compute — returns one ConnectivityNetwork per metric
+std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
 ```
 
 Source-level connectivity works identically — pass source-localized signals instead of sensor-level data.
@@ -94,11 +94,11 @@ Source-level connectivity works identically — pass source-localized signals in
 
 ### Metric Classes
 
-Every metric inherits from `AbstractMetric` and implements the same computation interface, so new metrics can be added by subclassing.
+Every metric inherits from `ConnectivityMetric` and implements the same computation interface, so new metrics can be added by subclassing.
 
 | Class | Description | MNE-Python (`mne-connectivity`) |
 |---|---|---|
-| `AbstractMetric` | Base class providing common FFT, windowing, and trial-accumulation logic | `mne_connectivity.base` |
+| `ConnectivityMetric` | Base class providing common FFT, windowing, and trial-accumulation logic | `mne_connectivity.base` |
 | `Coherence` | Frequency-domain magnitude-squared coherence | `spectral_connectivity_epochs(method='coh')` |
 | `Coherency` | Complex-valued coherency (preserves phase information) | `spectral_connectivity_epochs(method='cohy')` |
 | `ImagCoherence` | Imaginary part of coherency — robust to volume-conduction artefacts | `spectral_connectivity_epochs(method='imcoh')` |
@@ -109,12 +109,13 @@ Every metric inherits from `AbstractMetric` and implements the same computation 
 | `WeightedPhaseLagIndex` | Weighted PLI — weights by magnitude of imaginary part | `spectral_connectivity_epochs(method='wpli')` |
 | `UnbiasedSquaredPhaseLagIndex` | Variance-corrected squared PLI (uPLI²) | `spectral_connectivity_epochs(method='dpli')` |
 | `DebiasedSquaredWeightedPhaseLagIndex` | Bias-corrected squared WPLI (dWPLI²) | `spectral_connectivity_epochs(method='wpli2_debiased')` |
+| `AmplitudeEnvelopeCorrelation` | Amplitude envelope correlation (AEC) and its orthogonalized, leakage-corrected form, on matrices of band-limited signals (`connectivity/metrics/amplitude_envelope_correlation.h`) | `envelope_correlation` |
 
 ### Network Containers
 
 | Class | Description | MNE-Python |
 |---|---|---|
-| `Network` | Graph container with nodes, edges, connectivity matrix, and graph metrics (degree, distribution, thresholding) | `mne_connectivity.Connectivity` |
+| `ConnectivityNetwork` | Graph container with nodes, edges, connectivity matrix, and graph metrics (degree, distribution, thresholding) | `mne_connectivity.Connectivity` |
 | `NetworkNode` | Single network node with 3D position and incident edge list | — |
 | `NetworkEdge` | Weighted connection between two nodes with per-frequency-bin weights and threshold support | — |
 
@@ -122,16 +123,16 @@ Every metric inherits from `AbstractMetric` and implements the same computation 
 
 | Class / Struct | Description |
 |---|---|
-| `ConnectivitySettings` | Complete computation configuration: input trial data, metric selection, sampling frequency, FFT size, window type, node positions |
-| `ConnectivitySettings::IntermediateTrialData` | Per-trial frequency-domain data: raw spectra, cross-spectral matrices, tapered spectra |
-| `ConnectivitySettings::IntermediateSumData` | Accumulated spectral data across all trials for final normalisation |
-| `VisualizationInfo` | Colourmap, node/edge RGBA colours, and visualisation method settings |
+| `ConnectivityData` | Complete computation configuration: input trial data, metric selection, sampling frequency, FFT size, window type, node positions |
+| `ConnectivityData::IntermediateTrialData` | Per-trial frequency-domain data: raw spectra, cross-spectral matrices, tapered spectra |
+| `ConnectivityData::IntermediateSumData` | Accumulated spectral data across all trials for final normalisation |
+| `NetworkStyle` | Colourmap, node/edge RGBA colours, and visualisation method settings |
 
 ### Static Entry Points
 
 | Function | Description |
 |---|---|
-| `compute_connectivity(settings)` | Dispatches computation: returns one `Network` per requested metric |
+| `compute_connectivity(settings)` | Dispatches computation: returns one `ConnectivityNetwork` per requested metric |
 
 ## Doxygen Reference
 

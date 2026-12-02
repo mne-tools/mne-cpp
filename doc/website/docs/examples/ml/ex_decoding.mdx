@@ -37,20 +37,19 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
+| [`CSP`](../../api/ml/csp.mdx) | Machine Learning |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
-| [`ICALabel`](../../api/ml/ica-label-result.mdx) | Machine Learning |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`SPoC`](../../api/ml/s-po-c.mdx) | Machine Learning |
+| [`SSD`](../../api/ml/ssd.mdx) | Machine Learning |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
-| [`Brush`](../../api/viz/brush.mdx) | Visualization |
-| [`ICALabel`](../../api/ml/ml-ica-label.mdx) | Machine Learning |
 
 ## Used in the API reference
 
-- [CSP](../../api/ml/decoding-csp.mdx)
-- [SPoC](../../api/ml/decoding-spoc.mdx)
-- [SSD](../../api/ml/decoding-ssd.mdx)
-- [ICALabel](../../api/ml/ica-label-result.mdx)
-- [ICALabel](../../api/ml/ml-ica-label.mdx)
+- [CSP](../../api/ml/csp.mdx)
+- [ICALabel](../../api/ml/ica-label.mdx)
+- [SPoC](../../api/ml/s-po-c.mdx)
+- [SSD](../../api/ml/ssd.mdx)
 - [DisplayList](../../api/viz/display-list.mdx)
 - [Font](../../api/viz/font.mdx)
 - [TextMetrics](../../api/viz/text-metrics.mdx)
@@ -386,13 +385,13 @@ int main(int argc, char* argv[])
     }
 
     //! [ica_label_classify]
-    const std::vector<ICALabel> labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
-    const std::vector<int> reject = ICALabel::findArtifactComponents(labels); // indices to drop before back-projection
-    for (const ICALabel& label : labels) {
-        std::println("component {} {} confidence {:g}", label.componentIndex, ICALabel::labelToString(label.label), label.confidence);
+    const ICALabel labels = ICALabel::classify(icaSources, eog, ecg, kSFreq);
+    const std::vector<int> reject = labels.artifactComponents(); // indices to drop before back-projection
+    for (std::size_t k = 0; k < labels.size(); ++k) {
+        std::println("component {} {} confidence {:g}", k, ICALabel::labelToString(labels.labels()[k]), labels.confidences()[k]);
     }
     //! [ica_label_classify]
-    ok &= expect(labels.size() == 4 && labels[0].label == ICAComponentLabel::Eog && labels[1].label == ICAComponentLabel::Ecg && labels[2].label == ICAComponentLabel::Muscle && labels[3].label == ICAComponentLabel::Brain,
+    ok &= expect(labels.size() == 4 && labels.labels()[0] == ICAComponentLabel::Eog && labels.labels()[1] == ICAComponentLabel::Ecg && labels.labels()[2] == ICAComponentLabel::Muscle && labels.labels()[3] == ICAComponentLabel::Brain,
                  "ICA labels: EOG, ECG, muscle, brain");
     ok &= expect(reject == std::vector<int>({0, 1, 2}), "components 0-2 are rejected");
 
@@ -429,21 +428,22 @@ int main(int argc, char* argv[])
     constexpr int kShown = 800;
     viz::DisplayList components;
     for (std::size_t k = 0; k < std::min<std::size_t>(labels.size(), 4); ++k) {
-        const ICALabel& label = labels[k];
-        if (label.componentIndex < 0 || label.componentIndex >= icaSources.rows()) {
+        const ICAComponentLabel label = labels.labels()[k];
+        const auto component = static_cast<Index>(k);
+        if (component >= icaSources.rows()) {
             continue;
         }
-        std::vector<std::pair<std::string, VectorXd>> series{{std::format("component {}", label.componentIndex), icaSources.row(label.componentIndex).transpose()}};
-        if (label.label == ICAComponentLabel::Eog) {
+        std::vector<std::pair<std::string, VectorXd>> series{{std::format("component {}", k), icaSources.row(component).transpose()}};
+        if (label == ICAComponentLabel::Eog) {
             series.emplace_back("EOG reference", eog.row(0).transpose());
-        } else if (label.label == ICAComponentLabel::Ecg) {
+        } else if (label == ICAComponentLabel::Ecg) {
             series.emplace_back("ECG reference", ecg.row(0).transpose());
         }
         const std::size_t row = k / 2;
         const std::size_t column = k % 2;
         place(components,
-              trace_chart(std::format("component {}: {} ({:.0f} % confidence)", label.componentIndex, ICALabel::labelToString(label.label),
-                                      100.0 * label.confidence),
+              trace_chart(std::format("component {}: {} ({:.0f} % confidence)", k, ICALabel::labelToString(label),
+                                      100.0 * labels.confidences()[k]),
                           series, kShown, 560, 240, metrics, font),
               560.0 * static_cast<double>(column), 240.0 * static_cast<double>(row));
     }

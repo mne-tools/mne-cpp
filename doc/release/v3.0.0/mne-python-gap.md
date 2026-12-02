@@ -146,13 +146,13 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.channels.DigMontage` | partial | mne::DigPointSet | no channel-name→position montage API |
 | `mne.channels.combine_channels` | partial | mne::ChannelDerivation::apply | weighted sums only; no median/std |
 | `mne.channels.compute_dev_head_t` | partial | mne::fitMatchedPoints | rigid point fit; no montage-HPI extraction |
-| `mne.channels.find_ch_adjacency` | partial | mne::StatsAdjacency::fromChannelPositions | distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates |
+| `mne.channels.find_ch_adjacency` | partial | mne::Adjacency::fromChannelPositions | distance threshold (3x median nearest neighbour), not mne's Delaunay or system templates |
 | `mne.channels.generate_2d_layout` | partial | mne::LayoutMaker::make_layout | projects 3-D points; no direct 2-D input |
 | `mne.channels.make_dig_montage` | partial | DigPointSet(std::vector<DigPoint>) | no name→position mapping |
 | `mne.channels.make_standard_montage` | partial | mne::StandardMontage::montage | standard_1005 (and its 10-20/10-10 subsets) from mne's bundled table; the other kinds (biosemi, easycap, GSN-HydroCel, ...) and fiducials are not bundled |
-| `mne.channels.read_custom_montage` | partial | mne::LayoutLoader::read_elc | .elc only; no .sfp/.loc/.bvef |
-| `mne.channels.read_vectorview_selection` | partial | mne::SelectionIO::read_sel | reads .sel; no name filter or space fixing |
-| `mne.read_vectorview_selection` | partial | SelectionIO::read_sel | reads .sel; no name filter or space fixing |
+| `mne.channels.read_custom_montage` | partial | mne::ASAElectrodeReader::read_elc | .elc only; no .sfp/.loc/.bvef |
+| `mne.channels.read_vectorview_selection` | partial | mne::ChannelSelectionFile::read_sel | reads .sel; no name filter or space fixing |
+| `mne.read_vectorview_selection` | partial | ChannelSelectionFile::read_sel | reads .sel; no name filter or space fixing |
 | `mne.channels.compute_native_head_t` | missing | — | native->head transform not ported |
 | `mne.channels.equalize_channels` | missing | — |  |
 | `mne.channels.find_layout` | missing | — | no automatic layout selection |
@@ -216,7 +216,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.minimum_norm.resolution_metrics` | partial | mne::InvResolutionMatrix::peakLocalisationError/spatialSpread | peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode |
 | `mne.read_dipole` | partial | InvEcdSet::read_dipoles_dip | .dip only; .bdip is write-only |
 | `mne.read_source_estimate` | partial | InvSourceEstimate::read, read_w | .stc/.w only; no .h5 |
-| `mne.stc_near_sensors` | partial | IeegSurfaceMap::weights | surface weights only; the caller multiplies them with the contact data |
+| `mne.stc_near_sensors` | partial | IEEGSurfaceMap::weights | surface weights only; the caller multiplies them with the contact data |
 | `mne.DipoleFixed` | missing | — |  |
 | `mne.MixedSourceEstimate` | missing | — | mixed STC not ported |
 | `mne.MixedVectorSourceEstimate` | missing | — | mixed vector STC not ported |
@@ -299,7 +299,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
 | `mne.decoding.FilterEstimator` | partial | FirFilter::filterData | filters exist; no transformer wrapper |
-| `mne.decoding.SpatialFilter` | partial | DecodingCsp::filters/patterns | no shared base class; each decoder has its own filters/patterns |
+| `mne.decoding.SpatialFilter` | partial | CSP::filters/patterns | no shared base class; each decoder has its own filters/patterns |
 | `mne.decoding.TemporalFilter` | partial | FirFilter::filterData | no transformer wrapper |
 | `mne.decoding.TimeFrequency` | partial | MorletTfr::computeMultiChannel | no transformer; power only |
 | `mne.decoding.EMS` | missing | — | eigenvector method |

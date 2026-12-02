@@ -42,7 +42,7 @@ IEEG library: group sEEG contacts into a lead, derive a bipolar montage and pain
  * @param[in] pairs          The bipolar pairs.
  * @param[in] amplitude      Amplitude of the 6 Hz oscillation of each contact, in the order of the contacts.
  */
-void writeBipolarFigure(const IeegImplantation& implantation, const std::vector<IeegBipolarPair>& pairs, const Eigen::VectorXd& amplitude)
+void writeBipolarFigure(const IEEGImplantation& implantation, const std::vector<IeegBipolarPair>& pairs, const Eigen::VectorXd& amplitude)
 {
     using namespace mne::viz;
     // One second at 500 Hz: each contact's own 6 Hz oscillation plus a common 1.5 Hz reference signal

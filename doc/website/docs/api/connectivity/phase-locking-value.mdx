@@ -7,13 +7,13 @@ sidebar_position: 3
 
 # PhaseLockingValue
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/phaselockingvalue.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/phaselockingvalue.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/phase_locking_value.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/phase_locking_value.h)
 
 :::info[Python equivalent]
 `mne_connectivity.spectral_connectivity_epochs (method='plv')` in MNE-Python.
 :::
 
-`#include <mne/connectivity/phaselockingvalue.h>`
+`#include <mne/connectivity/phase_locking_value.h>`
 
 ```cpp
 class mne::PhaseLockingValue
@@ -23,12 +23,12 @@ Computes the Phase Locking Value of Lachaux et al.
 
 (HBM 1999).
 
-Each cross-spectral sample is divided by its magnitude (yielding a unit complex number that encodes only the instantaneous phase difference) and averaged across trials; PLV is the magnitude of that average. Per- trial normalised cross-spectra are accumulated in `ConnectivitySettings::IntermediateSumData` and the resulting edge weights are averaged over the frequency window defined on [`AbstractMetric`](/docs/api/connectivity/abstract-metric).
+Each cross-spectral sample is divided by its magnitude (yielding a unit complex number that encodes only the instantaneous phase difference) and averaged across trials; PLV is the magnitude of that average. Per- trial normalised cross-spectra are accumulated in `ConnectivityData::IntermediateSumData` and the resulting edge weights are averaged over the frequency window defined on [`ConnectivityMetric`](/docs/api/connectivity/connectivity-metric).
 
 Phase Locking Value estimator (Lachaux et al. 1999); amplitude-independent phase coupling, sensitive to zero-lag.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network plv = PhaseLockingValue::calculate(settings);
+ConnectivityNetwork plv = PhaseLockingValue::calculate(settings);
 plv.set_frequency_range(8.0f, 12.0f);
 ```
 
@@ -36,8 +36,8 @@ plv.set_frequency_range(8.0f, 12.0f);
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- PhaseLockingValue
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- PhaseLockingValue
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -58,12 +58,12 @@ Calculates the phase locking value between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -81,9 +81,9 @@ Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 225"
 dswpli.set_frequency_range(8.0f, 12.0f);
-Network plv = PhaseLockingValue::calculate(settings);
+ConnectivityNetwork plv = PhaseLockingValue::calculate(settings);
 plv.set_frequency_range(8.0f, 12.0f);
-for (const Network* network : {&pli, &wpli, &uspli, &dswpli, &plv}) {
+for (const ConnectivityNetwork* network : {&pli, &wpli, &uspli, &dswpli, &plv}) {
     const double w01 = edgeWeight(*network, 0, 1);
     const double w02 = edgeWeight(*network, 0, 2);
     ok &= expect(w01 > w02 + 0.3,

@@ -19,21 +19,21 @@ sidebar_position: 5
 class mne::GrangerCausality
 ```
 
-[`Spectral`](/docs/api/math/spectral) Granger Causality estimator (Geweke 1982 formulation).
+Spectral Granger Causality estimator (Geweke 1982 formulation).
 
-For every ordered channel pair (j -&gt; i) the estimator fits an MVAR model to the trial-concatenated time series via [`MvarModel`](/docs/api/connectivity/mvar-model) and evaluates the log ratio of the unconditional and conditional spectra of `X_i`, `GC_{j->i}`(f) = ln( S_\{ii\}(f) / ( S_\{ii\}(f) - (Sigma_\{jj\} - Sigma_\{ij\}^2 / Sigma_\{ii\}) * |H_\{ij\}(f)|^2 ) ). The resulting [`Network`](/docs/api/connectivity/network) is directional and stores the band-averaged GC value as edge weight.
+For every ordered channel pair (j -&gt; i) the estimator fits an MVAR model to the trial-concatenated time series via [`MVARModel`](/docs/api/connectivity/mvar-model) and evaluates the log ratio of the unconditional and conditional spectra of `X_i`, `GC_{j->i}`(f) = ln( S_\{ii\}(f) / ( S_\{ii\}(f) - (Sigma_\{jj\} - Sigma_\{ij\}^2 / Sigma_\{ii\}) * |H_\{ij\}(f)|^2 ) ). The resulting [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) is directional and stores the band-averaged GC value as edge weight.
 
-[`Spectral`](/docs/api/math/spectral) Granger Causality estimator; directional, MVAR-based. 
+Spectral Granger Causality estimator; directional, MVAR-based. 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
+ConnectivityNetwork granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
 ```
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- GrangerCausality
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- GrangerCausality
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -54,12 +54,12 @@ Calculates spectral Granger causality between all channel pairs.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -76,10 +76,10 @@ Calculates spectral Granger causality between all channel pairs.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 268"
-Network granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
-Network dtf = DirectedTransferFunction::calculate(settings);
-Network pdc = PartialDirectedCoherence::calculate(settings);
-for (const Network* network : {&granger, &dtf, &pdc}) {
+ConnectivityNetwork granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
+ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
+ConnectivityNetwork pdc = PartialDirectedCoherence::calculate(settings);
+for (const ConnectivityNetwork* network : {&granger, &dtf, &pdc}) {
     const double forward = edgeWeight(*network, 0, 1);
     const double backward = edgeWeight(*network, 1, 0);
     ok &= expect(forward > 2.0 * backward,

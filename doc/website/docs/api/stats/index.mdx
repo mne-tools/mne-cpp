@@ -20,43 +20,39 @@ Dependencies: `mne_base`, `mne_math`, `mne_io`, Qt6::Core, Eigen3.
 
 | Class / Struct | Header | Description |
 |---|---|---|
-| `StatsTtest` | `stats/stats_ttest.h` | One-sample, paired, and independent t-tests |
-| `StatsTtestResult` | `stats/stats_ttest.h` | Result structure for t-tests (t-statistics, p-values, df) |
-| `StatsFtest` | `stats/stats_ftest.h` | One-way ANOVA F-test |
-| `StatsFtestResult` | `stats/stats_ftest.h` | Result structure for F-tests (F-statistics, p-values, df) |
-| `StatsCluster` | `stats/stats_cluster.h` | Cluster-based permutation testing |
-| `StatsClusterResult` | `stats/stats_cluster.h` | Result structure for cluster permutation tests |
-| `StatsCovEstimators` | `stats/stats_cov_estimators.h` | Covariance estimators (Ledoit-Wolf shrinkage) |
-| `StatsAdjacency` | `stats/stats_adjacency.h` | Adjacency matrix construction from channel positions or source spaces |
-| `StatsMcCorrection` | `stats/stats_correction.h` | Multiple comparison correction (Bonferroni, Holm-Bonferroni, FDR) |
+| `TTest` | `stats/t_test.h` | One-sample, paired, and independent t-tests; holds the t-statistics, p-values and df |
+| `FTest` | `stats/f_test.h` | One-way ANOVA F-test; holds the F-statistics, p-values and df |
+| `ClusterPermutationTest` | `stats/cluster_permutation_test.h` | Cluster-based permutation testing; holds the statistic map, the clusters and their p-values |
+| `CovarianceEstimator` | `stats/covariance_estimator.h` | Covariance estimators (Ledoit-Wolf shrinkage) |
+| `Adjacency` | `stats/adjacency.h` | Adjacency matrix construction from channel positions or source spaces |
+| `MultipleComparisonCorrection` | `stats/multiple_comparison_correction.h` | Multiple comparison correction (Bonferroni, Holm-Bonferroni, FDR) |
 | `StatsSourceMetrics` | `stats/stats_source_metrics.h` | Source-space evaluation metrics (localization error, spatial dispersion) |
 
 ### Enumerations (`stats/stats_types.h`)
 
 | Enum | Values | Description |
 |---|---|---|
-| `StatsTailType` | `Left`, `Right`, `Both` | Tail type for statistical tests |
-| `StatsCorrection` | `None`, `Bonferroni`, `Fdr`, `ClusterPermutation` | Multiple comparison correction method |
+| `Tail` | `Left`, `Right`, `Both` | Tail type for statistical tests |
 
 ---
 
-## StatsTtest
+## TTest
 
 Parametric t-tests: one-sample, paired, and independent two-sample.
 
 ```cpp
-#include <mne/stats/stats_ttest.h>
+#include <mne/stats/t_test.h>
 
 // One-sample t-test (each column tested against mu=0)
 Eigen::MatrixXd data(30, 100);  // 30 subjects × 100 time points
-auto result = mne::StatsTtest::oneSample(data, 0.0, mne::StatsTailType::Both);
+auto result = mne::TTest::oneSample(data, 0.0, mne::Tail::Both);
 // result.matTstat: 1 × 100 t-statistics
 // result.matPval:  1 × 100 p-values
 // result.degreesOfFreedom: 29
 
 // Paired t-test
 Eigen::MatrixXd condA(30, 100), condB(30, 100);
-auto paired = mne::StatsTtest::paired(condA, condB);
+auto paired = mne::TTest::paired(condA, condB);
 ```
 
 ### Methods
@@ -67,7 +63,7 @@ auto paired = mne::StatsTtest::paired(condA, condB);
 | `paired(dataA, dataB, tail)` | Paired t-test. Tests `dataA - dataB` against 0. |
 | `independent(dataA, dataB, tail)` | Independent two-sample t-test. |
 
-### StatsTtestResult
+### Results
 
 | Member | Type | Description |
 |---|---|---|
@@ -77,19 +73,19 @@ auto paired = mne::StatsTtest::paired(condA, condB);
 
 ---
 
-## StatsFtest
+## FTest
 
 One-way ANOVA F-test for comparing multiple groups:
 
 ```cpp
-#include <mne/stats/stats_ftest.h>
+#include <mne/stats/f_test.h>
 
 QVector<Eigen::MatrixXd> groups;
 groups.append(group1);  // n_obs × n_variables
 groups.append(group2);
 groups.append(group3);
 
-auto result = mne::StatsFtest::oneWay(groups);
+auto result = mne::FTest::oneWay(groups);
 // result.matFstat: F-statistics
 // result.matPval:  p-values
 // result.dfBetween, result.dfWithin: degrees of freedom
@@ -102,7 +98,7 @@ auto result = mne::StatsFtest::oneWay(groups);
 | `oneWay(groups)` | One-way ANOVA F-test |
 | `fCdf(f, df1, df2)` | CDF of the F-distribution (regularized incomplete beta function) |
 
-### StatsFtestResult
+### Results
 
 | Member | Type | Description |
 |---|---|---|
@@ -113,16 +109,16 @@ auto result = mne::StatsFtest::oneWay(groups);
 
 ---
 
-## StatsCluster
+## ClusterPermutationTest
 
 Cluster-based permutation test for comparing two conditions while controlling for multiple comparisons through spatial-temporal clustering:
 
 ```cpp
-#include <mne/stats/stats_cluster.h>
-#include <mne/stats/stats_adjacency.h>
+#include <mne/stats/cluster_permutation_test.h>
+#include <mne/stats/adjacency.h>
 
 // Build adjacency matrix from channel positions
-auto adjacency = mne::StatsAdjacency::fromChannelPositions(fiffInfo);
+auto adjacency = mne::Adjacency::fromChannelPositions(fiffInfo);
 
 // Per-subject data: each matrix is nChannels × nTimes
 QVector<Eigen::MatrixXd> condA, condB;
@@ -132,7 +128,7 @@ for (int s = 0; s < nSubjects; ++s) {
 }
 
 // Run cluster permutation test
-auto result = mne::StatsCluster::permutationTest(
+auto result = mne::ClusterPermutationTest::permutationTest(
     condA, condB, adjacency,
     1024,    // nPermutations
     0.05,    // clusterAlpha (initial threshold)
@@ -164,9 +160,9 @@ for (int c = 0; c < result.vecClusterPvals.size(); ++c) {
 | `nPermutations` | `int` | `1024` | Number of random permutations |
 | `clusterAlpha` | `double` | `0.05` | Alpha level for initial thresholding |
 | `pThreshold` | `double` | `0.05` | p-value threshold for reporting |
-| `tail` | `StatsTailType` | `Both` | Tail type |
+| `tail` | `Tail` | `Both` | Tail type |
 
-### StatsClusterResult
+### Results
 
 | Member | Type | Description |
 |---|---|---|
@@ -178,21 +174,21 @@ for (int c = 0; c < result.vecClusterPvals.size(); ++c) {
 
 ---
 
-## StatsAdjacency
+## Adjacency
 
 Build spatial adjacency matrices for cluster permutation testing:
 
 ```cpp
-#include <mne/stats/stats_adjacency.h>
+#include <mne/stats/adjacency.h>
 
 // From channel positions (distance threshold = 3× median nearest-neighbor distance)
-auto chAdj = mne::StatsAdjacency::fromChannelPositions(info);
+auto chAdj = mne::Adjacency::fromChannelPositions(info);
 
 // From channel positions with channel selection
-auto chAdj2 = mne::StatsAdjacency::fromChannelPositions(info, {"MEG 0111", "MEG 0121"});
+auto chAdj2 = mne::Adjacency::fromChannelPositions(info, {"MEG 0111", "MEG 0121"});
 
 // From a triangulated source space
-auto srcAdj = mne::StatsAdjacency::fromSourceSpace(tris, nVertices);
+auto srcAdj = mne::Adjacency::fromSourceSpace(tris, nVertices);
 ```
 
 ### Methods
@@ -204,18 +200,18 @@ auto srcAdj = mne::StatsAdjacency::fromSourceSpace(tris, nVertices);
 
 ---
 
-## StatsCovEstimators
+## CovarianceEstimator
 
 Covariance matrix estimators with shrinkage methods:
 
 ```cpp
-#include <mne/stats/stats_cov_estimators.h>
+#include <mne/stats/covariance_estimator.h>
 
 // Zero-mean data: n_channels × n_samples
 Eigen::MatrixXd data(306, 10000);
 
 // Ledoit-Wolf optimal shrinkage estimator
-auto [cov, alpha] = mne::StatsCovEstimators::ledoitWolf(data);
+auto [cov, alpha] = mne::CovarianceEstimator::ledoitWolf(data);
 qDebug() << "Shrinkage coefficient:" << alpha;
 // cov: 306 × 306 shrunk covariance matrix
 ```
@@ -230,23 +226,23 @@ The Ledoit-Wolf estimator computes the optimal linear shrinkage coefficient anal
 
 ---
 
-## StatsMcCorrection
+## MultipleComparisonCorrection
 
 Multiple comparison correction methods:
 
 ```cpp
-#include <mne/stats/stats_correction.h>
+#include <mne/stats/multiple_comparison_correction.h>
 
 Eigen::MatrixXd pvals = result.matPval;
 
 // Bonferroni: corrected_p = min(p × n, 1.0)
-auto bonf = mne::StatsMcCorrection::bonferroni(pvals);
+auto bonf = mne::MultipleComparisonCorrection::bonferroni(pvals);
 
 // Holm-Bonferroni step-down
-auto holm = mne::StatsMcCorrection::holmBonferroni(pvals);
+auto holm = mne::MultipleComparisonCorrection::holmBonferroni(pvals);
 
 // FDR (Benjamini-Hochberg)
-auto fdr = mne::StatsMcCorrection::fdr(pvals, 0.05);
+auto fdr = mne::MultipleComparisonCorrection::fdr(pvals, 0.05);
 ```
 
 ### Methods
@@ -294,16 +290,16 @@ qDebug() << "SD:" << sd << "m";
 
 ```cpp
 #include <mne/core/info.h>
-#include <mne/stats/stats_ttest.h>
-#include <mne/stats/stats_cluster.h>
-#include <mne/stats/stats_adjacency.h>
-#include <mne/stats/stats_correction.h>
+#include <mne/stats/t_test.h>
+#include <mne/stats/cluster_permutation_test.h>
+#include <mne/stats/adjacency.h>
+#include <mne/stats/multiple_comparison_correction.h>
 
 // Load measurement info for channel positions
 mne::Info info = ...;
 
 // Build spatial adjacency
-auto adjacency = mne::StatsAdjacency::fromChannelPositions(info);
+auto adjacency = mne::Adjacency::fromChannelPositions(info);
 
 // Collect per-subject evoked data for two conditions
 QVector<Eigen::MatrixXd> auditory, visual;
@@ -313,7 +309,7 @@ for (int s = 0; s < 20; ++s) {
 }
 
 // Run cluster permutation test
-auto clusterResult = mne::StatsCluster::permutationTest(
+auto clusterResult = mne::ClusterPermutationTest::permutationTest(
     auditory, visual, adjacency, 2048, 0.05, 0.05);
 
 // Report significant clusters
@@ -331,16 +327,16 @@ for (int c = 0; c < clusterResult.vecClusterPvals.size(); ++c) {
 
 | MNE-CPP (mne_stats) | MNE-Python Equivalent |
 |---|---|
-| `StatsTtest::oneSample` | `scipy.stats.ttest_1samp` |
-| `StatsTtest::paired` | `scipy.stats.ttest_rel` |
-| `StatsTtest::independent` | `scipy.stats.ttest_ind` |
-| `StatsFtest::oneWay` | `scipy.stats.f_oneway` |
-| `StatsCluster::permutationTest` | `mne.stats.spatio_temporal_cluster_test` |
-| `StatsCovEstimators::ledoitWolf` | `sklearn.covariance.LedoitWolf` / `mne.compute_covariance(method='ledoit_wolf')` |
-| `StatsAdjacency::fromChannelPositions` | `mne.channels.find_ch_adjacency` |
-| `StatsAdjacency::fromSourceSpace` | `mne.spatial_src_adjacency` |
-| `StatsMcCorrection::bonferroni` | `mne.stats.bonferroni_correction` |
-| `StatsMcCorrection::fdr` | `mne.stats.fdr_correction` |
+| `TTest::oneSample` | `scipy.stats.ttest_1samp` |
+| `TTest::paired` | `scipy.stats.ttest_rel` |
+| `TTest::independent` | `scipy.stats.ttest_ind` |
+| `FTest::oneWay` | `scipy.stats.f_oneway` |
+| `ClusterPermutationTest::permutationTest` | `mne.stats.spatio_temporal_cluster_test` |
+| `CovarianceEstimator::ledoitWolf` | `sklearn.covariance.LedoitWolf` / `mne.compute_covariance(method='ledoit_wolf')` |
+| `Adjacency::fromChannelPositions` | `mne.channels.find_ch_adjacency` |
+| `Adjacency::fromSourceSpace` | `mne.spatial_src_adjacency` |
+| `MultipleComparisonCorrection::bonferroni` | `mne.stats.bonferroni_correction` |
+| `MultipleComparisonCorrection::fdr` | `mne.stats.fdr_correction` |
 | `StatsSourceMetrics::peakLocalizationError` | Custom (no built-in equivalent) |
 | `StatsSourceMetrics::spatialDispersion` | Custom (no built-in equivalent) |
 

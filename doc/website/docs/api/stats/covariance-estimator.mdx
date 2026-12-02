@@ -1,22 +1,22 @@
 ---
-id: stats-cov-estimators
-title: "mne::StatsCovEstimators"
-sidebar_label: StatsCovEstimators
+id: covariance-estimator
+title: "mne::CovarianceEstimator"
+sidebar_label: CovarianceEstimator
 sidebar_position: 1
 ---
 
-# StatsCovEstimators
+# CovarianceEstimator
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/stats_cov_estimators.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/stats_cov_estimators.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/covariance_estimator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/covariance_estimator.h)
 
 :::info[Python equivalent]
 `mne.cov (compute_covariance methods)` in MNE-Python.
 :::
 
-`#include <mne/stats/stats_cov_estimators.h>`
+`#include <mne/stats/covariance_estimator.h>`
 
 ```cpp
-class mne::StatsCovEstimators
+class mne::CovarianceEstimator
 ```
 
 [`Covariance`](/docs/api/core/covariance) matrix estimators.
@@ -31,9 +31,9 @@ data << 0.5, -1.2, 0.3, 0.8, -0.4, 1.1, -0.9, 0.2,
     0.4, -1.0, 0.1, 0.9, -0.2, 0.8, -1.1, 0.3,
     -0.3, 0.2, 0.7, -0.5, 0.4, -0.1, 0.1, 0.6;
 data = data.colwise() - data.rowwise().mean(); // the estimators expect zero-mean data
-const auto [covLw, shrinkLw] = StatsCovEstimators::ledoitWolf(data);
-const auto [covOas, shrinkOas] = StatsCovEstimators::oas(data);
-const auto [covBest, method] = StatsCovEstimators::autoSelect(data); // cross-validated choice
+const auto [covLw, shrinkLw] = CovarianceEstimator::ledoitWolf(data);
+const auto [covOas, shrinkOas] = CovarianceEstimator::oas(data);
+const auto [covBest, method] = CovarianceEstimator::autoSelect(data); // cross-validated choice
 ```
 
 ---
@@ -197,9 +197,9 @@ Statistics library on small literal data sets with known answers.
     0.4, -1.0, 0.1, 0.9, -0.2, 0.8, -1.1, 0.3,
     -0.3, 0.2, 0.7, -0.5, 0.4, -0.1, 0.1, 0.6;
 data = data.colwise() - data.rowwise().mean(); // the estimators expect zero-mean data
-const auto [covLw, shrinkLw] = StatsCovEstimators::ledoitWolf(data);
-const auto [covOas, shrinkOas] = StatsCovEstimators::oas(data);
-const auto [covBest, method] = StatsCovEstimators::autoSelect(data); // cross-validated choice
+const auto [covLw, shrinkLw] = CovarianceEstimator::ledoitWolf(data);
+const auto [covOas, shrinkOas] = CovarianceEstimator::oas(data);
+const auto [covBest, method] = CovarianceEstimator::autoSelect(data); // cross-validated choice
 // sklearn.covariance.ledoit_wolf / oas with assume_centered=True
 ok &= expect(std::fabs(shrinkLw - 0.201822477072047) < 1e-12 && std::fabs(shrinkOas - 0.4393235385375307) < 1e-12,
              std::format("shrinkage LW {:g}, OAS {:g} = sklearn", shrinkLw, shrinkOas));

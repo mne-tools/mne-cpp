@@ -20,7 +20,7 @@ class mne::viz::NetworkObject
 Renderable connectivity network visualization.
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
-Network graph("coherence");
+ConnectivityNetwork graph("coherence");
 for (int i = 0; i < 3; ++i) {
     graph.add_node(Vector3f::Constant(0.01f * static_cast<float>(i)));
 }
@@ -54,7 +54,7 @@ Load network data and generate node/edge instances.
 
 **Parameters:**
 
-- **network** : *const [Network](/docs/api/connectivity/network) &*
+- **network** : *const [ConnectivityNetwork](/docs/api/connectivity/connectivity-network) &*
   The connectivity network to visualize.
 
 - **sColormap** : *const std::string &*

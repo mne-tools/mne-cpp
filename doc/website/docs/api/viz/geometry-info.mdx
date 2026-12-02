@@ -47,7 +47,7 @@ scdc Calculates surface constrained distances on a mesh.
   Vertex positions (nVertices x 3).
 
 - **vecNeighborVertices** : *const std::vector&lt; Eigen::VectorXi &gt; &*
-  Adjacency list for each vertex.
+  [`Adjacency`](/docs/api/stats/adjacency) list for each vertex.
 
 - **vecVertSubset** : *Eigen::VectorXi &*
   Source vertex indices; if empty it is filled with all vertex indices.
@@ -73,7 +73,7 @@ Produces identical results to `scdc()` + `Interpolation::createInterpolationMat(
   Vertex positions (nVertices x 3).
 
 - **vecNeighborVertices** : *const std::vector&lt; Eigen::VectorXi &gt; &*
-  Adjacency list for each vertex.
+  [`Adjacency`](/docs/api/stats/adjacency) list for each vertex.
 
 - **vecVertSubset** : *const Eigen::VectorXi &*
   Source vertex indices.

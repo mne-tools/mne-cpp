@@ -25,25 +25,25 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 369,
+    "claims": 373,
     "by_evidence": {
-      "cross-validated-static": 181,
+      "cross-validated-static": 183,
       "cross-validated-live": 1,
-      "tested": 185,
+      "tested": 187,
       "unverified": 2
     },
     "by_claim": {
       "equivalent": 139,
       "exceeds": 0,
-      "implemented": 135,
+      "implemented": 139,
       "partial": 95
     },
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 35,
+        "cross-validated-static": 37,
         "cross-validated-live": 0,
-        "tested": 69,
+        "tested": 71,
         "unverified": 2
       },
       "parity": {
@@ -103,7 +103,7 @@
         "test_inv_raw_data_python",
         "test_inv_sparse",
         "test_io_read_raw",
-        "test_math_spectral",
+        "test_math_multitaper",
         "test_mne_acq_tool_oracle",
         "test_mne_anonymize",
         "test_mne_anonymize_gui",
@@ -118,7 +118,7 @@
         "test_source_estimate_io",
         "test_source_estimate_types",
         "test_spectral_connectivity",
-        "test_stats_cluster",
+        "test_stats_cluster_permutation_test",
         "test_surface_laplacian",
         "test_tool_data_pipeline",
         "test_tool_forward_surface",
@@ -134,7 +134,7 @@
         "test_acq_lsl",
         "test_acq_recorder",
         "test_crossval_covariance",
-        "test_ml_trainer",
+        "test_ml_model_trainer",
         "test_mne_acq_tool",
         "test_mne_compute_raw_inverse",
         "test_pybridge_python_runner",
@@ -760,11 +760,11 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "ConnectivityAec",
+      "mne_cpp": "AmplitudeEnvelopeCorrelation",
       "python": "mne_connectivity.envelope_correlation",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_connectivity_aec",
+      "test": "test_connectivity_amplitude_envelope_correlation",
       "evidence": "tested"
     },
     {
@@ -833,34 +833,34 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "DecodingCsp",
+      "mne_cpp": "CSP",
       "python": "mne.decoding.CSP",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ml_decoding_csp",
+      "test": "test_ml_csp",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "DecodingSpoc",
+      "mne_cpp": "SPoC",
       "python": "mne.decoding.SPoC",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ml_decoding_spoc",
+      "test": "test_ml_spoc",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "DecodingSsd",
+      "mne_cpp": "SSD",
       "python": "mne.decoding.SSD",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ml_decoding_ssd",
+      "test": "test_ml_ssd",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "MlIcaLabel",
+      "mne_cpp": "ICALabel",
       "python": "mne_icalabel",
       "claimed": "implemented",
       "equivalence": null,
@@ -869,11 +869,11 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "StatsCovEstimators",
+      "mne_cpp": "CovarianceEstimator",
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_cov_estimators",
+      "test": "test_stats_covariance_estimator",
       "evidence": "tested"
     },
     {
@@ -882,7 +882,7 @@
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_cov_estimators",
+      "test": "test_stats_covariance_estimator",
       "evidence": "tested"
     },
     {
@@ -891,26 +891,26 @@
       "python": "mne.cov (compute_covariance methods)",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_cov_estimators",
+      "test": "test_stats_covariance_estimator",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "python": "mne.stats.permutation_cluster_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "classes",
-      "mne_cpp": "StatsAdjacency",
+      "mne_cpp": "Adjacency",
       "python": "mne.stats.combine_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -1018,12 +1018,21 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "ConnectivitySettings",
+      "mne_cpp": "ConnectivityData",
       "python": "mne_connectivity.spectral_connectivity_epochs",
       "claimed": "implemented",
       "equivalence": null,
       "test": null,
       "evidence": "unverified"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "ConnectivityNetwork",
+      "python": "mne_connectivity.Connectivity",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_connectivity_network",
+      "evidence": "tested"
     },
     {
       "source": "classes",
@@ -1051,6 +1060,35 @@
       "equivalence": null,
       "test": null,
       "evidence": "unverified"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "FTest",
+      "python": "mne.stats.f_oneway",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_cluster_permutation_test",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "MultipleComparisonCorrection",
+      "python": "mne.stats.bonferroni_correction, mne.stats.fdr_correction",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_cluster_permutation_test",
+      "evidence": "tested"
+    },
+    {
+      "source": "classes",
+      "mne_cpp": "TTest",
+      "python": "mne.stats.ttest_1samp_no_p",
+      "claimed": "implemented",
+      "equivalence": null,
+      "test": "test_stats_cluster_permutation_test",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "classes",
@@ -1082,7 +1120,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "IeegImplantation",
+      "mne_cpp": "IEEGImplantation",
       "python": "mne.channels.DigMontage (iEEG)",
       "claimed": "implemented",
       "equivalence": null,
@@ -1100,7 +1138,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "IeegSurfaceMap",
+      "mne_cpp": "IEEGSurfaceMap",
       "python": "mne.stc_near_sensors",
       "claimed": "implemented",
       "equivalence": null,
@@ -1416,7 +1454,7 @@
       "python": "mne.channels.combine_channels",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_dsp_channel_derivation",
+      "test": "test_channels_channel_derivation",
       "evidence": "tested"
     },
     {
@@ -1430,11 +1468,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::StatsAdjacency::fromChannelPositions",
+      "mne_cpp": "mne::Adjacency::fromChannelPositions",
       "python": "mne.channels.find_ch_adjacency",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "tested"
     },
     {
@@ -1485,7 +1523,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::LayoutLoader::read_elc",
+      "mne_cpp": "mne::ASAElectrodeReader::read_elc",
       "python": "mne.channels.read_custom_montage",
       "claimed": "partial",
       "equivalence": null,
@@ -1582,7 +1620,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::SelectionIO::read_sel",
+      "mne_cpp": "mne::ChannelSelectionFile::read_sel",
       "python": "mne.channels.read_vectorview_selection",
       "claimed": "partial",
       "equivalence": null,
@@ -1620,11 +1658,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCovEstimators / RtCov",
+      "mne_cpp": "CovarianceEstimator / RtCov",
       "python": "mne.compute_covariance",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_cov_estimators",
+      "test": "test_stats_covariance_estimator",
       "evidence": "tested"
     },
     {
@@ -1667,11 +1705,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCovEstimators",
+      "mne_cpp": "CovarianceEstimator",
       "python": "mne.compute_raw_covariance",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_stats_cov_estimators",
+      "test": "test_stats_covariance_estimator",
       "evidence": "tested"
     },
     {
@@ -1761,11 +1799,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "DecodingCsp",
+      "mne_cpp": "CSP",
       "python": "mne.decoding.CSP",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ml_decoding_csp",
+      "test": "test_ml_csp",
       "evidence": "tested"
     },
     {
@@ -1779,29 +1817,29 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "DecodingSpoc",
+      "mne_cpp": "SPoC",
       "python": "mne.decoding.SPoC",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ml_decoding_spoc",
+      "test": "test_ml_spoc",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "DecodingSsd",
+      "mne_cpp": "SSD",
       "python": "mne.decoding.SSD",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_ml_decoding_ssd",
+      "test": "test_ml_ssd",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "DecodingCsp::filters/patterns",
+      "mne_cpp": "CSP::filters/patterns",
       "python": "mne.decoding.SpatialFilter",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_ml_decoding_csp",
+      "test": "test_ml_csp",
       "evidence": "tested"
     },
     {
@@ -2987,7 +3025,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "SelectionIO::read_sel",
+      "mne_cpp": "ChannelSelectionFile::read_sel",
       "python": "mne.read_vectorview_selection",
       "claimed": "partial",
       "equivalence": null,
@@ -3119,41 +3157,41 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsAdjacency::fromSourceSpace",
+      "mne_cpp": "Adjacency::fromSourceSpace",
       "python": "mne.spatial_src_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsAdjacency",
+      "mne_cpp": "Adjacency",
       "python": "mne.spatial_tris_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsAdjacency::fromSourceSpaceTemporal",
+      "mne_cpp": "Adjacency::fromSourceSpaceTemporal",
       "python": "mne.spatio_temporal_src_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsAdjacency",
+      "mne_cpp": "Adjacency",
       "python": "mne.spatio_temporal_tris_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
@@ -3168,117 +3206,117 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::StatsMcCorrection::bonferroni",
+      "mne_cpp": "mne::MultipleComparisonCorrection::bonferroni",
       "python": "mne.stats.bonferroni_correction",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::StatsAdjacency::combine",
+      "mne_cpp": "mne::Adjacency::combine",
       "python": "mne.stats.combine_adjacency",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster f-test",
+      "mne_cpp": "ClusterPermutationTest f-test",
       "python": "mne.stats.f_oneway",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::StatsMcCorrection::fdr",
+      "mne_cpp": "mne::MultipleComparisonCorrection::fdr",
       "python": "mne.stats.fdr_correction",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster::oneSamplePermutationTest",
+      "mne_cpp": "ClusterPermutationTest::oneSamplePermutationTest",
       "python": "mne.stats.permutation_cluster_1samp_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster::fTestPermutationTest",
+      "mne_cpp": "ClusterPermutationTest::fTestPermutationTest",
       "python": "mne.stats.permutation_cluster_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::StatsTtest::permutation",
+      "mne_cpp": "mne::TTest::permutation",
       "python": "mne.stats.permutation_t_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "python": "mne.stats.spatio_temporal_cluster_1samp_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "python": "mne.stats.spatio_temporal_cluster_test",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster",
+      "mne_cpp": "ClusterPermutationTest",
       "python": "mne.stats.ttest_1samp_no_p",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "StatsCluster t-test",
+      "mne_cpp": "ClusterPermutationTest t-test",
       "python": "mne.stats.ttest_ind_no_p",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_stats_cluster",
+      "test": "test_stats_cluster_permutation_test",
       "evidence": "cross-validated-static",
       "tolerance": "1e-10 to 0.05"
     },
     {
       "source": "parity",
-      "mne_cpp": "IeegSurfaceMap::weights",
+      "mne_cpp": "IEEGSurfaceMap::weights",
       "python": "mne.stc_near_sensors",
       "claimed": "partial",
       "equivalence": null,
@@ -3477,11 +3515,11 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::Spectral::calculateFFTFreqs",
+      "mne_cpp": "mne::Multitaper::calculateFFTFreqs",
       "python": "mne.time_frequency.stftfreq",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_math_spectral",
+      "test": "test_math_multitaper",
       "evidence": "cross-validated-static",
       "tolerance": "1e-12 to 0.01"
     },

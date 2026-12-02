@@ -23,12 +23,12 @@ class mne::Coherence
 
 Computes magnitude-squared coherence between every pair of channels.
 
-The actual cross-spectral and auto-spectral accumulation is shared with [`Coherency`](/docs/api/connectivity/coherency); this class only wraps the absolute-value branch and exposes a single `calculate` entry point that returns a [`Network`](/docs/api/connectivity/network) whose edge weights are the band-averaged |coherency|^2 values in [0, 1].
+The actual cross-spectral and auto-spectral accumulation is shared with [`Coherency`](/docs/api/connectivity/coherency); this class only wraps the absolute-value branch and exposes a single `calculate` entry point that returns a [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) whose edge weights are the band-averaged |coherency|^2 values in [0, 1].
 
 Magnitude-squared coherence estimator (symmetric, sensitive to zero-lag coupling).
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network coherence = Coherence::calculate(settings);
+ConnectivityNetwork coherence = Coherence::calculate(settings);
 coherence.set_frequency_range(8.0f, 12.0f);
 const double coh01 = edgeWeight(coherence, 0, 1);
 const double coh02 = edgeWeight(coherence, 0, 2);
@@ -38,8 +38,8 @@ const double coh02 = edgeWeight(coherence, 0, 2);
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- Coherence
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- Coherence
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -60,12 +60,12 @@ Calculates the coherence between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -82,7 +82,7 @@ Calculates the coherence between the rows of the data matrix.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 182"
-Network coherence = Coherence::calculate(settings);
+ConnectivityNetwork coherence = Coherence::calculate(settings);
 coherence.set_frequency_range(8.0f, 12.0f);
 const double coh01 = edgeWeight(coherence, 0, 1);
 const double coh02 = edgeWeight(coherence, 0, 2);

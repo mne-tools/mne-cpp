@@ -1,18 +1,18 @@
 ---
-id: ml-tensor
-title: "mne::MlTensor"
-sidebar_label: MlTensor
+id: tensor
+title: "mne::Tensor"
+sidebar_label: Tensor
 sidebar_position: 1
 ---
 
-# MlTensor
+# Tensor
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/ml_tensor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/ml_tensor.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/tensor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/tensor.h)
 
-`#include <mne/ml/ml_tensor.h>`
+`#include <mne/ml/tensor.h>`
 
 ```cpp
-class mne::MlTensor
+class mne::Tensor
 ```
 
 N-dimensional row-major float32 tensor with shared-buffer storage, Eigen Map accessors and a non-owning view mode.
@@ -23,22 +23,22 @@ The shape is an arbitrary `std::vector<int64_t>` (matching ONNX Runtime), the bu
 MatrixXf features(2, 3);
 features << 1.0f, 2.0f, 0.5f,
     0.0f, -1.0f, 1.5f;
-MlTensor batch(features);                          // owning row-major copy, shape {2, 3}
-MlTensor flat = batch.reshape({6});                // shares the buffer
-MlTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
+Tensor batch(features);                          // owning row-major copy, shape {2, 3}
+Tensor flat = batch.reshape({6});                // shares the buffer
+Tensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
 ```
 
 ---
 
 ## Public Methods
 
-### MlTensor()
+### Tensor()
 
 Default constructor – creates an empty 0-element tensor with shape \{\}.
 
 ---
 
-### MlTensor(data, shape)
+### Tensor(data, shape)
 
 Construct from a moved data buffer and an arbitrary shape.
 
@@ -54,7 +54,7 @@ The buffer size must equal the product of shape elements.
 
 ---
 
-### MlTensor(data, shape)
+### Tensor(data, shape)
 
 Construct by copying from a raw pointer and a shape.
 
@@ -68,7 +68,7 @@ Construct by copying from a raw pointer and a shape.
 
 ---
 
-### MlTensor(mat)
+### Tensor(mat)
 
 Construct from an Eigen column-major MatrixXf.
 
@@ -81,7 +81,7 @@ The data is copied and transposed into row-major layout. Shape is set to \{rows,
 
 ---
 
-### MlTensor(mat)
+### Tensor(mat)
 
 Construct from an Eigen column-major MatrixXd.
 
@@ -224,7 +224,7 @@ The total element count must be unchanged. If this tensor owns its data the resu
 
 **Returns:**
 
-- *[MlTensor](/docs/api/ml/ml-tensor)* — Reshaped tensor (zero-copy).
+- *[Tensor](/docs/api/ml/tensor)* — Reshaped tensor (zero-copy).
 
 ---
 
@@ -262,7 +262,7 @@ The caller is responsible for keeping the buffer alive for the lifetime of this 
 
 **Returns:**
 
-- *[MlTensor](/docs/api/ml/ml-tensor)* — A non-owning [`MlTensor`](/docs/api/ml/ml-tensor).
+- *[Tensor](/docs/api/ml/tensor)* — A non-owning [`Tensor`](/docs/api/ml/tensor).
 
 ---
 
@@ -283,13 +283,13 @@ Copy raw data into a new owning tensor (legacy 2-D helper).
 
 **Returns:**
 
-- *[MlTensor](/docs/api/ml/ml-tensor)* — Newly constructed tensor with shape \{rows, cols\}.
+- *[Tensor](/docs/api/ml/tensor)* — Newly constructed tensor with shape \{rows, cols\}.
 
 ---
 
 ## Example
 
-- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer.
+- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 - Full source: [`src/examples/ex_ml/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ml/main.cpp)
 - Build target: `ex_ml` (runs under CTest)
 
@@ -297,17 +297,17 @@ Copy raw data into a new owning tensor (legacy 2-D helper).
 
 ### [ex_ml](../../examples/ml/ex_ml.mdx)
 
-ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer.
+ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
 ````cpp title="src/examples/ex_ml/main.cpp, line 82"
 MatrixXf features(2, 3);
 features << 1.0f, 2.0f, 0.5f,
     0.0f, -1.0f, 1.5f;
-MlTensor batch(features);                          // owning row-major copy, shape {2, 3}
-MlTensor flat = batch.reshape({6});                // shares the buffer
-MlTensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
+Tensor batch(features);                          // owning row-major copy, shape {2, 3}
+Tensor flat = batch.reshape({6});                // shares the buffer
+Tensor::RowMajorMatrixMap rows = batch.matrix(); // zero-copy Eigen view
 ok &= expect(batch.shape() == std::vector<int64_t>({2, 3}) && flat.ndim() == 1 && flat.data()[4] == -1.0f && rows(1, 2) == 1.5f && batch.toMatrixXd().isApprox(features.cast<double>()),
-             "MlTensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
+             "Tensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
 ````
 
 ## Authors of this file

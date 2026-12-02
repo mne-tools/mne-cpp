@@ -7,13 +7,13 @@ sidebar_position: 4
 
 # PhaseLagIndex
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/phaselagindex.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/phaselagindex.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/phase_lag_index.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/phase_lag_index.h)
 
 :::info[Python equivalent]
 `mne_connectivity.spectral_connectivity_epochs (method='pli')` in MNE-Python.
 :::
 
-`#include <mne/connectivity/phaselagindex.h>`
+`#include <mne/connectivity/phase_lag_index.h>`
 
 <Connections topics={["connectivity"]} context="api" current="PhaseLagIndex" />
 
@@ -28,7 +28,7 @@ For every channel pair the estimator averages `sign`(Im(S_\{xy\}(f))) across DPS
 Phase Lag Index estimator (Stam et al. 2007); rejects zero-lag volume-conduction mixing.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network pli = PhaseLagIndex::calculate(settings);
+ConnectivityNetwork pli = PhaseLagIndex::calculate(settings);
 pli.set_frequency_range(8.0f, 12.0f);
 ```
 
@@ -36,8 +36,8 @@ pli.set_frequency_range(8.0f, 12.0f);
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- PhaseLagIndex
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- PhaseLagIndex
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -58,12 +58,12 @@ Calculates the PLI between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -80,13 +80,13 @@ Calculates the PLI between the rows of the data matrix.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 212"
-Network pli = PhaseLagIndex::calculate(settings);
+ConnectivityNetwork pli = PhaseLagIndex::calculate(settings);
 pli.set_frequency_range(8.0f, 12.0f);
-Network wpli = WeightedPhaseLagIndex::calculate(settings);
+ConnectivityNetwork wpli = WeightedPhaseLagIndex::calculate(settings);
 wpli.set_frequency_range(8.0f, 12.0f);
-Network uspli = UnbiasedSquaredPhaseLagIndex::calculate(settings);
+ConnectivityNetwork uspli = UnbiasedSquaredPhaseLagIndex::calculate(settings);
 uspli.set_frequency_range(8.0f, 12.0f);
-Network dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
+ConnectivityNetwork dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
 dswpli.set_frequency_range(8.0f, 12.0f);
 ````
 

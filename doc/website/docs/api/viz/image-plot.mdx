@@ -305,7 +305,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
  *
  * @return The weight of every pair of nodes as an image plot.
  */
-ImagePlot matrixPlot(const Network& network, const std::string& title)
+ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& title)
 {
     const Eigen::MatrixXd weights = network.connectivity_matrix();
     const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
@@ -326,7 +326,7 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
  *
  * @return The weight of every pair of nodes as an image plot.
  */
-ImagePlot matrixPlot(const Network& network, const std::string& title)
+ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& title)
 {
     const Eigen::MatrixXd weights = network.connectivity_matrix();
     const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows

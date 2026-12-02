@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 437 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 434 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **Accuracy** `[enum]` in [mne](/docs/api/core/)
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
@@ -23,7 +23,7 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **AcqControlWhen** `[enum]` in [mne](/docs/api/core/) — Device states, as a bit mask of the states in which a control may be written or invoked.
 - **acqCurrentCpu** `[fn]` in [mne](/docs/api/core/)
 - **AcqDeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
-- **AcqDirection** `[enum]` in [mne](/docs/api/core/) — `Direction` of a stream as seen from the host.
+- **AcqDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a stream as seen from the host.
 - **AcqEigenMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
 - **AcqErrorCode** `[enum]` in [mne](/docs/api/core/) — Stable error codes.
 - **acqErrorInfo** `[fn]` in [mne](/docs/api/core/)
@@ -122,8 +122,8 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — Finds the samples of one channel whose value reaches a threshold.
 - **detect_trigger_flanks_max** `[fn]` in [mne](/docs/api/core/) — `detect_trigger_flanks_max()` for several channels.
 - **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for [`dipoleFitFuncsRec`](/docs/api/inv/dipole-fit-funcs-rec), used throughout the dipole fitting module.
-- **Direction** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **discard3DPointOutliers** `[fn]` in [mne](/docs/api/core/) — Discard outliers compared to a given 3D surface.
+- **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
@@ -201,9 +201,9 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
 - **host_name** `[fn]` in [mne](/docs/api/core/)
 - **html_escape** `[fn]` in [mne](/docs/api/core/) — Escapes the characters that are special in HTML text and attribute values: & &lt; &gt; " '.
-- **IcaComponentLabel** `[enum]` in [mne](/docs/api/core/) — Categorical label assigned to a single [`ICA`](/docs/api/dsp/ica) component.
-- **IeegLeadType** `[enum]` in [mne](/docs/api/core/) — Kind of lead a contact sits on.
-- **IeegSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
+- **ICAComponentLabel** `[enum]` in [mne](/docs/api/core/) — Categorical label assigned to a single [`ICA`](/docs/api/dsp/ica) component.
+- **IEEGLeadType** `[enum]` in [mne](/docs/api/core/) — Kind of lead a contact sits on.
+- **IEEGSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
 - **iequals** `[fn]` in [mne](/docs/api/core/)
 - **ImageFormat** `[enum]` in [mne](/docs/api/core/) — Encoding of an embedded figure.
 - **index_of** `[fn]` in [mne](/docs/api/core/)
@@ -237,15 +237,12 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MGH_TAG_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — MGH Talairach transform tag (contains path to .xfm file).
 - **MGH_TAG_OLD_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — Old MGH transform tag.
 - **MGH_TAG_OLD_SURF_GEOM** `[var]` in [mne](/docs/api/core/) — Old surface geometry tag.
-- **MlBackend** `[enum]` in [mne](/docs/api/core/) — Available ML back-end engines.
-- **MlDataType** `[enum]` in [mne](/docs/api/core/) — Supported data types for tensors.
-- **MlTaskType** `[enum]` in [mne](/docs/api/core/) — ML task categories.
 - **MnaAttrType** `[enum]` in [mne](/docs/api/core/) — Value type of an operation attribute, as named in op registries.
 - **MnaContainerFormat** `[enum]` in [mne](/docs/api/core/) — Supported container formats.
 - **MnaDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
 - **MnaFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
 - **MnaNodeExecMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
-- **MnaPortDir** `[enum]` in [mne](/docs/api/core/) — `Direction` of a port on a graph node.
+- **MnaPortDir** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
 - **MnaValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
 - **MNE_4DV_COMP1** `[var]` in [mne](/docs/api/core/) — 4D Neuroimaging 1st-order compensation.
 - **MNE_CH_SELECTION_FILE** `[var]` in [mne](/docs/api/core/) — Loaded from file.
@@ -268,6 +265,7 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MNE_SOURCE_SPACE_SURFACE** `[var]` in [mne](/docs/api/core/) — FsSurface-based source space.
 - **MNE_SOURCE_SPACE_UNKNOWN** `[var]` in [mne](/docs/api/core/) — Type not yet determined.
 - **MNE_SOURCE_SPACE_VOLUME** `[var]` in [mne](/docs/api/core/) — Volumetric (3-D grid) source space.
+- **ModelTask** `[enum]` in [mne](/docs/api/core/) — ML task categories.
 - **MRI_ALL_FRAMES** `[var]` in [mne](/docs/api/core/) — Load all frames.
 - **MRI_BITMAP** `[var]` in [mne](/docs/api/core/) — Bitmap (unused in practice).
 - **MRI_FLOAT** `[var]` in [mne](/docs/api/core/) — 32-bit float.
@@ -278,7 +276,7 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MRI_MGH_VERSION** `[var]` in [mne](/docs/api/core/) — Current MGH file format version.
 - **MRI_NO_FRAMES** `[var]` in [mne](/docs/api/core/) — Do not load data at all.
 - **MRI_SHORT** `[var]` in [mne](/docs/api/core/) — Signed 16-bit short.
-- **MRI_TENSOR** `[var]` in [mne](/docs/api/core/) — Tensor (unused in practice).
+- **MRI_TENSOR** `[var]` in [mne](/docs/api/core/) — [`Tensor`](/docs/api/ml/tensor) (unused in practice).
 - **MRI_UCHAR** `[var]` in [mne](/docs/api/core/) — Unsigned char (8-bit).
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
@@ -390,8 +388,6 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **split** `[fn]` in [mne](/docs/api/core/)
 - **split_whitespace** `[fn]` in [mne](/docs/api/core/)
 - **start_thread** `[fn]` in [mne](/docs/api/core/) — Starts a thread that applies `policy` and then runs `body`, e.g.
-- **StatsCorrection** `[enum]` in [mne](/docs/api/core/) — Multiple comparison correction method.
-- **StatsTailType** `[enum]` in [mne](/docs/api/core/) — Tail type for statistical tests.
 - **StimArtifactMode** `[enum]` in [mne](/docs/api/core/) — Mode for stimulus artifact repair.
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
 - **StringList** `[type]` in [mne](/docs/api/core/) — Ordered list of names, e.g.
@@ -406,6 +402,7 @@ Index of 437 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **swap_long** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long.
 - **swap_longp** `[fn]` in [mne](/docs/api/core/) — Swap a 64-bit long in place.
 - **swap_short** `[fn]` in [mne](/docs/api/core/) — Swap a 16-bit short.
+- **Tail** `[enum]` in [mne](/docs/api/core/) — `Tail` type for statistical tests.
 - **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.
 - **to_base64** `[fn]` in [mne](/docs/api/core/)
 - **to_big_endian** `[fn]` in [mne](/docs/api/core/)

@@ -1,28 +1,28 @@
 ---
-id: network
-title: "mne::Network"
-sidebar_label: Network
+id: connectivity-network
+title: "mne::ConnectivityNetwork"
+sidebar_label: ConnectivityNetwork
 sidebar_position: 16
 ---
 
-# Network
+# ConnectivityNetwork
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/network.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/network.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/connectivity_network.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/connectivity_network.h)
 
-`#include <mne/connectivity/network.h>`
+`#include <mne/connectivity/connectivity_network.h>`
 
 ```cpp
-class mne::Network
+class mne::ConnectivityNetwork
 ```
 
 [Graph](/docs/api/viz-qt/graph) container for one functional-connectivity result.
 
-Holds the nodes (channel / source positions) and the edges (per-frequency weight matrices + scalar band-averaged weights), the metric name ("COH", "PLI", "GC", ...), the threshold that marks edges active, and the [`VisualizationInfo`](/docs/api/connectivity/visualization-info) read by the mne_viz_qt rendering layer. Edges are read-only once added so that the cached weight ranges stay consistent.
+Holds the nodes (channel / source positions) and the edges (per-frequency weight matrices + scalar band-averaged weights), the metric name ("COH", "PLI", "GC", ...), the threshold that marks edges active, and the [`NetworkStyle`](/docs/api/connectivity/network-style) read by the mne_viz_qt rendering layer. Edges are read-only once added so that the cached weight ranges stay consistent.
 
 [Graph](/docs/api/viz-qt/graph) container for one connectivity metric; nodes + weighted edges + threshold/visualisation state.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network network("manual");
+ConnectivityNetwork network("manual");
 for (int i = 0; i < 3; ++i) {
     network.add_node(positions.row(i).transpose());
 }
@@ -37,7 +37,7 @@ const std::size_t strongEdges = network.edge_count(EdgeSet::thresholded);
 const int hubDegree = network.degree(1);
 const int hubStrongDegree = network.degree(1, EdgeSet::thresholded);
 const double hubStrength = network.strength(1);
-network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, // how mne_viz_qt colours the network
+network.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, // how mne_viz_qt colours the network
                                 .edge_color = Eigen::Vector4i(0, 0, 255, 255)});
 ```
 
@@ -45,7 +45,7 @@ network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, 
 
 ## Public Methods
 
-### Network(method, threshold)
+### ConnectivityNetwork(method, threshold)
 
 Constructs an empty network.
 
@@ -168,7 +168,7 @@ Returns the number of edges incident to a node.
 - **set** : *EdgeSet*
   Which edges count.
 
-- **direction** : *Direction*
+- **direction** : *EdgeDirection*
   Which incident edges count.
 
 **Returns:**
@@ -189,7 +189,7 @@ Returns the summed weight of the edges incident to a node.
 - **set** : *EdgeSet*
   Which edges count.
 
-- **direction** : *Direction*
+- **direction** : *EdgeDirection*
   Which incident edges count.
 
 **Returns:**
@@ -207,7 +207,7 @@ Returns the smallest and largest node degree.
 - **set** : *EdgeSet*
   Which edges count.
 
-- **direction** : *Direction*
+- **direction** : *EdgeDirection*
   Which incident edges count.
 
 **Returns:**
@@ -320,7 +320,7 @@ Divides every edge weight and the threshold by the largest magnitude, so that we
 
 **Returns:**
 
-- *const [VisualizationInfo](/docs/api/connectivity/visualization-info) &* — The rendering hints.
+- *const [NetworkStyle](/docs/api/connectivity/network-style) &* — The rendering hints.
 
 ---
 
@@ -328,7 +328,7 @@ Divides every edge weight and the threshold by the largest magnitude, so that we
 
 **Parameters:**
 
-- **info** : *[VisualizationInfo](/docs/api/connectivity/visualization-info)*
+- **info** : *[NetworkStyle](/docs/api/connectivity/network-style)*
   The new rendering hints.
 
 ---
@@ -400,7 +400,7 @@ Connectivity metrics on synthetic data with a known coupling.
 /**
  * Band-averaged weight of the edge start -> end, or -1 if the network has no such edge.
  */
-double edgeWeight(const Network& network, int start, int end)
+double edgeWeight(const ConnectivityNetwork& network, int start, int end)
 {
     for (const NetworkEdge& edge : network.edges()) {
         if (edge.source() == start && edge.target() == end) {
@@ -416,9 +416,9 @@ double edgeWeight(const Network& network, int start, int end)
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
 ````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 95"
-ConnectivitySettings m_settings;
-std::vector<Network> m_rawNetworkData; /**< Results as computed. */
-std::vector<Network> m_networkData;    /**< Results averaged over the selected band and normalized. */
+ConnectivityData m_settings;
+std::vector<ConnectivityNetwork> m_rawNetworkData; /**< Results as computed. */
+std::vector<ConnectivityNetwork> m_networkData;    /**< Results averaged over the selected band and normalized. */
 std::map<std::string, Eigen::Vector4i> mColor;
 ````
 
@@ -430,7 +430,7 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
  *
  * @return The image, at twice the size.
  */
-std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
 {
     NetworkObject glyphs;
     glyphs.load(network);

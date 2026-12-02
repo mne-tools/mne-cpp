@@ -21,19 +21,19 @@ class mne::DirectedTransferFunction
 
 Directed Transfer Function estimator of Kaminski & Blinowska (1991).
 
-Computes `DTF_{ij}`(f) = |H_\{ij\}(f)|^2 / sum_k |H_\{ik\}(f)|^2 from the transfer matrix `H` delivered by [`MvarModel`](/docs/api/connectivity/mvar-model) and reduces it to a scalar edge weight by averaging over the frequency window defined on [`AbstractMetric`](/docs/api/connectivity/abstract-metric). The resulting [`Network`](/docs/api/connectivity/network) is directional and includes both direct and indirect causal pathways - use [`PartialDirectedCoherence`](/docs/api/connectivity/partial-directed-coherence) for direct-only flow.
+Computes `DTF_{ij}`(f) = |H_\{ij\}(f)|^2 / sum_k |H_\{ik\}(f)|^2 from the transfer matrix `H` delivered by [`MVARModel`](/docs/api/connectivity/mvar-model) and reduces it to a scalar edge weight by averaging over the frequency window defined on [`ConnectivityMetric`](/docs/api/connectivity/connectivity-metric). The resulting [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network) is directional and includes both direct and indirect causal pathways - use [`PartialDirectedCoherence`](/docs/api/connectivity/partial-directed-coherence) for direct-only flow.
 
 Directed Transfer Function estimator (Kaminski & Blinowska 1991); directional, includes indirect paths. 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network dtf = DirectedTransferFunction::calculate(settings);
+ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
 ```
 
 ### Inheritance
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- DirectedTransferFunction
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- DirectedTransferFunction
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -54,12 +54,12 @@ Calculates the Directed Transfer Function between all channel pairs.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -76,10 +76,10 @@ Calculates the Directed Transfer Function between all channel pairs.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 268"
-Network granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
-Network dtf = DirectedTransferFunction::calculate(settings);
-Network pdc = PartialDirectedCoherence::calculate(settings);
-for (const Network* network : {&granger, &dtf, &pdc}) {
+ConnectivityNetwork granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
+ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
+ConnectivityNetwork pdc = PartialDirectedCoherence::calculate(settings);
+for (const ConnectivityNetwork* network : {&granger, &dtf, &pdc}) {
     const double forward = edgeWeight(*network, 0, 1);
     const double backward = edgeWeight(*network, 1, 0);
     ok &= expect(forward > 2.0 * backward,

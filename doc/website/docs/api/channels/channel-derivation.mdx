@@ -7,9 +7,9 @@ sidebar_position: 69
 
 # ChannelDerivation
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/channel_derivation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/channel_derivation.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/channel_derivation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/channel_derivation.h)
 
-`#include <mne/dsp/channel_derivation.h>`
+`#include <mne/channels/channel_derivation.h>`
 
 ```cpp
 class mne::ChannelDerivation
@@ -44,7 +44,7 @@ Channels are grouped by shaft prefix (all leading alphabetic characters and apos
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/dsp/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/dsp/derivation-rule), e.g. LH1-LH2 (+1·LH1, −1·LH2), LH2-LH3, RA1-RA2.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/channels/derivation-rule), e.g. LH1-LH2 (+1·LH1, −1·LH2), LH2-LH3, RA1-RA2.
 
 ---
 
@@ -61,7 +61,7 @@ Each output channel equals the original channel minus the mean of all channels: 
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/dsp/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/dsp/derivation-rule), one per input channel.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of [`DerivationRule`](/docs/api/channels/derivation-rule), one per input channel.
 
 ---
 
@@ -77,7 +77,7 @@ Apply derivation rules to a data matrix.
 - **channelNames** : *const mne::StringList &*
   Channel names corresponding to rows of matData.
 
-- **rules** : *const std::vector&lt; [DerivationRule](/docs/api/dsp/derivation-rule) &gt; &*
+- **rules** : *const std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt; &*
   Derivation rules to apply.
 
 **Returns:**
@@ -88,7 +88,7 @@ Apply derivation rules to a data matrix.
 
 ### readDefinitionFile(path)
 
-Read derivation rules from an MNE-C derivation text file (`mne::InvDerivSet::readText`).
+Read derivation rules from an MNE-C derivation text file (the input of mne_make_derivations).
 
 ```cpp
 # comment
@@ -103,7 +103,7 @@ Read derivation rules from an MNE-C derivation text file (`mne::InvDerivSet::rea
 
 **Returns:**
 
-- *std::vector&lt; [DerivationRule](/docs/api/dsp/derivation-rule) &gt;* — Vector of parsed [`DerivationRule`](/docs/api/dsp/derivation-rule). Empty on error.
+- *std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt;* — Vector of parsed [`DerivationRule`](/docs/api/channels/derivation-rule). Empty on error.
 
 ---
 
@@ -116,7 +116,7 @@ Write derivation rules in MNE-C derivation text syntax, readable by readDefiniti
 - **path** : *const std::filesystem::path &*
   Path to the output file.
 
-- **rules** : *const std::vector&lt; [DerivationRule](/docs/api/dsp/derivation-rule) &gt; &*
+- **rules** : *const std::vector&lt; [DerivationRule](/docs/api/channels/derivation-rule) &gt; &*
   Derivation rules to write.
 
 **Returns:**

@@ -7,9 +7,9 @@ sidebar_position: 14
 
 # ImagCoherence
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/imagcoherence.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/imagcoherence.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/imag_coherence.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/imag_coherence.h)
 
-`#include <mne/connectivity/imagcoherence.h>`
+`#include <mne/connectivity/imag_coherence.h>`
 
 ```cpp
 class mne::ImagCoherence
@@ -22,7 +22,7 @@ The estimator inherits the volume-conduction rejection property derived by Nolte
 Imaginary-coherence estimator (Nolte et al. 2004); rejects zero-lag volume-conduction mixing.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network imagCoherence = ImagCoherence::calculate(settings);
+ConnectivityNetwork imagCoherence = ImagCoherence::calculate(settings);
 imagCoherence.set_frequency_range(8.0f, 12.0f);
 const double icoh01 = std::fabs(edgeWeight(imagCoherence, 0, 1));
 ```
@@ -31,8 +31,8 @@ const double icoh01 = std::fabs(edgeWeight(imagCoherence, 0, 1));
 
 ```mermaid
 classDiagram
-    AbstractMetric <|-- ImagCoherence
-    click AbstractMetric href "../../connectivity/abstract-metric/"
+    ConnectivityMetric <|-- ImagCoherence
+    click ConnectivityMetric href "../../connectivity/connectivity-metric/"
 ```
 
 ---
@@ -53,12 +53,12 @@ Calculates the imaginary coherence between the rows of the data matrix.
 
 **Parameters:**
 
-- **connectivitySettings** : *[ConnectivitySettings](/docs/api/connectivity/connectivity-settings) &*
+- **connectivitySettings** : *[ConnectivityData](/docs/api/connectivity/connectivity-data) &*
   The input data and parameters.
 
 **Returns:**
 
-- *[Network](/docs/api/connectivity/network)* — The connectivity information in form of a network structure.
+- *[ConnectivityNetwork](/docs/api/connectivity/connectivity-network)* — The connectivity information in form of a network structure.
 
 ---
 
@@ -75,7 +75,7 @@ Calculates the imaginary coherence between the rows of the data matrix.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 190"
-Network imagCoherence = ImagCoherence::calculate(settings);
+ConnectivityNetwork imagCoherence = ImagCoherence::calculate(settings);
 imagCoherence.set_frequency_range(8.0f, 12.0f);
 const double icoh01 = std::fabs(edgeWeight(imagCoherence, 0, 1));
 ok &= expect(icoh01 > 0.2, std::format("|ImCOH| 0-1 {:g} > 0.2 (12 ms lag)", icoh01));

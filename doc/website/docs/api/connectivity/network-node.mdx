@@ -7,22 +7,22 @@ sidebar_position: 18
 
 # NetworkNode
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/networknode.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/networknode.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/network_node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/network_node.h)
 
-`#include <mne/connectivity/networknode.h>`
+`#include <mne/connectivity/network_node.h>`
 
 ```cpp
 class mne::NetworkNode
 ```
 
-Node of a [`Network`](/docs/api/connectivity/network): a 3D position (sensor coordinate or source vertex), a hub flag, and the indices into `Network::edges` of every edge that starts or ends at this node.
+Node of a [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network): a 3D position (sensor coordinate or source vertex), a hub flag, and the indices into `ConnectivityNetwork::edges` of every edge that starts or ends at this node.
 
-Degree and strength are computed by `Network::degree` and `Network::strength`.
+Degree and strength are computed by `ConnectivityNetwork::degree` and `ConnectivityNetwork::strength`.
 
 [Graph](/docs/api/viz-qt/graph) node carrying a 3D position and the indices of its incident edges.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network network("manual");
+ConnectivityNetwork network("manual");
 for (int i = 0; i < 3; ++i) {
     network.add_node(positions.row(i).transpose());
 }
@@ -57,7 +57,7 @@ Constructs a node without edges.
 
 **Returns:**
 
-- *const std::vector&lt; int &gt; &* — Indices into `Network::edges` of the edges starting or ending at this node.
+- *const std::vector&lt; int &gt; &* — Indices into `ConnectivityNetwork::edges` of the edges starting or ending at this node.
 
 ---
 

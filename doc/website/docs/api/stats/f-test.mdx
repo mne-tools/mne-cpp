@@ -1,26 +1,28 @@
 ---
-id: stats-ftest
-title: "mne::StatsFtest"
-sidebar_label: StatsFtest
+id: f-test
+title: "mne::FTest"
+sidebar_label: FTest
 sidebar_position: 4
 ---
 
-# StatsFtest
+# FTest
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/stats_ftest.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/stats_ftest.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/f_test.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/f_test.h)
 
-`#include <mne/stats/stats_ftest.h>`
+`#include <mne/stats/f_test.h>`
 
 ```cpp
-class mne::StatsFtest
+class mne::FTest
 ```
 
 Provides F-test / one-way ANOVA implementation.
 
+The test returns an [`FTest`](/docs/api/stats/f-test) that holds its F-statistics, p-values and degrees of freedom, as mne.stats.f_oneway returns F and p.
+
 One-way ANOVA F-test with exact p-values via the regularised incomplete beta function.
 
 ```cpp title="src/examples/ex_stats/main.cpp"
-const StatsFtestResult anova = StatsFtest::oneWay({a, b, c}); // one-way ANOVA per column
+const FTest anova = FTest::oneWay({a, b, c}); // one-way ANOVA per column
 ```
 
 ---
@@ -38,7 +40,7 @@ One-way ANOVA F-test.
 
 **Returns:**
 
-- *[StatsFtestResult](/docs/api/stats/stats-ftest-result)* — [`StatsFtestResult`](/docs/api/stats/stats-ftest-result) with F-statistics, p-values, and degrees of freedom.
+- *[FTest](/docs/api/stats/f-test)* — [`FTest`](/docs/api/stats/f-test) with F-statistics, p-values, and degrees of freedom.
 
 ---
 
@@ -76,7 +78,7 @@ Compute the CDF of the F-distribution using the regularized incomplete beta func
 Statistics library on small literal data sets with known answers.
 
 ````cpp title="src/examples/ex_stats/main.cpp, line 162"
-const StatsFtestResult anova = StatsFtest::oneWay({a, b, c}); // one-way ANOVA per column
+const FTest anova = FTest::oneWay({a, b, c}); // one-way ANOVA per column
 // scipy.stats.f_oneway
 ok &= expectRow(anova.matFstat, {31.736745886654532, 0.5648535564853556, 0.6174200661521498}, 1e-10, "F = scipy");
 ok &= expectRow(anova.matPval, {4.076262200363868e-06, 0.5800772485078302, 0.5524898704594713}, 1e-10, "ANOVA p = scipy");

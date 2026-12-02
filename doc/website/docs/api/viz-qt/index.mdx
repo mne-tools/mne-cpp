@@ -171,7 +171,7 @@ Crucially, tree items in the RHI design are **not** renderables. In the old Qt3D
 | `BemTreeItem` | BEM compartment surface |
 | `DigitizerTreeItem` / `DigitizerSetTreeItem` | HPI, fiducials, head-shape points |
 | `DipoleTreeItem` | `ECDSet` |
-| `NetworkTreeItem` | `Network` from the Connectivity library |
+| `NetworkTreeItem` | `ConnectivityNetwork` from the Connectivity library |
 | `SourceSpaceTreeItem` | `FwdSourceSpace` |
 
 #### Core
@@ -241,10 +241,10 @@ view->show();
 
 ```cpp
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 // After computing connectivity (see Connectivity library docs)
-std::vector<Network> networks = compute_connectivity(settings);
+std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
 model->addNetwork(networks.first(), "PLI");
 ```
 
@@ -342,6 +342,6 @@ For method signatures and source-level documentation see the class pages of this
 ### See Also
 
 - [Library API Overview](/docs/api) — All MNE-CPP libraries
-- [Connectivity Library](/docs/api/connectivity/) — Connectivity metrics that produce `Network` objects for 3D visualisation
+- [Connectivity Library](/docs/api/connectivity/) — Connectivity metrics that produce `ConnectivityNetwork` objects for 3D visualisation
 - [Inverse Library](/docs/api/inv/) — Source estimation that produces `SourceEstimate` for STC overlay
 - [MNE-Python Brain API](https://mne.tools/stable/generated/mne.viz.Brain.html)

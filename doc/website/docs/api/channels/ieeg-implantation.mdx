@@ -1,11 +1,11 @@
 ---
 id: ieeg-implantation
-title: "mne::IeegImplantation"
-sidebar_label: IeegImplantation
+title: "mne::IEEGImplantation"
+sidebar_label: IEEGImplantation
 sidebar_position: 61
 ---
 
-# IeegImplantation
+# IEEGImplantation
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/ieeg/ieeg_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_implantation.h)
 
@@ -16,22 +16,22 @@ sidebar_position: 61
 `#include <mne/channels/ieeg_implantation.h>`
 
 ```cpp
-class mne::IeegImplantation
+class mne::IEEGImplantation
 ```
 
 Contacts of an sEEG / ECoG implantation and the leads they belong to.
 
 ```cpp title="src/examples/ex_ieeg/main.cpp"
 // Contacts of one depth lead, 3.5 mm apart, in metres; the lead comes from the names
-std::vector<IeegContact> contacts;
+std::vector<IEEGContact> contacts;
 for (int k : {3, 1, 2}) {
-    IeegContact contact;
+    IEEGContact contact;
     contact.name = "LA" + std::to_string(k);
     contact.position = Eigen::Vector3f(-0.03f, 0.0f, 0.0035f * float(k - 1));
     contacts.push_back(contact);
 }
-const IeegImplantation implantation(contacts, "ACPC");
-const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
+const IEEGImplantation implantation(contacts, "ACPC");
+const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
 // read_implantation_bids("sub-01_electrodes.tsv") (mne_bids) reads the same from BIDS iEEG
 ```
 
@@ -39,11 +39,11 @@ const IeegLead& lead = implantation.leads().front(); // contacts ordered LA1, LA
 
 ## Public Methods
 
-### IeegImplantation()
+### IEEGImplantation()
 
 ---
 
-### IeegImplantation(contacts, coordinateSystem)
+### IEEGImplantation(contacts, coordinateSystem)
 
 Group contacts into leads.
 
@@ -51,7 +51,7 @@ A contact without a lead name belongs to the lead named like the contact without
 
 **Parameters:**
 
-- **contacts** : *const std::vector&lt; [IeegContact](/docs/api/channels/ieeg-contact) &gt; &*
+- **contacts** : *const std::vector&lt; [IEEGContact](/docs/api/channels/ieeg-contact) &gt; &*
   Contacts, positions in metres.
 
 - **coordinateSystem** : *const std::string &*
@@ -63,7 +63,7 @@ A contact without a lead name belongs to the lead named like the contact without
 
 **Returns:**
 
-- *const std::vector&lt; [IeegContact](/docs/api/channels/ieeg-contact) &gt; &* — All contacts.
+- *const std::vector&lt; [IEEGContact](/docs/api/channels/ieeg-contact) &gt; &* — All contacts.
 
 ---
 
@@ -71,7 +71,7 @@ A contact without a lead name belongs to the lead named like the contact without
 
 **Returns:**
 
-- *const std::vector&lt; [IeegLead](/docs/api/channels/ieeg-lead) &gt; &* — All leads, in order of their first contact.
+- *const std::vector&lt; [IEEGLead](/docs/api/channels/ieeg-lead) &gt; &* — All leads, in order of their first contact.
 
 ---
 
@@ -100,7 +100,7 @@ Set a lead's type when it is declared rather than inferred.
 - **lead** : *const std::string &*
   Lead name.
 
-- **type** : *IeegLeadType*
+- **type** : *IEEGLeadType*
   Lead type.
 
 - **rows** : *int*
@@ -156,7 +156,7 @@ Set a lead's type when it is declared rather than inferred.
 
 **Returns:**
 
-- *IeegImplantation* — A copy with every position transformed; leads are unchanged.
+- *IEEGImplantation* — A copy with every position transformed; leads are unchanged.
 
 ---
 
@@ -176,13 +176,13 @@ IEEG library: group sEEG contacts into a lead, derive a bipolar montage and pain
  * @param[in] data           Value of each contact, in the order of the implantation's contacts.
  * @param[in] reach          Reach of each contact in metres.
  */
-void writeSurfaceFigure(const IeegImplantation& implantation, const Eigen::VectorXd& data, double reach)
+void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::VectorXd& data, double reach)
 {
     using namespace mne::viz;
     std::shared_ptr<BrainSurface> cortex = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.029f, Color{200, 190, 180}, 5);
     cortex->setTissueType(BrainSurface::TissueBrain);
     const Eigen::MatrixX3f vertices = cortex->vertexPositions();
-    const Eigen::SparseMatrix<double> weights = IeegSurfaceMap::weights(implantation.positions(), vertices, reach, IeegSurfaceMapMode::Sum, false);
+    const Eigen::SparseMatrix<double> weights = IEEGSurfaceMap::weights(implantation.positions(), vertices, reach, IEEGSurfaceMapMode::Sum, false);
     const Eigen::VectorXd painted = weights * data;
     const double top = std::max(painted.maxCoeff(), data.maxCoeff());
     std::vector<std::uint32_t> colors(static_cast<std::size_t>(painted.size()), 0u);
@@ -195,7 +195,7 @@ Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, vide
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 276"
 ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
-electrodes.setImplantation(IeegImplantation(shaft));
+electrodes.setImplantation(IEEGImplantation(shaft));
 electrodes.selectContact("LH3");
 float contactDistance = 0.0f;
 const int pickedContact = electrodes.intersect(Vector3f(0.017f, -0.020f, 1.0f), Vector3f(0.0f, 0.0f, -1.0f), contactDistance);

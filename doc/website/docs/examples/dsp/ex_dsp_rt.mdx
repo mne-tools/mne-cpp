@@ -52,13 +52,13 @@ The documented classes this example uses most:
 | [`RtAveraging`](../../api/dsp/rt-averaging.mdx) | Signal Processing |
 | [`RtCov`](../../api/dsp/rt-cov.mdx) | Signal Processing |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`ConnectivityData`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
+| [`ConnectivityData`](../../api/connectivity/connectivity-data.mdx) | Connectivity |
 | [`Covariance`](../../api/core/covariance.mdx) | Data Model |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [ConnectivityData](../../api/connectivity/connectivity-settings.mdx)
+- [ConnectivityData](../../api/connectivity/connectivity-data.mdx)
 - [Covariance](../../api/core/covariance.mdx)
 - [Info](../../api/core/info.mdx)
 - [RtAveraging](../../api/dsp/rt-averaging.mdx)
@@ -306,7 +306,7 @@ int main(int argc, char* argv[])
 
     //! [rt_connectivity_usage]
     RtConnectivity rtConnectivity(settings, 5); // networks of the five newest trials
-    std::vector<Network> networks;
+    std::vector<ConnectivityNetwork> networks;
     for (const MatrixXd& trial : trials) {
         networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
     }

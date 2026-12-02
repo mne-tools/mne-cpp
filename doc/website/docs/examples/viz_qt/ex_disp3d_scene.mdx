@@ -46,8 +46,8 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [IeegContact](../../api/channels/ieeg-contact.mdx)
-- [IeegImplantation](../../api/channels/ieeg-implantation.mdx)
+- [IEEGContact](../../api/channels/ieeg-contact.mdx)
+- [IEEGImplantation](../../api/channels/ieeg-implantation.mdx)
 - [NetworkEdge](../../api/connectivity/network-edge.mdx)
 - [InvEcd](../../api/inv/inv-ecd.mdx)
 - [BrainSliceLayer](../../api/viz/brain-slice-layer.mdx)
@@ -525,7 +525,7 @@ int main(int argc, char* argv[])
                  "Render streams: four patch vertices, two dipole instances, a live render key");
 
     //! [network_object_usage]
-    Network graph("coherence");
+    ConnectivityNetwork graph("coherence");
     for (int i = 0; i < 3; ++i) {
         graph.add_node(Vector3f::Constant(0.01f * static_cast<float>(i)));
     }

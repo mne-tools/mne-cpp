@@ -1,18 +1,18 @@
 ---
-id: ml-trainer
-title: "mne::MLTrainer"
-sidebar_label: MLTrainer
+id: model-trainer
+title: "mne::ModelTrainer"
+sidebar_label: ModelTrainer
 sidebar_position: 4
 ---
 
-# MLTrainer
+# ModelTrainer
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/ml_trainer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/ml_trainer.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/model_trainer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/model_trainer.h)
 
-`#include <mne/ml/ml_trainer.h>`
+`#include <mne/ml/model_trainer.h>`
 
 ```cpp
-class mne::MLTrainer
+class mne::ModelTrainer
 ```
 
 Launches Python training scripts via [`PythonRunner`](/docs/api/pybridge/python-runner) with automatic venv handling and prerequisite checks.
@@ -24,7 +24,7 @@ QTemporaryDir dir;
 QFile script(dir.filePath("train.py"));
 const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
 script.close();
-MLTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
+ModelTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
 const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString(), {"5"});
 ```
 
@@ -32,15 +32,15 @@ const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString
 
 ## Public Methods
 
-### MLTrainer()
+### ModelTrainer()
 
-Construct an [`MLTrainer`](/docs/api/ml/ml-trainer) with default [`PythonRunner`](/docs/api/pybridge/python-runner) configuration.
+Construct an [`ModelTrainer`](/docs/api/ml/model-trainer) with default [`PythonRunner`](/docs/api/pybridge/python-runner) configuration.
 
 ---
 
-### MLTrainer(config)
+### ModelTrainer(config)
 
-Construct an [`MLTrainer`](/docs/api/ml/ml-trainer) with explicit [`PythonRunner`](/docs/api/pybridge/python-runner) configuration.
+Construct an [`ModelTrainer`](/docs/api/ml/model-trainer) with explicit [`PythonRunner`](/docs/api/pybridge/python-runner) configuration.
 
 **Parameters:**
 
@@ -96,7 +96,7 @@ Check that the required Python packages are importable.
 
 ## Example
 
-- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer.
+- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 - Full source: [`src/examples/ex_ml/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ml/main.cpp)
 - Build target: `ex_ml` (runs under CTest)
 
@@ -104,19 +104,19 @@ Check that the required Python packages are importable.
 
 ### [ex_ml](../../examples/ml/ex_ml.mdx)
 
-ML library: tensors, ONNX inference through the MlModel interface, and the Python trainer.
+ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
 ````cpp title="src/examples/ex_ml/main.cpp, line 156"
 QFile script(dir.filePath("train.py"));
 const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
 script.close();
-MLTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
+ModelTrainer trainer; // runs python3; a venv and pip install are configured via mne::PythonRunnerConfig
 const mne::PythonRunnerResult result = trainer.run(script.fileName().toStdString(), {"5"});
 if (trainer.runner().is_python_available()) {
     ok &= expect(written && result.success && result.std_out == "trained on 5 epochs" && trainer.check_prerequisites({"json", "no_such_package_xyz"}) == mne::StringList{"no_such_package_xyz"},
-                 "MLTrainer runs the script with its arguments and reports the missing package");
+                 "ModelTrainer runs the script with its arguments and reports the missing package");
 } else {
-    std::println("  skip  MLTrainer (python3 not found)");
+    std::println("  skip  ModelTrainer (python3 not found)");
 }
 ````
 

@@ -1,18 +1,18 @@
 ---
 id: mvar-model
-title: "mne::MvarModel"
-sidebar_label: MvarModel
+title: "mne::MVARModel"
+sidebar_label: MVARModel
 sidebar_position: 15
 ---
 
-# MvarModel
+# MVARModel
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/mvar_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/mvar_model.h)
 
 `#include <mne/connectivity/mvar_model.h>`
 
 ```cpp
-class mne::MvarModel
+class mne::MVARModel
 ```
 
 Multivariate autoregressive (MVAR) model fit and its frequency-domain decomposition into transfer function `H(f)` and spectral matrix `S(f)`.
@@ -25,7 +25,7 @@ MatrixXd average = MatrixXd::Zero(3, kSamples);
 for (int i = 0; i < settings.size(); ++i) {
     average += settings.at(i).matData / settings.size();
 }
-MvarModel mvar;
+MVARModel mvar;
 mvar.fit(average, 4);                                           // pass 0 to select the order by BIC
 const std::vector<MatrixXd> coefficients = mvar.coefficients(); // A_1 .. A_p
 const std::vector<MatrixXcd> transfer = mvar.transferFunction(VectorXd::LinSpaced(5, 0.0, 0.5));
@@ -35,9 +35,9 @@ const std::vector<MatrixXcd> transfer = mvar.transferFunction(VectorXd::LinSpace
 
 ## Public Methods
 
-### MvarModel()
+### MVARModel()
 
-Constructs a default [`MvarModel`](/docs/api/connectivity/mvar-model) object.
+Constructs a default [`MVARModel`](/docs/api/connectivity/mvar-model) object.
 
 ---
 
@@ -132,12 +132,12 @@ Computes the spectral matrix S(f) = H(f) * Sigma * H(f)^H.
 Connectivity metrics on synthetic data with a known coupling.
 
 ````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 257"
-MvarModel mvar;
+MVARModel mvar;
 mvar.fit(average, 4);                                           // pass 0 to select the order by BIC
 const std::vector<MatrixXd> coefficients = mvar.coefficients(); // A_1 .. A_p
 const std::vector<MatrixXcd> transfer = mvar.transferFunction(VectorXd::LinSpaced(5, 0.0, 0.5));
 ok &= expect(mvar.order() == 4 && coefficients.size() == 4 && transfer.size() == 5,
-             "MvarModel stores order 4 and evaluates H(f) at 5 frequencies");
+             "MVARModel stores order 4 and evaluates H(f) at 5 frequencies");
 ok &= expect(std::fabs(coefficients[kDelay - 1](1, 0)) > 0.5,
              std::format("|A_3(1,0)| {:g} > 0.5: channel 1 depends on channel 0 three samples back", std::fabs(coefficients[kDelay - 1](1, 0))));
 ````

@@ -7,9 +7,9 @@ sidebar_position: 17
 
 # NetworkEdge
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/networkedge.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/networkedge.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/network_edge.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/network_edge.h)
 
-`#include <mne/connectivity/networkedge.h>`
+`#include <mne/connectivity/network_edge.h>`
 
 ```cpp
 class mne::NetworkEdge
@@ -17,14 +17,14 @@ class mne::NetworkEdge
 
 Directed weighted edge between the nodes with indices `source` and `target`.
 
-Holds the full per-frequency weight matrix delivered by the metric, the frequency-bin window that reduces it to the scalar `weight`, and the active flag set by `Network::set_threshold`. For symmetric metrics the direction is a storage convention only.
+Holds the full per-frequency weight matrix delivered by the metric, the frequency-bin window that reduces it to the scalar `weight`, and the active flag set by `ConnectivityNetwork::set_threshold`. For symmetric metrics the direction is a storage convention only.
 
 [`NetworkEdge`](/docs/api/connectivity/network-edge) is a plain value type: copies are independent.
 
-Weighted, directional edge in a [`Network`](/docs/api/connectivity/network); carries per-frequency weights plus a band-averaged scalar.
+Weighted, directional edge in a [`ConnectivityNetwork`](/docs/api/connectivity/connectivity-network); carries per-frequency weights plus a band-averaged scalar.
 
 ```cpp title="src/examples/ex_connectivity_metrics/main.cpp"
-Network network("manual");
+ConnectivityNetwork network("manual");
 for (int i = 0; i < 3; ++i) {
     network.add_node(positions.row(i).transpose());
 }

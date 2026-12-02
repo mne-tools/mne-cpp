@@ -1,18 +1,18 @@
 ---
-id: visualization-info
-title: "mne::VisualizationInfo"
-sidebar_label: VisualizationInfo
+id: network-style
+title: "mne::NetworkStyle"
+sidebar_label: NetworkStyle
 sidebar_position: 21
 ---
 
-# VisualizationInfo
+# NetworkStyle
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/network.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/network.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/network/connectivity_network.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/network/connectivity_network.h)
 
-`#include <mne/connectivity/network.h>`
+`#include <mne/connectivity/connectivity_network.h>`
 
 ```cpp
-struct mne::VisualizationInfo
+struct mne::NetworkStyle
 ```
 
 Per-network rendering hints: colour map or fixed RGBA for nodes and edges.
@@ -24,7 +24,7 @@ const std::size_t strongEdges = network.edge_count(EdgeSet::thresholded);
 const int hubDegree = network.degree(1);
 const int hubStrongDegree = network.degree(1, EdgeSet::thresholded);
 const double hubStrength = network.strength(1);
-network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, // how mne_viz_qt colours the network
+network.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, // how mne_viz_qt colours the network
                                 .edge_color = Eigen::Vector4i(0, 0, 255, 255)});
 ```
 
@@ -43,8 +43,8 @@ network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
 ````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 199"
-    VisualizationInfo visInfo = m_networkData[i].visualization_info();
-    visInfo.coloring = VisualizationInfo::Coloring::fixed;
+    NetworkStyle visInfo = m_networkData[i].visualization_info();
+    visInfo.coloring = NetworkStyle::Coloring::fixed;
     visInfo.node_color = mColor[m_networkData[i].method()];
     visInfo.edge_color = visInfo.node_color;
     m_networkData[i].set_visualization_info(std::move(visInfo));
@@ -58,8 +58,8 @@ Compare connectivity metrics side by side on the same averaged sensor- or source
 ````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 528"
     lNetworks[j].set_frequency_range(dFreqMin, dFreqMax);
     lNetworks[j].normalize();
-    VisualizationInfo visInfo = lNetworks[j].visualization_info();
-    visInfo.coloring = VisualizationInfo::Coloring::fixed;
+    NetworkStyle visInfo = lNetworks[j].visualization_info();
+    visInfo.coloring = NetworkStyle::Coloring::fixed;
     visInfo.node_color = mColor[lNetworks[j].method()];
     visInfo.edge_color = visInfo.node_color;
     lNetworks[j].set_visualization_info(std::move(visInfo));
@@ -74,7 +74,7 @@ Connectivity metrics on synthetic data with a known coupling.
 const int hubDegree = network.degree(1);
 const int hubStrongDegree = network.degree(1, EdgeSet::thresholded);
 const double hubStrength = network.strength(1);
-network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, // how mne_viz_qt colours the network
+network.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, // how mne_viz_qt colours the network
                                 .edge_color = Eigen::Vector4i(0, 0, 255, 255)});
 ok &= expect(adjacency(1, 0) == 0.9 && adjacency(2, 1) == 0.2 && strongEdges == 1 && network.visualization_info().edge_color(2) == 255,
              "manual network: mirrored adjacency, one edge above 0.5");
