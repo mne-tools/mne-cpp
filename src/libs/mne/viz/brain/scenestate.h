@@ -61,7 +61,7 @@ namespace mne::viz
 enum class SceneLayerKind
 {
     BrainSurface = 0, /**< Cortical or BEM surface. */
-    MriSlice,         /**< MRI orthogonal slice. */
+    MRISlice,         /**< MRI orthogonal slice. */
     Sensor,           /**< MEG/EEG sensor positions. */
     Helmet,           /**< MEG helmet shell. */
     Electrode,        /**< sEEG / ECoG electrode array. */

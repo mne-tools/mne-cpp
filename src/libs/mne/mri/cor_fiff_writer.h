@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_cor_fif_io.h
+ * @file     cor_fiff_writer.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
@@ -14,11 +14,11 @@
  * coregistration, BEM surface generation, forward-model assembly,
  * and the @c mne_analyze inverse pipeline all consume the same
  * tag structure. Producing it here lets mne-cpp loaders
- * (@ref mne::MriMghIO, @ref mne::MriNiftiIO, @ref mne::MriCorIO) feed any
+ * (@ref mne::MGHReader, @ref mne::NIfTIReader, @ref mne::FreeSurferCORReader) feed any
  * legacy FIFF-driven workflow without requiring callers to detour
  * through the MNE-Python @c mri.fif writer.
  *
- * The writer takes an in-memory @ref mne::MriVolData, materialises
+ * The writer takes an in-memory @ref mne::MRIVolume, materialises
  * one @c FIFFB_MRI_SLICE block per slice (carrying the slice's
  * geometry and pixel buffer in the source's native encoding ---
  * byte / word / float, no quantisation), bundles them inside a
@@ -48,15 +48,15 @@
  * by Matti Hamalainen.
  */
 
-#ifndef MRI_COR_FIF_IO_H
-#define MRI_COR_FIF_IO_H
+#ifndef MRI_COR_FIFF_WRITER_H
+#define MRI_COR_FIFF_WRITER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "mri_global.h"
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
 #include <mne/core/transform.h>
 
@@ -76,21 +76,21 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Stateless serialiser that turns an @ref MriVolData into a FIFF MRI set (COR.fif).
+ * @brief Stateless serialiser that turns an @ref MRIVolume into a FIFF MRI set (COR.fif).
  *
  * Writes MRI slice data --- whether originally loaded from a FreeSurfer COR
  * tree, an MGH/MGZ volume, or a NIfTI file --- into the FIFF block hierarchy
  * (@c FIFFB_MRI / @c FIFFB_MRI_SET / @c FIFFB_MRI_SLICE) understood by every
  * downstream MNE C / MNE-Python step that needs an MRI volume in source-space
  * coordinates. The class exposes only @c static methods so callers can use it
- * without owning any state; the input @ref MriVolData is consumed verbatim.
+ * without owning any state; the input @ref MRIVolume is consumed verbatim.
  *
  * Ported from @c save_slices() / @c write_slice() in MNE C @c write_mri_set.c
  * by Matti Hamalainen.
  *
- * @snippet ex_mri/main.cpp mri_cor_fif_io_write
+ * @snippet ex_mri/main.cpp cor_fiff_writer_write
  */
-class MRISHARED_EXPORT MriCorFifIO
+class MRISHARED_EXPORT CORFIFFWriter
 {
 public:
     //=========================================================================================================
@@ -98,16 +98,16 @@ public:
      * Writes COR.fif file from slice data.
      *
      * @param[in] fileName         Output FIFF file path.
-     * @param[in] slices           Vector of MriSlice structures to write.
+     * @param[in] slices           Vector of MRISlice structures to write.
      * @param[in] additionalTrans  Additional coordinate transforms (Talairach etc.).
      *
      * @return True on success, false on error.
      */
     static bool write(const std::string& fileName,
-                      const std::vector<MriSlice>& slices,
+                      const std::vector<MRISlice>& slices,
                       const std::vector<mne::Transform>& additionalTrans);
 };
 
 } // namespace mne
 
-#endif // MRI_COR_FIF_IO_H
+#endif // MRI_COR_FIFF_WRITER_H

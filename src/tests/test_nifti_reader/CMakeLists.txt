@@ -3,7 +3,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 cmake_minimum_required(VERSION 3.14)
-project(test_mri_vol_data LANGUAGES CXX)
+project(test_nifti_reader LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -13,7 +13,15 @@ set(QT_REQUIRED_COMPONENTS Core Test)
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS})
 
-set(SOURCES test_mri_vol_data.cpp)
+# The zlib mne_base uses (re-used for synthesising a .nii.gz fixture inside the test).
+if(TARGET mnecpp_zlib)
+    set(ZLIB_TARGET mnecpp_zlib)
+else()
+    find_package(ZLIB REQUIRED)
+    set(ZLIB_TARGET ZLIB::ZLIB)
+endif()
+
+set(SOURCES test_nifti_reader.cpp)
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(${PROJECT_NAME} MANUAL_FINALIZATION ${SOURCES})
@@ -24,23 +32,29 @@ endif()
 set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
 list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
-set(MNE_LIBS_REQUIRED
-  mne_mri mne_io mne_base mne_math
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    ${QT_REQUIRED_COMPONENT_LIBS}
+    mne_mri
+    mne_io
+    mne_base
+    mne_math
+    Eigen3::Eigen
+    ${ZLIB_TARGET}
 )
 
-target_link_libraries(${PROJECT_NAME} PRIVATE
-  ${QT_REQUIRED_COMPONENT_LIBS} ${MNE_LIBS_REQUIRED} Eigen3::Eigen)
+target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_SOURCE_DIR}/src)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
-  WIN32_EXECUTABLE FALSE
-  MACOSX_BUNDLE FALSE
+    MACOSX_BUNDLE_GUI_IDENTIFIER mne-cpp.org
+    MACOSX_BUNDLE OFF
+    WIN32_EXECUTABLE FALSE
 )
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_finalize_executable(${PROJECT_NAME})
-endif()
-
-enable_testing()
 mne_add_test(${PROJECT_NAME}
     LABELS unit
-    TIMEOUT 60)
+    TIMEOUT 60
+    ENVIRONMENT "DYLD_LIBRARY_PATH=${BINARY_OUTPUT_DIRECTORY}/lib")
+
+if(QT_VERSION_MAJOR EQUAL 6)
+    qt_finalize_executable(${PROJECT_NAME})
+endif()

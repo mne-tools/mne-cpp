@@ -48,7 +48,7 @@ using namespace mne;
 namespace
 {
 
-QImage sliceImageToQImage(const MriSliceImage& slice)
+QImage sliceImageToQImage(const MRISliceImage& slice)
 {
     // pixels is stored as pixels(col, row) — Eigen column-major.
     // extractSlice fills pixels(ix, iy) where ix indexes across width, iy across height.
@@ -108,7 +108,7 @@ bool MriSlicesPlugin::loadVolume(const QString& path)
         return false;
     }
 
-    auto vol = std::make_unique<MriVolData>();
+    auto vol = std::make_unique<MRIVolume>();
     if (!vol->read(path.toStdString()) || !vol->isValid()) {
         Log::warning("MriSlicesPlugin::loadVolume: failed to read {}", path.toStdString());
         return false;
@@ -125,7 +125,7 @@ bool MriSlicesPlugin::loadVolume(const QString& path)
 
 //=============================================================================================================
 
-bool MriSlicesPlugin::setVolume(std::unique_ptr<MriVolData> volume)
+bool MriSlicesPlugin::setVolume(std::unique_ptr<MRIVolume> volume)
 {
     if (!volume || !volume->isValid()) {
         Log::warning("MriSlicesPlugin::setVolume: rejecting null / invalid volume");
@@ -270,8 +270,8 @@ void MriSlicesPlugin::rebuildSlices()
         return;
     }
 
-    const std::vector<MriSliceImage> ortho =
-        MriSlicer::extractOrthogonal(*m_volume, m_crosshair);
+    const std::vector<MRISliceImage> ortho =
+        MRISlicer::extractOrthogonal(*m_volume, m_crosshair);
 
     // extractOrthogonal documents the result order as {axial, coronal, sagittal}.
     if (ortho.size() != 3) {
@@ -281,7 +281,7 @@ void MriSlicesPlugin::rebuildSlices()
     }
 
     for (int i = 0; i < 3; ++i) {
-        const MriSliceImage& src = ortho[i];
+        const MRISliceImage& src = ortho[i];
         auto so = std::make_unique<SliceObject>();
         so->setSliceToWorld(sliceImageToQImage(src),
                             src.orientation,
@@ -313,7 +313,7 @@ void MriSlicesPlugin::publishToScene()
         SceneLayer layer;
         layer.id = ids[i].toStdString();
         layer.displayName = names[i];
-        layer.kind = SceneLayerKind::MriSlice;
+        layer.kind = SceneLayerKind::MRISlice;
         layer.drawOrder = i;
         // Non-owning shared_ptr: the plugin retains ownership of the object.
         SliceObject* raw = m_slices[i].get();

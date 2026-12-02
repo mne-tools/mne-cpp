@@ -18,7 +18,7 @@
 #define MNEINSPECT_DEMO_FIXTURES_H
 
 #include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 
 #include <QVector>
 
@@ -61,10 +61,10 @@ mne::IEEGImplantation demoFourArrayMontage();
  * and headless tests, with zero filesystem dependencies.
  *
  * @param[in] dim  Side length in voxels of the cubic volume. Default 32.
- * @return         A freshly populated `MriVolData` ready to be handed to
+ * @return         A freshly populated `MRIVolume` ready to be handed to
  *                 `MRISLICESPLUGIN::MriSlicesPlugin::setVolume`.
  */
-std::unique_ptr<mne::MriVolData> demoMriSlab(int dim = 32);
+std::unique_ptr<mne::MRIVolume> demoMriSlab(int dim = 32);
 
 } // namespace MNEINSPECT
 

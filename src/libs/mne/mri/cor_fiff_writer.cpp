@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_cor_fif_io.cpp
+ * @file     cor_fiff_writer.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Implementation of @ref mne::MriCorFifIO: block-and-tag serialiser that emits a FIFF MRI set from an in-memory @ref MriVolData.
+ * @brief    Implementation of @ref mne::CORFIFFWriter: block-and-tag serialiser that emits a FIFF MRI set from an in-memory @ref MRIVolume.
  *
  * Drives a @ref mne::FiffStream through the nested
  * @c FIFFB_MRI / @c FIFFB_MRI_SET / @c FIFFB_MRI_SLICE block
@@ -27,7 +27,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mri_cor_fif_io.h"
+#include "cor_fiff_writer.h"
 
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
@@ -53,9 +53,9 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-bool MriCorFifIO::write(const std::string& fileName,
-                        const std::vector<MriSlice>& slices,
-                        const std::vector<mne::Transform>& additionalTrans)
+bool CORFIFFWriter::write(const std::string& fileName,
+                          const std::vector<MRISlice>& slices,
+                          const std::vector<mne::Transform>& additionalTrans)
 {
     //
     // File structure (ported from save_slices() / write_slice() in write_mri_set.c):
@@ -82,7 +82,7 @@ bool MriCorFifIO::write(const std::string& fileName,
     auto stream = FiffStream::start_file(fileName);
 
     if (!stream) {
-        mne::Log::critical("MriCorFifIO::write - Could not open file for writing: {}", fileName);
+        mne::Log::critical("CORFIFFWriter::write - Could not open file for writing: {}", fileName);
         return false;
     }
 
@@ -107,7 +107,7 @@ bool MriCorFifIO::write(const std::string& fileName,
     }
 
     // Write each slice
-    for (const MriSlice& slice : slices) {
+    for (const MRISlice& slice : slices) {
         stream->start_block(FIFFB_MRI_SLICE);
 
         // Width and height in pixels

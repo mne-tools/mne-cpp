@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_mgh_io.h
+ * @file     mgh_reader.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
@@ -17,7 +17,7 @@
  * the @c .mgz suffix and routing the file through zlib's
  * @c MAX_WBITS+16 inflate mode before parsing.
  *
- * Output is materialised into an @ref mne::MriVolData (slice-of-slices
+ * Output is materialised into an @ref mne::MRIVolume (slice-of-slices
  * representation) using the same per-slice pixel formats the
  * COR.fif writer expects, so the volume can be re-serialised
  * round-trip without a second conversion pass.
@@ -57,15 +57,15 @@
  * Ported from make_mgh_cor_set() in MNE C mne_make_cor_set by Matti Hamalainen.
  */
 
-#ifndef MRI_MGH_IO_H
-#define MRI_MGH_IO_H
+#ifndef MRI_MGH_READER_H
+#define MRI_MGH_READER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "mri_global.h"
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -89,7 +89,7 @@ namespace mne
  * Parses the 284-byte big-endian header, decodes the column-major voxel
  * buffer for every supported MRI type (uchar, int, float, short) and reads
  * the optional tag footer (scan parameters, @c talairach.xfm path) into an
- * @ref MriVolData. @c .mgz inputs are inflated in-memory through zlib's
+ * @ref MRIVolume. @c .mgz inputs are inflated in-memory through zlib's
  * @c MAX_WBITS+16 gunzip mode before parsing, so callers never need to know
  * whether they are looking at the compressed or uncompressed variant.
  *
@@ -99,9 +99,9 @@ namespace mne
  * Ported from @c make_mgh_cor_set() in MNE C @c mne_make_cor_set by Matti
  * Hamalainen.
  *
- * @snippet ex_mri/main.cpp mri_mgh_io_read
+ * @snippet ex_mri/main.cpp mgh_reader_read
  */
-class MRISHARED_EXPORT MriMghIO
+class MRISHARED_EXPORT MGHReader
 {
 public:
     //=========================================================================================================
@@ -109,13 +109,13 @@ public:
      * Reads a FreeSurfer MGH or MGZ file.
      *
      * Parses the header geometry (dimensions, voxel sizes, direction cosines,
-     * center RAS), reads voxel data into per-slice MriSlice structures, and
+     * center RAS), reads voxel data into per-slice MRISlice structures, and
      * extracts footer tags including the Talairach .xfm path.
      *
      * For .mgz files, automatic gzip decompression is performed via zlib.
      *
      * @param[in]  mgzFile         Path to the .mgz or .mgh file.
-     * @param[out] volData          MriVolData structure to populate.
+     * @param[out] volData          MRIVolume structure to populate.
      * @param[out] additionalTrans  Surface RAS -> RAS and, if the footer names a talairach.xfm, the Talairach chain of @ref mne::TransformSet.
      * @param[in]  subjectMriDir   Path to subject's mri/ directory (for resolving relative .xfm paths).
      * @param[in]  verbose         If true, print progress information.
@@ -123,7 +123,7 @@ public:
      * @return True on success, false on error.
      */
     static bool read(const std::string& mgzFile,
-                     MriVolData& volData,
+                     MRIVolume& volData,
                      std::vector<mne::Transform>& additionalTrans,
                      const std::string& subjectMriDir = {},
                      bool verbose = false);
@@ -134,30 +134,30 @@ private:
      * Parses the MGH header from raw bytes.
      *
      * @param[in]  data     Raw MGH file data.
-     * @param[out] volData  MriVolData to populate with header fields.
+     * @param[out] volData  MRIVolume to populate with header fields.
      * @param[in]  verbose  Print header info.
      *
      * @return True on success.
      */
-    static bool parseHeader(const std::vector<std::byte>& data, MriVolData& volData, bool verbose);
+    static bool parseHeader(const std::vector<std::byte>& data, MRIVolume& volData, bool verbose);
 
     //=========================================================================================================
     /**
-     * Reads voxel data and builds per-slice MriSlice structures.
+     * Reads voxel data and builds per-slice MRISlice structures.
      *
      * @param[in]  data     Raw MGH file data.
-     * @param[out] volData  MriVolData to populate with slice data.
+     * @param[out] volData  MRIVolume to populate with slice data.
      *
      * @return True on success.
      */
-    static bool readVoxelData(const std::vector<std::byte>& data, MriVolData& volData);
+    static bool readVoxelData(const std::vector<std::byte>& data, MRIVolume& volData);
 
     //=========================================================================================================
     /**
      * Parses the MGH footer for scan parameters and tags (Talairach .xfm path).
      *
      * @param[in]  data             Raw MGH file data.
-     * @param[out] volData          MriVolData to populate with footer data.
+     * @param[out] volData          MRIVolume to populate with footer data.
      * @param[out] additionalTrans  Coordinate transforms found in tags.
      * @param[in]  subjectMriDir   Path to subject's mri/ directory.
      * @param[in]  verbose          Print info.
@@ -165,7 +165,7 @@ private:
      * @return True on success (footer is optional, so missing footer is not an error).
      */
     static bool parseFooter(const std::vector<std::byte>& data,
-                            MriVolData& volData,
+                            MRIVolume& volData,
                             std::vector<mne::Transform>& additionalTrans,
                             const std::string& subjectMriDir,
                             bool verbose);
@@ -183,4 +183,4 @@ private:
 
 } // namespace mne
 
-#endif // MRI_MGH_IO_H
+#endif // MRI_MGH_READER_H

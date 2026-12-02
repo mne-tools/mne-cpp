@@ -2045,7 +2045,7 @@ void MainWindow::setupConnections()
 
     // Volume loaded → enable controls
     connect(&m_mriSlicesPlugin, &MRISLICESPLUGIN::MriSlicesPlugin::volumeChanged, this, [this]() {
-        const mne::MriVolData* vol = m_mriSlicesPlugin.volume();
+        const mne::MRIVolume* vol = m_mriSlicesPlugin.volume();
         if (!vol)
             return;
         m_mriGroup->setEnabled(true);
@@ -2057,9 +2057,9 @@ void MainWindow::setupConnections()
             const QSignalBlocker bA(m_mriAxialSlider);
             const QSignalBlocker bC(m_mriCoronalSlider);
             const QSignalBlocker bS(m_mriSagittalSlider);
-            m_mriAxialSlider->setMaximum(MriSlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Axial) - 1);
-            m_mriCoronalSlider->setMaximum(MriSlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Coronal) - 1);
-            m_mriSagittalSlider->setMaximum(MriSlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Sagittal) - 1);
+            m_mriAxialSlider->setMaximum(MRISlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Axial) - 1);
+            m_mriCoronalSlider->setMaximum(MRISlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Coronal) - 1);
+            m_mriSagittalSlider->setMaximum(MRISlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Sagittal) - 1);
         }
         syncMriSlidersFromCrosshair();
 
@@ -3236,7 +3236,7 @@ void MainWindow::createLayersDock()
         m_brainView->update();
     });
     connect(m_layerMriCheck, &QCheckBox::toggled, this, [toggleKind](bool v) {
-        toggleKind(mne::viz::SceneLayerKind::MriSlice, v);
+        toggleKind(mne::viz::SceneLayerKind::MRISlice, v);
     });
     connect(m_layerSensorsCheck, &QCheckBox::toggled, this, [toggleKind](bool v) {
         toggleKind(mne::viz::SceneLayerKind::Sensor, v);
@@ -3516,23 +3516,23 @@ void MainWindow::populateMriVolumeCombo(const QString& activePath)
 
 void MainWindow::syncMriSlidersFromCrosshair()
 {
-    const MriVolData* vol = m_mriSlicesPlugin.volume();
+    const MRIVolume* vol = m_mriSlicesPlugin.volume();
     if (!vol || m_mriSliderUpdating) {
         return;
     }
     m_mriSliderUpdating = true;
 
-    const Eigen::Vector3i voxel = MriSlicer::rasToVoxel(*vol, m_mriSlicesPlugin.crosshair());
+    const Eigen::Vector3i voxel = MRISlicer::rasToVoxel(*vol, m_mriSlicesPlugin.crosshair());
 
     const int sx = qBound(0,
-                          MriSlicer::sliceIndexForOrientation(*vol, mne::SliceOrientation::Sagittal, voxel),
-                          MriSlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Sagittal) - 1);
+                          MRISlicer::sliceIndexForOrientation(*vol, mne::SliceOrientation::Sagittal, voxel),
+                          MRISlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Sagittal) - 1);
     const int sy = qBound(0,
-                          MriSlicer::sliceIndexForOrientation(*vol, mne::SliceOrientation::Coronal, voxel),
-                          MriSlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Coronal) - 1);
+                          MRISlicer::sliceIndexForOrientation(*vol, mne::SliceOrientation::Coronal, voxel),
+                          MRISlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Coronal) - 1);
     const int sz = qBound(0,
-                          MriSlicer::sliceIndexForOrientation(*vol, mne::SliceOrientation::Axial, voxel),
-                          MriSlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Axial) - 1);
+                          MRISlicer::sliceIndexForOrientation(*vol, mne::SliceOrientation::Axial, voxel),
+                          MRISlicer::dimensionForOrientation(*vol, mne::SliceOrientation::Axial) - 1);
 
     {
         const QSignalBlocker bA(m_mriAxialSlider);
@@ -3554,7 +3554,7 @@ void MainWindow::syncMriSlidersFromCrosshair()
 
 void MainWindow::onMriSliderChanged()
 {
-    const MriVolData* vol = m_mriSlicesPlugin.volume();
+    const MRIVolume* vol = m_mriSlicesPlugin.volume();
     if (!vol || m_mriSliderUpdating) {
         return;
     }
@@ -3570,11 +3570,11 @@ void MainWindow::onMriSliderChanged()
     m_mriAxialLabel->setText(QStringLiteral("Slice: %1").arg(sz));
 
     // Convert voxel to RAS and move crosshair
-    Eigen::Vector3i voxel = MriSlicer::rasToVoxel(*vol, m_mriSlicesPlugin.crosshair());
-    voxel(MriSlicer::voxelAxisForOrientation(*vol, mne::SliceOrientation::Sagittal)) = sx;
-    voxel(MriSlicer::voxelAxisForOrientation(*vol, mne::SliceOrientation::Coronal)) = sy;
-    voxel(MriSlicer::voxelAxisForOrientation(*vol, mne::SliceOrientation::Axial)) = sz;
-    const Eigen::Vector3f ras = MriSlicer::voxelToRas(*vol, voxel);
+    Eigen::Vector3i voxel = MRISlicer::rasToVoxel(*vol, m_mriSlicesPlugin.crosshair());
+    voxel(MRISlicer::voxelAxisForOrientation(*vol, mne::SliceOrientation::Sagittal)) = sx;
+    voxel(MRISlicer::voxelAxisForOrientation(*vol, mne::SliceOrientation::Coronal)) = sy;
+    voxel(MRISlicer::voxelAxisForOrientation(*vol, mne::SliceOrientation::Axial)) = sz;
+    const Eigen::Vector3f ras = MRISlicer::voxelToRas(*vol, voxel);
     m_mriSlicesPlugin.setCrosshair(ras);
 
     m_mriSliderUpdating = false;

@@ -8,7 +8,7 @@
  * @since    2.3.0
  * @date     May, 2026
  * @brief    MriSlicesPlugin — mne_inspect plugin that loads a 3-D MRI volume
- *           (MGH / MGZ via MriVolData) and publishes axial, coronal and
+ *           (MGH / MGZ via MRIVolume) and publishes axial, coronal and
  *           sagittal ortho slices into a MultimodalScene. Supports a shared
  *           crosshair that follows scene picks.
  *
@@ -26,7 +26,7 @@
 
 #include <mne/viz/backends/qt/3d/renderable/sliceobject.h>
 #include <mne/viz/brain/pickresult.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -66,7 +66,7 @@ namespace MRISLICESPLUGIN
  * @brief mne_inspect plugin: load an MRI volume and render ortho slices.
  *
  * Responsibilities:
- *   - Load a 3-D volume from MGH / MGZ / NIfTI via `mne::MriVolData::read`.
+ *   - Load a 3-D volume from MGH / MGZ / NIfTI via `mne::MRIVolume::read`.
  *   - Maintain a crosshair in MRI RAS coordinates and (re-)materialise three
  *     `mne::viz::qt::SliceObject` payloads (axial, coronal, sagittal) that
  *     intersect that crosshair.
@@ -75,7 +75,7 @@ namespace MRISLICESPLUGIN
  *   - When the scene reports a pick whose `kind == MriVoxel`, snap the
  *     crosshair to that hit point so the other ortho views follow.
  *
- * The plugin owns the `MriVolData` and the three `SliceObject` payloads; it
+ * The plugin owns the `MRIVolume` and the three `SliceObject` payloads; it
  * carries no GUI or QRhi state of its own.
  */
 class MriSlicesPlugin : public QObject
@@ -111,7 +111,7 @@ public:
      * @param[in] volume  Already-populated volume. Must satisfy `isValid()`.
      * @return true on success.
      */
-    bool setVolume(std::unique_ptr<mne::MriVolData> volume);
+    bool setVolume(std::unique_ptr<mne::MRIVolume> volume);
 
     //=========================================================================================================
     /**
@@ -126,7 +126,7 @@ public:
     /**
      * @return Underlying volume, or nullptr if no volume is loaded.
      */
-    const mne::MriVolData* volume() const
+    const mne::MRIVolume* volume() const
     {
         return m_volume.get();
     }
@@ -206,7 +206,7 @@ public:
     //=========================================================================================================
     /**
      * Attach the plugin to a `MultimodalScene`. Registers (or updates) the
-     * three `SceneLayerKind::MriSlice` layers and subscribes to the scene's
+     * three `SceneLayerKind::MRISlice` layers and subscribes to the scene's
      * `picked` signal so MRI-voxel picks move the crosshair.
      *
      * Passing a null pointer detaches.
@@ -233,7 +233,7 @@ private:
     void publishToScene();
     Eigen::Vector3f volumeCenter() const;
 
-    std::unique_ptr<mne::MriVolData> m_volume;
+    std::unique_ptr<mne::MRIVolume> m_volume;
     std::array<std::unique_ptr<mne::viz::qt::SliceObject>, 3> m_slices;
     mne::viz::qt::MultimodalScene* m_scene = nullptr;
     Eigen::Vector3f m_crosshair = Eigen::Vector3f::Zero();

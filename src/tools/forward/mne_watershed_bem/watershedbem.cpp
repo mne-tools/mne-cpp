@@ -36,8 +36,8 @@
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 
-#include <mne/mri/mri_mgh_io.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mgh_reader.h>
+#include <mne/mri/mri_volume.h>
 
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/core/transform.h>
@@ -341,11 +341,11 @@ bool WatershedBem::convertSurfaces(const std::string& wsDir, const std::string& 
     //
 
     // Read the MGH volume to get coordinate transform
-    MriVolData volData;
+    MRIVolume volData;
     std::vector<mne::Transform> additionalTrans;
     std::string subjectMriDir = m_settings.subjectsDir() + "/" + m_settings.subject() + "/mri";
 
-    if (!MriMghIO::read(mgzFile, volData, additionalTrans, subjectMriDir, m_settings.verbose())) {
+    if (!MGHReader::read(mgzFile, volData, additionalTrans, subjectMriDir, m_settings.verbose())) {
         Log::critical("Failed to read MGH/MGZ file {}", mgzFile);
         return false;
     }

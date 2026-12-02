@@ -310,7 +310,7 @@ int main(int argc, char* argv[])
 
     //! [fs_surface_read]
     FreeSurferSurface white("sample", 0, "white", subjectsDir.toStdU16String()); // lh = 0, rh = 1; curvature is loaded alongside
-    const MatrixX3f& rr = white.rr();                                    // vertices (metres)
+    const MatrixX3f& rr = white.rr();                                            // vertices (metres)
     const MatrixX3i& tris = white.tris();
     const VectorXf& curv = white.curv();
     //! [fs_surface_read]

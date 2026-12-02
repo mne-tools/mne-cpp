@@ -102,12 +102,12 @@ void TestMneInspectMultimodal::twoPluginsShareSceneAndToggleIndependently()
     QVERIFY(eLayer != nullptr);
     QVERIFY(eLayer->visible);
 
-    // Synthesise a third layer of MriSlice kind so we can verify per-kind
+    // Synthesise a third layer of MRISlice kind so we can verify per-kind
     // toggling without an MGH file.
     SceneLayer fake;
     fake.id = "mri_axial";
     fake.displayName = "MRI Axial";
-    fake.kind = SceneLayerKind::MriSlice;
+    fake.kind = SceneLayerKind::MRISlice;
     fake.payload = std::shared_ptr<void>(reinterpret_cast<void*>(0x1), [](void*) {});
     scene.addLayer(fake);
     QVERIFY(scene.findLayer(fake.id) != nullptr);

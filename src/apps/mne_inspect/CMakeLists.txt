@@ -85,7 +85,7 @@ set_target_properties(mne_inspect_app_core PROPERTIES
 )
 
 #---------------------------------------------------------------------------
-# mne_inspect_demo_fixtures: synthetic IEEGImplantation/MriVolData payloads
+# mne_inspect_demo_fixtures: synthetic IEEGImplantation/MRIVolume payloads
 # shared between the screenshot tool (mne_doc_shots) and the multimodal
 # test frame so visual docs and tests render the exact same scene.
 #---------------------------------------------------------------------------

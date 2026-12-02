@@ -3,15 +3,15 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_cor_io.cpp
+ * @file     freesurfer_cor_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Implementation of @ref mne::MriCorIO: per-file COR-NNN reader with coronal-orientation slice transform synthesis.
+ * @brief    Implementation of @ref mne::FreeSurferCORReader: per-file COR-NNN reader with coronal-orientation slice transform synthesis.
  *
  * Walks the 256 @c COR-001 \u2026 @c COR-256 files in the supplied
  * directory, mmap-friendly reads the 65\u202f536-byte flat slice
- * buffer of each one into a @ref MriSlice with FIFFV_MRI_PIXEL_BYTE
+ * buffer of each one into a @ref MRISlice with FIFFV_MRI_PIXEL_BYTE
  * encoding, and stamps every slice with its coronal-orientation
  * slice\u2192MRI transform (the (128, -128, 128) mm offset plus the
  * @c x\u2192-x, @c y\u2192z, @c z\u2192y axis permutation). Missing or
@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mri_cor_io.h"
+#include "freesurfer_cor_reader.h"
 
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -58,9 +58,9 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-bool MriCorIO::read(const std::string& dir,
-                    std::vector<MriSlice>& slices,
-                    bool verbose)
+bool FreeSurferCORReader::read(const std::string& dir,
+                               std::vector<MRISlice>& slices,
+                               bool verbose)
 {
     //
     // COR files contain 256 coronal slices of 256×256 unsigned chars (1mm isotropic).
@@ -83,16 +83,16 @@ bool MriCorIO::read(const std::string& dir,
         const std::string fileName = dir + name;
         const auto data = mne::read_file_bytes(mne::path_from_utf8(fileName));
         if (!data) {
-            mne::Log::critical("MriCorIO::read - Could not open COR file {}", fileName);
+            mne::Log::critical("FreeSurferCORReader::read - Could not open COR file {}", fileName);
             return false;
         }
 
         if (data->size() < nPixels) {
-            mne::Log::critical("MriCorIO::read - COR file {} is too small: {} bytes (expected {})", fileName, data->size(), nPixels);
+            mne::Log::critical("FreeSurferCORReader::read - COR file {} is too small: {} bytes (expected {})", fileName, data->size(), nPixels);
             return false;
         }
 
-        MriSlice& slice = slices[static_cast<std::size_t>(k)];
+        MRISlice& slice = slices[static_cast<std::size_t>(k)];
         slice.fileName = fileName;
         slice.width = COR_WIDTH;
         slice.height = COR_HEIGHT;

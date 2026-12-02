@@ -27,10 +27,10 @@
 #include "setupmri.h"
 #include "mne_setup_mri_settings.h"
 
-#include <mne/mri/mri_mgh_io.h>
-#include <mne/mri/mri_cor_io.h>
-#include <mne/mri/mri_cor_fif_io.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mgh_reader.h>
+#include <mne/mri/freesurfer_cor_reader.h>
+#include <mne/mri/cor_fiff_writer.h>
+#include <mne/mri/mri_volume.h>
 #include <mne/mri/mri_types.h>
 
 #include <mne/core/transform.h>
@@ -248,23 +248,23 @@ bool SetupMri::processMriSet(const std::string& mriName)
     }
 
     // Read MRI data and create COR.fif
-    std::vector<MriSlice> slices;
+    std::vector<MRISlice> slices;
     std::vector<mne::Transform> additionalTrans;
 
     if (mgzExists) {
-        // MGZ/MGH path — use mne::MriMghIO
+        // MGZ/MGH path — use mne::MGHReader
         Log::info("Reading {}...", thisMgz);
 
-        MriVolData volData;
+        MRIVolume volData;
         std::string subjectMriDir = m_settings.subjectsDir() + "/" + m_settings.subject() + "/mri";
 
-        if (!MriMghIO::read(thisMgz, volData, additionalTrans, subjectMriDir, m_settings.verbose())) {
+        if (!MGHReader::read(thisMgz, volData, additionalTrans, subjectMriDir, m_settings.verbose())) {
             Log::critical("Failed to read MGZ/MGH file {}", thisMgz);
             return false;
         }
         slices = volData.slices;
     } else {
-        // COR slices path — use mne::MriCorIO
+        // COR slices path — use mne::FreeSurferCORReader
         Log::info("Reading COR files from {}...", thisDir);
 
         // Create symbolic links (like the shell script does)
@@ -280,18 +280,18 @@ bool SetupMri::processMriSet(const std::string& mriName)
             }
         }
 
-        if (!MriCorIO::read(thisDir, slices, m_settings.verbose())) {
+        if (!FreeSurferCORReader::read(thisDir, slices, m_settings.verbose())) {
             Log::critical("Failed to read COR slices from {}", thisDir);
             return false;
         }
     }
 
-    // Write COR.fif — use mne::MriCorFifIO
+    // Write COR.fif — use mne::CORFIFFWriter
     std::string corFifPath = setsDir + "/COR.fif";
     removeFile(corFifPath);
 
     Log::info("Creating {}...", corFifPath);
-    if (!MriCorFifIO::write(corFifPath, slices, additionalTrans)) {
+    if (!CORFIFFWriter::write(corFifPath, slices, additionalTrans)) {
         Log::critical("Failed to write {}", corFifPath);
         return false;
     }

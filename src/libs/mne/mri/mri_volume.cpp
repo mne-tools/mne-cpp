@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_vol_data.cpp
+ * @file     mri_volume.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Implementation of @ref mne::MriVolData: header-driven geometry computations and the suffix-dispatch loader.
+ * @brief    Implementation of @ref mne::MRIVolume: header-driven geometry computations and the suffix-dispatch loader.
  *
- * Houses the non-trivial methods @ref MriVolData declares:
+ * Houses the non-trivial methods @ref MRIVolume declares:
  *
  * - @c voxToSurfRAS() / @c surfRASToVox() build the
  * canonical 4\u00d74 affines from the MGH @c Mdc direction-
@@ -23,7 +23,7 @@
  * buffer that downstream resamplers and exporters expect,
  * promoting UCHAR / SHORT / INT inputs to float on the fly.
  * - @c read() inspects the path suffix and dispatches to
- * @ref MriMghIO (.mgh / .mgz), @ref MriNiftiIO
+ * @ref MGHReader (.mgh / .mgz), @ref NIfTIReader
  * (.nii / .nii.gz), or the COR directory loader, giving
  * callers a single \"load whatever this is\" entry point.
  */
@@ -32,10 +32,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
-#include "mri_mgh_io.h"
-#include "mri_nifti_io.h"
+#include "mgh_reader.h"
+#include "nifti_reader.h"
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/base/string_utils.h>
 
@@ -56,7 +56,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MriVolData::MriVolData()
+MRIVolume::MRIVolume()
 : version(0)
 , width(0)
 , height(0)
@@ -82,27 +82,27 @@ MriVolData::MriVolData()
 
 //=============================================================================================================
 
-bool MriVolData::isValid() const
+bool MRIVolume::isValid() const
 {
     return (version == MRI_MGH_VERSION && width > 0 && height > 0 && depth > 0);
 }
 
 //=============================================================================================================
 
-bool MriVolData::read(const std::string& path)
+bool MRIVolume::read(const std::string& path)
 {
     // One loader for FreeSurfer MGH/MGZ and NIfTI-1 (.nii / .nii.gz), chosen by suffix
     const std::string lower = mne::to_lower(path);
     if (lower.ends_with(".nii") || lower.ends_with(".nii.gz")) {
-        return MriNiftiIO::read(path, *this);
+        return NIfTIReader::read(path, *this);
     }
     std::vector<mne::Transform> additionalTrans;
-    return MriMghIO::read(path, *this, additionalTrans);
+    return MGHReader::read(path, *this, additionalTrans);
 }
 
 //=============================================================================================================
 
-std::vector<float> MriVolData::voxelDataAsFloat() const
+std::vector<float> MRIVolume::voxelDataAsFloat() const
 {
     if (slices.empty() || width <= 0 || height <= 0 || depth <= 0)
         return {};
@@ -111,7 +111,7 @@ std::vector<float> MriVolData::voxelDataAsFloat() const
     std::vector<float> result(nPixels * static_cast<std::size_t>(depth), 0.0f);
     const std::size_t nSlices = std::min(static_cast<std::size_t>(depth), slices.size());
     for (std::size_t k = 0; k < nSlices; ++k) {
-        const MriSlice& slice = slices[k];
+        const MRISlice& slice = slices[k];
         float* out = result.data() + k * nPixels;
         switch (slice.pixelFormat) {
             case FIFFV_MRI_PIXEL_BYTE:
@@ -130,7 +130,7 @@ std::vector<float> MriVolData::voxelDataAsFloat() const
 
 //=============================================================================================================
 
-Matrix4f MriVolData::computeVox2Ras() const
+Matrix4f MRIVolume::computeVox2Ras() const
 {
     //
     // Build voxel-to-surface-RAS transform (FreeSurfer convention).
@@ -177,7 +177,7 @@ Matrix4f MriVolData::computeVox2Ras() const
 
 //=============================================================================================================
 
-Matrix4f MriVolData::computeVox2RasTkr() const
+Matrix4f MRIVolume::computeVox2RasTkr() const
 {
     // Same as computeVox2Ras() but with c_ras = (0,0,0).
     // This gives the tkregister (surface RAS) coordinate system

@@ -6,11 +6,11 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_mri LANGUAGES CXX)
 
 set(SOURCES
-    mri_vol_data.cpp
-    mri_mgh_io.cpp
-    mri_nifti_io.cpp
-    mri_cor_io.cpp
-    mri_cor_fif_io.cpp
+    mri_volume.cpp
+    mgh_reader.cpp
+    nifti_reader.cpp
+    freesurfer_cor_reader.cpp
+    cor_fiff_writer.cpp
     mri_slicer.cpp
 )
 
@@ -20,11 +20,11 @@ set(PRIVATE_HEADERS
 set(HEADERS
     mri_global.h
     mri_types.h
-    mri_vol_data.h
-    mri_mgh_io.h
-    mri_nifti_io.h
-    mri_cor_io.h
-    mri_cor_fif_io.h
+    mri_volume.h
+    mgh_reader.h
+    nifti_reader.h
+    freesurfer_cor_reader.h
+    cor_fiff_writer.h
     mri_slicer.h
 )
 

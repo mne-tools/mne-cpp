@@ -74,7 +74,7 @@ the `File` menu.
 
 `File ▸ Load MRI…` accepts `*.mgz`, `*.nii` and `*.nii.gz`. The volume
 is registered with the scene as three orthogonal slices (axial,
-coronal, sagittal) — one `SceneLayer` of kind `MriSlice` per slice,
+coronal, sagittal) — one `SceneLayer` of kind `MRISlice` per slice,
 all sharing the same volume payload. The slice planes are placed at
 the volume centre on first load; you can drag them with the middle
 mouse button or scrub them from the **Layers** dock.
@@ -182,7 +182,7 @@ MRI slices) is rendered before translucent overlays. The available
 | `SceneLayerKind` | What it shows |
 |---|---|
 | `BrainSurface` | Cortical / BEM surface (one layer per hemisphere or compartment). |
-| `MriSlice` | One orthogonal MRI slice (axial / coronal / sagittal). |
+| `MRISlice` | One orthogonal MRI slice (axial / coronal / sagittal). |
 | `Sensor` | MEG / EEG sensor positions. |
 | `Helmet` | MEG helmet shell. |
 | `Electrode` | sEEG depth leads, ECoG strips and grids of an `IEEGImplantation`. |

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_cor_io.h
+ * @file     freesurfer_cor_reader.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
@@ -19,7 +19,7 @@
  * mne-cpp must read them to keep round-trip parity with the
  * original MNE C tooling.
  *
- * The reader fans the 256 files into an @ref mne::MriSlice vector
+ * The reader fans the 256 files into an @ref mne::MRISlice vector
  * with the canonical coronal-to-surface-RAS coordinate transform:
  *
  * - Origin offset (mm): (128, -128, 128)
@@ -33,15 +33,15 @@
  * by Matti Hamalainen.
  */
 
-#ifndef MRI_COR_IO_H
-#define MRI_COR_IO_H
+#ifndef MRI_FREESURFER_COR_READER_H
+#define MRI_FREESURFER_COR_READER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "mri_global.h"
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -63,7 +63,7 @@ namespace mne
  *
  * Walks a @c mri/T1 (or @c mri/orig, @c mri/brain, …) directory, loads
  * the 256 @c COR-001 … @c COR-256 flat 256×256 unsigned-char coronal
- * slice files, and assembles them into an @ref MriVolData with the per-slice
+ * slice files, and assembles them into an @ref MRIVolume with the per-slice
  * coordinate transform (slice→surface RAS) the rest of mne_mri expects.
  * The class exposes only @c static methods --- there is no per-instance
  * state, the caller supplies the directory path and an output volume.
@@ -71,9 +71,9 @@ namespace mne
  * Ported from @c make_cor_set() in MNE C @c mne_make_cor_set by Matti
  * Hamalainen.
  *
- * @snippet ex_mri/main.cpp mri_cor_io_read
+ * @snippet ex_mri/main.cpp freesurfer_cor_reader_read
  */
-class MRISHARED_EXPORT MriCorIO
+class MRISHARED_EXPORT FreeSurferCORReader
 {
 public:
     //=========================================================================================================
@@ -84,16 +84,16 @@ public:
      * 256×256 unsigned char pixel data.
      *
      * @param[in]  dir      Path to the directory containing COR-NNN files.
-     * @param[out] slices   Vector of MriSlice structures to populate.
+     * @param[out] slices   Vector of MRISlice structures to populate.
      * @param[in]  verbose  If true, print progress information.
      *
      * @return True on success, false on error.
      */
     static bool read(const std::string& dir,
-                     std::vector<MriSlice>& slices,
+                     std::vector<MRISlice>& slices,
                      bool verbose = false);
 };
 
 } // namespace mne
 
-#endif // MRI_COR_IO_H
+#endif // MRI_FREESURFER_COR_READER_H

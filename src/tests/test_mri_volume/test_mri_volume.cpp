@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_mri_vol_data.cpp
+ * @file     test_mri_volume.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     April, 2026
- * @brief    Tests for MriVolData and MriSlice (header geometry, vox2ras,
+ * @brief    Tests for MRIVolume and MRISlice (header geometry, vox2ras,
  *           slice construction). Validates voxel-to-RAS transform against
  *           the FreeSurfer MGH specification.
  */
@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -41,19 +41,19 @@ using namespace Eigen;
 // TEST CLASS
 //=============================================================================================================
 
-class TestMriVolData : public QObject
+class TestMRIVolume : public QObject
 {
     Q_OBJECT
 
 private slots:
 
     //=========================================================================================================
-    // MriSlice tests
+    // MRISlice tests
     //=========================================================================================================
 
     void testSliceDefaults()
     {
-        MriSlice slice;
+        MRISlice slice;
         QCOMPARE(slice.width, 0);
         QCOMPARE(slice.height, 0);
         QCOMPARE(slice.pixelFormat, 1); // FIFFV_MRI_PIXEL_BYTE
@@ -62,7 +62,7 @@ private slots:
 
     void testSlicePixelData()
     {
-        MriSlice slice;
+        MRISlice slice;
         slice.width = 256;
         slice.height = 256;
         slice.pixels.resize(256 * 256);
@@ -73,12 +73,12 @@ private slots:
     }
 
     //=========================================================================================================
-    // MriVolData default construction
+    // MRIVolume default construction
     //=========================================================================================================
 
     void testVolDataDefaults()
     {
-        MriVolData vol;
+        MRIVolume vol;
         QVERIFY(!vol.isValid());
         QCOMPARE(vol.version, 0);
         QCOMPARE(vol.width, 0);
@@ -104,7 +104,7 @@ private slots:
 
     void testVox2RasIdentity()
     {
-        MriVolData vol;
+        MRIVolume vol;
         vol.width = 256;
         vol.height = 256;
         vol.depth = 256;
@@ -152,7 +152,7 @@ private slots:
 
     void testVox2RasWithOffset()
     {
-        MriVolData vol;
+        MRIVolume vol;
         vol.width = 256;
         vol.height = 256;
         vol.depth = 256;
@@ -185,7 +185,7 @@ private slots:
 
     void testVox2RasAnisotropic()
     {
-        MriVolData vol;
+        MRIVolume vol;
         vol.width = 128;
         vol.height = 128;
         vol.depth = 64;
@@ -207,5 +207,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TestMriVolData)
-#include "test_mri_vol_data.moc"
+QTEST_GUILESS_MAIN(TestMRIVolume)
+#include "test_mri_volume.moc"

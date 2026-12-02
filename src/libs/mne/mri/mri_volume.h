@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_vol_data.h
+ * @file     mri_volume.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
@@ -11,14 +11,14 @@
  *
  * Two cooperating types live in this header:
  *
- * - @ref mne::MriSlice --- a single 2D slice with its own pixel buffer
+ * - @ref mne::MRISlice --- a single 2D slice with its own pixel buffer
  * (byte / word / float, picked at load time to mirror the
  * on-disk @c FIFFV_MRI_PIXEL_* encoding) and an explicit
  * slice-to-MRI (surface RAS) @ref mne::Transform.
  * This is the unit the rendering pipeline and the COR.fif
  * writer consume, so every loader (MGH, NIfTI, raw COR)
  * ultimately decomposes its 3D buffer into a vector of these.
- * - @ref mne::MriVolData --- the full volume bundle: header geometry
+ * - @ref mne::MRIVolume --- the full volume bundle: header geometry
  * (width/height/depth, voxel spacing, direction cosines,
  * RAS centre), optional scan parameters (TR / TE / flip-angle
  * / FoV), and the slice vector above. It owns the
@@ -28,7 +28,7 @@
  * source-file reader (e.g. talairach.xfm).
  *
  * The @c read() convenience method dispatches by file suffix to
- * the matching loader (@ref mne::MriMghIO, @ref mne::MriNiftiIO, COR
+ * the matching loader (@ref mne::MGHReader, @ref mne::NIfTIReader, COR
  * directory) so application code can stay one-liner clean
  * irrespective of the on-disk format --- the equivalent of
  * @c nibabel.load() on the Python side.
@@ -39,8 +39,8 @@
  * (@c mne_types_mne-c.h) by Matti Hamalainen.
  */
 
-#ifndef MRI_VOL_DATA_H
-#define MRI_VOL_DATA_H
+#ifndef MRI_VOLUME_H
+#define MRI_VOLUME_H
 
 //=============================================================================================================
 // INCLUDES
@@ -86,9 +86,9 @@ namespace mne
  *
  * Ported from @c mriSliceRec in the original MNE C @c mne_make_cor_set.
  *
- * @snippet ex_mri/main.cpp mri_cor_io_read
+ * @snippet ex_mri/main.cpp freesurfer_cor_reader_read
  */
-struct MRISHARED_EXPORT MriSlice
+struct MRISHARED_EXPORT MRISlice
 {
     std::string fileName;                   /**< Source file name. */
     std::vector<unsigned char> pixels;      /**< Pixel data (unsigned char), for FIFFV_MRI_PIXEL_BYTE. */
@@ -106,7 +106,7 @@ struct MRISHARED_EXPORT MriSlice
     /**
      * Default constructor.
      */
-    MriSlice()
+    MRISlice()
     : pixelFormat(1) // FIFFV_MRI_PIXEL_BYTE
     , width(0)
     , height(0)
@@ -119,12 +119,12 @@ struct MRISHARED_EXPORT MriSlice
 
 //=============================================================================================================
 /**
- * @brief Format-agnostic 3D MRI volume: header geometry, voxel buffer (as a vector of @ref MriSlice), scan parameters and provenance.
+ * @brief Format-agnostic 3D MRI volume: header geometry, voxel buffer (as a vector of @ref MRISlice), scan parameters and provenance.
  *
  * The volume is the single in-memory representation every consumer in
  * mne-cpp operates on, regardless of whether it was loaded from MGH/MGZ,
  * NIfTI-1 or a FreeSurfer COR directory. Storage is decomposed into a
- * vector of @ref MriSlice so the COR.fif writer can serialise without an
+ * vector of @ref MRISlice so the COR.fif writer can serialise without an
  * intermediate copy, while the slice viewer and the BEM coregistration
  * step both index it through the same (column, row, slice) coordinate.
  *
@@ -142,22 +142,22 @@ struct MRISHARED_EXPORT MriSlice
  * Ported from @c mneMRIdataRec in MNE C (@c mne_types_mne-c.h) by Matti
  * Hamalainen.
  *
- * @snippet ex_mri/main.cpp mri_vol_data_read
+ * @snippet ex_mri/main.cpp mri_volume_read
  */
-class MRISHARED_EXPORT MriVolData
+class MRISHARED_EXPORT MRIVolume
 {
 public:
     //=========================================================================================================
     /**
      * Default constructor.
      */
-    MriVolData();
+    MRIVolume();
 
     //=========================================================================================================
     /**
      * Convenience loader: reads an MGH/MGZ file and populates this volume.
      *
-     * Wraps MriMghIO::read() so callers don't need to manage a separate
+     * Wraps MGHReader::read() so callers don't need to manage a separate
      * additionalTrans vector.  Mirrors MNE-Python's
      * ``nib.load(path)`` one-liner.
      *
@@ -295,9 +295,9 @@ public:
     // Slice Data
     //=========================================================================================================
 
-    std::vector<MriSlice> slices; /**< Per-slice data (for COR-equivalent representation). */
+    std::vector<MRISlice> slices; /**< Per-slice data (for COR-equivalent representation). */
 };
 
 } // namespace mne
 
-#endif // MRI_VOL_DATA_H
+#endif // MRI_VOLUME_H

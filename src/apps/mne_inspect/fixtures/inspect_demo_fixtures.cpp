@@ -24,8 +24,8 @@
 using mne::IEEGContact;
 using mne::IEEGImplantation;
 using mne::IEEGLeadType;
-using mne::MriSlice;
-using mne::MriVolData;
+using mne::MRISlice;
+using mne::MRIVolume;
 
 namespace MNEINSPECT
 {
@@ -77,13 +77,13 @@ IEEGImplantation demoFourArrayMontage()
     return implantation;
 }
 
-std::unique_ptr<MriVolData> demoMriSlab(int dim)
+std::unique_ptr<MRIVolume> demoMriSlab(int dim)
 {
     if (dim <= 0) {
         dim = 32;
     }
 
-    auto vol = std::make_unique<MriVolData>();
+    auto vol = std::make_unique<MRIVolume>();
     vol->fileName = "<demo:slab>";
     vol->version = mne::MRI_MGH_VERSION;
     vol->width = dim;
@@ -107,7 +107,7 @@ std::unique_ptr<MriVolData> demoMriSlab(int dim)
     vol->z_ras = Eigen::Vector3f(0.0f, 0.0f, 1.0f);
     vol->c_ras = Eigen::Vector3f(0.0f, 0.0f, 0.0f);
 
-    // voxelSurfRasT mirrors computeVox2Ras(); MriVolData itself never reads
+    // voxelSurfRasT mirrors computeVox2Ras(); MRIVolume itself never reads
     // this member back (computeVox2Ras rebuilds it from xsize/ysize/zsize),
     // so leaving the default identity Transform is fine.
 
@@ -122,7 +122,7 @@ std::unique_ptr<MriVolData> demoMriSlab(int dim)
     const float twoSigmaSq = 2.0f * sigma * sigma;
 
     for (int k = 0; k < dim; ++k) {
-        MriSlice slice;
+        MRISlice slice;
         slice.width = dim;
         slice.height = dim;
         slice.pixelFormat = FIFFV_MRI_PIXEL_FLOAT;

@@ -140,7 +140,7 @@ bool renderMneInspectApp(const ShotSpec& spec,
     }
     if (setup.value(QStringLiteral("load_demo_mri")).toBool(false)) {
         if (!mw.mriSlicesPlugin().setVolume(MNEINSPECT::demoMriSlab())) {
-            err = QStringLiteral("demoMriSlab() produced an invalid MriVolData");
+            err = QStringLiteral("demoMriSlab() produced an invalid MRIVolume");
             return false;
         }
     }

@@ -21,7 +21,7 @@
 
 #include <mne/bids/bids_implantation.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/dig_point.h>
@@ -288,7 +288,7 @@ bool ElectrodesPlugin::loadBids(const QString& path, const QString& t1Path)
 
     // Scanner RAS of the T1 -> surface (tkr) RAS of the FreeSurfer surfaces, as MNE's convert_montage_to_mri
     if (implantation.isScannerRas()) {
-        mne::MriVolData t1;
+        mne::MRIVolume t1;
         if (t1Path.isEmpty() || !t1.read(t1Path.toStdString())) {
             m_lastError = QStringLiteral("%1 positions are scanner RAS of the subject's T1; T1.mgz is needed to place them on the surfaces")
                               .arg(QString::fromStdString(implantation.coordinateSystem()));

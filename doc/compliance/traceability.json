@@ -321,14 +321,14 @@
       "classes": 8,
       "tested": 0,
       "untested": [
-        "MriCorFifIO",
-        "MriCorIO",
-        "MriMghIO",
-        "MriNiftiIO",
-        "MriSlice",
-        "MriSliceImage",
-        "MriSlicer",
-        "MriVolData"
+        "CORFIFFWriter",
+        "FreeSurferCORReader",
+        "MGHReader",
+        "MRISlice",
+        "MRISliceImage",
+        "MRISlicer",
+        "MRIVolume",
+        "NIfTIReader"
       ],
       "missing_tests": []
     },

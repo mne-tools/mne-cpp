@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_mri_nifti_io.cpp
+ * @file     test_nifti_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
  * @brief    Round-trip tests for the NIfTI-1 reader (.nii and .nii.gz).
  *
  *           A tiny synthetic 4x5x6 float volume with an explicit sform is
- *           written to a temp .nii on disk, loaded via @ref MriVolData::read,
+ *           written to a temp .nii on disk, loaded via @ref MRIVolume::read,
  *           and the geometry, datatype, scalar values, and per-slice
  *           transforms are checked. The same buffer is gzip-compressed in
  *           memory and round-tripped via the @c .nii.gz extension to cover
@@ -21,9 +21,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mri/mri_nifti_io.h>
+#include <mne/mri/nifti_reader.h>
 #include <mne/mri/mri_types.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 #include <mne/io/fiff/fiff_file.h>
 #include <zlib.h>
 
@@ -158,7 +158,7 @@ bool writeGz(const QString& path, const QByteArray& raw)
 
 } // namespace
 
-class TestMriNiftiIo : public QObject
+class TestNIfTIReader : public QObject
 {
     Q_OBJECT
 
@@ -170,7 +170,7 @@ private slots:
     void rejectsBrokenFiles();
 };
 
-void TestMriNiftiIo::roundTripNii()
+void TestNIfTIReader::roundTripNii()
 {
     const int nx = 4, ny = 5, nz = 6;
     const float dx = 1.5f, dy = 1.25f, dz = 2.0f;
@@ -183,7 +183,7 @@ void TestMriNiftiIo::roundTripNii()
     const QString path = tmp.fileName();
     tmp.close();
 
-    MriVolData vol;
+    MRIVolume vol;
     QVERIFY(vol.read(path.toStdString()));
     QVERIFY(vol.isValid());
     QCOMPARE(vol.width, nx);
@@ -204,7 +204,7 @@ void TestMriNiftiIo::roundTripNii()
     QVERIFY(std::abs(sliceMid.pixelsFloat[nx * ny - 1] - expectedCorner) < 1e-4f);
 }
 
-void TestMriNiftiIo::roundTripNiiGz()
+void TestNIfTIReader::roundTripNiiGz()
 {
     const int nx = 3, ny = 3, nz = 3;
     QByteArray buf = makeSyntheticNifti(nx, ny, nz, 1.0f, 1.0f, 1.0f);
@@ -216,7 +216,7 @@ void TestMriNiftiIo::roundTripNiiGz()
     tmp.setAutoRemove(true);
     QVERIFY2(writeGz(path, buf), "failed to gzip synthetic NIfTI");
 
-    MriVolData vol;
+    MRIVolume vol;
     QVERIFY(vol.read(path.toStdString()));
     QCOMPARE(vol.width, nx);
     QCOMPARE(vol.depth, nz);
@@ -291,7 +291,7 @@ QString writeTemp(QTemporaryDir& dir, const QString& name, const QByteArray& byt
 
 } // namespace
 
-void TestMriNiftiIo::readsEveryDatatypeAndForm_data()
+void TestNIfTIReader::readsEveryDatatypeAndForm_data()
 {
     QTest::addColumn<int>("datatype");
     QTest::addColumn<int>("bytes");
@@ -307,7 +307,7 @@ void TestMriNiftiIo::readsEveryDatatypeAndForm_data()
     QTest::newRow("float32 big-endian scaled") << 16 << 4 << true << true << 0.5f << -3.0f;
 }
 
-void TestMriNiftiIo::readsEveryDatatypeAndForm()
+void TestNIfTIReader::readsEveryDatatypeAndForm()
 {
     QFETCH(int, datatype);
     QFETCH(int, bytes);
@@ -316,7 +316,7 @@ void TestMriNiftiIo::readsEveryDatatypeAndForm()
     QFETCH(float, slope);
     QFETCH(float, inter);
     QTemporaryDir dir;
-    MriVolData vol;
+    MRIVolume vol;
     QVERIFY(vol.read(writeTemp(dir, "v.nii", variant(static_cast<qint16>(datatype), bytes, bigEndian, qform, slope, inter)).toStdString()));
     QCOMPARE(vol.width, 4);
     QCOMPARE(vol.depth, 6);
@@ -333,7 +333,7 @@ void TestMriNiftiIo::readsEveryDatatypeAndForm()
 
     // Integer data stay as stored, negative values of signed types clamp to zero, and only real values are scaled
     for (const int i : {0, 29, 30, 119}) {
-        const MriSlice& slice = vol.slices[i / 20];
+        const MRISlice& slice = vol.slices[i / 20];
         const int p = i % 20;
         const int stored = i - 30;
         switch (datatype) {
@@ -355,11 +355,11 @@ void TestMriNiftiIo::readsEveryDatatypeAndForm()
     }
 }
 
-void TestMriNiftiIo::rejectsBrokenFiles()
+void TestNIfTIReader::rejectsBrokenFiles()
 {
     QTemporaryDir dir;
     const QByteArray good = variant(16, 4, false, false, 1.0f, 0.0f);
-    MriVolData vol;
+    MRIVolume vol;
     QVERIFY(vol.read(writeTemp(dir, "good.nii", good).toStdString()));
     const auto withI16 = [&good](int off, qint16 v) {
         QByteArray b = good;
@@ -378,9 +378,9 @@ void TestMriNiftiIo::rejectsBrokenFiles()
         {"garbage.nii.gz", QByteArray("not gzip at all")},
     };
     for (const auto& [name, bytes] : broken) {
-        QVERIFY2(!MriNiftiIO::read(writeTemp(dir, name, bytes).toStdString(), vol), qPrintable(name));
+        QVERIFY2(!NIfTIReader::read(writeTemp(dir, name, bytes).toStdString(), vol), qPrintable(name));
     }
-    QVERIFY(!MriNiftiIO::read(dir.filePath("missing.nii").toStdString(), vol));
+    QVERIFY(!NIfTIReader::read(dir.filePath("missing.nii").toStdString(), vol));
 
     // A gzip stream cut short ends in an error, not an endless wait for more input
     const QString gz = dir.filePath("cut.nii.gz");
@@ -389,8 +389,8 @@ void TestMriNiftiIo::rejectsBrokenFiles()
     QVERIFY(cut.open(QIODevice::ReadWrite));
     QVERIFY(cut.resize(cut.size() / 2));
     cut.close();
-    QVERIFY(!MriNiftiIO::read(gz.toStdString(), vol));
+    QVERIFY(!NIfTIReader::read(gz.toStdString(), vol));
 }
 
-QTEST_APPLESS_MAIN(TestMriNiftiIo)
-#include "test_mri_nifti_io.moc"
+QTEST_APPLESS_MAIN(TestNIfTIReader)
+#include "test_nifti_reader.moc"

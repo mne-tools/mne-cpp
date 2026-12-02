@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_mgh_io.cpp
+ * @file     mgh_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February 2026
- * @brief    Implementation of @ref mne::MriMghIO: byte-exact MGH/MGZ parser and zlib-streamed MGZ decoder.
+ * @brief    Implementation of @ref mne::MGHReader: byte-exact MGH/MGZ parser and zlib-streamed MGZ decoder.
  *
  * Implements the big-endian header parse, the column-major voxel
  * buffer reader (templated over the four MGH voxel types ---
@@ -18,7 +18,7 @@
  * single zlib @c inflate() call with @c MAX_WBITS+16 (gzip
  * wrapping enabled) so the on-disk and in-memory paths share the
  * same parser. Output is materialised as the slice-of-slices
- * @ref MriVolData representation consumed by every downstream
+ * @ref MRIVolume representation consumed by every downstream
  * rendering and export path.
  * Ported from make_mgh_cor_set() in MNE C mne_make_cor_set by Matti Hamalainen.
  */
@@ -27,7 +27,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mri_mgh_io.h"
+#include "mgh_reader.h"
 
 #include <mne/base/byte_stream.h>
 #include <mne/core/transform.h>
@@ -85,11 +85,11 @@ bool readBigEndianInto(mne::ByteStream& stream, std::vector<Out>& out, std::size
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-bool MriMghIO::read(const std::string& mgzFile,
-                    MriVolData& volData,
-                    std::vector<mne::Transform>& additionalTrans,
-                    const std::string& subjectMriDir,
-                    bool verbose)
+bool MGHReader::read(const std::string& mgzFile,
+                     MRIVolume& volData,
+                     std::vector<mne::Transform>& additionalTrans,
+                     const std::string& subjectMriDir,
+                     bool verbose)
 {
     volData.fileName = mgzFile;
 
@@ -97,12 +97,12 @@ bool MriMghIO::read(const std::string& mgzFile,
     const bool isCompressed = mne::to_lower(mgzFile).ends_with(".mgz");
     const auto fileData = mne::read_file_bytes(mne::path_from_utf8(mgzFile), isCompressed ? mne::Compression::Gzip : mne::Compression::None);
     if (!fileData) {
-        Log::critical("MriMghIO::read - {}", fileData.error().what());
+        Log::critical("MGHReader::read - {}", fileData.error().what());
         return false;
     }
 
     if (fileData->size() < MRI_MGH_DATA_OFFSET) {
-        Log::critical("MriMghIO::read - File {} is too small to be a valid MGH file ({} bytes)", mgzFile, fileData->size());
+        Log::critical("MGHReader::read - File {} is too small to be a valid MGH file ({} bytes)", mgzFile, fileData->size());
         return false;
     }
 
@@ -143,7 +143,7 @@ bool MriMghIO::read(const std::string& mgzFile,
 
 //=============================================================================================================
 
-bool MriMghIO::parseHeader(const std::vector<std::byte>& data, MriVolData& volData, bool verbose)
+bool MGHReader::parseHeader(const std::vector<std::byte>& data, MRIVolume& volData, bool verbose)
 {
     //
     // MGH header layout (all big-endian):
@@ -168,7 +168,7 @@ bool MriMghIO::parseHeader(const std::vector<std::byte>& data, MriVolData& volDa
     const auto [version, width, height, depth, nframes, type, dof] = header;
 
     if (version != MRI_MGH_VERSION) {
-        Log::critical("MriMghIO::parseHeader - Unknown MGH version: {}", version);
+        Log::critical("MGHReader::parseHeader - Unknown MGH version: {}", version);
         return false;
     }
 
@@ -200,7 +200,7 @@ bool MriMghIO::parseHeader(const std::vector<std::byte>& data, MriVolData& volDa
         volData.z_ras = Vector3f(geometry[9], geometry[10], geometry[11]);
         volData.c_ras = Vector3f(geometry[12], geometry[13], geometry[14]);
     }
-    // Else: default values from MriVolData constructor are used
+    // Else: default values from MRIVolume constructor are used
 
     if (verbose) {
         Log::info("Voxel sizes: {:.4f} x {:.4f} x {:.4f} mm", volData.xsize, volData.ysize, volData.zsize);
@@ -213,7 +213,7 @@ bool MriMghIO::parseHeader(const std::vector<std::byte>& data, MriVolData& volDa
 
 //=============================================================================================================
 
-bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& volData)
+bool MGHReader::readVoxelData(const std::vector<std::byte>& data, MRIVolume& volData)
 {
     //
     // Read voxel data starting at byte 284 (MRI_MGH_DATA_OFFSET).
@@ -223,7 +223,7 @@ bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& vol
 
     const int bpv = bytesPerVoxel(volData.type);
     if (bpv == 0) {
-        Log::critical("MriMghIO::readVoxelData - Unsupported MGH data type: {}", volData.type);
+        Log::critical("MGHReader::readVoxelData - Unsupported MGH data type: {}", volData.type);
         return false;
     }
 
@@ -231,7 +231,7 @@ bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& vol
     const std::size_t nslice = static_cast<std::size_t>(volData.depth);
     const std::size_t frameSize = nPixels * nslice * static_cast<std::size_t>(bpv);
     if (data.size() < MRI_MGH_DATA_OFFSET + frameSize) {
-        Log::critical("MriMghIO::readVoxelData - File too small for expected data size");
+        Log::critical("MGHReader::readVoxelData - File too small for expected data size");
         return false;
     }
 
@@ -242,7 +242,7 @@ bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& vol
     Matrix4f vox2ras = volData.computeVox2Ras();
 
     for (std::size_t k = 0; k < nslice; ++k) {
-        MriSlice& slice = volData.slices[k];
+        MRISlice& slice = volData.slices[k];
         slice.width = volData.width;
         slice.height = volData.height;
         slice.dimx = volData.xsize / 1000.0f; // mm -> meters
@@ -294,11 +294,11 @@ bool MriMghIO::readVoxelData(const std::vector<std::byte>& data, MriVolData& vol
 
 //=============================================================================================================
 
-bool MriMghIO::parseFooter(const std::vector<std::byte>& data,
-                           MriVolData& volData,
-                           std::vector<mne::Transform>& additionalTrans,
-                           const std::string& subjectMriDir,
-                           bool verbose)
+bool MGHReader::parseFooter(const std::vector<std::byte>& data,
+                            MRIVolume& volData,
+                            std::vector<mne::Transform>& additionalTrans,
+                            const std::string& subjectMriDir,
+                            bool verbose)
 {
     //
     // The footer starts after the voxel data.
@@ -387,7 +387,7 @@ bool MriMghIO::parseFooter(const std::vector<std::byte>& data,
 
 //=============================================================================================================
 
-int MriMghIO::bytesPerVoxel(int type)
+int MGHReader::bytesPerVoxel(int type)
 {
     switch (type) {
         case MRI_UCHAR:

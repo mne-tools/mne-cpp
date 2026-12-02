@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_nifti_io.cpp
+ * @file     nifti_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of @ref mne::MriNiftiIO: 348-byte header parse, byte-order auto-detect, sform/qform/pixdim transform reconstruction.
+ * @brief    Implementation of @ref mne::NIfTIReader: 348-byte header parse, byte-order auto-detect, sform/qform/pixdim transform reconstruction.
  *
  * Implements the three pieces the header documents: (1) a
  * little-endian-by-default 348-byte header parse that flips to
@@ -15,8 +15,8 @@
  * the swap uniformly to every multi-byte field; (2) the voxel
  * reader, which respects @c datatype (UINT8 / INT16 / INT32 /
  * FLOAT32, the four types we actually encounter in practice)
- * and promotes to the matching @ref MriSlice pixel buffer so
- * round-tripping through @ref MriCorFifIO stays lossless;
+ * and promotes to the matching @ref MRISlice pixel buffer so
+ * round-tripping through @ref CORFIFFWriter stays lossless;
  * (3) the sform \u2192 qform \u2192 pixdim transform fallback chain
  * (the same ordering nibabel and FSL use) that produces a
  * single canonical voxel\u2192RAS affine regardless of how the
@@ -29,10 +29,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mri_nifti_io.h"
+#include "nifti_reader.h"
 
 #include "mri_types.h"
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
 #include <mne/io/fiff/fiff_file.h>
 
@@ -101,11 +101,11 @@ void readValues(const std::byte*& p, bool bigEndian, std::vector<Out>& out, std:
 
 //=============================================================================================================
 
-bool MriNiftiIO::decompress(const std::string& gzFile, std::vector<std::byte>& rawData)
+bool NIfTIReader::decompress(const std::string& gzFile, std::vector<std::byte>& rawData)
 {
     auto bytes = mne::read_file_bytes(mne::path_from_utf8(gzFile), mne::Compression::Gzip);
     if (!bytes) {
-        Log::critical("MriNiftiIO::decompress - {}", bytes.error().what());
+        Log::critical("NIfTIReader::decompress - {}", bytes.error().what());
         return false;
     }
     rawData = std::move(*bytes);
@@ -114,20 +114,20 @@ bool MriNiftiIO::decompress(const std::string& gzFile, std::vector<std::byte>& r
 
 //=============================================================================================================
 
-bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verbose)
+bool NIfTIReader::read(const std::string& niiFile, MRIVolume& volData, bool verbose)
 {
     volData.fileName = niiFile;
 
     const bool compressed = mne::to_lower(niiFile).ends_with(".gz");
     const auto content = mne::read_file_bytes(mne::path_from_utf8(niiFile), compressed ? mne::Compression::Gzip : mne::Compression::None);
     if (!content) {
-        Log::critical("MriNiftiIO::read - {}", content.error().what());
+        Log::critical("NIfTIReader::read - {}", content.error().what());
         return false;
     }
     const std::vector<std::byte>& bytes = *content;
 
     if (bytes.size() < NIFTI_HDR_SIZE) {
-        Log::critical("MriNiftiIO::read - file too small ({} bytes) : {}", bytes.size(), niiFile);
+        Log::critical("NIfTIReader::read - file too small ({} bytes) : {}", bytes.size(), niiFile);
         return false;
     }
 
@@ -140,7 +140,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
         bigEndian = true;
         sizeofHdr = readValue<std::int32_t>(hdr, bigEndian);
         if (sizeofHdr != std::int32_t(NIFTI_HDR_SIZE)) {
-            Log::critical("MriNiftiIO::read - not a NIfTI-1 file (sizeof_hdr = {}): {}", sizeofHdr, niiFile);
+            Log::critical("NIfTIReader::read - not a NIfTI-1 file (sizeof_hdr = {}): {}", sizeofHdr, niiFile);
             return false;
         }
     }
@@ -159,7 +159,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
     const std::int16_t nz = i16(46);
     const std::int16_t nt = i16(48);
     if (ndim < 3 || nx <= 0 || ny <= 0 || nz <= 0) {
-        Log::critical("MriNiftiIO::read - degenerate dims {} {} {} {}", ndim, nx, ny, nz);
+        Log::critical("NIfTIReader::read - degenerate dims {} {} {} {}", ndim, nx, ny, nz);
         return false;
     }
 
@@ -210,7 +210,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
             bpv = 4;
             break;
         default:
-            Log::critical("MriNiftiIO::read - unsupported datatype {}", datatype);
+            Log::critical("NIfTIReader::read - unsupported datatype {}", datatype);
             return false;
     }
 
@@ -252,7 +252,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
         vox2ras(2, 3) = -0.5f * dz * nz;
     }
 
-    // Decompose vox2ras → (Mdc, spacing, c_ras) so MriVolData::computeVox2Ras round-trips.
+    // Decompose vox2ras → (Mdc, spacing, c_ras) so MRIVolume::computeVox2Ras round-trips.
     Vector3f col0 = vox2ras.block<3, 1>(0, 0);
     Vector3f col1 = vox2ras.block<3, 1>(0, 1);
     Vector3f col2 = vox2ras.block<3, 1>(0, 2);
@@ -297,7 +297,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
     const std::size_t nslice = static_cast<std::size_t>(nz);
     const std::size_t frameSize = nPixels * nslice * static_cast<std::size_t>(bpv);
     if (bytes.size() < dataOff + frameSize) {
-        Log::critical("MriNiftiIO::read - data section truncated (need {} bytes, got {})", dataOff + frameSize, bytes.size());
+        Log::critical("NIfTIReader::read - data section truncated (need {} bytes, got {})", dataOff + frameSize, bytes.size());
         return false;
     }
 
@@ -308,7 +308,7 @@ bool MriNiftiIO::read(const std::string& niiFile, MriVolData& volData, bool verb
     const bool useScale = (sclSlope != 0.0f) && !(sclSlope == 1.0f && sclInter == 0.0f);
 
     for (std::size_t k = 0; k < nslice; ++k) {
-        MriSlice& slice = volData.slices[k];
+        MRISlice& slice = volData.slices[k];
         slice.width = nx;
         slice.height = ny;
         slice.dimx = sx / 1000.0f;

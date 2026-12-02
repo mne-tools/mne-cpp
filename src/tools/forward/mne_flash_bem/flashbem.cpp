@@ -29,8 +29,8 @@
 #include <mne/fwd/fwd_bem.h>
 #include <mne/fwd/fwd_bem_surface.h>
 
-#include <mne/mri/mri_mgh_io.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mgh_reader.h>
+#include <mne/mri/mri_volume.h>
 
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -928,11 +928,11 @@ bool FlashBem::convertTriToSurf(const std::string& bemDir, const std::string& pa
             //
             // Read the MGH volume to get vox-to-RAS transform
             //
-            MriVolData volData;
+            MRIVolume volData;
             std::vector<mne::Transform> additionalTrans;
             std::string subjectMriDir = m_settings.subjectsDir() + "/" + m_settings.subject() + "/mri";
 
-            if (!MriMghIO::read(flash5RegFile, volData, additionalTrans, subjectMriDir, false)) {
+            if (!MGHReader::read(flash5RegFile, volData, additionalTrans, subjectMriDir, false)) {
                 Log::critical("Could not read MGH file {}", flash5RegFile);
                 return false;
             }

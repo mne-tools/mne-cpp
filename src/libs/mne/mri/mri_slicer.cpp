@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MriSlicer: per-orientation extraction with on-the-fly type promotion and per-volume normalisation.
+ * @brief    Implementation of @ref mne::MRISlicer: per-orientation extraction with on-the-fly type promotion and per-volume normalisation.
  *
  * Implements the three jobs the header advertises: (1) pick the
  * right axis stride from the volume's @c (dimX, dimY, dimZ)
@@ -28,7 +28,7 @@
 
 #include "mri_slicer.h"
 
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -163,7 +163,7 @@ int flatIndex(int x, int y, int z, int dimX, int dimY)
 // STATIC METHODS
 //=============================================================================================================
 
-MriSliceImage MriSlicer::extractSlice(
+MRISliceImage MRISlicer::extractSlice(
     const std::vector<float>& volData,
     const std::array<int, 3>& dims,
     const Matrix4f& vox2ras,
@@ -179,7 +179,7 @@ MriSliceImage MriSlicer::extractSlice(
 
     sliceIndex = std::clamp(sliceIndex, 0, fixedDim - 1);
 
-    MriSliceImage result;
+    MRISliceImage result;
     result.orientation = orientation;
     result.width = width;
     result.height = height;
@@ -219,7 +219,7 @@ MriSliceImage MriSlicer::extractSlice(
 
 //=============================================================================================================
 
-int MriSlicer::voxelAxisForOrientation(const Matrix4f& vox2ras,
+int MRISlicer::voxelAxisForOrientation(const Matrix4f& vox2ras,
                                        SliceOrientation orientation)
 {
     return planeSpecForOrientation(vox2ras, orientation).fixedAxis;
@@ -227,7 +227,7 @@ int MriSlicer::voxelAxisForOrientation(const Matrix4f& vox2ras,
 
 //=============================================================================================================
 
-int MriSlicer::dimensionForOrientation(const std::array<int, 3>& dims,
+int MRISlicer::dimensionForOrientation(const std::array<int, 3>& dims,
                                        const Matrix4f& vox2ras,
                                        SliceOrientation orientation)
 {
@@ -236,7 +236,7 @@ int MriSlicer::dimensionForOrientation(const std::array<int, 3>& dims,
 
 //=============================================================================================================
 
-int MriSlicer::sliceIndexForOrientation(const Matrix4f& vox2ras,
+int MRISlicer::sliceIndexForOrientation(const Matrix4f& vox2ras,
                                         SliceOrientation orientation,
                                         const Vector3i& voxel)
 {
@@ -245,7 +245,7 @@ int MriSlicer::sliceIndexForOrientation(const Matrix4f& vox2ras,
 
 //=============================================================================================================
 
-std::vector<MriSliceImage> MriSlicer::extractOrthogonal(
+std::vector<MRISliceImage> MRISlicer::extractOrthogonal(
     const std::vector<float>& volData,
     const std::array<int, 3>& dims,
     const Matrix4f& vox2ras,
@@ -253,7 +253,7 @@ std::vector<MriSliceImage> MriSlicer::extractOrthogonal(
 {
     Vector3i voxel = rasToVoxel(vox2ras, rasPoint);
 
-    std::vector<MriSliceImage> slices;
+    std::vector<MRISliceImage> slices;
     slices.reserve(3);
     slices.push_back(extractSlice(volData, dims, vox2ras, SliceOrientation::Axial,
                                   sliceIndexForOrientation(vox2ras, SliceOrientation::Axial, voxel)));
@@ -267,7 +267,7 @@ std::vector<MriSliceImage> MriSlicer::extractOrthogonal(
 
 //=============================================================================================================
 
-Vector3i MriSlicer::rasToVoxel(const Matrix4f& vox2ras,
+Vector3i MRISlicer::rasToVoxel(const Matrix4f& vox2ras,
                                const Vector3f& rasPoint)
 {
     Matrix4f ras2vox = vox2ras.inverse();
@@ -283,7 +283,7 @@ Vector3i MriSlicer::rasToVoxel(const Matrix4f& vox2ras,
 
 //=============================================================================================================
 
-Vector3f MriSlicer::voxelToRas(const Matrix4f& vox2ras,
+Vector3f MRISlicer::voxelToRas(const Matrix4f& vox2ras,
                                const Vector3i& voxel)
 {
     Vector4f voxH;
@@ -297,10 +297,10 @@ Vector3f MriSlicer::voxelToRas(const Matrix4f& vox2ras,
 }
 
 //=============================================================================================================
-// MriVolData convenience overloads
+// MRIVolume convenience overloads
 //=============================================================================================================
 
-MriSliceImage MriSlicer::extractSlice(const MriVolData& vol,
+MRISliceImage MRISlicer::extractSlice(const MRIVolume& vol,
                                       SliceOrientation orientation,
                                       int sliceIndex)
 {
@@ -310,7 +310,7 @@ MriSliceImage MriSlicer::extractSlice(const MriVolData& vol,
 
 //=============================================================================================================
 
-int MriSlicer::voxelAxisForOrientation(const MriVolData& vol,
+int MRISlicer::voxelAxisForOrientation(const MRIVolume& vol,
                                        SliceOrientation orientation)
 {
     return voxelAxisForOrientation(vol.computeVox2RasTkr(), orientation);
@@ -318,7 +318,7 @@ int MriSlicer::voxelAxisForOrientation(const MriVolData& vol,
 
 //=============================================================================================================
 
-int MriSlicer::dimensionForOrientation(const MriVolData& vol,
+int MRISlicer::dimensionForOrientation(const MRIVolume& vol,
                                        SliceOrientation orientation)
 {
     return dimensionForOrientation(vol.dims(), vol.computeVox2RasTkr(), orientation);
@@ -326,7 +326,7 @@ int MriSlicer::dimensionForOrientation(const MriVolData& vol,
 
 //=============================================================================================================
 
-int MriSlicer::sliceIndexForOrientation(const MriVolData& vol,
+int MRISlicer::sliceIndexForOrientation(const MRIVolume& vol,
                                         SliceOrientation orientation,
                                         const Vector3i& voxel)
 {
@@ -335,7 +335,7 @@ int MriSlicer::sliceIndexForOrientation(const MriVolData& vol,
 
 //=============================================================================================================
 
-std::vector<MriSliceImage> MriSlicer::extractOrthogonal(const MriVolData& vol,
+std::vector<MRISliceImage> MRISlicer::extractOrthogonal(const MRIVolume& vol,
                                                         const Vector3f& rasPoint)
 {
     return extractOrthogonal(vol.voxelDataAsFloat(), vol.dims(),
@@ -344,7 +344,7 @@ std::vector<MriSliceImage> MriSlicer::extractOrthogonal(const MriVolData& vol,
 
 //=============================================================================================================
 
-Vector3i MriSlicer::rasToVoxel(const MriVolData& vol,
+Vector3i MRISlicer::rasToVoxel(const MRIVolume& vol,
                                const Vector3f& rasPoint)
 {
     return rasToVoxel(vol.computeVox2RasTkr(), rasPoint);
@@ -352,7 +352,7 @@ Vector3i MriSlicer::rasToVoxel(const MriVolData& vol,
 
 //=============================================================================================================
 
-Vector3f MriSlicer::voxelToRas(const MriVolData& vol,
+Vector3f MRISlicer::voxelToRas(const MRIVolume& vol,
                                const Vector3i& voxel)
 {
     return voxelToRas(vol.computeVox2RasTkr(), voxel);

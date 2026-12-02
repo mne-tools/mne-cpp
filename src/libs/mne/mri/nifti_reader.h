@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mri_nifti_io.h
+ * @file     nifti_reader.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
@@ -15,7 +15,7 @@
  * preprocessed structurals produced by any of those pipelines (e.g. BIDS
  * subjects whose anatomicals never pass through @c recon-all) without
  * requiring an external conversion step. The reader stays
- * surface-compatible with @ref mne::MriMghIO so the slicing, rendering and
+ * surface-compatible with @ref mne::MGHReader so the slicing, rendering and
  * COR.fif export paths downstream do not need to branch on source format.
  *
  * The header is 348 bytes; image data starts at @c vox_offset (typically
@@ -30,21 +30,21 @@
  * fall back to @c qform (unit quaternion + offset, expanded into a
  * rotation matrix), and as a last resort build a diagonal transform from
  * @c pixdim centred at the volume origin. This ordering is encoded once
- * in @ref mne::MriNiftiIO::read "MriNiftiIO::read" so every caller gets the same RAS regardless
+ * in @ref mne::NIfTIReader::read "NIfTIReader::read" so every caller gets the same RAS regardless
  * of how the source file was authored.
  *
  * Format reference: https://nifti.nimh.nih.gov/nifti-1
  */
 
-#ifndef MRI_NIFTI_IO_H
-#define MRI_NIFTI_IO_H
+#ifndef MRI_NIFTI_READER_H
+#define MRI_NIFTI_READER_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "mri_global.h"
-#include "mri_vol_data.h"
+#include "mri_volume.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -67,14 +67,14 @@ namespace mne
  *
  * Parses the 348-byte fixed-size header, expands any voxel-type / endianness
  * combination NIfTI-1 supports into the canonical 16-bit unsigned slice
- * buffer produced by @ref MriMghIO, and resolves voxel→RAS via the
+ * buffer produced by @ref MGHReader, and resolves voxel→RAS via the
  * @c sform/qform/pixdim priority chain. The class is a pure namespace of
  * @c static methods so callers can use it without owning any state; the
- * populated @ref MriVolData carries the result.
+ * populated @ref MRIVolume carries the result.
  *
- * @snippet ex_mri/main.cpp mri_nifti_io_read
+ * @snippet ex_mri/main.cpp nifti_reader_read
  */
-class MRISHARED_EXPORT MriNiftiIO
+class MRISHARED_EXPORT NIfTIReader
 {
 public:
     //=========================================================================================================
@@ -82,7 +82,7 @@ public:
      * Reads a NIfTI-1 single-file volume.
      *
      * For @c .nii.gz inputs the file is decompressed in memory via zlib
-     * (re-using the same @c MAX_WBITS+16 strategy as @ref MriMghIO).
+     * (re-using the same @c MAX_WBITS+16 strategy as @ref MGHReader).
      *
      * @param[in]  niiFile  Path to the @c .nii or @c .nii.gz file.
      * @param[out] volData  Volume to populate.
@@ -90,7 +90,7 @@ public:
      *
      * @return True on success, false on parse / I/O error.
      */
-    static bool read(const std::string& niiFile, MriVolData& volData, bool verbose = false);
+    static bool read(const std::string& niiFile, MRIVolume& volData, bool verbose = false);
 
     //=========================================================================================================
     /**
@@ -109,4 +109,4 @@ public:
 
 } // namespace mne
 
-#endif // MRI_NIFTI_IO_H
+#endif // MRI_NIFTI_READER_H

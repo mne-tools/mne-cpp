@@ -10,9 +10,9 @@
  * @brief    Unit tests for the mne_mri library.
  *
  *           Tests cover:
- *             - MriVolData: default construction, isValid(), computeVox2Ras()
- *             - MriMghIO: reading .mgz files, header parsing, slice data, transforms
- *             - MriCorFifIO: write-then-read round-trip of COR.fif
+ *             - MRIVolume: default construction, isValid(), computeVox2Ras()
+ *             - MGHReader: reading .mgz files, header parsing, slice data, transforms
+ *             - CORFIFFWriter: write-then-read round-trip of COR.fif
  *             - MriTypes: constant values
  *
  *           Uses FreeSurfer sample data from MNE-sample-data when available.
@@ -26,10 +26,10 @@
 #include <mne/base/log.h>
 
 #include <mne/mri/mri_types.h>
-#include <mne/mri/mri_vol_data.h>
-#include <mne/mri/mri_mgh_io.h>
-#include <mne/mri/mri_cor_io.h>
-#include <mne/mri/mri_cor_fif_io.h>
+#include <mne/mri/mri_volume.h>
+#include <mne/mri/mgh_reader.h>
+#include <mne/mri/freesurfer_cor_reader.h>
+#include <mne/mri/cor_fiff_writer.h>
 
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
@@ -72,7 +72,7 @@ using namespace Eigen;
 /**
  * DECLARE CLASS TestMriIO
  *
- * @brief Unit tests for the mne_mri library (MriVolData, MriMghIO, MriCorFifIO).
+ * @brief Unit tests for the mne_mri library (MRIVolume, MGHReader, CORFIFFWriter).
  */
 class TestMriIO : public QObject
 {
@@ -87,13 +87,13 @@ private slots:
     // MriTypes constants
     void testConstants();
 
-    // MriVolData unit tests
+    // MRIVolume unit tests
     void testVolDataDefaultConstruction();
     void testVolDataIsValid();
     void testVolDataComputeVox2Ras_identity();
     void testVolDataComputeVox2Ras_sampleGeometry();
 
-    // MriMghIO tests (require sample data)
+    // MGHReader tests (require sample data)
     void testMghReadT1();
     void testMghReadBrain();
     void testMghHeaderGeometry();
@@ -101,7 +101,7 @@ private slots:
     void testMghT1VoxelChecksum();
     void testMghInvalidFile();
 
-    // MriMghIO synthetic unit tests (no sample data needed)
+    // MGHReader synthetic unit tests (no sample data needed)
     void testMghReadSyntheticUchar();
     void testMghReadSyntheticShort();
     void testMghReadSyntheticInt();
@@ -114,7 +114,7 @@ private slots:
     void testMghCorruptedMgz();
     void testMghEmptyFile();
 
-    // MriCorFifIO round-trip tests
+    // CORFIFFWriter round-trip tests
     void testCorFifWriteRead();
     void testCorFifWriteReadSynthetic();
 
@@ -136,7 +136,7 @@ private:
     bool m_bDataAvailable;                 /**< Whether sample data is found. */
     QString m_sSubjectsDir;                /**< Path to subjects dir. */
     QString m_sMriDir;                     /**< Path to sample/mri/. */
-    MriVolData m_volT1;                    /**< Loaded T1 volume (populated in initTestCase). */
+    MRIVolume m_volT1;                     /**< Loaded T1 volume (populated in initTestCase). */
     std::vector<mne::Transform> m_transT1; /**< Additional transforms from T1. */
     QTemporaryDir m_tempDir;               /**< Temporary directory for output files. */
 };
@@ -261,7 +261,7 @@ void TestMriIO::initTestCase()
         // Pre-load T1 volume for multiple tests
         QString t1Path = m_sMriDir + "/T1.mgz";
         if (QFile::exists(t1Path)) {
-            bool ok = MriMghIO::read(t1Path.toStdString(), m_volT1, m_transT1, m_sMriDir.toStdString(), false);
+            bool ok = MGHReader::read(t1Path.toStdString(), m_volT1, m_transT1, m_sMriDir.toStdString(), false);
             QVERIFY2(ok, "Failed to pre-load T1.mgz in initTestCase");
         }
     } else {
@@ -292,12 +292,12 @@ void TestMriIO::testConstants()
 }
 
 //=============================================================================================================
-// MriVolData unit tests
+// MRIVolume unit tests
 //=============================================================================================================
 
 void TestMriIO::testVolDataDefaultConstruction()
 {
-    MriVolData vol;
+    MRIVolume vol;
 
     // Default construction should leave fields at zero/default
     QCOMPARE(vol.version, 0);
@@ -337,7 +337,7 @@ void TestMriIO::testVolDataDefaultConstruction()
 
 void TestMriIO::testVolDataIsValid()
 {
-    MriVolData vol;
+    MRIVolume vol;
     // Default-constructed should be invalid
     QVERIFY(!vol.isValid());
 
@@ -364,7 +364,7 @@ void TestMriIO::testVolDataComputeVox2Ras_identity()
 {
     // With default direction cosines and 1mm voxels, center at origin,
     // and 256^3 volume, the vox2ras should produce known values.
-    MriVolData vol;
+    MRIVolume vol;
     vol.version = MRI_MGH_VERSION;
     vol.width = 256;
     vol.height = 256;
@@ -420,7 +420,7 @@ void TestMriIO::testVolDataComputeVox2Ras_sampleGeometry()
 }
 
 //=============================================================================================================
-// MriMghIO tests
+// MGHReader tests
 //=============================================================================================================
 
 void TestMriIO::testMghReadT1()
@@ -463,9 +463,9 @@ void TestMriIO::testMghReadBrain()
         QSKIP("brain.mgz not found");
     }
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(brainPath.toStdString(), vol, trans, m_sMriDir.toStdString(), false);
+    bool ok = MGHReader::read(brainPath.toStdString(), vol, trans, m_sMriDir.toStdString(), false);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
     QCOMPARE(vol.width, 256);
@@ -511,7 +511,7 @@ void TestMriIO::testMghSliceTransforms()
 
     // Each slice should have valid dimensions and pixel data
     for (int k = 0; k < int(m_volT1.slices.size()); ++k) {
-        const MriSlice& slice = m_volT1.slices[k];
+        const MRISlice& slice = m_volT1.slices[k];
         QCOMPARE(slice.width, 256);
         QCOMPARE(slice.height, 256);
         QCOMPARE(slice.pixels.size(), 256 * 256);
@@ -544,11 +544,11 @@ void TestMriIO::testMghSliceTransforms()
 
 void TestMriIO::testMghInvalidFile()
 {
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
 
     // Non-existent file
-    bool ok = MriMghIO::read("/nonexistent/file.mgz", vol, trans);
+    bool ok = MGHReader::read("/nonexistent/file.mgz", vol, trans);
     QVERIFY(!ok);
 
     // Create a file that is too small
@@ -559,7 +559,7 @@ void TestMriIO::testMghInvalidFile()
         f.write("TOO_SMALL");
         f.close();
     }
-    ok = MriMghIO::read(tinyFile.toStdString(), vol, trans);
+    ok = MGHReader::read(tinyFile.toStdString(), vol, trans);
     QVERIFY(!ok);
 
     // Create a file with wrong version
@@ -576,7 +576,7 @@ void TestMriIO::testMghInvalidFile()
         f.write(padding);
         f.close();
     }
-    ok = MriMghIO::read(badVersion.toStdString(), vol, trans);
+    ok = MGHReader::read(badVersion.toStdString(), vol, trans);
     QVERIFY(!ok);
 }
 
@@ -591,8 +591,8 @@ void TestMriIO::testCorFifWriteRead()
     // Write COR.fif from T1 data, then read it back and verify structure
     QString corFifPath = m_tempDir.path() + "/COR_test.fif";
 
-    bool ok = MriCorFifIO::write(corFifPath.toStdString(), m_volT1.slices, m_transT1);
-    QVERIFY2(ok, "MriCorFifIO::write failed");
+    bool ok = CORFIFFWriter::write(corFifPath.toStdString(), m_volT1.slices, m_transT1);
+    QVERIFY2(ok, "CORFIFFWriter::write failed");
     QVERIFY(QFile::exists(corFifPath));
 
     // Verify file size is reasonable (256 slices × 256×256 bytes + overhead ≈ 16MB)
@@ -648,9 +648,9 @@ void TestMriIO::testMghReadSyntheticUchar()
     QString path = m_tempDir.path() + "/synth_uchar.mgh";
     QVERIFY(writeToFile(path, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
     QCOMPARE(vol.width, 4);
@@ -675,9 +675,9 @@ void TestMriIO::testMghReadSyntheticShort()
     QString path = m_tempDir.path() + "/synth_short.mgh";
     QVERIFY(writeToFile(path, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
     QCOMPARE(vol.type, MRI_SHORT);
@@ -698,9 +698,9 @@ void TestMriIO::testMghReadSyntheticInt()
     QString path = m_tempDir.path() + "/synth_int.mgh";
     QVERIFY(writeToFile(path, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
     QCOMPARE(vol.type, MRI_INT);
@@ -723,9 +723,9 @@ void TestMriIO::testMghReadSyntheticFloat()
     QString path = m_tempDir.path() + "/synth_float.mgh";
     QVERIFY(writeToFile(path, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
     QCOMPARE(vol.type, MRI_FLOAT);
@@ -749,9 +749,9 @@ void TestMriIO::testMghDefaultDirectionCosines()
     QString path = m_tempDir.path() + "/synth_noras.mgh";
     QVERIFY(writeToFile(path, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
     QVERIFY(!vol.rasGood);
@@ -790,9 +790,9 @@ void TestMriIO::testMghFooterScanParams()
     QString path = m_tempDir.path() + "/synth_footer.mgh";
     QVERIFY(writeToFile(path, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(ok);
     QVERIFY(vol.isValid());
 
@@ -851,9 +851,9 @@ void TestMriIO::testMghFooterTalairachTag()
         f.close();
     }
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans, m_tempDir.path().toStdString());
+    bool ok = MGHReader::read(path.toStdString(), vol, trans, m_tempDir.path().toStdString());
     QVERIFY(ok);
     QVERIFY(!vol.talairachXfmPath.empty());
     QCOMPARE(vol.talairachXfmPath, std::string("talairach.xfm"));
@@ -891,9 +891,9 @@ void TestMriIO::testMghUnsupportedDataType()
     QString path = m_tempDir.path() + "/synth_bitmap.mgh";
     QVERIFY(writeToFile(path, data));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(!ok); // Should fail for unsupported type
 }
 
@@ -911,9 +911,9 @@ void TestMriIO::testMghCorruptedMgz()
         f.close();
     }
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(!ok);
 }
 
@@ -929,9 +929,9 @@ void TestMriIO::testMghEmptyFile()
         f.close();
     }
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(path.toStdString(), vol, trans);
+    bool ok = MGHReader::read(path.toStdString(), vol, trans);
     QVERIFY(!ok);
 
     // Empty .mgz file
@@ -941,7 +941,7 @@ void TestMriIO::testMghEmptyFile()
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.close();
     }
-    ok = MriMghIO::read(pathMgz.toStdString(), vol, trans);
+    ok = MGHReader::read(pathMgz.toStdString(), vol, trans);
     QVERIFY(!ok);
 }
 
@@ -955,15 +955,15 @@ void TestMriIO::testCorFifWriteReadSynthetic()
     QString mghPath = m_tempDir.path() + "/synth_roundtrip.mgh";
     QVERIFY(writeToFile(mghPath, mghData));
 
-    MriVolData vol;
+    MRIVolume vol;
     std::vector<mne::Transform> trans;
-    bool ok = MriMghIO::read(mghPath.toStdString(), vol, trans);
+    bool ok = MGHReader::read(mghPath.toStdString(), vol, trans);
     QVERIFY(ok);
     QCOMPARE(vol.slices.size(), 3);
 
     // Write to COR.fif
     QString corPath = m_tempDir.path() + "/COR_synth.fif";
-    ok = MriCorFifIO::write(corPath.toStdString(), vol.slices, trans);
+    ok = CORFIFFWriter::write(corPath.toStdString(), vol.slices, trans);
     QVERIFY(ok);
     QVERIFY(QFile::exists(corPath));
 

@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 
 #include <mne/core/transform.h>
 
@@ -61,9 +61,9 @@ class MNESetupMriSettings;
  *
  * The actual I/O operations (MGH/MGZ reading, COR reading, COR.fif writing)
  * are delegated to the mne_mri library classes:
- *   - mne::MriMghIO  — reads .mgz/.mgh files
- *   - mne::MriCorIO  — reads COR-NNN slice files
- *   - mne::MriCorFifIO — writes COR.fif FIFF files
+ *   - mne::MGHReader  — reads .mgz/.mgh files
+ *   - mne::FreeSurferCORReader  — reads COR-NNN slice files
+ *   - mne::CORFIFFWriter — writes COR.fif FIFF files
  *
  * @brief Sets up MRI data for MNE use.
  */

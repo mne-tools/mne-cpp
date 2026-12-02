@@ -21,8 +21,8 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
-#include <mne/mri/mri_mgh_io.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mgh_reader.h>
+#include <mne/mri/mri_volume.h>
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -103,10 +103,10 @@ int main(int argc, char* argv[])
 
     TransformSet chain;
     if (!mghName.empty()) {
-        MriVolData volume;
+        MRIVolume volume;
         std::vector<mne::Transform> volumeTrans;
         const std::filesystem::path mriDir = std::filesystem::absolute(path_from_utf8(mghName)).lexically_normal().parent_path();
-        if (!MriMghIO::read(mghName, volume, volumeTrans, utf8_from_path(mriDir))) {
+        if (!MGHReader::read(mghName, volume, volumeTrans, utf8_from_path(mriDir))) {
             Log::critical("Cannot read {}", mghName);
             return 1;
         }

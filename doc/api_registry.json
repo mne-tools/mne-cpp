@@ -6607,9 +6607,9 @@
       ]
     },
     {
-      "name": "MriCorFifIO",
+      "name": "CORFIFFWriter",
       "module": "mri",
-      "header": "mri/mri_cor_fif_io.h",
+      "header": "mri/cor_fiff_writer.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6617,7 +6617,7 @@
       "test": null,
       "example": "ex_mri",
       "example_snippet": [
-        "ex_mri/main.cpp#mri_cor_fif_io_write"
+        "ex_mri/main.cpp#cor_fiff_writer_write"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6628,9 +6628,9 @@
       "python_url": null
     },
     {
-      "name": "MriCorIO",
+      "name": "FreeSurferCORReader",
       "module": "mri",
-      "header": "mri/mri_cor_io.h",
+      "header": "mri/freesurfer_cor_reader.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6638,7 +6638,7 @@
       "test": null,
       "example": "ex_mri",
       "example_snippet": [
-        "ex_mri/main.cpp#mri_cor_io_read"
+        "ex_mri/main.cpp#freesurfer_cor_reader_read"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6649,9 +6649,9 @@
       "python_url": null
     },
     {
-      "name": "MriMghIO",
+      "name": "MGHReader",
       "module": "mri",
-      "header": "mri/mri_mgh_io.h",
+      "header": "mri/mgh_reader.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6659,7 +6659,7 @@
       "test": null,
       "example": "ex_mri",
       "example_snippet": [
-        "ex_mri/main.cpp#mri_mgh_io_read"
+        "ex_mri/main.cpp#mgh_reader_read"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6670,9 +6670,9 @@
       "python_url": null
     },
     {
-      "name": "MriNiftiIO",
+      "name": "NIfTIReader",
       "module": "mri",
-      "header": "mri/mri_nifti_io.h",
+      "header": "mri/nifti_reader.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6680,7 +6680,7 @@
       "test": null,
       "example": "ex_mri",
       "example_snippet": [
-        "ex_mri/main.cpp#mri_nifti_io_read"
+        "ex_mri/main.cpp#nifti_reader_read"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -6691,7 +6691,7 @@
       "python_url": null
     },
     {
-      "name": "MriSlicer",
+      "name": "MRISlicer",
       "module": "mri",
       "header": "mri/mri_slicer.h",
       "origin": "mne-c",
@@ -6712,9 +6712,9 @@
       "python_url": null
     },
     {
-      "name": "MriVolData",
+      "name": "MRIVolume",
       "module": "mri",
-      "header": "mri/mri_vol_data.h",
+      "header": "mri/mri_volume.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6722,7 +6722,7 @@
       "test": null,
       "example": "ex_mri",
       "example_snippet": [
-        "ex_mri/main.cpp#mri_vol_data_read"
+        "ex_mri/main.cpp#mri_volume_read"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10152,9 +10152,9 @@
       ]
     },
     {
-      "name": "MriSlice",
+      "name": "MRISlice",
       "module": "mri",
-      "header": "mri/mri_vol_data.h",
+      "header": "mri/mri_volume.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -10162,7 +10162,7 @@
       "test": null,
       "example": "ex_mri",
       "example_snippet": [
-        "ex_mri/main.cpp#mri_cor_io_read"
+        "ex_mri/main.cpp#freesurfer_cor_reader_read"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10173,7 +10173,7 @@
       "python_url": null
     },
     {
-      "name": "MriSliceImage",
+      "name": "MRISliceImage",
       "module": "mri",
       "header": "mri/mri_slicer.h",
       "origin": "mne-c",

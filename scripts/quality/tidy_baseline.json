@@ -1068,16 +1068,16 @@
     "src/libs/mne/fwd/fwd_surface_or_volume.cpp": {
       "bugprone-reserved-identifier": 1
     },
-    "src/libs/mne/mri/mri_cor_fif_io.cpp": {
+    "src/libs/mne/mri/cor_fiff_writer.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/mri/mri_mgh_io.cpp": {
+    "src/libs/mne/mri/mgh_reader.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/mri/mri_nifti_io.cpp": {
+    "src/libs/mne/mri/nifti_reader.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/mri/mri_vol_data.cpp": {
+    "src/libs/mne/mri/mri_volume.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
     "src/libs/mne/stats/covariance_estimator.cpp": {
@@ -1348,7 +1348,7 @@
     "src/tests/test_mne_projections/test_mne_projections.cpp": {
       "performance-unnecessary-copy-initialization": 14
     },
-    "src/tests/test_mri_nifti_io/test_mri_nifti_io.cpp": {
+    "src/tests/test_nifti_reader/test_nifti_reader.cpp": {
       "bugprone-integer-division": 2
     },
     "src/tests/test_picard_ica/test_picard_ica.cpp": {

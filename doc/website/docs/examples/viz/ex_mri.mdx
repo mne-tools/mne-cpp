@@ -45,25 +45,25 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`MriSlicer`](../../api/mri/mri-slicer.mdx) | MRI |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
-| [`MriVolData`](../../api/mri/mri-vol-data.mdx) | MRI |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`MriSliceImage`](../../api/mri/mri-slice-image.mdx) | MRI |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
-| [`MriMghIO`](../../api/mri/mri-mgh-io.mdx) | MRI |
+| [`Pen`](../../api/viz/pen.mdx) | Visualization |
+| [`Transform`](../../api/core/transform.mdx) | Data Model |
+| [`Brush`](../../api/viz/brush.mdx) | Visualization |
+| [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [MriCorFifIO](../../api/mri/mri-cor-fif-io.mdx)
-- [MriCorIO](../../api/mri/mri-cor-io.mdx)
-- [MriMghIO](../../api/mri/mri-mgh-io.mdx)
-- [MriNiftiIO](../../api/mri/mri-nifti-io.mdx)
-- [MriSliceImage](../../api/mri/mri-slice-image.mdx)
-- [MriSlice](../../api/mri/mri-slice.mdx)
-- [MriSlicer](../../api/mri/mri-slicer.mdx)
-- [MriVolData](../../api/mri/mri-vol-data.mdx)
+- [CORFIFFWriter](../../api/mri/mri-cor-fif-io.mdx)
+- [FreeSurferCORReader](../../api/mri/mri-cor-io.mdx)
+- [MGHReader](../../api/mri/mri-mgh-io.mdx)
+- [NIfTIReader](../../api/mri/mri-nifti-io.mdx)
+- [MRISliceImage](../../api/mri/mri-slice-image.mdx)
+- [MRISlice](../../api/mri/mri-slice.mdx)
+- [MRISlicer](../../api/mri/mri-slicer.mdx)
+- [MRIVolume](../../api/mri/mri-vol-data.mdx)
 - [Surface](../../api/viz/surface.mdx)
 
 ## Source
@@ -93,12 +93,12 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mri/mri_cor_fif_io.h>
-#include <mne/mri/mri_cor_io.h>
-#include <mne/mri/mri_mgh_io.h>
-#include <mne/mri/mri_nifti_io.h>
+#include <mne/mri/cor_fiff_writer.h>
+#include <mne/mri/freesurfer_cor_reader.h>
+#include <mne/mri/mgh_reader.h>
+#include <mne/mri/nifti_reader.h>
 #include <mne/mri/mri_slicer.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 
 #include <mne/core/transform.h>
 #include <mne/viz/figures/canvas.h>
@@ -180,11 +180,11 @@ int ras_axis(const Vector3f& step)
  */
 void write_slice_figure(const std::vector<float>& voxels, const std::array<int, 3>& dims, const Matrix4f& vox2ras, const Vector3f& ras, const std::string& name, const std::string& frame)
 {
-    const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
+    const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
     if (planes.size() != 3) {
         return;
     }
-    const Vector3i cursorVoxel = MriSlicer::rasToVoxel(vox2ras, ras);
+    const Vector3i cursorVoxel = MRISlicer::rasToVoxel(vox2ras, ras);
     // Horizontal and vertical RAS axis per plane: axial R/A, coronal R/S, sagittal A/S
     constexpr std::array<std::array<int, 2>, 3> axes{{{0, 1}, {0, 2}, {1, 2}}};
     constexpr std::array<const char*, 3> titles{"axial", "coronal", "sagittal"};
@@ -202,7 +202,7 @@ void write_slice_figure(const std::vector<float>& voxels, const std::array<int, 
     const viz::Color text{230, 230, 230};
     const viz::Color cursor{255, 200, 0};
     for (std::size_t p = 0; p < planes.size(); ++p) {
-        const MriSliceImage& plane = planes[p];
+        const MRISliceImage& plane = planes[p];
         if (plane.width < 1 || plane.height < 1) {
             continue;
         }
@@ -273,7 +273,7 @@ void write_slice_figure(const std::vector<float>& voxels, const std::array<int, 
     }
     viz::FigureWriter::save(canvas.take(), "orthogonal_slices",
                             std::format("Axial, coronal and sagittal slices of {} ({} x {} x {} voxels) through the cursor at {} "
-                                        "({:.0f}, {:.0f}, {:.0f}) mm, voxel ({}, {}, {}), cut with MriSlicer::extractOrthogonal.",
+                                        "({:.0f}, {:.0f}, {:.0f}) mm, voxel ({}, {}, {}), cut with MRISlicer::extractOrthogonal.",
                                         name, dims[0], dims[1], dims[2], frame, 1000.0f * ras.x(), 1000.0f * ras.y(), 1000.0f * ras.z(),
                                         cursorVoxel.x(), cursorVoxel.y(), cursorVoxel.z()));
 }
@@ -303,39 +303,39 @@ int main(int argc, char* argv[])
     Matrix4f nibabelAffine;
     nibabelAffine << -1.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f, 1.5f, -2.0f, 0.0f, -2.0f, 0.0f, 4.0f, 0.0f, 0.0f, 0.0f, 1.0f;
 
-    //! [mri_mgh_io_read]
-    MriVolData mgh;
+    //! [mgh_reader_read]
+    MRIVolume mgh;
     std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
-    MriMghIO::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
+    MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);
     const Matrix4f vox2ras = mgh.computeVox2Ras();            // scanner RAS, metres
     const std::vector<float> voxels = mgh.voxelDataAsFloat(); // x fastest
-    //! [mri_mgh_io_read]
+    //! [mgh_reader_read]
     Matrix4f vox2rasMm = vox2ras;
     vox2rasMm.block<3, 4>(0, 0) *= 1000.0f;
     ok &= expect(mgh.dims() == std::array<int, 3>{6, 5, 4} && (vox2rasMm - nibabelAffine).cwiseAbs().maxCoeff() < 1e-4f && voxels.size() == 120 && voxels[2 + 6 * (3 + 5 * 1)] == 82.0f,
                  "MGZ: 6x5x4 voxels, vox2ras and voxel (2,3,1) = 82 match nibabel");
 
-    //! [mri_vol_data_read]
-    MriVolData nifti;
+    //! [mri_volume_read]
+    MRIVolume nifti;
     nifti.read((dataDir + "/gradient.nii.gz").toStdString()); // the suffix selects the NIfTI reader
-    //! [mri_vol_data_read]
+    //! [mri_volume_read]
     Matrix4f niftiMm = nifti.computeVox2Ras();
     niftiMm.block<3, 4>(0, 0) *= 1000.0f;
     ok &= expect(nifti.isValid() && nifti.dims() == mgh.dims() && nifti.voxelDataAsFloat() == voxels && (niftiMm - nibabelAffine).cwiseAbs().maxCoeff() < 1e-4f,
                  "NIfTI: same voxels and affine as the MGZ");
 
-    //! [mri_nifti_io_read]
-    MriVolData direct;
-    MriNiftiIO::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
-    //! [mri_nifti_io_read]
-    ok &= expect(direct.voxelDataAsFloat() == voxels, "MriNiftiIO::read equals MriVolData::read");
+    //! [nifti_reader_read]
+    MRIVolume direct;
+    NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
+    //! [nifti_reader_read]
+    ok &= expect(direct.voxelDataAsFloat() == voxels, "NIfTIReader::read equals MRIVolume::read");
 
     //! [mri_slicer_usage]
     const Vector3f ras(0.001f, -0.0005f, -0.002f); // metres; voxel (2,3,1)
-    const Vector3i voxel = MriSlicer::rasToVoxel(vox2ras, ras);
-    const std::vector<MriSliceImage> planes = MriSlicer::extractOrthogonal(voxels, mgh.dims(), vox2ras, ras); // axial, coronal, sagittal
+    const Vector3i voxel = MRISlicer::rasToVoxel(vox2ras, ras);
+    const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, mgh.dims(), vox2ras, ras); // axial, coronal, sagittal
     //! [mri_slicer_usage]
-    ok &= expect(voxel == Vector3i(2, 3, 1) && (MriSlicer::voxelToRas(vox2ras, voxel) - ras).norm() < 1e-7f && planes.size() == 3,
+    ok &= expect(voxel == Vector3i(2, 3, 1) && (MRISlicer::voxelToRas(vox2ras, voxel) - ras).norm() < 1e-7f && planes.size() == 3,
                  std::format("RAS (1, -0.5, -2) mm -> voxel ({}, {}, {}); three orthogonal planes", voxel(0), voxel(1), voxel(2)));
 
     // A COR set is 256 coronal 256x256 byte slices
@@ -350,17 +350,17 @@ int main(int argc, char* argv[])
         }
     }
 
-    //! [mri_cor_io_read]
-    std::vector<MriSlice> corSlices;
-    MriCorIO::read(corDir.toStdString(), corSlices);
-    //! [mri_cor_io_read]
+    //! [freesurfer_cor_reader_read]
+    std::vector<MRISlice> corSlices;
+    FreeSurferCORReader::read(corDir.toStdString(), corSlices);
+    //! [freesurfer_cor_reader_read]
     ok &= expect(corSlices.size() == 256 && corSlices[7].pixels.size() == 256 * 256 && corSlices[7].pixels[0] == 7,
                  std::format("COR set: {} slices of 256x256, slice 7 holds 7", corSlices.size()));
 
-    //! [mri_cor_fif_io_write]
+    //! [cor_fiff_writer_write]
     const QString corFif = dir.filePath("COR.fif");
-    MriCorFifIO::write(corFif.toStdString(), corSlices, extraTransforms);
-    //! [mri_cor_fif_io_write]
+    CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
+    //! [cor_fiff_writer_write]
     ok &= expect(QFile(corFif).size() > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", QFile(corFif).size()));
 
     //! [mri_slicer_figure]
@@ -371,9 +371,9 @@ int main(int argc, char* argv[])
         for (int i = 0; i < 3 && i < cursorValues.size(); ++i) {
             cursor(i) = 0.001f * cursorValues[i].toFloat();
         }
-        MriVolData t1;
+        MRIVolume t1;
         std::vector<mne::Transform> t1Transforms;
-        if (QFile::exists(parser.value(t1Option)) && MriMghIO::read(parser.value(t1Option).toStdString(), t1, t1Transforms) && t1.isValid()) {
+        if (QFile::exists(parser.value(t1Option)) && MGHReader::read(parser.value(t1Option).toStdString(), t1, t1Transforms) && t1.isValid()) {
             write_slice_figure(t1.voxelDataAsFloat(), t1.dims(), t1.computeVox2RasTkr(), cursor, QFileInfo(parser.value(t1Option)).fileName().toStdString(), "surface RAS");
         } else {
             write_slice_figure(voxels, mgh.dims(), vox2ras, ras, "the gradient.mgz fixture", "scanner RAS");

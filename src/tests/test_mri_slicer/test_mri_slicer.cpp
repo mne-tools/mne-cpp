@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for MriSlicer — MRI volume slice extraction.
+ * @brief    Tests for MRISlicer — MRI volume slice extraction.
  *           Data-driven tests use T1 volume from mne-cpp-test-data (skipped if absent).
  *           Synthetic tests verify coordinate transformations.
  */
@@ -17,7 +17,7 @@
 //=============================================================================================================
 
 #include <mne/mri/mri_slicer.h>
-#include <mne/mri/mri_vol_data.h>
+#include <mne/mri/mri_volume.h>
 #include <mne/io/fiff/fiff_file.h>
 
 //=============================================================================================================
@@ -43,11 +43,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestMriSlicer
+ * DECLARE CLASS TestMRISlicer
  *
- * @brief Tests for MriSlicer orthogonal slice extraction.
+ * @brief Tests for MRISlicer orthogonal slice extraction.
  */
-class TestMriSlicer : public QObject
+class TestMRISlicer : public QObject
 {
     Q_OBJECT
 
@@ -60,7 +60,7 @@ private slots:
     void testFreeSurferTkRasAnatomicalAxes();
     void testSliceNormalization();
 
-    // MriVolData convenience-API tests
+    // MRIVolume convenience-API tests
     void testVolDataDimAccessors();
     void testVolDataVoxelDataAsFloat();
     void testVolDataSliceOverload();
@@ -75,13 +75,13 @@ private:
     std::array<int, 3> m_dims;
     Matrix4f m_vox2ras;
 
-    // MriVolData path — populated with same synthetic data
-    MriVolData m_vol;
+    // MRIVolume path — populated with same synthetic data
+    MRIVolume m_vol;
 };
 
 //=============================================================================================================
 
-void TestMriSlicer::initTestCase()
+void TestMRISlicer::initTestCase()
 {
     // Create a small synthetic 16×16×16 volume with identity vox2ras
     m_dims = {16, 16, 16};
@@ -98,7 +98,7 @@ void TestMriSlicer::initTestCase()
     // Identity vox2ras (1mm voxels, origin at corner)
     m_vox2ras = Matrix4f::Identity();
 
-    // Populate m_vol with equivalent data via MriVolData fields
+    // Populate m_vol with equivalent data via MRIVolume fields
     m_vol.width = m_dims[0];
     m_vol.height = m_dims[1];
     m_vol.depth = m_dims[2];
@@ -117,7 +117,7 @@ void TestMriSlicer::initTestCase()
     // Build per-slice data (z slices, each width x height, float pixel format)
     m_vol.slices.resize(static_cast<std::size_t>(m_dims[2]));
     for (int z = 0; z < m_dims[2]; ++z) {
-        MriSlice& s = m_vol.slices[z];
+        MRISlice& s = m_vol.slices[z];
         s.pixelFormat = FIFFV_MRI_PIXEL_FLOAT;
         s.width = m_dims[0];
         s.height = m_dims[1];
@@ -131,11 +131,11 @@ void TestMriSlicer::initTestCase()
 
 //=============================================================================================================
 
-void TestMriSlicer::testSliceOrientations()
+void TestMRISlicer::testSliceOrientations()
 {
     // Extract one slice of each orientation at the middle index
     int midAxial = m_dims[2] / 2;
-    MriSliceImage axial = MriSlicer::extractSlice(m_volData, m_dims, m_vox2ras,
+    MRISliceImage axial = MRISlicer::extractSlice(m_volData, m_dims, m_vox2ras,
                                                   SliceOrientation::Axial, midAxial);
     QCOMPARE(axial.orientation, SliceOrientation::Axial);
     QVERIFY(axial.width > 0);
@@ -143,14 +143,14 @@ void TestMriSlicer::testSliceOrientations()
     QCOMPARE(axial.sliceIndex, midAxial);
 
     int midCoronal = m_dims[1] / 2;
-    MriSliceImage coronal = MriSlicer::extractSlice(m_volData, m_dims, m_vox2ras,
+    MRISliceImage coronal = MRISlicer::extractSlice(m_volData, m_dims, m_vox2ras,
                                                     SliceOrientation::Coronal, midCoronal);
     QCOMPARE(coronal.orientation, SliceOrientation::Coronal);
     QVERIFY(coronal.width > 0);
     QVERIFY(coronal.height > 0);
 
     int midSagittal = m_dims[0] / 2;
-    MriSliceImage sagittal = MriSlicer::extractSlice(m_volData, m_dims, m_vox2ras,
+    MRISliceImage sagittal = MRISlicer::extractSlice(m_volData, m_dims, m_vox2ras,
                                                      SliceOrientation::Sagittal, midSagittal);
     QCOMPARE(sagittal.orientation, SliceOrientation::Sagittal);
     QVERIFY(sagittal.width > 0);
@@ -159,7 +159,7 @@ void TestMriSlicer::testSliceOrientations()
 
 //=============================================================================================================
 
-void TestMriSlicer::testRasVoxelRoundTrip()
+void TestMRISlicer::testRasVoxelRoundTrip()
 {
     // For RAS points within the volume, round-trip should be consistent
     // voxelToRas(rasToVoxel(ras)) ≈ ras (within half voxel)
@@ -169,8 +169,8 @@ void TestMriSlicer::testRasVoxelRoundTrip()
                << Vector3f(1.0f, 12.0f, 7.0f);
 
     for (const auto& ras : testPoints) {
-        Vector3i vox = MriSlicer::rasToVoxel(m_vox2ras, ras);
-        Vector3f roundTrip = MriSlicer::voxelToRas(m_vox2ras, vox);
+        Vector3i vox = MRISlicer::rasToVoxel(m_vox2ras, ras);
+        Vector3f roundTrip = MRISlicer::voxelToRas(m_vox2ras, vox);
 
         // The round-trip error should be at most 1 voxel width in each dimension
         // (due to integer rounding of voxel indices)
@@ -186,11 +186,11 @@ void TestMriSlicer::testRasVoxelRoundTrip()
 
 //=============================================================================================================
 
-void TestMriSlicer::testOrthogonalExtraction()
+void TestMRISlicer::testOrthogonalExtraction()
 {
     // Extract three orthogonal slices at a point
     Vector3f centerRas(8.0f, 8.0f, 8.0f);
-    std::vector<MriSliceImage> slices = MriSlicer::extractOrthogonal(m_volData, m_dims,
+    std::vector<MRISliceImage> slices = MRISlicer::extractOrthogonal(m_volData, m_dims,
                                                                      m_vox2ras, centerRas);
 
     QCOMPARE(slices.size(), 3);
@@ -212,7 +212,7 @@ void TestMriSlicer::testOrthogonalExtraction()
 
 //=============================================================================================================
 
-void TestMriSlicer::testFreeSurferTkRasAnatomicalAxes()
+void TestMRISlicer::testFreeSurferTkRasAnatomicalAxes()
 {
     const std::array<int, 3> dims = {3, 5, 7};
     std::vector<float> volData(static_cast<std::size_t>(dims[0] * dims[1] * dims[2]));
@@ -230,17 +230,17 @@ void TestMriSlicer::testFreeSurferTkRasAnatomicalAxes()
     fsTkr(2, 1) = -1.0f;
     fsTkr(1, 2) = 1.0f;
 
-    QCOMPARE(MriSlicer::voxelAxisForOrientation(fsTkr, SliceOrientation::Axial), 1);
-    QCOMPARE(MriSlicer::voxelAxisForOrientation(fsTkr, SliceOrientation::Coronal), 2);
-    QCOMPARE(MriSlicer::voxelAxisForOrientation(fsTkr, SliceOrientation::Sagittal), 0);
+    QCOMPARE(MRISlicer::voxelAxisForOrientation(fsTkr, SliceOrientation::Axial), 1);
+    QCOMPARE(MRISlicer::voxelAxisForOrientation(fsTkr, SliceOrientation::Coronal), 2);
+    QCOMPARE(MRISlicer::voxelAxisForOrientation(fsTkr, SliceOrientation::Sagittal), 0);
 
-    QCOMPARE(MriSlicer::dimensionForOrientation(dims, fsTkr, SliceOrientation::Axial), dims[1]);
-    QCOMPARE(MriSlicer::dimensionForOrientation(dims, fsTkr, SliceOrientation::Coronal), dims[2]);
-    QCOMPARE(MriSlicer::dimensionForOrientation(dims, fsTkr, SliceOrientation::Sagittal), dims[0]);
+    QCOMPARE(MRISlicer::dimensionForOrientation(dims, fsTkr, SliceOrientation::Axial), dims[1]);
+    QCOMPARE(MRISlicer::dimensionForOrientation(dims, fsTkr, SliceOrientation::Coronal), dims[2]);
+    QCOMPARE(MRISlicer::dimensionForOrientation(dims, fsTkr, SliceOrientation::Sagittal), dims[0]);
 
     const Vector3i voxel(1, 2, 3);
-    const Vector3f ras = MriSlicer::voxelToRas(fsTkr, voxel);
-    const std::vector<MriSliceImage> slices = MriSlicer::extractOrthogonal(volData, dims, fsTkr, ras);
+    const Vector3f ras = MRISlicer::voxelToRas(fsTkr, voxel);
+    const std::vector<MRISliceImage> slices = MRISlicer::extractOrthogonal(volData, dims, fsTkr, ras);
 
     QCOMPARE(slices.size(), 3);
     QCOMPARE(slices[0].orientation, SliceOrientation::Axial);
@@ -264,10 +264,10 @@ void TestMriSlicer::testFreeSurferTkRasAnatomicalAxes()
 
 //=============================================================================================================
 
-void TestMriSlicer::testSliceNormalization()
+void TestMRISlicer::testSliceNormalization()
 {
     // Slice pixels should be normalized to [0, 1]
-    MriSliceImage slice = MriSlicer::extractSlice(m_volData, m_dims, m_vox2ras,
+    MRISliceImage slice = MRISlicer::extractSlice(m_volData, m_dims, m_vox2ras,
                                                   SliceOrientation::Axial, m_dims[2] / 2);
 
     float minVal = slice.pixels.minCoeff();
@@ -283,10 +283,10 @@ void TestMriSlicer::testSliceNormalization()
 }
 
 //=============================================================================================================
-// MriVolData convenience-API tests
+// MRIVolume convenience-API tests
 //=============================================================================================================
 
-void TestMriSlicer::testVolDataDimAccessors()
+void TestMRISlicer::testVolDataDimAccessors()
 {
     QCOMPARE(m_vol.dimX(), m_dims[0]);
     QCOMPARE(m_vol.dimY(), m_dims[1]);
@@ -301,7 +301,7 @@ void TestMriSlicer::testVolDataDimAccessors()
 
 //=============================================================================================================
 
-void TestMriSlicer::testVolDataVoxelDataAsFloat()
+void TestMRISlicer::testVolDataVoxelDataAsFloat()
 {
     std::vector<float> flat = m_vol.voxelDataAsFloat();
     QCOMPARE(flat.size(), m_volData.size());
@@ -314,20 +314,20 @@ void TestMriSlicer::testVolDataVoxelDataAsFloat()
 
 //=============================================================================================================
 
-void TestMriSlicer::testVolDataSliceOverload()
+void TestMRISlicer::testVolDataSliceOverload()
 {
     int midAxial = m_dims[2] / 2;
 
     // Extract via flat-array API using the same tkRAS transform as the
-    // MriVolData convenience overloads.
+    // MRIVolume convenience overloads.
     Matrix4f volVox2ras = m_vol.computeVox2RasTkr();
     std::vector<float> flat = m_vol.voxelDataAsFloat();
     std::array<int, 3> dims = m_vol.dims();
 
-    MriSliceImage refSlice = MriSlicer::extractSlice(flat, dims, volVox2ras,
+    MRISliceImage refSlice = MRISlicer::extractSlice(flat, dims, volVox2ras,
                                                      SliceOrientation::Axial, midAxial);
-    // Extract via MriVolData overload
-    MriSliceImage volSlice = MriSlicer::extractSlice(m_vol, SliceOrientation::Axial, midAxial);
+    // Extract via MRIVolume overload
+    MRISliceImage volSlice = MRISlicer::extractSlice(m_vol, SliceOrientation::Axial, midAxial);
 
     QCOMPARE(volSlice.orientation, refSlice.orientation);
     QCOMPARE(volSlice.sliceIndex, refSlice.sliceIndex);
@@ -342,21 +342,21 @@ void TestMriSlicer::testVolDataSliceOverload()
 
 //=============================================================================================================
 
-void TestMriSlicer::testVolDataOrthogonalOverload()
+void TestMRISlicer::testVolDataOrthogonalOverload()
 {
     // Use a RAS point in meters (computeVox2RasTkr returns meters), matching
-    // the MriVolData convenience overloads.
+    // the MRIVolume convenience overloads.
     Matrix4f volVox2ras = m_vol.computeVox2RasTkr();
     std::vector<float> flat = m_vol.voxelDataAsFloat();
     std::array<int, 3> dims = m_vol.dims();
 
     // Centre voxel in RAS (meters)
     Vector3i centerVox(m_dims[0] / 2, m_dims[1] / 2, m_dims[2] / 2);
-    Vector3f centerRas = MriSlicer::voxelToRas(volVox2ras, centerVox);
+    Vector3f centerRas = MRISlicer::voxelToRas(volVox2ras, centerVox);
 
-    std::vector<MriSliceImage> refSlices = MriSlicer::extractOrthogonal(flat, dims,
+    std::vector<MRISliceImage> refSlices = MRISlicer::extractOrthogonal(flat, dims,
                                                                         volVox2ras, centerRas);
-    std::vector<MriSliceImage> volSlices = MriSlicer::extractOrthogonal(m_vol, centerRas);
+    std::vector<MRISliceImage> volSlices = MRISlicer::extractOrthogonal(m_vol, centerRas);
 
     QCOMPARE(volSlices.size(), 3);
     QCOMPARE(volSlices.size(), refSlices.size());
@@ -370,9 +370,9 @@ void TestMriSlicer::testVolDataOrthogonalOverload()
 
 //=============================================================================================================
 
-void TestMriSlicer::testVolDataRasRoundTrip()
+void TestMRISlicer::testVolDataRasRoundTrip()
 {
-    // Convert a few voxel indices to RAS and back using MriVolData overloads
+    // Convert a few voxel indices to RAS and back using MRIVolume overloads
     QVector<Vector3i> testVoxels;
     testVoxels << Vector3i(5, 5, 5)
                << Vector3i(10, 3, 8)
@@ -382,27 +382,27 @@ void TestMriSlicer::testVolDataRasRoundTrip()
 
     for (const auto& vox : testVoxels) {
         // Via flat-array API
-        Vector3f refRas = MriSlicer::voxelToRas(volVox2ras, vox);
-        Vector3i refVox = MriSlicer::rasToVoxel(volVox2ras, refRas);
+        Vector3f refRas = MRISlicer::voxelToRas(volVox2ras, vox);
+        Vector3i refVox = MRISlicer::rasToVoxel(volVox2ras, refRas);
 
-        // Via MriVolData overloads
-        Vector3f volRas = MriSlicer::voxelToRas(m_vol, vox);
-        Vector3i volVox = MriSlicer::rasToVoxel(m_vol, volRas);
+        // Via MRIVolume overloads
+        Vector3f volRas = MRISlicer::voxelToRas(m_vol, vox);
+        Vector3i volVox = MRISlicer::rasToVoxel(m_vol, volRas);
 
         QCOMPARE(volVox, refVox);
         float maxErr = (volRas - refRas).cwiseAbs().maxCoeff();
         QVERIFY2(maxErr < 1e-6f,
-                 qPrintable(QString("MriVolData RAS mismatch=%1").arg(maxErr)));
+                 qPrintable(QString("MRIVolume RAS mismatch=%1").arg(maxErr)));
     }
 }
 
 //=============================================================================================================
 
-void TestMriSlicer::cleanupTestCase()
+void TestMRISlicer::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMriSlicer)
+QTEST_GUILESS_MAIN(TestMRISlicer)
 #include "test_mri_slicer.moc"
