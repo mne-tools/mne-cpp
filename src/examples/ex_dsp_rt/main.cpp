@@ -273,7 +273,7 @@ int main(int argc, char* argv[])
     const Forward megFwd = fwd->pick_types(true, false);
 
     //! [rt_inv_op_usage]
-    CovarianceStream rtNoise(*rawInfo, 2.0);                                       // noise covariance with a 2 s half-life
+    CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
     SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
     MatrixXd sources;
     for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s blocks
