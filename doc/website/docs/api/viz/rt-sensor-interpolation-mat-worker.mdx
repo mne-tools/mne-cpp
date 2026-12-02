@@ -17,7 +17,7 @@ class mne::viz::RtSensorInterpolationMatWorker
 
 [`RtSensorInterpolationMatWorker`](/docs/api/viz/rt-sensor-interpolation-mat-worker) computes dense sensor-to-surface field-mapping matrices in a background thread.
 
-This worker encapsulates the expensive `mne::FwdFieldMap::computeMegMapping()` and computeEegMapping() calls that were previously performed synchronously on the main thread inside [BrainView](/docs/api/viz-qt/brain-view)::buildSensorFieldMapping().
+This worker encapsulates the expensive `mne::FieldMap::computeMegMapping()` and computeEegMapping() calls that were previously performed synchronously on the main thread inside [BrainView](/docs/api/viz-qt/brain-view)::buildSensorFieldMapping().
 
 The worker stores all relevant parameters (evoked info, surface geometry, transforms, etc.) and recomputes the mapping matrices when any parameter changes. It emits newMappingMatrixAvailable() when a new matrix is ready.
 
@@ -124,7 +124,7 @@ Triggers recomputation if changed.
 
 Compute the sensor-to-surface mapping matrices.
 
-This slot can be called directly or connected to a signal. The computation reads the stored parameters and builds dense mapping matrices via `mne::FwdFieldMap::computeMegMapping()` / computeEegMapping().
+This slot can be called directly or connected to a signal. The computation reads the stored parameters and builds dense mapping matrices via `mne::FieldMap::computeMegMapping()` / computeEegMapping().
 
 ---
 

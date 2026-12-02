@@ -15,7 +15,7 @@ sidebar_position: 94
 class mne::viz::TraceViewClient
 ```
 
-The trace view with its animator, markers, style and frame builder, hosted through a [`Surface`](/docs/api/viz/surface).
+The trace view with its animator, markers, style and frame builder, hosted through a Surface.
 
 ```cpp title="src/examples/ex_scene_sdl/main.cpp"
 TraceViewClient client;
@@ -34,8 +34,8 @@ client.set_text_metrics(&metrics);
 
 ```mermaid
 classDiagram
-    SurfaceClient <|-- TraceViewClient
-    click SurfaceClient href "../../viz/surface-client/"
+    RenderSurfaceClient <|-- TraceViewClient
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
 ```
 
 ---
@@ -169,7 +169,7 @@ The surface changed its size.
 
 **Parameters:**
 
-- **size** : *const [SurfaceSize](/docs/api/viz/surface-size) &*
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
   The new size.
 
 ---

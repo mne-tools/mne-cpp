@@ -32,7 +32,7 @@ for (int i = 0; i < 35; ++i) {
 }
 SourceMorph morph;
 morph.compute(stc.vertices, VectorXi::LinSpaced(35, 0, 34), pairAverage);
-const InvSourceEstimate morphed = morph.apply(stc);
+const SourceEstimate morphed = morph.apply(stc);
 ```
 
 ---
@@ -58,7 +58,7 @@ Builds a sparse interpolation matrix that maps source estimate data from one ver
   Target vertices in the "to" subject's source space.
 
 - **morphMap** : *const Eigen::SparseMatrix&lt; double &gt; &*
-  Sparse interpolation matrix (nTo x nFrom), e.g. `FwdMorphMap::toEigen()`.
+  Sparse interpolation matrix (nTo x nFrom), e.g. `MorphMap::toEigen()`.
 
 ---
 
@@ -68,12 +68,12 @@ Apply the morphing to a source estimate.
 
 **Parameters:**
 
-- **stcFrom** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stcFrom** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   Source estimate in the "from" subject's space.
 
 **Returns:**
 
-- *[InvSourceEstimate](/docs/api/inv/inv-source-estimate)* — Morphed source estimate in the "to" subject's space.
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — Morphed source estimate in the "to" subject's space.
 
 ---
 
@@ -110,10 +110,10 @@ Get the number of target vertices.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 477"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 489"
 SourceMorph morph;
 morph.compute(stc.vertices, VectorXi::LinSpaced(35, 0, 34), pairAverage);
-const InvSourceEstimate morphed = morph.apply(stc);
+const SourceEstimate morphed = morph.apply(stc);
 ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.data(3, 200), 0.5 * (stc.data(6, 200) + stc.data(7, 200)), 1e-12),
              "SourceMorph: the morph matrix maps every time sample");
 ````
@@ -122,14 +122,14 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 704"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 700"
 const QString mapFile = tmp.filePath("small-large-morph.fif");
-FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
 const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
 // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
 ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,
-             "FwdMorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
+             "MorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
 ````
 
 ## Authors of this file

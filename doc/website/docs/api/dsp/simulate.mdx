@@ -33,12 +33,12 @@ const VectorXi vertices = VectorXi::LinSpaced(5, 100, 104);
 MatrixXd waveforms(2, 4);
 waveforms << 1.0, 2.0, 3.0, 4.0,
     -1.0, 0.0, 1.0, 0.0;
-const mne::InvSourceEstimate stc = simulateStcFromWaveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
+const mne::SourceEstimate stc = simulateStcFromWaveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
 
 SimulateSTCParams gaussians; // one Gaussian bump per active vertex, seeded
 gaussians.sfreq = 200.0f;
 gaussians.duration = 0.5f;
-const mne::InvSourceEstimate random = simulateStc((VectorXi(1) << 102).finished(), vertices, gaussians);
+const mne::SourceEstimate random = simulateStc((VectorXi(1) << 102).finished(), vertices, gaussians);
 ```
 
 ---
@@ -48,12 +48,12 @@ const mne::InvSourceEstimate random = simulateStc((VectorXi(1) << 102).finished(
 ### simulateStc(activeVertices, allVertices, params)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) simulateStc(const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, const [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) & params);
+[SourceEstimate](/docs/api/inv/source-estimate) simulateStc(const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, const [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) & params);
 ```
 
 Create a synthetic source time course.
 
-Generates an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) with Gaussian-envelope waveforms at specified source vertices. Each active source has a Gaussian temporal profile centered at different times.
+Generates an [`SourceEstimate`](/docs/api/inv/source-estimate) with Gaussian-envelope waveforms at specified source vertices. Each active source has a Gaussian temporal profile centered at different times.
 
 **Parameters:**
 
@@ -68,14 +68,14 @@ Generates an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) with Gauss
 
 **Returns:**
 
-- *[InvSourceEstimate](/docs/api/inv/inv-source-estimate)* — Simulated source estimate.
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — Simulated source estimate.
 
 ---
 
 ### simulateStcFromWaveforms(waveforms, activeVertices, allVertices, tmin, tstep)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) simulateStcFromWaveforms(const Eigen::MatrixXd & waveforms, const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, float tmin, float tstep);
+[SourceEstimate](/docs/api/inv/source-estimate) simulateStcFromWaveforms(const Eigen::MatrixXd & waveforms, const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, float tmin, float tstep);
 ```
 
 Create a synthetic source time course from custom waveforms.
@@ -99,14 +99,14 @@ Create a synthetic source time course from custom waveforms.
 
 **Returns:**
 
-- *[InvSourceEstimate](/docs/api/inv/inv-source-estimate)* — Simulated source estimate with zeros at inactive vertices.
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — Simulated source estimate with zeros at inactive vertices.
 
 ---
 
 ### simulateEvoked(fwd, stc, info, noiseCov, nave, seed)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) simulateEvoked(const [FwdSolution](/docs/api/fwd/fwd-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
+[Evoked](/docs/api/core/evoked) simulateEvoked(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data from a source estimate and forward model.
@@ -117,10 +117,10 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 
 **Parameters:**
 
-- **fwd** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
-  Forward solution (gain matrix).
+- **fwd** : *const [Forward](/docs/api/fwd/forward) &*
+  [`Forward`](/docs/api/fwd/forward) solution (gain matrix).
 
-- **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   Source time course.
 
 - **info** : *const [Info](/docs/api/core/info) &*
@@ -144,7 +144,7 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 ### simulateEvokedNoiseless(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) simulateEvokedNoiseless(const [FwdSolution](/docs/api/fwd/fwd-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
+[Evoked](/docs/api/core/evoked) simulateEvokedNoiseless(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data without noise.
@@ -153,10 +153,10 @@ Projects the source estimate through the forward model (no noise added); `mne::a
 
 **Parameters:**
 
-- **fwd** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
-  Forward solution.
+- **fwd** : *const [Forward](/docs/api/fwd/forward) &*
+  [`Forward`](/docs/api/fwd/forward) solution.
 
-- **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   Source time course.
 
 - **info** : *const [Info](/docs/api/core/info) &*

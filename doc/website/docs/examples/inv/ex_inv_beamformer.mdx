@@ -49,12 +49,12 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
-| [`MUSICDipolePair`](../../api/inv/music-dipole-pair.mdx) | Inverse |
-| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
-| [`Font`](../../api/viz/font.mdx) | Visualization |
-| [`Beamformer`](../../api/inv/beamformer.mdx) | Inverse |
-| [`DICS`](../../api/inv/dics.mdx) | Inverse |
 | [`LCMV`](../../api/inv/lcmv.mdx) | Inverse |
+| [`MUSICDipolePair`](../../api/inv/music-dipole-pair.mdx) | Inverse |
+| [`Beamformer`](../../api/inv/beamformer.mdx) | Inverse |
+| [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
+| [`DICS`](../../api/inv/dics.mdx) | Inverse |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -62,13 +62,12 @@ The documented classes this example uses most:
 - [Label](../../api/fs/label.mdx)
 - [Beamformer](../../api/inv/beamformer.mdx)
 - [DICS](../../api/inv/dics.mdx)
+- [LCMV](../../api/inv/lcmv.mdx)
 - [MUSICDipolePair](../../api/inv/music-dipole-pair.mdx)
 - [MUSICDipole](../../api/inv/music-dipole.mdx)
-- [LCMV](../../api/inv/lcmv.mdx)
 - [PowellRAPMUSIC](../../api/inv/powell-rapmusic.mdx)
 - [RAPMUSIC](../../api/inv/rapmusic.mdx)
 - [TRAPMUSIC](../../api/inv/trapmusic.mdx)
-- [Dipole](../../api/inv/dipole.mdx)
 
 ## Source
 
@@ -445,7 +444,7 @@ int main(int argc, char* argv[])
     Covariance dataCov = noiseCov; // noise plus the two sources
     dataCov.data += g1 * g1.transpose() + g2 * g2.transpose();
     const Beamformer lcmv = LCMV::makeLCMV(info, fwd, dataCov, 0.05, noiseCov,
-                                                 BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
+                                           BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
     const VectorXd lcmvPower = LCMV::applyLCMVCov(dataCov, lcmv).data.col(0); // one value per source
     //! [inv_lcmv_usage]
     // mne.beamformer.make_lcmv(..., pick_ori="max-power", weight_norm="unit-noise-gain") + apply_lcmv_cov:
@@ -459,7 +458,7 @@ int main(int argc, char* argv[])
     // A single real cross-spectral density at 10 Hz equal to the data covariance gives the LCMV power.
     const VectorXd frequencies = VectorXd::Constant(1, 10.0);
     const Beamformer dics = DICS::makeDICS(info, fwd, {dataCov.data}, frequencies, 0.05, true, noiseCov,
-                                                 BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
+                                           BeamformerPickOri::MaxPower, BeamformerWeightNorm::UnitNoiseGain);
     const VectorXd dicsPower = DICS::applyDICSCsd({dataCov.data}, frequencies, dics).data.col(0);
     //! [inv_dics_usage]
     // mne.beamformer.make_dics(..., real_filter=True, depth=None) + apply_dics_csd: sum 117.705, source 10 16.5306
@@ -484,7 +483,7 @@ int main(int argc, char* argv[])
 
     //! [inv_trap_music_usage]
     MatrixX3d positions = fwd.source_rr.cast<double>();
-    TRAPMUSIC trap(2, 0.85); // at most 2 dipoles, stop below a subspace correlation of 0.85
+    TRAPMUSIC trap(2, 0.85);                                        // at most 2 dipoles, stop below a subspace correlation of 0.85
     const Dipole dipoles = trap.compute(G, measured, positions, 3); // position, orientation and correlation per dipole
     //! [inv_trap_music_usage]
     std::vector<int> found = trap.sourceIndices;

@@ -25,15 +25,15 @@
     "lock_mismatch": []
   },
   "summary": {
-    "claims": 371,
+    "claims": 370,
     "by_evidence": {
-      "cross-validated-static": 186,
+      "cross-validated-static": 188,
       "cross-validated-live": 1,
-      "tested": 182,
+      "tested": 179,
       "unverified": 2
     },
     "by_claim": {
-      "equivalent": 136,
+      "equivalent": 135,
       "exceeds": 0,
       "implemented": 140,
       "partial": 95
@@ -41,15 +41,15 @@
     "equivalence_without_static_evidence": [],
     "by_source": {
       "classes": {
-        "cross-validated-static": 36,
+        "cross-validated-static": 37,
         "cross-validated-live": 0,
-        "tested": 70,
+        "tested": 68,
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 150,
+        "cross-validated-static": 151,
         "cross-validated-live": 1,
-        "tested": 112,
+        "tested": 111,
         "unverified": 0
       }
     },
@@ -58,6 +58,7 @@
         "test_analyze_averaging",
         "test_analyze_dipolefit",
         "test_anshared_models",
+        "test_beamformer_python",
         "test_bids",
         "test_channels_standard_montage",
         "test_compute_raw_inverse",
@@ -67,6 +68,7 @@
         "test_core_info",
         "test_core_projection_python",
         "test_core_transform",
+        "test_dipole_fit_python",
         "test_dsp_annotate_artifact",
         "test_dsp_artifact_detector",
         "test_dsp_average_tfr",
@@ -95,14 +97,12 @@
         "test_fwd_python",
         "test_fwd_source_space_ops_python",
         "test_fwd_source_space_python",
-        "test_inv_beamformer_python",
         "test_inv_cov_python",
-        "test_inv_dipole_fit_python",
         "test_inv_eloreta_python",
-        "test_inv_lcmv_python",
         "test_inv_raw_data_python",
         "test_inv_sparse",
         "test_io_read_raw",
+        "test_lcmv_python",
         "test_math_multitaper",
         "test_mne_acq_tool_oracle",
         "test_mne_anonymize",
@@ -282,7 +282,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "python": "mne.Forward",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -292,16 +292,17 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvOperator",
+      "mne_cpp": "InverseOperator",
       "python": "mne.InverseOperator",
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_tool_inverse_operator",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06 to 0.001"
     },
     {
       "source": "classes",
-      "mne_cpp": "FwdSourceSpace",
+      "mne_cpp": "SourceSpace",
       "python": "mne.SourceSpaces",
       "claimed": "implemented",
       "equivalence": null,
@@ -310,7 +311,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FwdBem",
+      "mne_cpp": "BEMSurfaceSet",
       "python": "mne.make_bem_model",
       "claimed": "implemented",
       "equivalence": null,
@@ -319,16 +320,16 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "MneICP",
+      "mne_cpp": "Coregistration",
       "python": "mne.coreg.Coregistration",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_coregistration",
+      "test": "test_fwd_coregistration",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "ComputeFwd",
+      "mne_cpp": "ForwardSolver",
       "python": "mne.make_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -338,7 +339,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FwdBemModel",
+      "mne_cpp": "ConductorModel",
       "python": "mne.make_bem_model",
       "claimed": "implemented",
       "equivalence": null,
@@ -347,7 +348,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "FwdEegSphereModel",
+      "mne_cpp": "EEGSphereModel",
       "python": "mne.make_sphere_model",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -357,7 +358,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvMinimumNorm",
+      "mne_cpp": "MinimumNorm",
       "python": "mne.minimum_norm.apply_inverse",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -367,27 +368,27 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvLCMV",
+      "mne_cpp": "LCMV",
       "python": "mne.beamformer.make_lcmv / apply_lcmv",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "classes",
-      "mne_cpp": "InvDICS",
+      "mne_cpp": "DICS",
       "python": "mne.beamformer.make_dics / apply_dics",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "classes",
-      "mne_cpp": "InvRapMusic",
+      "mne_cpp": "RAPMUSIC",
       "python": "mne.beamformer.rap_music",
       "claimed": "implemented",
       "equivalence": null,
@@ -396,7 +397,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvTrapMusic",
+      "mne_cpp": "TRAPMUSIC",
       "python": "mne.beamformer.trap_music",
       "claimed": "implemented",
       "equivalence": null,
@@ -405,17 +406,17 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvDipoleFit",
+      "mne_cpp": "DipoleFit",
       "python": "mne.fit_dipole",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_dipole_fit_python",
+      "test": "test_dipole_fit_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-12 to 0.02"
     },
     {
       "source": "classes",
-      "mne_cpp": "InvMxne",
+      "mne_cpp": "MxNE",
       "python": "mne.inverse_sparse.mixed_norm",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -425,7 +426,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvGammaMap",
+      "mne_cpp": "GammaMAP",
       "python": "mne.inverse_sparse.gamma_map",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -435,7 +436,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvTfMxne",
+      "mne_cpp": "TFMxNE",
       "python": "mne.inverse_sparse.tf_mixed_norm",
       "claimed": "implemented",
       "equivalence": null,
@@ -444,25 +445,26 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvHpiFit",
+      "mne_cpp": "HPIFit",
       "python": "mne.chpi",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_hpiFit",
+      "test": "test_hpi_fit",
       "evidence": "tested"
     },
     {
       "source": "classes",
-      "mne_cpp": "InvSourceEstimate",
+      "mne_cpp": "SourceEstimate",
       "python": "mne.SourceEstimate",
       "claimed": "implemented",
       "equivalence": null,
       "test": "test_source_estimate_types",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-07"
     },
     {
       "source": "classes",
-      "mne_cpp": "InvVectorSourceEstimate",
+      "mne_cpp": "VectorSourceEstimate",
       "python": "mne.VectorSourceEstimate",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -472,7 +474,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvVolumeSourceEstimate",
+      "mne_cpp": "VolSourceEstimate",
       "python": "mne.VolumeSourceEstimate",
       "claimed": "implemented",
       "equivalence": null,
@@ -481,17 +483,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvSourceEstimateIO",
-      "python": "mne.SourceEstimate.save / read",
-      "claimed": "implemented",
-      "equivalence": "equivalent",
-      "test": "test_source_estimate_io",
-      "evidence": "cross-validated-static",
-      "tolerance": "1e-06 to 1e-05"
-    },
-    {
-      "source": "classes",
-      "mne_cpp": "InvLabelTimeCourse",
+      "mne_cpp": "LabelTimeCourse",
       "python": "mne.extract_label_time_course",
       "claimed": "implemented",
       "equivalence": null,
@@ -500,7 +492,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvResolutionMatrix",
+      "mne_cpp": "ResolutionMatrix",
       "python": "mne.minimum_norm.make_inverse_resolution_matrix",
       "claimed": "implemented",
       "equivalence": null,
@@ -945,7 +937,7 @@
       "python": "scipy.optimize.fmin",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_hpiFit",
+      "test": "test_hpi_fit",
       "evidence": "tested"
     },
     {
@@ -1196,7 +1188,7 @@
       "python": "mne.Dipole",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_dipole_fit_python",
+      "test": "test_dipole_fit_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-12 to 0.02"
     },
@@ -1230,7 +1222,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvVolumeSourceEstimate",
+      "mne_cpp": "mne::VolSourceEstimate",
       "python": "mne.VolSourceEstimate",
       "claimed": "partial",
       "equivalence": null,
@@ -1287,40 +1279,41 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvBeamformer",
+      "mne_cpp": "mne::Beamformer",
       "python": "mne.beamformer.Beamformer",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_inv_lcmv_python",
-      "evidence": "tested"
+      "test": "test_lcmv_python",
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "InvDICS::applyDICS",
+      "mne_cpp": "DICS::applyDICS",
       "python": "mne.beamformer.apply_dics",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "InvDICS::applyDICSCsd",
+      "mne_cpp": "DICS::applyDICSCsd",
       "python": "mne.beamformer.apply_dics_csd",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "InvDICS::applyDICSEpochs",
+      "mne_cpp": "DICS::applyDICSEpochs",
       "python": "mne.beamformer.apply_dics_epochs",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "tested"
     },
     {
@@ -1329,7 +1322,7 @@
       "python": "mne.beamformer.apply_lcmv",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1339,26 +1332,26 @@
       "python": "mne.beamformer.apply_lcmv_cov",
       "claimed": "partial",
       "equivalence": null,
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "InvLCMV::applyLCMVEpochs",
+      "mne_cpp": "LCMV::applyLCMVEpochs",
       "python": "mne.beamformer.apply_lcmv_epochs",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "tested"
     },
     {
       "source": "parity",
-      "mne_cpp": "InvLCMV::applyLCMVRaw",
+      "mne_cpp": "LCMV::applyLCMVRaw",
       "python": "mne.beamformer.apply_lcmv_raw",
       "claimed": "implemented",
       "equivalence": null,
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "tested"
     },
     {
@@ -1367,7 +1360,7 @@
       "python": "mne.beamformer.make_dics",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1377,17 +1370,17 @@
       "python": "mne.beamformer.make_lcmv",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvLCMV::makeLCMVResolutionMatrix",
+      "mne_cpp": "mne::LCMV::makeLCMVResolutionMatrix",
       "python": "mne.beamformer.make_lcmv_resolution_matrix",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -1696,7 +1689,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::SourceMorph::compute, FwdMorphMap::compute",
+      "mne_cpp": "mne::SourceMorph::compute, MorphMap::compute",
       "python": "mne.compute_source_morph",
       "claimed": "partial",
       "equivalence": null,
@@ -1734,7 +1727,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "python": "mne.convert_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1772,7 +1765,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdBemSurface::makeScalpSurfaces",
+      "mne_cpp": "BEMSurface::makeScalpSurfaces",
       "python": "mne.decimate_surface",
       "claimed": "partial",
       "equivalence": null,
@@ -1910,7 +1903,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::compute_depth_prior",
+      "mne_cpp": "Forward::compute_depth_prior",
       "python": "mne.forward.compute_depth_prior",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1920,7 +1913,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::compute_orient_prior",
+      "mne_cpp": "Forward::compute_orient_prior",
       "python": "mne.forward.compute_orient_prior",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1930,7 +1923,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "python": "mne.forward.convert_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1940,7 +1933,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::isFixedOrient",
+      "mne_cpp": "Forward::isFixedOrient",
       "python": "mne.forward.is_fixed_orient",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1950,7 +1943,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+      "mne_cpp": "mne::FieldMap::computeMegMapping/computeEegMapping",
       "python": "mne.forward.make_field_map",
       "claimed": "partial",
       "equivalence": null,
@@ -1960,7 +1953,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "ComputeFwd (partial)",
+      "mne_cpp": "ForwardSolver (partial)",
       "python": "mne.forward.make_forward_dipole",
       "claimed": "partial",
       "equivalence": null,
@@ -1969,7 +1962,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::read",
+      "mne_cpp": "Forward::read",
       "python": "mne.forward.read_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -1979,7 +1972,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution (partial)",
+      "mne_cpp": "Forward (partial)",
       "python": "mne.forward.restrict_forward_to_label",
       "claimed": "partial",
       "equivalence": null,
@@ -1989,7 +1982,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdCoilSet::read_coil_defs",
+      "mne_cpp": "SensorCoilSet::read_coil_defs",
       "python": "mne.forward.use_coil_def",
       "claimed": "partial",
       "equivalence": null,
@@ -1998,7 +1991,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::write",
+      "mne_cpp": "Forward::write",
       "python": "mne.forward.write_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2008,7 +2001,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdBem(QIODevice&)",
+      "mne_cpp": "BEMSurfaceSet(QIODevice&)",
       "python": "mne.get_head_surf",
       "claimed": "partial",
       "equivalence": null,
@@ -2045,7 +2038,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSourceSpace::gradeToVertices",
+      "mne_cpp": "SourceSpace::gradeToVertices",
       "python": "mne.grade_to_vertices",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2095,7 +2088,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvGammaMap::compute",
+      "mne_cpp": "GammaMAP::compute",
       "python": "mne.inverse_sparse.gamma_map",
       "claimed": "partial",
       "equivalence": null,
@@ -2105,7 +2098,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvMxne::compute",
+      "mne_cpp": "MxNE::compute",
       "python": "mne.inverse_sparse.mixed_norm",
       "claimed": "partial",
       "equivalence": null,
@@ -2115,7 +2108,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvTfMxne::compute",
+      "mne_cpp": "mne::TFMxNE::compute",
       "python": "mne.inverse_sparse.tf_mixed_norm",
       "claimed": "partial",
       "equivalence": null,
@@ -2295,7 +2288,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvLabelTimeCourse::computeSignFlip",
+      "mne_cpp": "LabelTimeCourse::computeSignFlip",
       "python": "mne.label_sign_flip",
       "claimed": "partial",
       "equivalence": null,
@@ -2341,7 +2334,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+      "mne_cpp": "mne::FieldMap::computeMegMapping/computeEegMapping",
       "python": "mne.make_field_map",
       "claimed": "partial",
       "equivalence": null,
@@ -2371,7 +2364,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "ComputeFwd (partial)",
+      "mne_cpp": "ForwardSolver (partial)",
       "python": "mne.make_forward_dipole",
       "claimed": "partial",
       "equivalence": null,
@@ -2380,7 +2373,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne_forward_solution (CLI) / ComputeFwd",
+      "mne_cpp": "mne_forward_solution (CLI) / ForwardSolver",
       "python": "mne.make_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2440,7 +2433,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvOperator rank",
+      "mne_cpp": "InverseOperator rank",
       "python": "mne.minimum_norm.compute_rank_inverse",
       "claimed": "implemented",
       "equivalence": null,
@@ -2468,7 +2461,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvResolutionMatrix::getCtf/getCtfs",
+      "mne_cpp": "mne::ResolutionMatrix::getCtf/getCtfs",
       "python": "mne.minimum_norm.get_cross_talk",
       "claimed": "partial",
       "equivalence": null,
@@ -2477,7 +2470,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvResolutionMatrix::getPsf/getPsfs",
+      "mne_cpp": "mne::ResolutionMatrix::getPsf/getPsfs",
       "python": "mne.minimum_norm.get_point_spread",
       "claimed": "partial",
       "equivalence": null,
@@ -2486,7 +2479,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvOperator",
+      "mne_cpp": "InverseOperator",
       "python": "mne.minimum_norm.make_inverse_operator",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2496,7 +2489,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvOperator::prepare",
+      "mne_cpp": "InverseOperator::prepare",
       "python": "mne.minimum_norm.prepare_inverse_operator",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2506,7 +2499,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvOperator::read",
+      "mne_cpp": "InverseOperator::read",
       "python": "mne.minimum_norm.read_inverse_operator",
       "claimed": "implemented",
       "equivalence": null,
@@ -2516,7 +2509,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::InvResolutionMatrix::peakLocalisationError/spatialSpread",
+      "mne_cpp": "mne::ResolutionMatrix::peakLocalisationError/spatialSpread",
       "python": "mne.minimum_norm.resolution_metrics",
       "claimed": "partial",
       "equivalence": null,
@@ -2526,7 +2519,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvOperator::write",
+      "mne_cpp": "InverseOperator::write",
       "python": "mne.minimum_norm.write_inverse_operator",
       "claimed": "implemented",
       "equivalence": null,
@@ -2558,17 +2551,17 @@
       "python": "mne.pick_channels_cov",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::pick_channels",
+      "mne_cpp": "Forward::pick_channels",
       "python": "mne.pick_channels_forward",
       "claimed": "implemented",
       "equivalence": "equivalent",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "evidence": "cross-validated-static",
       "tolerance": "1e-06"
     },
@@ -2614,7 +2607,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::pick_types",
+      "mne_cpp": "Forward::pick_types",
       "python": "mne.pick_types_forward",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2864,7 +2857,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvEcdSet::read_dipoles_dip",
+      "mne_cpp": "Dipole::read_dipoles_dip",
       "python": "mne.read_dipole",
       "claimed": "partial",
       "equivalence": null,
@@ -2901,7 +2894,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::read",
+      "mne_cpp": "Forward::read",
       "python": "mne.read_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2960,7 +2953,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "InvSourceEstimate::read, read_w",
+      "mne_cpp": "SourceEstimate::read, read_w",
       "python": "mne.read_source_estimate",
       "claimed": "partial",
       "equivalence": null,
@@ -2969,7 +2962,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSourceSpace::read",
+      "mne_cpp": "SourceSpace::read",
       "python": "mne.read_source_spaces",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3101,7 +3094,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSourceSpace::read",
+      "mne_cpp": "SourceSpace::read",
       "python": "mne.source_space.read_source_spaces",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3130,7 +3123,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSourceSpace::write",
+      "mne_cpp": "SourceSpace::write",
       "python": "mne.source_space.write_source_spaces",
       "claimed": "implemented",
       "equivalence": null,
@@ -3550,7 +3543,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FwdBem::transform",
+      "mne_cpp": "mne::BEMSurfaceSet::transform",
       "python": "mne.transform_surface_to",
       "claimed": "implemented",
       "equivalence": null,
@@ -3559,7 +3552,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdCoilSet::read_coil_defs",
+      "mne_cpp": "SensorCoilSet::read_coil_defs",
       "python": "mne.use_coil_def",
       "claimed": "partial",
       "equivalence": null,
@@ -3586,7 +3579,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdBemModel::fwd_bem_save_model",
+      "mne_cpp": "ConductorModel::fwd_bem_save_model",
       "python": "mne.write_bem_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3596,7 +3589,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::FwdBem::write",
+      "mne_cpp": "mne::BEMSurfaceSet::write",
       "python": "mne.write_bem_surfaces",
       "claimed": "implemented",
       "equivalence": null,
@@ -3634,7 +3627,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSolution::write",
+      "mne_cpp": "Forward::write",
       "python": "mne.write_forward_solution",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3644,7 +3637,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdBem::write, --id 4",
+      "mne_cpp": "BEMSurfaceSet::write, --id 4",
       "python": "mne.write_head_bem",
       "claimed": "implemented",
       "equivalence": null,
@@ -3672,7 +3665,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "FwdSourceSpace::write",
+      "mne_cpp": "SourceSpace::write",
       "python": "mne.write_source_spaces",
       "claimed": "implemented",
       "equivalence": null,

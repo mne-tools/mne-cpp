@@ -1,0 +1,154 @@
+---
+id: vol-source-estimate
+title: "mne::VolSourceEstimate"
+sidebar_label: VolSourceEstimate
+sidebar_position: 14
+---
+
+# VolSourceEstimate
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/vol_source_estimate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/vol_source_estimate.h)
+
+:::info[Python equivalent]
+`mne.VolumeSourceEstimate` in MNE-Python.
+:::
+
+`#include <mne/inv/vol_source_estimate.h>`
+
+```cpp
+class mne::VolSourceEstimate
+```
+
+Volume source estimate: scalar values at voxel locations.
+
+Extends [`SourceEstimate`](/docs/api/inv/source-estimate) with grid shape information to allow reshaping the flat data into a 3D volume.
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+// A volume estimate keeps the grid shape, so a time slice can be written back into the full grid.
+VolSourceEstimate volumeStc(stc.data.topRows(4), VectorXi::LinSpaced(4, 0, 6), stc.tmin, stc.tstep);
+volumeStc.set_shape({2, 2, 2}); // 8 voxels, 4 of them sources
+const VectorXd grid = volumeStc.to_volume(200);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SourceEstimate <|-- VolSourceEstimate
+    click SourceEstimate href "../../inv/source-estimate/"
+```
+
+---
+
+## Public Methods
+
+### VolSourceEstimate()
+
+---
+
+### VolSourceEstimate(p_sol, p_vertices, p_tmin, p_tstep)
+
+Construct from data and vertices.
+
+**Parameters:**
+
+- **p_sol** : *const Eigen::MatrixXd &*
+  Data (n_voxels x n_times).
+
+- **p_vertices** : *const Eigen::VectorXi &*
+  Voxel indices.
+
+- **p_tmin** : *float*
+  Start time.
+
+- **p_tstep** : *float*
+  Time step.
+
+---
+
+### set_shape(shape)
+
+Set the 3D grid shape (nx, ny, nz) for volume reshaping.
+
+**Parameters:**
+
+- **shape** : *const Eigen::Vector3i &*
+  Grid dimensions \{nx, ny, nz\}.
+
+---
+
+### shape()
+
+Get the 3D grid shape.
+
+**Returns:**
+
+- *const Eigen::Vector3i &* — Grid dimensions \{nx, ny, nz\}; all zero if no shape was set.
+
+---
+
+### has_shape()
+
+Check whether the grid shape has been set.
+
+**Returns:**
+
+- *bool* — True if all three dimensions are positive.
+
+---
+
+### to_volume(timeIdx)
+
+Extract a 3D volume for a given time point, filling the grid with zeros where no source is active.
+
+**Parameters:**
+
+- **timeIdx** : *int*
+  Time sample index.
+
+**Returns:**
+
+- *Eigen::VectorXd* — Flattened volume (nx*ny*nz, x fastest like volume source-space vertex numbers) with values at active voxels.
+
+---
+
+### centre_of_mass(timeIdx)
+
+Compute the centre of mass of the activity at a given time point.
+
+**Parameters:**
+
+- **timeIdx** : *int*
+  Time sample index.
+
+**Returns:**
+
+- *Eigen::Vector3d* — 3D position (x, y, z) in voxel coordinates, or (0,0,0) if no activity.
+
+---
+
+## Example
+
+- Start here: [ex_inv_api](../../examples/inv/ex_inv_api.mdx) — Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+- Full source: [`src/examples/ex_inv_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_api/main.cpp)
+- Build target: `ex_inv_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+
+Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+
+````cpp title="src/examples/ex_inv_api/main.cpp, line 474"
+// A volume estimate keeps the grid shape, so a time slice can be written back into the full grid.
+VolSourceEstimate volumeStc(stc.data.topRows(4), VectorXi::LinSpaced(4, 0, 6), stc.tmin, stc.tstep);
+volumeStc.set_shape({2, 2, 2}); // 8 voxels, 4 of them sources
+const VectorXd grid = volumeStc.to_volume(200);
+ok &= expect(grid.size() == 8 && grid(0) == stc.data(0, 200) && grid(6) == stc.data(3, 200) && grid(1) == 0.0,
+             "VolSourceEstimate: source values land on their voxels, the rest of the grid is zero");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,296 @@
+---
+id: resolution-matrix
+title: "mne::ResolutionMatrix"
+sidebar_label: ResolutionMatrix
+sidebar_position: 17
+---
+
+# ResolutionMatrix
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/resolution_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/resolution_matrix.h)
+
+:::info[Python equivalent]
+`mne.minimum_norm.make_inverse_resolution_matrix` in MNE-Python.
+:::
+
+`#include <mne/inv/resolution_matrix.h>`
+
+```cpp
+class mne::ResolutionMatrix
+```
+
+Resolution matrix analysis for linear inverse operators.
+
+The resolution matrix R = K · L, where K is the inverse operator (kernel) and L is the lead field (forward operator). Columns of R are point-spread functions (PSFs) and rows are cross-talk functions (CTFs). Peak localisation error and spatial dispersion evaluate one estimate against a known source (Molins et al. 2008, Lin et al. 2006, used for the [`CMNE`](/docs/api/inv/cmne) evaluation in Dinh et al. 2021).
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+MinimumNorm mne(inverse, lambda2, "MNE");
+mne.doInverseSetup(evoked.nave);
+const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
+const Forward goodFwd = fwd.pick_channels(inverse.noise_cov.names);
+const MatrixXd resolution = ResolutionMatrix::compute(kernel, goodFwd.sol.data);
+```
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+// The same resolution matrix from a prepared inverse; the forward is rotated to the inverse's surface basis
+InverseOperator prepared = inverse.prepare_inverse_operator(evoked.nave, lambda2, false, false);
+MatrixXd surfaceKernel;
+SparseMatrix<double> noNormals;
+std::vector<VectorXi> kernelVertices;
+prepared.assemble_kernel(Label(), "MNE", false, surfaceKernel, noNormals, kernelVertices);
+prepared.getKernel() = surfaceKernel;
+const MatrixXd corticalMap = ResolutionMatrix::compute(fwd, prepared, evoked.info);
+```
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+VectorXd amplitudes(4);
+amplitudes << 0.1, 2.0, 0.5, -0.4;
+MatrixXd positions(4, 3); // metres
+positions << 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.02, 0.00, 0.00, 0.01, 0.01, 0.00;
+const int peak = ResolutionMatrix::findPeakIndex(amplitudes);
+const double localizationError = ResolutionMatrix::peakLocalisationError(Vector3d(0.01, 0.0, 0.003),
+                                                                         positions.row(peak).transpose());
+const double dispersion = ResolutionMatrix::spatialDispersion(amplitudes, positions, peak);
+```
+
+---
+
+## Static Methods
+
+### compute(matInverseKernel, matLeadField)
+
+Compute the resolution matrix R = inverseKernel × leadField.
+
+**Parameters:**
+
+- **matInverseKernel** : *const Eigen::MatrixXd &*
+  Inverse operator matrix (n_sources × n_channels).
+
+- **matLeadField** : *const Eigen::MatrixXd &*
+  [`Forward`](/docs/api/fwd/forward) operator / lead field (n_channels × n_sources).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Resolution matrix (n_sources × n_sources).
+
+---
+
+### compute(fwd, inv, info)
+
+Compute the resolution matrix M = K G of an inverse operator, as mne.minimum_norm.make_inverse_resolution_matrix.
+
+K is the inverse operator kernel; G holds the rows of the forward gain for the kernel's channels, matched by name. A loose inverse kernel is in surface coordinates, so a Cartesian free forward is rotated to match.
+
+**Parameters:**
+
+- **fwd** : *const [Forward](/docs/api/fwd/forward) &*
+  The forward solution containing the gain matrix.
+
+- **inv** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
+  The inverse operator (must have been prepared / have a kernel).
+
+- **info** : *const [Info](/docs/api/core/info) &*
+  The measurement info for channel selection.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The resolution matrix (n_sources x n_sources); empty if the kernel or the forward is empty or a channel of the kernel is not in the forward.
+
+---
+
+### getPsf(matResolution, iSourceIdx)
+
+Extract the point-spread function (PSF) for a given source index.
+
+The PSF is the column of the resolution matrix at the source index.
+
+**Parameters:**
+
+- **matResolution** : *const Eigen::MatrixXd &*
+  Resolution matrix (n_sources × n_sources).
+
+- **iSourceIdx** : *int*
+  Source index.
+
+**Returns:**
+
+- *Eigen::VectorXd* — PSF vector (n_sources).
+
+---
+
+### getCtf(matResolution, iSourceIdx)
+
+Extract the cross-talk function (CTF) for a given source index.
+
+The CTF is the row of the resolution matrix at the source index.
+
+**Parameters:**
+
+- **matResolution** : *const Eigen::MatrixXd &*
+  Resolution matrix (n_sources × n_sources).
+
+- **iSourceIdx** : *int*
+  Source index.
+
+**Returns:**
+
+- *Eigen::VectorXd* — CTF vector (n_sources).
+
+---
+
+### getPsfs(matResolution, vecSourceIdx)
+
+Extract PSFs for multiple source indices.
+
+**Parameters:**
+
+- **matResolution** : *const Eigen::MatrixXd &*
+  Resolution matrix.
+
+- **vecSourceIdx** : *const Eigen::VectorXi &*
+  Source indices.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix where each column is a PSF (n_sources × n_indices).
+
+---
+
+### getCtfs(matResolution, vecSourceIdx)
+
+Extract CTFs for multiple source indices.
+
+**Parameters:**
+
+- **matResolution** : *const Eigen::MatrixXd &*
+  Resolution matrix.
+
+- **vecSourceIdx** : *const Eigen::VectorXi &*
+  Source indices.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix where each row is a CTF (n_indices × n_sources).
+
+---
+
+### spatialSpread(matResolution, matPositions)
+
+Compute spatial spread (peak-width) metric for each source.
+
+The spatial deviation "sd_ext" of mne.minimum_norm.resolution_metrics: the root-mean-square distance from the true source, weighted by the squared PSF. Pass the transposed resolution matrix for the CTF metric. Distances are in the units of `matPositions` (mne reports cm).
+
+**Parameters:**
+
+- **matResolution** : *const Eigen::MatrixXd &*
+  Resolution matrix (n_sources × n_sources).
+
+- **matPositions** : *const Eigen::MatrixX3d &*
+  Source positions (n_sources × 3).
+
+**Returns:**
+
+- *Eigen::VectorXd* — Spatial spread per source (n_sources).
+
+---
+
+### peakLocalisationError(matResolution, matPositions)
+
+Compute peak localisation error for each source.
+
+Distance between true source location and the location of the maximum of the PSF ("peak_err" of mne.minimum_norm.resolution_metrics; pass the transposed resolution matrix for the CTF metric).
+
+**Parameters:**
+
+- **matResolution** : *const Eigen::MatrixXd &*
+  Resolution matrix (n_sources × n_sources).
+
+- **matPositions** : *const Eigen::MatrixX3d &*
+  Source positions (n_sources × 3).
+
+**Returns:**
+
+- *Eigen::VectorXd* — Peak localisation error per source (n_sources).
+
+---
+
+### peakLocalisationError(truePos, estimatedPos)
+
+Peak localisation error of one estimate: the Euclidean distance between the true and the estimated peak.
+
+**Parameters:**
+
+- **truePos** : *const Eigen::Vector3d &*
+  True source position (3D).
+
+- **estimatedPos** : *const Eigen::Vector3d &*
+  Estimated source position (3D).
+
+**Returns:**
+
+- *double* — Distance (same unit as input, typically mm).
+
+---
+
+### spatialDispersion(sourceAmplitudes, sourcePositions, peakIndex)
+
+Spatial dispersion of one estimate: the amplitude-weighted mean distance from the peak, SD = sum_k |a_k| * d(k, peak) / sum_k |a_k|.
+
+**Parameters:**
+
+- **sourceAmplitudes** : *const Eigen::VectorXd &*
+  Source amplitudes (n_sources).
+
+- **sourcePositions** : *const Eigen::MatrixXd &*
+  Source positions (n_sources x 3).
+
+- **peakIndex** : *int*
+  Index of the peak source.
+
+**Returns:**
+
+- *double* — Spatial dispersion value (same unit as positions).
+
+---
+
+### findPeakIndex(sourceAmplitudes)
+
+Find the index of the source with maximum absolute amplitude.
+
+**Parameters:**
+
+- **sourceAmplitudes** : *const Eigen::VectorXd &*
+  Source amplitudes (n_sources).
+
+**Returns:**
+
+- *int* — Index of the peak source.
+
+---
+
+## Example
+
+- Start here: [ex_inv_api](../../examples/inv/ex_inv_api.mdx) — Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+- Full source: [`src/examples/ex_inv_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_api/main.cpp)
+- Build target: `ex_inv_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+
+Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+
+````cpp title="src/examples/ex_inv_api/main.cpp, line 399"
+mne.doInverseSetup(evoked.nave);
+const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
+const Forward goodFwd = fwd.pick_channels(inverse.noise_cov.names);
+const MatrixXd resolution = ResolutionMatrix::compute(kernel, goodFwd.sol.data);
+// mne.minimum_norm.make_inverse_resolution_matrix(fwd, inv, "MNE", 1/9): 210 x 210, Frobenius norm 6.13353
+ok &= expect(resolution.rows() == 210 && resolution.cols() == 210 && near(resolution.norm(), 6.13352636100184, 1e-4),
+             "ResolutionMatrix: MNE resolution matrix matches mne.minimum_norm.make_inverse_resolution_matrix");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -85,11 +85,11 @@ Refactored from `mne_read_meas_data_add` (mne_read_data.c).
 - **set** : *int*
   1-based data-set index to load.
 
-- **op** : *[InvOperator](/docs/api/inv/inv-operator) **
+- **op** : *[InverseOperator](/docs/api/inv/inverse-operator) **
   Inverse operator for consistency checks (may be `nullptr`).
 
 - **fwd** : *[FwdNamedMatrix](/docs/api/fwd/fwd-named-matrix) **
-  Forward operator for consistency checks (may be `nullptr`).
+  [`Forward`](/docs/api/fwd/forward) operator for consistency checks (may be `nullptr`).
 
 - **namesp** : *const StringList &*
   Explicit channel name list (fallback if `op` and `fwd` are `nullptr`).
@@ -118,11 +118,11 @@ Read an evoked-response data set into a new container.
 - **set** : *int*
   1-based data-set index to load.
 
-- **op** : *[InvOperator](/docs/api/inv/inv-operator) **
+- **op** : *[InverseOperator](/docs/api/inv/inverse-operator) **
   Inverse operator for consistency checks (may be `nullptr`).
 
 - **fwd** : *[FwdNamedMatrix](/docs/api/fwd/fwd-named-matrix) **
-  Forward operator for consistency checks (may be `nullptr`).
+  [`Forward`](/docs/api/fwd/forward) operator for consistency checks (may be `nullptr`).
 
 - **namesp** : *const StringList &*
   Explicit channel name list.
@@ -149,7 +149,7 @@ Read an evoked-response data set into a new container.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 592"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 589"
 // MNE-C measurement container: data set 1 of the evoked file, MEG and EEG channels, time-major
 std::unique_ptr<InvMeasData> meas(InvMeasData::mne_read_meas_data(aveFile.fileName().toStdU16String(), 1, nullptr, nullptr, {}, 0));
 const InvMeasDataSet& left = *meas->current;

@@ -1,0 +1,128 @@
+---
+id: trapmusic
+title: "mne::TRAPMUSIC"
+sidebar_label: TRAPMUSIC
+sidebar_position: 6
+---
+
+# TRAPMUSIC
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/rap_music/trap_music.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/trap_music.h)
+
+:::info[Python equivalent]
+`mne.beamformer.trap_music` in MNE-Python.
+:::
+
+`#include <mne/inv/trap_music.h>`
+
+<Connections topics={["rap-music"]} context="api" current="TRAPMUSIC" />
+
+```cpp
+class mne::TRAPMUSIC
+```
+
+TRAP-MUSIC (Truncated RAP-MUSIC) source localization.
+
+Extends RAP-MUSIC by adding a truncation step to the signal subspace at each iteration, improving robustness to correlated sources. Uses SVD of the measurement data to estimate the signal subspace, then iteratively scans the lead field for the best-matching dipole, projects it out, and truncates the subspace dimension.
+
+Reference: Makela et al., NeuroImage 197, 616-626, 2019.
+
+```cpp title="src/examples/ex_inv_beamformer/main.cpp"
+MatrixX3d positions = fwd.source_rr.cast<double>();
+TRAPMUSIC trap(2, 0.85);                                        // at most 2 dipoles, stop below a subspace correlation of 0.85
+const Dipole dipoles = trap.compute(G, measured, positions, 3); // position, orientation and correlation per dipole
+```
+
+---
+
+## Public Methods
+
+### TRAPMUSIC(iMaxSources, dThreshold)
+
+Construct TRAP-MUSIC scanner.
+
+**Parameters:**
+
+- **iMaxSources** : *int*
+  Maximum number of sources to find (default 5).
+
+- **dThreshold** : *double*
+  [`Correlation`](/docs/api/connectivity/correlation) threshold to stop scanning (default 0.85).
+
+---
+
+### compute(matLeadField, matData, matSourcePos, iNOrient)
+
+Compute TRAP-MUSIC source localization, as mne.beamformer.trap_music.
+
+The found dipoles are returned as a dipole set, one [`ECD`](/docs/api/inv/ecd) per source in the order found: `rd` is the grid position, `Q` the unit orientation (TRAP-MUSIC estimates no amplitude) and `good` the subspace correlation (0..1). The grid indices and the correlations in double precision are kept in sourceIndices and correlations.
+
+**Parameters:**
+
+- **matLeadField** : *const Eigen::MatrixXd &*
+  Lead field matrix (n_channels × n_sources*n_orient).
+
+- **matData** : *const Eigen::MatrixXd &*
+  Measurement data (n_channels × n_times).
+
+- **matSourcePos** : *const Eigen::MatrixXd &*
+  Source positions (n_sources × 3).
+
+- **iNOrient** : *int*
+  Number of orientations per source (1=fixed, 3=free; default 3).
+
+**Returns:**
+
+- *[Dipole](/docs/api/inv/dipole)* — The found dipoles.
+
+---
+
+## Static Methods
+
+### scanCorrelations(matLeadField, matSignalSubspace, iNOrient)
+
+Compute the MUSIC-type subspace correlation for all source locations.
+
+**Parameters:**
+
+- **matLeadField** : *const Eigen::MatrixXd &*
+  Lead field matrix (n_channels × n_sources*n_orient).
+
+- **matSignalSubspace** : *const Eigen::MatrixXd &*
+  Signal subspace (n_channels × n_signal_dims).
+
+- **iNOrient** : *int*
+  Number of orientations per source (1 or 3).
+
+**Returns:**
+
+- *Eigen::VectorXd* — [`Correlation`](/docs/api/connectivity/correlation) vector (n_sources).
+
+---
+
+## Example
+
+- Start here: [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx) — Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+- Full source: [`src/examples/ex_inv_beamformer/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_beamformer/main.cpp)
+- Build target: `ex_inv_beamformer` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
+
+Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 409"
+MatrixX3d positions = fwd.source_rr.cast<double>();
+TRAPMUSIC trap(2, 0.85);                                        // at most 2 dipoles, stop below a subspace correlation of 0.85
+const Dipole dipoles = trap.compute(G, measured, positions, 3); // position, orientation and correlation per dipole
+std::vector<int> found = trap.sourceIndices;
+std::ranges::sort(found);
+ok &= expect(found == std::vector<int>{10, 50} && std::abs(dipoles[0].Q.z()) > 0.999,
+             "TRAPMUSIC: TRAP-MUSIC finds both sources one at a time, oriented along z");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

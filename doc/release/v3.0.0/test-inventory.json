@@ -23,7 +23,7 @@
       "test-data": 126
     },
     "gui": 50,
-    "with_qskip": 108,
+    "with_qskip": 109,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -41,7 +41,10 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_beamformer",
+          "test_beamformer_python",
           "test_channels_channel_derivation",
+          "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
@@ -56,6 +59,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
@@ -70,12 +74,17 @@
           "test_engine_evoked_stream",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
-          "test_fwd_msh_display_surface_set",
-          "test_fwd_project_to_surface",
-          "test_fwd_solution",
+          "test_fwd_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
+          "test_fwd_surface_projector",
+          "test_hpi_data_updater",
+          "test_hpi_fit",
+          "test_hpi_fit_integration",
+          "test_hpi_model_parameters",
+          "test_hpi_sensor_set",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -83,6 +92,7 @@
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
           "test_io_read_raw",
+          "test_lcmv_python",
           "test_math_multitaper",
           "test_ml_csp",
           "test_ml_model_trainer",
@@ -91,6 +101,8 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_rap_music_truth",
+          "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -176,6 +188,17 @@
           "test_fiff_info",
           "test_fiff_proj_python",
           "test_fs_atlas_lookup",
+          "test_hpiDataUpdater",
+          "test_hpiFit",
+          "test_hpiFit_integration",
+          "test_hpiModelParameter",
+          "test_inv_beamformer",
+          "test_inv_beamformer_python",
+          "test_inv_cmne",
+          "test_inv_dipole_fit_python",
+          "test_inv_lcmv_python",
+          "test_inv_rap_music_truth",
+          "test_inv_source_estimate_token",
           "test_math_spectral",
           "test_maxwell_movement_comp",
           "test_ml_decoding_csp",
@@ -198,6 +221,7 @@
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
+          "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -216,7 +240,10 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_beamformer",
+          "test_beamformer_python",
           "test_channels_channel_derivation",
+          "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
@@ -231,6 +258,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
@@ -245,12 +273,17 @@
           "test_engine_evoked_stream",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
-          "test_fwd_msh_display_surface_set",
-          "test_fwd_project_to_surface",
-          "test_fwd_solution",
+          "test_fwd_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
+          "test_fwd_surface_projector",
+          "test_hpi_data_updater",
+          "test_hpi_fit",
+          "test_hpi_fit_integration",
+          "test_hpi_model_parameters",
+          "test_hpi_sensor_set",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -258,6 +291,7 @@
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
           "test_io_read_raw",
+          "test_lcmv_python",
           "test_math_multitaper",
           "test_ml_csp",
           "test_ml_model_trainer",
@@ -266,6 +300,8 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_rap_music_truth",
+          "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -351,6 +387,17 @@
           "test_fiff_info",
           "test_fiff_proj_python",
           "test_fs_atlas_lookup",
+          "test_hpiDataUpdater",
+          "test_hpiFit",
+          "test_hpiFit_integration",
+          "test_hpiModelParameter",
+          "test_inv_beamformer",
+          "test_inv_beamformer_python",
+          "test_inv_cmne",
+          "test_inv_dipole_fit_python",
+          "test_inv_lcmv_python",
+          "test_inv_rap_music_truth",
+          "test_inv_source_estimate_token",
           "test_math_spectral",
           "test_maxwell_movement_comp",
           "test_ml_decoding_csp",
@@ -373,6 +420,7 @@
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
+          "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -391,7 +439,10 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_beamformer",
+          "test_beamformer_python",
           "test_channels_channel_derivation",
+          "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
@@ -406,6 +457,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
@@ -420,12 +472,17 @@
           "test_engine_evoked_stream",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
-          "test_fwd_msh_display_surface_set",
-          "test_fwd_project_to_surface",
-          "test_fwd_solution",
+          "test_fwd_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
+          "test_fwd_surface_projector",
+          "test_hpi_data_updater",
+          "test_hpi_fit",
+          "test_hpi_fit_integration",
+          "test_hpi_model_parameters",
+          "test_hpi_sensor_set",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -433,6 +490,7 @@
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
           "test_io_read_raw",
+          "test_lcmv_python",
           "test_math_multitaper",
           "test_ml_csp",
           "test_ml_model_trainer",
@@ -441,6 +499,8 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_rap_music_truth",
+          "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -526,6 +586,17 @@
           "test_fiff_info",
           "test_fiff_proj_python",
           "test_fs_atlas_lookup",
+          "test_hpiDataUpdater",
+          "test_hpiFit",
+          "test_hpiFit_integration",
+          "test_hpiModelParameter",
+          "test_inv_beamformer",
+          "test_inv_beamformer_python",
+          "test_inv_cmne",
+          "test_inv_dipole_fit_python",
+          "test_inv_lcmv_python",
+          "test_inv_rap_music_truth",
+          "test_inv_source_estimate_token",
           "test_math_spectral",
           "test_maxwell_movement_comp",
           "test_ml_decoding_csp",
@@ -548,6 +619,7 @@
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
+          "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -566,7 +638,10 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_beamformer",
+          "test_beamformer_python",
           "test_channels_channel_derivation",
+          "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
@@ -581,6 +656,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
@@ -595,12 +671,17 @@
           "test_engine_evoked_stream",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
-          "test_fwd_msh_display_surface_set",
-          "test_fwd_project_to_surface",
-          "test_fwd_solution",
+          "test_fwd_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
+          "test_fwd_surface_projector",
+          "test_hpi_data_updater",
+          "test_hpi_fit",
+          "test_hpi_fit_integration",
+          "test_hpi_model_parameters",
+          "test_hpi_sensor_set",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -608,6 +689,7 @@
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
           "test_io_read_raw",
+          "test_lcmv_python",
           "test_math_multitaper",
           "test_ml_csp",
           "test_ml_model_trainer",
@@ -616,6 +698,8 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_rap_music_truth",
+          "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -701,6 +785,17 @@
           "test_fiff_info",
           "test_fiff_proj_python",
           "test_fs_atlas_lookup",
+          "test_hpiDataUpdater",
+          "test_hpiFit",
+          "test_hpiFit_integration",
+          "test_hpiModelParameter",
+          "test_inv_beamformer",
+          "test_inv_beamformer_python",
+          "test_inv_cmne",
+          "test_inv_dipole_fit_python",
+          "test_inv_lcmv_python",
+          "test_inv_rap_music_truth",
+          "test_inv_source_estimate_token",
           "test_math_spectral",
           "test_maxwell_movement_comp",
           "test_ml_decoding_csp",
@@ -723,6 +818,7 @@
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
+          "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -741,7 +837,10 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_beamformer",
+          "test_beamformer_python",
           "test_channels_channel_derivation",
+          "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
@@ -756,6 +855,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
@@ -770,12 +870,17 @@
           "test_engine_evoked_stream",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
-          "test_fwd_msh_display_surface_set",
-          "test_fwd_project_to_surface",
-          "test_fwd_solution",
+          "test_fwd_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
+          "test_fwd_surface_projector",
+          "test_hpi_data_updater",
+          "test_hpi_fit",
+          "test_hpi_fit_integration",
+          "test_hpi_model_parameters",
+          "test_hpi_sensor_set",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -783,6 +888,7 @@
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
           "test_io_read_raw",
+          "test_lcmv_python",
           "test_math_multitaper",
           "test_ml_csp",
           "test_ml_model_trainer",
@@ -791,6 +897,8 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_rap_music_truth",
+          "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -876,6 +984,17 @@
           "test_fiff_info",
           "test_fiff_proj_python",
           "test_fs_atlas_lookup",
+          "test_hpiDataUpdater",
+          "test_hpiFit",
+          "test_hpiFit_integration",
+          "test_hpiModelParameter",
+          "test_inv_beamformer",
+          "test_inv_beamformer_python",
+          "test_inv_cmne",
+          "test_inv_dipole_fit_python",
+          "test_inv_lcmv_python",
+          "test_inv_rap_music_truth",
+          "test_inv_source_estimate_token",
           "test_math_spectral",
           "test_maxwell_movement_comp",
           "test_ml_decoding_csp",
@@ -898,6 +1017,7 @@
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
+          "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -916,7 +1036,10 @@
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_beamformer",
+          "test_beamformer_python",
           "test_channels_channel_derivation",
+          "test_cmne",
           "test_connectivity_amplitude_envelope_correlation",
           "test_connectivity_network",
           "test_core_annotation_event_utils",
@@ -931,6 +1054,7 @@
           "test_core_projection_python",
           "test_core_transform",
           "test_core_transform_ops",
+          "test_dipole_fit_python",
           "test_dsp_artifact_detector",
           "test_dsp_average_tfr",
           "test_dsp_bad_channel_detector",
@@ -945,12 +1069,17 @@
           "test_engine_evoked_stream",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_fwd_coregistration",
           "test_fwd_ctf_comp_python",
-          "test_fwd_msh_display_surface_set",
-          "test_fwd_project_to_surface",
-          "test_fwd_solution",
+          "test_fwd_forward",
           "test_fwd_source_space_ops_python",
           "test_fwd_source_space_python",
+          "test_fwd_surface_projector",
+          "test_hpi_data_updater",
+          "test_hpi_fit",
+          "test_hpi_fit_integration",
+          "test_hpi_model_parameters",
+          "test_hpi_sensor_set",
           "test_inv_channel_selection",
           "test_inv_cov_matrix",
           "test_inv_cov_python",
@@ -958,6 +1087,7 @@
           "test_inv_raw_proj_comp",
           "test_io_description_parser",
           "test_io_read_raw",
+          "test_lcmv_python",
           "test_math_multitaper",
           "test_ml_csp",
           "test_ml_model_trainer",
@@ -966,6 +1096,8 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_rap_music_truth",
+          "test_source_token",
           "test_stats_cluster_permutation_test",
           "test_stats_covariance_estimator"
         ],
@@ -1051,6 +1183,17 @@
           "test_fiff_info",
           "test_fiff_proj_python",
           "test_fs_atlas_lookup",
+          "test_hpiDataUpdater",
+          "test_hpiFit",
+          "test_hpiFit_integration",
+          "test_hpiModelParameter",
+          "test_inv_beamformer",
+          "test_inv_beamformer_python",
+          "test_inv_cmne",
+          "test_inv_dipole_fit_python",
+          "test_inv_lcmv_python",
+          "test_inv_rap_music_truth",
+          "test_inv_source_estimate_token",
           "test_math_spectral",
           "test_maxwell_movement_comp",
           "test_ml_decoding_csp",
@@ -1073,6 +1216,7 @@
           "test_mne_source_space_python",
           "test_mri_nifti_io",
           "test_mri_vol_data",
+          "test_sensorSet",
           "test_stats_cluster",
           "test_stats_cov_estimators"
         ]
@@ -2388,6 +2532,76 @@
       "registry_classes": []
     },
     {
+      "name": "test_beamformer",
+      "cmake": "src/tests/test_beamformer/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_beamformer"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 7,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "Beamformer"
+      ]
+    },
+    {
+      "name": "test_beamformer_python",
+      "cmake": "src/tests/test_beamformer_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_beamformer_python"
+      ],
+      "labels": [
+        "parity",
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_bids",
       "cmake": "src/tests/test_bids/CMakeLists.txt",
       "registration": {
@@ -2638,6 +2852,41 @@
       "registry_classes": []
     },
     {
+      "name": "test_cmne",
+      "cmake": "src/tests/test_cmne/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_cmne"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "CMNE",
+        "CMNESettings"
+      ]
+    },
+    {
       "name": "test_compute_raw_inverse",
       "cmake": "src/tests/test_compute_raw_inverse/CMakeLists.txt",
       "registration": {
@@ -2673,7 +2922,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvMinimumNorm"
+        "MinimumNorm"
       ]
     },
     {
@@ -3247,9 +3496,7 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": [
-        "MneICP"
-      ]
+      "registry_classes": []
     },
     {
       "name": "test_cortical_surface_inverse",
@@ -3456,7 +3703,48 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "Dipole"
+      ]
+    },
+    {
+      "name": "test_dipole_fit_python",
+      "cmake": "src/tests/test_dipole_fit_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_dipole_fit_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data"
+      ],
+      "timeout": 120,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DipoleFit",
+        "DipoleFitData"
+      ]
     },
     {
       "name": "test_doc_shots",
@@ -5666,8 +5954,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FwdBem",
-        "FwdBemModel"
+        "BEMSurfaceSet",
+        "ConductorModel"
       ]
     },
     {
@@ -5772,6 +6060,43 @@
       "registry_classes": []
     },
     {
+      "name": "test_fwd_coregistration",
+      "cmake": "src/tests/test_fwd_coregistration/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_coregistration"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "Coregistration"
+      ]
+    },
+    {
       "name": "test_fwd_ctf_comp_python",
       "cmake": "src/tests/test_fwd_ctf_comp_python/CMakeLists.txt",
       "registration": {
@@ -5835,6 +6160,42 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_fwd_forward",
+      "cmake": "src/tests/test_fwd_forward/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_forward"
+      ],
+      "labels": [
+        "integration",
+        "requires-data",
+        "slow"
+      ],
+      "timeout": 1800,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
@@ -5909,76 +6270,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_fwd_msh_display_surface_set",
-      "cmake": "src/tests/test_fwd_msh_display_surface_set/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_fwd_msh_display_surface_set"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_fwd_project_to_surface",
-      "cmake": "src/tests/test_fwd_project_to_surface/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_fwd_project_to_surface"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_fwd_python",
       "cmake": "src/tests/test_fwd_python/CMakeLists.txt",
       "registration": {
@@ -6013,45 +6304,9 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "ComputeFwd",
-        "FwdEegSphereModel"
+        "EEGSphereModel",
+        "ForwardSolver"
       ]
-    },
-    {
-      "name": "test_fwd_solution",
-      "cmake": "src/tests/test_fwd_solution/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_fwd_solution"
-      ],
-      "labels": [
-        "integration",
-        "requires-data",
-        "slow"
-      ],
-      "timeout": 1800,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "absent",
-        "macos-26-qt-min": "absent",
-        "ubuntu-24.04": "absent",
-        "ubuntu-24.04-qt-min": "absent",
-        "windows-2025-vs2026": "absent",
-        "windows-2025-vs2026-qt-min": "absent"
-      },
-      "registry_classes": []
     },
     {
       "name": "test_fwd_source_space_ops_python",
@@ -6159,6 +6414,41 @@
       "registry_classes": []
     },
     {
+      "name": "test_fwd_surface_projector",
+      "cmake": "src/tests/test_fwd_surface_projector/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_fwd_surface_projector"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
+    },
+    {
       "name": "test_geometryinfo",
       "cmake": "src/tests/test_geometryinfo/CMakeLists.txt",
       "registration": {
@@ -6194,8 +6484,8 @@
       "registry_classes": []
     },
     {
-      "name": "test_hpiDataUpdater",
-      "cmake": "src/tests/test_hpiDataUpdater/CMakeLists.txt",
+      "name": "test_hpi_data_updater",
+      "cmake": "src/tests/test_hpi_data_updater/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -6204,7 +6494,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_hpiDataUpdater"
+        "test_hpi_data_updater"
       ],
       "labels": [
         "integration",
@@ -6219,56 +6509,58 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_hpiFit",
-      "cmake": "src/tests/test_hpiFit/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_hpiFit"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "InvHpiFit",
+        "HPIDataUpdater"
+      ]
+    },
+    {
+      "name": "test_hpi_fit",
+      "cmake": "src/tests/test_hpi_fit/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_hpi_fit"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "HPIFit",
         "SimplexAlgorithm"
       ]
     },
     {
-      "name": "test_hpiFit_integration",
-      "cmake": "src/tests/test_hpiFit_integration/CMakeLists.txt",
+      "name": "test_hpi_fit_integration",
+      "cmake": "src/tests/test_hpi_fit_integration/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -6277,7 +6569,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_hpiFit_integration"
+        "test_hpi_fit_integration"
       ],
       "labels": [
         "integration",
@@ -6293,18 +6585,18 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
     {
-      "name": "test_hpiModelParameter",
-      "cmake": "src/tests/test_hpiModelParameter/CMakeLists.txt",
+      "name": "test_hpi_model_parameters",
+      "cmake": "src/tests/test_hpi_model_parameters/CMakeLists.txt",
       "registration": {
         "state": "unconditional",
         "via": "src/tests/CMakeLists.txt",
@@ -6313,7 +6605,7 @@
         "unregistered_reason": null
       },
       "add_test_names": [
-        "test_hpiModelParameter"
+        "test_hpi_model_parameters"
       ],
       "labels": [
         "unit"
@@ -6325,14 +6617,53 @@
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
-      "registry_classes": []
+      "registry_classes": [
+        "HPIModelParameters"
+      ]
+    },
+    {
+      "name": "test_hpi_sensor_set",
+      "cmake": "src/tests/test_hpi_sensor_set/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_hpi_sensor_set"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "HPISensorSet"
+      ]
     },
     {
       "name": "test_ica_label",
@@ -6404,74 +6735,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_inv_beamformer",
-      "cmake": "src/tests/test_inv_beamformer/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_beamformer"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 120,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 7,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_inv_beamformer_python",
-      "cmake": "src/tests/test_inv_beamformer_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_beamformer_python"
-      ],
-      "labels": [
-        "parity",
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_inv_channel_selection",
       "cmake": "src/tests/test_inv_channel_selection/CMakeLists.txt",
       "registration": {
@@ -6502,40 +6765,6 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
-    },
-    {
-      "name": "test_inv_cmne",
-      "cmake": "src/tests/test_inv_cmne/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_cmne"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "InvCMNE"
-      ]
     },
     {
       "name": "test_inv_convenience",
@@ -6643,44 +6872,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_inv_dipole_fit_python",
-      "cmake": "src/tests/test_inv_dipole_fit_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_dipole_fit_python"
-      ],
-      "labels": [
-        "integration",
-        "parity",
-        "requires-data"
-      ],
-      "timeout": 120,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "InvDipoleFit"
-      ]
-    },
-    {
       "name": "test_inv_dipole_rap_mne",
       "cmake": "src/tests/test_inv_dipole_rap_mne/CMakeLists.txt",
       "registration": {
@@ -6715,7 +6906,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvRapMusic"
+        "RAPMUSIC"
       ]
     },
     {
@@ -6757,46 +6948,6 @@
       ]
     },
     {
-      "name": "test_inv_lcmv_python",
-      "cmake": "src/tests/test_inv_lcmv_python/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_lcmv_python"
-      ],
-      "labels": [
-        "integration",
-        "parity",
-        "requires-data",
-        "slow"
-      ],
-      "timeout": 900,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "InvDICS",
-        "InvLCMV"
-      ]
-    },
-    {
       "name": "test_inv_loreta",
       "cmake": "src/tests/test_inv_loreta/CMakeLists.txt",
       "registration": {
@@ -6821,38 +6972,6 @@
       ],
       "gui": false,
       "qskip_sites": 12,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
-      "name": "test_inv_rap_music_truth",
-      "cmake": "src/tests/test_inv_rap_music_truth/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_rap_music_truth"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 120,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -6977,38 +7096,6 @@
       ]
     },
     {
-      "name": "test_inv_source_estimate_token",
-      "cmake": "src/tests/test_inv_source_estimate_token/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_inv_source_estimate_token"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 120,
-      "requirements": [],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_inv_sparse",
       "cmake": "src/tests/test_inv_sparse/CMakeLists.txt",
       "registration": {
@@ -7040,8 +7127,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvGammaMap",
-        "InvMxne"
+        "GammaMAP",
+        "MxNE"
       ]
     },
     {
@@ -7220,7 +7307,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvLabelTimeCourse"
+        "LabelTimeCourse"
       ]
     },
     {
@@ -7255,6 +7342,46 @@
       },
       "registry_classes": [
         "LabelUtils"
+      ]
+    },
+    {
+      "name": "test_lcmv_python",
+      "cmake": "src/tests/test_lcmv_python/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_lcmv_python"
+      ],
+      "labels": [
+        "integration",
+        "parity",
+        "requires-data",
+        "slow"
+      ],
+      "timeout": 900,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "DICS",
+        "LCMV"
       ]
     },
     {
@@ -8574,7 +8701,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FwdSolution"
+        "Forward"
       ]
     },
     {
@@ -8810,7 +8937,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 80,
+      "qskip_sites": 76,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -9002,7 +9129,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "FwdSourceSpace"
+        "SourceSpace"
       ]
     },
     {
@@ -9503,7 +9630,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 0,
+      "qskip_sites": 1,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -9519,6 +9646,38 @@
         "PythonRunnerConfig",
         "PythonRunnerResult"
       ]
+    },
+    {
+      "name": "test_rap_music_truth",
+      "cmake": "src/tests/test_rap_music_truth/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_rap_music_truth"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": []
     },
     {
       "name": "test_report",
@@ -9586,7 +9745,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvResolutionMatrix"
+        "ResolutionMatrix"
       ]
     },
     {
@@ -9828,41 +9987,6 @@
       "registry_classes": []
     },
     {
-      "name": "test_sensorSet",
-      "cmake": "src/tests/test_sensorSet/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_sensorSet"
-      ],
-      "labels": [
-        "integration",
-        "requires-data"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "test-data"
-      ],
-      "gui": false,
-      "qskip_sites": 0,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": []
-    },
-    {
       "name": "test_sensor_field_mapper",
       "cmake": "src/tests/test_sensor_field_mapper/CMakeLists.txt",
       "registration": {
@@ -10031,9 +10155,7 @@
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
       },
-      "registry_classes": [
-        "InvSourceEstimateIO"
-      ]
+      "registry_classes": []
     },
     {
       "name": "test_source_estimate_types",
@@ -10067,9 +10189,9 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvSourceEstimate",
-        "InvVectorSourceEstimate",
-        "InvVolumeSourceEstimate"
+        "SourceEstimate",
+        "VectorSourceEstimate",
+        "VolSourceEstimate"
       ]
     },
     {
@@ -10104,6 +10226,40 @@
       },
       "registry_classes": [
         "SourceMorph"
+      ]
+    },
+    {
+      "name": "test_source_token",
+      "cmake": "src/tests/test_source_token/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_source_token"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "SourceToken"
       ]
     },
     {
@@ -10560,7 +10716,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvTfMxne"
+        "TFMxNE",
+        "TFMxNEParams"
       ]
     },
     {
@@ -10952,7 +11109,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvOperator"
+        "InverseOperator"
       ]
     },
     {
@@ -11226,7 +11383,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvTrapMusic"
+        "TRAPMUSIC"
       ]
     },
     {
@@ -12248,9 +12405,9 @@
       },
       "registry_classes": [
         "PointerEvent",
-        "Surface",
-        "SurfaceClient",
-        "SurfaceSize",
+        "RenderSurface",
+        "RenderSurfaceClient",
+        "RenderSurfaceSize",
         "TraceDraw",
         "TraceFrameBuilder",
         "TraceGeometry",

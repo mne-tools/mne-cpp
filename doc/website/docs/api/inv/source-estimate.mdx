@@ -1,0 +1,398 @@
+---
+id: source-estimate
+title: "mne::SourceEstimate"
+sidebar_label: SourceEstimate
+sidebar_position: 12
+---
+
+# SourceEstimate
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/source_estimate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/source_estimate.h)
+
+:::info[Python equivalent]
+`mne.SourceEstimate` in MNE-Python.
+:::
+
+`#include <mne/inv/source_estimate.h>`
+
+<Connections topics={["minimum-norm"]} context="api" current="SourceEstimate" />
+
+```cpp
+class mne::SourceEstimate
+```
+
+Central source-space container produced by every mne_inv inverse solver.
+
+Carries the dense (n_sources × n_times) data matrix plus vertex indices, time origin and step, and optional focal dipoles, coupling groups and connectivity layers so one value can represent the output of any algorithm in mne_inv. Replaces `mneStcDataRec` of MNE-C and implements round-trip STC / W binary I/O with mne-python and mne-c.
+
+Source-space inverse-solution container with dense grid plus optional focal-dipole, coupling and connectivity layers.
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
+const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
+const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
+
+const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const float lambda2 = 1.0f / 9.0f; // SNR 3
+MinimumNorm dspm(inverse, lambda2, "dSPM");
+const SourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
+```
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+const std::filesystem::path csvPath = tmp.filePath("v1-dspm.csv").toStdU16String();
+const bool csvWritten = stc.write_csv(csvPath);
+const SourceEstimate fromCsv = SourceEstimate::read_csv(csvPath);
+const std::filesystem::path stcPath = tmp.filePath("v1-dspm-lh.stc").toStdU16String();
+const bool stcWritten = stc.write(stcPath).has_value(); // MNE .stc format, readable by mne.read_source_estimate
+const SourceEstimate fromStc(stcPath);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SourceEstimate <|-- VectorSourceEstimate
+    click VectorSourceEstimate href "../../inv/vector-source-estimate/"
+    SourceEstimate <|-- VolSourceEstimate
+    click VolSourceEstimate href "../../inv/vol-source-estimate/"
+```
+
+---
+
+## Public Methods
+
+### SourceEstimate()
+
+Constructs an empty source estimate.
+
+---
+
+### SourceEstimate(data, vertices, tmin, tstep)
+
+Constructs a source estimate from its data.
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd*
+  Source amplitudes (sources x time points).
+
+- **vertices** : *Eigen::VectorXi*
+  Source space vertex numbers of the rows of `data`.
+
+- **tmin** : *float*
+  Time of the first sample in seconds.
+
+- **tstep** : *float*
+  Time between samples in seconds.
+
+---
+
+### SourceEstimate(path)
+
+Reads an .stc file like `read()`; throws [`Error`](/docs/api/base/error) if it cannot.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The .stc file.
+
+---
+
+### write(path)
+
+Writes the estimate as an .stc file, as MNE-C's mne_write_stc_file and mne.SourceEstimate.save do.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The .stc file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written (Io).
+
+---
+
+### write_hemisphere_pair(base)
+
+Writes a surface estimate as the "&lt;base&gt;-lh.stc" and "&lt;base&gt;-rh.stc" pair mne.read_source_estimate expects, splitting at n_vertices_lh.
+
+**Parameters:**
+
+- **base** : *const std::filesystem::path &*
+  Path without the "-lh.stc"/"-rh.stc" suffix; a trailing "-lh.stc", "-rh.stc" or ".stc" is dropped.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the pair cannot be written: Format if the split point is unknown or the data do not match the vertices, Io if a file cannot be written.
+
+---
+
+### write_w(path)
+
+Writes the first time point as a .w file, as mne.write_w does.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The .w file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; void &gt;* — Nothing, or why the file cannot be written: Format if the estimate is empty, Io otherwise.
+
+---
+
+### write_csv(path, delim)
+
+Writes the estimate as CSV: a header line with the vertex indices, then one row per time point whose first column is the time in seconds.
+
+Numbers are written in the shortest form that reads back to the same value.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Output file path.
+
+- **delim** : *char*
+  Delimiter character (default comma).
+
+**Returns:**
+
+- *bool* — true if successful.
+
+---
+
+### write_matrix(path)
+
+Writes the data as a tab-separated matrix (n_vertices x n_times) without header, for easy import.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Output file path.
+
+**Returns:**
+
+- *bool* — true if successful.
+
+---
+
+### clear()
+
+Resets to an empty estimate.
+
+---
+
+### reduce(start, n)
+
+**Parameters:**
+
+- **start** : *int*
+  First sample.
+
+- **n** : *int*
+  Number of samples.
+
+**Returns:**
+
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — The estimate restricted to samples [start, start + n), its tmin moved to the first of them.
+
+---
+
+### empty()
+
+**Returns:**
+
+- *bool* — Whether the estimate holds no time axis.
+
+---
+
+### samples()
+
+**Returns:**
+
+- *int* — The number of time samples.
+
+---
+
+### indices_by_label(labels, clustered)
+
+**Parameters:**
+
+- **labels** : *std::span&lt; const [Label](/docs/api/fs/label) &gt;*
+  The labels.
+
+- **clustered** : *bool*
+  Whether the rows are clustered ROIs (matched by label id) rather than vertices.
+
+**Returns:**
+
+- *Eigen::VectorXi* — The rows of the sources inside the labels, in row order.
+
+---
+
+### has_grid_data()
+
+**Returns:**
+
+- *bool* — Whether the estimate holds grid data (distributed methods or RAP-MUSIC amplitudes).
+
+---
+
+### has_couplings()
+
+**Returns:**
+
+- *bool* — Whether the estimate holds correlated source groups (e.g. RAP-MUSIC pairs).
+
+---
+
+### has_focal_dipoles()
+
+**Returns:**
+
+- *bool* — Whether the estimate holds off-grid focal dipoles.
+
+---
+
+### has_positions()
+
+**Returns:**
+
+- *bool* — Whether the estimate carries explicit source positions (discrete source space).
+
+---
+
+### has_connectivity()
+
+**Returns:**
+
+- *bool* — Whether the estimate holds connectivity results.
+
+---
+
+## Static Methods
+
+### read(path)
+
+Reads an .stc file, as mne.read_source_estimate does for one hemisphere.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The .stc file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [SourceEstimate](/docs/api/inv/source-estimate) &gt;* — The source estimate, or why the file cannot be read: Io if it cannot be opened, Format if it ends before the data its header announces.
+
+---
+
+### read_w(path)
+
+Reads a .w file (one value per vertex), as mne.read_w does.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The .w file.
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; [SourceEstimate](/docs/api/inv/source-estimate) &gt;* — A single-column source estimate, or why the file cannot be read (Io or Format).
+
+---
+
+### read_csv(path, delim)
+
+Reads an estimate written by `write_csv()`.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  Input file path.
+
+- **delim** : *char*
+  Delimiter character (default comma).
+
+**Returns:**
+
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — Source estimate; empty if the file cannot be read, a field is not a number or a row does not hold one value per vertex.
+
+---
+
+## Example
+
+- Start here: [ex_inv_api](../../examples/inv/ex_inv_api.mdx) — Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+- Full source: [`src/examples/ex_inv_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_api/main.cpp)
+- Build target: `ex_inv_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+
+Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+
+````cpp title="src/examples/ex_inv_api/main.cpp, line 255"
+ * @param[in] peakMax       Largest |value| of the V1 sources per sample.
+ * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
+ */
+void write_dspm_figure(const SourceEstimate& stc, const MatrixXd& peakMax, const std::filesystem::path& subjectsDir)
+{
+    const FreeSurferSurface white("sample", 0, "white", subjectsDir);
+    if (white.rr().rows() == 0 || stc.vertices.size() == 0 || stc.vertices.maxCoeff() >= white.rr().rows() || peakMax.cols() != stc.data.cols()) {
+        Log::warning("Cannot show the dSPM estimate: no white surface of 'sample' in {}", subjectsDir.string());
+        return;
+    }
+    Index peak = 0;
+    double largest = -1.0;
+    for (Index t = 0; t < stc.times.size(); ++t) {
+        if (stc.times(t) > 0.0f && std::abs(peakMax(0, t)) > largest) {
+````
+
+### [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx)
+
+Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
+
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 222"
+    const InverseOperator* inverse = nullptr; /**< The operator, for its source space. */
+    const SourceEstimate* stc = nullptr;      /**< Its estimate. */
+    std::string name;                         /**< Name in the figure. */
+};
+````
+
+### [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx)
+
+Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
+
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 234"
+ *
+ * @return Whether the figures were written.
+ */
+bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+{
+    if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
+        return false;
+    }
+    // The peak: the largest magnitude after the stimulus, or over all times if there is no sample after it
+    Eigen::Index firstSample = 0;
+    while (firstSample < stc.times.size() && stc.times(firstSample) < 0.f) {
+        ++firstSample;
+    }
+    if (firstSample == stc.times.size()) {
+````
+
+Also used in [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx), [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx), [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx), [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_dsp_analysis](../../examples/dsp/ex_dsp_analysis.mdx), [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx), [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

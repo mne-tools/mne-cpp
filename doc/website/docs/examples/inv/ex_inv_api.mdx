@@ -49,42 +49,38 @@ The documented classes this example uses most:
 |---|---|
 | [`SourceEstimate`](../../api/inv/source-estimate.mdx) | Inverse |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
+| [`ResolutionMatrix`](../../api/inv/resolution-matrix.mdx) | Inverse |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`LabelTimeCourse`](../../api/inv/label-time-course.mdx) | Inverse |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
 | [`MinimumNorm`](../../api/inv/minimum-norm.mdx) | Inverse |
-| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [Covariance](../../api/core/covariance.mdx)
 - [Label](../../api/fs/label.mdx)
 - [ForwardClusterInfo](../../api/fwd/forward-cluster-info.mdx)
-- [FwdRegionDataOut](../../api/fwd/fwd-region-data-out.mdx)
-- [FwdRegionData](../../api/fwd/fwd-region-data.mdx)
 - [Forward](../../api/fwd/forward.mdx)
-- [SourceConnectivity](../../api/inv/source-connectivity.mdx)
-- [InvConvenience](../../api/inv/inv-convenience.mdx)
-- [ResolutionMatrix](../../api/inv/resolution-matrix.mdx)
 - [FocalDipole](../../api/inv/focal-dipole.mdx)
 - [GammaMAP](../../api/inv/gamma-map.mdx)
+- [InvConvenience](../../api/inv/inv-convenience.mdx)
+- [InvMneData](../../api/inv/inv-mne-data.mdx)
+- [InverseOperator](../../api/inv/inverse-operator.mdx)
 - [LabelTimeCourse](../../api/inv/label-time-course.mdx)
 - [MinimumNorm](../../api/inv/minimum-norm.mdx)
-- [InvMneData](../../api/inv/inv-mne-data.mdx)
 - [MxNE](../../api/inv/mx-ne.mdx)
-- [InverseOperator](../../api/inv/inverse-operator.mdx)
-- [InvRegionMTOut](../../api/inv/inv-region-mt-out.mdx)
-- [InvRegionMT](../../api/inv/inv-region-mt.mdx)
+- [ResolutionMatrix](../../api/inv/resolution-matrix.mdx)
+- [SourceConnectivity](../../api/inv/source-connectivity.mdx)
 - [SourceCoupling](../../api/inv/source-coupling.mdx)
 - [SourceEstimate](../../api/inv/source-estimate.mdx)
-- [TFMxNEParams](../../api/inv/tf-mx-ne-params.mdx)
-- [TFMxNE](../../api/inv/tf-mx-ne.mdx)
+- [SourceMorph](../../api/inv/source-morph.mdx)
 - [SourceToken](../../api/inv/source-token.mdx)
 - [SourceTokenizeOptions](../../api/inv/source-tokenize-options.mdx)
+- [TFMxNEParams](../../api/inv/tf-mx-ne-params.mdx)
+- [TFMxNE](../../api/inv/tf-mx-ne.mdx)
 - [VectorSourceEstimate](../../api/inv/vector-source-estimate.mdx)
 - [VolSourceEstimate](../../api/inv/vol-source-estimate.mdx)
-- [SourceMorph](../../api/inv/source-morph.mdx)
 
 ## Source
 
@@ -519,7 +515,7 @@ int main(int argc, char* argv[])
     positions << 0.00, 0.00, 0.00, 0.01, 0.00, 0.00, 0.02, 0.00, 0.00, 0.01, 0.01, 0.00;
     const int peak = ResolutionMatrix::findPeakIndex(amplitudes);
     const double localizationError = ResolutionMatrix::peakLocalisationError(Vector3d(0.01, 0.0, 0.003),
-                                                                                     positions.row(peak).transpose());
+                                                                             positions.row(peak).transpose());
     const double dispersion = ResolutionMatrix::spatialDispersion(amplitudes, positions, peak);
     //! [resolution_metrics_usage]
     // SD = (0.1 * 0.01 + 0.5 * 0.01 + 0.4 * 0.01) / (0.1 + 2.0 + 0.5 + 0.4)

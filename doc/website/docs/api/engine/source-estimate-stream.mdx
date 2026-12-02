@@ -19,11 +19,11 @@ class mne::SourceEstimateStream
 
 Minimum-norm source estimates of streaming data with an operator that follows the noise covariance.
 
-The estimates equal `mne::InvMinimumNorm::calculateInverse` of an operator built by [`InvOperator`](/docs/api/inv/inv-operator) with the same covariance: one row per source, for a free-orientation forward solution either the component normal to the cortex or the magnitude of the current.
+The estimates equal `mne::MinimumNorm::calculateInverse` of an operator built by [`InverseOperator`](/docs/api/inv/inverse-operator) with the same covariance: one row per source, for a free-orientation forward solution either the component normal to the cortex or the magnitude of the current.
 
 ```cpp title="src/examples/ex_dsp_rt/main.cpp"
-CovarianceStream rtNoise(*rawInfo, 2.0);                                             // noise covariance with a 2 s half-life
-SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InvEstimateMethod::dSPM}); // forward-only work happens on the first update
+CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
+SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
 MatrixXd sources;
 for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s blocks
     const MatrixXd block = rawData.middleCols(start, 600);
@@ -47,8 +47,8 @@ Uses dSPM with the default regularization.
 - **info** : *const [Info](/docs/api/core/info) &*
   Measurement info of the data; its bad channels are left out.
 
-- **forward** : *[FwdSolution](/docs/api/fwd/fwd-solution)*
-  Forward solution, e.g. MEG only via pick_types.
+- **forward** : *[Forward](/docs/api/fwd/forward)*
+  [`Forward`](/docs/api/fwd/forward) solution, e.g. MEG only via pick_types.
 
 ---
 
@@ -59,8 +59,8 @@ Uses dSPM with the default regularization.
 - **info** : *const [Info](/docs/api/core/info) &*
   Measurement info of the data; its bad channels are left out.
 
-- **forward** : *[FwdSolution](/docs/api/fwd/fwd-solution)*
-  Forward solution, e.g. MEG only via pick_types.
+- **forward** : *[Forward](/docs/api/fwd/forward)*
+  [`Forward`](/docs/api/fwd/forward) solution, e.g. MEG only via pick_types.
 
 - **settings** : *Settings*
   Inverse method and regularization.
@@ -126,7 +126,7 @@ Rebuilds the operator for a new noise covariance.
 
 **Returns:**
 
-- *Eigen::VectorXd* — The diagonal of the source covariance, depth and orientation priors scaled like `mne::InvOperator::source_cov`; empty before an operator was built.
+- *Eigen::VectorXd* — The diagonal of the source covariance, depth and orientation priors scaled like `mne::InverseOperator::source_cov`; empty before an operator was built.
 
 ---
 
@@ -144,8 +144,8 @@ Rebuilds the operator for a new noise covariance.
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 276"
-CovarianceStream rtNoise(*rawInfo, 2.0);                                             // noise covariance with a 2 s half-life
-SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InvEstimateMethod::dSPM}); // forward-only work happens on the first update
+CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
+SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
 MatrixXd sources;
 for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s blocks
     const MatrixXd block = rawData.middleCols(start, 600);

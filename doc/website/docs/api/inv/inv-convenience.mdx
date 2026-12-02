@@ -25,16 +25,16 @@ SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
 `apply_inverse_*` / `compute_source_psd` helpers.
 
-Free functions in this header glue together the lower-level mne_inv classes so users can match the MNE-Python ergonomics: `mne::apply_inverse_epochs` applies a precomputed inverse operator across an epoch list, `apply_inverse_raw` streams raw data through the kernel, `estimate_snr` returns the whitened-data SNR trace from an evoked + inverse pair, `compute_whitener` produces the diagonal whitener from a noise covariance, and `compute_source_psd` / `compute_source_band_power` run Welch-based spectral analysis directly on [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) output. All methods are headers-only orchestration on top of [`InvMinimumNorm`](/docs/api/inv/inv-minimum-norm) and the underlying FIFF / MNE primitives.
+Free functions in this header glue together the lower-level mne_inv classes so users can match the MNE-Python ergonomics: `mne::apply_inverse_epochs` applies a precomputed inverse operator across an epoch list, `apply_inverse_raw` streams raw data through the kernel, `estimate_snr` returns the whitened-data SNR trace from an evoked + inverse pair, `compute_whitener` produces the diagonal whitener from a noise covariance, and `compute_source_psd` / `compute_source_band_power` run Welch-based spectral analysis directly on [`SourceEstimate`](/docs/api/inv/source-estimate) output. All methods are headers-only orchestration on top of [`MinimumNorm`](/docs/api/inv/minimum-norm) and the underlying FIFF / MNE primitives.
 
 ```cpp title="src/examples/ex_inv_api/main.cpp"
 // Whitened data and a gain per nAm make the noise level 1, as mne.inverse_sparse.mixed_norm does.
 const auto [whitener, rank] = compute_whitener(inverse.noise_cov); // rank 360: 364 channels minus 4 projectors
-const FwdSolution fixedFwd = FwdSolution(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
+const Forward fixedFwd = Forward(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
 const MatrixXd gain = whitener * fixedFwd.sol.data * 1e-9;
 const MatrixXd measured = whitener * evoked.pick_channels(inverse.noise_cov.names).data.middleCols(170, 40); // 83-148 ms
 const double alphaMax = (gain.transpose() * measured).rowwise().norm().maxCoeff();
-const InvMxneResult mxne = InvMxne::compute(gain, measured, 0.5 * alphaMax, 1000, 1e-10);
+const MxNE mxne = MxNE::compute(gain, measured, 0.5 * alphaMax, 1000, 1e-10);
 ```
 
 ---
@@ -44,7 +44,7 @@ const InvMxneResult mxne = InvMxne::compute(gain, measured, 0.5 * alphaMax, 1000
 ### apply_inverse_epochs(epochs, inverse, lambda2, method, tmin, tstep, pickNormal)
 
 ```cpp
-std::vector< [InvSourceEstimate](/docs/api/inv/inv-source-estimate) > apply_inverse_epochs(const std::vector< Eigen::MatrixXd > & epochs, const [InvOperator](/docs/api/inv/inv-operator) & inverse, float lambda2, std::string_view method, float tmin, float tstep, bool pickNormal);
+std::vector< [SourceEstimate](/docs/api/inv/source-estimate) > apply_inverse_epochs(const std::vector< Eigen::MatrixXd > & epochs, const [InverseOperator](/docs/api/inv/inverse-operator) & inverse, float lambda2, std::string_view method, float tmin, float tstep, bool pickNormal);
 ```
 
 Apply inverse operator to each epoch in a list.
@@ -56,7 +56,7 @@ For each epoch (data matrix), applies the minimum norm inverse and returns a lis
 - **epochs** : *const std::vector&lt; Eigen::MatrixXd &gt; &*
   List of epoch data matrices (n_channels x n_times each).
 
-- **inverse** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+- **inverse** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
   Pre-computed inverse operator.
 
 - **lambda2** : *float*
@@ -76,14 +76,14 @@ For each epoch (data matrix), applies the minimum norm inverse and returns a lis
 
 **Returns:**
 
-- *std::vector&lt; [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &gt;* — List of source estimates, one per epoch.
+- *std::vector&lt; [SourceEstimate](/docs/api/inv/source-estimate) &gt;* — List of source estimates, one per epoch.
 
 ---
 
 ### apply_inverse_raw(raw, inverse, lambda2, method, from, to, pickNormal)
 
 ```cpp
-[InvSourceEstimate](/docs/api/inv/inv-source-estimate) apply_inverse_raw(const [Raw](/docs/api/core/raw) & raw, const [InvOperator](/docs/api/inv/inv-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
+[SourceEstimate](/docs/api/inv/source-estimate) apply_inverse_raw(const [Raw](/docs/api/core/raw) & raw, const [InverseOperator](/docs/api/inv/inverse-operator) & inverse, float lambda2, std::string_view method, int from, int to, bool pickNormal);
 ```
 
 Apply inverse operator to raw data.
@@ -95,7 +95,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 - **raw** : *const [Raw](/docs/api/core/raw) &*
   [`Raw`](/docs/api/core/raw) data object.
 
-- **inverse** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+- **inverse** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
   Pre-computed inverse operator.
 
 - **lambda2** : *float*
@@ -115,14 +115,14 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 
 **Returns:**
 
-- *[InvSourceEstimate](/docs/api/inv/inv-source-estimate)* — Source estimate spanning the requested time range.
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — Source estimate spanning the requested time range.
 
 ---
 
 ### apply_forward(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) apply_forward(const [FwdSolution](/docs/api/fwd/fwd-solution) & fwd, const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, const [Info](/docs/api/core/info) & info);
+[Evoked](/docs/api/core/evoked) apply_forward(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 Project a source estimate to the sensors, as `mne.apply_forward`.
@@ -131,10 +131,10 @@ A free-orientation forward is first converted to fixed orientation along the (pa
 
 **Parameters:**
 
-- **fwd** : *const [FwdSolution](/docs/api/fwd/fwd-solution) &*
-  Forward solution; its channels must all be in `info`.
+- **fwd** : *const [Forward](/docs/api/fwd/forward) &*
+  [`Forward`](/docs/api/fwd/forward) solution; its channels must all be in `info`.
 
-- **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   Source estimate with one row per source.
 
 - **info** : *const [Info](/docs/api/core/info) &*
@@ -149,7 +149,7 @@ A free-orientation forward is first converted to fixed orientation along the (pa
 ### estimate_snr(evoked, inverse)
 
 ```cpp
-std::pair< Eigen::VectorXd, Eigen::VectorXd > estimate_snr(const [Evoked](/docs/api/core/evoked) & evoked, const [InvOperator](/docs/api/inv/inv-operator) & inverse);
+std::pair< Eigen::VectorXd, Eigen::VectorXd > estimate_snr(const [Evoked](/docs/api/core/evoked) & evoked, const [InverseOperator](/docs/api/inv/inverse-operator) & inverse);
 ```
 
 Estimate the SNR of evoked data as a function of time.
@@ -161,12 +161,12 @@ Equivalent of MNE-Python's mne.minimum_norm.estimate_snr(): `snr` is the global 
 - **evoked** : *const [Evoked](/docs/api/core/evoked) &*
   [`Evoked`](/docs/api/core/evoked) data.
 
-- **inverse** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+- **inverse** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
   Inverse operator.
 
 **Returns:**
 
-- *std::pair&lt; Eigen::VectorXd, Eigen::VectorXd &gt;* — [`Pair`](/docs/api/inv/pair) of (snr, snrEst), one value per time point.
+- *std::pair&lt; Eigen::VectorXd, Eigen::VectorXd &gt;* — Pair of (snr, snrEst), one value per time point.
 
 ---
 
@@ -190,14 +190,14 @@ Returns a whitening matrix W such that W * data has identity covariance. Matches
 
 **Returns:**
 
-- *std::pair&lt; Eigen::MatrixXd, int &gt;* — [`Pair`](/docs/api/inv/pair) of (whitener matrix, effective rank).
+- *std::pair&lt; Eigen::MatrixXd, int &gt;* — Pair of (whitener matrix, effective rank).
 
 ---
 
 ### compute_source_psd(stc, sfreq, fmin, fmax, nFft)
 
 ```cpp
-std::pair< Eigen::MatrixXd, Eigen::VectorXd > compute_source_psd(const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, float sfreq, float fmin, float fmax, int nFft);
+std::pair< Eigen::MatrixXd, Eigen::VectorXd > compute_source_psd(const [SourceEstimate](/docs/api/inv/source-estimate) & stc, float sfreq, float fmin, float fmax, int nFft);
 ```
 
 Compute PSD for a source estimate using Welch's method.
@@ -206,7 +206,7 @@ Takes a source estimate (n_sources x n_times) and computes the power spectral de
 
 **Parameters:**
 
-- **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   Source estimate.
 
 - **sfreq** : *float*
@@ -223,14 +223,14 @@ Takes a source estimate (n_sources x n_times) and computes the power spectral de
 
 **Returns:**
 
-- *std::pair&lt; Eigen::MatrixXd, Eigen::VectorXd &gt;* — [`Pair`](/docs/api/inv/pair) of (PSD matrix [n_sources x n_freqs], frequency vector).
+- *std::pair&lt; Eigen::MatrixXd, Eigen::VectorXd &gt;* — Pair of (PSD matrix [n_sources x n_freqs], frequency vector).
 
 ---
 
 ### compute_source_band_power(stc, sfreq, bands)
 
 ```cpp
-std::map< std::string, Eigen::VectorXd > compute_source_band_power(const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) & stc, float sfreq, const std::map< std::string, std::pair< float, float > > & bands);
+std::map< std::string, Eigen::VectorXd > compute_source_band_power(const [SourceEstimate](/docs/api/inv/source-estimate) & stc, float sfreq, const std::map< std::string, std::pair< float, float > > & bands);
 ```
 
 Compute band power for source estimate.
@@ -239,7 +239,7 @@ Integrates source PSD within specified frequency bands.
 
 **Parameters:**
 
-- **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   Source estimate.
 
 - **sfreq** : *float*

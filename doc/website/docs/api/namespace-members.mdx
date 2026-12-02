@@ -7,9 +7,8 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 433 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 428 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
-- **Accuracy** `[enum]` in [mne](/docs/api/core/)
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
@@ -61,6 +60,7 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
 - **ClockLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
 - **ClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
+- **CoilAccuracy** `[enum]` in [mne](/docs/api/core/)
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
 - **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
@@ -105,8 +105,7 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **DeviceControlKind** `[enum]` in [mne](/docs/api/core/) — What a control is.
 - **DeviceState** `[enum]` in [mne](/docs/api/core/) — State of a source.
 - **DigitizedPointKind** `[enum]` in [mne](/docs/api/core/) — Logical category of a captured point.
-- **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for [`dipoleFitFuncsRec`](/docs/api/inv/dipole-fit-funcs-rec), used throughout the dipole fitting module.
-- **discard3DPointOutliers** `[fn]` in [mne](/docs/api/core/) — Discard outliers compared to a given 3D surface.
+- **dipoleFitFuncs** `[type]` in [mne](/docs/api/core/) — Pointer alias for dipoleFitFuncsRec, used throughout the dipole fitting module.
 - **EdgeDirection** `[enum]` in [mne](/docs/api/core/) — Selects which incident edges of a node count.
 - **EdgeSet** `[enum]` in [mne](/docs/api/core/) — Selects all edges or only those passing the threshold.
 - **EigenSampleMap** `[type]` in [mne](/docs/api/core/) — Strided read-only channels x samples map of one part of a view.
@@ -152,8 +151,6 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **filterFile** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
 - **filterFile** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
 - **findBadChannelsLof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
-- **fitMatchedPoints** `[fn]` in [mne](/docs/api/core/) — Corresponding point set registration using quaternions.
-- **fitUser** `[type]` in [mne](/docs/api/core/)
 - **fixStimArtifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
 - **format_iso8601** `[fn]` in [mne](/docs/api/core/)
 - **format_number** `[fn]` in [mne](/docs/api/core/)
@@ -161,7 +158,7 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **from_big_endian** `[fn]` in [mne](/docs/api/core/)
 - **from_little_endian** `[fn]` in [mne](/docs/api/core/)
 - **fromInfo** `[fn]` in [mne](/docs/api/core/) — Describes a FIFF measurement as a stream.
-- **fromTokens** `[fn]` in [mne](/docs/api/core/) — Reconstruct an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) from a token sequence.
+- **fromTokens** `[fn]` in [mne](/docs/api/core/) — Reconstruct an [`SourceEstimate`](/docs/api/inv/source-estimate) from a token sequence.
 - **FWD_BEM_CONSTANT_COLL** `[var]` in [mne](/docs/api/core/)
 - **FWD_BEM_IP_APPROACH_LIMIT** `[var]` in [mne](/docs/api/core/)
 - **FWD_BEM_LIN_FIELD_FERGUSON** `[var]` in [mne](/docs/api/core/)
@@ -189,10 +186,7 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **IEEGSurfaceMapMode** `[enum]` in [mne](/docs/api/core/) — How the weights of contacts near one vertex combine; the modes of MNE-Python's stc_near_sensors.
 - **iequals** `[fn]` in [mne](/docs/api/core/)
 - **index_of** `[fn]` in [mne](/docs/api/core/)
-- **InvEstimateMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
-- **InvOrientationType** `[enum]` in [mne](/docs/api/core/) — Enumerates the orientation constraint used during source estimation.
-- **InvSourceSpaceType** `[enum]` in [mne](/docs/api/core/) — Enumerates the source space type underlying a source estimate.
-- **InvTokenId** `[enum]` in [mne](/docs/api/core/) — Token vocabulary for the [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) tokenization format.
+- **InverseMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
 - **IS_MATRIX** `[var]` in [mne](/docs/api/core/) — Is Matrix encoding.
 - **IS_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines IS_TRANSPOSED.
 - **is_utf8** `[fn]` in [mne](/docs/api/core/)
@@ -293,7 +287,6 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **peakFinder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
 - **peakFinderMne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
 - **peakProminences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
-- **performIcp** `[fn]` in [mne](/docs/api/core/) — The ICP algorithm to register a point cloud with a surface.
 - **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
 - **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
 - **PythonLineCallback** `[type]` in [mne](/docs/api/core/) — Called for every output line (without the trailing newline).
@@ -376,6 +369,9 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **simulateStc** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course.
 - **simulateStcFromWaveforms** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course from custom waveforms.
 - **SliceOrientation** `[enum]` in [mne](/docs/api/core/) — Slice orientation for orthogonal MRI volume slicing; the values are the slice slots of a three-slice view.
+- **SourceOrientation** `[enum]` in [mne](/docs/api/core/) — Enumerates the orientation constraint used during source estimation.
+- **SourceSpaceType** `[enum]` in [mne](/docs/api/core/) — Enumerates the kind of a source space, as src['type'] in MNE-Python; a source estimate carries the kind of the source space it lives on.
+- **SourceTokenId** `[enum]` in [mne](/docs/api/core/) — Token vocabulary for the [`SourceEstimate`](/docs/api/inv/source-estimate) tokenization format.
 - **split** `[fn]` in [mne](/docs/api/core/)
 - **split_whitespace** `[fn]` in [mne](/docs/api/core/)
 - **start_thread** `[fn]` in [mne](/docs/api/core/) — Starts a thread that applies `policy` and then runs `body`, e.g.
@@ -413,14 +409,13 @@ Index of 433 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **toDLPack** `[fn]` in [mne](/docs/api/core/) — Exports one part of `view` as a read-only DLPack tensor of shape channels x samples, without a copy.
 - **toInfo** `[fn]` in [mne](/docs/api/core/) — Builds FIFF measurement info for a stream, e.g.
 - **tokenIds** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
-- **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`InvSourceEstimate`](/docs/api/inv/inv-source-estimate) into a flat token sequence.
+- **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`SourceEstimate`](/docs/api/inv/source-estimate) into a flat token sequence.
 - **tokenValues** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
 - **UnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.
 - **UtcTime** `[type]` in [mne](/docs/api/core/) — A UTC time point with millisecond resolution, e.g.
 - **utf8_from_path** `[fn]` in [mne](/docs/api/core/)
-- **vecDefaultWeights** `[var]` in [mne](/docs/api/core/)
 - **verify** `[fn]` in [mne](/docs/api/core/) — Determines the origin of `target` from loop-back markers against `reference` and verifies the declared clock relation: every marker must imply the same origin within `toleranceTicks`, so drift (a missing or wrong clock connection) is detected instead of producing wrong samples.
 - **WaitMode** `[enum]` in [mne](/docs/api/core/) — How a waiting reader or writer is woken.
 - **write** `[fn]` in [mne](/docs/api/core/) — Writes all columns of an Eigen matrix to an output stream: reserves, encodes, commits.

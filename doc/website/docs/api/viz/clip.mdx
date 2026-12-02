@@ -67,7 +67,7 @@ Read the data sets of a FIFF file through the generic FiffIO interface and write
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 88"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 87"
     const viz::Affine2D shift{1.0, 0.0, 0.0, 1.0, x, y};
     const viz::Clip bounds{viz::Rect{0.0, 0.0, part.width, part.height}, shift};
     figure.commands.reserve(figure.commands.size() + part.commands.size());

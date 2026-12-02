@@ -54,7 +54,7 @@ SNR is the power of the whitened data per non-zero noise eigenvalue (the square 
 
 **Parameters:**
 
-- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+- **inv** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
   A prepared inverse operator.
 
 - **data** : *const Eigen::MatrixXd &*
@@ -70,7 +70,7 @@ trace_ratio is the mean squared singular value.
 
 **Parameters:**
 
-- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+- **inv** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
   The prepared inverse operator used for computeRegularization.
 
 - **snr** : *double*
@@ -84,7 +84,7 @@ Computes the data the minimum-norm estimate predicts with the selected lambda2, 
 
 **Parameters:**
 
-- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
+- **inv** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
   The prepared inverse operator used for computeRegularization.
 
 ---
@@ -97,8 +97,8 @@ Fills all fields for one data set: projects it on the eigenfields, estimates the
 
 **Parameters:**
 
-- **inv** : *const [InvOperator](/docs/api/inv/inv-operator) &*
-  An inverse operator prepared with `InvOperator::prepare_inverse_operator`.
+- **inv** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
+  An inverse operator prepared with `InverseOperator::prepare_inverse_operator`.
 
 - **data** : *const Eigen::MatrixXd &*
   Measured data, one row per channel of `inv` in its order, one column per time.
@@ -125,7 +125,7 @@ Fills all fields for one data set: projects it on the eigenfields, estimates the
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 389"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 387"
 const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
 const InvMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
 const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt(); // == mne.minimum_norm.estimate_snr's snr

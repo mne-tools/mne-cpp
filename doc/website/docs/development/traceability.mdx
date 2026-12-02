@@ -8,7 +8,7 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-523 of 703 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+531 of 669 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
@@ -18,13 +18,13 @@ sidebar_label: Traceability
 | core | yes | 28 | 12 | 43 % |
 | dsp | yes | 54 | 52 | 96 % |
 | engine | yes | 14 | 14 | 100 % |
-| fwd | yes | 46 | 7 | 15 % |
-| inv | yes | 76 | 22 | 29 % |
+| fwd | yes | 29 | 7 | 24 % |
+| inv | yes | 60 | 30 | 50 % |
 | io | yes | 25 | 8 | 32 % |
 | lsl | yes | 4 | 4 | 100 % |
 | math | yes | 10 | 10 | 100 % |
 | network | yes | 4 | 4 | 100 % |
-| stats | yes | 9 | 8 | 89 % |
+| stats | yes | 8 | 8 | 100 % |
 | bids | no | 8 | 2 | 25 % |
 | connectivity | no | 21 | 11 | 52 % |
 | fs | no | 8 | 4 | 50 % |
@@ -41,10 +41,9 @@ sidebar_label: Traceability
 - **channels**: `LayoutPort`
 - **core**: `Annotation`, `AverageCategory`, `AverageDescription`, `ChannelInfo`, `ChannelPosition`, `Compensation`, `DigPoint`, `DigPointSet`, `DigitizerData`, `Events`, `EvokedSet`, `InfoBase`, `InfoId`, `NamedMatrix`, `RejectionParams`, `TransformSet`
 - **dsp**: `BadChannelDetectorParams`, `MaxwellFilterParams`
-- **fwd**: `ForwardSolverSettings`, `BEMCoilSolution`, `BEMSurface`, `FwdCTFCompData`, `FwdCTFCompDataSet`, `ForwardClusterInfo`, `SensorCoil`, `SensorCoilSet`, `ForwardCompensator`, `EEGSphereLayer`, `EEGSphereModelSet`, `FieldMap`, `FwdFilterThreadArg`, `SourceSpaceHemisphere`, `FwdMghTag`, `FwdMghTagGroup`, `MorphMap`, `FwdMshColorScaleDef`, `FwdMshDisplaySurface`, `FwdMshDisplaySurfaceSet`, `FwdMshEyes`, `FwdMshLight`, `FwdMshLightSet`, `FwdMshPicked`, `FwdNamedMatrix`, `NearestSource`, `SourcePatch`, `FwdProjData`, `SurfaceProjector`, `FwdRegionData`, `FwdRegionDataOut`, `SourceSpaces`, `MeshSurface`, `SurfaceOrVolume`, `FwdSurfacePatch`, `FwdThreadArg`, `MeshTriangle`, `FwdVolGeom`, `fitUserRec`
-- **inv**: `HPICoilFit`, `DipFitError`, `FitDipUserRec`, `HPISortStruct`, `HPIFit`, `Beamformer`, `InvBeamformerCompute`, `CMNE`, `CMNESettings`, `InvChSelection`, `SourceConnectivity`, `InvCorticalMap`, `InvCovMatrix`, `InvDeriv`, `InvDerivSet`, `MUSICDipole`, `DipoleFitData`, `DipoleFitSettings`, `DipoleForward`, `MUSICDipolePair`, `ECD`, `Dipole`, `InvEvent`, `InvEventList`, `InvFilterDef`, `FocalDipole`, `GammaMAP`, `DipoleGuessGrid`, `HPIDataUpdater`, `HPIDipoleFitter`, `HPIModelParameters`, `InvMeasData`, `InvMeasDataSet`, `MxNE`, `InvNamedVector`, `PowellRAPMUSIC`, `InvRawBufDef`, `InvRawData`, `InvRawInfo`, `InvRegionMT`, `InvRegionMTOut`, `HPISensorSet`, `HPISensorSetCreator`, `HPISignalModel`, `SourceCoupling`, `InvSparseNamedMatrix`, `SSSInfo`, `TFMxNEParams`, `TFMxNE`, `SourceToken`, `SourceTokenizeOptions`, `Pair`, `Dipole`, `dipoleFitFuncsRec`
+- **fwd**: `BEMCoilSolution`, `BEMSurface`, `EEGSphereLayer`, `EEGSphereModelSet`, `FieldMap`, `ForwardClusterInfo`, `ForwardCompensator`, `ForwardSolverSettings`, `FwdCTFCompData`, `FwdCTFCompDataSet`, `FwdNamedMatrix`, `MeshSurface`, `MeshTriangle`, `MorphMap`, `NearestSource`, `SensorCoil`, `SensorCoilSet`, `SourcePatch`, `SourceSpaceHemisphere`, `SourceSpaces`, `SurfaceOrVolume`, `SurfaceProjector`
+- **inv**: `DipoleFitSettings`, `DipoleForward`, `DipoleGuessGrid`, `ECD`, `FocalDipole`, `HPICoilFit`, `HPIDipoleFitter`, `HPISensorSetCreator`, `HPISignalModel`, `InvChSelection`, `InvCovMatrix`, `InvDeriv`, `InvDerivSet`, `InvEvent`, `InvEventList`, `InvFilterDef`, `InvMeasData`, `InvMeasDataSet`, `InvNamedVector`, `InvRawBufDef`, `InvRawData`, `InvRawInfo`, `InvSparseNamedMatrix`, `MUSICDipole`, `MUSICDipolePair`, `PowellRAPMUSIC`, `SSSInfo`, `SourceConnectivity`, `SourceCoupling`, `SourceTokenizeOptions`
 - **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `CovDefinition`, `CovDescription`, `DescriptionParser`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`, `FilterSettings`, `ProcessingSettings`
-- **stats**: `StatsSourceMetrics`
 - **bids**: `BIDSChannel`, `BIDSCoordinateSystem`, `BIDSDatasetDescription`, `BIDSElectrode`, `BIDSEvent`, `BIDSTSVFile`
 - **connectivity**: `Coherency`, `ConnectivityData`, `ConnectivityMetric`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MVARModel`, `UnbiasedSquaredPhaseLagIndex`, `WeightedPhaseLagIndex`
 - **fs**: `AtlasLookup`, `FreeSurferAnnotationSet`, `FreeSurferColorTable`, `FreeSurferSurfaceSet`

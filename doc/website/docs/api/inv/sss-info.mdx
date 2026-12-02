@@ -1,0 +1,129 @@
+---
+id: sss-info
+title: "mne::SSSInfo"
+sidebar_label: SSSInfo
+sidebar_position: 76
+---
+
+# SSSInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/sss_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/sss_info.h)
+
+`#include <mne/inv/sss_info.h>`
+
+```cpp
+class mne::SSSInfo
+```
+
+Implements MNE SSS Data (Replaces *mneSssData,mneSssDataRec struct of MNE-C mne_types.h).
+
+Container for Signal Space Separation (SSS/Maxwell filtering) expansion coefficients and metadata.
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+```
+
+---
+
+## Public Methods
+
+### SSSInfo()
+
+Constructs the MNE SSS Data.
+
+---
+
+### SSSInfo(p_MneSssData)
+
+Copy constructor.
+
+Refactored: mne_dup_sss_data (mne_sss_data.c)
+
+**Parameters:**
+
+- **p_MneSssData** : *const SSSInfo &*
+  MNE SSS Data which should be copied.
+
+---
+
+### ~SSSInfo()
+
+Destroys the MNE SSS Data description.
+
+---
+
+### print(out)
+
+Output the SSS information for debugging purposes.
+
+Refactored: mne_print_sss_data (mne_sss_data.c)
+
+**Parameters:**
+
+- **out** : *std::ostream &*
+  The stream to write the SSS diagnostics to.
+
+---
+
+## Static Methods
+
+### read(name)
+
+Read SSS data from anywhere in a file Refactored: mne_read (mne_sss_data.c).
+
+**Parameters:**
+
+- **name** : *const std::filesystem::path &*
+  Name of the file to read the SSS data from.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [SSSInfo](/docs/api/inv/sss-info) &gt;* — The read SSS data.
+
+---
+
+### read_from_node(stream, start)
+
+Read the SSS data from the given node of an open fiff stream Refactored: mne_read_from_node (mne_sss_data.c).
+
+**Parameters:**
+
+- **stream** : *[FiffStream](/docs/api/io/fiff-stream) &*
+  The open fiff stream.
+
+- **start** : *const std::shared_ptr&lt; [FiffDirNode](/docs/api/io/fiff-dir-node) &gt; &*
+  The node/tree to read the SSS data from.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [SSSInfo](/docs/api/inv/sss-info) &gt;* — The read SSS data.
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 604"
+auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter
+// maxwell_filter(origin=(0, 0, 0.04), int_order=8, ext_order=3): head frame, 306 channels, 70 of 80 internal and 15 external components
+ok &= expect(sss && sss->job == FIFFV_SSS_JOB_FILTER && sss->coord_frame == FIFFV_COORD_HEAD && sss->nchan == 306 && sss->in_order == 8 && sss->out_order == 3 && sss->in_nuse == 70 && sss->out_nuse == 15 && std::fabs(sss->origin[2] - 0.04f) < 1e-7f,
+             "SSSInfo: Maxwell filter parameters like info['proc_history'] of the fixture");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

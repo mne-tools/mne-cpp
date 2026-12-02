@@ -1,0 +1,88 @@
+---
+id: forward-solver-settings
+title: "mne::ForwardSolverSettings"
+sidebar_label: ForwardSolverSettings
+sidebar_position: 4
+---
+
+# ForwardSolverSettings
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/compute/forward_solver_settings.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/compute/forward_solver_settings.h)
+
+`#include <mne/fwd/forward_solver_settings.h>`
+
+```cpp
+class mne::ForwardSolverSettings
+```
+
+Holds the full parameter set for a single forward-solution computation.
+
+Settings struct — source-space / BEM / sphere paths, sensor selection, coordinate transforms and accuracy level consumed by [`ForwardSolver`](/docs/api/fwd/forward-solver).
+
+---
+
+## Public Methods
+
+### ForwardSolverSettings()
+
+Default Constructor.
+
+---
+
+### ~ForwardSolverSettings()
+
+Destructs the Compute [`Forward`](/docs/api/fwd/forward) Settings.
+
+---
+
+### checkIntegrity()
+
+Check whether Compute [`Forward`](/docs/api/fwd/forward) Settings are correctly set.
+
+**Returns:**
+
+- *bool* — true if all required settings are present; otherwise the missing one is reported.
+
+---
+
+## Used in examples
+
+### [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx)
+
+Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
+
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 486"
+// specify necessary information for forward computation
+std::shared_ptr<ForwardSolverSettings> pSettings = std::make_shared<ForwardSolverSettings>();
+````
+
+### [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx)
+
+Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
+
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 358"
+// mne_forward_solution --meg --eeg --accurate --label V1-lh.label with sphere models instead of a BEM
+const QString label = tmp.filePath("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
+QFile::copy(data + "/subjects/sample/label/lh.V1.label", label);
+auto settings = std::make_shared<ForwardSolverSettings>();
+settings->include_meg = true;
+settings->include_eeg = true;
+settings->accurate = true;
+settings->srcname = (data + "/subjects/sample/bem/sample-oct-6-src.fif").toStdString();
+settings->measname = rawFile.fileName().toStdString();
+settings->mriname = (data + "/MEG/sample/all-trans.fif").toStdString();
+settings->r0 = origin;
+settings->eeg_sphere_rad = 0.09f;
+settings->mindist = 0.0f;
+settings->filter_spaces = false;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Johannes Vorwerk &lt;johannes.vorwerk@umit.at&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

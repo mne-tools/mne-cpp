@@ -1,0 +1,296 @@
+---
+id: minimum-norm
+title: "mne::MinimumNorm"
+sidebar_label: MinimumNorm
+sidebar_position: 1
+---
+
+# MinimumNorm
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/minimum_norm/minimum_norm.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/minimum_norm.h)
+
+:::info[Python equivalent]
+`mne.minimum_norm.apply_inverse` in MNE-Python.
+:::
+
+`#include <mne/inv/minimum_norm.h>`
+
+<Connections topics={["minimum-norm"]} context="api" current="MinimumNorm" />
+
+```cpp
+class mne::MinimumNorm
+```
+
+Minimum norm estimation algorithm.
+
+Computes L2 minimum-norm, dSPM, or sLORETA source estimates from MEG/EEG data using a pre-computed inverse operator.
+
+References:
+
+- Hamalainen & Ilmoniemi, Med. & Biol. Eng. & Comput. 32, 35-42, 1994.
+- Dale et al., Neuron 26, 55-67, 2000 (dSPM).
+- Pascual-Marqui, Methods Find. Exp. Clin. Pharmacol. 24D, 5-12, 2002 (sLORETA).
+
+Minimum norm estimation
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+Label v1;
+Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
+const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
+const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
+const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
+
+const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const float lambda2 = 1.0f / 9.0f; // SNR 3
+MinimumNorm dspm(inverse, lambda2, "dSPM");
+const SourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
+```
+
+---
+
+## Public Methods
+
+### MinimumNorm(p_inverseOperator, lambda, method)
+
+Constructs minimum norm inverse algorithm.
+
+**Parameters:**
+
+- **p_inverseOperator** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
+  The inverse operator.
+
+- **lambda** : *float*
+  The regularization factor.
+
+- **method** : *std::string_view*
+  Use mininum norm, dSPM or sLORETA. ("MNE" | "dSPM" | "sLORETA").
+
+---
+
+### MinimumNorm(p_inverseOperator, lambda, dSPM, sLORETA)
+
+Constructs minimum norm inverse algorithm.
+
+**Parameters:**
+
+- **p_inverseOperator** : *const [InverseOperator](/docs/api/inv/inverse-operator) &*
+  The inverse operator.
+
+- **lambda** : *float*
+  The regularization factor.
+
+- **dSPM** : *bool*
+  Compute the noise-normalization factors for dSPM?.
+
+- **sLORETA** : *bool*
+  Compute the noise-normalization factors for sLORETA?.
+
+---
+
+### ~MinimumNorm()
+
+---
+
+### calculateInverse(p_fiffEvoked, pick_normal)
+
+Computes a L2-norm inverse solution Actual code using these principles might be different because the inverse operator is often reused across data sets.
+
+**Parameters:**
+
+- **p_fiffEvoked** : *const [Evoked](/docs/api/core/evoked) &*
+  [`Evoked`](/docs/api/core/evoked) data.
+
+- **pick_normal** : *bool*
+  If True, rather than pooling the orientations by taking the norm, only the. radial component is kept. This is only applied when working with loose orientations.
+
+**Returns:**
+
+- *[SourceEstimate](/docs/api/inv/source-estimate)* — the calculated source estimation.
+
+---
+
+### calculateInverse(data, tmin, tstep, pick_normal)
+
+---
+
+### mneData(p_fiffEvoked, snr)
+
+Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections, SNR and lambda2 per time point and the predicted data (MNE-C `mne_analyze`; see `mne::InvMneData::compute`).
+
+**Parameters:**
+
+- **p_fiffEvoked** : *const [Evoked](/docs/api/core/evoked) &*
+  [`Evoked`](/docs/api/core/evoked) data.
+
+- **snr** : *double*
+  Power SNR for a fixed lambda2, &lt;= 0 to use the estimated lambda2 per time point.
+
+**Returns:**
+
+- *[InvMneData](/docs/api/inv/inv-mne-data)* — The MNE data; empty if the channels do not match the inverse operator.
+
+---
+
+### doInverseSetup(nave, pick_normal)
+
+Perform the inverse setup: Prepares this inverse operator and assembles the kernel.
+
+**Parameters:**
+
+- **nave** : *int*
+  Number of averages to use.
+
+- **pick_normal** : *bool*
+  If True, rather than pooling the orientations by taking the norm, only the. radial component is kept. This is only applied when working with loose orientations.
+
+---
+
+### getName()
+
+Get the name of the inverse operator.
+
+**Returns:**
+
+- *const char ** — the name of the inverse operator.
+
+---
+
+### getSourceSpace()
+
+Get the source space corresponding to this inverse operator.
+
+**Returns:**
+
+- *const [SourceSpaces](/docs/api/fwd/source-spaces) &* — the source space corresponding to this inverse operator.
+
+---
+
+### getPreparedInverseOperator()
+
+Get the prepared inverse operator.
+
+**Returns:**
+
+- *[InverseOperator](/docs/api/inv/inverse-operator) &* — the prepared inverse operator.
+
+---
+
+### setMethod(method)
+
+Set minimum norm algorithm method ("MNE" | "dSPM" | "sLORETA" | "eLORETA").
+
+**Parameters:**
+
+- **method** : *std::string_view*
+  Use minimum norm, dSPM, sLORETA, or eLORETA.
+
+---
+
+### setMethod(dSPM, sLORETA, eLoreta)
+
+Set minimum norm algorithm method ("MNE" | "dSPM" | "sLORETA" | "eLORETA").
+
+**Parameters:**
+
+- **dSPM** : *bool*
+  Compute the noise-normalization factors for dSPM?.
+
+- **sLORETA** : *bool*
+  Compute the noise-normalization factors for sLORETA?.
+
+- **eLoreta** : *bool*
+  Compute the eLORETA source weights?.
+
+---
+
+### setRegularization(lambda)
+
+Set regularization factor.
+
+**Parameters:**
+
+- **lambda** : *float*
+  The regularization factor.
+
+---
+
+### setELoretaOptions(maxIter, eps, forceEqual)
+
+Set eLORETA options.
+
+**Parameters:**
+
+- **maxIter** : *int*
+  Maximum number of eLORETA weight iterations (default: 20).
+
+- **eps** : *double*
+  Convergence threshold for weight fitting (default: 1e-6).
+
+- **forceEqual** : *bool*
+  If true, use uniform orientation weights (default: false).
+
+---
+
+### getKernel()
+
+Get the assembled kernel.
+
+**Returns:**
+
+- *Eigen::MatrixXd &* — the assembled kernel.
+
+---
+
+## Example
+
+- Start here: [ex_inv_api](../../examples/inv/ex_inv_api.mdx) — Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+- Full source: [`src/examples/ex_inv_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_api/main.cpp)
+- Build target: `ex_inv_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+
+Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+
+````cpp title="src/examples/ex_inv_api/main.cpp, line 377"
+const InverseOperator inverse = InverseOperator::make_inverse_operator(evoked.info, fwd, noiseCov, 0.2f, 0.8f);
+const float lambda2 = 1.0f / 9.0f; // SNR 3
+MinimumNorm dspm(inverse, lambda2, "dSPM");
+const SourceEstimate stc = dspm.calculateInverse(evoked); // one row per source, combined over orientations
+// mne.minimum_norm.apply_inverse(evoked, inv, 1/9, "dSPM"): 70 x 421, sum |stc| = 372483.6, stc[0, 0] = 5.00927
+ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cwiseAbs().sum(), 372483.6177246599, 1e-4) && near(stc.data(0, 0), 5.0092691144321755, 1e-4) && near(stc.tmin, -0.19979521, 1e-6),
+             "MinimumNorm/SourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
+````
+
+### [ex_make_inverse_operator](../../examples/inv/ex_make_inverse_operator.mdx)
+
+Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
+
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 389"
+// Compute inverse solution
+MinimumNorm minimumNorm_meeg(inverse_operator_meeg, lambda2, method.toStdString());
+SourceEstimate sourceEstimate_meeg = minimumNorm_meeg.calculateInverse(evoked);
+````
+
+### [ex_connectivity](../../examples/connectivity/ex_connectivity.mdx)
+
+Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
+
+````cpp title="src/examples/ex_connectivity/main.cpp, line 454"
+// Compute inverse solution
+MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());
+minimumNorm.doInverseSetup(1, true);
+````
+
+Also used in [ex_connectivity_comparison](../../examples/connectivity/ex_connectivity_comparison.mdx), [ex_clustered_inverse_mne](../../examples/inv/ex_clustered_inverse_mne.mdx), [ex_clustered_inverse_mne_raw](../../examples/inv/ex_clustered_inverse_mne_raw.mdx), [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx), [ex_histogram](../../examples/inv/ex_histogram.mdx), [ex_inverse_mne](../../examples/inv/ex_inverse_mne.mdx), [ex_inverse_mne_raw](../../examples/inv/ex_inverse_mne_raw.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

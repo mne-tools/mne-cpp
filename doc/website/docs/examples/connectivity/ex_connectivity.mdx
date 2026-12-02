@@ -67,8 +67,8 @@ The documented classes this example uses most:
 | [`ConnectivityNetwork`](../../api/connectivity/connectivity-network.mdx) | Connectivity |
 | [`ConnectivityData`](../../api/connectivity/connectivity-data.mdx) | Connectivity |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
-| [`FreeSurferSurfaceSet`](../../api/fs/free-surfer-surface-set.mdx) | FreeSurfer |
 | [`Forward`](../../api/fwd/forward.mdx) | Forward |
+| [`FreeSurferSurfaceSet`](../../api/fs/free-surfer-surface-set.mdx) | FreeSurfer |
 | [`ImagePlot`](../../api/viz/image-plot.mdx) | Visualization |
 | [`SourceEstimate`](../../api/inv/source-estimate.mdx) | Inverse |
 
@@ -841,10 +841,10 @@ int main(int argc, char* argv[])
         }
 
         InverseOperator inverse_operator(raw.info,
-                                     t_clusteredFwd,
-                                     noise_cov,
-                                     0.2f,
-                                     0.8f);
+                                         t_clusteredFwd,
+                                         noise_cov,
+                                         0.2f,
+                                         0.8f);
 
         // Compute inverse solution
         MinimumNorm minimumNorm(inverse_operator, lambda2, method.toStdString());

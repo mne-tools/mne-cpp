@@ -75,14 +75,14 @@ snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal,
 Inverse library: continuous head position (HPI) fitting.
 
 ````cpp title="src/examples/ex_inv_hpi/main.cpp, line 187"
-    const DigPoint& point = fit.fittedCoils[static_cast<std::size_t>(c)];
+    const DigPoint& point = hpi.fittedCoils[static_cast<std::size_t>(c)];
     device.row(c) << point.r[0], point.r[1], point.r[2];
 }
-const MatrixXd fitted = 1000.0 * fit.devHeadTrans.apply_trans(device).cast<double>();
+const MatrixXd fitted = 1000.0 * hpi.devHeadTrans.apply_trans(device).cast<double>();
 const MatrixXd truth = 1000.0 * digitized;
 MatrixX3f singleDevice(2, 3);
 singleDevice << seed.cast<float>(), single.cast<float>();
-const MatrixXd singleHead = 1000.0 * fit.devHeadTrans.apply_trans(singleDevice).cast<double>();
+const MatrixXd singleHead = 1000.0 * hpi.devHeadTrans.apply_trans(singleDevice).cast<double>();
 ````
 
 ## Authors of this file

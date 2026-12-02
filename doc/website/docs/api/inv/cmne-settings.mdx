@@ -1,0 +1,57 @@
+---
+id: cmne-settings
+title: "mne::CMNESettings"
+sidebar_label: CMNESettings
+sidebar_position: 42
+---
+
+# CMNESettings
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/minimum_norm/cmne_settings.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/cmne_settings.h)
+
+`#include <mne/inv/cmne_settings.h>`
+
+```cpp
+struct mne::CMNESettings
+```
+
+Settings for the Contextual MNE ([`CMNE`](/docs/api/inv/cmne)) inverse solver (Dinh et al.
+
+2021).
+
+[`CMNE`](/docs/api/inv/cmne) settings
+
+```cpp title="src/examples/ex_inverse_cmne/main.cpp"
+CMNESettings settings;
+settings.lambda2 = 1.0 / 9.0;                             // SNR 3
+settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz
+settings.numSources = fwd.nsource;
+settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the paper's control estimate
+```
+
+---
+
+## Example
+
+- Start here: [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx) — Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
+- Full source: [`src/examples/ex_inverse_cmne/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inverse_cmne/main.cpp)
+- Build target: `ex_inverse_cmne` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx)
+
+Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
+
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 129"
+CMNESettings settings;
+settings.lambda2 = 1.0 / 9.0;                             // SNR 3
+settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz
+settings.numSources = fwd.nsource;
+settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the paper's control estimate
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

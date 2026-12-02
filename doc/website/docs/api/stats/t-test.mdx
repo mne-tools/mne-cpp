@@ -178,7 +178,7 @@ Public because it is also used by [`FTest`](/docs/api/stats/f-test).
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 146"
+````cpp title="src/examples/ex_stats/main.cpp, line 145"
 const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
 const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
 const TTest independent = TTest::independent(a, b); // pooled variance, df = 10

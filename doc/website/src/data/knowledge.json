@@ -1525,6 +1525,7 @@
         "inv",
         "fwd",
         "viz",
+        "mri",
         "fs",
         "io",
         "core",
@@ -2364,22 +2365,22 @@
       "api": [
         {
           "name": "ForwardSolver",
-          "url": "/docs/api/fwd/compute-fwd/",
+          "url": "/docs/api/fwd/forward-solver/",
           "methods": []
         },
         {
           "name": "Forward",
-          "url": "/docs/api/fwd/fwd-solution/",
+          "url": "/docs/api/fwd/forward/",
           "methods": []
         },
         {
           "name": "ConductorModel",
-          "url": "/docs/api/fwd/fwd-bem-model/",
+          "url": "/docs/api/fwd/conductor-model/",
           "methods": []
         },
         {
           "name": "SensorCoilSet",
-          "url": "/docs/api/fwd/fwd-coil-set/",
+          "url": "/docs/api/fwd/sensor-coil-set/",
           "methods": []
         }
       ],
@@ -2449,27 +2450,27 @@
       "api": [
         {
           "name": "InverseOperator",
-          "url": "/docs/api/inv/inv-operator/",
+          "url": "/docs/api/inv/inverse-operator/",
           "methods": [
             {
               "name": "make_inverse_operator",
-              "url": "/docs/api/inv/inv-operator/#make_inverse_operatorinfo-forward-noisecov-loose-depth-fixed-limit_depth_chs"
+              "url": "/docs/api/inv/inverse-operator/#make_inverse_operatorinfo-forward-noisecov-loose-depth-fixed-limit_depth_chs"
             }
           ]
         },
         {
           "name": "MinimumNorm",
-          "url": "/docs/api/inv/inv-minimum-norm/",
+          "url": "/docs/api/inv/minimum-norm/",
           "methods": [
             {
               "name": "calculateInverse",
-              "url": "/docs/api/inv/inv-minimum-norm/#calculateinversep_fiffevoked-pick_normal"
+              "url": "/docs/api/inv/minimum-norm/#calculateinversep_fiffevoked-pick_normal"
             }
           ]
         },
         {
           "name": "SourceEstimate",
-          "url": "/docs/api/inv/inv-source-estimate/",
+          "url": "/docs/api/inv/source-estimate/",
           "methods": []
         }
       ],
@@ -2530,11 +2531,11 @@
       "api": [
         {
           "name": "CMNE",
-          "url": "/docs/api/inv/inv-cmne/",
+          "url": "/docs/api/inv/cmne/",
           "methods": [
             {
               "name": "compute",
-              "url": "/docs/api/inv/inv-cmne/#computematevoked-matgain-matnoisecov-matsrccov-settings"
+              "url": "/docs/api/inv/cmne/#computematevoked-matgain-matnoisecov-matsrccov-settings"
             }
           ]
         }
@@ -2563,17 +2564,17 @@
       "api": [
         {
           "name": "MxNE",
-          "url": "/docs/api/inv/inv-mxne/",
+          "url": "/docs/api/inv/mx-ne/",
           "methods": []
         },
         {
           "name": "TFMxNE",
-          "url": "/docs/api/inv/inv-tf-mxne/",
+          "url": "/docs/api/inv/tf-mx-ne/",
           "methods": []
         },
         {
           "name": "GammaMAP",
-          "url": "/docs/api/inv/inv-gamma-map/",
+          "url": "/docs/api/inv/gamma-map/",
           "methods": []
         }
       ],
@@ -2601,12 +2602,12 @@
       "api": [
         {
           "name": "LCMV",
-          "url": "/docs/api/inv/inv-lcmv/",
+          "url": "/docs/api/inv/lcmv/",
           "methods": []
         },
         {
           "name": "DICS",
-          "url": "/docs/api/inv/inv-dics/",
+          "url": "/docs/api/inv/dics/",
           "methods": []
         }
       ],
@@ -2634,17 +2635,17 @@
       "api": [
         {
           "name": "RAPMUSIC",
-          "url": "/docs/api/inv/inv-rap-music/",
+          "url": "/docs/api/inv/rapmusic/",
           "methods": []
         },
         {
           "name": "PowellRAPMUSIC",
-          "url": "/docs/api/inv/inv-pwl-rap-music/",
+          "url": "/docs/api/inv/powell-rapmusic/",
           "methods": []
         },
         {
           "name": "TRAPMUSIC",
-          "url": "/docs/api/inv/inv-trap-music/",
+          "url": "/docs/api/inv/trapmusic/",
           "methods": []
         }
       ],
@@ -2702,12 +2703,12 @@
       "api": [
         {
           "name": "DipoleFit",
-          "url": "/docs/api/inv/inv-dipole-fit/",
+          "url": "/docs/api/inv/dipole-fit/",
           "methods": []
         },
         {
           "name": "Dipole",
-          "url": "/docs/api/inv/inv-ecd-set/",
+          "url": "/docs/api/inv/dipole/",
           "methods": []
         }
       ],
@@ -2735,7 +2736,7 @@
       "api": [
         {
           "name": "HPIFit",
-          "url": "/docs/api/inv/inv-hpi-fit/",
+          "url": "/docs/api/inv/hpi-fit/",
           "methods": []
         }
       ],

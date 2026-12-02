@@ -130,7 +130,7 @@ Load geometry from a MNE BEM surface.
 
 **Parameters:**
 
-- **surf** : *const [FwdBemSurface](/docs/api/fwd/fwd-bem-surface) &*
+- **surf** : *const [BEMSurface](/docs/api/fwd/bem-surface) &*
   Input BEM surface.
 
 - **color** : *const [Color](/docs/api/viz/color) &*
@@ -593,7 +593,7 @@ constexpr std::array<Layer, 3> kLayers{{{FIFFV_BEM_SURF_ID_BRAIN, "bem_inner_sku
 viz::BrainSnapshot snapshot;
 std::string described;
 for (std::size_t i = 0; i < bem.size(); ++i) {
-    const FwdBemSurface& surface = bem[i];
+    const BEMSurface& surface = bem[i];
     for (const Layer& layer : kLayers) {
 ````
 

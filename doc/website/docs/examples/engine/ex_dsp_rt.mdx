@@ -61,12 +61,12 @@ The documented classes this example uses most:
 - [ConnectivityData](../../api/connectivity/connectivity-data.mdx)
 - [Covariance](../../api/core/covariance.mdx)
 - [Info](../../api/core/info.mdx)
-- [EvokedStream](../../api/dsp/rt-averaging.mdx)
-- [ConnectivityStream](../../api/dsp/rt-connectivity.mdx)
-- [CovarianceStream](../../api/dsp/rt-cov.mdx)
-- [HeadPositionStream](../../api/dsp/rt-hpi.mdx)
-- [SourceEstimateStream](../../api/dsp/rt-inv-op.mdx)
-- [NoisePSDStream](../../api/dsp/rt-noise.mdx)
+- [ConnectivityStream](../../api/engine/connectivity-stream.mdx)
+- [CovarianceStream](../../api/engine/covariance-stream.mdx)
+- [EvokedStream](../../api/engine/evoked-stream.mdx)
+- [HeadPositionStream](../../api/engine/head-position-stream.mdx)
+- [NoisePSDStream](../../api/engine/noise-psd-stream.mdx)
+- [SourceEstimateStream](../../api/engine/source-estimate-stream.mdx)
 - [HPIFit](../../api/inv/hpi-fit.mdx)
 - [LineChart](../../api/viz/line-chart.mdx)
 
@@ -350,7 +350,7 @@ int main(int argc, char* argv[])
     const Forward megFwd = fwd->pick_types(true, false);
 
     //! [rt_inv_op_usage]
-    CovarianceStream rtNoise(*rawInfo, 2.0);                                           // noise covariance with a 2 s half-life
+    CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
     SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
     MatrixXd sources;
     for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s blocks

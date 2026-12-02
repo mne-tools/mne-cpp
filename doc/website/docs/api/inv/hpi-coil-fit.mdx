@@ -1,0 +1,54 @@
+---
+id: hpi-coil-fit
+title: "mne::HPICoilFit"
+sidebar_label: HPICoilFit
+sidebar_position: 36
+---
+
+# HPICoilFit
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_fit.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_fit.h)
+
+`#include <mne/inv/hpi_fit.h>`
+
+```cpp
+struct mne::HPICoilFit
+```
+
+The strucut specifing the coil parameters.
+
+Estimated dipole parameters (position, moment, goodness-of-fit) for a single HPI coil
+
+---
+
+## Public Methods
+
+### HPICoilFit(iNumCoils)
+
+---
+
+## Example
+
+No example of its own: Per-coil dipole record HPIFit passes between its private fit steps; callers read HPIFit.
+
+It is exercised by:
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp"
+HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
+updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
+// The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
+const HPIModelParameters model(std::vector<int>({154, 158, 161, 166}), info->sfreq, info->linefreq, true);
+HPIFit hpi(updater.getSensors());
+hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), true);
+````
+
+From [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx).
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

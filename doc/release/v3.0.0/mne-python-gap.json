@@ -1089,7 +1089,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::pick_channels",
+      "mne_cpp": "Forward::pick_channels",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1125,7 +1125,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::pick_types",
+      "mne_cpp": "Forward::pick_types",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -1269,7 +1269,7 @@
       "kind": "function",
       "domain": "core",
       "status": "implemented",
-      "mne_cpp": "mne::FwdBem::transform",
+      "mne_cpp": "mne::BEMSurfaceSet::transform",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -1401,7 +1401,7 @@
       "kind": "function",
       "domain": "core",
       "status": "partial",
-      "mne_cpp": "InvLabelTimeCourse::computeSignFlip",
+      "mne_cpp": "LabelTimeCourse::computeSignFlip",
       "note": "signs from data SVD, not source normals",
       "evidence": "parity-record",
       "equivalence": ""
@@ -2877,7 +2877,7 @@
       "kind": "class",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -2913,7 +2913,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "note": "fixed/free orientation",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2925,7 +2925,7 @@
       "kind": "class",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -2961,7 +2961,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::compute_depth_prior",
+      "mne_cpp": "Forward::compute_depth_prior",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2973,7 +2973,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::compute_orient_prior",
+      "mne_cpp": "Forward::compute_orient_prior",
       "note": "a Cartesian forward with loose < 1 falls back to loose 1 and a fixed-orientation forward ignores loose (mne-python raises)",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2985,7 +2985,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution",
+      "mne_cpp": "Forward",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -2997,7 +2997,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::isFixedOrient",
+      "mne_cpp": "Forward::isFixedOrient",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3009,7 +3009,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "ComputeFwd",
+      "mne_cpp": "ForwardSolver",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3021,7 +3021,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::read",
+      "mne_cpp": "Forward::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3033,7 +3033,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::write",
+      "mne_cpp": "Forward::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3069,7 +3069,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "mne_forward_solution (CLI) / ComputeFwd",
+      "mne_cpp": "mne_forward_solution (CLI) / ForwardSolver",
       "note": "forward pipeline",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3117,7 +3117,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::read",
+      "mne_cpp": "Forward::read",
       "note": "FIFF forward I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3129,7 +3129,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdBemModel::fwd_bem_save_model",
+      "mne_cpp": "ConductorModel::fwd_bem_save_model",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3141,7 +3141,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "mne::FwdBem::write",
+      "mne_cpp": "mne::BEMSurfaceSet::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3153,7 +3153,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdSolution::write",
+      "mne_cpp": "Forward::write",
       "note": "FIFF forward I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3165,7 +3165,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "implemented",
-      "mne_cpp": "FwdBem::write, --id 4",
+      "mne_cpp": "BEMSurfaceSet::write, --id 4",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3201,7 +3201,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+      "mne_cpp": "mne::FieldMap::computeMegMapping/computeEegMapping",
       "note": "mapping matrices; no evoked/trans/subject wrapper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3213,7 +3213,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "ComputeFwd (partial)",
+      "mne_cpp": "ForwardSolver (partial)",
       "note": "dipole forward limited",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3225,7 +3225,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "FwdSolution (partial)",
+      "mne_cpp": "Forward (partial)",
       "note": "label restriction limited",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3237,8 +3237,8 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "FwdCoilSet::read_coil_defs",
-      "note": "custom coil file readable; ComputeFwd path hard-coded",
+      "mne_cpp": "SensorCoilSet::read_coil_defs",
+      "note": "custom coil file readable; ForwardSolver path hard-coded",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -3249,7 +3249,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+      "mne_cpp": "mne::FieldMap::computeMegMapping/computeEegMapping",
       "note": "mapping matrices; no evoked/trans/subject wrapper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3261,7 +3261,7 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "ComputeFwd (partial)",
+      "mne_cpp": "ForwardSolver (partial)",
       "note": "dipole forward limited",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3273,8 +3273,8 @@
       "kind": "function",
       "domain": "forward",
       "status": "partial",
-      "mne_cpp": "FwdCoilSet::read_coil_defs",
-      "note": "reader exists; ComputeFwd path hard-coded",
+      "mne_cpp": "SensorCoilSet::read_coil_defs",
+      "note": "reader exists; ForwardSolver path hard-coded",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -3309,7 +3309,7 @@
       "kind": "class",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvSourceEstimate",
+      "mne_cpp": "SourceEstimate",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3321,7 +3321,7 @@
       "kind": "class",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvVectorSourceEstimate",
+      "mne_cpp": "VectorSourceEstimate",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -3333,7 +3333,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvDICS::applyDICS",
+      "mne_cpp": "DICS::applyDICS",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3345,7 +3345,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvDICS::applyDICSCsd",
+      "mne_cpp": "DICS::applyDICSCsd",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3357,7 +3357,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvDICS::applyDICSEpochs",
+      "mne_cpp": "DICS::applyDICSEpochs",
       "note": "epochs DICS",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3381,7 +3381,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvLCMV::applyLCMVEpochs",
+      "mne_cpp": "LCMV::applyLCMVEpochs",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3393,7 +3393,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvLCMV::applyLCMVRaw",
+      "mne_cpp": "LCMV::applyLCMVRaw",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3429,7 +3429,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "mne::InvLCMV::makeLCMVResolutionMatrix",
+      "mne_cpp": "mne::LCMV::makeLCMVResolutionMatrix",
       "note": "builds the LCMV filter from fwd/info/cov itself",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3441,7 +3441,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvRapMusic",
+      "mne_cpp": "RAPMUSIC",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3453,7 +3453,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvTrapMusic",
+      "mne_cpp": "TRAPMUSIC",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3465,7 +3465,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvLabelTimeCourse",
+      "mne_cpp": "LabelTimeCourse",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3477,7 +3477,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvDipoleFit",
+      "mne_cpp": "DipoleFit",
       "note": "",
       "evidence": "registry-class",
       "equivalence": "equivalent"
@@ -3489,7 +3489,7 @@
       "kind": "class",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvOperator",
+      "mne_cpp": "InverseOperator",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3537,7 +3537,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvOperator rank",
+      "mne_cpp": "InverseOperator rank",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3561,7 +3561,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvOperator",
+      "mne_cpp": "InverseOperator",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3573,7 +3573,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvResolutionMatrix",
+      "mne_cpp": "ResolutionMatrix",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -3585,7 +3585,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvOperator::prepare",
+      "mne_cpp": "InverseOperator::prepare",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -3597,7 +3597,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvOperator::read",
+      "mne_cpp": "InverseOperator::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3609,7 +3609,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "implemented",
-      "mne_cpp": "InvOperator::write",
+      "mne_cpp": "InverseOperator::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3669,7 +3669,7 @@
       "kind": "class",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "mne::InvVolumeSourceEstimate",
+      "mne_cpp": "mne::VolSourceEstimate",
       "note": "no NIfTI export",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3681,7 +3681,7 @@
       "kind": "class",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "mne::InvBeamformer",
+      "mne_cpp": "mne::Beamformer",
       "note": "no save/read",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3717,7 +3717,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "InvGammaMap::compute",
+      "mne_cpp": "GammaMAP::compute",
       "note": "solver only; no evoked/forward/whitening wrapper",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3729,7 +3729,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "InvMxne::compute",
+      "mne_cpp": "MxNE::compute",
       "note": "IRLS solver only; no whitening/depth/debias",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3741,7 +3741,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "mne::InvTfMxne::compute",
+      "mne_cpp": "mne::TFMxNE::compute",
       "note": "dictionary of 2*nFreqs atoms at one time point, not mne's STFT Gabor frame; no whitening/depth/loose",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3765,7 +3765,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "mne::InvResolutionMatrix::getCtf/getCtfs",
+      "mne_cpp": "mne::ResolutionMatrix::getCtf/getCtfs",
       "note": "raw rows only; no mode/n_comp/norm summaries or STC output",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3777,7 +3777,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "mne::InvResolutionMatrix::getPsf/getPsfs",
+      "mne_cpp": "mne::ResolutionMatrix::getPsf/getPsfs",
       "note": "raw columns only; no mode/n_comp/norm summaries or STC output",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3789,7 +3789,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "mne::InvResolutionMatrix::peakLocalisationError/spatialSpread",
+      "mne_cpp": "mne::ResolutionMatrix::peakLocalisationError/spatialSpread",
       "note": "peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3801,7 +3801,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "InvEcdSet::read_dipoles_dip",
+      "mne_cpp": "Dipole::read_dipoles_dip",
       "note": ".dip only; .bdip is write-only",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3813,7 +3813,7 @@
       "kind": "function",
       "domain": "inverse",
       "status": "partial",
-      "mne_cpp": "InvSourceEstimate::read, read_w",
+      "mne_cpp": "SourceEstimate::read, read_w",
       "note": ".stc/.w only; no .h5",
       "evidence": "parity-record",
       "equivalence": ""
@@ -3898,7 +3898,7 @@
       "domain": "inverse",
       "status": "missing",
       "mne_cpp": "",
-      "note": "InvBeamformer has no I/O",
+      "note": "Beamformer has no I/O",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4029,7 +4029,7 @@
       "kind": "class",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace",
+      "mne_cpp": "SourceSpace",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -4053,7 +4053,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace::gradeToVertices",
+      "mne_cpp": "SourceSpace::gradeToVertices",
       "note": "Integer grade; grade=None and vertex lists need no computation.",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4065,7 +4065,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace::read",
+      "mne_cpp": "SourceSpace::read",
       "note": "FIFF source-space I/O",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4125,7 +4125,7 @@
       "kind": "class",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace",
+      "mne_cpp": "SourceSpace",
       "note": "",
       "evidence": "registry-class",
       "equivalence": ""
@@ -4137,7 +4137,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace::read",
+      "mne_cpp": "SourceSpace::read",
       "note": "",
       "evidence": "parity-record",
       "equivalence": "equivalent"
@@ -4173,7 +4173,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace::write",
+      "mne_cpp": "SourceSpace::write",
       "note": "",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4185,7 +4185,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "implemented",
-      "mne_cpp": "FwdSourceSpace::write",
+      "mne_cpp": "SourceSpace::write",
       "note": "FIFF source-space I/O",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4197,7 +4197,7 @@
       "kind": "function",
       "domain": "source_space",
       "status": "partial",
-      "mne_cpp": "mne::SourceMorph::compute, FwdMorphMap::compute",
+      "mne_cpp": "mne::SourceMorph::compute, MorphMap::compute",
       "note": "nearest-neighbour surface only; no smoothing/volume",
       "evidence": "parity-record",
       "equivalence": ""
@@ -4209,8 +4209,8 @@
       "kind": "function",
       "domain": "source_space",
       "status": "partial",
-      "mne_cpp": "FwdBemSurface::makeScalpSurfaces",
-      "note": "FwdBemSurface input only; vertex (not triangle) target",
+      "mne_cpp": "BEMSurface::makeScalpSurfaces",
+      "note": "BEMSurface input only; vertex (not triangle) target",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4221,8 +4221,8 @@
       "kind": "function",
       "domain": "source_space",
       "status": "partial",
-      "mne_cpp": "FwdBem(QIODevice&)",
-      "note": "readable via FwdBem; no subject/path lookup",
+      "mne_cpp": "BEMSurfaceSet(QIODevice&)",
+      "note": "readable via BEMSurfaceSet; no subject/path lookup",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4294,7 +4294,7 @@
       "domain": "source_space",
       "status": "missing",
       "mne_cpp": "",
-      "note": "no .h5 morph reader (only FIF morph maps: FwdMorphMap::read src/libs/mne/fwd/fwd_morph_map.h:120)",
+      "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)",
       "evidence": "parity-record",
       "equivalence": ""
     },
@@ -4330,7 +4330,7 @@
       "domain": "source_space",
       "status": "missing",
       "mne_cpp": "",
-      "note": "FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces",
+      "note": "SourceSpace stores use_itris; no helper extracts the decimated surfaces",
       "evidence": "parity-record",
       "equivalence": ""
     },

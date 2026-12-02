@@ -1,0 +1,88 @@
+---
+id: hpi-sensor-set-creator
+title: "mne::HPISensorSetCreator"
+sidebar_label: HPISensorSetCreator
+sidebar_position: 34
+---
+
+# HPISensorSetCreator
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_sensor_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_sensor_set.h)
+
+`#include <mne/inv/hpi_sensor_set.h>`
+
+```cpp
+class mne::HPISensorSetCreator
+```
+
+Create a [`HPISensorSet`](/docs/api/inv/hpi-sensor-set) struct from a channel list with specified accuracy.
+
+Builds [`HPISensorSet`](/docs/api/inv/hpi-sensor-set) objects from [`Info`](/docs/api/core/info) channel definitions, applying SSP projections and compensation
+
+```cpp title="src/examples/ex_inv_hpi/main.cpp"
+HPISensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
+std::vector<ChannelInfo> megChannels;
+for (const ChannelInfo& ch : info->chs) {
+    if (ch.kind == FIFFV_MEG_CH)
+        megChannels.push_back(ch);
+}
+const HPISensorSet sensors = creator.updateSensorSet(megChannels, CoilAccuracy::high); // integration points per coil
+```
+
+---
+
+## Public Methods
+
+### HPISensorSetCreator()
+
+Constructs a MEG [`HPISensorSet`](/docs/api/inv/hpi-sensor-set) object.
+
+---
+
+### updateSensorSet(channelList, accuracy)
+
+Update [`HPISensorSet`](/docs/api/inv/hpi-sensor-set) from new channel list with new accuracy.
+
+**Parameters:**
+
+- **channelList** : *const std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &*
+  The channel list to create the MEG sensor set from.
+
+- **accuracy** : *const CoilAccuracy &*
+  The accuracy level to use for the sensor set.
+
+**Returns:**
+
+- *[HPISensorSet](/docs/api/inv/hpi-sensor-set)* — Sensor set built from the MEG coil definitions, or an empty set if channelList is empty or holds a channel without a MEG coil.
+
+---
+
+## Example
+
+- Start here: [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx) — Inverse library: continuous head position (HPI) fitting.
+- Full source: [`src/examples/ex_inv_hpi/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_hpi/main.cpp)
+- Build target: `ex_inv_hpi` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
+
+Inverse library: continuous head position (HPI) fitting.
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 287"
+HPISensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
+std::vector<ChannelInfo> megChannels;
+for (const ChannelInfo& ch : info->chs) {
+    if (ch.kind == FIFFV_MEG_CH)
+        megChannels.push_back(ch);
+}
+const HPISensorSet sensors = creator.updateSensorSet(megChannels, CoilAccuracy::high); // integration points per coil
+ok &= expect(sensors.ncoils() == 306 && sensors.np() == 8 && sensors.rmag().rows() == 306 * 8, "HPISensorSetCreator/HPISensorSet: 306 MEG sensors with 8 integration points each");
+````
+
+## Authors of this file
+
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

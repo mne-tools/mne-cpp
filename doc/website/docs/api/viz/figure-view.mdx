@@ -69,8 +69,8 @@ return host.run(view);
 
 ```mermaid
 classDiagram
-    SurfaceClient <|-- FigureView
-    click SurfaceClient href "../../viz/surface-client/"
+    RenderSurfaceClient <|-- FigureView
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
 ```
 
 ---
@@ -315,7 +315,7 @@ The surface changed its size.
 
 **Parameters:**
 
-- **size** : *const [SurfaceSize](/docs/api/viz/surface-size) &*
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
   The new size.
 
 ---

@@ -15,7 +15,7 @@ sidebar_position: 154
 class mne::viz::FormView
 ```
 
-Shows and edits a [`SettingsForm`](/docs/api/viz/settings-form) in a [`Surface`](/docs/api/viz/surface), drawn toolkit-free in the look of a [`Theme`](/docs/api/viz/theme).
+Shows and edits a [`SettingsForm`](/docs/api/viz/settings-form) in a Surface, drawn toolkit-free in the look of a [`Theme`](/docs/api/viz/theme).
 
 The title of the form comes first, then each group as a card with one row per visible field: the label on the left, the editor on the right. Bool fields are switches, numbers steppers with - and + buttons (the wheel steps too), choices cycle with &lt; and &gt; buttons, text, path and directory fields are line edits, actions buttons, colours swatches and info fields toned text. The item lists of a panel fill their custom fields as list boxes: a click selects, Ctrl or Cmd extends the selection of multi-selection lists, the wheel scrolls them, the arrow keys move the selection and Delete removes the selected items of removable lists. The item trees of a panel are list boxes of their visible nodes, indented by depth, with a marker in front of nodes with children: a click on the marker or a double click expands or collapses the node, a click selects it, Up and Down move the selection, Right expands or goes to the first child, Left collapses or goes to the parent and Delete asks the tree to remove the node. Disabled fields are greyed and ignore input. The view follows the form: it lays out again when fields are added, removed or relabelled and repaints when values change. Content taller than the surface scrolls with the wheel.
 
@@ -61,8 +61,8 @@ return host.run(view);
 
 ```mermaid
 classDiagram
-    SurfaceClient <|-- FormView
-    click SurfaceClient href "../../viz/surface-client/"
+    RenderSurfaceClient <|-- FormView
+    click RenderSurfaceClient href "../../viz/render-surface-client/"
 ```
 
 ---
@@ -272,7 +272,7 @@ The surface changed its size.
 
 **Parameters:**
 
-- **size** : *const [SurfaceSize](/docs/api/viz/surface-size) &*
+- **size** : *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &*
   The new size.
 
 ---

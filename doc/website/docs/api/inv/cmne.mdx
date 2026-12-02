@@ -1,0 +1,224 @@
+---
+id: cmne
+title: "mne::CMNE"
+sidebar_label: CMNE
+sidebar_position: 2
+---
+
+# CMNE
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/minimum_norm/cmne.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/cmne.h)
+
+`#include <mne/inv/cmne.h>`
+
+<Connections topics={["cmne"]} context="api" current="CMNE" />
+
+```cpp
+class mne::CMNE
+```
+
+Contextual Minimum Norm Estimate ([`CMNE`](/docs/api/inv/cmne)) inverse solver.
+
+Implements the algorithm from: Dinh et al. "Contextual Minimum-Norm Estimates (CMNE): A Deep Learning Method
+  for Source Estimation in Neuroimaging", 2021.
+
+[`CMNE`](/docs/api/inv/cmne) inverse solver
+
+```cpp title="src/examples/ex_inverse_cmne/main.cpp"
+const MatrixXd sourceCov = MatrixXd::Identity(fwd.nsource, fwd.nsource);
+CMNE cmne = CMNE::compute(evoked.data, fwd.sol.data, noiseCov.data, sourceCov, settings);
+if (cmne.stcCmne.empty()) {
+    std::println(stderr, "The CMNE model does not fit {} sources.", fwd.nsource);
+    return EXIT_FAILURE;
+}
+for (SourceEstimate* stc : {&cmne.stcDspm, &cmne.stcSensing, &cmne.stcCmne}) {
+    stc->vertices = vertices; // compute() knows neither the source space nor the sampling
+    stc->nVerticesLh = nLh;
+    stc->tmin = evoked.times(0);
+    stc->tstep = 1.0f / evoked.info.sfreq;
+}
+```
+
+---
+
+## Static Methods
+
+### compute(matEvoked, matGain, matNoiseCov, matSrcCov, settings)
+
+Compute [`CMNE`](/docs/api/inv/cmne) inverse solution.
+
+**Parameters:**
+
+- **matEvoked** : *const Eigen::MatrixXd &*
+  [`Evoked`](/docs/api/core/evoked) data (n_channels x n_times).
+
+- **matGain** : *const Eigen::MatrixXd &*
+  [`Forward`](/docs/api/fwd/forward) gain matrix (n_channels x n_sources).
+
+- **matNoiseCov** : *const Eigen::MatrixXd &*
+  Noise covariance (n_channels x n_channels).
+
+- **matSrcCov** : *const Eigen::MatrixXd &*
+  Source covariance (n_sources x n_sources, diagonal).
+
+- **settings** : *const [CMNESettings](/docs/api/inv/cmne-settings) &*
+  [`CMNE`](/docs/api/inv/cmne) settings.
+
+**Returns:**
+
+- *[CMNE](/docs/api/inv/cmne)* — [`CMNE`](/docs/api/inv/cmne) containing dSPM and [`CMNE`](/docs/api/inv/cmne) source estimates.
+
+---
+
+### applyCmne(matDspmData, onnxModelPath, sensing, prediction, cmne)
+
+Contextual estimate of Eqs.
+
+9-13, as cmne.apply_cmne with normalised weights.
+
+The model must be exported by cmne.export_onnx: look-back, source count and rectification are read from its `cmne_config` metadata.
+
+**Parameters:**
+
+- **matDspmData** : *const Eigen::MatrixXd &*
+  Signed dSPM estimate (n_sources x n_times).
+
+- **onnxModelPath** : *const std::string &*
+  Path to the ONNX model.
+
+- **sensing** : *Eigen::MatrixXd &*
+  q_t (Eq. 9).
+
+- **prediction** : *Eigen::MatrixXd &*
+  LSTM prediction (q_t for the first k samples).
+
+- **cmne** : *Eigen::MatrixXd &*
+  Contextual estimate b_t.
+
+**Returns:**
+
+- *bool* — False if the model cannot be loaded, does not fit the data, or there are no more than k samples.
+
+---
+
+### controlEstimate(matDspmData, lookBack)
+
+Control estimate of the paper (cmne.control_estimate): q_t times the mean of q over the previous `lookBack` samples, without an LSTM.
+
+**Parameters:**
+
+- **matDspmData** : *const Eigen::MatrixXd &*
+  Signed dSPM estimate (n_sources x n_times).
+
+- **lookBack** : *int*
+  Window length k.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Control estimate (n_sources x n_times).
+
+---
+
+### zScoreRectify(matStcData)
+
+Rectify and z-score each source over time (Eq.
+
+9).
+
+**Parameters:**
+
+- **matStcData** : *const Eigen::MatrixXd &*
+  Source data (n_sources x n_times).
+
+**Returns:**
+
+- *Eigen::MatrixXd* — |x| standardised per row; constant rows are centred only.
+
+---
+
+### train_lstm(fwdPath, covPath, epochsPath, outOnnxPath, settings, gtStcPrefix, hiddenSize, numLayers, trainEpochs, learningRate, batchSize, finetuneOnnxPath, pythonExe)
+
+Train the [`CMNE`](/docs/api/inv/cmne) LSTM model by invoking the Python training script.
+
+This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py` via [`PythonRunner`](/docs/api/pybridge/python-runner). The heavy lifting (PyTorch LSTM training + ONNX export) happens in Python; C++ only launches the process and streams its output.
+
+**Parameters:**
+
+- **fwdPath** : *const std::filesystem::path &*
+  Path to forward solution FIFF file.
+
+- **covPath** : *const std::filesystem::path &*
+  Path to noise covariance FIFF file.
+
+- **epochsPath** : *const std::filesystem::path &*
+  Path to epochs FIFF file.
+
+- **outOnnxPath** : *const std::filesystem::path &*
+  Desired output path for the ONNX model.
+
+- **settings** : *const [CMNESettings](/docs/api/inv/cmne-settings) &*
+  [`CMNE`](/docs/api/inv/cmne) settings (look-back, method, SNR are forwarded).
+
+- **gtStcPrefix** : *const std::string &*
+  Ground-truth STC prefix (optional; empty = simulation mode).
+
+- **hiddenSize** : *int*
+  LSTM hidden dimension (default 256).
+
+- **numLayers** : *int*
+  LSTM layers (default 1).
+
+- **trainEpochs** : *int*
+  Number of training epochs (default 50).
+
+- **learningRate** : *double*
+  Learning rate (default 1e-3).
+
+- **batchSize** : *int*
+  Batch size (default 64).
+
+- **finetuneOnnxPath** : *const std::filesystem::path &*
+  Existing ONNX model to fine-tune from (optional).
+
+- **pythonExe** : *const std::string &*
+  Python interpreter (default "python3").
+
+**Returns:**
+
+- *[PythonRunnerResult](/docs/api/pybridge/python-runner-result)* — [`PythonRunnerResult`](/docs/api/pybridge/python-runner-result) with exit code, captured output and progress.
+
+---
+
+## Example
+
+- Start here: [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx) — Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
+- Full source: [`src/examples/ex_inverse_cmne/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inverse_cmne/main.cpp)
+- Build target: `ex_inverse_cmne` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inverse_cmne](../../examples/inv/ex_inverse_cmne.mdx)
+
+Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
+
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 96"
+QApplication app(argc, argv);
+QCommandLineParser parser;
+parser.setApplicationDescription("Contextual minimum-norm estimate (CMNE) example");
+parser.addHelpOption();
+QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
+                              QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
+QCommandLineOption onnxOption("onnx", "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model");
+QCommandLineOption lookBackOption("lookBack", "Number of past <samples> forming the context.", "samples", "20");
+QCommandLineOption stcOption("stcOut", "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix");
+parser.addOption(dataOption);
+parser.addOption(onnxOption);
+parser.addOption(lookBackOption);
+parser.addOption(stcOption);
+parser.process(app);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

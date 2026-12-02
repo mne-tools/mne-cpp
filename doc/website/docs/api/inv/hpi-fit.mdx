@@ -1,0 +1,210 @@
+---
+id: hpi-fit
+title: "mne::HPIFit"
+sidebar_label: HPIFit
+sidebar_position: 11
+---
+
+# HPIFit
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_fit.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_fit.h)
+
+:::info[Python equivalent]
+`mne.chpi` in MNE-Python.
+:::
+
+`#include <mne/inv/hpi_fit.h>`
+
+<Connections topics={["head-position"]} context="api" current="HPIFit" />
+
+```cpp
+class mne::HPIFit
+```
+
+Drives one HPI fit: per-coil magnetic-dipole localisation, frequency matching against the digitised coil layout and Procrustes solve for the dewar-to-head transform.
+
+The class is reusable across consecutive measurement blocks and caches the sensor geometry to avoid recomputing it on every call.
+
+Drives one HPI fit (per-coil dipole localisation, coil ordering, dewar-to-head transform).
+
+```cpp title="src/examples/ex_inv_hpi/main.cpp"
+HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
+updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
+// The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
+const HPIModelParameters model(std::vector<int>({154, 158, 161, 166}), info->sfreq, info->linefreq, true);
+HPIFit hpi(updater.getSensors());
+hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), true);
+```
+
+---
+
+## Public Methods
+
+### HPIFit()
+
+Default constructor.
+
+---
+
+### HPIFit(sensorSet)
+
+Constructs the HPI from a [`HPISensorSet`](/docs/api/inv/hpi-sensor-set).
+
+**Parameters:**
+
+- **sensorSet** : *const [HPISensorSet](/docs/api/inv/hpi-sensor-set) &*
+  The MEG sensorSet used for the hpi fitting.
+
+---
+
+### checkForUpdate(sensorSet)
+
+Checks if [`HPISensorSet`](/docs/api/inv/hpi-sensor-set) has changed and updates member [`HPISensorSet`](/docs/api/inv/hpi-sensor-set).
+
+**Parameters:**
+
+- **sensorSet** : *const [HPISensorSet](/docs/api/inv/hpi-sensor-set) &*
+  The MEG sensorSet used for the hpi fitting.
+
+---
+
+### fit(matProjectedData, matProjectors, hpiModelParameters, matCoilsHead, bOrderFrequencies)
+
+Perform one single HPI fit.
+
+The device-to-head transform and the estimation errors of the previous fit (or the ones set by the caller) seed this one; on success the fit results below are replaced, on invalid input they are left untouched.
+
+**Parameters:**
+
+- **matProjectedData** : *const Eigen::MatrixXd &*
+  Data to estimate the HPI positions from. Projectars should be already applied.
+
+- **matProjectors** : *const Eigen::MatrixXd &*
+  The projectors to apply.
+
+- **hpiModelParameters** : *const [HPIModelParameters](/docs/api/inv/hpi-model-parameters) &*
+  The model parameters to use for the Hpi Fitting, especially to compute the coil amplitudes.
+
+- **matCoilsHead** : *const Eigen::MatrixXd &*
+  The hpi coil locations in head space.
+
+- **bOrderFrequencies** : *bool*
+  Whether to order the coil frequencies by matching the fitted coils to the digitized ones (sets hpiFreqs).
+
+---
+
+## Static Methods
+
+### storeHeadPosition(fTime, matTransDevHead, matPosition, vecGoF, vecError)
+
+Store results from dev_Head_t as quaternions in position matrix.
+
+The format is the same as you get from Neuromag's MaxFilter.
+
+**Parameters:**
+
+- **fTime** : *float*
+  The corresponding time in the measurement for the fit.
+
+- **matTransDevHead** : *const Eigen::MatrixXf &*
+  The device-&gt;head transformation matrix.
+
+- **matPosition** : *Eigen::MatrixXd &*
+  The matrix to store the results.
+
+- **vecGoF** : *const Eigen::VectorXd &*
+  The goodness of fit per coil.
+
+- **vecError** : *const std::vector&lt; double &gt; &*
+  The Hpi estimation [`Error`](/docs/api/base/error) per coil.
+
+---
+
+### compareTransformation(mDevHeadT, mDevHeadDest, fThreshRot, fThreshTrans)
+
+Compares two 4x4 transformation matrices by evaluating their rotation and translation differences against given thresholds.
+
+**Parameters:**
+
+- **mDevHeadT** : *const Eigen::MatrixX4f &*
+  The first transformation matrix.
+
+- **mDevHeadDest** : *const Eigen::MatrixX4f &*
+  The second (destination) transformation matrix.
+
+- **fThreshRot** : *const float &*
+  The rotation threshold in degrees.
+
+- **fThreshTrans** : *const float &*
+  The translation threshold in meters.
+
+**Returns:**
+
+- *bool* — True if the movement exceeds either threshold.
+
+---
+
+## Example
+
+- Start here: [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx) — Inverse library: continuous head position (HPI) fitting.
+- Full source: [`src/examples/ex_inv_hpi/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_hpi/main.cpp)
+- Build target: `ex_inv_hpi` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
+
+Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
+
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 308"
+HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
+HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
+````
+
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
+
+Inverse library: continuous head position (HPI) fitting.
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 176"
+ * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
+ * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
+ */
+void write_coil_figure(const Info& info, const MatrixXd& digitized, const HPIFit& hpi, const RowVector3d& seed, const RowVector3d& single)
+{
+    const auto coils = static_cast<Index>(std::min<std::size_t>(hpi.fittedCoils.size(), static_cast<std::size_t>(digitized.rows())));
+    if (coils == 0 || hpi.hpiFreqs.size() < static_cast<std::size_t>(coils)) {
+        return;
+    }
+    MatrixX3f device(coils, 3);
+    for (Index c = 0; c < coils; ++c) {
+        const DigPoint& point = hpi.fittedCoils[static_cast<std::size_t>(c)];
+        device.row(c) << point.r[0], point.r[1], point.r[2];
+    }
+````
+
+### [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx)
+
+Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 253"
+// Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
+HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
+std::optional<HPIFit> fit;
+for (Index start = 0; start < hpiData.cols(); start += 100) {
+    if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
+        fit = std::move(latest);
+    }
+}
+ok &= expect(fit && rtHpi.accepted(*fit) && fit->GoF.minCoeff() > 0.98 && fit->devHeadTrans.from == FIFFV_COORD_DEVICE && fit->devHeadTrans.to == FIFFV_COORD_HEAD,
+             std::format("HeadPositionStream tracks the head from 4 coils (GoF >= {:.4f})", fit ? fit->GoF.minCoeff() : 0.0));
+````
+
+## Authors of this file
+
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;

@@ -52,8 +52,8 @@ classDiagram
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 375"
-        Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, hpiFitResult.errorDistances[0] * 1000, hpiFitResult.errorDistances[1] * 1000, hpiFitResult.errorDistances[2] * 1000, hpiFitResult.errorDistances[3] * 1000, hpiFitResult.GoF[0], hpiFitResult.GoF[1], hpiFitResult.GoF[2], hpiFitResult.GoF[3]);
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 373"
+        Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, HPI.errorDistances[0] * 1000, HPI.errorDistances[1] * 1000, HPI.errorDistances[2] * 1000, HPI.errorDistances[3] * 1000, HPI.GoF[0], HPI.GoF[1], HPI.GoF[2], HPI.GoF[3]);
     }
 }
 Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duration: {} ms", vecTime.size(), matPosition.col(7).mean() * 100, matPosition.col(8).mean() * 1000, matPosition.col(9).mean());
@@ -63,7 +63,7 @@ Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duratio
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 518"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 517"
         printf("Error while read events.\n");
         return 0;
     }

@@ -60,8 +60,8 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [MinimumNorm](../../api/inv/minimum-norm.mdx)
 - [InverseOperator](../../api/inv/inverse-operator.mdx)
+- [MinimumNorm](../../api/inv/minimum-norm.mdx)
 - [SourceEstimate](../../api/inv/source-estimate.mdx)
 
 ## Source
@@ -290,9 +290,9 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
 /** One inverse operator and its estimate. */
 struct OperatorEstimate
 {
-    const InverseOperator* inverse = nullptr;   /**< The operator, for its source space. */
-    const SourceEstimate* stc = nullptr; /**< Its estimate. */
-    std::string name;                       /**< Name in the figure. */
+    const InverseOperator* inverse = nullptr; /**< The operator, for its source space. */
+    const SourceEstimate* stc = nullptr;      /**< Its estimate. */
+    std::string name;                         /**< Name in the figure. */
 };
 
 //=============================================================================================================

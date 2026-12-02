@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 530,
-    "exported_free_functions": 274,
-    "registered_classes": 703,
-    "exported_not_registered": 2,
-    "registered_function_modules": 14,
-    "registered_header_only": 161,
+    "exported_classes": 510,
+    "exported_free_functions": 271,
+    "registered_classes": 669,
+    "exported_not_registered": 3,
+    "registered_function_modules": 13,
+    "registered_header_only": 149,
     "registered_stale": 0,
-    "registered_with_test": 523,
+    "registered_with_test": 531,
     "registered_test_unresolved": 0,
-    "registered_with_example": 463,
+    "registered_with_example": 452,
     "registered_example_not_built": 0,
-    "registered_with_python_equiv": 108,
+    "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 508,
-    "public_api_units": 705,
-    "example_eligible": 464,
-    "example_exempt": 241,
-    "eligible_backed_by_registry_example": 462,
-    "eligible_used_by_some_example": 389,
+    "with_snippet": 487,
+    "public_api_units": 672,
+    "example_eligible": 454,
+    "example_exempt": 218,
+    "eligible_backed_by_registry_example": 451,
+    "eligible_used_by_some_example": 380,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -108,22 +108,22 @@
       "with_snippet": 8
     },
     "fwd": {
-      "public": 46,
-      "registered": 46,
+      "public": 29,
+      "registered": 29,
       "with_test": 7,
-      "eligible": 25,
-      "eligible_with_registry_example": 25,
-      "eligible_used_by_example": 18,
-      "with_snippet": 28
+      "eligible": 23,
+      "eligible_with_registry_example": 23,
+      "eligible_used_by_example": 16,
+      "with_snippet": 23
     },
     "inv": {
-      "public": 76,
-      "registered": 76,
-      "with_test": 22,
-      "eligible": 64,
-      "eligible_with_registry_example": 64,
-      "eligible_used_by_example": 59,
-      "with_snippet": 73
+      "public": 61,
+      "registered": 60,
+      "with_test": 30,
+      "eligible": 57,
+      "eligible_with_registry_example": 56,
+      "eligible_used_by_example": 53,
+      "with_snippet": 58
     },
     "io": {
       "public": 25,
@@ -198,13 +198,13 @@
       "with_snippet": 3
     },
     "stats": {
-      "public": 9,
-      "registered": 9,
+      "public": 8,
+      "registered": 8,
       "with_test": 8,
-      "eligible": 9,
-      "eligible_with_registry_example": 9,
-      "eligible_used_by_example": 9,
-      "with_snippet": 9
+      "eligible": 8,
+      "eligible_with_registry_example": 8,
+      "eligible_used_by_example": 8,
+      "with_snippet": 8
     },
     "viz": {
       "public": 262,
@@ -1103,21 +1103,6 @@
       "library": "dsp"
     },
     {
-      "name": "performIcp",
-      "header": "fwd/fwd_icp.h",
-      "library": "fwd"
-    },
-    {
-      "name": "fitMatchedPoints",
-      "header": "fwd/fwd_icp.h",
-      "library": "fwd"
-    },
-    {
-      "name": "discard3DPointOutliers",
-      "header": "fwd/fwd_icp.h",
-      "library": "fwd"
-    },
-    {
       "name": "apply_inverse_epochs",
       "header": "inv/inv_convenience.h",
       "library": "inv"
@@ -1154,12 +1139,12 @@
     },
     {
       "name": "tokenize",
-      "header": "inv/inv_source_estimate_token.h",
+      "header": "inv/source_token.h",
       "library": "inv"
     },
     {
       "name": "fromTokens",
-      "header": "inv/inv_source_estimate_token.h",
+      "header": "inv/source_token.h",
       "library": "inv"
     },
     {
@@ -7402,31 +7387,8 @@
       "exempt_reason": null
     },
     {
-      "name": "ComputeFwd",
-      "header": "fwd/compute_fwd/compute_fwd.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_fwd_python",
-      "test_resolves": true,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward"
-      ],
-      "snippets": [
-        "ex_fwd_api/main.cpp#compute_fwd_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/compute-fwd.mdx",
-      "python_equiv": "mne.make_forward_solution",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "ComputeFwdSettings",
-      "header": "fwd/compute_fwd/compute_fwd_settings.h",
+      "name": "BEMCoilSolution",
+      "header": "fwd/bem/bem_coil_solution.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -7434,20 +7396,45 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_compute_forward"
+      "example": "ex_fwd_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_fwd_api/main.cpp#fwd_bem_model_usage"
       ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/compute-fwd-settings.mdx",
+      "api_page": "doc/website/docs/api/fwd/bem-coil-solution.mdx",
       "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
-      "name": "FwdBem",
-      "header": "fwd/fwd_bem.h",
+      "name": "BEMSurface",
+      "header": "fwd/bem/bem_surface.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_coreg",
+        "ex_mne_api",
+        "ex_read_bem"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_bem_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/bem-surface.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "BEMSurfaceSet",
+      "header": "fwd/bem/bem_surface_set.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -7468,14 +7455,14 @@
       "snippets": [
         "ex_mne_api/main.cpp#mne_bem_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-bem.mdx",
+      "api_page": "doc/website/docs/api/fwd/bem-surface-set.mdx",
       "python_equiv": "mne.make_bem_model",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdBemModel",
-      "header": "fwd/fwd_bem_model.h",
+      "name": "ConductorModel",
+      "header": "fwd/bem/conductor_model.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -7489,14 +7476,14 @@
       "snippets": [
         "ex_fwd_api/main.cpp#fwd_bem_model_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-bem-model.mdx",
+      "api_page": "doc/website/docs/api/fwd/conductor-model.mdx",
       "python_equiv": "mne.make_bem_model",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdBemSolution",
-      "header": "fwd/fwd_bem_solution.h",
+      "name": "EEGSphereLayer",
+      "header": "fwd/bem/eeg_sphere_layer.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -7508,16 +7495,37 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fwd_api/main.cpp#fwd_bem_model_usage"
+        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-bem-solution.mdx",
+      "api_page": "doc/website/docs/api/fwd/eeg-sphere-layer.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdBemSurface",
-      "header": "fwd/fwd_bem_surface.h",
+      "name": "EEGSphereModel",
+      "header": "fwd/bem/eeg_sphere_model.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fwd_python",
+      "test_resolves": true,
+      "example": "ex_fwd_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/eeg-sphere-model.mdx",
+      "python_equiv": "mne.make_sphere_model",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "EEGSphereModelSet",
+      "header": "fwd/bem/eeg_sphere_model_set.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -7525,24 +7533,189 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_fwd_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api",
-        "ex_read_bem"
-      ],
+      "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
+        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-bem-surface.mdx",
+      "api_page": "doc/website/docs/api/fwd/eeg-sphere-model-set.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdClusterInfo",
-      "header": "fwd/fwd_cluster_info.h",
+      "name": "ForwardCompensator",
+      "header": "fwd/compute/forward_compensator.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/forward-compensator.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: CTF compensation wrapper that ConductorModel builds for compensated coil sets during ForwardSolver; callers reach it through ForwardSolver."
+    },
+    {
+      "name": "ForwardSolver",
+      "header": "fwd/compute/forward_solver.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fwd_python",
+      "test_resolves": true,
+      "example": "ex_fwd_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_compute_forward"
+      ],
+      "snippets": [
+        "ex_fwd_api/main.cpp#compute_fwd_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/forward-solver.mdx",
+      "python_equiv": "mne.make_forward_solution",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ForwardSolverSettings",
+      "header": "fwd/compute/forward_solver_settings.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_compute_forward"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/forward-solver-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+    },
+    {
+      "name": "SensorCoil",
+      "header": "fwd/compute/sensor_coil.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fwd_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_fwd_api/main.cpp#fwd_coil_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/sensor-coil.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SensorCoilSet",
+      "header": "fwd/compute/sensor_coil_set.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fwd_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_hpiFit"
+      ],
+      "snippets": [
+        "ex_fwd_api/main.cpp#fwd_coil_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/sensor-coil-set.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FieldMap",
+      "header": "fwd/field_map.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_fwd_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_fwd_api/main.cpp#fwd_field_map_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/field-map.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Forward",
+      "header": "fwd/forward.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_mne_forward_ops",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_fwd_api",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inv_beamformer",
+        "ex_inverse_cmne",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_read_fwd",
+        "ex_read_fwd_disp_3D",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/forward.mdx",
+      "python_equiv": "mne.Forward",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ForwardClusterInfo",
+      "header": "fwd/forward_cluster_info.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -7564,73 +7737,10 @@
       "snippets": [
         "ex_inv_api/main.cpp#mne_cluster_info_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-cluster-info.mdx",
+      "api_page": "doc/website/docs/api/fwd/forward-cluster-info.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
-    },
-    {
-      "name": "FwdCoil",
-      "header": "fwd/fwd_coil.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_coil_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-coil.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdCoilSet",
-      "header": "fwd/fwd_coil_set.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_hpiFit"
-      ],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_coil_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-coil-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdCompData",
-      "header": "fwd/fwd_comp_data.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-comp-data.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: CTF compensation wrapper that FwdBemModel builds for compensated coil sets during ComputeFwd; callers reach it through ComputeFwd."
     },
     {
       "name": "FwdCTFCompData",
@@ -7679,390 +7789,6 @@
       "exempt_reason": null
     },
     {
-      "name": "FwdEegSphereLayer",
-      "header": "fwd/fwd_eeg_sphere_layer.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-eeg-sphere-layer.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdEegSphereModel",
-      "header": "fwd/fwd_eeg_sphere_model.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_fwd_python",
-      "test_resolves": true,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-eeg-sphere-model.mdx",
-      "python_equiv": "mne.make_sphere_model",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "fitUserRec",
-      "header": "fwd/fwd_eeg_sphere_model.h",
-      "library": "fwd",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fit-user-rec.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Workspace of the Berg-Scherg least-squares fit inside FwdEegSphereModel::fwd_eeg_fit_berg_scherg; built and consumed only there."
-    },
-    {
-      "name": "FwdEegSphereModelSet",
-      "header": "fwd/fwd_eeg_sphere_model_set.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-eeg-sphere-model-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdFieldMap",
-      "header": "fwd/fwd_field_map.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_fwd_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_fwd_api/main.cpp#fwd_field_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-field-map.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdFilterThreadArg",
-      "header": "fwd/fwd_filter_thread_arg.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-filter-thread-arg.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-thread work item of the parallel source-space filter inside FwdSourceSpace::filter_source_space; built and consumed only there, never by callers."
-    },
-    {
-      "name": "FwdHemisphere",
-      "header": "fwd/fwd_hemisphere.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_inv_api",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_mne_api",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-hemisphere.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MneICP",
-      "header": "fwd/fwd_icp.h",
-      "library": "fwd",
-      "kind": "function-module",
-      "exported": false,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_coregistration",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_icp_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/mne-icp.mdx",
-      "python_equiv": "mne.coreg.Coregistration",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdMghTag",
-      "header": "fwd/fwd_mgh_tag.h",
-      "library": "fwd",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-mgh-tag.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Raw FreeSurfer MGH tag record kept by the surface reader inside FwdSourceSpace; never constructed by callers."
-    },
-    {
-      "name": "FwdMghTagGroup",
-      "header": "fwd/fwd_mgh_tag_group.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-mgh-tag-group.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Container of FwdMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers."
-    },
-    {
-      "name": "FwdMorphMap",
-      "header": "fwd/fwd_morph_map.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_morph_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-morph-map.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdMshColorScaleDef",
-      "header": "fwd/fwd_msh_color_scale_def.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-color-scale-def.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Colour-scale setting of the legacy MNE-C mesh viewer held by FwdMshDisplaySurface; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "FwdMshDisplaySurface",
-      "header": "fwd/fwd_msh_display_surface.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-display-surface.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdMshDisplaySurfaceSet",
-      "header": "fwd/fwd_msh_display_surface_set.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_fiff_sniffer",
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-display-surface-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdMshEyes",
-      "header": "fwd/fwd_msh_eyes.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-eyes.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Camera state of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "FwdMshLight",
-      "header": "fwd/fwd_msh_light.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-light.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Light of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "FwdMshLightSet",
-      "header": "fwd/fwd_msh_light_set.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-light-set.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Lighting rig of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "FwdMshPicked",
-      "header": "fwd/fwd_msh_picked.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-msh-picked.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Pick record of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
       "name": "FwdNamedMatrix",
       "header": "fwd/fwd_named_matrix.h",
       "library": "fwd",
@@ -8086,8 +7812,8 @@
       "exempt_reason": null
     },
     {
-      "name": "FwdNearest",
-      "header": "fwd/fwd_nearest.h",
+      "name": "NearestSource",
+      "header": "fwd/source_space/nearest_source.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8099,14 +7825,14 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-nearest.mdx",
+      "api_page": "doc/website/docs/api/fwd/nearest-source.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Per-vertex nearest-source record stored in FwdSurfaceOrVolume::nearest; filled while reading a source space."
+      "exempt_reason": "registry: Per-vertex nearest-source record stored in SurfaceOrVolume::nearest; filled while reading a source space."
     },
     {
-      "name": "FwdPatchInfo",
-      "header": "fwd/fwd_patch_info.h",
+      "name": "SourcePatch",
+      "header": "fwd/source_space/source_patch.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8120,183 +7846,14 @@
         "ex_mne_api"
       ],
       "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-patch-info.mdx",
+      "api_page": "doc/website/docs/api/fwd/source-patch.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Patch statistics computed while reading a source space with patches; reached through FwdHemisphere::pinfo."
+      "exempt_reason": "registry: Patch statistics computed while reading a source space with patches; reached through SourceSpaceHemisphere::pinfo."
     },
     {
-      "name": "FwdProjData",
-      "header": "fwd/fwd_proj_data.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-proj-data.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Search-acceleration record (triangle activity mask) internal to FwdSurface::project_to_surface; callers use FwdProjectToSurface."
-    },
-    {
-      "name": "FwdProjectToSurface",
-      "header": "fwd/fwd_project_to_surface.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api",
-        "ex_read_bem"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-project-to-surface.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdRegionData",
-      "header": "fwd/fwd_solution.h",
-      "library": "fwd",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_fwd_api",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-region-data.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region work item of the parallel clustering in FwdSolution::cluster_forward_solution; built and consumed only there."
-    },
-    {
-      "name": "FwdRegionDataOut",
-      "header": "fwd/fwd_solution.h",
-      "library": "fwd",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_fwd_api",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-region-data-out.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region result of the parallel clustering in FwdSolution::cluster_forward_solution; consumed only there."
-    },
-    {
-      "name": "FwdSolution",
-      "header": "fwd/fwd_solution.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_mne_forward_ops",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_fwd_api",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-solution.mdx",
-      "python_equiv": "mne.Forward",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdSourceSpace",
-      "header": "fwd/fwd_source_space.h",
+      "name": "SourceSpace",
+      "header": "fwd/source_space/source_space.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8322,14 +7879,47 @@
         "ex_mne_api/main.cpp#mne_source_space_load_surface",
         "ex_mne_api/main.cpp#mne_source_space_filter"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-source-space.mdx",
+      "api_page": "doc/website/docs/api/fwd/source-space.mdx",
       "python_equiv": "mne.SourceSpaces",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdSourceSpaces",
-      "header": "fwd/fwd_source_spaces.h",
+      "name": "SourceSpaceHemisphere",
+      "header": "fwd/source_space/source_space_hemisphere.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_compute_forward",
+        "ex_inv_api",
+        "ex_inverse_mne_raw",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_mne_api",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/source-space-hemisphere.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SourceSpaces",
+      "header": "fwd/source_space/source_spaces.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8353,14 +7943,38 @@
       "snippets": [
         "ex_mne_api/main.cpp#mne_source_spaces_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-source-spaces.mdx",
+      "api_page": "doc/website/docs/api/fwd/source-spaces.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdSurface",
-      "header": "fwd/fwd_surface.h",
+      "name": "Coregistration",
+      "header": "fwd/surface/coregistration.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_fwd_coregistration",
+      "test_resolves": true,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_coreg",
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_icp_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/coregistration.mdx",
+      "python_equiv": "mne.coreg.Coregistration",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MeshSurface",
+      "header": "fwd/surface/mesh_surface.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8376,14 +7990,56 @@
       "snippets": [
         "ex_mne_api/main.cpp#mne_surface_usage"
       ],
-      "api_page": "doc/website/docs/api/fwd/fwd-surface.mdx",
+      "api_page": "doc/website/docs/api/fwd/mesh-surface.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "FwdSurfaceOrVolume",
-      "header": "fwd/fwd_surface_or_volume.h",
+      "name": "MeshTriangle",
+      "header": "fwd/surface/mesh_triangle.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/fwd/mesh-triangle.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-triangle cache (centroid, area, normal) filled by SurfaceOrVolume::add_triangle_data; read through BEMSurface/SourceSpaces."
+    },
+    {
+      "name": "MorphMap",
+      "header": "fwd/surface/morph_map.h",
+      "library": "fwd",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_morph_map_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/morph-map.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SurfaceOrVolume",
+      "header": "fwd/surface/surface_or_volume.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8398,14 +8054,14 @@
         "ex_mne_api"
       ],
       "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-surface-or-volume.mdx",
+      "api_page": "doc/website/docs/api/fwd/surface-or-volume.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Common base of FwdSurface, FwdSourceSpace and FwdBemSurface; used through those."
+      "exempt_reason": "registry: Common base of MeshSurface, SourceSpace and BEMSurface; used through those."
     },
     {
-      "name": "FwdSurfacePatch",
-      "header": "fwd/fwd_surface_patch.h",
+      "name": "SurfaceProjector",
+      "header": "fwd/surface/surface_projector.h",
       "library": "fwd",
       "kind": "exported-class",
       "exported": true,
@@ -8413,84 +8069,31 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-surface-patch.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Flat display patch of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate."
-    },
-    {
-      "name": "FwdThreadArg",
-      "header": "fwd/fwd_thread_arg.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-thread-arg.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-thread work item of the parallel dipole loop inside ComputeFwd; built and consumed only by FwdBemModel, never by callers."
-    },
-    {
-      "name": "FwdTriangle",
-      "header": "fwd/fwd_triangle.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-triangle.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-triangle cache (centroid, area, normal) filled by FwdSurfaceOrVolume::add_triangle_data; read through FwdBemSurface/FwdSourceSpaces."
-    },
-    {
-      "name": "FwdVolGeom",
-      "header": "fwd/fwd_vol_geom.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
+      "example": "ex_mne_api",
+      "example_state": "built",
       "including_examples": [
-        "ex_mne_api"
+        "ex_coreg",
+        "ex_mne_api",
+        "ex_read_bem"
       ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/fwd/fwd-vol-geom.mdx",
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
+      ],
+      "api_page": "doc/website/docs/api/fwd/surface-projector.mdx",
       "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of FwdSurfaceOrVolume, not built by callers."
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
-      "name": "InvBeamformer",
-      "header": "inv/beamformer/inv_beamformer.h",
+      "name": "Beamformer",
+      "header": "inv/beamformer/beamformer.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_beamformer",
+      "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
       "including_examples": [
@@ -8499,39 +8102,39 @@
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_lcmv_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-beamformer.mdx",
+      "api_page": "doc/website/docs/api/inv/beamformer.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvBeamformerCompute",
-      "header": "inv/beamformer/inv_beamformer_compute.h",
+      "name": "BeamformerCompute",
+      "header": "inv/beamformer/detail/beamformer_compute.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
-      "registered": true,
-      "registry_status": "documented",
+      "registered": false,
+      "registry_status": null,
       "test": null,
       "test_resolves": false,
       "example": null,
       "example_state": "none",
       "including_examples": [],
       "snippets": [],
-      "api_page": "doc/website/docs/api/inv/inv-beamformer-compute.mdx",
+      "api_page": null,
       "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Static numerical core (filter weights, power, regularised inverses) shared by InvLCMV and InvDICS; callers use those."
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
-      "name": "InvDICS",
-      "header": "inv/beamformer/inv_dics.h",
+      "name": "DICS",
+      "header": "inv/beamformer/dics.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
@@ -8541,20 +8144,20 @@
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_dics_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-dics.mdx",
+      "api_page": "doc/website/docs/api/inv/dics.mdx",
       "python_equiv": "mne.beamformer.make_dics / apply_dics",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvLCMV",
-      "header": "inv/beamformer/inv_lcmv.h",
+      "name": "LCMV",
+      "header": "inv/beamformer/lcmv.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_inv_lcmv_python",
+      "test": "test_lcmv_python",
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
@@ -8564,180 +8167,21 @@
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_lcmv_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-lcmv.mdx",
+      "api_page": "doc/website/docs/api/inv/lcmv.mdx",
       "python_equiv": "mne.beamformer.make_lcmv / apply_lcmv",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvDipoleFit",
-      "header": "inv/dipole_fit/inv_dipole_fit.h",
+      "name": "Dipole",
+      "header": "inv/dipole_fit/dipole.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
-      "registry_status": "done",
-      "test": "test_inv_dipole_fit_python",
+      "registry_status": "documented",
+      "test": "test_dipole_fit",
       "test_resolves": true,
-      "example": "ex_inv_dipole_fit",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-dipole-fit.mdx",
-      "python_equiv": "mne.fit_dipole",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FitDipUserRec",
-      "header": "inv/dipole_fit/inv_dipole_fit_data.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/fit-dip-user-rec.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Objective-function workspace of the dipole fit inside InvDipoleFit; built and consumed only there."
-    },
-    {
-      "name": "InvDipoleFitData",
-      "header": "inv/dipole_fit/inv_dipole_fit_data.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_dipole_fit",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-dipole-fit-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "dipoleFitFuncsRec",
-      "header": "inv/dipole_fit/inv_dipole_fit_data.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/dipole-fit-funcs-rec.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Forward-field function table set up by InvDipoleFitData::setup_dipole_fit_data, never by callers."
-    },
-    {
-      "name": "InvDipoleFitSettings",
-      "header": "inv/dipole_fit/inv_dipole_fit_settings.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/inv/inv-dipole-fit-settings.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
-    },
-    {
-      "name": "InvDipoleForward",
-      "header": "inv/dipole_fit/inv_dipole_forward.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_dipole_fit",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-dipole-forward.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvEcd",
-      "header": "inv/dipole_fit/inv_ecd.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_dipole_fit",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
-      "snippets": [
-        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-ecd.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvEcdSet",
-      "header": "inv/dipole_fit/inv_ecd_set.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
       "including_examples": [
@@ -8753,14 +8197,81 @@
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-ecd-set.mdx",
+      "api_page": "doc/website/docs/api/inv/dipole.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvGuessData",
-      "header": "inv/dipole_fit/inv_guess_data.h",
+      "name": "DipoleFit",
+      "header": "inv/dipole_fit/dipole_fit.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_dipole_fit_python",
+      "test_resolves": true,
+      "example": "ex_inv_dipole_fit",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_dipole_fit"
+      ],
+      "snippets": [
+        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/dipole-fit.mdx",
+      "python_equiv": "mne.fit_dipole",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DipoleFitData",
+      "header": "inv/dipole_fit/dipole_fit_data.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_dipole_fit_python",
+      "test_resolves": true,
+      "example": "ex_inv_dipole_fit",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_dipole_fit"
+      ],
+      "snippets": [
+        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/dipole-fit-data.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DipoleFitSettings",
+      "header": "inv/dipole_fit/dipole_fit_settings.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_inv_dipole_fit"
+      ],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/inv/dipole-fit-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+    },
+    {
+      "name": "DipoleForward",
+      "header": "inv/dipole_fit/dipole_forward.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -8776,14 +8287,14 @@
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-guess-data.mdx",
+      "api_page": "doc/website/docs/api/inv/dipole-forward.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvHpiDataUpdater",
-      "header": "inv/hpi/inv_hpi_data_updater.h",
+      "name": "DipoleGuessGrid",
+      "header": "inv/dipole_fit/dipole_guess_grid.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -8791,79 +8302,72 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_inv_hpi",
+      "example": "ex_inv_dipole_fit",
       "example_state": "built",
       "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi"
+        "ex_inv_dipole_fit"
       ],
       "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_usage"
+        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-hpi-data-updater.mdx",
+      "api_page": "doc/website/docs/api/inv/dipole-guess-grid.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "CoilParam",
-      "header": "inv/hpi/inv_hpi_fit.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi"
-      ],
-      "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_usage",
-        "ex_inv_hpi/main.cpp#inv_hpi_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/coil-param.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-coil dipole record InvHpiFit passes between its private fit steps; callers read HpiFitResult."
-    },
-    {
-      "name": "HpiFitResult",
-      "header": "inv/hpi/inv_hpi_fit.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_hpi",
-      "example_state": "built",
-      "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi"
-      ],
-      "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_usage",
-        "ex_inv_hpi/main.cpp#inv_hpi_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/hpi-fit-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvHpiFit",
-      "header": "inv/hpi/inv_hpi_fit.h",
+      "name": "ECD",
+      "header": "inv/dipole_fit/ecd.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
-      "registry_status": "done",
-      "test": "test_hpiFit",
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_dipole_fit",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_dipole_fit"
+      ],
+      "snippets": [
+        "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/ecd.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "FocalDipole",
+      "header": "inv/focal_dipole.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/focal-dipole.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HPIDataUpdater",
+      "header": "inv/hpi/hpi_data_updater.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_hpi_data_updater",
       "test_resolves": true,
       "example": "ex_inv_hpi",
       "example_state": "built",
@@ -8872,93 +8376,94 @@
         "ex_inv_hpi"
       ],
       "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_usage",
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-hpi-fit.mdx",
+      "api_page": "doc/website/docs/api/inv/hpi-data-updater.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HPIDipoleFitter",
+      "header": "inv/hpi/hpi_dipole_fitter.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_hpi",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_hpi"
+      ],
+      "snippets": [
+        "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/hpi-dipole-fitter.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HPICoilFit",
+      "header": "inv/hpi/hpi_fit.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [
+        "ex_hpiFit",
+        "ex_inv_hpi"
+      ],
+      "snippets": [
+        "ex_inv_hpi/main.cpp#inv_hpi_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/hpi-coil-fit.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Per-coil dipole record HPIFit passes between its private fit steps; callers read HPIFit."
+    },
+    {
+      "name": "HPIFit",
+      "header": "inv/hpi/hpi_fit.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_hpi_fit",
+      "test_resolves": true,
+      "example": "ex_inv_hpi",
+      "example_state": "built",
+      "including_examples": [
+        "ex_hpiFit",
+        "ex_inv_hpi"
+      ],
+      "snippets": [
+        "ex_inv_hpi/main.cpp#inv_hpi_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/hpi-fit.mdx",
       "python_equiv": "mne.chpi",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "DipFitError",
-      "header": "inv/hpi/inv_hpi_fit_data.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
-      "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/dip-fit-error.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-iteration residual record of the HPI dipole fit inside InvHpiFitData; internal to the fit."
-    },
-    {
-      "name": "HPISortStruct",
-      "header": "inv/hpi/inv_hpi_fit_data.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
-      "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/hpi-sort-struct.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Sort key InvHpiFitData uses to match coil fits to expected positions; internal to the HPI fit."
-    },
-    {
-      "name": "InvHpiFitData",
-      "header": "inv/hpi/inv_hpi_fit_data.h",
+      "name": "HPIModelParameters",
+      "header": "inv/hpi/hpi_model_parameters.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_hpi",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
-      "snippets": [
-        "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-hpi-fit-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvHpiModelParameters",
-      "header": "inv/hpi/inv_hpi_model_parameters.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_hpi_model_parameters",
+      "test_resolves": true,
       "example": "ex_inv_hpi",
       "example_state": "built",
       "including_examples": [
@@ -8967,14 +8472,38 @@
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-hpi-model-parameters.mdx",
+      "api_page": "doc/website/docs/api/inv/hpi-model-parameters.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvSensorSet",
-      "header": "inv/hpi/inv_sensor_set.h",
+      "name": "HPISensorSet",
+      "header": "inv/hpi/hpi_sensor_set.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_hpi_sensor_set",
+      "test_resolves": true,
+      "example": "ex_inv_hpi",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_hpi"
+      ],
+      "snippets": [
+        "ex_inv_hpi/main.cpp#inv_sensor_set_usage",
+        "ex_inv_hpi/main.cpp#inv_sensor_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/hpi-sensor-set.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "HPISensorSetCreator",
+      "header": "inv/hpi/hpi_sensor_set.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -8991,38 +8520,14 @@
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage",
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-sensor-set.mdx",
+      "api_page": "doc/website/docs/api/inv/hpi-sensor-set-creator.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvSensorSetCreator",
-      "header": "inv/hpi/inv_sensor_set.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_hpi",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
-      "snippets": [
-        "ex_inv_hpi/main.cpp#inv_sensor_set_usage",
-        "ex_inv_hpi/main.cpp#inv_sensor_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-sensor-set-creator.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvSignalModel",
-      "header": "inv/hpi/inv_signal_model.h",
+      "name": "HPISignalModel",
+      "header": "inv/hpi/hpi_signal_model.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9038,7 +8543,7 @@
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_signal_model_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-signal-model.mdx",
+      "api_page": "doc/website/docs/api/inv/hpi-signal-model.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -9067,27 +8572,6 @@
       "exempt_reason": null
     },
     {
-      "name": "InvConnectivity",
-      "header": "inv/inv_connectivity.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-connectivity.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "InvConvenience",
       "header": "inv/inv_convenience.h",
       "library": "inv",
@@ -9107,34 +8591,6 @@
       ],
       "api_page": "doc/website/docs/api/inv/inv-convenience.mdx",
       "python_equiv": "mne.minimum_norm.apply_inverse_epochs / apply_inverse_raw / apply_inverse_cov",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvCorticalMap",
-      "header": "inv/inv_cortical_map.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne_raw"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#mne_cortical_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-cortical-map.mdx",
-      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -9277,50 +8733,6 @@
       "exempt_reason": null
     },
     {
-      "name": "InvFocalDipole",
-      "header": "inv/inv_focal_dipole.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-focal-dipole.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvLabelTimeCourse",
-      "header": "inv/inv_label_time_course.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_label_time_course",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_label_time_course_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-label-time-course.mdx",
-      "python_equiv": "mne.extract_label_time_course",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "InvMeasData",
       "header": "inv/inv_meas_data.h",
       "library": "inv",
@@ -9411,99 +8823,6 @@
       "python_equiv": null,
       "example_eligible": false,
       "exempt_reason": "registry: Scratch record inside InvProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use InvProjOp."
-    },
-    {
-      "name": "InvOperator",
-      "header": "inv/inv_operator.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_tool_inverse_operator",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-operator.mdx",
-      "python_equiv": "mne.InverseOperator",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvRegionMT",
-      "header": "inv/inv_operator.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-region-mt.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region work item of the parallel KMeans clustering in InvOperator::cluster_kernel; built and consumed only there."
-    },
-    {
-      "name": "InvRegionMTOut",
-      "header": "inv/inv_operator.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-region-mt-out.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Per-region result of the parallel KMeans clustering in InvOperator::cluster_kernel; consumed only there."
     },
     {
       "name": "InvProjOp",
@@ -9598,8 +8917,321 @@
       "exempt_reason": null
     },
     {
-      "name": "InvResolutionMatrix",
-      "header": "inv/inv_resolution_matrix.h",
+      "name": "InvSparseNamedMatrix",
+      "header": "inv/inv_sparse_named_matrix.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_deriv_set_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-sparse-named-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InverseOperator",
+      "header": "inv/inverse_operator.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_tool_inverse_operator",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_dsp_rt",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inverse_mne",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage",
+        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
+      ],
+      "api_page": "doc/website/docs/api/inv/inverse-operator.mdx",
+      "python_equiv": "mne.InverseOperator",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "LabelTimeCourse",
+      "header": "inv/label_time_course.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_label_time_course",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_label_time_course_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/label-time-course.mdx",
+      "python_equiv": "mne.extract_label_time_course",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CMNE",
+      "header": "inv/minimum_norm/cmne.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_cmne",
+      "test_resolves": true,
+      "example": "ex_inverse_cmne",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inverse_cmne"
+      ],
+      "snippets": [
+        "ex_inverse_cmne/main.cpp#inv_cmne_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/cmne.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CMNESettings",
+      "header": "inv/minimum_norm/cmne_settings.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_cmne",
+      "test_resolves": true,
+      "example": "ex_inverse_cmne",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inverse_cmne"
+      ],
+      "snippets": [
+        "ex_inverse_cmne/main.cpp#inv_cmne_settings_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/cmne-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+    },
+    {
+      "name": "MinimumNorm",
+      "header": "inv/minimum_norm/minimum_norm.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_compute_raw_inverse",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne",
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_disp_3D",
+        "ex_histogram",
+        "ex_inv_api",
+        "ex_inverse_mne",
+        "ex_inverse_mne_raw",
+        "ex_make_inverse_operator"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/minimum-norm.mdx",
+      "python_equiv": "mne.minimum_norm.apply_inverse",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SourceMorph",
+      "header": "inv/morph/source_morph.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_source_morph",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#source_morph_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/source-morph.mdx",
+      "python_equiv": "mne.SourceMorph",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MUSICDipole",
+      "header": "inv/rap_music/music_dipole.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_beamformer",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inv_beamformer",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
+        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/music-dipole.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MUSICDipolePair",
+      "header": "inv/rap_music/music_dipole.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_beamformer",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inv_beamformer",
+        "ex_inverse_pwl_rap_music",
+        "ex_inverse_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
+        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/music-dipole-pair.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PowellRAPMUSIC",
+      "header": "inv/rap_music/powell_rap_music.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_beamformer",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_pwl_rap_music_raw",
+        "ex_inv_beamformer",
+        "ex_inverse_pwl_rap_music",
+        "ex_roi_clustered_inverse_pwl_rap_music",
+        "ex_st_clustered_inverse_pwl_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/powell-rapmusic.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "RAPMUSIC",
+      "header": "inv/rap_music/rap_music.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_inv_dipole_rap_mne",
+      "test_resolves": true,
+      "example": "ex_inv_beamformer",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_rap_music_raw",
+        "ex_inv_beamformer",
+        "ex_inverse_rap_music"
+      ],
+      "snippets": [
+        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/rapmusic.mdx",
+      "python_equiv": "mne.beamformer.rap_music",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TRAPMUSIC",
+      "header": "inv/rap_music/trap_music.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_trap_music",
+      "test_resolves": true,
+      "example": "ex_inv_beamformer",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_beamformer"
+      ],
+      "snippets": [
+        "ex_inv_beamformer/main.cpp#inv_trap_music_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/trapmusic.mdx",
+      "python_equiv": "mne.beamformer.trap_music",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ResolutionMatrix",
+      "header": "inv/resolution_matrix.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9613,16 +9245,39 @@
         "ex_inv_api"
       ],
       "snippets": [
-        "ex_inv_api/main.cpp#inv_resolution_matrix_usage"
+        "ex_inv_api/main.cpp#inv_resolution_matrix_usage",
+        "ex_inv_api/main.cpp#mne_cortical_map_usage",
+        "ex_inv_api/main.cpp#resolution_metrics_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-resolution-matrix.mdx",
+      "api_page": "doc/website/docs/api/inv/resolution-matrix.mdx",
       "python_equiv": "mne.minimum_norm.make_inverse_resolution_matrix",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvSourceCoupling",
-      "header": "inv/inv_source_coupling.h",
+      "name": "SourceConnectivity",
+      "header": "inv/source_connectivity.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/source-connectivity.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SourceCoupling",
+      "header": "inv/source_coupling.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9636,14 +9291,14 @@
       "snippets": [
         "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-source-coupling.mdx",
+      "api_page": "doc/website/docs/api/inv/source-coupling.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvSourceEstimate",
-      "header": "inv/inv_source_estimate.h",
+      "name": "SourceEstimate",
+      "header": "inv/source_estimate.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9680,20 +9335,20 @@
         "ex_inv_api/main.cpp#inv_minimum_norm_usage",
         "ex_inv_api/main.cpp#inv_source_estimate_io_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-source-estimate.mdx",
+      "api_page": "doc/website/docs/api/inv/source-estimate.mdx",
       "python_equiv": "mne.SourceEstimate",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvSourceEstimateIO",
-      "header": "inv/inv_source_estimate_io.h",
+      "name": "SourceToken",
+      "header": "inv/source_token.h",
       "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
+      "kind": "header-only",
+      "exported": false,
       "registered": true,
-      "registry_status": "done",
-      "test": "test_source_estimate_io",
+      "registry_status": "documented",
+      "test": "test_source_token",
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
@@ -9701,39 +9356,135 @@
         "ex_inv_api"
       ],
       "snippets": [
-        "ex_inv_api/main.cpp#inv_source_estimate_io_usage"
+        "ex_inv_api/main.cpp#inv_source_estimate_token_usage",
+        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-source-estimate-io.mdx",
-      "python_equiv": "mne.SourceEstimate.save / read",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvSparseNamedMatrix",
-      "header": "inv/inv_sparse_named_matrix.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-sparse-named-matrix.mdx",
+      "api_page": "doc/website/docs/api/inv/source-token.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvSssData",
-      "header": "inv/inv_sss_data.h",
+      "name": "SourceTokenizeOptions",
+      "header": "inv/source_token.h",
+      "library": "inv",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_source_estimate_token_usage",
+        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/source-tokenize-options.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "GammaMAP",
+      "header": "inv/sparse/gamma_map.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_inv_sparse",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_gamma_map_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/gamma-map.mdx",
+      "python_equiv": "mne.inverse_sparse.gamma_map",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "MxNE",
+      "header": "inv/sparse/mxne.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_inv_sparse",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_sparse_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/mx-ne.mdx",
+      "python_equiv": "mne.inverse_sparse.mixed_norm",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TFMxNE",
+      "header": "inv/sparse/tf_mxne.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_tf_mxne",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
+        "ex_inv_api/main.cpp#inv_tf_mxne_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/tf-mx-ne.mdx",
+      "python_equiv": "mne.inverse_sparse.tf_mixed_norm",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TFMxNEParams",
+      "header": "inv/sparse/tf_mxne.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_tf_mxne",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_inv_api"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
+        "ex_inv_api/main.cpp#inv_tf_mxne_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/tf-mx-ne-params.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SSSInfo",
+      "header": "inv/sss_info.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9749,58 +9500,14 @@
       "snippets": [
         "ex_mne_api/main.cpp#mne_sss_data_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-sss-data.mdx",
+      "api_page": "doc/website/docs/api/inv/sss-info.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvToken",
-      "header": "inv/inv_token.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_source_estimate_token_usage",
-        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-token.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvTokenizeOptions",
-      "header": "inv/inv_token.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_source_estimate_token_usage",
-        "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-tokenize-options.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvVectorSourceEstimate",
-      "header": "inv/inv_vector_source_estimate.h",
+      "name": "VectorSourceEstimate",
+      "header": "inv/vector_source_estimate.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9816,14 +9523,14 @@
       "snippets": [
         "ex_inv_api/main.cpp#inv_vector_source_estimate_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-vector-source-estimate.mdx",
+      "api_page": "doc/website/docs/api/inv/vector-source-estimate.mdx",
       "python_equiv": "mne.VectorSourceEstimate",
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "InvVolumeSourceEstimate",
-      "header": "inv/inv_volume_source_estimate.h",
+      "name": "VolSourceEstimate",
+      "header": "inv/vol_source_estimate.h",
       "library": "inv",
       "kind": "exported-class",
       "exported": true,
@@ -9839,490 +9546,8 @@
       "snippets": [
         "ex_inv_api/main.cpp#inv_volume_source_estimate_usage"
       ],
-      "api_page": "doc/website/docs/api/inv/inv-volume-source-estimate.mdx",
+      "api_page": "doc/website/docs/api/inv/vol-source-estimate.mdx",
       "python_equiv": "mne.VolumeSourceEstimate",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvCMNE",
-      "header": "inv/minimum_norm/inv_cmne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_inv_cmne",
-      "test_resolves": true,
-      "example": "ex_inverse_cmne",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inverse_cmne"
-      ],
-      "snippets": [
-        "ex_inverse_cmne/main.cpp#inv_cmne_usage",
-        "ex_inverse_cmne/main.cpp#inv_cmne_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-cmne.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvCMNEResult",
-      "header": "inv/minimum_norm/inv_cmne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inverse_cmne",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inverse_cmne"
-      ],
-      "snippets": [
-        "ex_inverse_cmne/main.cpp#inv_cmne_usage",
-        "ex_inverse_cmne/main.cpp#inv_cmne_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-cmne-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvCMNESettings",
-      "header": "inv/minimum_norm/inv_cmne_settings.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inverse_cmne",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inverse_cmne"
-      ],
-      "snippets": [
-        "ex_inverse_cmne/main.cpp#inv_cmne_settings_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-cmne-settings.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
-    },
-    {
-      "name": "InvMinimumNorm",
-      "header": "inv/minimum_norm/inv_minimum_norm.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_compute_raw_inverse",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_disp_3D",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw",
-        "ex_make_inverse_operator"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_minimum_norm_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-minimum-norm.mdx",
-      "python_equiv": "mne.minimum_norm.apply_inverse",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "SourceMorph",
-      "header": "inv/morph/source_morph.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_source_morph",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#source_morph_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/source-morph.mdx",
-      "python_equiv": "mne.SourceMorph",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvDipole",
-      "header": "inv/rap_music/inv_dipole.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-dipole.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvDipolePair",
-      "header": "inv/rap_music/inv_dipole.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-dipole-pair.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvPwlRapMusic",
-      "header": "inv/rap_music/inv_pwl_rap_music.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_pwl_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-pwl-rap-music.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvRapMusic",
-      "header": "inv/rap_music/inv_rap_music.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_inv_dipole_rap_mne",
-      "test_resolves": true,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-rap-music.mdx",
-      "python_equiv": "mne.beamformer.rap_music",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "Pair",
-      "header": "inv/rap_music/inv_rap_music.h",
-      "library": "inv",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_rap_music"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/pair.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Internal index pair of the RAP-MUSIC source-pair search; only appears in protected InvRapMusic helpers."
-    },
-    {
-      "name": "InvTrapMusic",
-      "header": "inv/rap_music/inv_trap_music.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_trap_music",
-      "test_resolves": true,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_beamformer"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_trap_music_usage",
-        "ex_inv_beamformer/main.cpp#inv_trap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-trap-music.mdx",
-      "python_equiv": "mne.beamformer.trap_music",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "TrapMusicDipole",
-      "header": "inv/rap_music/inv_trap_music.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_beamformer",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_beamformer"
-      ],
-      "snippets": [
-        "ex_inv_beamformer/main.cpp#inv_trap_music_usage",
-        "ex_inv_beamformer/main.cpp#inv_trap_music_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/trap-music-dipole.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvGammaMap",
-      "header": "inv/sparse/inv_gamma_map.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_inv_sparse",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_gamma_map_usage",
-        "ex_inv_api/main.cpp#inv_gamma_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-gamma-map.mdx",
-      "python_equiv": "mne.inverse_sparse.gamma_map",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvGammaMapResult",
-      "header": "inv/sparse/inv_gamma_map.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_gamma_map_usage",
-        "ex_inv_api/main.cpp#inv_gamma_map_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-gamma-map-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvMxne",
-      "header": "inv/sparse/inv_mxne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_inv_sparse",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_sparse_usage",
-        "ex_inv_api/main.cpp#inv_sparse_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-mxne.mdx",
-      "python_equiv": "mne.inverse_sparse.mixed_norm",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvMxneResult",
-      "header": "inv/sparse/inv_mxne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_sparse_usage",
-        "ex_inv_api/main.cpp#inv_sparse_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-mxne-result.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvTfMxne",
-      "header": "inv/sparse/inv_tf_mxne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "done",
-      "test": "test_tf_mxne",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-tf-mxne.mdx",
-      "python_equiv": "mne.inverse_sparse.tf_mixed_norm",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvTfMxneParams",
-      "header": "inv/sparse/inv_tf_mxne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-tf-mxne-params.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvTfMxneResult",
-      "header": "inv/sparse/inv_tf_mxne.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage",
-        "ex_inv_api/main.cpp#inv_tf_mxne_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-tf-mxne-result.mdx",
-      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -11214,7 +10439,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "done",
-      "test": "test_hpiFit",
+      "test": "test_hpi_fit",
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
@@ -11954,6 +11179,7 @@
       "example": "ex_mri",
       "example_state": "built",
       "including_examples": [
+        "ex_mne_api",
         "ex_mri"
       ],
       "snippets": [
@@ -11978,6 +11204,7 @@
       "example": "ex_mri",
       "example_state": "built",
       "including_examples": [
+        "ex_mne_api",
         "ex_mri"
       ],
       "snippets": [
@@ -12345,29 +11572,6 @@
       ],
       "api_page": "doc/website/docs/api/stats/multiple-comparison-correction.mdx",
       "python_equiv": "mne.stats.bonferroni_correction, mne.stats.fdr_correction",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "StatsSourceMetrics",
-      "header": "stats/stats_source_metrics.h",
-      "library": "stats",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_stats",
-      "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
-      "snippets": [
-        "ex_stats/main.cpp#stats_source_metrics_usage"
-      ],
-      "api_page": "doc/website/docs/api/stats/stats-source-metrics.mdx",
-      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -13109,7 +12313,7 @@
       "api_page": "doc/website/docs/api/viz-qt/surface-view.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Qt host of any viz::SurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers."
+      "exempt_reason": "registry: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers."
     },
     {
       "name": "Bar",
@@ -16836,6 +16040,63 @@
       "exempt_reason": "registry: Plain uniform-block value type of the trace overlay shader, written by TraceFrameBuilder."
     },
     {
+      "name": "RenderSurface",
+      "header": "viz/host/render_surface.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/render-surface.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Interface a backend implements to host a view; mne::viz::sdl::SdlHost implements it and ex_scene_sdl uses it."
+    },
+    {
+      "name": "RenderSurfaceClient",
+      "header": "viz/host/render_surface.h",
+      "library": "viz",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/render-surface-client.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Interface of a hosted view; TraceViewClient implements it and ex_scene_sdl shows one in SDL."
+    },
+    {
+      "name": "RenderSurfaceSize",
+      "header": "viz/host/render_surface.h",
+      "library": "viz",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_viz_trace_view",
+      "test_resolves": true,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/viz/render-surface-size.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "registry: Size value of RenderSurface; passed by every backend to RenderSurfaceClient::resize()."
+    },
+    {
       "name": "RtRawBrowser",
       "header": "viz/host/rt_raw_browser.h",
       "library": "viz",
@@ -16903,63 +16164,6 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
-    },
-    {
-      "name": "Surface",
-      "header": "viz/host/surface.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_trace_view",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/surface.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Interface a backend implements to host a view; mne::viz::sdl::SdlHost implements it and ex_scene_sdl uses it."
-    },
-    {
-      "name": "SurfaceClient",
-      "header": "viz/host/surface.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_trace_view",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/surface-client.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Interface of a hosted view; TraceViewClient implements it and ex_scene_sdl shows one in SDL."
-    },
-    {
-      "name": "SurfaceSize",
-      "header": "viz/host/surface.h",
-      "library": "viz",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_trace_view",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz/surface-size.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Size value of Surface; passed by every backend to SurfaceClient::resize()."
     },
     {
       "name": "TraceBrowserClient",

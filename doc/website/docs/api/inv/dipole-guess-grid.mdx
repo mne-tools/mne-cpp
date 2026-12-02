@@ -1,0 +1,145 @@
+---
+id: dipole-guess-grid
+title: "mne::DipoleGuessGrid"
+sidebar_label: DipoleGuessGrid
+sidebar_position: 28
+---
+
+# DipoleGuessGrid
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/dipole_guess_grid.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_guess_grid.h)
+
+`#include <mne/inv/dipole_guess_grid.h>`
+
+```cpp
+class mne::DipoleGuessGrid
+```
+
+Implements [`DipoleGuessGrid`](/docs/api/inv/dipole-guess-grid) (Replaces *guessData,guessDataRec struct of MNE-C fit_types.h).
+
+Precomputed guess point grid with forward fields for initial dipole position candidates.
+
+```cpp title="src/examples/ex_inv_dipole_fit/main.cpp"
+// MEG channels and SSP projectors from the sample file, sphere at (0, 0, 40) mm, ad-hoc noise
+// (5e-13 T/m gradiometers, 20 fT magnetometers).
+Vector3f r0(0.0f, 0.0f, 0.04f);
+std::unique_ptr<DipoleFitData> fitData(DipoleFitData::setup_dipole_fit_data(
+    {}, sampleAve.toStdString(), {}, &r0, nullptr, false, {}, {},
+    5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, {sampleAve.toStdString()}, true, false));
+MatrixXf gain(fitData->nmeg, 3);
+const bool fieldOk = DipoleFitData::compute_dipole_field(*fitData, truePos, false, gain) == 0; // projected, not whitened
+VectorXf field = gain * trueMoment;
+
+DipoleGuessGrid guesses({}, {}, 0.0f, 0.02f, 0.015f, fitData.get(), 0.08f); // 15 mm grid in an 80 mm sphere
+std::unique_ptr<DipoleForward> atTruth(DipoleFitData::dipole_forward_one(fitData.get(), truePos, nullptr));
+ECD dipole;
+VectorXf b = field; // fit_one projects and whitens in place
+const bool fitted = DipoleFitData::fit_one(fitData.get(), &guesses, 0.0f, b, false, dipole);
+```
+
+---
+
+## Public Methods
+
+### DipoleGuessGrid()
+
+Constructs the Guess Data Refactored: new_guess_data (dipole_fit_setup.c).
+
+---
+
+### DipoleGuessGrid()
+
+Deleted — non-copyable due to unique_ptr members.
+
+---
+
+### operator=()
+
+---
+
+### DipoleGuessGrid(guessname, guess_surfname, mindist, exclude, grid, f, guessrad)
+
+Constructs the Guess Data from given Data Refactored: make_guess_data (dipole_fit_setup.c).
+
+**Parameters:**
+
+- **guessname** : *const std::filesystem::path &*
+  File with a predefined guess point set (empty = build a grid).
+
+- **guess_surfname** : *const std::filesystem::path &*
+  Surface file bounding the guess grid (empty = inner skull of the BEM, or a sphere).
+
+- **mindist** : *float*
+  Minimum distance of guess points from the bounding surface (m).
+
+- **exclude** : *float*
+  Exclude guess points closer than this to the sphere origin (m).
+
+- **grid** : *float*
+  Spacing of the guess grid (m).
+
+- **f** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
+  [`Dipole`](/docs/api/inv/dipole) fit data providing the forward model.
+
+- **guessrad** : *float*
+  Radius of the spherical guess volume when no surface bounds it (m).
+
+---
+
+### ~DipoleGuessGrid()
+
+Destroys the Guess Data description Refactored: free_guess_data (dipole_fit_setup.c).
+
+---
+
+### compute_guess_fields(f)
+
+Once the guess locations have been set up we can compute the fields Refactored: compute_guess_fields (dipole_fit_setup.c).
+
+**Parameters:**
+
+- **f** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
+  [`Dipole`](/docs/api/inv/dipole) Fit Data to the Compute Guess Fields.
+
+**Returns:**
+
+- *bool* — true when successful.
+
+---
+
+## Example
+
+- Start here: [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx) — Inverse library: equivalent current dipole fitting in a sphere model.
+- Full source: [`src/examples/ex_inv_dipole_fit/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_dipole_fit/main.cpp)
+- Build target: `ex_inv_dipole_fit` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
+
+Inverse library: equivalent current dipole fitting in a sphere model.
+
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 120"
+ * @param[in] r0           Centre of the sphere model.
+ * @param[in] info         Measurement info of the channels.
+ */
+void write_dipole_fit_figure(DipoleFitData& fitData, DipoleGuessGrid& guesses, const MatrixXf& gain, const Vector3f& truePos, const Vector3f& trueMoment,
+                             const Vector3f& r0, const Info& info)
+{
+    // A quarter of the ad-hoc noise of the fitting data: 5e-13 T/m on gradiometers, 20 fT on magnetometers
+    VectorXf noiseStd(fitData.nmeg);
+    for (int c = 0; c < fitData.nmeg; ++c) {
+        const int index = mne::index_of(info.ch_names, fitData.ch_names[static_cast<std::size_t>(c)]);
+        const bool gradiometer = index >= 0 && info.chs[static_cast<std::size_t>(index)].unit == FIFF_UNIT_T_M;
+        noiseStd(c) = 0.25f * (gradiometer ? 5e-13f : 20e-15f);
+    }
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

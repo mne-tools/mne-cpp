@@ -159,6 +159,20 @@ ok &= expect(mgh.dims() == std::array<int, 3>{6, 5, 4} && (vox2rasMm - nibabelAf
              "MGZ: 6x5x4 voxels, vox2ras and voxel (2,3,1) = 82 match nibabel");
 ````
 
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 384"
+// A FreeSurfer surface with its curvature and the volume geometry from the file footer
+const auto white = SourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
+const MRIVolume& geometry = *white->vol_geom; // sizes and centre in mm, as in the file
+// nibabel.freesurfer.read_geometry(read_metadata=True): 155407 vertices, 310810 triangles, volume 256^3,
+// cras (-5.27361, 9.03909, -27.288) mm; read_morph_data(lh.curv).sum() = -5976.48
+ok &= expect(white && white->np == 155407 && white->ntri == 310810 && geometry.rasGood && geometry.width == 256 && geometry.depth == 256 && near(geometry.c_ras[0], -5.27361298, 1e-3) && near(geometry.c_ras[2], -27.28796387, 1e-3) && near(white->curv.cast<double>().sum(), -5976.4834, 1e-5),
+             "SourceSpace::load_surface reads lh.white like nibabel read_geometry");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

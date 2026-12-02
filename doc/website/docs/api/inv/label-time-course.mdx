@@ -1,0 +1,107 @@
+---
+id: label-time-course
+title: "mne::LabelTimeCourse"
+sidebar_label: LabelTimeCourse
+sidebar_position: 16
+---
+
+# LabelTimeCourse
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/label_time_course.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/label_time_course.h)
+
+:::info[Python equivalent]
+`mne.extract_label_time_course` in MNE-Python.
+:::
+
+`#include <mne/inv/label_time_course.h>`
+
+```cpp
+class mne::LabelTimeCourse
+```
+
+Extract ROI-level time courses from vertex-level source estimates.
+
+Provides the five standard aggregation modes used in MNE-Python's `extract_label_time_course()`:
+
+- **mean**: Simple average across vertices in the label.
+- **mean_flip**: Mean with sign-flip so that dominant orientation is positive.
+- **pca_flip**: First PCA component, flipped to align with dominant sign.
+- **max**: Maximum absolute value at each time point.
+- **auto**: mean_flip for scalar STCs.
+
+```cpp title="src/examples/ex_inv_api/main.cpp"
+const MatrixXd labelMean = LabelTimeCourse::extract(stc, {v1}, "mean");      // 1 x 421
+const MatrixXd labelMax = LabelTimeCourse::extract(stc, {v1}, "max");        // the largest |value| per sample
+const MatrixXd labelFlip = LabelTimeCourse::extract(stc, {v1}, "mean_flip"); // signs flipped by the patch normals
+```
+
+---
+
+## Static Methods
+
+### extract(stc, labels, sMode, bAllowEmpty)
+
+Extract label time courses from a source estimate.
+
+**Parameters:**
+
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
+  Source estimate (vertices × times).
+
+- **labels** : *const std::vector&lt; [Label](/docs/api/fs/label) &gt; &*
+  List of labels defining ROIs.
+
+- **sMode** : *std::string_view*
+  Aggregation mode: "mean", "mean_flip", "pca_flip", "max", "auto".
+
+- **bAllowEmpty** : *bool*
+  If true, empty labels produce zero rows; if false, skip them.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — Matrix of shape (n_labels × n_times).
+
+---
+
+### computeSignFlip(stcData)
+
+Compute sign-flip vector for a label based on vertex normals.
+
+For surface source spaces, the sign of each vertex's contribution should be flipped if its normal opposes the dominant direction in the label. This ensures coherent averaging.
+
+**Parameters:**
+
+- **stcData** : *const Eigen::MatrixXd &*
+  Source data for the label vertices (n_verts × n_times).
+
+**Returns:**
+
+- *Eigen::VectorXd* — Sign vector (+1 or -1 per vertex).
+
+---
+
+## Example
+
+- Start here: [ex_inv_api](../../examples/inv/ex_inv_api.mdx) — Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+- Full source: [`src/examples/ex_inv_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_api/main.cpp)
+- Build target: `ex_inv_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_api](../../examples/inv/ex_inv_api.mdx)
+
+Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
+
+````cpp title="src/examples/ex_inv_api/main.cpp, line 344"
+    chart.set_y_label("dSPM");
+    const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
+    viz::FigureWriter::save(chart.render(900, 460, metrics, viz::Font{"", 0.0, 13.0}), "label_time_courses",
+                            "Time course of the left V1 label from the dSPM estimate with LabelTimeCourse: the mean over its sources, the "
+                            "largest value per sample and the mean with signs flipped to align the source orientations.");
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,208 @@
+---
+id: powell-rapmusic
+title: "mne::PowellRAPMUSIC"
+sidebar_label: PowellRAPMUSIC
+sidebar_position: 32
+---
+
+# PowellRAPMUSIC
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/rap_music/powell_rap_music.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/powell_rap_music.h)
+
+`#include <mne/inv/powell_rap_music.h>`
+
+<Connections topics={["rap-music"]} context="api" current="PowellRAPMUSIC" />
+
+```cpp
+class mne::PowellRAPMUSIC
+```
+
+Powell-accelerated RAP MUSIC variant using gradient-free optimization for refined dipole fitting.
+
+ToDo Detailed description
+
+```cpp title="src/examples/ex_inv_beamformer/main.cpp"
+// Noise-free data from the two sources with different time courses; RAP-MUSIC scans source pairs.
+const int nSamples = 60;
+MatrixXd measured(G.rows(), nSamples);
+for (int t = 0; t < nSamples; ++t)
+    measured.col(t) = g1 * std::sin(0.21 * t) + g2 * std::sin(0.53 * t + 0.4);
+std::vector<MUSICDipolePair<double>> pairs;
+RAPMUSIC rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
+rap.calculateInverse(measured, pairs);
+std::vector<MUSICDipolePair<double>> powellPairs;
+PowellRAPMUSIC pwlRap(fwd, false, 1, 0.5); // Powell coordinate search: far fewer pairs, may stop at a local optimum
+pwlRap.calculateInverse(measured, powellPairs);
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    RAPMUSIC <|-- PowellRAPMUSIC
+    click RAPMUSIC href "../../inv/rapmusic/"
+```
+
+---
+
+## Public Methods
+
+### PowellRAPMUSIC()
+
+Default constructor creates an empty POWELL RAP MUSIC algorithm which still needs to be initialized.
+
+---
+
+### PowellRAPMUSIC(p_pFwd, p_bSparsed, p_iN, p_dThr)
+
+Constructor which initializes the POWELL RAP MUSIC algorithm with the given model.
+
+**Parameters:**
+
+- **p_pFwd** : *[Forward](/docs/api/fwd/forward) &*
+  The model which contains the gain matrix and its corresponding grid matrix.
+
+- **p_bSparsed** : *bool*
+  True when sparse matrices should be used.
+
+- **p_iN** : *int*
+  The number (default 2) of uncorrelated sources, which should be found. Starting with. the strongest.
+
+- **p_dThr** : *double*
+  The correlation threshold (default 0.5) at which the search for sources stops.
+
+---
+
+### ~PowellRAPMUSIC()
+
+---
+
+### calculateInverse(p_fiffEvoked, pick_normal)
+
+Note: Since they are virtual they have to be implemented to be called.
+
+Even so the base class RAP MUSIC implementation is called.
+
+**Parameters:**
+
+- **p_fiffEvoked** : *const [Evoked](/docs/api/core/evoked) &*
+  [`Evoked`](/docs/api/core/evoked) data to localize.
+
+- **pick_normal** : *bool*
+  Keep only the component normal to the cortex.
+
+---
+
+### calculateInverse(data, tmin, tstep, pick_normal)
+
+Note: Since they are virtual they have to be implemented to be called.
+
+Even so the base class RAP MUSIC implementation is called.
+
+**Parameters:**
+
+- **data** : *const Eigen::MatrixXd &*
+  Measurement data (channels x samples).
+
+- **tmin** : *float*
+  Time of the first sample in seconds.
+
+- **tstep** : *float*
+  Time between samples in seconds.
+
+- **pick_normal** : *bool*
+  Keep only the component normal to the cortex.
+
+---
+
+### calculateInverse(p_matMeasurement, p_RapDipoles)
+
+---
+
+### getName()
+
+---
+
+## Static Methods
+
+### PowellOffset(p_iRow, p_iNumPoints)
+
+---
+
+### PowellIdxVec(p_iRow, p_iNumPoints, p_pVecElements)
+
+---
+
+## Example
+
+- Start here: [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx) — Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+- Full source: [`src/examples/ex_inv_beamformer/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_beamformer/main.cpp)
+- Build target: `ex_inv_beamformer` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
+
+Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 399"
+RAPMUSIC rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
+rap.calculateInverse(measured, pairs);
+std::vector<MUSICDipolePair<double>> powellPairs;
+PowellRAPMUSIC pwlRap(fwd, false, 1, 0.5); // Powell coordinate search: far fewer pairs, may stop at a local optimum
+pwlRap.calculateInverse(measured, powellPairs);
+ok &= expect(pairs.size() == 1 && isPair(pairs[0], 10, 50) && pairs[0].m_vCorrelation > 1.0 - 1e-6 && powellPairs.size() == 1 && powellPairs[0].m_vCorrelation > 0.99,
+             std::format("RAPMUSIC/PowellRAPMUSIC/MUSICDipolePair: the exhaustive scan finds sources 10 and 50 (correlation 1), Powell a pair at {:.4f}", powellPairs.empty() ? 0.0 : powellPairs[0].m_vCorrelation));
+````
+
+### [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx)
+
+Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
+
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 372"
+ *
+ * @return Whether the figures were written.
+ */
+bool writeWindowFigures(const PowellRAPMUSIC& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const Forward& fwd,
+                        FreeSurferSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+{
+    if (window <= 0 || data.cols() < window) {
+        return false;
+    }
+    const Eigen::Index windows = (data.cols() + window - 1) / window;
+    std::vector<double> centres;
+    std::vector<std::vector<MUSICDipolePair<double>>> found;
+    centres.reserve(static_cast<std::size_t>(windows));
+    found.reserve(static_cast<std::size_t>(windows));
+````
+
+### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
+
+Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 374"
+ *
+ * @return Whether the figures were written.
+ */
+bool writeWindowFigures(const PowellRAPMUSIC& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const Forward& fwd,
+                        FreeSurferSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
+{
+    if (window <= 0 || data.cols() < window) {
+        return false;
+    }
+    const Eigen::Index windows = (data.cols() + window - 1) / window;
+    std::vector<double> centres;
+    std::vector<std::vector<MUSICDipolePair<double>>> found;
+    centres.reserve(static_cast<std::size_t>(windows));
+    found.reserve(static_cast<std::size_t>(windows));
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

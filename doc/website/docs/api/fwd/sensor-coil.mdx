@@ -1,0 +1,180 @@
+---
+id: sensor-coil
+title: "mne::SensorCoil"
+sidebar_label: SensorCoil
+sidebar_position: 7
+---
+
+# SensorCoil
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/compute/sensor_coil.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/compute/sensor_coil.h)
+
+`#include <mne/fwd/sensor_coil.h>`
+
+```cpp
+class mne::SensorCoil
+```
+
+Implements [`SensorCoil`](/docs/api/fwd/sensor-coil) (replaces `fwdCoil` / `fwdCoilRec` from MNE-C ``fwd_types.h``).
+
+Single MEG sensor coil or EEG electrode — stores the coil-local frame and the (r_mag, cos_mag, w) integration-point triples that approximate the Biot-Savart surface integral over the coil area.
+
+```cpp title="src/examples/ex_fwd_api/main.cpp"
+auto templates = SensorCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
+auto coils = templates->create_meg_coils(meg, static_cast<int>(meg.size()), FWD_COIL_ACCURACY_ACCURATE, raw.info.dev_head_t);
+const SensorCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates
+```
+
+---
+
+## Public Methods
+
+### SensorCoil(p_np)
+
+Constructs the sensor coil.
+
+**Parameters:**
+
+- **p_np** : *int*
+  Number of integration points; rmag, cosmag and w are zero-initialized to this size.
+
+---
+
+### SensorCoil(p_FwdCoil)
+
+Copy constructor.
+
+**Parameters:**
+
+- **p_FwdCoil** : *const SensorCoil &*
+  Coil which should be copied.
+
+---
+
+### ~SensorCoil()
+
+Destroys the sensor coil description.
+
+---
+
+### is_axial_coil()
+
+Checks if this is an axial coil.
+
+**Returns:**
+
+- *bool* — True if axial coil, false otherwise.
+
+---
+
+### is_magnetometer_coil()
+
+Checks if this is an magnetometer.
+
+**Returns:**
+
+- *bool* — True if magnetometer, false otherwise.
+
+---
+
+### is_planar_coil()
+
+Checks if this is an planar coil.
+
+**Returns:**
+
+- *bool* — True if planar coil, false otherwise.
+
+---
+
+### is_eeg_electrode()
+
+Checks if this is an EEG electrode.
+
+**Returns:**
+
+- *bool* — True if EEG electrode, false otherwise.
+
+---
+
+### pos(j)
+
+Return a read-only map to the j-th integration point position (3 contiguous floats).
+
+**Parameters:**
+
+- **j** : *int*
+  Integration point index (0 to np - 1).
+
+**Returns:**
+
+- *Eigen::Map&lt; const Eigen::Vector3f &gt;* — Read-only view of row j of rmag, in m.
+
+---
+
+### dir(j)
+
+Return a read-only map to the j-th integration point direction cosine.
+
+**Parameters:**
+
+- **j** : *int*
+  Integration point index (0 to np - 1).
+
+**Returns:**
+
+- *Eigen::Map&lt; const Eigen::Vector3f &gt;* — Read-only view of row j of cosmag (unit direction vector).
+
+---
+
+## Static Methods
+
+### create_eeg_el(ch, t)
+
+Create an electrode definition.
+
+[`Transform`](/docs/api/core/transform) coordinate frame if so desired.
+
+**Parameters:**
+
+- **ch** : *const [ChannelInfo](/docs/api/core/channel-info) &*
+  Channel information to use.
+
+- **t** : *const [Transform](/docs/api/core/transform) &*
+  [`Transform`](/docs/api/core/transform) the points using this.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [SensorCoil](/docs/api/fwd/sensor-coil) &gt;* — The created coil.
+
+---
+
+## Example
+
+- Start here: [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx) — Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
+- Full source: [`src/examples/ex_fwd_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fwd_api/main.cpp)
+- Build target: `ex_fwd_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx)
+
+Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
+
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 311"
+auto templates = SensorCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
+auto coils = templates->create_meg_coils(meg, static_cast<int>(meg.size()), FWD_COIL_ACCURACY_ACCURATE, raw.info.dev_head_t);
+const SensorCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates
+// mne _create_meg_coils(accurate): 3012 planar gradiometer, 8 points, r0 (-106.15, 29.14, -14.73) mm
+ok &= expect(coils->ncoil() == 306 && first.type == 3012 && first.np == 8 && coils->is_planar_coil_type(first.type) && (first.r0 - Vector3f(-0.10614990f, 0.02914091f, -0.01472596f)).norm() < 1e-6f,
+             "SensorCoilSet/SensorCoil: 306 accurate MEG coils, MEG0113 a planar gradiometer with 8 points");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

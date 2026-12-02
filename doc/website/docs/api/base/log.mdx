@@ -241,7 +241,7 @@ Read a forward solution, print its gain matrix and source geometry, and cluster 
     Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
     return;
 }
-const FwdClusterInfo& info = hemisphere->cluster_info;
+const ForwardClusterInfo& info = hemisphere->cluster_info;
 const FreeSurferColorTable colortable = annotations[h].getColortable();
 const VectorXi labelIds = colortable.getLabelIds();
 const MatrixX4i rgba = colortable.getRGBAs();

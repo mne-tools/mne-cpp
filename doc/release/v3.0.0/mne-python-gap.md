@@ -95,7 +95,7 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 | `mne.grow_labels` | partial | LabelUtils::growCircularLabel | one seed set per call; no overlap=False or colors |
 | `mne.head_to_mni` | partial | mne (partial) | MNI transform limited |
 | `mne.head_to_mri` | partial | Transform::apply_inverse_trans (head -> MRI) x 1000 | kind='mri' only; kind='ras' and unscale are not ported. |
-| `mne.label_sign_flip` | partial | InvLabelTimeCourse::computeSignFlip | signs from data SVD, not source normals |
+| `mne.label_sign_flip` | partial | LabelTimeCourse::computeSignFlip | signs from data SVD, not source normals |
 | `mne.labels_to_stc` | partial | LabelUtils::labelsToStc | binary mask only; no per-label values |
 | `mne.pick_types` | partial | InfoBase::pick_types | only meg/eeg/stim flags; no eog/ecg/seeg… |
 | `mne.read_freesurfer_lut` | partial | AtlasLookup::initLookupTable | hard-coded subset; no LUT file parser |
@@ -190,39 +190,39 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 |---|---|---|---|
 | `mne.apply_forward_raw` | partial | mne::apply_forward | returns evoked-shaped data, no Raw object |
 | `mne.forward.apply_forward_raw` | partial | mne::apply_forward | returns evoked-shaped data, no Raw object |
-| `mne.forward.make_field_map` | partial | mne::FwdFieldMap::computeMegMapping/computeEegMapping | mapping matrices; no evoked/trans/subject wrapper |
-| `mne.forward.make_forward_dipole` | partial | ComputeFwd (partial) | dipole forward limited |
-| `mne.forward.restrict_forward_to_label` | partial | FwdSolution (partial) | label restriction limited |
-| `mne.forward.use_coil_def` | partial | FwdCoilSet::read_coil_defs | custom coil file readable; ComputeFwd path hard-coded |
-| `mne.make_field_map` | partial | mne::FwdFieldMap::computeMegMapping/computeEegMapping | mapping matrices; no evoked/trans/subject wrapper |
-| `mne.make_forward_dipole` | partial | ComputeFwd (partial) | dipole forward limited |
-| `mne.use_coil_def` | partial | FwdCoilSet::read_coil_defs | reader exists; ComputeFwd path hard-coded |
+| `mne.forward.make_field_map` | partial | mne::FieldMap::computeMegMapping/computeEegMapping | mapping matrices; no evoked/trans/subject wrapper |
+| `mne.forward.make_forward_dipole` | partial | ForwardSolver (partial) | dipole forward limited |
+| `mne.forward.restrict_forward_to_label` | partial | Forward (partial) | label restriction limited |
+| `mne.forward.use_coil_def` | partial | SensorCoilSet::read_coil_defs | custom coil file readable; ForwardSolver path hard-coded |
+| `mne.make_field_map` | partial | mne::FieldMap::computeMegMapping/computeEegMapping | mapping matrices; no evoked/trans/subject wrapper |
+| `mne.make_forward_dipole` | partial | ForwardSolver (partial) | dipole forward limited |
+| `mne.use_coil_def` | partial | SensorCoilSet::read_coil_defs | reader exists; ForwardSolver path hard-coded |
 | `mne.forward.restrict_forward_to_stc` | missing | — | stc restriction not ported |
 
 ### Inverse & Source Estimation
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.VolSourceEstimate` | partial | mne::InvVolumeSourceEstimate | no NIfTI export |
-| `mne.beamformer.Beamformer` | partial | mne::InvBeamformer | no save/read |
+| `mne.VolSourceEstimate` | partial | mne::VolSourceEstimate | no NIfTI export |
+| `mne.beamformer.Beamformer` | partial | mne::Beamformer | no save/read |
 | `mne.beamformer.apply_lcmv_cov` | partial | Lcmv (partial) | covariance source power |
 | `mne.grade_to_tris` | partial | generateIcoVertices | ico vertices only (file-private); no triangles returned |
-| `mne.inverse_sparse.gamma_map` | partial | InvGammaMap::compute | solver only; no evoked/forward/whitening wrapper |
-| `mne.inverse_sparse.mixed_norm` | partial | InvMxne::compute | IRLS solver only; no whitening/depth/debias |
-| `mne.inverse_sparse.tf_mixed_norm` | partial | mne::InvTfMxne::compute | dictionary of 2*nFreqs atoms at one time point, not mne's STFT Gabor frame; no whitening/depth/loose |
+| `mne.inverse_sparse.gamma_map` | partial | GammaMAP::compute | solver only; no evoked/forward/whitening wrapper |
+| `mne.inverse_sparse.mixed_norm` | partial | MxNE::compute | IRLS solver only; no whitening/depth/debias |
+| `mne.inverse_sparse.tf_mixed_norm` | partial | mne::TFMxNE::compute | dictionary of 2*nFreqs atoms at one time point, not mne's STFT Gabor frame; no whitening/depth/loose |
 | `mne.minimum_norm.compute_source_psd` | partial | mne::compute_source_psd | takes an STC; no raw→inverse→PSD pipeline |
-| `mne.minimum_norm.get_cross_talk` | partial | mne::InvResolutionMatrix::getCtf/getCtfs | raw rows only; no mode/n_comp/norm summaries or STC output |
-| `mne.minimum_norm.get_point_spread` | partial | mne::InvResolutionMatrix::getPsf/getPsfs | raw columns only; no mode/n_comp/norm summaries or STC output |
-| `mne.minimum_norm.resolution_metrics` | partial | mne::InvResolutionMatrix::peakLocalisationError/spatialSpread | peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode |
-| `mne.read_dipole` | partial | InvEcdSet::read_dipoles_dip | .dip only; .bdip is write-only |
-| `mne.read_source_estimate` | partial | InvSourceEstimate::read, read_w | .stc/.w only; no .h5 |
+| `mne.minimum_norm.get_cross_talk` | partial | mne::ResolutionMatrix::getCtf/getCtfs | raw rows only; no mode/n_comp/norm summaries or STC output |
+| `mne.minimum_norm.get_point_spread` | partial | mne::ResolutionMatrix::getPsf/getPsfs | raw columns only; no mode/n_comp/norm summaries or STC output |
+| `mne.minimum_norm.resolution_metrics` | partial | mne::ResolutionMatrix::peakLocalisationError/spatialSpread | peak_err and PSF spread only; no cog_err, maxrad_ext, sum_amp, peak_amp or CTF mode |
+| `mne.read_dipole` | partial | Dipole::read_dipoles_dip | .dip only; .bdip is write-only |
+| `mne.read_source_estimate` | partial | SourceEstimate::read, read_w | .stc/.w only; no .h5 |
 | `mne.stc_near_sensors` | partial | IEEGSurfaceMap::weights | surface weights only; the caller multiplies them with the contact data |
 | `mne.DipoleFixed` | missing | — |  |
 | `mne.MixedSourceEstimate` | missing | — | mixed STC not ported |
 | `mne.MixedVectorSourceEstimate` | missing | — | mixed vector STC not ported |
 | `mne.VolVectorSourceEstimate` | missing | — | volume vector STC not ported |
 | `mne.beamformer.apply_dics_tfr_epochs` | missing | — | TFR-epochs DICS not ported |
-| `mne.beamformer.read_beamformer` | missing | — | InvBeamformer has no I/O |
+| `mne.beamformer.read_beamformer` | missing | — | Beamformer has no I/O |
 | `mne.inverse_sparse.make_stc_from_dipoles` | missing | — | no dipole-list→STC conversion |
 | `mne.minimum_norm.apply_inverse_cov` | missing | — | covariance source power convenience |
 | `mne.minimum_norm.apply_inverse_tfr_epochs` | missing | — | TFR-epochs inverse convenience not ported |
@@ -237,18 +237,18 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.compute_source_morph` | partial | mne::SourceMorph::compute, FwdMorphMap::compute | nearest-neighbour surface only; no smoothing/volume |
-| `mne.decimate_surface` | partial | FwdBemSurface::makeScalpSurfaces | FwdBemSurface input only; vertex (not triangle) target |
-| `mne.get_head_surf` | partial | FwdBem(QIODevice&) | readable via FwdBem; no subject/path lookup |
+| `mne.compute_source_morph` | partial | mne::SourceMorph::compute, MorphMap::compute | nearest-neighbour surface only; no smoothing/volume |
+| `mne.decimate_surface` | partial | BEMSurface::makeScalpSurfaces | BEMSurface input only; vertex (not triangle) target |
+| `mne.get_head_surf` | partial | BEMSurfaceSet(QIODevice&) | readable via BEMSurfaceSet; no subject/path lookup |
 | `mne.write_surface` | partial | mne_flash_bem, mne_setup_forward_model (tool-private FreeSurfer writers) | tool-private FreeSurfer writers; no FreeSurferSurface write |
 | `mne.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.dig_mri_distances` | missing | — | dig<->MRI distance QA not ported |
 | `mne.get_volume_labels_from_src` | missing | — |  |
 | `mne.morph_source_spaces` | missing | — |  |
-| `mne.read_source_morph` | missing | — | no .h5 morph reader (only FIF morph maps: FwdMorphMap::read src/libs/mne/fwd/fwd_morph_map.h:120) |
+| `mne.read_source_morph` | missing | — | no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120) |
 | `mne.source_space.add_source_space_distances` | missing | — | geodesic src distances not ported |
 | `mne.source_space.compute_distance_to_sensors` | missing | — | src-sensor distance not ported |
-| `mne.source_space.get_decimated_surfaces` | missing | — | FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces |
+| `mne.source_space.get_decimated_surfaces` | missing | — | SourceSpace stores use_itris; no helper extracts the decimated surfaces |
 
 ### Time-Frequency
 

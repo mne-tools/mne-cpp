@@ -57,15 +57,15 @@ The documented classes this example uses most:
 | [`Clip`](../../api/viz/clip.mdx) | Visualization |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`Error`](../../api/base/error.mdx) | Base |
-| [`Info`](../../api/core/info.mdx) | Data Model |
 | [`HPIModelParameters`](../../api/inv/hpi-model-parameters.mdx) | Inverse |
+| [`Info`](../../api/core/info.mdx) | Data Model |
 
 ## Used in the API reference
 
 - [Error](../../api/base/error.mdx)
 - [DigPointSet](../../api/core/dig-point-set.mdx)
-- [HPIFit](../../api/inv/hpi-fit.mdx)
 - [HPIDataUpdater](../../api/inv/hpi-data-updater.mdx)
+- [HPIFit](../../api/inv/hpi-fit.mdx)
 - [HPIModelParameters](../../api/inv/hpi-model-parameters.mdx)
 
 ## Source
@@ -401,15 +401,15 @@ int main(int argc, char* argv[])
     const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
     const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();
     HPIModelParameters hpiModelParameters(vecFreqs,
-                                             pInfo->sfreq,
-                                             pInfo->linefreq,
-                                             bFast);
+                                          pInfo->sfreq,
+                                          pInfo->linefreq,
+                                          bFast);
 
     HPI.fit(matProjectedData, matPreparedProjectors, hpiModelParameters, matCoilsHead, true);
     hpiModelParameters = HPIModelParameters(HPI.hpiFreqs,
-                                               pInfo->sfreq,
-                                               pInfo->linefreq,
-                                               bFast);
+                                            pInfo->sfreq,
+                                            pInfo->linefreq,
+                                            bFast);
 
     float fTimer = 0.0;
 

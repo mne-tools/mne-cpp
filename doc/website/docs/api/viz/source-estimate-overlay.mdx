@@ -24,7 +24,7 @@ Color-mapped source estimate overlay that interpolates activation values onto a 
 MatrixXd activity(2, 1);
 activity << 1.0, 0.1;
 SourceEstimateOverlay sourceOverlay;
-sourceOverlay.setStcData(InvSourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
+sourceOverlay.setStcData(SourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
 sourceOverlay.setThresholds(0.2f, 0.5f, 1.0f);
 sourceOverlay.applyToSurface(&patch, 0); // no interpolation matrix: values land on their own vertices
 ```
@@ -229,7 +229,7 @@ Set the source estimate data directly (used by async loader).
 
 **Parameters:**
 
-- **stc** : *const [InvSourceEstimate](/docs/api/inv/inv-source-estimate) &*
+- **stc** : *const [SourceEstimate](/docs/api/inv/source-estimate) &*
   The source estimate data.
 
 - **hemi** : *int*
@@ -311,7 +311,7 @@ Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, vide
 MatrixXd activity(2, 1);
 activity << 1.0, 0.1;
 SourceEstimateOverlay sourceOverlay;
-sourceOverlay.setStcData(InvSourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
+sourceOverlay.setStcData(SourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
 sourceOverlay.setThresholds(0.2f, 0.5f, 1.0f);
 sourceOverlay.applyToSurface(&patch, 0); // no interpolation matrix: values land on their own vertices
 const uint32_t grey = packABGR(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu;

@@ -1,0 +1,143 @@
+---
+id: hpi-data-updater
+title: "mne::HPIDataUpdater"
+sidebar_label: HPIDataUpdater
+sidebar_position: 29
+---
+
+# HPIDataUpdater
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_data_updater.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_data_updater.h)
+
+`#include <mne/inv/hpi_data_updater.h>`
+
+```cpp
+class mne::HPIDataUpdater
+```
+
+This class brings all the data and objects used for HPI fitting into the right format.
+
+Preprocesses raw HPI coil data (SSP projection, compensation, sinusoidal model fitting) before dipole localization
+
+```cpp title="src/examples/ex_inv_hpi/main.cpp"
+HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
+updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
+// The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
+const HPIModelParameters model(std::vector<int>({154, 158, 161, 166}), info->sfreq, info->linefreq, true);
+HPIFit hpi(updater.getSensors());
+hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), true);
+```
+
+---
+
+## Public Methods
+
+### HPIDataUpdater(pInfo)
+
+Constructs a [`HPIDataUpdater`](/docs/api/inv/hpi-data-updater) object.
+
+**Parameters:**
+
+- **pInfo** : *const std::shared_ptr&lt; [Info](/docs/api/core/info) &gt; &*
+  Measurement info used to initialize channels, bads, HPI digitizer points and sensors.
+
+---
+
+### checkForUpdate(pInfo)
+
+Check if information in [`Info`](/docs/api/core/info) changed and update if necessary.
+
+**Parameters:**
+
+- **pInfo** : *const std::shared_ptr&lt; [Info](/docs/api/core/info) &gt; &*
+  The [`Info`](/docs/api/core/info) to check for changes.
+
+---
+
+### prepareDataAndProjectors(matData, matProjectors)
+
+Reduce data to only use good channels.
+
+**Parameters:**
+
+- **matData** : *const Eigen::MatrixXd &*
+  Data matrix (channels x samples).
+
+- **matProjectors** : *const Eigen::MatrixXd &*
+  The projector matrix.
+
+---
+
+### getChannels()
+
+inline get functions for private member variables.
+
+**Returns:**
+
+- *const std::vector&lt; [ChannelInfo](/docs/api/core/channel-info) &gt; &* — Const reference to the channel list with bad channels excluded.
+
+---
+
+### getProjectors()
+
+---
+
+### getHpiDigitizer()
+
+---
+
+### getData()
+
+---
+
+### getProjectedData()
+
+---
+
+### getSensors()
+
+---
+
+## Example
+
+- Start here: [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx) — Inverse library: continuous head position (HPI) fitting.
+- Full source: [`src/examples/ex_inv_hpi/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_hpi/main.cpp)
+- Build target: `ex_inv_hpi` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
+
+Inverse library: continuous head position (HPI) fitting.
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 298"
+HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
+updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
+// The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
+const HPIModelParameters model(std::vector<int>({154, 158, 161, 166}), info->sfreq, info->linefreq, true);
+HPIFit hpi(updater.getSensors());
+hpi.fit(updater.getProjectedData(), updater.getProjectors(), model, updater.getHpiDigitizer(), true);
+// MaxFilter head position at t = 0: translation (-0.814, -11.046, 53.572) mm. One 200 ms window, so allow 1 mm
+// (test_hpi_fit_integration holds the mean over the whole recording to 0.3 mm).
+MatrixXd maxfilter;
+mne::read_matrix(maxfilter, (data + "/Result/ref_hpiFit_pos.txt").toStdString());
+const Vector3d translation = hpi.devHeadTrans.trans.block<3, 1>(0, 3).cast<double>();
+const Vector3d reference = maxfilter.block<1, 3>(0, 4).transpose();
+ok &= expect(hpi.hpiFreqs == std::vector<int>({166, 154, 161, 158}) && hpi.GoF.minCoeff() > 0.98 && (translation - reference).norm() < 0.001,
+````
+
+### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
+
+Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
+
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 308"
+HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
+HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
+````
+
+## Authors of this file
+
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

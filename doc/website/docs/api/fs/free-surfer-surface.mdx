@@ -392,7 +392,7 @@ Reads multiple big-endian 3-byte integers (FreeSurfer format).
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 693"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 689"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
 const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
@@ -400,13 +400,13 @@ FreeSurferSurface smallSphere;
 FreeSurferSurface largeSphere;
 FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
 FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
-FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
+MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
 smallToLarge.from_subj = "small";
 smallToLarge.to_subj = "large";
 smallToLarge.hemi = 0;
 const QString mapFile = tmp.filePath("small-large-morph.fif");
-FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
 ````
 
 ### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)

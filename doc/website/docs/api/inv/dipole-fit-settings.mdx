@@ -1,0 +1,89 @@
+---
+id: dipole-fit-settings
+title: "mne::DipoleFitSettings"
+sidebar_label: DipoleFitSettings
+sidebar_position: 24
+---
+
+# DipoleFitSettings
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/dipole_fit_settings.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_fit_settings.h)
+
+`#include <mne/inv/dipole_fit_settings.h>`
+
+```cpp
+class mne::DipoleFitSettings
+```
+
+Command-line and programmatic settings for the `mne_dipole_fit` driver: BEM / sphere model, EEG model, guess-grid parameters, noise-covariance file, measurement file + time window, projection list, per-channel-type regularisation and output dip/bdip file names.
+
+Can be populated from `argc` / `argv` or directly by application code.
+
+Settings for the `mne_dipole_fit` driver (forward model, guess grid, data, projections, output).
+
+---
+
+## Public Methods
+
+### DipoleFitSettings()
+
+Default Constructor.
+
+---
+
+### DipoleFitSettings(argc, argv)
+
+Constructs [`Dipole`](/docs/api/inv/dipole) Fit Settings.
+
+**Parameters:**
+
+- **argc** : *int **
+  (argument count) is an integer that indicates how many arguments were entered on the command line when the program was started.
+
+- **argv** : *char ***
+  (argument vector) is an array of pointers to arrays of character objects. The array objects are null-terminated strings, representing the arguments that were entered on the command line when the program was started.
+
+---
+
+### ~DipoleFitSettings()
+
+Destructs the [`Dipole`](/docs/api/inv/dipole) Fit Settings.
+
+---
+
+### checkIntegrity()
+
+Check whether [`Dipole`](/docs/api/inv/dipole) Fit Settings are correctly set and report them.
+
+**Returns:**
+
+- *bool* — true if all required settings are present; otherwise the missing one is reported.
+
+---
+
+## Used in examples
+
+### [ex_inv_dipole_fit](../../examples/inv/ex_inv_dipole_fit.mdx)
+
+Inverse library: equivalent current dipole fitting in a sphere model.
+
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 273"
+DipoleFitSettings settings; // the options of the MNE-C mne_dipole_fit tool
+settings.measname = tmp.filePath("synthetic-ave.fif").toStdString();
+settings.include_meg = true;
+settings.include_eeg = false;
+settings.guess_mindist = 0.0f;
+settings.tmin = 0.0f;
+settings.dipname = tmp.filePath("fit.dat").toStdString(); // MNE-C .dat dipole file
+settings.checkIntegrity();
+DipoleFit fit(&settings);
+Dipole dipoles = fit.calculateFit();
+const std::filesystem::path dipPath = tmp.filePath("fit.dip").toStdU16String();
+const bool saved = dipoles.save_dipoles_dip(dipPath); // readable by mne.read_dipole
+const Dipole reread = Dipole::read_dipoles_dip(dipPath);
+````
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

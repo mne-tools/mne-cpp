@@ -15,7 +15,7 @@ sidebar_position: 132
 class mne::viz::qt::SurfaceView
 ```
 
-A QRhiWidget that hosts any [`SurfaceClient`](/docs/api/viz/surface-client), e.g.
+A QRhiWidget that hosts any [`RenderSurfaceClient`](/docs/api/viz/render-surface-client), e.g.
 
 a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client).
 
@@ -53,7 +53,7 @@ Shows a client; the previous one is detached.
 
 **Parameters:**
 
-- **client** : *[SurfaceClient](/docs/api/viz/surface-client) **
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) **
   The client, not owned; it outlives the view or is replaced first. nullptr shows nothing.
 
 ---
@@ -62,7 +62,7 @@ Shows a client; the previous one is detached.
 
 **Returns:**
 
-- *[SurfaceClient](/docs/api/viz/surface-client) ** — The client, or nullptr.
+- *[RenderSurfaceClient](/docs/api/viz/render-surface-client) ** — The client, or nullptr.
 
 ---
 
@@ -96,7 +96,7 @@ Ticks the client's animations and records its frame into a render target; `rende
 
 ## Example
 
-No example of its own: Qt host of any viz::SurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.
+No example of its own: Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.
 
 ## Authors of this file
 

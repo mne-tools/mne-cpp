@@ -298,14 +298,14 @@ Read a forward solution, print its gain matrix and source geometry, and cluster 
  * @param[in] subject       Subject name.
  * @param[in] subjectsDir   FreeSurfer subjects directory.
  */
-void write_cluster_figure(const FwdSolution& clustered, int total, FreeSurferAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
+void write_cluster_figure(const Forward& clustered, int total, FreeSurferAnnotationSet& annotations, const std::string& subject, const std::filesystem::path& subjectsDir)
 {
     viz::BrainSnapshot snapshot;
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
     int clusters = 0;
     int sources = 0;
     for (int h = 0; h < 2; ++h) {
-        const FwdHemisphere* hemisphere = clustered.src.hemisphereAt(h);
+        const SourceSpaceHemisphere* hemisphere = clustered.src.hemisphereAt(h);
         const FreeSurferSurface white(subject, h, "white", subjectsDir);
         if (!hemisphere || white.rr().rows() == 0 || annotations.size() <= h) {
             Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
@@ -321,7 +321,7 @@ Read a forward solution and show its source space with the FreeSurfer parcellati
  */
 bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
 {
-    const FwdSourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+    const SourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
     if (sourceSpace.size() < 2 || surfaces.size() < 2) {
         return false;
     }

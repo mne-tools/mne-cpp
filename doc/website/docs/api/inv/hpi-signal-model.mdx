@@ -1,0 +1,84 @@
+---
+id: hpi-signal-model
+title: "mne::HPISignalModel"
+sidebar_label: HPISignalModel
+sidebar_position: 35
+---
+
+# HPISignalModel
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_signal_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_signal_model.h)
+
+`#include <mne/inv/hpi_signal_model.h>`
+
+```cpp
+class mne::HPISignalModel
+```
+
+Description of what this class is intended to do (in detail).
+
+Generates the forward sinusoidal model matrix for HPI coil signals at known drive frequencies
+
+```cpp title="src/examples/ex_inv_hpi/main.cpp"
+// Sine and cosine amplitudes of every coil frequency in every channel, least-squares fitted.
+HPISignalModel signalModel;
+const HPIModelParameters ordered(hpi.hpiFreqs, info->sfreq, info->linefreq, false);
+const MatrixXd amplitudes = signalModel.fitData(ordered, updater.getProjectedData()); // (sin, cos) x 4 coils, then channels
+```
+
+---
+
+## Public Methods
+
+### HPISignalModel()
+
+Constructs a [`HPISignalModel`](/docs/api/inv/hpi-signal-model) object.
+
+---
+
+### fitData(hpiModelParameters, matData)
+
+Fit the data to the model constructed from given model parameters.
+
+**Parameters:**
+
+- **hpiModelParameters** : *const [HPIModelParameters](/docs/api/inv/hpi-model-parameters) &*
+  The [`HPIModelParameters`](/docs/api/inv/hpi-model-parameters).
+
+- **matData** : *const Eigen::MatrixXd &*
+  The data matrix.
+
+**Returns:**
+
+- *Eigen::MatrixXd* — the fitted data
+
+---
+
+## Example
+
+- Start here: [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx) — Inverse library: continuous head position (HPI) fitting.
+- Full source: [`src/examples/ex_inv_hpi/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_hpi/main.cpp)
+- Build target: `ex_inv_hpi` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
+
+Inverse library: continuous head position (HPI) fitting.
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 315"
+// Sine and cosine amplitudes of every coil frequency in every channel, least-squares fitted.
+HPISignalModel signalModel;
+const HPIModelParameters ordered(hpi.hpiFreqs, info->sfreq, info->linefreq, false);
+const MatrixXd amplitudes = signalModel.fitData(ordered, updater.getProjectedData()); // (sin, cos) x 4 coils, then channels
+ok &= expect(amplitudes.rows() == 8 && amplitudes.cols() == updater.getProjectedData().rows() && amplitudes.allFinite(),
+             "HPISignalModel: sine and cosine amplitudes of the 4 coils for every channel");
+````
+
+## Authors of this file
+
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

@@ -1,0 +1,137 @@
+---
+id: hpi-sensor-set
+title: "mne::HPISensorSet"
+sidebar_label: HPISensorSet
+sidebar_position: 33
+---
+
+# HPISensorSet
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_sensor_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_sensor_set.h)
+
+`#include <mne/inv/hpi_sensor_set.h>`
+
+```cpp
+class mne::HPISensorSet
+```
+
+Stores MEG sensor geometry (positions, orientations, weights, coil count) for a single sensor type.
+
+```cpp title="src/examples/ex_inv_hpi/main.cpp"
+HPISensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
+std::vector<ChannelInfo> megChannels;
+for (const ChannelInfo& ch : info->chs) {
+    if (ch.kind == FIFFV_MEG_CH)
+        megChannels.push_back(ch);
+}
+const HPISensorSet sensors = creator.updateSensorSet(megChannels, CoilAccuracy::high); // integration points per coil
+```
+
+---
+
+## Public Methods
+
+### HPISensorSet()
+
+Default Constructor.
+
+---
+
+### HPISensorSet(pFwdCoilSet)
+
+[`HPISensorSet`](/docs/api/inv/hpi-sensor-set) that yiealds sensor position, orientation and weights for geometric averaging.
+
+**Parameters:**
+
+- **pFwdCoilSet** : *const std::shared_ptr&lt; [SensorCoilSet](/docs/api/fwd/sensor-coil-set) &gt; &*
+  The [`SensorCoilSet`](/docs/api/fwd/sensor-coil-set) to extract the data from.
+
+---
+
+### np()
+
+---
+
+### ncoils()
+
+---
+
+### ez(iSensor)
+
+---
+
+### ez()
+
+---
+
+### r0(iSensor)
+
+---
+
+### r0()
+
+---
+
+### rmag(iSensor)
+
+---
+
+### rmag()
+
+---
+
+### cosmag(iSensor)
+
+---
+
+### cosmag()
+
+---
+
+### tra(iSensor)
+
+---
+
+### tra()
+
+---
+
+### w(iSensor)
+
+---
+
+### w()
+
+---
+
+### operator==(b)
+
+---
+
+### operator!=(b)
+
+---
+
+## Example
+
+- Start here: [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx) — Inverse library: continuous head position (HPI) fitting.
+- Full source: [`src/examples/ex_inv_hpi/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_hpi/main.cpp)
+- Build target: `ex_inv_hpi` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_hpi](../../examples/inv/ex_inv_hpi.mdx)
+
+Inverse library: continuous head position (HPI) fitting.
+
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 293"
+const HPISensorSet sensors = creator.updateSensorSet(megChannels, CoilAccuracy::high); // integration points per coil
+ok &= expect(sensors.ncoils() == 306 && sensors.np() == 8 && sensors.rmag().rows() == 306 * 8, "HPISensorSetCreator/HPISensorSet: 306 MEG sensors with 8 integration points each");
+````
+
+## Authors of this file
+
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

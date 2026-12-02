@@ -1,0 +1,338 @@
+---
+id: coregistration
+title: "mne::Coregistration"
+sidebar_label: Coregistration
+sidebar_position: 27
+---
+
+# Coregistration
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/surface/coregistration.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/surface/coregistration.h)
+
+:::info[Python equivalent]
+`mne.coreg.Coregistration` in MNE-Python.
+:::
+
+`#include <mne/fwd/coregistration.h>`
+
+```cpp
+class mne::Coregistration
+```
+
+[`Coregistration`](/docs/api/fwd/coregistration) of digitizer data with the head surface of a subject (mne.coreg.Coregistration).
+
+Aligns the head and MRI coordinate frames on a head surface.
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+// 1. Rough start from three matched points (e.g. the fiducials)
+Matrix4f start;
+MatrixXf mriPoints(3, 3);
+mriPoints << innerSkull.rr.row(0), innerSkull.rr.row(20), innerSkull.rr.row(40);
+Coregistration::fitMatchedPoints(headShape.topRows(3), mriPoints, start);
+mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
+// 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
+auto surface = std::make_shared<SurfaceProjector>(innerSkull);
+VectorXi take;
+MatrixXf kept;
+Coregistration::discard3DPointOutliers(surface, headShape, headToMri, take, kept, 0.01f);
+float rmse = 0.0f;
+Coregistration::performIcp(surface, kept, headToMri, rmse, false, 50, 1e-6f);
+```
+
+---
+
+## Public Methods
+
+### Coregistration(head)
+
+Constructs the coregistration on a head surface and completes its triangle and neighbourhood geometry for the closest-point searches, as MNE-C does when it loads a BEM surface for the alignment.
+
+**Parameters:**
+
+- **head** : *const [BEMSurface](/docs/api/fwd/bem-surface) &*
+  The head (scalp) surface in MRI coordinates, e.g. the FIFFV_BEM_SURF_ID_HEAD surface of a [`BEMSurfaceSet`](/docs/api/fwd/bem-surface-set).
+
+---
+
+### head()
+
+**Returns:**
+
+- *const [BEMSurface](/docs/api/fwd/bem-surface) &* — The head surface, scaled if `align_fiducials()` scaled the head.
+
+---
+
+### align_fiducials(head_dig, mri_dig, niter, scale_head, omit_dist, scales)
+
+Align MEG and MRI coordinate systems using fiducial points and ICP.
+
+**Parameters:**
+
+- **head_dig** : *[DigitizerData](/docs/api/core/digitizer-data) &*
+  MEG digitizer data (transformed in-place).
+
+- **mri_dig** : *const [DigitizerData](/docs/api/core/digitizer-data) &*
+  MRI digitizer data with fiducial locations.
+
+- **niter** : *int*
+  Number of ICP iterations.
+
+- **scale_head** : *int*
+  If non-zero, scale the head surface to match digitizer.
+
+- **omit_dist** : *float*
+  Discard digitizer points farther than this from the surface (m).
+
+- **scales** : *Eigen::Vector3f &*
+  Receives the per-axis scale factors applied.
+
+**Returns:**
+
+- *int* — OK (0) on success, FAIL (-1) on error.
+
+---
+
+### get_head_scale(dig, mri_fid, scales)
+
+Compute a uniform head scale factor by fitting spheres.
+
+**Parameters:**
+
+- **dig** : *[DigitizerData](/docs/api/core/digitizer-data) &*
+  Digitizer data; points with positive z are used for the sphere fit.
+
+- **mri_fid** : *const Eigen::Matrix3f &*
+  MRI fiducial locations (LPA, nasion, RPA rows), in m.
+
+- **scales** : *Eigen::Vector3f &*
+  Receives the per-axis scale factors (all set to 1 if a sphere fit fails).
+
+---
+
+### discard_outlier_digitizer_points(d, maxdist)
+
+Mark digitizer points whose distance to the head surface exceeds maxdist.
+
+**Parameters:**
+
+- **d** : *[DigitizerData](/docs/api/core/digitizer-data) &*
+  Digitizer data; its discard flags and distances are updated.
+
+- **maxdist** : *float*
+  Maximum allowed distance to the surface, in m; cardinal and HPI points are never discarded.
+
+**Returns:**
+
+- *int* — Number of points discarded.
+
+---
+
+### calculate_digitizer_distances(dig, do_all, do_approx)
+
+Compute the distance from each active digitizer point to the head surface.
+
+**Parameters:**
+
+- **dig** : *[DigitizerData](/docs/api/core/digitizer-data) &*
+  Digitizer data; dist, closest and closest_point are updated.
+
+- **do_all** : *bool*
+  If true, include inactive and discarded points.
+
+- **do_approx** : *bool*
+  If true, start the closest-point search from the previously found triangles.
+
+---
+
+### iterate_alignment_once(dig, nasion_weight, nasion_mri, last_step)
+
+Perform one iteration of ICP-like alignment.
+
+**Parameters:**
+
+- **dig** : *[DigitizerData](/docs/api/core/digitizer-data) &*
+  Digitizer data; head_mri_t_adj and distances are updated.
+
+- **nasion_weight** : *int*
+  Weight of the nasion point in the Procrustes fit.
+
+- **nasion_mri** : *const std::optional&lt; Eigen::Vector3f &gt; &*
+  Optional fixed MRI location of the nasion, in m.
+
+- **last_step** : *int*
+  Non-zero if this is the final iteration (enables exact distances).
+
+**Returns:**
+
+- *int* — OK (0) on success, FAIL (-1) if no adjustable transform exists, fewer than 3 points are active, or the fit fails.
+
+---
+
+### rms_digitizer_distance(dig)
+
+Compute the RMS distance from active digitizer points to the head surface.
+
+**Parameters:**
+
+- **dig** : *[DigitizerData](/docs/api/core/digitizer-data) &*
+  Digitizer data; distances are recomputed if not valid.
+
+**Returns:**
+
+- *float* — RMS distance of the active, non-discarded points, in m.
+
+---
+
+### scale(scales)
+
+Scale all vertex positions of the head surface.
+
+**Parameters:**
+
+- **scales** : *const Eigen::Vector3f &*
+  Per-axis scale factors (x, y, z).
+
+---
+
+## Static Methods
+
+### performIcp(mneSurfacePoints, matPointCloud, transFromTo, fRMSE, bScale, iMaxIter, fTol, vecWeights)
+
+The ICP algorithm to register a point cloud with a surface.
+
+**Parameters:**
+
+- **mneSurfacePoints** : *const std::shared_ptr&lt; [SurfaceProjector](/docs/api/fwd/surface-projector) &gt; &*
+  The [`SurfaceProjector`](/docs/api/fwd/surface-projector) object that contains the surface triangles etc. (To).
+
+- **matPointCloud** : *const Eigen::MatrixXf &*
+  The point cloud to be registered (From).
+
+- **transFromTo** : *[Transform](/docs/api/core/transform) &*
+  The forward transformation matrix. It can contain an initial transformation (e.g. from fiducial alignment).
+
+- **fRMSE** : *float &*
+  The resulting Root-Mean-Square-Error in m.
+
+- **bScale** : *bool*
+  Whether to apply scaling or not. Should be false for matching data sets, defaults to false.
+
+- **iMaxIter** : *int*
+  The maximum number of iterations for the ICP algorithm, defaults to 20.
+
+- **fTol** : *float*
+  The convergence tolerance, defaults to 0.001.
+
+- **vecWeights** : *const Eigen::VectorXf &*
+  The weights to apply, defaults to none (all points weigh the same).
+
+**Returns:**
+
+- *bool* — Whether the registration was successful.
+
+---
+
+### fitMatchedPoints(matSrcPoint, matDstPoint, matTrans, fScale, bScale, vecWeights)
+
+Corresponding point set registration using quaternions.
+
+**Parameters:**
+
+- **matSrcPoint** : *const Eigen::MatrixXf &*
+  The source point set.
+
+- **matDstPoint** : *const Eigen::MatrixXf &*
+  The destination point set.
+
+- **matTrans** : *Eigen::Matrix4f &*
+  The forward transformation matrix.
+
+- **fScale** : *float*
+  The scaling parameter, defaults to 1.0.
+
+- **bScale** : *bool*
+  Whether to apply scaling or not. Should be false for matching data sets, defaults to false.
+
+- **vecWeights** : *const Eigen::VectorXf &*
+  The weights to apply, defaults to none (all points weigh the same).
+
+**Returns:**
+
+- *bool* — Whether the matching was successful.
+
+---
+
+### discard3DPointOutliers(mneSurfacePoints, matPointCloud, transFromTo, vecTake, matTakePoint, fMaxDist)
+
+Discard outliers compared to a given 3D surface.
+
+**Parameters:**
+
+- **mneSurfacePoints** : *const std::shared_ptr&lt; [SurfaceProjector](/docs/api/fwd/surface-projector) &gt; &*
+  The [`SurfaceProjector`](/docs/api/fwd/surface-projector) object that contains the surface triangles etc. (To).
+
+- **matPointCloud** : *const Eigen::MatrixXf &*
+  The point cloud to be registered (From).
+
+- **transFromTo** : *const [Transform](/docs/api/core/transform) &*
+  The forward transformation matrix.
+
+- **vecTake** : *Eigen::VectorXi &*
+  The index of taken digitizers.
+
+- **matTakePoint** : *Eigen::MatrixXf &*
+  The digitizer points to take.
+
+- **fMaxDist** : *float*
+  The maximum distance to the surface in mm, defaults to 0 mm.
+
+**Returns:**
+
+- *bool* — Whether the discarding was successful.
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 238"
+// Command Line Parser
+QCommandLineParser parser;
+parser.setApplicationDescription("Example Coregistration");
+parser.addHelpOption();
+````
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 262"
+    curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
+    const Vector3f before = trans.move();
+    float rmse = 0.0f;
+    if (iteration == kMaxIterations || !Coregistration::performIcp(surface, points, trans, rmse, false, 1, 1e-6f) || (trans.move() - before).norm() < 1e-8f) {
+        break;
+    }
+}
+Log::set_level(previous);
+if (iterations.size() < 2) {
+    return;
+}
+````
+
+## Authors of this file
+
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

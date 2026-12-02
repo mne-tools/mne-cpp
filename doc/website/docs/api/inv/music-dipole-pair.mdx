@@ -1,0 +1,108 @@
+---
+id: music-dipole-pair
+title: "mne::MUSICDipolePair"
+sidebar_label: MUSICDipolePair
+sidebar_position: 44
+---
+
+# MUSICDipolePair
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/rap_music/music_dipole.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/music_dipole.h)
+
+`#include <mne/inv/music_dipole.h>`
+
+```cpp
+template <typename T>
+struct mne::MUSICDipolePair
+```
+
+Declares a [`MUSICDipolePair`](/docs/api/inv/music-dipole-pair) structure consisting of two correlated dipoles which are the result of the RAP MUSIC searching algorithm.
+
+Pair of correlated dipole indices and orientations found by the RAP MUSIC scanning step
+
+```cpp title="src/examples/ex_inv_beamformer/main.cpp"
+// Noise-free data from the two sources with different time courses; RAP-MUSIC scans source pairs.
+const int nSamples = 60;
+MatrixXd measured(G.rows(), nSamples);
+for (int t = 0; t < nSamples; ++t)
+    measured.col(t) = g1 * std::sin(0.21 * t) + g2 * std::sin(0.53 * t + 0.4);
+std::vector<MUSICDipolePair<double>> pairs;
+RAPMUSIC rap(fwd, false, 1, 0.5); // one correlated pair, subspace correlation >= 0.5
+rap.calculateInverse(measured, pairs);
+std::vector<MUSICDipolePair<double>> powellPairs;
+PowellRAPMUSIC pwlRap(fwd, false, 1, 0.5); // Powell coordinate search: far fewer pairs, may stop at a local optimum
+pwlRap.calculateInverse(measured, powellPairs);
+```
+
+---
+
+## Example
+
+- Start here: [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx) — Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+- Full source: [`src/examples/ex_inv_beamformer/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_inv_beamformer/main.cpp)
+- Build target: `ex_inv_beamformer` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_inv_beamformer](../../examples/inv/ex_inv_beamformer.mdx)
+
+Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
+
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 101"
+bool isPair(const MUSICDipolePair<double>& pair, int a, int b)
+{
+    return std::min(pair.m_iIdx1, pair.m_iIdx2) == std::min(a, b) && std::max(pair.m_iIdx1, pair.m_iIdx2) == std::max(a, b);
+}
+````
+
+### [ex_roi_clustered_inverse_pwl_rap_music](../../examples/inv/ex_roi_clustered_inverse_pwl_rap_music.mdx)
+
+Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
+
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 234"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+````
+
+### [ex_st_clustered_inverse_pwl_rap_music](../../examples/inv/ex_st_clustered_inverse_pwl_rap_music.mdx)
+
+Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
+
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 236"
+ *
+ * @return Whether the figure was written.
+ */
+bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+                           bool markScanned = false)
+{
+    // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
+    Eigen::Matrix3f toMri = Eigen::Matrix3f::Identity();
+    if (fwd.coord_frame == FIFFV_COORD_HEAD) {
+        toMri = fwd.mri_head_t.from == FIFFV_COORD_MRI ? Eigen::Matrix3f(fwd.mri_head_t.invrot()) : Eigen::Matrix3f(fwd.mri_head_t.rot());
+    }
+    std::array<std::vector<Eigen::VectorXi>, 2> seeds;
+    std::array<std::vector<std::size_t>, 2> seedPair;
+    std::array<std::vector<std::pair<int, Eigen::Vector3f>>, 2> moments;
+````
+
+Also used in [ex_clustered_inverse_pwl_rap_music_raw](../../examples/inv/ex_clustered_inverse_pwl_rap_music_raw.mdx), [ex_clustered_inverse_rap_music_raw](../../examples/inv/ex_clustered_inverse_rap_music_raw.mdx), [ex_inverse_pwl_rap_music](../../examples/inv/ex_inverse_pwl_rap_music.mdx), [ex_inverse_rap_music](../../examples/inv/ex_inverse_rap_music.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

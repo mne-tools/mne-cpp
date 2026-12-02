@@ -1,0 +1,63 @@
+---
+id: mesh-triangle
+title: "mne::MeshTriangle"
+sidebar_label: MeshTriangle
+sidebar_position: 43
+---
+
+# MeshTriangle
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/surface/mesh_triangle.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/surface/mesh_triangle.h)
+
+`#include <mne/fwd/mesh_triangle.h>`
+
+```cpp
+class mne::MeshTriangle
+```
+
+Per-triangle geometric data for a cortical or BEM surface.
+
+Stores vertex indices, edge vectors, normal, area, centroid and auxiliary unit vectors. Vertex pointers (``r1``/``r2``/``r3``) and the index pointer (``vert``) alias data owned by the parent surface and must not be freed.
+
+---
+
+## Public Methods
+
+### MeshTriangle()
+
+Constructs an empty [`MeshTriangle`](/docs/api/fwd/mesh-triangle) with zeroed geometry.
+
+---
+
+### ~MeshTriangle()
+
+Default destructor (non-owning pointers are not freed).
+
+---
+
+### compute_data()
+
+Compute derived geometry (edge vectors, normal, area, centroid, auxiliary unit vectors) from the current vertex positions.
+
+---
+
+## Example
+
+No example of its own: Per-triangle cache (centroid, area, normal) filled by SurfaceOrVolume::add_triangle_data; read through BEMSurface/SourceSpaces.
+
+It is exercised by:
+
+````cpp title="src/examples/ex_mne_api/main.cpp"
+const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
+BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+const BEMSurface& innerSkull = bem[0];
+````
+
+From [ex_mne_api](../../examples/inv/ex_mne_api.mdx).
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;

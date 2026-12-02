@@ -1,0 +1,142 @@
+---
+id: surface-projector
+title: "mne::SurfaceProjector"
+sidebar_label: SurfaceProjector
+sidebar_position: 29
+---
+
+# SurfaceProjector
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/surface/surface_projector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/surface/surface_projector.h)
+
+`#include <mne/fwd/surface_projector.h>`
+
+```cpp
+class mne::SurfaceProjector
+```
+
+Description of what this class is intended to do (in detail).
+
+Projects 3-D points onto a triangulated surface mesh and returns nearest vertices and distances
+
+```cpp title="src/examples/ex_mne_api/main.cpp"
+SurfaceProjector projector(innerSkull);
+MatrixXf points(2, 3);
+points << 0.0f, 0.0f, 0.12f, 0.05f, 0.01f, 0.03f; // one point outside, one inside the skull
+MatrixXf onSurface;
+VectorXi triangle;
+VectorXf distance;
+projector.find_closest_on_surface(points, points.rows(), onSurface, triangle, distance);
+```
+
+---
+
+## Public Methods
+
+### SurfaceProjector()
+
+Constructs a [`SurfaceProjector`](/docs/api/fwd/surface-projector) object.
+
+---
+
+### SurfaceProjector(p_MNEBemSurf)
+
+Constructs a [`SurfaceProjector`](/docs/api/fwd/surface-projector) with the data of a [`BEMSurface`](/docs/api/fwd/bem-surface) object.
+
+Build a projector that snaps points onto the triangulation of `p_MNEBemSurf`.
+
+**Parameters:**
+
+- **p_MNEBemSurf** : *const [BEMSurface](/docs/api/fwd/bem-surface) &*
+  The [`BEMSurface`](/docs/api/fwd/bem-surface) to which is to be projected.
+
+---
+
+### find_closest_on_surface(r, np, rTri, nearest, dist)
+
+Projects a set of points r on the [`FreeSurferSurface`](/docs/api/fs/free-surfer-surface).
+
+Project a set of points onto the surface and return the nearest triangle and signed distance per point.
+
+**Parameters:**
+
+- **r** : *const Eigen::MatrixXf &*
+  Set of pionts, which are to be projectied.
+
+- **np** : *const int*
+  number of points.
+
+- **rTri** : *Eigen::MatrixXf &*
+  set of points on the surface.
+
+- **nearest** : *Eigen::VectorXi &*
+  Triangle of the new point.
+
+- **dist** : *Eigen::VectorXf &*
+  Distance between r and rTri.
+
+**Returns:**
+
+- *bool* — true if succeeded, false otherwise.
+
+---
+
+## Example
+
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
+- Build target: `ex_mne_api` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 240"
+ * @param[in] trueRot   The rotation the points were moved by.
+ * @param[in] trueMove  The translation the points were moved by.
+ */
+void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
+                      const Vector3f& trueMove)
+{
+    std::vector<double> iterations;
+    std::array<std::vector<double>, 3> curves; // RMS distance (mm), rotation error (deg), translation error (mm)
+    mne::Transform trans = start;
+    const Log::Level previous = Log::set_level(Log::Level::Critical); // one message per iteration otherwise
+    constexpr int kMaxIterations = 100;
+    for (int iteration = 0; iteration <= kMaxIterations; ++iteration) {
+        MatrixXf onSurface;
+        VectorXi triangle;
+````
+
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 110"
+ *
+ * @return The points in MRI coordinates.
+ */
+MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
+{
+    const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
+    MatrixXf onSurface;
+    VectorXi nearest;
+    distances.setZero(mri.rows());
+    if (surface.find_closest_on_surface(MatrixXf(mri), static_cast<int>(mri.rows()), onSurface, nearest, distances)) {
+        distances = distances.cwiseAbs();
+    }
+    return mri;
+}
+````
+
+## Authors of this file
+
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Jana Kiesel &lt;jana.kiesel@tu-ilmenau.de&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

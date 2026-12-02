@@ -150,7 +150,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 85,
+      "files": 61,
       "modules": []
     },
     "inv": {
@@ -158,7 +158,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 116,
+      "files": 111,
       "modules": []
     },
     "io": {
@@ -230,7 +230,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 16,
+      "files": 14,
       "modules": []
     },
     "viz": {

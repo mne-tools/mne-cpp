@@ -24,7 +24,7 @@ Head position of a streaming MEG recording, fitted from its HPI coils over a sli
 ```cpp title="src/examples/ex_dsp_rt/main.cpp"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
-std::optional<HpiFitResult> fit;
+std::optional<HPIFit> fit;
 for (Index start = 0; start < hpiData.cols(); start += 100) {
     if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
         fit = std::move(latest);
@@ -59,7 +59,7 @@ Adds a block of data and fits the newest window once a hop of new samples has ar
 
 **Returns:**
 
-- *std::optional&lt; [HpiFitResult](/docs/api/inv/hpi-fit-result) &gt;* — The fit of the newest window, accepted or not, if one was due; none if fewer than three coil frequencies are set or the data has another channel count.
+- *std::optional&lt; [HPIFit](/docs/api/inv/hpi-fit) &gt;* — The fit of the newest window, accepted or not, if one was due; none if fewer than three coil frequencies are set or the data has another channel count.
 
 ---
 
@@ -67,7 +67,7 @@ Adds a block of data and fits the newest window once a hop of new samples has ar
 
 **Parameters:**
 
-- **fit** : *const [HpiFitResult](/docs/api/inv/hpi-fit-result) &*
+- **fit** : *const [HPIFit](/docs/api/inv/hpi-fit) &*
   A fit returned by `update()`.
 
 **Returns:**
@@ -170,7 +170,7 @@ Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fi
 ````cpp title="src/examples/ex_dsp_rt/main.cpp, line 253"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
-std::optional<HpiFitResult> fit;
+std::optional<HPIFit> fit;
 for (Index start = 0; start < hpiData.cols(); start += 100) {
     if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
         fit = std::move(latest);

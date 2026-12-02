@@ -15,7 +15,7 @@ sidebar_position: 176
 class mne::viz::MinimumNormPanel
 ```
 
-Tool panel of the minimum-norm source estimation: the method (MNE, dSPM, sLORETA or CMNE), the trigger type and time point of the averages, and for CMNE the ONNX model checkpoint.
+Tool panel of the minimum-norm source estimation: the method (MNE, dSPM, sLORETA or [`CMNE`](/docs/api/inv/cmne)), the trigger type and time point of the averages, and for [`CMNE`](/docs/api/inv/cmne) the ONNX model checkpoint.
 
 A method given to the constructor is fixed. Only the checkpoint is stored, under "&lt;path&gt;/MinimumNormSettingsView/
 modelCheckpoint".
@@ -70,7 +70,7 @@ Adds trigger types the panel does not offer yet.
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
-  The CMNE checkpoint; reported if it changed.
+  The [`CMNE`](/docs/api/inv/cmne) checkpoint; reported if it changed.
 
 ---
 
@@ -78,7 +78,7 @@ Adds trigger types the panel does not offer yet.
 
 **Returns:**
 
-- *std::filesystem::path* — The CMNE checkpoint.
+- *std::filesystem::path* — The [`CMNE`](/docs/api/inv/cmne) checkpoint.
 
 ---
 

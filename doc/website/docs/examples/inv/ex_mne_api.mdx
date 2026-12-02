@@ -12,7 +12,7 @@ MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
 <ExampleFacts name="ex_mne_api" />
 
-**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Inverse](../../api/inv/index.mdx), [Forward](../../api/fwd/index.mdx), [Visualization](../../api/viz/index.mdx), [MRI](../../api/mri/index.mdx), [FreeSurfer](../../api/fs/index.mdx), [File I/O](../../api/io/index.mdx), [Data Model](../../api/core/index.mdx), [Channels](../../api/channels/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -48,9 +48,9 @@ The documented classes this example uses most:
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`SourceSpace`](../../api/fwd/source-space.mdx) | Forward |
 | [`Epochs`](../../api/core/epochs.mdx) | Data Model |
+| [`BEMSurface`](../../api/fwd/bem-surface.mdx) | Forward |
 | [`InvRawData`](../../api/inv/inv-raw-data.mdx) | Inverse |
 | [`Projection`](../../api/core/projection.mdx) | Data Model |
-| [`BEMSurface`](../../api/fwd/bem-surface.mdx) | Forward |
 | [`FwdCTFCompDataSet`](../../api/fwd/fwd-ctf-comp-data-set.mdx) | Forward |
 | [`Transform`](../../api/core/transform.mdx) | Data Model |
 
@@ -68,35 +68,22 @@ The documented classes this example uses most:
 - [RejectionParams](../../api/core/rejection-params.mdx)
 - [Transform](../../api/core/transform.mdx)
 - [FreeSurferSurface](../../api/fs/free-surfer-surface.mdx)
-- [BEMSurface](../../api/fwd/bem-surface.mdx)
 - [BEMSurfaceSet](../../api/fwd/bem-surface-set.mdx)
+- [BEMSurface](../../api/fwd/bem-surface.mdx)
+- [Coregistration](../../api/fwd/coregistration.mdx)
 - [FwdCTFCompDataSet](../../api/fwd/fwd-ctf-comp-data-set.mdx)
 - [FwdCTFCompData](../../api/fwd/fwd-ctf-comp-data.mdx)
-- [FwdFilterThreadArg](../../api/fwd/fwd-filter-thread-arg.mdx)
-- [SourceSpaceHemisphere](../../api/fwd/source-space-hemisphere.mdx)
-- [FwdMghTagGroup](../../api/fwd/fwd-mgh-tag-group.mdx)
-- [FwdMghTag](../../api/fwd/fwd-mgh-tag.mdx)
-- [MorphMap](../../api/fwd/morph-map.mdx)
-- [FwdMshColorScaleDef](../../api/fwd/fwd-msh-color-scale-def.mdx)
-- [FwdMshDisplaySurfaceSet](../../api/fwd/fwd-msh-display-surface-set.mdx)
-- [FwdMshDisplaySurface](../../api/fwd/fwd-msh-display-surface.mdx)
-- [FwdMshEyes](../../api/fwd/fwd-msh-eyes.mdx)
-- [FwdMshLightSet](../../api/fwd/fwd-msh-light-set.mdx)
-- [FwdMshLight](../../api/fwd/fwd-msh-light.mdx)
-- [FwdMshPicked](../../api/fwd/fwd-msh-picked.mdx)
 - [FwdNamedMatrix](../../api/fwd/fwd-named-matrix.mdx)
+- [MeshSurface](../../api/fwd/mesh-surface.mdx)
+- [MeshTriangle](../../api/fwd/mesh-triangle.mdx)
+- [MorphMap](../../api/fwd/morph-map.mdx)
 - [NearestSource](../../api/fwd/nearest-source.mdx)
 - [SourcePatch](../../api/fwd/source-patch.mdx)
-- [FwdProjData](../../api/fwd/fwd-proj-data.mdx)
-- [SurfaceProjector](../../api/fwd/surface-projector.mdx)
+- [SourceSpaceHemisphere](../../api/fwd/source-space-hemisphere.mdx)
 - [SourceSpace](../../api/fwd/source-space.mdx)
 - [SourceSpaces](../../api/fwd/source-spaces.mdx)
 - [SurfaceOrVolume](../../api/fwd/surface-or-volume.mdx)
-- [FwdSurfacePatch](../../api/fwd/fwd-surface-patch.mdx)
-- [MeshSurface](../../api/fwd/mesh-surface.mdx)
-- [MeshTriangle](../../api/fwd/mesh-triangle.mdx)
-- [FwdVolGeom](../../api/fwd/fwd-vol-geom.mdx)
-- [MneICP](../../api/fwd/mne-icp.mdx)
+- [SurfaceProjector](../../api/fwd/surface-projector.mdx)
 - [InvChSelection](../../api/inv/inv-ch-selection.mdx)
 - [InvCovMatrix](../../api/inv/inv-cov-matrix.mdx)
 - [InvDerivSet](../../api/inv/inv-deriv-set.mdx)
@@ -112,11 +99,12 @@ The documented classes this example uses most:
 - [InvRawData](../../api/inv/inv-raw-data.mdx)
 - [InvRawInfo](../../api/inv/inv-raw-info.mdx)
 - [InvSparseNamedMatrix](../../api/inv/inv-sparse-named-matrix.mdx)
-- [SSSInfo](../../api/inv/sss-info.mdx)
 - [SourceMorph](../../api/inv/source-morph.mdx)
+- [SSSInfo](../../api/inv/sss-info.mdx)
 - [CovDefinition](../../api/io/cov-definition.mdx)
 - [CovDescription](../../api/io/cov-description.mdx)
 - [DescriptionParser](../../api/io/description-parser.mdx)
+- [MRIVolume](../../api/mri/mri-volume.mdx)
 
 ## Source
 

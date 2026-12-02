@@ -17,7 +17,7 @@ class mne::viz::RtRawBrowser
 
 The real-time raw-data view: a [`SweepTraceSource`](/docs/api/viz/sweep-trace-source) shown by a [`TraceBrowserClient`](/docs/api/viz/trace-browser-client) in sweep mode.
 
-The browser shows the fixed window of the sweep with its time axis locked, the sweep cursor where new samples overwrite the previous sweep, dashed time spacers and the detected trigger flanks as event lines in the colour of their value. A double click on a trace freezes or thaws the display, a click on a channel label marks the channel bad or good. Host the `client()` in any [`Surface`](/docs/api/viz/surface), e.g. [`SurfaceView`](/docs/api/viz-qt/surface-view).
+The browser shows the fixed window of the sweep with its time axis locked, the sweep cursor where new samples overwrite the previous sweep, dashed time spacers and the detected trigger flanks as event lines in the colour of their value. A double click on a trace freezes or thaws the display, a click on a channel label marks the channel bad or good. Host the `client()` in any Surface, e.g. [`SurfaceView`](/docs/api/viz-qt/surface-view).
 
 ```cpp
 RtRawBrowser browser;
@@ -57,7 +57,7 @@ Creates the view without channels: a 10 s window, 16 channel rows and a time spa
 
 **Returns:**
 
-- *[TraceBrowserClient](/docs/api/viz/trace-browser-client) &* — The browser to host in a [`Surface`](/docs/api/viz/surface).
+- *[TraceBrowserClient](/docs/api/viz/trace-browser-client) &* — The browser to host in a Surface.
 
 ---
 

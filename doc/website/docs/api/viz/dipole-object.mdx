@@ -15,16 +15,16 @@ sidebar_position: 120
 class mne::viz::DipoleObject
 ```
 
-Renderable dipole object that builds instanced arrow geometry from an [`InvEcdSet`](/docs/api/inv/inv-ecd-set) and provides its CPU streams for instanced rendering.
+Renderable dipole object that builds instanced arrow geometry from an [`Dipole`](/docs/api/inv/dipole) and provides its CPU streams for instanced rendering.
 
 Renderable dipole arrow set with instanced GPU rendering.
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
-InvEcdSet dipoles;
-InvEcd strong;
+mne::Dipole dipoles;
+ECD strong;
 strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
 strong.Q = Vector3f(0.0f, 0.0f, 20e-9f);
-InvEcd weak;
+ECD weak;
 weak.rd = Vector3f(0.03f, 0.0f, 0.05f);
 weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
 dipoles.push_back(strong);

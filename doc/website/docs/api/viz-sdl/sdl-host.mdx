@@ -15,7 +15,7 @@ sidebar_position: 1
 class mne::viz::sdl::SdlHost
 ```
 
-An SDL3 window that hosts a [`SurfaceClient`](/docs/api/viz/surface-client).
+An SDL3 window that hosts a SurfaceClient.
 
 ```cpp title="src/examples/ex_scene_sdl/main.cpp"
 sdl::SdlHost host(options);
@@ -31,8 +31,8 @@ const FontTextMetrics metrics(options.fonts);
 
 ```mermaid
 classDiagram
-    Surface <|-- SdlHost
-    click Surface href "../../viz/surface/"
+    RenderSurface <|-- SdlHost
+    click RenderSurface href "../../viz/render-surface/"
 ```
 
 ---
@@ -101,7 +101,7 @@ Shows `client` and runs the event loop until the window closes, Escape is presse
 
 **Parameters:**
 
-- **client** : *[SurfaceClient](/docs/api/viz/surface-client) &*
+- **client** : *[RenderSurfaceClient](/docs/api/viz/render-surface-client) &*
   The view to show; attached for the duration of the call.
 
 - **before_frame** : *const std::function&lt; void(std::int64_t)&gt; &*
@@ -125,13 +125,13 @@ from `before_frame` when the application is done; the window stays open until th
 
 **Returns:**
 
-- *const [SurfaceSize](/docs/api/viz/surface-size) &* — The size of the window as the client last saw it; zero before the first frame of `run()`.
+- *const [RenderSurfaceSize](/docs/api/viz/render-surface-size) &* — The size of the window as the client last saw it; zero before the first frame of `run()`.
 
 ---
 
 ### request_update()
 
-Asks for a new frame; the host calls `SurfaceClient::frame()` soon, at most once per display refresh.
+Asks for a new frame; the host calls `RenderSurfaceClient::frame()` soon, at most once per display refresh.
 
 ---
 
