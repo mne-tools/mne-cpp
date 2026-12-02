@@ -415,7 +415,7 @@ void NeuronalConnectivity::run()
     std::optional<RtConnectivity> rtConnectivity;
     int skip_count = 0;
     MatrixXd trial;
-    std::vector<Network> networks;
+    std::vector<ConnectivityNetwork> networks;
 
     while (!isInterruptionRequested()) {
         // Settings are taken after the wait, so a trial never meets those from before it arrived
@@ -448,7 +448,7 @@ void NeuronalConnectivity::run()
         }
 
         //Send the data to the connected plugins and the online display
-        for (Network network : networks) {
+        for (ConnectivityNetwork network : networks) {
             // Time-domain metrics such as correlation have no frequency bins to select
             if (network.used_freq_bins() > 0) {
                 network.set_frequency_range(freqLow, freqHigh);

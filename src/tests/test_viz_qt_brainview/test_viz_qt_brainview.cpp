@@ -68,7 +68,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_ecd.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_surface.h>
 #include <mne/fwd/fwd_bem.h>
@@ -460,7 +460,7 @@ void TestVizQtBrainview::brainView_constructAndSetters()
     dipoles.push_back(ecd);
     const QString dipPath = dir.filePath(QStringLiteral("one.dip"));
     QVERIFY(dipoles.save_dipoles_dip(dipPath.toStdU16String()));
-    mne::Network network("Coherence");
+    mne::ConnectivityNetwork network("Coherence");
     network.add_node(Eigen::Vector3f::Zero());
     network.add_node(Eigen::Vector3f::Constant(0.01f));
     network.add_edge(mne::NetworkEdge(0, 1, Eigen::MatrixXd::Constant(1, 1, 0.5)));
@@ -1538,7 +1538,7 @@ void TestVizQtBrainview::brainRenderer_nullRhi()
     ecds.push_back(ecd);
     DipoleObject dipoles;
     dipoles.load(ecds);
-    mne::Network network("Coherence");
+    mne::ConnectivityNetwork network("Coherence");
     network.add_node(Eigen::Vector3f::Zero());
     network.add_node(Eigen::Vector3f::Constant(0.02f));
     network.add_edge(mne::NetworkEdge(0, 1, Eigen::MatrixXd::Constant(1, 1, 0.5)));
@@ -2001,12 +2001,12 @@ void TestVizQtBrainview::brainTreeModel_extended()
 
     // addNetwork
     {
-        mne::Network net("Coherence");
+        mne::ConnectivityNetwork net("Coherence");
         NetworkTreeItem* netItem = model.addNetwork(net, "TestNet");
         QVERIFY(netItem != nullptr);
         QCOMPARE(netItem->text(), QString("TestNet"));
 
-        mne::Network net2("PLV");
+        mne::ConnectivityNetwork net2("PLV");
         NetworkTreeItem* netItem2 = model.addNetwork(net2, "");
         QVERIFY(netItem2 != nullptr);
     }
@@ -2466,7 +2466,7 @@ void TestVizQtBrainview::networkObject_thresholdAndInstances()
     QCOMPARE(obj.edgeInstanceCount(), 0);
 
     // Chain 0 -- 1 -- 2 -- 3 with weights 0.2, 0.5, 1.0 and an isolated node 4
-    mne::Network network("Coherence");
+    mne::ConnectivityNetwork network("Coherence");
     for (int i = 0; i < 5; ++i) {
         network.add_node(Eigen::Vector3f(0.01f * static_cast<float>(i), 0.0f, 0.05f));
     }

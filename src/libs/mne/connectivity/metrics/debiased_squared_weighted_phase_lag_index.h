@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     debiasedsquaredweightedphaselagindex.h
+ * @file     debiased_squared_weighted_phase_lag_index.h
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -35,16 +35,16 @@
  * by construction.
  */
 
-#ifndef DEBIASEDSQUAREDWEIGHTEDPHASELAGINDEX_H
-#define DEBIASEDSQUAREDWEIGHTEDPHASELAGINDEX_H
+#ifndef CONNECTIVITY_DEBIASED_SQUARED_WEIGHTED_PHASE_LAG_INDEX_H
+#define CONNECTIVITY_DEBIASED_SQUARED_WEIGHTED_PHASE_LAG_INDEX_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "../connectivity_global.h"
-#include "abstractmetric.h"
-#include "../connectivitysettings.h"
+#include "connectivity_metric.h"
+#include "../connectivity_data.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -75,7 +75,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
@@ -93,7 +93,7 @@ class Network;
  *
  * @snippet ex_connectivity_metrics/main.cpp debiased_squared_weighted_phase_lag_index_calculate
  */
-class CONNECTIVITYSHARED_EXPORT DebiasedSquaredWeightedPhaseLagIndex : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT DebiasedSquaredWeightedPhaseLagIndex : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -110,7 +110,7 @@ public:
      *
      * @return                   The connectivity information in form of a network structure.
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 
 protected:
     //=========================================================================================================
@@ -130,7 +130,7 @@ protected:
      * @param[in] binAmount              Number of frequency bins to use.
      * @param[in] keepTrialData          Whether to keep the tapered spectra and cross-spectra of the trial.
      */
-    static void compute(ConnectivitySettings::IntermediateTrialData& inputData,
+    static void compute(ConnectivityData::IntermediateTrialData& inputData,
                         std::vector<std::pair<int, Eigen::MatrixXcd>>& vecPairCsdSum,
                         std::vector<std::pair<int, Eigen::MatrixXd>>& vecPairCsdImagAbsSum,
                         std::vector<std::pair<int, Eigen::MatrixXd>>& vecPairCsdImagSqrdSum,
@@ -150,8 +150,8 @@ protected:
      * @param[out] connectivitySettings   The input data.
      * @param[in] finalNetwork           The final network.
      */
-    static void computeDSWPLI(ConnectivitySettings& connectivitySettings,
-                              Network& finalNetwork);
+    static void computeDSWPLI(ConnectivityData& connectivitySettings,
+                              ConnectivityNetwork& finalNetwork);
 };
 
 //=============================================================================================================
@@ -159,4 +159,4 @@ protected:
 //=============================================================================================================
 } // namespace mne
 
-#endif // DEBIASEDSQUAREDWEIGHTEDPHASELAGINDEX_H
+#endif // CONNECTIVITY_DEBIASED_SQUARED_WEIGHTED_PHASE_LAG_INDEX_H

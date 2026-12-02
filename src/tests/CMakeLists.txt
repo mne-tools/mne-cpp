@@ -256,7 +256,7 @@ if(BUILD_MNE_ANALYZE_STUDIO)
 endif()
 
 # v2.1.0 coverage gap-closing tests
-add_subdirectory(test_conn_network)
+add_subdirectory(test_connectivity_network)
 add_subdirectory(test_inv_cov_matrix)
 add_subdirectory(test_inv_channel_selection)
 add_subdirectory(test_mri_vol_data)
@@ -396,7 +396,7 @@ add_subdirectory(test_label_utils)
 add_subdirectory(test_picard_ica)
 add_subdirectory(test_ica_label)
 add_subdirectory(test_source_estimate_types)
-add_subdirectory(test_connectivity_aec)
+add_subdirectory(test_connectivity_amplitude_envelope_correlation)
 
 # ml/decoding tests (CSP, SPoC, SSD)
 add_subdirectory(test_ml_decoding_csp)

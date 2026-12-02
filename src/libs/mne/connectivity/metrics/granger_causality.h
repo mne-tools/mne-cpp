@@ -20,9 +20,9 @@
  *                        |H_{ij}(f)|^2 ) )
  *
  * with @c H the MVAR transfer function and @c Sigma the innovation
- * covariance, both supplied by @ref mne::MvarModel. The output is non-negative
+ * covariance, both supplied by @ref mne::MVARModel. The output is non-negative
  * and asymmetric (@c GC_{j->i} != GC_{i->j} in general), so the resulting
- * @ref mne::Network is directional. Spectral GC is the standard reference
+ * @ref mne::ConnectivityNetwork is directional. Spectral GC is the standard reference
  * directed measure for stationary linear systems and is the metric most
  * directly comparable to the @c spectral_connectivity_epochs(method='gc')
  * output produced by MNE-Python's mne-connectivity.
@@ -44,7 +44,7 @@
 
 #include "../connectivity_global.h"
 
-#include "abstractmetric.h"
+#include "connectivity_metric.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -67,20 +67,20 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
-class ConnectivitySettings;
+class ConnectivityNetwork;
+class ConnectivityData;
 
 //=============================================================================================================
 /**
  * Spectral Granger Causality estimator (Geweke 1982 formulation).
  *
  * For every ordered channel pair @c (j -> i) the estimator fits an MVAR
- * model to the trial-concatenated time series via @ref MvarModel and
+ * model to the trial-concatenated time series via @ref MVARModel and
  * evaluates the log ratio of the unconditional and conditional spectra
  * of @c X_i,
  * @c GC_{j->i}(f) = ln( S_{ii}(f) / ( S_{ii}(f) - (Sigma_{jj} -
  * Sigma_{ij}^2 / Sigma_{ii}) * |H_{ij}(f)|^2 ) ).
- * The resulting @ref Network is directional and stores the band-averaged
+ * The resulting @ref ConnectivityNetwork is directional and stores the band-averaged
  * GC value as edge weight.
  *
  * @brief Spectral Granger Causality estimator; directional, MVAR-based.
@@ -88,7 +88,7 @@ class ConnectivitySettings;
  *
  * @snippet ex_connectivity_metrics/main.cpp granger_causality_calculate
  */
-class CONNECTIVITYSHARED_EXPORT GrangerCausality : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT GrangerCausality : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -107,7 +107,7 @@ public:
      *
      * @since 2.2.0
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 };
 
 //=============================================================================================================

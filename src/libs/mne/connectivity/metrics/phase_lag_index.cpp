@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     unbiasedsquaredphaselagindex.cpp
- * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
- *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
+ * @file     phase_lag_index.cpp
+ * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
+ *           Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
- * @date     April 2018
- * @brief    Implementation of @ref mne::UnbiasedSquaredPhaseLagIndex - the small-sample-bias-corrected estimator of squared PLI.
+ * @date     January 2018
+ * @brief    Implementation of @ref mne::PhaseLagIndex - the volume-conduction-robust phase-asymmetry estimator of Stam, Nolte & Daffertshofer (HBM 2007).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "unbiasedsquaredphaselagindex.h"
+#include "phase_lag_index.h"
 
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
 #include <mne/math/multitaper.h>
@@ -54,18 +54,18 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-UnbiasedSquaredPhaseLagIndex::UnbiasedSquaredPhaseLagIndex()
+PhaseLagIndex::PhaseLagIndex()
 {
 }
 
 //*******************************************************************************************************
 
-Network UnbiasedSquaredPhaseLagIndex::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork PhaseLagIndex::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("USPLI");
+    ConnectivityNetwork finalNetwork("PLI");
 
     if (connectivitySettings.empty()) {
-        Log::debug("UnbiasedSquaredPhaseLagIndex::calculate - Input data is empty");
+        Log::debug("PhaseLagIndex::calculate - Input data is empty");
         return finalNetwork;
     }
 
@@ -76,8 +76,8 @@ Network UnbiasedSquaredPhaseLagIndex::calculate(ConnectivitySettings& connectivi
     finalNetwork.set_sampling_frequency(connectivitySettings.getSamplingFrequency());
 
     //Create nodes
-    int rows = connectivitySettings.at(0).matData.rows();
-    add_nodes(finalNetwork, rows, connectivitySettings.getNodePositions());
+    int iNRows = connectivitySettings.at(0).matData.rows();
+    add_nodes(finalNetwork, iNRows, connectivitySettings.getNodePositions());
 
     // Check that iNfft >= signal length
     int iSignalLength = connectivitySettings.at(0).matData.cols();
@@ -87,7 +87,6 @@ Network UnbiasedSquaredPhaseLagIndex::calculate(ConnectivitySettings& connectivi
     std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iSignalLength, connectivitySettings.getWindowType());
 
     // Initialize
-    int iNRows = connectivitySettings.at(0).matData.rows();
     int iNFreqs = int(floor(iNfft / 2.0)) + 1;
 
     const int binStart = connectivitySettings.frequency_bins().first;
@@ -99,7 +98,7 @@ Network UnbiasedSquaredPhaseLagIndex::calculate(ConnectivitySettings& connectivi
 
     std::mutex mutex;
 
-    std::function<void(ConnectivitySettings::IntermediateTrialData&)> computeLambda = [&](ConnectivitySettings::IntermediateTrialData& inputData) {
+    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
         compute(inputData,
                 connectivitySettings.getIntermediateSumData().vecPairCsdSum,
                 connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum,
@@ -115,25 +114,25 @@ Network UnbiasedSquaredPhaseLagIndex::calculate(ConnectivitySettings& connectivi
     // Compute DSWPLV in parallel for all trials
     auto& items = connectivitySettings.getTrialData();
     ThreadPool::global().parallel_for(0, items.size(), [&](std::size_t k) { computeLambda(items[k]); });
-    // Compute USPLI
-    computeUSPLI(connectivitySettings,
-                 finalNetwork);
+    // Compute PLI
+    computePLI(connectivitySettings,
+               finalNetwork);
     return finalNetwork;
 }
 
 //=============================================================================================================
 
-void UnbiasedSquaredPhaseLagIndex::compute(ConnectivitySettings::IntermediateTrialData& inputData,
-                                           std::vector<std::pair<int, MatrixXcd>>& vecPairCsdSum,
-                                           std::vector<std::pair<int, MatrixXd>>& vecPairCsdImagSignSum,
-                                           std::mutex& mutex,
-                                           int iNRows,
-                                           int iNFreqs,
-                                           int iNfft,
-                                           const std::pair<MatrixXd, VectorXd>& tapers,
-                                           int binStart,
-                                           int binAmount,
-                                           bool keepTrialData)
+void PhaseLagIndex::compute(ConnectivityData::IntermediateTrialData& inputData,
+                            std::vector<std::pair<int, MatrixXcd>>& vecPairCsdSum,
+                            std::vector<std::pair<int, MatrixXd>>& vecPairCsdImagSignSum,
+                            std::mutex& mutex,
+                            int iNRows,
+                            int iNFreqs,
+                            int iNfft,
+                            const std::pair<MatrixXd, VectorXd>& tapers,
+                            int binStart,
+                            int binAmount,
+                            bool keepTrialData)
 {
     if (std::ssize(inputData.vecPairCsdImagSign) == iNRows) {
         return;
@@ -143,9 +142,7 @@ void UnbiasedSquaredPhaseLagIndex::compute(ConnectivitySettings::IntermediateTri
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
-    if (std::ssize(inputData.vecTapSpectra) != iNRows) {
-        inputData.vecTapSpectra.clear();
-
+    if (inputData.vecTapSpectra.empty()) {
         RowVectorXd vecInputFFT, rowData;
         RowVectorXcd vecTmpFreq;
 
@@ -158,7 +155,7 @@ void UnbiasedSquaredPhaseLagIndex::compute(ConnectivitySettings::IntermediateTri
             // Substract mean
             rowData.array() = inputData.matData.row(i).array() - inputData.matData.row(i).mean();
 
-            // Calculate tapered spectra if not available already
+            // Calculate tapered spectra
             for (int j = 0; j < tapers.first.rows(); j++) {
                 // Zero padd if necessary. The zero padding in Eigen's FFT is only working for column vectors.
                 if (rowData.cols() < iNfft) {
@@ -180,14 +177,14 @@ void UnbiasedSquaredPhaseLagIndex::compute(ConnectivitySettings::IntermediateTri
 
     // Compute CSD
     if (inputData.vecPairCsd.empty()) {
+        MatrixXcd matCsd = MatrixXcd(iNRows, binAmount);
+
         double denomCSD = sqrt(tapers.second.cwiseAbs2().sum()) * sqrt(tapers.second.cwiseAbs2().sum()) / 2.0;
 
         bool bNfftEven = false;
         if (iNfft % 2 == 0) {
             bNfftEven = true;
         }
-
-        MatrixXcd matCsd = MatrixXcd(iNRows, binAmount);
 
         for (i = 0; i < iNRows; ++i) {
             for (int j = i; j < iNRows; ++j) {
@@ -250,18 +247,16 @@ void UnbiasedSquaredPhaseLagIndex::compute(ConnectivitySettings::IntermediateTri
 
 //=============================================================================================================
 
-void UnbiasedSquaredPhaseLagIndex::computeUSPLI(ConnectivitySettings& connectivitySettings,
-                                                Network& finalNetwork)
+void PhaseLagIndex::computePLI(ConnectivityData& connectivitySettings,
+                               ConnectivityNetwork& finalNetwork)
 {
-    // Compute final DSWPLV and create Network
+    // Compute final PLI and create the ConnectivityNetwork
     MatrixXd matNom;
     MatrixXd matWeight;
     int j;
-    double dNTrials = double(connectivitySettings.size() - 1.0);
 
     for (int i = 0; i < std::ssize(connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum); ++i) {
         matNom = connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum.at(i).second.cwiseAbs() / connectivitySettings.size();
-        matNom = (connectivitySettings.size() * matNom.array().square() - 1.0) / dNTrials;
 
         for (j = i; j < matNom.rows(); ++j) {
             matWeight = matNom.row(j).transpose();

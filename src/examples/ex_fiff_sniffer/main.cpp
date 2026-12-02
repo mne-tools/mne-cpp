@@ -21,7 +21,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/digitizer_data.h>
 ////////////////////////
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/core/channel_info.h>
 #include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_surface_or_volume.h>

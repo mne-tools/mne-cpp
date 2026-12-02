@@ -22,15 +22,15 @@
 #include <mne/math/matrix_io.h>
 #include <mne/connectivity/metrics/coherency.h>
 #include <mne/connectivity/metrics/coherence.h>
-#include <mne/connectivity/metrics/imagcoherence.h>
-#include <mne/connectivity/metrics/phaselockingvalue.h>
-#include <mne/connectivity/metrics/phaselagindex.h>
-#include <mne/connectivity/metrics/unbiasedsquaredphaselagindex.h>
-#include <mne/connectivity/metrics/weightedphaselagindex.h>
-#include <mne/connectivity/metrics/debiasedsquaredweightedphaselagindex.h>
-#include <mne/connectivity/metrics/crosscorrelation.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/metrics/imag_coherence.h>
+#include <mne/connectivity/metrics/phase_locking_value.h>
+#include <mne/connectivity/metrics/phase_lag_index.h>
+#include <mne/connectivity/metrics/unbiased_squared_phase_lag_index.h>
+#include <mne/connectivity/metrics/weighted_phase_lag_index.h>
+#include <mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h>
+#include <mne/connectivity/metrics/cross_correlation.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -83,7 +83,7 @@ private:
     double dEpsilon;
     double m_dConnectivityOutput;
     double m_dRefConnectivityOutput;
-    ConnectivitySettings m_connectivitySettings;
+    ConnectivityData m_connectivitySettings;
 };
 
 //=============================================================================================================
@@ -115,7 +115,7 @@ void TestSpectralConnectivity::spectralConnectivityCoherence()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = Coherence::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = Coherence::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -141,7 +141,7 @@ void TestSpectralConnectivity::spectralConnectivityImagCoherence()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = ImagCoherence::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = ImagCoherence::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -168,7 +168,7 @@ void TestSpectralConnectivity::spectralConnectivityPLV()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = PhaseLockingValue::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = PhaseLockingValue::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -195,7 +195,7 @@ void TestSpectralConnectivity::spectralConnectivityPLI()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = PhaseLagIndex::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = PhaseLagIndex::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -222,7 +222,7 @@ void TestSpectralConnectivity::spectralConnectivityPLI2()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = UnbiasedSquaredPhaseLagIndex::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = UnbiasedSquaredPhaseLagIndex::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -249,7 +249,7 @@ void TestSpectralConnectivity::spectralConnectivityWPLI()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = WeightedPhaseLagIndex::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = WeightedPhaseLagIndex::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -276,7 +276,7 @@ void TestSpectralConnectivity::spectralConnectivityWPLI2()
     // Compute Connectivity
     //*********************************************************************************************************
 
-    Network network = DebiasedSquaredWeightedPhaseLagIndex::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = DebiasedSquaredWeightedPhaseLagIndex::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
 
     //*********************************************************************************************************
@@ -304,7 +304,7 @@ void TestSpectralConnectivity::spectralConnectivityXCOR()
     //*********************************************************************************************************
 
     QString outputResultFile("ref_spectral_connectivity_xcorr.txt");
-    Network network = CrossCorrelation::calculate(m_connectivitySettings);
+    ConnectivityNetwork network = CrossCorrelation::calculate(m_connectivitySettings);
     m_dConnectivityOutput = network.connectivity_matrix()(0, 1);
     mne::write_matrix(network.connectivity_matrix(), outputResultFile.toStdString());
 

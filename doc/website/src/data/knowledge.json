@@ -2782,7 +2782,7 @@
       "tools": [],
       "api": [
         {
-          "name": "ConnectivitySettings",
+          "name": "ConnectivityData",
           "url": "/docs/api/connectivity/connectivity-settings/",
           "methods": []
         },

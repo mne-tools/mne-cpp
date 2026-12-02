@@ -27,8 +27,8 @@
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
 #include <mne/connectivity/connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
@@ -130,7 +130,7 @@ void place(DisplayList& figure, const DisplayList& panel, double x, double y)
  *
  * @return The image, at twice the size.
  */
-std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
 {
     NetworkObject glyphs;
     glyphs.load(network);
@@ -170,7 +170,7 @@ std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet*
  *
  * @return The weight of every pair of nodes as an image plot.
  */
-ImagePlot matrixPlot(const Network& network, const std::string& title)
+ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& title)
 {
     const Eigen::MatrixXd weights = network.connectivity_matrix();
     const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
@@ -195,7 +195,7 @@ ImagePlot matrixPlot(const Network& network, const std::string& title)
  *
  * @return Whether the figure was written.
  */
-bool writeNetworkFigure(const Network& network, FsSurfaceSet* surfaces, int trials)
+bool writeNetworkFigure(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, int trials)
 {
     constexpr double kThreshold = 0.9;
     constexpr double kWidth = 480.0;
@@ -500,7 +500,7 @@ int main(int argc, char* argv[])
     pConnectivitySettingsManager->m_settings.setSamplingFrequency(raw.info.sfreq);
     pConnectivitySettingsManager->m_settings.setWindowType("hanning");
 
-    ConnectivitySettings::IntermediateTrialData connectivityData;
+    ConnectivityData::IntermediateTrialData connectivityData;
     int iNumTrials = matDataList.size();
     for (int i = 0; i < iNumTrials; i++) {
         /*connectivityData.matData.resize(vDataIndices.rows(),matDataList.at(i).cols()-samplesToCutOut);
@@ -550,7 +550,7 @@ int main(int argc, char* argv[])
     auto pConnSettingsView = std::make_unique<PanelWidget>(pConnPanel, QStringLiteral("EX_CONNECTIVITY"));
 
     QObject::connect(pConnectivitySettingsManager.data(), &ConnectivitySettingsManager::newConnectivityResultAvailable,
-                     [&]([[maybe_unused]] const QString& a, const QString& b, const Network& c) {
+                     [&]([[maybe_unused]] const QString& a, const QString& b, const ConnectivityNetwork& c) {
                          pBrainView->loadNetwork(c, b);
                          pBrainView->setNetworkThreshold(0.9);
                      });

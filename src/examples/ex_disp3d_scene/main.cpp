@@ -50,7 +50,7 @@
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
 
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/inv_source_estimate.h>
 
@@ -432,7 +432,7 @@ int main(int argc, char* argv[])
                  "Render streams: four patch vertices, two dipole instances, a live render key");
 
     //! [network_object_usage]
-    Network graph("coherence");
+    ConnectivityNetwork graph("coherence");
     for (int i = 0; i < 3; ++i) {
         graph.add_node(Vector3f::Constant(0.01f * static_cast<float>(i)));
     }

@@ -28,8 +28,8 @@
 #include <mne/dsp/rt/rt_inv_op.h>
 #include <mne/dsp/rt/rt_noise.h>
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/covariance.h>
 #include <mne/core/evoked_set.h>
@@ -210,7 +210,7 @@ int main(int argc, char* argv[])
 
     // ---------------------------------------------------------------------------------------------------------
     // Connectivity: coherence of the newest trials, updated trial by trial
-    ConnectivitySettings settings;
+    ConnectivityData settings;
     settings.setSamplingFrequency(256);
     settings.setFFTSize(256);
     settings.setWindowType("hanning");
@@ -229,12 +229,12 @@ int main(int argc, char* argv[])
 
     //! [rt_connectivity_usage]
     RtConnectivity rtConnectivity(settings, 5); // networks of the five newest trials
-    std::vector<Network> networks;
+    std::vector<ConnectivityNetwork> networks;
     for (const MatrixXd& trial : trials) {
         networks = rtConnectivity.update(trial); // spectra of this trial only; the oldest one drops out
     }
     //! [rt_connectivity_usage]
-    ConnectivitySettings newest = settings;
+    ConnectivityData newest = settings;
     newest.append(std::span(trials).last(5));
     const MatrixXd offline = compute_connectivity(newest).front().connectivity_matrix();
     const MatrixXd online = networks.front().connectivity_matrix();

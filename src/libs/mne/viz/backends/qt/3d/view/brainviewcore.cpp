@@ -46,7 +46,7 @@
 #include <mne/fwd/fwd_source_spaces.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/viz/backends/qt/plots/helpers/sceneinput.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/views/ray_picking.h>
@@ -2428,7 +2428,7 @@ bool BrainViewCore::loadDipoles(const std::filesystem::path& dipPath)
 
 //=============================================================================================================
 
-bool BrainViewCore::loadNetwork(const mne::Network& network, const QString& name)
+bool BrainViewCore::loadNetwork(const mne::ConnectivityNetwork& network, const QString& name)
 {
     if (network.nodes().empty())
         return false;

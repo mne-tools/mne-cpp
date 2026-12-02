@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     crosscorrelation.cpp
+ * @file     cross_correlation.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -16,11 +16,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "crosscorrelation.h"
+#include "cross_correlation.h"
 
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
 #include <mne/math/multitaper.h>
@@ -58,9 +58,9 @@ CrossCorrelation::CrossCorrelation()
 
 //=============================================================================================================
 
-Network CrossCorrelation::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork CrossCorrelation::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("XCOR");
+    ConnectivityNetwork finalNetwork("XCOR");
 
     if (connectivitySettings.empty()) {
         Log::debug("CrossCorrelation::calculate - Input data is empty");
@@ -87,7 +87,7 @@ Network CrossCorrelation::calculate(ConnectivitySettings& connectivitySettings)
     std::mutex mutex;
     MatrixXd matDist;
 
-    std::function<void(ConnectivitySettings::IntermediateTrialData&)> computeLambda = [&](ConnectivitySettings::IntermediateTrialData& inputData) {
+    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
         compute(inputData,
                 matDist,
                 mutex,
@@ -113,7 +113,7 @@ Network CrossCorrelation::calculate(ConnectivitySettings& connectivitySettings)
 
 //=============================================================================================================
 
-void CrossCorrelation::compute(ConnectivitySettings::IntermediateTrialData& inputData,
+void CrossCorrelation::compute(ConnectivityData::IntermediateTrialData& inputData,
                                MatrixXd& matDist,
                                std::mutex& mutex,
                                int iNfft,

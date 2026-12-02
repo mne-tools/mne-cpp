@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     debiasedsquaredweightedphaselagindex.cpp
+ * @file     weighted_phase_lag_index.cpp
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     April 2018
- * @brief    Implementation of @ref mne::DebiasedSquaredWeightedPhaseLagIndex - the small-sample-bias-corrected squared wPLI estimator of Vinck et al. (NeuroImage 2011).
+ * @brief    Implementation of @ref mne::WeightedPhaseLagIndex - the imaginary-part-magnitude-weighted PLI of Vinck et al. (NeuroImage 2011).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "debiasedsquaredweightedphaselagindex.h"
+#include "weighted_phase_lag_index.h"
 
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
 #include <mne/math/multitaper.h>
@@ -54,18 +54,19 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-DebiasedSquaredWeightedPhaseLagIndex::DebiasedSquaredWeightedPhaseLagIndex()
+WeightedPhaseLagIndex::WeightedPhaseLagIndex()
+: ConnectivityMetric()
 {
 }
 
 //*******************************************************************************************************
 
-Network DebiasedSquaredWeightedPhaseLagIndex::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork WeightedPhaseLagIndex::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("DSWPLI");
+    ConnectivityNetwork finalNetwork("WPLI");
 
     if (connectivitySettings.empty()) {
-        Log::debug("DebiasedSquaredWeightedPhaseLagIndex::calculate - Input data is empty");
+        Log::warning("WeightedPhaseLagIndex::calculate - Input data is empty");
         return finalNetwork;
     }
 
@@ -99,46 +100,43 @@ Network DebiasedSquaredWeightedPhaseLagIndex::calculate(ConnectivitySettings& co
 
     std::mutex mutex;
 
-    std::function<void(ConnectivitySettings::IntermediateTrialData&)> computeLambda = [&](ConnectivitySettings::IntermediateTrialData& inputData) {
-        return compute(inputData,
-                       connectivitySettings.getIntermediateSumData().vecPairCsdSum,
-                       connectivitySettings.getIntermediateSumData().vecPairCsdImagAbsSum,
-                       connectivitySettings.getIntermediateSumData().vecPairCsdImagSqrdSum,
-                       mutex,
-                       iNRows,
-                       iNFreqs,
-                       iNfft,
-                       tapers,
-                       binStart,
-                       binAmount,
-                       connectivitySettings.keeps_trial_data());
+    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
+        compute(inputData,
+                connectivitySettings.getIntermediateSumData().vecPairCsdSum,
+                connectivitySettings.getIntermediateSumData().vecPairCsdImagAbsSum,
+                mutex,
+                iNRows,
+                iNFreqs,
+                iNfft,
+                tapers,
+                binStart,
+                binAmount,
+                connectivitySettings.keeps_trial_data());
     };
-    // Compute DSWPLI in parallel for all trials
+    // Compute WPLI in parallel for all trials
     auto& items = connectivitySettings.getTrialData();
     ThreadPool::global().parallel_for(0, items.size(), [&](std::size_t k) { computeLambda(items[k]); });
-    // Compute DSWPLI
-    computeDSWPLI(connectivitySettings,
-                  finalNetwork);
+    // Compute WPLI
+    computeWPLI(connectivitySettings,
+                finalNetwork);
     return finalNetwork;
 }
 
 //=============================================================================================================
 
-void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivitySettings::IntermediateTrialData& inputData,
-                                                   std::vector<std::pair<int, MatrixXcd>>& vecPairCsdSum,
-                                                   std::vector<std::pair<int, MatrixXd>>& vecPairCsdImagAbsSum,
-                                                   std::vector<std::pair<int, MatrixXd>>& vecPairCsdImagSqrdSum,
-                                                   std::mutex& mutex,
-                                                   int iNRows,
-                                                   int iNFreqs,
-                                                   int iNfft,
-                                                   const std::pair<MatrixXd, VectorXd>& tapers,
-                                                   int binStart,
-                                                   int binAmount,
-                                                   bool keepTrialData)
+void WeightedPhaseLagIndex::compute(ConnectivityData::IntermediateTrialData& inputData,
+                                    std::vector<std::pair<int, MatrixXcd>>& vecPairCsdSum,
+                                    std::vector<std::pair<int, MatrixXd>>& vecPairCsdImagAbsSum,
+                                    std::mutex& mutex,
+                                    int iNRows,
+                                    int iNFreqs,
+                                    int iNfft,
+                                    const std::pair<MatrixXd, VectorXd>& tapers,
+                                    int binStart,
+                                    int binAmount,
+                                    bool keepTrialData)
 {
     if (std::ssize(inputData.vecPairCsd) == iNRows &&
-        std::ssize(inputData.vecPairCsdImagSqrd) == iNRows &&
         std::ssize(inputData.vecPairCsdImagAbs) == iNRows) {
         return;
     }
@@ -147,7 +145,9 @@ void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivitySettings::Interme
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
-    if (inputData.vecTapSpectra.empty()) {
+    if (std::ssize(inputData.vecTapSpectra) != iNRows) {
+        inputData.vecTapSpectra.clear();
+
         RowVectorXd vecInputFFT, rowData;
         RowVectorXcd vecTmpFreq;
 
@@ -182,14 +182,13 @@ void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivitySettings::Interme
 
     // Compute CSD
     if (inputData.vecPairCsd.empty()) {
-        MatrixXcd matCsd(iNRows, binAmount);
-
+        double denomCSD = sqrt(tapers.second.cwiseAbs2().sum()) * sqrt(tapers.second.cwiseAbs2().sum()) / 2.0;
         bool bNfftEven = false;
         if (iNfft % 2 == 0) {
             bNfftEven = true;
         }
 
-        double denomCSD = sqrt(tapers.second.cwiseAbs2().sum()) * sqrt(tapers.second.cwiseAbs2().sum()) / 2.0;
+        MatrixXcd matCsd = MatrixXcd(iNRows, binAmount);
 
         for (i = 0; i < iNRows; ++i) {
             for (int j = i; j < iNRows; ++j) {
@@ -207,45 +206,24 @@ void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivitySettings::Interme
             }
 
             inputData.vecPairCsd.push_back(std::pair<int, MatrixXcd>(i, matCsd));
-            inputData.vecPairCsdImagSqrd.push_back(std::pair<int, MatrixXd>(i, matCsd.imag().array().square()));
             inputData.vecPairCsdImagAbs.push_back(std::pair<int, MatrixXd>(i, matCsd.imag().cwiseAbs()));
         }
-
         {
             const std::lock_guard lock(mutex);
 
             if (vecPairCsdSum.empty()) {
                 vecPairCsdSum = inputData.vecPairCsd;
-                vecPairCsdImagSqrdSum = inputData.vecPairCsdImagSqrd;
                 vecPairCsdImagAbsSum = inputData.vecPairCsdImagAbs;
             } else {
                 for (int j = 0; j < std::ssize(vecPairCsdSum); ++j) {
                     vecPairCsdSum[j].second += inputData.vecPairCsd.at(j).second;
-                    vecPairCsdImagSqrdSum[j].second += inputData.vecPairCsdImagSqrd.at(j).second;
                     vecPairCsdImagAbsSum[j].second += inputData.vecPairCsdImagAbs.at(j).second;
                 }
             }
         }
     } else {
-        if (inputData.vecPairCsdImagSqrd.empty()) {
-            for (i = 0; i < std::ssize(inputData.vecPairCsd); ++i) {
-                inputData.vecPairCsdImagSqrd.push_back(std::pair<int, MatrixXd>(i, inputData.vecPairCsd.at(i).second.imag().array().square()));
-            }
-
-            {
-                const std::lock_guard lock(mutex);
-
-                if (vecPairCsdImagSqrdSum.empty()) {
-                    vecPairCsdImagSqrdSum = inputData.vecPairCsdImagSqrd;
-                } else {
-                    for (int j = 0; j < std::ssize(vecPairCsdSum); ++j) {
-                        vecPairCsdImagSqrdSum[j].second += inputData.vecPairCsdImagSqrd.at(j).second;
-                    }
-                }
-            }
-        }
-
         if (inputData.vecPairCsdImagAbs.empty()) {
+            inputData.vecPairCsdImagAbs.clear();
             for (i = 0; i < std::ssize(inputData.vecPairCsd); ++i) {
                 inputData.vecPairCsdImagAbs.push_back(std::pair<int, MatrixXd>(i, inputData.vecPairCsd.at(i).second.imag().cwiseAbs()));
             }
@@ -256,7 +234,7 @@ void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivitySettings::Interme
                 if (vecPairCsdImagAbsSum.empty()) {
                     vecPairCsdImagAbsSum = inputData.vecPairCsdImagAbs;
                 } else {
-                    for (int j = 0; j < std::ssize(vecPairCsdSum); ++j) {
+                    for (int j = 0; j < std::ssize(vecPairCsdImagAbsSum); ++j) {
                         vecPairCsdImagAbsSum[j].second += inputData.vecPairCsdImagAbs.at(j).second;
                     }
                 }
@@ -264,36 +242,32 @@ void DebiasedSquaredWeightedPhaseLagIndex::compute(ConnectivitySettings::Interme
         }
     }
 
+    //Do not store data to save memory
     if (!keepTrialData) {
         inputData.vecPairCsd.clear();
-        inputData.vecTapSpectra.clear();
         inputData.vecPairCsdImagAbs.clear();
-        inputData.vecPairCsdImagSqrd.clear();
+        inputData.vecTapSpectra.clear();
     }
 }
 
 //=============================================================================================================
 
-void DebiasedSquaredWeightedPhaseLagIndex::computeDSWPLI(ConnectivitySettings& connectivitySettings,
-                                                         Network& finalNetwork)
+void WeightedPhaseLagIndex::computeWPLI(ConnectivityData& connectivitySettings,
+                                        ConnectivityNetwork& finalNetwork)
 {
-    // Compute final DSWPLI and create Network
-    MatrixXd matNom, matDenom;
+    // Compute final WPLI and create the ConnectivityNetwork
+    MatrixXd matDenom, matNom;
     MatrixXd matWeight;
     int j;
 
-    for (int i = 0; i < connectivitySettings.at(0).matData.rows(); ++i) {
-        matNom = connectivitySettings.getIntermediateSumData().vecPairCsdSum.at(i).second.imag().array().square();
-        matNom -= connectivitySettings.getIntermediateSumData().vecPairCsdImagSqrdSum.at(i).second;
-
-        matDenom = connectivitySettings.getIntermediateSumData().vecPairCsdImagAbsSum.at(i).second.array().square();
-        matDenom -= connectivitySettings.getIntermediateSumData().vecPairCsdImagSqrdSum.at(i).second;
-
+    for (int i = 0; i < std::ssize(connectivitySettings.getIntermediateSumData().vecPairCsdSum); ++i) {
+        matDenom = connectivitySettings.getIntermediateSumData().vecPairCsdImagAbsSum.at(i).second;
         matDenom = (matDenom.array() == 0.).select(INFINITY, matDenom);
-        matDenom = matNom.cwiseQuotient(matDenom);
 
-        for (j = i; j < connectivitySettings.at(0).matData.rows(); ++j) {
-            matWeight = matDenom.row(j).transpose();
+        matNom = connectivitySettings.getIntermediateSumData().vecPairCsdSum.at(i).second.imag().cwiseAbs().cwiseQuotient(matDenom);
+
+        for (j = i; j < matNom.rows(); ++j) {
+            matWeight = matNom.row(j).transpose();
 
             finalNetwork.add_edge(NetworkEdge(i, j, std::move(matWeight)));
         }

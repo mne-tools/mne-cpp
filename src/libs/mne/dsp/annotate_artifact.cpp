@@ -16,9 +16,9 @@
 
 #include "annotate_artifact.h"
 
-#include "connectivity_aec.h"
 #include "firfilter.h"
 #include <mne/base/log.h>
+#include <mne/connectivity/metrics/amplitude_envelope_correlation.h>
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_constants.h>
 
@@ -137,7 +137,7 @@ Annotations mne::annotateMusclZscore(
     const int nFft = nextFastLen(static_cast<int>(nTimes));
     RowVectorXd score = RowVectorXd::Zero(nTimes);
     for (Index i = 0; i < band.rows(); ++i) {
-        const RowVectorXd env = ConnectivityAec::hilbertEnvelope(band.row(i).transpose(), nFft).transpose();
+        const RowVectorXd env = AmplitudeEnvelopeCorrelation::hilbertEnvelope(band.row(i).transpose(), nFft).transpose();
         const double mean = env.mean();
         const double sd = std::sqrt((env.array() - mean).square().mean());
         if (sd > 0.0)

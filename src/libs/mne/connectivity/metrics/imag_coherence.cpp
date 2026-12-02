@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     imagcoherence.cpp
+ * @file     imag_coherence.cpp
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -19,10 +19,10 @@
 
 #include "coherency.h"
 #include <mne/base/log.h>
-#include "imagcoherence.h"
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "imag_coherence.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -51,9 +51,9 @@ ImagCoherence::ImagCoherence()
 
 //*******************************************************************************************************
 
-Network ImagCoherence::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork ImagCoherence::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("IMAGCOH");
+    ConnectivityNetwork finalNetwork("IMAGCOH");
 
     if (connectivitySettings.empty()) {
         mne::Log::debug("ImagCoherence::calculate - Input data is empty");

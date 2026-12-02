@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     connectivitysettings.h
+ * @file     connectivity_data.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -12,24 +12,24 @@
  * @date     March 2017
  * @brief    Input-data and parameter container shared by every functional-connectivity metric in @c mne_connectivity.
  *
- * @ref mne::ConnectivitySettings carries the per-trial time-domain matrices, the
+ * @ref mne::ConnectivityData carries the per-trial time-domain matrices, the
  * derived per-trial cross-spectral data (DPSS tapered FFTs, CSDs and the
  * imaginary-part variants needed by PLI / wPLI / dwPLI), and the
  * accumulated cross-trial sums used to normalise the final estimates.
  * Holding all of this in one object lets the dispatcher in @ref mne::compute_connectivity
  * compute several metrics in one pass without re-tapering and re-FFT'ing
- * the same trials: the @ref mne::ConnectivitySettings::IntermediateTrialData fields are filled lazily
+ * the same trials: the @ref mne::ConnectivityData::IntermediateTrialData fields are filled lazily
  * by the first metric that needs them and reused by everyone else.
  *
  * The container also stores the spectral-domain parameters (sampling rate,
  * FFT length, taper window name) and the 3D node positions used to lay out
- * the resulting @ref mne::Network - the latter can be sourced either from a
+ * the resulting @ref mne::ConnectivityNetwork - the latter can be sourced either from a
  * @c Info channel set (sensor space) or from a forward solution and
  * @c FsSurfaceSet pair (source space).
  */
 
-#ifndef CONNECTIVITYSETTINGS_H
-#define CONNECTIVITYSETTINGS_H
+#ifndef CONNECTIVITY_CONNECTIVITY_DATA_H
+#define CONNECTIVITY_CONNECTIVITY_DATA_H
 
 //=============================================================================================================
 // INCLUDES
@@ -88,24 +88,24 @@ namespace mne
  * Mutable container that aggregates the inputs and intermediate spectral
  * results required by every metric implementation in @c mne_connectivity.
  *
- * Each call to @c mne::ConnectivitySettings::append "append" adds one trial; the trial matrices live in
+ * Each call to @c mne::ConnectivityData::append "append" adds one trial; the trial matrices live in
  * @ref m_trialData, while DPSS tapered spectra, cross-spectral densities
  * and their imaginary-part derivatives are filled in lazily by whichever
  * metric runs first. Cross-trial sums accumulate in @ref m_intermediateSumData
  * so that a second metric run on the same data set reuses those sums and
  * skips the FFT pass entirely. Node positions can be derived from a
  * @c Info (sensor space) or from a forward solution + @c FsSurfaceSet
- * (source space) and are propagated into the resulting @ref Network nodes.
+ * (source space) and are propagated into the resulting @ref ConnectivityNetwork nodes.
  *
  * @brief Aggregates trial data, spectral cache and node geometry shared by all @c mne_connectivity metrics.
  *
- * @snippet ex_connectivity_metrics/main.cpp connectivity_settings_setup
+ * @snippet ex_connectivity_metrics/main.cpp connectivity_data_setup
  *
  * @snippet ex_connectivity_metrics/main.cpp connectivity_frequency_bins
  *
  * @snippet ex_connectivity_metrics/main.cpp connectivity_calculate
  */
-class CONNECTIVITYSHARED_EXPORT ConnectivitySettings
+class CONNECTIVITYSHARED_EXPORT ConnectivityData
 {
 public:
     /**
@@ -138,9 +138,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Constructs a ConnectivitySettings object.
+     * Constructs a ConnectivityData object.
      */
-    explicit ConnectivitySettings();
+    explicit ConnectivityData();
 
     void clearAllData();
 
@@ -150,7 +150,7 @@ public:
 
     void append(const Eigen::MatrixXd& matInputData);
 
-    void append(const ConnectivitySettings::IntermediateTrialData& inputData);
+    void append(const ConnectivityData::IntermediateTrialData& inputData);
 
     const IntermediateTrialData& at(int i) const;
 
@@ -246,4 +246,4 @@ protected:
 //=============================================================================================================
 } // namespace mne
 
-#endif // CONNECTIVITYSETTINGS_H
+#endif // CONNECTIVITY_CONNECTIVITY_DATA_H

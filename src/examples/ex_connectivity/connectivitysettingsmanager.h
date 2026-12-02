@@ -21,8 +21,8 @@
 //=============================================================================================================
 
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/viz/backends/qt/plots/plot.h>
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
@@ -92,9 +92,9 @@ public:
         mColor["DSWPLI"] = Vector4i(25, 10, 255, 255);
     }
 
-    ConnectivitySettings m_settings;
-    std::vector<Network> m_rawNetworkData; /**< Results as computed. */
-    std::vector<Network> m_networkData;    /**< Results averaged over the selected band and normalized. */
+    ConnectivityData m_settings;
+    std::vector<ConnectivityNetwork> m_rawNetworkData; /**< Results as computed. */
+    std::vector<ConnectivityNetwork> m_networkData;    /**< Results averaged over the selected band and normalized. */
     std::map<std::string, Eigen::Vector4i> mColor;
 
     float m_fFreqBandLow;
@@ -102,7 +102,7 @@ public:
 
     QVector<int> m_indexList;
 
-    QList<ConnectivitySettings::IntermediateTrialData> m_dataListOriginal;
+    QList<ConnectivityData::IntermediateTrialData> m_dataListOriginal;
 
     mne::viz::qt::Plot* m_pSignalCoursePlot = nullptr;
     mne::viz::qt::Plot* m_pSpectrumPlot = nullptr;
@@ -196,14 +196,14 @@ public:
             m_networkData[i].set_frequency_range(m_fFreqBandLow, m_fFreqBandHigh);
             m_networkData[i].normalize();
 
-            VisualizationInfo visInfo = m_networkData[i].visualization_info();
-            visInfo.coloring = VisualizationInfo::Coloring::fixed;
+            NetworkStyle visInfo = m_networkData[i].visualization_info();
+            visInfo.coloring = NetworkStyle::Coloring::fixed;
             visInfo.node_color = mColor[m_networkData[i].method()];
             visInfo.edge_color = visInfo.node_color;
             m_networkData[i].set_visualization_info(std::move(visInfo));
         }
 
-        for (const Network& network : m_networkData) {
+        for (const ConnectivityNetwork& network : m_networkData) {
             emit newConnectivityResultAvailable("sample", "1", network);
         }
     }
@@ -291,7 +291,7 @@ public:
 signals:
     void newConnectivityResultAvailable(const QString& sSubject,
                                         const QString& sMeasurement,
-                                        const Network& tNetworkData);
+                                        const ConnectivityNetwork& tNetworkData);
 };
 
 #endif // CONNECTIVITYSETTINGSMANAGER_H

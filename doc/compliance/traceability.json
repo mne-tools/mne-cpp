@@ -41,22 +41,18 @@
       "missing_tests": []
     },
     "connectivity": {
-      "classes": 20,
-      "tested": 6,
+      "classes": 21,
+      "tested": 11,
       "untested": [
-        "AbstractMetric",
         "Coherency",
-        "ConnectivitySettings",
+        "ConnectivityData",
+        "ConnectivityMetric",
         "Correlation",
         "CrossCorrelation",
         "DebiasedSquaredWeightedPhaseLagIndex",
         "ImagCoherence",
-        "MvarModel",
-        "Network",
-        "NetworkEdge",
-        "NetworkNode",
+        "MVARModel",
         "UnbiasedSquaredPhaseLagIndex",
-        "VisualizationInfo",
         "WeightedPhaseLagIndex"
       ],
       "missing_tests": []
@@ -85,8 +81,8 @@
       "missing_tests": []
     },
     "dsp": {
-      "classes": 78,
-      "tested": 35,
+      "classes": 77,
+      "tested": 36,
       "untested": [
         "AnnotateAmplitudeParams",
         "AnnotateMusclParams",
@@ -106,7 +102,6 @@
         "EpochExtractor",
         "EpochExtractorParams",
         "FilterChpiParams",
-        "FilterIO",
         "FilterOverlapAdd",
         "FilterParameter",
         "FineCalEntry",
@@ -126,7 +121,6 @@
         "RtNoise",
         "SSSParams",
         "SimulateStcParams",
-        "Spectrogram",
         "SurfaceLaplacianResult",
         "TriggerFlank",
         "WelchPsdResult",

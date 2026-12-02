@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     network.h
+ * @file     connectivity_network.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -12,7 +12,7 @@
  * @date     August 2016
  * @brief    Graph container that stores the result of one functional-connectivity metric as nodes (sources/sensors) and weighted edges (channel-pair couplings).
  *
- * @ref mne::Network is the common output type returned by every estimator in
+ * @ref mne::ConnectivityNetwork is the common output type returned by every estimator in
  * @c mne_connectivity. Each @ref mne::NetworkNode carries a 3D position (sensor coordinate
  * for sensor-space metrics, source vertex for source-space metrics) and
  * the indices of its incident edges, and each @ref mne::NetworkEdge stores the
@@ -23,20 +23,20 @@
  * (Granger Causality, DTF, PDC); directionality is encoded by treating
  * @c (i, j) and @c (j, i) as distinct edges.
  *
- * Nodes and edges are stored contiguously by value, so a Network is a
+ * Nodes and edges are stored contiguously by value, so a ConnectivityNetwork is a
  * regular value type: copies are deep and independent.
  */
 
-#ifndef NETWORK_H
-#define NETWORK_H
+#ifndef CONNECTIVITY_CONNECTIVITY_NETWORK_H
+#define CONNECTIVITY_CONNECTIVITY_NETWORK_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "../connectivity_global.h"
-#include "networkedge.h"
-#include "networknode.h"
+#include "network_edge.h"
+#include "network_node.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -64,7 +64,7 @@ namespace mne
  *
  * @snippet ex_connectivity_metrics/main.cpp network_threshold
  */
-struct VisualizationInfo
+struct NetworkStyle
 {
     /** How nodes and edges are coloured. */
     enum class Coloring
@@ -87,7 +87,7 @@ enum class EdgeSet
 };
 
 /** Selects which incident edges of a node count. */
-enum class Direction
+enum class EdgeDirection
 {
     both, /**< Edges starting or ending at the node. */
     in,   /**< Edges ending at the node. */
@@ -101,7 +101,7 @@ enum class Direction
  * Holds the nodes (channel / source positions) and the edges (per-frequency
  * weight matrices + scalar band-averaged weights), the metric name ("COH",
  * "PLI", "GC", ...), the threshold that marks edges active, and the
- * @ref VisualizationInfo read by the mne_viz_qt rendering layer. Edges are
+ * @ref NetworkStyle read by the mne_viz_qt rendering layer. Edges are
  * read-only once added so that the cached weight ranges stay consistent.
  *
  * @brief Graph container for one connectivity metric; nodes + weighted edges + threshold/visualisation state.
@@ -110,7 +110,7 @@ enum class Direction
  *
  * @snippet ex_connectivity_metrics/main.cpp network_threshold
  */
-class CONNECTIVITYSHARED_EXPORT Network
+class CONNECTIVITYSHARED_EXPORT ConnectivityNetwork
 {
 public:
     //=========================================================================================================
@@ -120,7 +120,7 @@ public:
      * @param[in] method       Name of the connectivity metric that produced the network.
      * @param[in] threshold    Edges with |weight| >= threshold are active.
      */
-    explicit Network(std::string method = "Unknown", double threshold = 0.0);
+    explicit ConnectivityNetwork(std::string method = "Unknown", double threshold = 0.0);
 
     //=========================================================================================================
     /**
@@ -206,7 +206,7 @@ public:
      *
      * @return The degree.
      */
-    int degree(int node, EdgeSet set = EdgeSet::full, Direction direction = Direction::both) const;
+    int degree(int node, EdgeSet set = EdgeSet::full, EdgeDirection direction = EdgeDirection::both) const;
 
     //=========================================================================================================
     /**
@@ -218,7 +218,7 @@ public:
      *
      * @return The strength.
      */
-    double strength(int node, EdgeSet set = EdgeSet::full, Direction direction = Direction::both) const;
+    double strength(int node, EdgeSet set = EdgeSet::full, EdgeDirection direction = EdgeDirection::both) const;
 
     //=========================================================================================================
     /**
@@ -229,7 +229,7 @@ public:
      *
      * @return {min, max}; {0, 0} for a network without nodes.
      */
-    std::pair<int, int> degree_range(EdgeSet set = EdgeSet::full, Direction direction = Direction::both) const;
+    std::pair<int, int> degree_range(EdgeSet set = EdgeSet::full, EdgeDirection direction = EdgeDirection::both) const;
 
     //=========================================================================================================
     /**
@@ -318,7 +318,7 @@ public:
     /**
      * @return The rendering hints.
      */
-    const VisualizationInfo& visualization_info() const noexcept
+    const NetworkStyle& visualization_info() const noexcept
     {
         return m_visualization_info;
     }
@@ -327,7 +327,7 @@ public:
     /**
      * @param[in] info    The new rendering hints.
      */
-    void set_visualization_info(VisualizationInfo info)
+    void set_visualization_info(NetworkStyle info)
     {
         m_visualization_info = std::move(info);
     }
@@ -387,7 +387,7 @@ public:
     }
 
 private:
-    bool counts(const NetworkEdge& edge, int node, EdgeSet set, Direction direction) const noexcept;
+    bool counts(const NetworkEdge& edge, int node, EdgeSet set, EdgeDirection direction) const noexcept;
 
     std::vector<NetworkNode> m_nodes; /**< All nodes. */
     std::vector<NetworkEdge> m_edges; /**< All edges. */
@@ -402,9 +402,9 @@ private:
     int m_fft_size = 128;     /**< FFT size (positive half spectrum). */
     std::size_t m_active = 0; /**< Number of active edges. */
 
-    VisualizationInfo m_visualization_info; /**< Rendering hints. */
+    NetworkStyle m_visualization_info; /**< Rendering hints. */
 };
 
 } // namespace mne
 
-#endif // NETWORK_H
+#endif // CONNECTIVITY_CONNECTIVITY_NETWORK_H

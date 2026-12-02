@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     networknode.h
+ * @file     network_node.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -11,16 +11,16 @@
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    Node of a connectivity @ref mne::Network; carries a 3D position and the indices of its incident edges.
+ * @brief    Node of a connectivity @ref mne::ConnectivityNetwork; carries a 3D position and the indices of its incident edges.
  *
  * One @ref mne::NetworkNode exists per sensor (in sensor-space connectivity)
  * or per source vertex / ROI centroid (in source-space connectivity). The
- * position comes from @c mne::ConnectivitySettings::setNodePositions "ConnectivitySettings::setNodePositions"
+ * position comes from @c mne::ConnectivityData::setNodePositions "ConnectivityData::setNodePositions"
  * and is used by mne_viz_qt to draw the node at its anatomical location.
  */
 
-#ifndef NETWORKNODE_H
-#define NETWORKNODE_H
+#ifndef CONNECTIVITY_NETWORK_NODE_H
+#define CONNECTIVITY_NETWORK_NODE_H
 
 //=============================================================================================================
 // INCLUDES
@@ -49,10 +49,10 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Node of a @ref mne::Network "Network": a 3D position (sensor coordinate or source vertex),
- * a hub flag, and the indices into @ref mne::Network::edges "Network::edges" of every edge that
+ * Node of a @ref mne::ConnectivityNetwork "ConnectivityNetwork": a 3D position (sensor coordinate or source vertex),
+ * a hub flag, and the indices into @ref mne::ConnectivityNetwork::edges "ConnectivityNetwork::edges" of every edge that
  * starts or ends at this node. Degree and strength are computed by
- * @ref Network::degree and @ref Network::strength.
+ * @ref ConnectivityNetwork::degree and @ref ConnectivityNetwork::strength.
  *
  * @brief Graph node carrying a 3D position and the indices of its incident edges.
  *
@@ -83,7 +83,7 @@ public:
 
     //=========================================================================================================
     /**
-     * @return Indices into @ref Network::edges of the edges starting or ending at this node.
+     * @return Indices into @ref ConnectivityNetwork::edges of the edges starting or ending at this node.
      */
     const std::vector<int>& edges() const noexcept
     {
@@ -111,7 +111,7 @@ public:
     }
 
 private:
-    friend class Network;
+    friend class ConnectivityNetwork;
 
     Eigen::Vector3f m_position; /**< The 3D position. */
     std::vector<int> m_edges;   /**< Indices of the incident edges. */
@@ -120,4 +120,4 @@ private:
 
 } // namespace mne
 
-#endif // NETWORKNODE_H
+#endif // CONNECTIVITY_NETWORK_NODE_H

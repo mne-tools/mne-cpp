@@ -78,7 +78,7 @@ The documented classes this example uses most:
 
 - [NetworkNode](../../api/connectivity/network-node.mdx)
 - [Network](../../api/connectivity/network.mdx)
-- [VisualizationInfo](../../api/connectivity/visualization-info.mdx)
+- [NetworkStyle](../../api/connectivity/visualization-info.mdx)
 - [ConnectivityPanel](../../api/viz/connectivity-panel.mdx)
 - [ImagePlot](../../api/viz/image-plot.mdx)
 - [Image](../../api/viz/image.mdx)
@@ -117,9 +117,9 @@ The documented classes this example uses most:
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
-#include <mne/connectivity/metrics/abstractmetric.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
+#include <mne/connectivity/metrics/connectivity_metric.h>
 #include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
@@ -449,7 +449,7 @@ int main(int argc, char* argv[])
     bool keep_comp = false;
     fiff_int_t dest_comp = 0;
 
-    ConnectivitySettings conSettings;
+    ConnectivityData conSettings;
 
     // Create sensor level data
     Raw raw = read_raw_fif(sRaw.toStdString()).value();
@@ -618,8 +618,8 @@ int main(int argc, char* argv[])
     for (int j = 0; j < std::ssize(lNetworks); ++j) {
         lNetworks[j].set_frequency_range(dFreqMin, dFreqMax);
         lNetworks[j].normalize();
-        VisualizationInfo visInfo = lNetworks[j].visualization_info();
-        visInfo.coloring = VisualizationInfo::Coloring::fixed;
+        NetworkStyle visInfo = lNetworks[j].visualization_info();
+        visInfo.coloring = NetworkStyle::Coloring::fixed;
         visInfo.node_color = mColor[lNetworks[j].method()];
         visInfo.edge_color = visInfo.node_color;
         lNetworks[j].set_visualization_info(std::move(visInfo));

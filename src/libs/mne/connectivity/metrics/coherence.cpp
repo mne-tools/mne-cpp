@@ -20,10 +20,10 @@
 #include "coherency.h"
 #include <mne/base/log.h>
 #include "coherence.h"
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
-#include "../connectivitysettings.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
+#include "../connectivity_data.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -52,9 +52,9 @@ Coherence::Coherence()
 
 //*******************************************************************************************************
 
-Network Coherence::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork Coherence::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("COH");
+    ConnectivityNetwork finalNetwork("COH");
 
     if (connectivitySettings.empty()) {
         mne::Log::debug("Coherence::calculate - Input data is empty");

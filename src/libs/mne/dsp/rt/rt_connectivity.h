@@ -30,8 +30,8 @@
 //=============================================================================================================
 
 #include "../dsp_global.h"
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -69,7 +69,7 @@ public:
      *                       trials it already holds start the window.
      * @param[in] trials     Number of newest trials the networks are estimated from; 0 keeps every trial.
      */
-    explicit RtConnectivity(ConnectivitySettings settings, int trials = 0);
+    explicit RtConnectivity(ConnectivityData settings, int trials = 0);
 
     //=========================================================================================================
     /**
@@ -80,14 +80,14 @@ public:
      *
      * @return One network per method of the settings.
      */
-    [[nodiscard]] std::vector<Network> update(const Eigen::MatrixXd& trial);
+    [[nodiscard]] std::vector<ConnectivityNetwork> update(const Eigen::MatrixXd& trial);
 
     //=========================================================================================================
     /**
      * @return The networks of the trials in the window, e.g. after the methods changed; none for an empty
      *         window.
      */
-    [[nodiscard]] std::vector<Network> networks();
+    [[nodiscard]] std::vector<ConnectivityNetwork> networks();
 
     //=========================================================================================================
     /**
@@ -100,7 +100,7 @@ public:
      * @return The settings with the trials of the window, to change the methods, frequency bins or window
      *         type; the kept spectra stay valid for a change of methods.
      */
-    [[nodiscard]] ConnectivitySettings& settings();
+    [[nodiscard]] ConnectivityData& settings();
 
     //=========================================================================================================
     /**
@@ -111,8 +111,8 @@ public:
 private:
     void trim();
 
-    ConnectivitySettings m_settings; /**< Settings and the trials of the window. */
-    int m_trials = 0;                /**< Window length in trials; 0 for every trial. */
+    ConnectivityData m_settings; /**< Settings and the trials of the window. */
+    int m_trials = 0;            /**< Window length in trials; 0 for every trial. */
 };
 
 } // namespace mne

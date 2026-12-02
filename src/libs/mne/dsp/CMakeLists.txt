@@ -54,7 +54,6 @@ set(SOURCES
   maxwell_movement_comp.cpp
   surface_laplacian.cpp
   picard_ica.cpp
-  connectivity_aec.cpp
 )
 
 set(HEADERS
@@ -105,7 +104,6 @@ set(HEADERS
   maxwell_movement_comp.h
   surface_laplacian.h
   picard_ica.h
-  connectivity_aec.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

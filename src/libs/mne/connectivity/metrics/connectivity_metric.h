@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     abstractmetric.h
+ * @file     connectivity_metric.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -12,11 +12,11 @@
  * @brief    Common base of the functional-connectivity estimators in @c mne_connectivity.
  *
  * The frequency bins a spectral metric estimates and whether the per-trial spectra are kept for the next
- * call belong to each @ref mne::ConnectivitySettings, so independent analyses do not share state.
+ * call belong to each @ref mne::ConnectivityData, so independent analyses do not share state.
  */
 
-#ifndef ABSTRACTMETRIC_H
-#define ABSTRACTMETRIC_H
+#ifndef CONNECTIVITY_CONNECTIVITY_METRIC_H
+#define CONNECTIVITY_CONNECTIVITY_METRIC_H
 
 //=============================================================================================================
 // INCLUDES
@@ -45,7 +45,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
@@ -53,14 +53,14 @@ class Network;
  *
  * @snippet ex_connectivity_metrics/main.cpp connectivity_calculate
  */
-class CONNECTIVITYSHARED_EXPORT AbstractMetric
+class CONNECTIVITYSHARED_EXPORT ConnectivityMetric
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs a AbstractMetric object.
+     * Constructs a ConnectivityMetric object.
      */
-    explicit AbstractMetric();
+    explicit ConnectivityMetric();
 
 protected:
     //=========================================================================================================
@@ -72,7 +72,7 @@ protected:
      * @param[in] count             Number of channels.
      * @param[in] positions         Channel positions, one row per channel; may be empty.
      */
-    static void add_nodes(Network& network, int count, const Eigen::MatrixX3f& positions);
+    static void add_nodes(ConnectivityNetwork& network, int count, const Eigen::MatrixX3f& positions);
 };
 
 //=============================================================================================================
@@ -80,4 +80,4 @@ protected:
 //=============================================================================================================
 } // namespace mne
 
-#endif // ABSTRACTMETRIC_H
+#endif // CONNECTIVITY_CONNECTIVITY_METRIC_H

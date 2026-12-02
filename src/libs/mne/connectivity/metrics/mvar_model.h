@@ -34,8 +34,8 @@
  * when the caller passes @c p = 0.
  */
 
-#ifndef MVARMODEL_H
-#define MVARMODEL_H
+#ifndef CONNECTIVITY_MVAR_MODEL_H
+#define CONNECTIVITY_MVAR_MODEL_H
 
 //=============================================================================================================
 // INCLUDES
@@ -88,14 +88,14 @@ namespace mne
  *
  * @snippet ex_connectivity_metrics/main.cpp mvar_model_fit
  */
-class CONNECTIVITYSHARED_EXPORT MvarModel
+class CONNECTIVITYSHARED_EXPORT MVARModel
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs a default MvarModel object.
+     * Constructs a default MVARModel object.
      */
-    MvarModel() = default;
+    MVARModel() = default;
 
     //=========================================================================================================
     /**
@@ -196,4 +196,4 @@ private:
 //=============================================================================================================
 } // namespace mne
 
-#endif // MVARMODEL_H
+#endif // CONNECTIVITY_MVAR_MODEL_H

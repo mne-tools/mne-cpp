@@ -19,7 +19,7 @@
  * @ref mne::viz::NetworkObject::setColormap "setColormap" selects the palette (Viridis, Hot, Jet, ...) used
  * to map edge weight to RGBA; @ref mne::viz::NetworkObject::setThreshold "setThreshold" prunes edges and
  * nodes below a normalised cut-off and regenerates the instance
- * stream without touching the underlying @ref mne::Network.
+ * stream without touching the underlying @ref mne::ConnectivityNetwork.
  */
 
 #ifndef VIZ_NETWORKOBJECT_H
@@ -31,7 +31,7 @@
 
 #include "../viz_global.h"
 #include "rendertypes.h"
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -75,7 +75,7 @@ public:
      * @param[in] network       The connectivity network to visualize.
      * @param[in] sColormap     Colormap name for weight-based coloring (e.g. "Viridis", "Hot").
      */
-    void load(const mne::Network& network, const std::string& sColormap = "Viridis");
+    void load(const mne::ConnectivityNetwork& network, const std::string& sColormap = "Viridis");
 
     //=========================================================================================================
     /**
@@ -171,7 +171,7 @@ private:
     void buildEdgeInstances();
 
     // ── Network data ────────────────────────────────────────────────────
-    mne::Network m_network;
+    mne::ConnectivityNetwork m_network;
     std::string m_colormap = "Viridis";
 
     // ── Node GPU resources ──────────────────────────────────────────────

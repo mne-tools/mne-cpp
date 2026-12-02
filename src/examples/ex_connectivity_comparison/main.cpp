@@ -26,9 +26,9 @@
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
-#include <mne/connectivity/metrics/abstractmetric.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
+#include <mne/connectivity/metrics/connectivity_metric.h>
 #include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
@@ -131,7 +131,7 @@ void place(DisplayList& figure, const DisplayList& panel, double x, double y)
  *
  * @return The image, at twice the size.
  */
-std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
+std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, FsSurfaceSet* surfaces, double threshold, int width, int height)
 {
     NetworkObject glyphs;
     glyphs.load(network);
@@ -171,7 +171,7 @@ std::shared_ptr<const Image> renderNetwork(const Network& network, FsSurfaceSet*
  *
  * @return The weight of every pair of nodes as an image plot.
  */
-ImagePlot matrixPlot(const Network& network, const std::string& title)
+ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& title)
 {
     const Eigen::MatrixXd weights = network.connectivity_matrix();
     const Eigen::MatrixXd rowMajor = weights.transpose(); // Eigen stores columns; ImagePlot reads rows
@@ -196,7 +196,7 @@ ImagePlot matrixPlot(const Network& network, const std::string& title)
  *
  * @return Whether the figures were written.
  */
-bool writeComparisonFigures(const std::vector<Network>& networks, FsSurfaceSet* surfaces, int trials)
+bool writeComparisonFigures(const std::vector<ConnectivityNetwork>& networks, FsSurfaceSet* surfaces, int trials)
 {
     if (networks.empty()) {
         return false;
@@ -220,7 +220,7 @@ bool writeComparisonFigures(const std::vector<Network>& networks, FsSurfaceSet* 
         const double left = static_cast<double>(column) * kSize;
         const double row = static_cast<double>(rowIndex);
         const double top = row * (kTitle + kSize);
-        const Network& network = networks[i];
+        const ConnectivityNetwork& network = networks[i];
         canvas.draw_image(Rect{left, top + kTitle, kSize, kSize}, renderNetwork(network, surfaces, kThreshold, static_cast<int>(kSize), static_cast<int>(kSize)), true);
         canvas.set_pen(Color{51, 51, 51});
         canvas.draw_text(Rect{left, top, kSize, kTitle}, Align::HCenter | Align::VCenter,
@@ -358,7 +358,7 @@ int main(int argc, char* argv[])
     bool keep_comp = false;
     fiff_int_t dest_comp = 0;
 
-    ConnectivitySettings conSettings;
+    ConnectivityData conSettings;
 
     // Create sensor level data
     Raw raw = read_raw_fif(sRaw.toStdString()).value();
@@ -511,7 +511,7 @@ int main(int argc, char* argv[])
     const double binsPerHz = (halfSpectrum - 1) / (raw.info.sfreq / 2.0);
     conSettings.set_frequency_bins(0, std::min(halfSpectrum, static_cast<int>(std::floor(dFreqMax * binsPerHz)) + 2));
 
-    std::vector<Network> lNetworks = compute_connectivity(conSettings);
+    std::vector<ConnectivityNetwork> lNetworks = compute_connectivity(conSettings);
 
     std::map<std::string, Vector4i> mColor;
     mColor["COR"] = Vector4i(90, 26, 100, 255);
@@ -527,8 +527,8 @@ int main(int argc, char* argv[])
     for (int j = 0; j < std::ssize(lNetworks); ++j) {
         lNetworks[j].set_frequency_range(dFreqMin, dFreqMax);
         lNetworks[j].normalize();
-        VisualizationInfo visInfo = lNetworks[j].visualization_info();
-        visInfo.coloring = VisualizationInfo::Coloring::fixed;
+        NetworkStyle visInfo = lNetworks[j].visualization_info();
+        visInfo.coloring = NetworkStyle::Coloring::fixed;
         visInfo.node_color = mColor[lNetworks[j].method()];
         visInfo.edge_color = visInfo.node_color;
         lNetworks[j].set_visualization_info(std::move(visInfo));

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::MvarModel - Yule-Walker / Levinson-Durbin MVAR fit and frequency-domain decomposition into H(f) and S(f); backbone of the directed-connectivity metrics.
+ * @brief    Implementation of @ref mne::MVARModel - Yule-Walker / Levinson-Durbin MVAR fit and frequency-domain decomposition into H(f) and S(f); backbone of the directed-connectivity metrics.
  */
 
 //=============================================================================================================
@@ -47,7 +47,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void MvarModel::fit(const MatrixXd& data, int p)
+void MVARModel::fit(const MatrixXd& data, int p)
 {
     m_nChannels = static_cast<int>(data.rows());
 
@@ -60,28 +60,28 @@ void MvarModel::fit(const MatrixXd& data, int p)
 
 //=============================================================================================================
 
-std::vector<MatrixXd> MvarModel::coefficients() const
+std::vector<MatrixXd> MVARModel::coefficients() const
 {
     return m_coeffs;
 }
 
 //=============================================================================================================
 
-MatrixXd MvarModel::noiseCov() const
+MatrixXd MVARModel::noiseCov() const
 {
     return m_noiseCov;
 }
 
 //=============================================================================================================
 
-int MvarModel::order() const
+int MVARModel::order() const
 {
     return m_order;
 }
 
 //=============================================================================================================
 
-std::vector<MatrixXcd> MvarModel::transferFunction(const VectorXd& freqs) const
+std::vector<MatrixXcd> MVARModel::transferFunction(const VectorXd& freqs) const
 {
     std::vector<MatrixXcd> vecH;
     vecH.reserve(static_cast<int>(freqs.size()));
@@ -107,7 +107,7 @@ std::vector<MatrixXcd> MvarModel::transferFunction(const VectorXd& freqs) const
 
 //=============================================================================================================
 
-std::vector<MatrixXcd> MvarModel::spectralMatrix(const VectorXd& freqs) const
+std::vector<MatrixXcd> MVARModel::spectralMatrix(const VectorXd& freqs) const
 {
     std::vector<MatrixXcd> vecH = transferFunction(freqs);
     std::vector<MatrixXcd> vecS;
@@ -124,7 +124,7 @@ std::vector<MatrixXcd> MvarModel::spectralMatrix(const VectorXd& freqs) const
 
 //=============================================================================================================
 
-void MvarModel::fitLevinsonDurbin(const MatrixXd& data, int p)
+void MVARModel::fitLevinsonDurbin(const MatrixXd& data, int p)
 {
     m_order = p;
     m_nChannels = static_cast<int>(data.rows());
@@ -134,7 +134,7 @@ void MvarModel::fitLevinsonDurbin(const MatrixXd& data, int p)
     const int nObs = nSamples - p;
 
     if (nObs <= 0) {
-        mne::Log::warning("MvarModel::fitLevinsonDurbin - Not enough samples for model order {}", p);
+        mne::Log::warning("MVARModel::fitLevinsonDurbin - Not enough samples for model order {}", p);
         m_order = 0;
         m_coeffs.clear();
         m_noiseCov = MatrixXd::Identity(nCh, nCh);
@@ -179,7 +179,7 @@ void MvarModel::fitLevinsonDurbin(const MatrixXd& data, int p)
 
 //=============================================================================================================
 
-int MvarModel::selectOrderBIC(const MatrixXd& data, int maxOrder) const
+int MVARModel::selectOrderBIC(const MatrixXd& data, int maxOrder) const
 {
     const int nCh = static_cast<int>(data.rows());
     const int nSamples = static_cast<int>(data.cols());

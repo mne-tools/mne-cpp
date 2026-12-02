@@ -396,7 +396,7 @@ void BrainView::setDipoleVisible(bool visible)
 
 //=============================================================================================================
 
-bool BrainView::loadNetwork(const mne::Network& network, const QString& name)
+bool BrainView::loadNetwork(const mne::ConnectivityNetwork& network, const QString& name)
 {
     return m_pCore->loadNetwork(network, name);
 }

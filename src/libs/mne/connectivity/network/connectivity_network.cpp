@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     network.cpp
+ * @file     connectivity_network.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           mfarisyahya <mfarisyahya@gmail.com>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    Implementation of @ref mne::Network - graph container for one connectivity result, including thresholding, frequency-band averaging and adjacency-matrix extraction.
+ * @brief    Implementation of @ref mne::ConnectivityNetwork - graph container for one connectivity result, including thresholding, frequency-band averaging and adjacency-matrix extraction.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "network.h"
+#include "connectivity_network.h"
 
 #include <mne/base/log.h>
 
@@ -41,7 +41,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Network::Network(std::string method, double threshold)
+ConnectivityNetwork::ConnectivityNetwork(std::string method, double threshold)
 : m_method(std::move(method))
 , m_weight_range(std::numeric_limits<double>::max(), 0.0)
 , m_threshold(threshold)
@@ -50,7 +50,7 @@ Network::Network(std::string method, double threshold)
 
 //=============================================================================================================
 
-void Network::reserve(std::size_t nodes, std::size_t edges)
+void ConnectivityNetwork::reserve(std::size_t nodes, std::size_t edges)
 {
     m_nodes.reserve(nodes);
     m_edges.reserve(edges);
@@ -58,7 +58,7 @@ void Network::reserve(std::size_t nodes, std::size_t edges)
 
 //=============================================================================================================
 
-int Network::add_node(const Vector3f& position)
+int ConnectivityNetwork::add_node(const Vector3f& position)
 {
     m_nodes.emplace_back(position);
     return static_cast<int>(m_nodes.size()) - 1;
@@ -66,14 +66,14 @@ int Network::add_node(const Vector3f& position)
 
 //=============================================================================================================
 
-void Network::add_edge(NetworkEdge edge)
+void ConnectivityNetwork::add_edge(NetworkEdge edge)
 {
     if (edge.source() == edge.target()) {
         return;
     }
     const auto n = static_cast<int>(m_nodes.size());
     if (edge.source() < 0 || edge.source() >= n || edge.target() < 0 || edge.target() >= n) {
-        throw std::out_of_range("Network::add_edge - node index out of range");
+        throw std::out_of_range("ConnectivityNetwork::add_edge - node index out of range");
     }
 
     const double magnitude = std::fabs(edge.weight());
@@ -92,14 +92,14 @@ void Network::add_edge(NetworkEdge edge)
 
 //=============================================================================================================
 
-std::size_t Network::edge_count(EdgeSet set) const noexcept
+std::size_t ConnectivityNetwork::edge_count(EdgeSet set) const noexcept
 {
     return set == EdgeSet::full ? m_edges.size() : m_active;
 }
 
 //=============================================================================================================
 
-MatrixXd Network::connectivity_matrix(EdgeSet set, bool mirrored) const
+MatrixXd ConnectivityNetwork::connectivity_matrix(EdgeSet set, bool mirrored) const
 {
     const auto n = static_cast<Index>(m_nodes.size());
     MatrixXd matrix = MatrixXd::Zero(n, n);
@@ -119,17 +119,17 @@ MatrixXd Network::connectivity_matrix(EdgeSet set, bool mirrored) const
 
 //=============================================================================================================
 
-bool Network::counts(const NetworkEdge& edge, int node, EdgeSet set, Direction direction) const noexcept
+bool ConnectivityNetwork::counts(const NetworkEdge& edge, int node, EdgeSet set, EdgeDirection direction) const noexcept
 {
     if (set == EdgeSet::thresholded && !edge.active()) {
         return false;
     }
     switch (direction) {
-        case Direction::in:
+        case EdgeDirection::in:
             return edge.target() == node;
-        case Direction::out:
+        case EdgeDirection::out:
             return edge.source() == node;
-        case Direction::both:
+        case EdgeDirection::both:
             break;
     }
     return true;
@@ -137,10 +137,10 @@ bool Network::counts(const NetworkEdge& edge, int node, EdgeSet set, Direction d
 
 //=============================================================================================================
 
-int Network::degree(int node, EdgeSet set, Direction direction) const
+int ConnectivityNetwork::degree(int node, EdgeSet set, EdgeDirection direction) const
 {
     const std::vector<int>& incident = m_nodes[node].m_edges;
-    if (set == EdgeSet::full && direction == Direction::both) {
+    if (set == EdgeSet::full && direction == EdgeDirection::both) {
         return static_cast<int>(incident.size());
     }
     return static_cast<int>(std::ranges::count_if(incident, [&](int e) { return counts(m_edges[e], node, set, direction); }));
@@ -148,7 +148,7 @@ int Network::degree(int node, EdgeSet set, Direction direction) const
 
 //=============================================================================================================
 
-double Network::strength(int node, EdgeSet set, Direction direction) const
+double ConnectivityNetwork::strength(int node, EdgeSet set, EdgeDirection direction) const
 {
     double sum = 0.0;
     for (int e : m_nodes[node].m_edges) {
@@ -161,7 +161,7 @@ double Network::strength(int node, EdgeSet set, Direction direction) const
 
 //=============================================================================================================
 
-std::pair<int, int> Network::degree_range(EdgeSet set, Direction direction) const
+std::pair<int, int> ConnectivityNetwork::degree_range(EdgeSet set, EdgeDirection direction) const
 {
     if (m_nodes.empty()) {
         return {0, 0};
@@ -177,14 +177,14 @@ std::pair<int, int> Network::degree_range(EdgeSet set, Direction direction) cons
 
 //=============================================================================================================
 
-int Network::total_degree(EdgeSet set) const
+int ConnectivityNetwork::total_degree(EdgeSet set) const
 {
     return 2 * static_cast<int>(edge_count(set));
 }
 
 //=============================================================================================================
 
-std::pair<double, double> Network::weight_range(EdgeSet set) const noexcept
+std::pair<double, double> ConnectivityNetwork::weight_range(EdgeSet set) const noexcept
 {
     if (m_edges.empty()) {
         return {0.0, 0.0};
@@ -197,7 +197,7 @@ std::pair<double, double> Network::weight_range(EdgeSet set) const noexcept
 
 //=============================================================================================================
 
-void Network::set_threshold(double threshold)
+void ConnectivityNetwork::set_threshold(double threshold)
 {
     m_threshold = threshold;
     m_active = 0;
@@ -211,22 +211,22 @@ void Network::set_threshold(double threshold)
 
 //=============================================================================================================
 
-void Network::set_frequency_range(float lower, float upper)
+void ConnectivityNetwork::set_frequency_range(float lower, float upper)
 {
     if (lower > upper) {
-        mne::Log::warning("Network::set_frequency_range - Lower frequency is above the upper frequency. Weights are not recalculated.");
+        mne::Log::warning("ConnectivityNetwork::set_frequency_range - Lower frequency is above the upper frequency. Weights are not recalculated.");
         return;
     }
     if (m_sfreq <= 0.0f) {
-        mne::Log::warning("Network::set_frequency_range - Sampling frequency has not been set.");
+        mne::Log::warning("ConnectivityNetwork::set_frequency_range - Sampling frequency has not been set.");
         return;
     }
     if (upper > m_sfreq / 2.0f) {
-        mne::Log::warning("Network::set_frequency_range - Upper frequency is above the Nyquist frequency.");
+        mne::Log::warning("ConnectivityNetwork::set_frequency_range - Upper frequency is above the Nyquist frequency.");
         return;
     }
     if (m_used_freq_bins <= 0) {
-        mne::Log::warning("Network::set_frequency_range - Number of frequency bins has not been set.");
+        mne::Log::warning("ConnectivityNetwork::set_frequency_range - Number of frequency bins has not been set.");
         return;
     }
 
@@ -246,11 +246,11 @@ void Network::set_frequency_range(float lower, float upper)
 
 //=============================================================================================================
 
-void Network::normalize()
+void ConnectivityNetwork::normalize()
 {
     const double max = m_weight_range.second;
     if (max == 0.0) {
-        mne::Log::warning("Network::normalize - All weights are 0; nothing to normalize.");
+        mne::Log::warning("ConnectivityNetwork::normalize - All weights are 0; nothing to normalize.");
         return;
     }
 

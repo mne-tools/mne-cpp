@@ -35,7 +35,7 @@
 #include <mne/fwd/fwd_bem_surface.h>
 #include <mne/fwd/fwd_source_spaces.h>
 #include <mne/core/dig_point.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -96,7 +96,7 @@ public:
     void addSourceSpace(const mne::FwdSourceSpaces& srcSpace);
 
     // Add connectivity network
-    NetworkTreeItem* addNetwork(const mne::Network& network, const QString& name = "Network");
+    NetworkTreeItem* addNetwork(const mne::ConnectivityNetwork& network, const QString& name = "Network");
 
 private:
     // Helpers to find specific items

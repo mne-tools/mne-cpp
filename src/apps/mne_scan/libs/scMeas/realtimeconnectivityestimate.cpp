@@ -18,7 +18,7 @@
 
 #include "realtimeconnectivityestimate.h"
 
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/fwd/fwd_solution.h>
 #include <mne/fs/fs_surfaceset.h>
 #include <mne/fs/fs_annotationset.h>
@@ -46,7 +46,7 @@ RealTimeConnectivityEstimate::RealTimeConnectivityEstimate(QObject* parent)
 , m_pAnnotSet(std::make_shared<FsAnnotationSet>())
 , m_pSurfSet(std::make_shared<FsSurfaceSet>())
 , m_pFwdSolution(std::make_shared<FwdSolution>())
-, m_pNetwork(QSharedPointer<Network>::create())
+, m_pNetwork(QSharedPointer<ConnectivityNetwork>::create())
 , m_bInitialized(false)
 {
 }
@@ -59,7 +59,7 @@ RealTimeConnectivityEstimate::~RealTimeConnectivityEstimate()
 
 //=============================================================================================================
 
-QSharedPointer<Network>& RealTimeConnectivityEstimate::getValue()
+QSharedPointer<ConnectivityNetwork>& RealTimeConnectivityEstimate::getValue()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pNetwork;
@@ -67,7 +67,7 @@ QSharedPointer<Network>& RealTimeConnectivityEstimate::getValue()
 
 //=============================================================================================================
 
-void RealTimeConnectivityEstimate::setValue(const Network& v)
+void RealTimeConnectivityEstimate::setValue(const ConnectivityNetwork& v)
 {
     m_qMutex.lock();
 

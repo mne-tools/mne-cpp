@@ -157,7 +157,7 @@ void place(mne::viz::DisplayList& figure, const mne::viz::DisplayList& panel, do
  *
  * @return The median run time in milliseconds.
  */
-double timeMethod(ConnectivitySettings& settings, const Info& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
+double timeMethod(ConnectivityData& settings, const Info& info, const MatrixXd& data, const std::string& method, int channels, int samples, int trials,
                   int repeats)
 {
     settings.clearAllData();
@@ -208,7 +208,7 @@ int runShortSweep(const QString& sRaw)
         return 1;
     }
 
-    ConnectivitySettings settings;
+    ConnectivityData settings;
     settings.setSamplingFrequency(raw.info.sfreq);
     settings.setWindowType("hanning");
     settings.set_frequency_bins(8, 4);
@@ -296,7 +296,7 @@ int runFullSweep(const QString& sRaw)
     }
 
     //Perform connectivity performance tests
-    ConnectivitySettings connectivitySettings;
+    ConnectivityData connectivitySettings;
     connectivitySettings.setSamplingFrequency(raw.info.sfreq);
     connectivitySettings.setWindowType("hanning");
     connectivitySettings.set_frequency_bins(8, 4);

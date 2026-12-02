@@ -34,7 +34,7 @@
 
 namespace mne
 {
-class Network;
+class ConnectivityNetwork;
 }
 
 namespace mne
@@ -162,7 +162,7 @@ public:
      *
      * @param[in] v the value which is attached to the sample array vector.
      */
-    virtual void setValue(const mne::Network& v);
+    virtual void setValue(const mne::ConnectivityNetwork& v);
 
     //=========================================================================================================
     /**
@@ -171,7 +171,7 @@ public:
      *
      * @return the last attached value.
      */
-    virtual QSharedPointer<mne::Network>& getValue();
+    virtual QSharedPointer<mne::ConnectivityNetwork>& getValue();
 
     //=========================================================================================================
     /**
@@ -207,8 +207,8 @@ private:
     std::shared_ptr<mne::FwdSolution> m_pFwdSolution;  /**< Forward solution. Needed for visualization. */
     std::shared_ptr<mne::FwdBem> m_pSensorSurface;     /**< The sensor surface. Needed for visualization. */
 
-    QSharedPointer<mne::Network> m_pNetwork; /**< The network/connectivity estimate. */
-    bool m_bInitialized;                     /**< Is initialized. */
+    QSharedPointer<mne::ConnectivityNetwork> m_pNetwork; /**< The network/connectivity estimate. */
+    bool m_bInitialized;                                 /**< Is initialized. */
 };
 
 //=============================================================================================================

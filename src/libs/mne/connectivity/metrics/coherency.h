@@ -28,11 +28,11 @@
  *
  * The per-trial workhorse @c mne::Coherency::compute "Coherency::compute" computes DPSS tapered
  * spectra and accumulates the cross-spectral and auto-spectral sums into
- * the shared @ref mne::ConnectivitySettings::IntermediateSumData. The two
+ * the shared @ref mne::ConnectivityData::IntermediateSumData. The two
  * public reductions, @ref mne::Coherency::calculateAbs "calculateAbs" and @ref mne::Coherency::calculateImag "calculateImag", then divide
  * by the running auto-spectral norms and average over the frequency window
- * defined on @ref mne::AbstractMetric to produce the scalar edge weights of the
- * returned @ref mne::Network.
+ * defined on @ref mne::ConnectivityMetric to produce the scalar edge weights of the
+ * returned @ref mne::ConnectivityNetwork.
  */
 
 #ifndef COHERENCY_H
@@ -43,9 +43,9 @@
 //=============================================================================================================
 
 #include "../connectivity_global.h"
-#include "abstractmetric.h"
-#include "../connectivitysettings.h"
-#include "../network/networkedge.h"
+#include "connectivity_metric.h"
+#include "../connectivity_data.h"
+#include "../network/network_edge.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -76,14 +76,14 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
  * Shared core of the coherence / imaginary-coherence family.
  *
  * @c mne::Coherency::compute "compute" fills the per-trial DPSS spectra and accumulates the cross-
- * and auto-spectral sums in @ref ConnectivitySettings::IntermediateSumData.
+ * and auto-spectral sums in @ref ConnectivityData::IntermediateSumData.
  * The two public reductions then collapse the complex coherency to a real
  * scalar per channel pair: @ref calculateAbs returns |Coh_{xy}(f)|^2
  * (classical magnitude-squared coherence, symmetric, sensitive to
@@ -94,7 +94,7 @@ class Network;
  *
  * @snippet ex_connectivity_metrics/main.cpp coherency_calculate_abs
  */
-class CONNECTIVITYSHARED_EXPORT Coherency : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT Coherency : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -110,8 +110,8 @@ public:
      * @param[out]   finalNetwork          The resulting network.
      * @param[in]   connectivitySettings  The input data and parameters.
      */
-    static void calculateAbs(Network& finalNetwork,
-                             ConnectivitySettings& connectivitySettings);
+    static void calculateAbs(ConnectivityNetwork& finalNetwork,
+                             ConnectivityData& connectivitySettings);
 
     //=========================================================================================================
     /**
@@ -120,8 +120,8 @@ public:
      * @param[out]   finalNetwork          The resulting network.
      * @param[in]   connectivitySettings  The input data and parameters.
      */
-    static void calculateImag(Network& finalNetwork,
-                              ConnectivitySettings& connectivitySettings);
+    static void calculateImag(ConnectivityNetwork& finalNetwork,
+                              ConnectivityData& connectivitySettings);
 
 private:
     //=========================================================================================================
@@ -140,7 +140,7 @@ private:
      * @param[in] binAmount             Number of frequency bins to use.
      * @param[in] keepTrialData         Whether to keep the tapered spectra and cross-spectra of the trial.
      */
-    static void compute(ConnectivitySettings::IntermediateTrialData& inputData,
+    static void compute(ConnectivityData::IntermediateTrialData& inputData,
                         Eigen::MatrixXd& matPsdSum,
                         std::vector<std::pair<int, Eigen::MatrixXcd>>& vecPairCsdSum,
                         std::mutex& mutex,

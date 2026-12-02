@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/connectivity_aec.h>
+#include <mne/connectivity/metrics/amplitude_envelope_correlation.h>
 #include <mne/dsp/filterkernel.h>
 #include <mne/dsp/firfilter.h>
 #include <mne/dsp/peak_finder.h>
@@ -189,13 +189,13 @@ int main(int argc, char* argv[])
         envelopeSignals(2, m) = std::sin(2.0 * kPi * m / 12.0) * (1.0 + 0.8 * std::cos(2.0 * kPi * m / 50.0));
     }
 
-    //! [connectivity_aec_compute]
-    const MatrixXd aec = ConnectivityAec::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
-    const MatrixXd aecOrth = ConnectivityAec::computeOrthogonalized(envelopeSignals); // leakage-corrected
-    //! [connectivity_aec_compute]
+    //! [amplitude_envelope_correlation_compute]
+    const MatrixXd aec = AmplitudeEnvelopeCorrelation::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
+    const MatrixXd aecOrth = AmplitudeEnvelopeCorrelation::computeOrthogonalized(envelopeSignals); // leakage-corrected
+    //! [amplitude_envelope_correlation_compute]
     // numpy corrcoef(|scipy.signal.hilbert(x)|): r(a,b) = 0.98006658, r(a,c) = -0.00701172; orthogonalized r(a,c) = 0.09799620
     ok &= expect(std::fabs(aec(0, 1) - 0.9800665778412415) < 1e-9 && std::fabs(aec(0, 2) + 0.007011719607347298) < 1e-9 && std::fabs(aecOrth(0, 2) - 0.09799619541278072) < 1e-9 && aecOrth(0, 1) > 0.98,
-                 std::format("ConnectivityAec: r(a,b) = {:.6f}, r(a,c) = {:.6f} match scipy", aec(0, 1), aec(0, 2)));
+                 std::format("AmplitudeEnvelopeCorrelation: r(a,b) = {:.6f}, r(a,c) = {:.6f} match scipy", aec(0, 1), aec(0, 2)));
 
     // Orthonormal basis of a 6-channel layout: constant pattern plus a gradient
     MatrixXd basis = MatrixXd::Zero(3, 3);

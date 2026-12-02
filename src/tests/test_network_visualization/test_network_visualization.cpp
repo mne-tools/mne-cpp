@@ -15,7 +15,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -52,9 +52,9 @@ using namespace mne;
  * arranged on a circle in the XY plane at z=0, with edge weights
  * proportional to the reciprocal of Euclidean distance.
  */
-static Network buildTestNetwork(int nNodes)
+static ConnectivityNetwork buildTestNetwork(int nNodes)
 {
-    Network net("TestMethod");
+    ConnectivityNetwork net("TestMethod");
 
     // Create nodes on a circle (radius 50 mm, simulating brain scale)
     const float radius = 0.05f; // 50 mm in metres
@@ -78,9 +78,9 @@ static Network buildTestNetwork(int nNodes)
  * Build a simple 3-node linear chain:  0 -- 1 -- 2
  * with explicit weights.
  */
-static Network buildLinearNetwork(double w01, double w12)
+static ConnectivityNetwork buildLinearNetwork(double w01, double w12)
 {
-    Network net("Linear");
+    ConnectivityNetwork net("Linear");
     net.add_node(Vector3f(-0.05f, 0.0f, 0.0f));
     net.add_node(Vector3f(0.0f, 0.0f, 0.0f));
     net.add_node(Vector3f(0.05f, 0.0f, 0.0f));
@@ -121,7 +121,7 @@ private slots:
     void testThresholdDegreeUpdate();
 
     // ── Visualization info ─────────────────────────────────────────────
-    void testVisualizationInfo();
+    void testNetworkStyle();
 
     // ── Linear network topology ────────────────────────────────────────
     void testLinearNetworkDegrees();
@@ -138,9 +138,9 @@ private slots:
 
 private:
     // Reused across tests
-    Network m_fullNet4;  // 4-node fully connected
-    Network m_fullNet10; // 10-node fully connected
-    Network m_linearNet; // 3-node chain
+    ConnectivityNetwork m_fullNet4;  // 4-node fully connected
+    ConnectivityNetwork m_fullNet10; // 10-node fully connected
+    ConnectivityNetwork m_linearNet; // 3-node chain
 };
 
 //=============================================================================================================
@@ -190,7 +190,7 @@ void TestNetworkVisualization::testNetworkConstruction()
     QFETCH(int, numNodes);
     QFETCH(int, expectedEdges);
 
-    Network net = buildTestNetwork(numNodes);
+    ConnectivityNetwork net = buildTestNetwork(numNodes);
 
     QVERIFY(!net.empty());
     QCOMPARE(std::ssize(net.nodes()), numNodes);
@@ -274,7 +274,7 @@ void TestNetworkVisualization::testFullConnectivityMatrix()
 
 void TestNetworkVisualization::testThresholdZero()
 {
-    Network net = buildTestNetwork(5);
+    ConnectivityNetwork net = buildTestNetwork(5);
     net.set_threshold(0.0);
 
     // At threshold 0, all 10 edges of 5 nodes are active
@@ -288,7 +288,7 @@ void TestNetworkVisualization::testThresholdMax()
     // Threshold operates in absolute weight units (|weight| >= threshold).
     // Our test weights are ~10–14 (1/distance with radius 0.05m), so we need
     // a threshold above the maximum weight to filter everything out.
-    Network net = buildTestNetwork(5);
+    ConnectivityNetwork net = buildTestNetwork(5);
 
     // First, find the max weight
     std::pair<double, double> minMax = net.weight_range();
@@ -311,7 +311,7 @@ void TestNetworkVisualization::testThresholdMax()
 
 void TestNetworkVisualization::testThresholdProgressive()
 {
-    Network net = buildTestNetwork(6); // 15 edges
+    ConnectivityNetwork net = buildTestNetwork(6); // 15 edges
 
     // Threshold operates in absolute weight units; sweep from 0 to max+epsilon
     std::pair<double, double> minMax = net.weight_range();
@@ -347,7 +347,7 @@ void TestNetworkVisualization::testThresholdProgressive()
 
 void TestNetworkVisualization::testThresholdDegreeUpdate()
 {
-    Network net = buildTestNetwork(4);
+    ConnectivityNetwork net = buildTestNetwork(4);
 
     // At threshold 0, all nodes should have degree 3 (connected to all others)
     net.set_threshold(0.0);
@@ -378,21 +378,21 @@ void TestNetworkVisualization::testThresholdDegreeUpdate()
 // Visualization info
 //=============================================================================================================
 
-void TestNetworkVisualization::testVisualizationInfo()
+void TestNetworkVisualization::testNetworkStyle()
 {
-    Network net = buildTestNetwork(4);
+    ConnectivityNetwork net = buildTestNetwork(4);
 
     // Default visualization info
-    QCOMPARE(net.visualization_info().coloring, VisualizationInfo::Coloring::colormap);
+    QCOMPARE(net.visualization_info().coloring, NetworkStyle::Coloring::colormap);
     QVERIFY(!net.visualization_info().colormap.empty());
 
-    net.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed,
+    net.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed,
                                 .colormap = "Hot",
                                 .node_color = Vector4i(0, 255, 0, 255),
                                 .edge_color = Vector4i(0, 0, 255, 128)});
 
-    const VisualizationInfo& retrieved = net.visualization_info();
-    QCOMPARE(retrieved.coloring, VisualizationInfo::Coloring::fixed);
+    const NetworkStyle& retrieved = net.visualization_info();
+    QCOMPARE(retrieved.coloring, NetworkStyle::Coloring::fixed);
     QCOMPARE(retrieved.colormap, std::string("Hot"));
     QCOMPARE(retrieved.node_color, Vector4i(0, 255, 0, 255));
     QCOMPARE(retrieved.edge_color, Vector4i(0, 0, 255, 128));
@@ -442,7 +442,7 @@ void TestNetworkVisualization::testLinearNetworkEdgeIds()
 
 void TestNetworkVisualization::testEmptyNetwork()
 {
-    Network net;
+    ConnectivityNetwork net;
     QVERIFY(net.empty());
     QVERIFY(net.nodes().empty());
 }
@@ -451,7 +451,7 @@ void TestNetworkVisualization::testEmptyNetwork()
 
 void TestNetworkVisualization::testSingleNode()
 {
-    Network net;
+    ConnectivityNetwork net;
     net.add_node(Vector3f::Zero());
 
     // A network needs both nodes and edges to be non-empty
@@ -464,7 +464,7 @@ void TestNetworkVisualization::testSingleNode()
 
 void TestNetworkVisualization::testTwoNodes()
 {
-    Network net;
+    ConnectivityNetwork net;
     net.add_node(Vector3f(0.0f, 0.0f, 0.0f));
     net.add_node(Vector3f(0.1f, 0.0f, 0.0f));
     net.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.75)));
@@ -481,7 +481,7 @@ void TestNetworkVisualization::testTwoNodes()
 
 void TestNetworkVisualization::testMinMaxWeights()
 {
-    Network net = buildTestNetwork(4);
+    ConnectivityNetwork net = buildTestNetwork(4);
     net.set_threshold(0.0);
 
     std::pair<double, double> minMaxFull = net.weight_range();
@@ -508,7 +508,7 @@ void TestNetworkVisualization::testMinMaxWeights()
 void TestNetworkVisualization::testMinMaxDegrees()
 {
     // 4-node fully connected: all degrees = 3
-    Network net = buildTestNetwork(4);
+    ConnectivityNetwork net = buildTestNetwork(4);
     net.set_threshold(0.0);
 
     std::pair<int, int> minMaxDeg = net.degree_range();

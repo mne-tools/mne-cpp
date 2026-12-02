@@ -19,9 +19,9 @@
 
 #include "coherency.h"
 
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
 #include <mne/math/multitaper.h>
@@ -60,8 +60,8 @@ Coherency::Coherency()
 
 //=============================================================================================================
 
-void Coherency::calculateAbs(Network& finalNetwork,
-                             ConnectivitySettings& connectivitySettings)
+void Coherency::calculateAbs(ConnectivityNetwork& finalNetwork,
+                             ConnectivityData& connectivitySettings)
 {
     if (connectivitySettings.empty()) {
         Log::debug("Coherency::calculateReal - Input data is empty");
@@ -83,7 +83,7 @@ void Coherency::calculateAbs(Network& finalNetwork,
     // Compute PSD/CSD for each trial
     std::mutex mutex;
 
-    std::function<void(ConnectivitySettings::IntermediateTrialData&)> computeLambda = [&](ConnectivitySettings::IntermediateTrialData& inputData) {
+    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
         compute(inputData,
                 connectivitySettings.getIntermediateSumData().matPsdSum,
                 connectivitySettings.getIntermediateSumData().vecPairCsdSum,
@@ -111,8 +111,8 @@ void Coherency::calculateAbs(Network& finalNetwork,
 
 //=============================================================================================================
 
-void Coherency::calculateImag(Network& finalNetwork,
-                              ConnectivitySettings& connectivitySettings)
+void Coherency::calculateImag(ConnectivityNetwork& finalNetwork,
+                              ConnectivityData& connectivitySettings)
 {
     if (connectivitySettings.empty()) {
         Log::debug("Coherency::calculateImag - Input data is empty");
@@ -134,7 +134,7 @@ void Coherency::calculateImag(Network& finalNetwork,
     // Compute PSD/CSD for each trial
     std::mutex mutex;
 
-    std::function<void(ConnectivitySettings::IntermediateTrialData&)> computeLambda = [&](ConnectivitySettings::IntermediateTrialData& inputData) {
+    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
         compute(inputData,
                 connectivitySettings.getIntermediateSumData().matPsdSum,
                 connectivitySettings.getIntermediateSumData().vecPairCsdSum,
@@ -162,7 +162,7 @@ void Coherency::calculateImag(Network& finalNetwork,
 
 //=============================================================================================================
 
-void Coherency::compute(ConnectivitySettings::IntermediateTrialData& inputData,
+void Coherency::compute(ConnectivityData::IntermediateTrialData& inputData,
                         MatrixXd& matPsdSum,
                         std::vector<std::pair<int, MatrixXcd>>& vecPairCsdSum,
                         std::mutex& mutex,

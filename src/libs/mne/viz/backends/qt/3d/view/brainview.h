@@ -76,7 +76,7 @@
 class QStandardItem;
 namespace mne
 {
-class Network;
+class ConnectivityNetwork;
 }
 
 namespace mne::viz
@@ -282,7 +282,7 @@ public slots:
      * @param[in] name       Display name for the network.
      * @return True if successful.
      */
-    bool loadNetwork(const mne::Network& network, const QString& name = "Network");
+    bool loadNetwork(const mne::ConnectivityNetwork& network, const QString& name = "Network");
 
     //=========================================================================================================
     /**

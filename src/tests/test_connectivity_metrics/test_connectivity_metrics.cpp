@@ -5,15 +5,15 @@
 #include <QtTest/QtTest>
 #include <Eigen/Dense>
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
+#include <mne/connectivity/connectivity_data.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/info.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/connectivity/metrics/correlation.h>
 #include <mne/connectivity/metrics/coherence.h>
-#include <mne/connectivity/metrics/debiasedsquaredweightedphaselagindex.h>
+#include <mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h>
 #include <mne/connectivity/metrics/mvar_model.h>
-#include <mne/connectivity/metrics/weightedphaselagindex.h>
+#include <mne/connectivity/metrics/weighted_phase_lag_index.h>
 
 #include <cmath>
 #include <random>
@@ -30,14 +30,14 @@ private slots:
 
     void testConnectivitySettingsCtor()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         QVERIFY(settings.empty());
         QCOMPARE(settings.size(), 0);
     }
 
     void testConnectivitySettingsAppendMatrix()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         // 4 channels, 100 samples
         MatrixXd trial = MatrixXd::Random(4, 100);
         settings.append(trial);
@@ -47,7 +47,7 @@ private slots:
 
     void testConnectivitySettingsAppendList()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         std::vector<MatrixXd> trials;
         trials.push_back(MatrixXd::Random(4, 100));
         trials.push_back(MatrixXd::Random(4, 100));
@@ -57,14 +57,14 @@ private slots:
 
     void testConnectivitySettingsSFreq()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.setSamplingFrequency(1000);
         QCOMPARE(settings.getSamplingFrequency(), 1000);
     }
 
     void testConnectivitySettingsFFTSize()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.setFFTSize(256);
         QCOMPARE(settings.getFFTSize(), 256);
         settings.setFFTSize(0);
@@ -77,14 +77,14 @@ private slots:
 
     void testConnectivitySettingsWindowType()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.setWindowType("hanning");
         QCOMPARE(settings.getWindowType(), std::string("hanning"));
     }
 
     void testConnectivitySettingsMethods()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.setConnectivityMethods({"COR", "XCOR"});
         QCOMPARE(settings.getConnectivityMethods().size(), std::size_t(2));
         QCOMPARE(settings.getConnectivityMethods().at(0), std::string("COR"));
@@ -92,7 +92,7 @@ private slots:
 
     void testConnectivitySettingsNodePositions()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         MatrixX3f pos(4, 3);
         pos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(pos);
@@ -115,7 +115,7 @@ private slots:
 
     void testConnectivitySettingsClearAll()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 100));
         settings.clearAllData();
         QCOMPARE(settings.size(), 0);
@@ -123,7 +123,7 @@ private slots:
 
     void testConnectivitySettingsClearIntermediate()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 100));
         settings.clearIntermediateData();
         // Data should still exist but intermediate cleared
@@ -132,7 +132,7 @@ private slots:
 
     void testConnectivitySettingsRemoveFirst()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 100));
         settings.append(MatrixXd::Random(4, 100));
         settings.append(MatrixXd::Random(4, 100));
@@ -142,7 +142,7 @@ private slots:
 
     void testConnectivitySettingsRemoveLast()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 100));
         settings.append(MatrixXd::Random(4, 100));
         settings.removeLast(1);
@@ -150,7 +150,7 @@ private slots:
 
         // Removing trials takes their spectra out of the running sums; sums of another length are left alone
         const auto trial = [](double v) {
-            ConnectivitySettings::IntermediateTrialData t;
+            ConnectivityData::IntermediateTrialData t;
             t.matData = MatrixXd::Zero(2, 4);
             t.matPsd = MatrixXd::Constant(2, 3, v);
             for (int i = 0; i < 2; ++i) {
@@ -162,11 +162,11 @@ private slots:
             }
             return t;
         };
-        ConnectivitySettings sums;
+        ConnectivityData sums;
         for (const double v : {1.0, 2.0, 4.0})
             sums.append(trial(v));
-        ConnectivitySettings::IntermediateSumData& sum = sums.getIntermediateSumData();
-        const ConnectivitySettings::IntermediateTrialData total = trial(7.0);
+        ConnectivityData::IntermediateSumData& sum = sums.getIntermediateSumData();
+        const ConnectivityData::IntermediateTrialData total = trial(7.0);
         sum.matPsdSum = total.matPsd;
         sum.vecPairCsdSum = total.vecPairCsd;
         sum.vecPairCsdNormalizedSum = total.vecPairCsdNormalized;
@@ -193,7 +193,7 @@ private slots:
         QVERIFY(sums.empty());
     }
 
-    void testMvarModel()
+    void testMVARModel()
     {
         // A two-channel AR(1) process where channel 0 drives channel 1
         Matrix2d coeff;
@@ -204,7 +204,7 @@ private slots:
         MatrixXd data = MatrixXd::Zero(2, 4000);
         for (int t = 1; t < data.cols(); ++t)
             data.col(t) = coeff * data.col(t - 1) + Vector2d(noise(rng), noise(rng));
-        MvarModel model;
+        MVARModel model;
         model.fit(data);
         QCOMPARE(model.order(), 1);
         QVERIFY((model.coefficients()[0] - coeff).cwiseAbs().maxCoeff() < 0.05);
@@ -227,7 +227,7 @@ private slots:
 
     void testCalculateCorrelation()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         // Create synthetic data: 4 channels, 200 samples, 2 trials
         settings.append(MatrixXd::Random(4, 200));
         settings.append(MatrixXd::Random(4, 200));
@@ -241,7 +241,7 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
 
         // Trial-averaged Pearson r, as numpy.corrcoef per trial then mean
@@ -262,7 +262,7 @@ private slots:
 
     void testCalculateCrossCorrelation()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
@@ -275,13 +275,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculateCoherence()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -293,13 +293,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculateImagCoherence()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -311,13 +311,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculatePLI()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -329,13 +329,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculatePLV()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -347,13 +347,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculateWPLI()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -365,13 +365,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculateUSPLI()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -383,13 +383,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculateDSWPLI()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -401,13 +401,13 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 1);
     }
 
     void testCalculateMultipleMethods()
     {
-        ConnectivitySettings settings;
+        ConnectivityData settings;
         settings.append(MatrixXd::Random(4, 200));
         settings.setSamplingFrequency(1000);
         settings.setFFTSize(128);
@@ -419,7 +419,7 @@ private slots:
         nodePos << 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1;
         settings.setNodePositions(nodePos);
 
-        std::vector<Network> networks = compute_connectivity(settings);
+        std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
         QCOMPARE(networks.size(), 3);
     }
 
@@ -445,7 +445,7 @@ private slots:
             trials.push_back(trial);
         }
         const auto settingsFor = [sfreq](std::span<const MatrixXd> data, bool keep) {
-            ConnectivitySettings settings;
+            ConnectivityData settings;
             settings.setSamplingFrequency(static_cast<int>(sfreq));
             settings.setFFTSize(256);
             settings.setWindowType("hanning");
@@ -454,24 +454,24 @@ private slots:
             settings.append(data);
             return settings;
         };
-        ConnectivitySettings all = settingsFor(trials, false);
+        ConnectivityData all = settingsFor(trials, false);
         const MatrixXd fresh = DebiasedSquaredWeightedPhaseLagIndex::calculate(all).connectivity_matrix();
 
         // Kept per-trial spectra let an appended trial give what computing all at once gives
-        ConnectivitySettings growing = settingsFor(std::span(trials).first(19), true);
+        ConnectivityData growing = settingsFor(std::span(trials).first(19), true);
         DebiasedSquaredWeightedPhaseLagIndex::calculate(growing);
         growing.append(trials.back());
         const MatrixXd accumulated = DebiasedSquaredWeightedPhaseLagIndex::calculate(growing).connectivity_matrix();
 
         // Coherence finds the cross-spectra a phase-lag metric kept and still computes the spectra
-        ConnectivitySettings shared = settingsFor(trials, true);
+        ConnectivityData shared = settingsFor(trials, true);
         WeightedPhaseLagIndex::calculate(shared);
         const MatrixXd coherence = Coherence::calculate(shared).connectivity_matrix();
-        ConnectivitySettings alone = settingsFor(trials, false);
+        ConnectivityData alone = settingsFor(trials, false);
         QVERIFY((coherence - Coherence::calculate(alone).connectivity_matrix()).cwiseAbs().maxCoeff() < 1e-12);
 
         // Another analysis of the whole spectrum leaves the band of the first untouched
-        ConnectivitySettings wide = settingsFor(trials, false);
+        ConnectivityData wide = settingsFor(trials, false);
         wide.set_frequency_bins(-1, -1);
         QCOMPARE(DebiasedSquaredWeightedPhaseLagIndex::calculate(wide).used_freq_bins(), 129);
         QCOMPARE(all.frequency_bins(), std::make_pair(24, 4));
@@ -492,14 +492,14 @@ private slots:
             for (int k = 0; k < data.cols(); ++k)
                 data(i, k) = std::sin(0.05 * (i + 1) * k) + std::cos(0.013 * (k + 3 * i));
         for (const std::string method : {"COH", "IMAGCOH"}) {
-            ConnectivitySettings settings;
+            ConnectivityData settings;
             settings.setSamplingFrequency(1000);
             settings.setFFTSize(256);
             settings.setWindowType("hanning");
             settings.setConnectivityMethods({method});
             for (int trial = 0; trial < 4; ++trial)
                 settings.append(data);
-            const std::vector<Network> networks = compute_connectivity(settings);
+            const std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
             QCOMPARE(networks.size(), std::size_t(1));
             const std::vector<NetworkEdge>& edges = networks.front().edges();
             QCOMPARE(edges.size(), std::size_t(channels * (channels - 1) / 2));

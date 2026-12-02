@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::GrangerCausality - spectral Granger Causality (Geweke 1982 formulation) between every ordered channel pair, computed from the shared @ref mne::MvarModel fit.
+ * @brief    Implementation of @ref mne::GrangerCausality - spectral Granger Causality (Geweke 1982 formulation) between every ordered channel pair, computed from the shared @ref mne::MVARModel fit.
  */
 
 //=============================================================================================================
@@ -17,10 +17,10 @@
 #include "granger_causality.h"
 
 #include "mvar_model.h"
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
-#include "../connectivitysettings.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
+#include "../connectivity_data.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -56,9 +56,9 @@ GrangerCausality::GrangerCausality()
 
 //=============================================================================================================
 
-Network GrangerCausality::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork GrangerCausality::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("GC");
+    ConnectivityNetwork finalNetwork("GC");
 
     if (connectivitySettings.empty()) {
         mne::Log::debug("GrangerCausality::calculate - Input data is empty");
@@ -86,7 +86,7 @@ Network GrangerCausality::calculate(ConnectivitySettings& connectivitySettings)
     add_nodes(finalNetwork, nCh, connectivitySettings.getNodePositions());
 
     // Fit MVAR model
-    MvarModel model;
+    MVARModel model;
     model.fit(matDataAvg);
 
     // Compute transfer function and spectral matrix at normalized frequencies

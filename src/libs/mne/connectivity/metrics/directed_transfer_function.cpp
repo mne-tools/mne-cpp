@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref mne::DirectedTransferFunction - row-normalised |H(f)|^2 directional connectivity (Kaminski & Blinowska 1991), driven by the shared @ref mne::MvarModel fit.
+ * @brief    Implementation of @ref mne::DirectedTransferFunction - row-normalised |H(f)|^2 directional connectivity (Kaminski & Blinowska 1991), driven by the shared @ref mne::MVARModel fit.
  */
 
 //=============================================================================================================
@@ -17,10 +17,10 @@
 #include "directed_transfer_function.h"
 
 #include "mvar_model.h"
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
-#include "../connectivitysettings.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
+#include "../connectivity_data.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -56,9 +56,9 @@ DirectedTransferFunction::DirectedTransferFunction()
 
 //=============================================================================================================
 
-Network DirectedTransferFunction::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork DirectedTransferFunction::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("DTF");
+    ConnectivityNetwork finalNetwork("DTF");
 
     if (connectivitySettings.empty()) {
         mne::Log::debug("DirectedTransferFunction::calculate - Input data is empty");
@@ -86,7 +86,7 @@ Network DirectedTransferFunction::calculate(ConnectivitySettings& connectivitySe
     add_nodes(finalNetwork, nCh, connectivitySettings.getNodePositions());
 
     // Fit MVAR model
-    MvarModel model;
+    MVARModel model;
     model.fit(matDataAvg);
 
     // Compute transfer function at normalized frequencies

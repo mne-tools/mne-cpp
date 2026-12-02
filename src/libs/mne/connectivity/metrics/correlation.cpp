@@ -19,9 +19,9 @@
 #include "correlation.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -50,9 +50,9 @@ Correlation::Correlation()
 
 //=============================================================================================================
 
-Network Correlation::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork Correlation::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("COR");
+    ConnectivityNetwork finalNetwork("COR");
 
     if (connectivitySettings.empty()) {
         mne::Log::debug("Correlation::calculate - Input data is empty");
@@ -96,7 +96,7 @@ Network Correlation::calculate(ConnectivitySettings& connectivitySettings)
 
 //=============================================================================================================
 
-MatrixXd Correlation::compute(const ConnectivitySettings::IntermediateTrialData& inputData)
+MatrixXd Correlation::compute(const ConnectivityData::IntermediateTrialData& inputData)
 {
     const MatrixXd centered = inputData.matData.colwise() - inputData.matData.rowwise().mean();
     const VectorXd norms = centered.rowwise().norm();

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     crosscorrelation.h
+ * @file     cross_correlation.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
@@ -20,7 +20,7 @@
  * transform of the cross-spectrum @c S_{xy}(f). This implementation
  * therefore reuses the DPSS-tapered FFTs computed by the spectral metrics
  * and runs an @c IFFT on @c S_{xy} to obtain @c c_{xy}(tau) for all lags
- * in @c [-Nfft/2, Nfft/2); the edge weight stored on the @ref mne::Network is
+ * in @c [-Nfft/2, Nfft/2); the edge weight stored on the @ref mne::ConnectivityNetwork is
  * the maximum absolute correlation over the lag axis, which gives a
  * lag-robust scalar similarity measure suitable for detecting delayed
  * coupling that zero-lag @ref mne::Correlation would miss.
@@ -31,16 +31,16 @@
  * as a coarse conduction-delay estimate.
  */
 
-#ifndef CROSSCORRELATION_H
-#define CROSSCORRELATION_H
+#ifndef CONNECTIVITY_CROSS_CORRELATION_H
+#define CONNECTIVITY_CROSS_CORRELATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "../connectivity_global.h"
-#include "abstractmetric.h"
-#include "../connectivitysettings.h"
+#include "connectivity_metric.h"
+#include "../connectivity_data.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -70,7 +70,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
@@ -87,7 +87,7 @@ class Network;
  *
  * @snippet ex_connectivity_metrics/main.cpp cross_correlation_calculate
  */
-class CONNECTIVITYSHARED_EXPORT CrossCorrelation : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT CrossCorrelation : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -104,7 +104,7 @@ public:
      *
      * @return                   The connectivity information in form of a network structure.
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 
 protected:
     //=========================================================================================================
@@ -118,7 +118,7 @@ protected:
      * @param[in]   tapers              The taper information.
      * @param[in] keepTrialData         Whether to keep the tapered spectra and cross-spectra of the trial.
      */
-    static void compute(ConnectivitySettings::IntermediateTrialData& inputData,
+    static void compute(ConnectivityData::IntermediateTrialData& inputData,
                         Eigen::MatrixXd& matDist,
                         std::mutex& mutex,
                         int iNfft,
@@ -131,4 +131,4 @@ protected:
 //=============================================================================================================
 } // namespace mne
 
-#endif // CROSSCORRELATION_H
+#endif // CONNECTIVITY_CROSS_CORRELATION_H

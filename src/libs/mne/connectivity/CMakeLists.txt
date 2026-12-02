@@ -7,48 +7,50 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_connectivity LANGUAGES CXX)
 
 set(SOURCES
-    metrics/abstractmetric.cpp
+    metrics/amplitude_envelope_correlation.cpp
+    metrics/connectivity_metric.cpp
     metrics/correlation.cpp
-    metrics/crosscorrelation.cpp
+    metrics/cross_correlation.cpp
     metrics/coherency.cpp
     metrics/coherence.cpp
-    metrics/imagcoherence.cpp
-    metrics/unbiasedsquaredphaselagindex.cpp
-    metrics/phaselockingvalue.cpp
-    metrics/weightedphaselagindex.cpp
-    metrics/debiasedsquaredweightedphaselagindex.cpp
-    metrics/phaselagindex.cpp
+    metrics/imag_coherence.cpp
+    metrics/unbiased_squared_phase_lag_index.cpp
+    metrics/phase_locking_value.cpp
+    metrics/weighted_phase_lag_index.cpp
+    metrics/debiased_squared_weighted_phase_lag_index.cpp
+    metrics/phase_lag_index.cpp
     metrics/mvar_model.cpp
     metrics/granger_causality.cpp
     metrics/directed_transfer_function.cpp
     metrics/partial_directed_coherence.cpp
-    network/network.cpp
-    network/networkedge.cpp
-    connectivitysettings.cpp
+    network/connectivity_network.cpp
+    network/network_edge.cpp
+    connectivity_data.cpp
     compute_connectivity.cpp
 )
 
 set(HEADERS
     connectivity_global.h
-    metrics/abstractmetric.h
+    metrics/amplitude_envelope_correlation.h
+    metrics/connectivity_metric.h
     metrics/correlation.h
-    metrics/crosscorrelation.h
+    metrics/cross_correlation.h
     metrics/coherency.h
     metrics/coherence.h
-    metrics/imagcoherence.h
-    metrics/unbiasedsquaredphaselagindex.h
-    metrics/phaselockingvalue.h
-    metrics/weightedphaselagindex.h
-    metrics/debiasedsquaredweightedphaselagindex.h
-    metrics/phaselagindex.h
+    metrics/imag_coherence.h
+    metrics/unbiased_squared_phase_lag_index.h
+    metrics/phase_locking_value.h
+    metrics/weighted_phase_lag_index.h
+    metrics/debiased_squared_weighted_phase_lag_index.h
+    metrics/phase_lag_index.h
     metrics/mvar_model.h
     metrics/granger_causality.h
     metrics/directed_transfer_function.h
     metrics/partial_directed_coherence.h
-    network/network.h
-    network/networknode.h
-    network/networkedge.h
-    connectivitysettings.h
+    network/connectivity_network.h
+    network/network_node.h
+    network/network_edge.h
+    connectivity_data.h
     connectivity.h
     compute_connectivity.h
 )

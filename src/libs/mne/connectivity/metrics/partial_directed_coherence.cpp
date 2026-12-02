@@ -17,10 +17,10 @@
 #include "partial_directed_coherence.h"
 
 #include "mvar_model.h"
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
-#include "../connectivitysettings.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
+#include "../connectivity_data.h"
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -58,9 +58,9 @@ PartialDirectedCoherence::PartialDirectedCoherence()
 
 //=============================================================================================================
 
-Network PartialDirectedCoherence::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork PartialDirectedCoherence::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("PDC");
+    ConnectivityNetwork finalNetwork("PDC");
 
     if (connectivitySettings.empty()) {
         mne::Log::debug("PartialDirectedCoherence::calculate - Input data is empty");
@@ -88,7 +88,7 @@ Network PartialDirectedCoherence::calculate(ConnectivitySettings& connectivitySe
     add_nodes(finalNetwork, nCh, connectivitySettings.getNodePositions());
 
     // Fit MVAR model
-    MvarModel model;
+    MVARModel model;
     model.fit(matDataAvg);
 
     // Compute A(f) = I - sum_{k=1}^{p} A_k * exp(-2*pi*i*f*k) at normalized frequencies

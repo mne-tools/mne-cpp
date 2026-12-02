@@ -27,7 +27,7 @@
  * indirect causal pathways: an indirect interaction @c j -> k -> i shows
  * up as a non-zero @c DTF_{ij}. The two metrics are therefore
  * complementary and are usually reported alongside @ref mne::GrangerCausality,
- * with all three computed from the same @ref mne::MvarModel fit.
+ * with all three computed from the same @ref mne::MVARModel fit.
  */
 
 #ifndef DIRECTEDTRANSFERFUNCTION_H
@@ -39,7 +39,7 @@
 
 #include "../connectivity_global.h"
 
-#include "abstractmetric.h"
+#include "connectivity_metric.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -62,17 +62,17 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
-class ConnectivitySettings;
+class ConnectivityNetwork;
+class ConnectivityData;
 
 //=============================================================================================================
 /**
  * Directed Transfer Function estimator of Kaminski & Blinowska (1991).
  *
  * Computes @c DTF_{ij}(f) = |H_{ij}(f)|^2 / sum_k |H_{ik}(f)|^2 from the
- * transfer matrix @c H delivered by @ref MvarModel and reduces it to a
+ * transfer matrix @c H delivered by @ref MVARModel and reduces it to a
  * scalar edge weight by averaging over the frequency window defined on
- * @ref AbstractMetric. The resulting @ref Network is directional and
+ * @ref ConnectivityMetric. The resulting @ref ConnectivityNetwork is directional and
  * includes both direct and indirect causal pathways - use
  * @ref PartialDirectedCoherence for direct-only flow.
  *
@@ -81,7 +81,7 @@ class ConnectivitySettings;
  *
  * @snippet ex_connectivity_metrics/main.cpp directed_transfer_function_calculate
  */
-class CONNECTIVITYSHARED_EXPORT DirectedTransferFunction : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT DirectedTransferFunction : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -100,7 +100,7 @@ public:
      *
      * @since 2.2.0
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 };
 
 //=============================================================================================================

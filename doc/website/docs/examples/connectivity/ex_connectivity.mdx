@@ -65,7 +65,7 @@ The documented classes this example uses most:
 |---|---|
 | [`Plot`](../../api/viz-qt/plot.mdx) | Visualization (Qt) |
 | [`Network`](../../api/connectivity/network.mdx) | Connectivity |
-| [`ConnectivitySettings`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
+| [`ConnectivityData`](../../api/connectivity/connectivity-settings.mdx) | Connectivity |
 | [`Evoked`](../../api/core/evoked.mdx) | Data Model |
 | [`FsSurfaceSet`](../../api/fs/fs-surface-set.mdx) | FreeSurfer |
 | [`FwdSolution`](../../api/fwd/fwd-solution.mdx) | Forward |
@@ -74,10 +74,10 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
+- [ConnectivityData](../../api/connectivity/connectivity-settings.mdx)
 - [NetworkNode](../../api/connectivity/network-node.mdx)
 - [Network](../../api/connectivity/network.mdx)
-- [VisualizationInfo](../../api/connectivity/visualization-info.mdx)
+- [NetworkStyle](../../api/connectivity/visualization-info.mdx)
 - [Epochs](../../api/core/epochs.mdx)
 - [Evoked](../../api/core/evoked.mdx)
 - [FsSurfaceSet](../../api/fs/fs-surface-set.mdx)
@@ -115,8 +115,8 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/viz/backends/qt/plots/plot.h>
 #include <mne/viz/backends/qt/plots/tfplot.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
@@ -186,7 +186,7 @@ public:
         mColor["DSWPLI"] = Vector4i(25, 10, 255, 255);
     }
 
-    ConnectivitySettings m_settings;
+    ConnectivityData m_settings;
     std::vector<Network> m_rawNetworkData; /**< Results as computed. */
     std::vector<Network> m_networkData;    /**< Results averaged over the selected band and normalized. */
     std::map<std::string, Eigen::Vector4i> mColor;
@@ -196,7 +196,7 @@ public:
 
     QVector<int> m_indexList;
 
-    QList<ConnectivitySettings::IntermediateTrialData> m_dataListOriginal;
+    QList<ConnectivityData::IntermediateTrialData> m_dataListOriginal;
 
     mne::viz::qt::Plot* m_pSignalCoursePlot = nullptr;
     mne::viz::qt::Plot* m_pSpectrumPlot = nullptr;
@@ -290,8 +290,8 @@ public:
             m_networkData[i].set_frequency_range(m_fFreqBandLow, m_fFreqBandHigh);
             m_networkData[i].normalize();
 
-            VisualizationInfo visInfo = m_networkData[i].visualization_info();
-            visInfo.coloring = VisualizationInfo::Coloring::fixed;
+            NetworkStyle visInfo = m_networkData[i].visualization_info();
+            visInfo.coloring = NetworkStyle::Coloring::fixed;
             visInfo.node_color = mColor[m_networkData[i].method()];
             visInfo.edge_color = visInfo.node_color;
             m_networkData[i].set_visualization_info(std::move(visInfo));
@@ -421,8 +421,8 @@ signals:
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
 #include <mne/connectivity/connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/core/raw.h>
 #include <mne/fs/fs_label.h>
 #include <mne/fs/fs_annotationset.h>
@@ -894,7 +894,7 @@ int main(int argc, char* argv[])
     pConnectivitySettingsManager->m_settings.setSamplingFrequency(raw.info.sfreq);
     pConnectivitySettingsManager->m_settings.setWindowType("hanning");
 
-    ConnectivitySettings::IntermediateTrialData connectivityData;
+    ConnectivityData::IntermediateTrialData connectivityData;
     int iNumTrials = matDataList.size();
     for (int i = 0; i < iNumTrials; i++) {
         /*connectivityData.matData.resize(vDataIndices.rows(),matDataList.at(i).cols()-samplesToCutOut);

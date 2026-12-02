@@ -72,7 +72,7 @@ InstancedStreams NetworkObject::edgeStreams() const
 
 //=============================================================================================================
 
-void NetworkObject::load(const Network& network, const std::string& sColormap)
+void NetworkObject::load(const ConnectivityNetwork& network, const std::string& sColormap)
 {
     m_network = network;
     m_colormap = sColormap;
@@ -352,7 +352,7 @@ void NetworkObject::buildNodeInstances()
     if (iMaxDegree == 0)
         iMaxDegree = 1;
 
-    const VisualizationInfo& vizInfo = m_network.visualization_info();
+    const NetworkStyle& vizInfo = m_network.visualization_info();
     const std::string& colormap = vizInfo.colormap.empty() ? m_colormap : vizInfo.colormap;
 
     std::vector<InstanceData> instances;
@@ -373,7 +373,7 @@ void NetworkObject::buildNodeInstances()
         storeMatrix(modelMatrix(vert, Eigen::Quaternionf::Identity(), Eigen::Vector3f::Constant(scaleFactor)), inst.model);
 
         // Color: colormap-based or fixed
-        if (vizInfo.coloring == VisualizationInfo::Coloring::colormap) {
+        if (vizInfo.coloring == NetworkStyle::Coloring::colormap) {
             float normalized = static_cast<float>(degree) / static_cast<float>(iMaxDegree);
             storeColor(map_color(colormap, normalized), inst.color);
             inst.color[3] = std::pow(normalized, 4.0f);
@@ -413,7 +413,7 @@ void NetworkObject::buildEdgeInstances()
     if (dWeightRange == 0.0)
         dWeightRange = 1.0;
 
-    const VisualizationInfo& vizInfo = m_network.visualization_info();
+    const NetworkStyle& vizInfo = m_network.visualization_info();
     const std::string& colormap = vizInfo.colormap.empty() ? m_colormap : vizInfo.colormap;
 
     std::vector<InstanceData> instances;
@@ -442,7 +442,7 @@ void NetworkObject::buildEdgeInstances()
         storeMatrix(segmentMatrix(vStart, vEnd, edgeRadius), inst.model);
 
         // Color
-        if (vizInfo.coloring == VisualizationInfo::Coloring::colormap) {
+        if (vizInfo.coloring == NetworkStyle::Coloring::colormap) {
             float normalized = (dMaxWeight != 0.0) ? static_cast<float>(std::fabs(dWeight / dMaxWeight)) : 0.0f;
             storeColor(map_color(colormap, normalized), inst.color);
             inst.color[3] = std::pow(normalized, 1.5f);

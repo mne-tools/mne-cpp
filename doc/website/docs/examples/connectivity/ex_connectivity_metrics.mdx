@@ -46,21 +46,21 @@ The documented classes this example uses most:
 | [`Coherency`](../../api/connectivity/coherency.mdx) | Connectivity |
 | [`GrangerCausality`](../../api/connectivity/granger-causality.mdx) | Connectivity |
 | [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
-| [`MvarModel`](../../api/connectivity/mvar-model.mdx) | Connectivity |
+| [`MVARModel`](../../api/connectivity/mvar-model.mdx) | Connectivity |
 
 ## Used in the API reference
 
-- [AbstractMetric](../../api/connectivity/abstract-metric.mdx)
+- [ConnectivityMetric](../../api/connectivity/abstract-metric.mdx)
 - [Coherence](../../api/connectivity/coherence.mdx)
 - [Coherency](../../api/connectivity/coherency.mdx)
-- [ConnectivitySettings](../../api/connectivity/connectivity-settings.mdx)
+- [ConnectivityData](../../api/connectivity/connectivity-settings.mdx)
 - [Correlation](../../api/connectivity/correlation.mdx)
 - [CrossCorrelation](../../api/connectivity/cross-correlation.mdx)
 - [DebiasedSquaredWeightedPhaseLagIndex](../../api/connectivity/debiased-squared-weighted-phase-lag-index.mdx)
 - [DirectedTransferFunction](../../api/connectivity/directed-transfer-function.mdx)
 - [GrangerCausality](../../api/connectivity/granger-causality.mdx)
 - [ImagCoherence](../../api/connectivity/imag-coherence.mdx)
-- [MvarModel](../../api/connectivity/mvar-model.mdx)
+- [MVARModel](../../api/connectivity/mvar-model.mdx)
 - [NetworkEdge](../../api/connectivity/network-edge.mdx)
 - [NetworkNode](../../api/connectivity/network-node.mdx)
 - [Network](../../api/connectivity/network.mdx)
@@ -68,7 +68,7 @@ The documented classes this example uses most:
 - [PhaseLagIndex](../../api/connectivity/phase-lag-index.mdx)
 - [PhaseLockingValue](../../api/connectivity/phase-locking-value.mdx)
 - [UnbiasedSquaredPhaseLagIndex](../../api/connectivity/unbiased-squared-phase-lag-index.mdx)
-- [VisualizationInfo](../../api/connectivity/visualization-info.mdx)
+- [NetworkStyle](../../api/connectivity/visualization-info.mdx)
 - [WeightedPhaseLagIndex](../../api/connectivity/weighted-phase-lag-index.mdx)
 
 ## Source
@@ -98,23 +98,23 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/metrics/abstractmetric.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/metrics/connectivity_metric.h>
 #include <mne/connectivity/metrics/coherence.h>
 #include <mne/connectivity/metrics/coherency.h>
 #include <mne/connectivity/metrics/correlation.h>
-#include <mne/connectivity/metrics/crosscorrelation.h>
-#include <mne/connectivity/metrics/debiasedsquaredweightedphaselagindex.h>
+#include <mne/connectivity/metrics/cross_correlation.h>
+#include <mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h>
 #include <mne/connectivity/metrics/directed_transfer_function.h>
 #include <mne/connectivity/metrics/granger_causality.h>
-#include <mne/connectivity/metrics/imagcoherence.h>
+#include <mne/connectivity/metrics/imag_coherence.h>
 #include <mne/connectivity/metrics/mvar_model.h>
 #include <mne/connectivity/metrics/partial_directed_coherence.h>
-#include <mne/connectivity/metrics/phaselagindex.h>
-#include <mne/connectivity/metrics/phaselockingvalue.h>
-#include <mne/connectivity/metrics/unbiasedsquaredphaselagindex.h>
-#include <mne/connectivity/metrics/weightedphaselagindex.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/metrics/phase_lag_index.h>
+#include <mne/connectivity/metrics/phase_locking_value.h>
+#include <mne/connectivity/metrics/unbiased_squared_phase_lag_index.h>
+#include <mne/connectivity/metrics/weighted_phase_lag_index.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
@@ -226,8 +226,8 @@ int main(int argc, char* argv[])
     std::mt19937 gen(seed);
     bool ok = true;
 
-    //! [connectivity_settings_setup]
-    ConnectivitySettings settings;
+    //! [connectivity_data_setup]
+    ConnectivityData settings;
     for (int i = 0; i < kTrials; ++i) {
         settings.append(makeTrial(gen)); // channels x samples, one call per trial
     }
@@ -238,7 +238,7 @@ int main(int argc, char* argv[])
     MatrixX3f positions(3, 3);
     positions << 0.0f, 0.0f, 0.0f, 0.05f, 0.0f, 0.0f, 0.0f, 0.05f, 0.0f;
     settings.setNodePositions(positions);
-    //! [connectivity_settings_setup]
+    //! [connectivity_data_setup]
 
     //! [connectivity_frequency_bins]
     // Spectral metrics evaluate the bins [start, start + count); -1 means the full half spectrum.
@@ -332,13 +332,13 @@ int main(int argc, char* argv[])
     for (int i = 0; i < settings.size(); ++i) {
         average += settings.at(i).matData / settings.size();
     }
-    MvarModel mvar;
+    MVARModel mvar;
     mvar.fit(average, 4);                                           // pass 0 to select the order by BIC
     const std::vector<MatrixXd> coefficients = mvar.coefficients(); // A_1 .. A_p
     const std::vector<MatrixXcd> transfer = mvar.transferFunction(VectorXd::LinSpaced(5, 0.0, 0.5));
     //! [mvar_model_fit]
     ok &= expect(mvar.order() == 4 && coefficients.size() == 4 && transfer.size() == 5,
-                 "MvarModel stores order 4 and evaluates H(f) at 5 frequencies");
+                 "MVARModel stores order 4 and evaluates H(f) at 5 frequencies");
     ok &= expect(std::fabs(coefficients[kDelay - 1](1, 0)) > 0.5,
                  std::format("|A_3(1,0)| {:g} > 0.5: channel 1 depends on channel 0 three samples back", std::fabs(coefficients[kDelay - 1](1, 0))));
 
@@ -374,7 +374,7 @@ int main(int argc, char* argv[])
     const int hubDegree = network.degree(1);
     const int hubStrongDegree = network.degree(1, EdgeSet::thresholded);
     const double hubStrength = network.strength(1);
-    network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, // how mne_viz_qt colours the network
+    network.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, // how mne_viz_qt colours the network
                                     .edge_color = Eigen::Vector4i(0, 0, 255, 255)});
     //! [network_threshold]
     ok &= expect(adjacency(1, 0) == 0.9 && adjacency(2, 1) == 0.2 && strongEdges == 1 && network.visualization_info().edge_color(2) == 255,

@@ -57,7 +57,7 @@
 #include <mne/dsp/filterkernel.h>
 
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
+#include <mne/connectivity/connectivity_data.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #include <cmath>
 #include <numbers>
@@ -341,7 +341,7 @@ void TestInvRtLibrary::rtConnectivity_slidesOverTheNewestTrials()
         trials.push_back(trial);
     }
     const std::vector<std::string> methods = {"COH", "IMAGCOH", "PLI", "WPLI", "USPLI", "DSWPLI", "PLV", "COR"};
-    ConnectivitySettings settings;
+    ConnectivityData settings;
     settings.setSamplingFrequency(128);
     settings.setFFTSize(128);
     settings.setWindowType("hanning");
@@ -353,11 +353,11 @@ void TestInvRtLibrary::rtConnectivity_slidesOverTheNewestTrials()
     const int window = 5;
     RtConnectivity rtConnectivity(settings, window);
     for (std::size_t t = 0; t < trials.size(); ++t) {
-        const std::vector<Network> streamed = rtConnectivity.update(trials[t]);
-        ConnectivitySettings batch = settings;
+        const std::vector<ConnectivityNetwork> streamed = rtConnectivity.update(trials[t]);
+        ConnectivityData batch = settings;
         const std::size_t first = t + 1 > window ? t + 1 - window : 0;
         batch.append(std::span(trials).subspan(first, t + 1 - first));
-        const std::vector<Network> expected = compute_connectivity(batch);
+        const std::vector<ConnectivityNetwork> expected = compute_connectivity(batch);
         QCOMPARE(streamed.size(), methods.size());
         QCOMPARE(rtConnectivity.settings().size(), static_cast<int>(t + 1 - first));
         for (std::size_t m = 0; m < methods.size(); ++m) {

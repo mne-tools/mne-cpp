@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     connectivitysettings.cpp
+ * @file     connectivity_data.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     March 2017
- * @brief    Implementation of @ref mne::ConnectivitySettings - the input/parameter container shared by every functional-connectivity metric in @c mne_connectivity.
+ * @brief    Implementation of @ref mne::ConnectivityData - the input/parameter container shared by every functional-connectivity metric in @c mne_connectivity.
  *
  * Defines the trial append/clear/remove bookkeeping, the lazy invalidation
  * of the cached per-trial DPSS spectra and cross-spectral sums when the
@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "connectivitysettings.h"
+#include "connectivity_data.h"
 
 #include <mne/base/log.h>
 #include <mne/fwd/fwd_solution.h>
@@ -57,7 +57,7 @@ void subtractPairs(std::vector<std::pair<int, T>>& sums, const std::vector<std::
 }
 
 // Removes the influence of one trial from the sums over all trials
-void subtractFromSums(ConnectivitySettings::IntermediateSumData& sums, const ConnectivitySettings::IntermediateTrialData& trial)
+void subtractFromSums(ConnectivityData::IntermediateSumData& sums, const ConnectivityData::IntermediateTrialData& trial)
 {
     const int rows = static_cast<int>(trial.matData.rows());
     subtractPairs(sums.vecPairCsdSum, trial.vecPairCsd, rows);
@@ -80,7 +80,7 @@ void subtractFromSums(ConnectivitySettings::IntermediateSumData& sums, const Con
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-ConnectivitySettings::ConnectivitySettings()
+ConnectivityData::ConnectivityData()
 : m_sWindowType("hanning")
 , m_fSFreq(1000.0f)
 , m_fFreqResolution(1.0f)
@@ -90,7 +90,7 @@ ConnectivitySettings::ConnectivitySettings()
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::clearAllData()
+void ConnectivityData::clearAllData()
 {
     m_trialData.clear();
 
@@ -99,7 +99,7 @@ void ConnectivitySettings::clearAllData()
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::clearIntermediateData()
+void ConnectivityData::clearIntermediateData()
 {
     for (int i = 0; i < std::ssize(m_trialData); ++i) {
         m_trialData[i].matPsd.resize(0, 0);
@@ -121,7 +121,7 @@ void ConnectivitySettings::clearIntermediateData()
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::append(std::span<const MatrixXd> matInputData)
+void ConnectivityData::append(std::span<const MatrixXd> matInputData)
 {
     m_trialData.reserve(m_trialData.size() + matInputData.size());
     for (const MatrixXd& trial : matInputData) {
@@ -131,9 +131,9 @@ void ConnectivitySettings::append(std::span<const MatrixXd> matInputData)
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::append(const MatrixXd& matInputData)
+void ConnectivityData::append(const MatrixXd& matInputData)
 {
-    ConnectivitySettings::IntermediateTrialData tempData;
+    ConnectivityData::IntermediateTrialData tempData;
     tempData.matData = matInputData;
 
     m_trialData.push_back(tempData);
@@ -141,43 +141,43 @@ void ConnectivitySettings::append(const MatrixXd& matInputData)
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::append(const ConnectivitySettings::IntermediateTrialData& inputData)
+void ConnectivityData::append(const ConnectivityData::IntermediateTrialData& inputData)
 {
     m_trialData.push_back(inputData);
 }
 
 //*******************************************************************************************************
 
-const ConnectivitySettings::IntermediateTrialData& ConnectivitySettings::at(int i) const
+const ConnectivityData::IntermediateTrialData& ConnectivityData::at(int i) const
 {
     return m_trialData.at(i);
 }
 
 //*******************************************************************************************************
 
-int ConnectivitySettings::size() const
+int ConnectivityData::size() const
 {
     return static_cast<int>(m_trialData.size());
 }
 
 //*******************************************************************************************************
 
-bool ConnectivitySettings::empty() const
+bool ConnectivityData::empty() const
 {
     return m_trialData.empty();
 }
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::removeFirst(int iAmount)
+void ConnectivityData::removeFirst(int iAmount)
 {
     if (m_trialData.empty()) {
-        mne::Log::debug("ConnectivitySettings::removeFirst - No elements to delete. Returning.");
+        mne::Log::debug("ConnectivityData::removeFirst - No elements to delete. Returning.");
         return;
     }
 
     if (std::ssize(m_trialData) < iAmount) {
-        mne::Log::debug("ConnectivitySettings::removeFirst - Not enough elements stored in list in order to delete them. Returning.");
+        mne::Log::debug("ConnectivityData::removeFirst - Not enough elements stored in list in order to delete them. Returning.");
         return;
     }
 
@@ -189,15 +189,15 @@ void ConnectivitySettings::removeFirst(int iAmount)
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::removeLast(int iAmount)
+void ConnectivityData::removeLast(int iAmount)
 {
     if (m_trialData.empty()) {
-        mne::Log::debug("ConnectivitySettings::removeLast - No elements to delete. Returning.");
+        mne::Log::debug("ConnectivityData::removeLast - No elements to delete. Returning.");
         return;
     }
 
     if (std::ssize(m_trialData) < iAmount) {
-        mne::Log::debug("ConnectivitySettings::removeLast - Not enough elements stored in list in order to delete them. Returning.");
+        mne::Log::debug("ConnectivityData::removeLast - Not enough elements stored in list in order to delete them. Returning.");
         return;
     }
 
@@ -209,21 +209,21 @@ void ConnectivitySettings::removeLast(int iAmount)
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setConnectivityMethods(std::vector<std::string> sConnectivityMethods)
+void ConnectivityData::setConnectivityMethods(std::vector<std::string> sConnectivityMethods)
 {
     m_sConnectivityMethods = std::move(sConnectivityMethods);
 }
 
 //*******************************************************************************************************
 
-const std::vector<std::string>& ConnectivitySettings::getConnectivityMethods() const
+const std::vector<std::string>& ConnectivityData::getConnectivityMethods() const
 {
     return m_sConnectivityMethods;
 }
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setSamplingFrequency(int iSFreq)
+void ConnectivityData::setSamplingFrequency(int iSFreq)
 {
     if (m_fSFreq == iSFreq) {
         return;
@@ -240,14 +240,14 @@ void ConnectivitySettings::setSamplingFrequency(int iSFreq)
 
 //*******************************************************************************************************
 
-int ConnectivitySettings::getSamplingFrequency() const
+int ConnectivityData::getSamplingFrequency() const
 {
     return m_fSFreq;
 }
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setFFTSize(int iNfft)
+void ConnectivityData::setFFTSize(int iNfft)
 {
     if (iNfft == 0) {
         return;
@@ -261,14 +261,14 @@ void ConnectivitySettings::setFFTSize(int iNfft)
 
 //*******************************************************************************************************
 
-int ConnectivitySettings::getFFTSize() const
+int ConnectivityData::getFFTSize() const
 {
     return m_iNfft;
 }
 
 //=============================================================================================================
 
-void ConnectivitySettings::set_frequency_bins(int start, int count)
+void ConnectivityData::set_frequency_bins(int start, int count)
 {
     if (start != m_binStart || count != m_binCount) {
         clearIntermediateData();
@@ -279,7 +279,7 @@ void ConnectivitySettings::set_frequency_bins(int start, int count)
 
 //=============================================================================================================
 
-std::pair<int, int> ConnectivitySettings::frequency_bins() const
+std::pair<int, int> ConnectivityData::frequency_bins() const
 {
     const int bins = m_iNfft / 2 + 1;
     if (m_binStart < 0 || m_binCount <= 0 || m_binStart + m_binCount > bins) {
@@ -290,21 +290,21 @@ std::pair<int, int> ConnectivitySettings::frequency_bins() const
 
 //=============================================================================================================
 
-void ConnectivitySettings::set_keep_trial_data(bool keep)
+void ConnectivityData::set_keep_trial_data(bool keep)
 {
     m_keepTrialData = keep;
 }
 
 //=============================================================================================================
 
-bool ConnectivitySettings::keeps_trial_data() const
+bool ConnectivityData::keeps_trial_data() const
 {
     return m_keepTrialData;
 }
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setWindowType(std::string sWindowType)
+void ConnectivityData::setWindowType(std::string sWindowType)
 {
     // Clear all intermediate data since this will have an effect on the frequency calculation
     clearIntermediateData();
@@ -314,15 +314,15 @@ void ConnectivitySettings::setWindowType(std::string sWindowType)
 
 //*******************************************************************************************************
 
-const std::string& ConnectivitySettings::getWindowType() const
+const std::string& ConnectivityData::getWindowType() const
 {
     return m_sWindowType;
 }
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setNodePositions(const Info& fiffInfo,
-                                            const RowVectorXi& picks)
+void ConnectivityData::setNodePositions(const Info& fiffInfo,
+                                        const RowVectorXi& picks)
 {
     m_matNodePositions = MatrixX3f::Zero(picks.cols(), 3);
 
@@ -336,7 +336,7 @@ void ConnectivitySettings::setNodePositions(const Info& fiffInfo,
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setNodePositions(const FwdSolution& forwardSolution, const FsSurfaceSet& surfSet)
+void ConnectivityData::setNodePositions(const FwdSolution& forwardSolution, const FsSurfaceSet& surfSet)
 {
     //Generate node vertices
     MatrixX3f matNodeVertLeft, matNodeVertRight;
@@ -371,28 +371,28 @@ void ConnectivitySettings::setNodePositions(const FwdSolution& forwardSolution, 
 
 //*******************************************************************************************************
 
-void ConnectivitySettings::setNodePositions(const MatrixX3f& matNodePositions)
+void ConnectivityData::setNodePositions(const MatrixX3f& matNodePositions)
 {
     m_matNodePositions = matNodePositions;
 }
 
 //*******************************************************************************************************
 
-const MatrixX3f& ConnectivitySettings::getNodePositions() const
+const MatrixX3f& ConnectivityData::getNodePositions() const
 {
     return m_matNodePositions;
 }
 
 //*******************************************************************************************************
 
-std::vector<ConnectivitySettings::IntermediateTrialData>& ConnectivitySettings::getTrialData()
+std::vector<ConnectivityData::IntermediateTrialData>& ConnectivityData::getTrialData()
 {
     return m_trialData;
 }
 
 //*******************************************************************************************************
 
-ConnectivitySettings::IntermediateSumData& ConnectivitySettings::getIntermediateSumData()
+ConnectivityData::IntermediateSumData& ConnectivityData::getIntermediateSumData()
 {
     return m_intermediateSumData;
 }

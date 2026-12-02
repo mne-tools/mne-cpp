@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     connectivity_aec.cpp
+ * @file     amplitude_envelope_correlation.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    ConnectivityAec class implementation.
+ * @brief    AmplitudeEnvelopeCorrelation class implementation.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "connectivity_aec.h"
+#include "amplitude_envelope_correlation.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -40,7 +40,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MatrixXd ConnectivityAec::compute(const MatrixXd& matData)
+MatrixXd AmplitudeEnvelopeCorrelation::compute(const MatrixXd& matData)
 {
     const int nSig = static_cast<int>(matData.rows());
     const int nSamples = static_cast<int>(matData.cols());
@@ -70,7 +70,7 @@ MatrixXd ConnectivityAec::compute(const MatrixXd& matData)
 
 //=============================================================================================================
 
-MatrixXd ConnectivityAec::computeOrthogonalized(const MatrixXd& matData)
+MatrixXd AmplitudeEnvelopeCorrelation::computeOrthogonalized(const MatrixXd& matData)
 {
     const int nSig = static_cast<int>(matData.rows());
     const int nSamples = static_cast<int>(matData.cols());
@@ -123,7 +123,7 @@ MatrixXd ConnectivityAec::computeOrthogonalized(const MatrixXd& matData)
 
 //=============================================================================================================
 
-VectorXd ConnectivityAec::hilbertEnvelope(const VectorXd& signal, int nFft)
+VectorXd AmplitudeEnvelopeCorrelation::hilbertEnvelope(const VectorXd& signal, int nFft)
 {
     const Index n = signal.size();
     const Index nPad = std::max<Index>(nFft, n);
@@ -151,7 +151,7 @@ VectorXd ConnectivityAec::hilbertEnvelope(const VectorXd& signal, int nFft)
 
 //=============================================================================================================
 
-double ConnectivityAec::pearsonCorrelation(const VectorXd& a, const VectorXd& b)
+double AmplitudeEnvelopeCorrelation::pearsonCorrelation(const VectorXd& a, const VectorXd& b)
 {
     const int n = static_cast<int>(a.size());
     if (n < 2 || b.size() != n)

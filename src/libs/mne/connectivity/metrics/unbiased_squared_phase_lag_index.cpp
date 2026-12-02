@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     phaselockingvalue.cpp
+ * @file     unbiased_squared_phase_lag_index.cpp
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     April 2018
- * @brief    Implementation of @ref mne::PhaseLockingValue - resultant length of the unit-modulus cross-spectrum (Lachaux et al. HBM 1999).
+ * @brief    Implementation of @ref mne::UnbiasedSquaredPhaseLagIndex - the small-sample-bias-corrected estimator of squared PLI.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "phaselockingvalue.h"
+#include "unbiased_squared_phase_lag_index.h"
 
-#include "../network/networknode.h"
-#include "../network/networkedge.h"
-#include "../network/network.h"
+#include "../network/network_node.h"
+#include "../network/network_edge.h"
+#include "../network/connectivity_network.h"
 #include <mne/base/thread_pool.h>
 #include <mne/base/log.h>
 #include <mne/math/multitaper.h>
@@ -54,18 +54,18 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-PhaseLockingValue::PhaseLockingValue()
+UnbiasedSquaredPhaseLagIndex::UnbiasedSquaredPhaseLagIndex()
 {
 }
 
 //*******************************************************************************************************
 
-Network PhaseLockingValue::calculate(ConnectivitySettings& connectivitySettings)
+ConnectivityNetwork UnbiasedSquaredPhaseLagIndex::calculate(ConnectivityData& connectivitySettings)
 {
-    Network finalNetwork("PLV");
+    ConnectivityNetwork finalNetwork("USPLI");
 
     if (connectivitySettings.empty()) {
-        Log::debug("PhaseLockingValue::calculate - Input data is empty");
+        Log::debug("UnbiasedSquaredPhaseLagIndex::calculate - Input data is empty");
         return finalNetwork;
     }
 
@@ -76,8 +76,8 @@ Network PhaseLockingValue::calculate(ConnectivitySettings& connectivitySettings)
     finalNetwork.set_sampling_frequency(connectivitySettings.getSamplingFrequency());
 
     //Create nodes
-    int iNRows = connectivitySettings.at(0).matData.rows();
-    add_nodes(finalNetwork, iNRows, connectivitySettings.getNodePositions());
+    int rows = connectivitySettings.at(0).matData.rows();
+    add_nodes(finalNetwork, rows, connectivitySettings.getNodePositions());
 
     // Check that iNfft >= signal length
     int iSignalLength = connectivitySettings.at(0).matData.cols();
@@ -87,6 +87,7 @@ Network PhaseLockingValue::calculate(ConnectivitySettings& connectivitySettings)
     std::pair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iSignalLength, connectivitySettings.getWindowType());
 
     // Initialize
+    int iNRows = connectivitySettings.at(0).matData.rows();
     int iNFreqs = int(floor(iNfft / 2.0)) + 1;
 
     const int binStart = connectivitySettings.frequency_bins().first;
@@ -98,10 +99,10 @@ Network PhaseLockingValue::calculate(ConnectivitySettings& connectivitySettings)
 
     std::mutex mutex;
 
-    std::function<void(ConnectivitySettings::IntermediateTrialData&)> computeLambda = [&](ConnectivitySettings::IntermediateTrialData& inputData) {
+    std::function<void(ConnectivityData::IntermediateTrialData&)> computeLambda = [&](ConnectivityData::IntermediateTrialData& inputData) {
         compute(inputData,
                 connectivitySettings.getIntermediateSumData().vecPairCsdSum,
-                connectivitySettings.getIntermediateSumData().vecPairCsdNormalizedSum,
+                connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum,
                 mutex,
                 iNRows,
                 iNFreqs,
@@ -111,30 +112,30 @@ Network PhaseLockingValue::calculate(ConnectivitySettings& connectivitySettings)
                 binAmount,
                 connectivitySettings.keeps_trial_data());
     };
-    // Compute PLV in parallel for all trials
+    // Compute DSWPLV in parallel for all trials
     auto& items = connectivitySettings.getTrialData();
     ThreadPool::global().parallel_for(0, items.size(), [&](std::size_t k) { computeLambda(items[k]); });
-    // Compute PLV
-    computePLV(connectivitySettings,
-               finalNetwork);
+    // Compute USPLI
+    computeUSPLI(connectivitySettings,
+                 finalNetwork);
     return finalNetwork;
 }
 
 //=============================================================================================================
 
-void PhaseLockingValue::compute(ConnectivitySettings::IntermediateTrialData& inputData,
-                                std::vector<std::pair<int, Eigen::MatrixXcd>>& vecPairCsdSum,
-                                std::vector<std::pair<int, MatrixXcd>>& vecPairCsdNormalizedSum,
-                                std::mutex& mutex,
-                                int iNRows,
-                                int iNFreqs,
-                                int iNfft,
-                                const std::pair<MatrixXd, VectorXd>& tapers,
-                                int binStart,
-                                int binAmount,
-                                bool keepTrialData)
+void UnbiasedSquaredPhaseLagIndex::compute(ConnectivityData::IntermediateTrialData& inputData,
+                                           std::vector<std::pair<int, MatrixXcd>>& vecPairCsdSum,
+                                           std::vector<std::pair<int, MatrixXd>>& vecPairCsdImagSignSum,
+                                           std::mutex& mutex,
+                                           int iNRows,
+                                           int iNFreqs,
+                                           int iNfft,
+                                           const std::pair<MatrixXd, VectorXd>& tapers,
+                                           int binStart,
+                                           int binAmount,
+                                           bool keepTrialData)
 {
-    if (std::ssize(inputData.vecPairCsdNormalized) == iNRows) {
+    if (std::ssize(inputData.vecPairCsdImagSign) == iNRows) {
         return;
     }
 
@@ -142,7 +143,9 @@ void PhaseLockingValue::compute(ConnectivitySettings::IntermediateTrialData& inp
 
     // Calculate tapered spectra if not available already
     // This code was copied and changed modified Utils/Spectra since we do not want to call the function due to time loss.
-    if (inputData.vecTapSpectra.empty()) {
+    if (std::ssize(inputData.vecTapSpectra) != iNRows) {
+        inputData.vecTapSpectra.clear();
+
         RowVectorXd vecInputFFT, rowData;
         RowVectorXcd vecTmpFreq;
 
@@ -177,14 +180,14 @@ void PhaseLockingValue::compute(ConnectivitySettings::IntermediateTrialData& inp
 
     // Compute CSD
     if (inputData.vecPairCsd.empty()) {
-        MatrixXcd matCsd = MatrixXcd(iNRows, binAmount);
+        double denomCSD = sqrt(tapers.second.cwiseAbs2().sum()) * sqrt(tapers.second.cwiseAbs2().sum()) / 2.0;
 
         bool bNfftEven = false;
         if (iNfft % 2 == 0) {
             bNfftEven = true;
         }
 
-        double denomCSD = sqrt(tapers.second.cwiseAbs2().sum()) * sqrt(tapers.second.cwiseAbs2().sum()) / 2.0;
+        MatrixXcd matCsd = MatrixXcd(iNRows, binAmount);
 
         for (i = 0; i < iNRows; ++i) {
             for (int j = i; j < iNRows; ++j) {
@@ -202,7 +205,7 @@ void PhaseLockingValue::compute(ConnectivitySettings::IntermediateTrialData& inp
             }
 
             inputData.vecPairCsd.push_back(std::pair<int, MatrixXcd>(i, matCsd));
-            inputData.vecPairCsdNormalized.push_back(std::pair<int, MatrixXcd>(i, matCsd.cwiseQuotient(matCsd.cwiseAbs())));
+            inputData.vecPairCsdImagSign.push_back(std::pair<int, MatrixXd>(i, matCsd.imag().cwiseSign()));
         }
 
         {
@@ -210,28 +213,28 @@ void PhaseLockingValue::compute(ConnectivitySettings::IntermediateTrialData& inp
 
             if (vecPairCsdSum.empty()) {
                 vecPairCsdSum = inputData.vecPairCsd;
-                vecPairCsdNormalizedSum = inputData.vecPairCsdNormalized;
+                vecPairCsdImagSignSum = inputData.vecPairCsdImagSign;
             } else {
                 for (int j = 0; j < std::ssize(vecPairCsdSum); ++j) {
                     vecPairCsdSum[j].second += inputData.vecPairCsd.at(j).second;
-                    vecPairCsdNormalizedSum[j].second += inputData.vecPairCsdNormalized.at(j).second;
+                    vecPairCsdImagSignSum[j].second += inputData.vecPairCsdImagSign.at(j).second;
                 }
             }
         }
     } else {
-        if (inputData.vecPairCsdNormalized.empty()) {
-            for (i = 0; i < iNRows; ++i) {
-                inputData.vecPairCsdNormalized.push_back(std::pair<int, MatrixXcd>(i, inputData.vecPairCsd.at(i).second.cwiseQuotient(inputData.vecPairCsd.at(i).second.cwiseAbs())));
+        if (inputData.vecPairCsdImagSign.empty()) {
+            for (i = 0; i < std::ssize(inputData.vecPairCsd); ++i) {
+                inputData.vecPairCsdImagSign.push_back(std::pair<int, MatrixXd>(i, inputData.vecPairCsd.at(i).second.imag().cwiseSign()));
             }
 
             {
                 const std::lock_guard lock(mutex);
 
-                if (vecPairCsdNormalizedSum.empty()) {
-                    vecPairCsdNormalizedSum = inputData.vecPairCsdNormalized;
+                if (vecPairCsdImagSignSum.empty()) {
+                    vecPairCsdImagSignSum = inputData.vecPairCsdImagSign;
                 } else {
-                    for (int j = 0; j < std::ssize(vecPairCsdNormalizedSum); ++j) {
-                        vecPairCsdNormalizedSum[j].second += inputData.vecPairCsdNormalized.at(j).second;
+                    for (int j = 0; j < std::ssize(vecPairCsdImagSignSum); ++j) {
+                        vecPairCsdImagSignSum[j].second += inputData.vecPairCsdImagSign.at(j).second;
                     }
                 }
             }
@@ -241,24 +244,26 @@ void PhaseLockingValue::compute(ConnectivitySettings::IntermediateTrialData& inp
     if (!keepTrialData) {
         inputData.vecPairCsd.clear();
         inputData.vecTapSpectra.clear();
-        inputData.vecPairCsdNormalized.clear();
+        inputData.vecPairCsdImagSign.clear();
     }
 }
 
 //=============================================================================================================
 
-void PhaseLockingValue::computePLV(ConnectivitySettings& connectivitySettings,
-                                   Network& finalNetwork)
+void UnbiasedSquaredPhaseLagIndex::computeUSPLI(ConnectivityData& connectivitySettings,
+                                                ConnectivityNetwork& finalNetwork)
 {
-    // Compute final PLV and create Network
+    // Compute final DSWPLV and create the ConnectivityNetwork
     MatrixXd matNom;
     MatrixXd matWeight;
     int j;
+    double dNTrials = double(connectivitySettings.size() - 1.0);
 
-    for (int i = 0; i < connectivitySettings.at(0).matData.rows(); ++i) {
-        matNom = connectivitySettings.getIntermediateSumData().vecPairCsdNormalizedSum.at(i).second.cwiseAbs() / connectivitySettings.size();
+    for (int i = 0; i < std::ssize(connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum); ++i) {
+        matNom = connectivitySettings.getIntermediateSumData().vecPairCsdImagSignSum.at(i).second.cwiseAbs() / connectivitySettings.size();
+        matNom = (connectivitySettings.size() * matNom.array().square() - 1.0) / dNTrials;
 
-        for (j = i; j < connectivitySettings.at(0).matData.rows(); ++j) {
+        for (j = i; j < matNom.rows(); ++j) {
             matWeight = matNom.row(j).transpose();
 
             finalNetwork.add_edge(NetworkEdge(i, j, std::move(matWeight)));

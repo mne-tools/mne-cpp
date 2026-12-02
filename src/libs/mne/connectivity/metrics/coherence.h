@@ -31,7 +31,7 @@
  * This implementation delegates the per-trial FFT, tapering and CSD
  * accumulation to @ref mne::Coherency::calculateAbs "Coherency::calculateAbs", then collapses the result
  * to a scalar per channel pair by averaging |coherency|^2 over the
- * frequency bins of @ref mne::ConnectivitySettings::frequency_bins.
+ * frequency bins of @ref mne::ConnectivityData::frequency_bins.
  */
 
 #ifndef COHERENCE_H
@@ -43,7 +43,7 @@
 
 #include "../connectivity_global.h"
 
-#include "abstractmetric.h"
+#include "connectivity_metric.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -66,8 +66,8 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
-class ConnectivitySettings;
+class ConnectivityNetwork;
+class ConnectivityData;
 
 //=============================================================================================================
 /**
@@ -75,14 +75,14 @@ class ConnectivitySettings;
  *
  * The actual cross-spectral and auto-spectral accumulation is shared with
  * @ref Coherency; this class only wraps the absolute-value branch and
- * exposes a single @ref calculate entry point that returns a @ref Network
+ * exposes a single @ref calculate entry point that returns a @ref ConnectivityNetwork
  * whose edge weights are the band-averaged |coherency|^2 values in [0, 1].
  *
  * @brief Magnitude-squared coherence estimator (symmetric, sensitive to zero-lag coupling).
  *
  * @snippet ex_connectivity_metrics/main.cpp coherence_calculate
  */
-class CONNECTIVITYSHARED_EXPORT Coherence : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT Coherence : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -99,7 +99,7 @@ public:
      *
      * @return                   The connectivity information in form of a network structure.
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 };
 
 //=============================================================================================================

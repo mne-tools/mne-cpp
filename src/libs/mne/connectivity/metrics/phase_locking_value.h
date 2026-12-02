@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     phaselockingvalue.h
+ * @file     phase_locking_value.h
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -36,16 +36,16 @@
  * be reported alongside @ref mne::ImagCoherence or @ref mne::WeightedPhaseLagIndex.
  */
 
-#ifndef PHASELOCKINGVALUE_H
-#define PHASELOCKINGVALUE_H
+#ifndef CONNECTIVITY_PHASE_LOCKING_VALUE_H
+#define CONNECTIVITY_PHASE_LOCKING_VALUE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "../connectivity_global.h"
-#include "abstractmetric.h"
-#include "../connectivitysettings.h"
+#include "connectivity_metric.h"
+#include "../connectivity_data.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -76,7 +76,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
@@ -86,15 +86,15 @@ class Network;
  * complex number that encodes only the instantaneous phase difference)
  * and averaged across trials; PLV is the magnitude of that average. Per-
  * trial normalised cross-spectra are accumulated in
- * @ref ConnectivitySettings::IntermediateSumData and the resulting edge
+ * @ref ConnectivityData::IntermediateSumData and the resulting edge
  * weights are averaged over the frequency window defined on
- * @ref AbstractMetric.
+ * @ref ConnectivityMetric.
  *
  * @brief Phase Locking Value estimator (Lachaux et al. 1999); amplitude-independent phase coupling, sensitive to zero-lag.
  *
  * @snippet ex_connectivity_metrics/main.cpp phase_locking_value_calculate
  */
-class CONNECTIVITYSHARED_EXPORT PhaseLockingValue : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT PhaseLockingValue : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -111,7 +111,7 @@ public:
      *
      * @return                   The connectivity information in form of a network structure.
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 
 protected:
     //=========================================================================================================
@@ -130,7 +130,7 @@ protected:
      * @param[in] binAmount                  Number of frequency bins to use.
      * @param[in] keepTrialData              Whether to keep the tapered spectra and cross-spectra of the trial.
      */
-    static void compute(ConnectivitySettings::IntermediateTrialData& inputData,
+    static void compute(ConnectivityData::IntermediateTrialData& inputData,
                         std::vector<std::pair<int, Eigen::MatrixXcd>>& vecPairCsdSum,
                         std::vector<std::pair<int, Eigen::MatrixXcd>>& vecPairCsdNormalizedSum,
                         std::mutex& mutex,
@@ -149,8 +149,8 @@ protected:
      * @param[out] connectivitySettings   The input data.
      * @param[in] finalNetwork           The final network.
      */
-    static void computePLV(ConnectivitySettings& connectivitySettings,
-                           Network& finalNetwork);
+    static void computePLV(ConnectivityData& connectivitySettings,
+                           ConnectivityNetwork& finalNetwork);
 };
 
 //=============================================================================================================
@@ -158,4 +158,4 @@ protected:
 //=============================================================================================================
 } // namespace mne
 
-#endif // PHASELOCKINGVALUE_H
+#endif // CONNECTIVITY_PHASE_LOCKING_VALUE_H

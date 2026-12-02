@@ -222,7 +222,7 @@ void BrainTreeModel::addDigitizerData(std::span<const mne::DigPoint> digitizerPo
 
 //=============================================================================================================
 
-NetworkTreeItem* BrainTreeModel::addNetwork(const mne::Network& network, const QString& name)
+NetworkTreeItem* BrainTreeModel::addNetwork(const mne::ConnectivityNetwork& network, const QString& name)
 {
     QString displayName = name;
     if (displayName.isEmpty()) {

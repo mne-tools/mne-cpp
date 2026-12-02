@@ -34,7 +34,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-RtConnectivity::RtConnectivity(ConnectivitySettings settings, int trials)
+RtConnectivity::RtConnectivity(ConnectivityData settings, int trials)
 : m_settings(std::move(settings))
 , m_trials(trials)
 {
@@ -44,7 +44,7 @@ RtConnectivity::RtConnectivity(ConnectivitySettings settings, int trials)
 
 //=============================================================================================================
 
-std::vector<Network> RtConnectivity::update(const MatrixXd& trial)
+std::vector<ConnectivityNetwork> RtConnectivity::update(const MatrixXd& trial)
 {
     if (!m_settings.empty() && (trial.rows() != m_settings.at(0).matData.rows() || trial.cols() != m_settings.at(0).matData.cols())) {
         m_settings.clearAllData();
@@ -56,7 +56,7 @@ std::vector<Network> RtConnectivity::update(const MatrixXd& trial)
 
 //=============================================================================================================
 
-std::vector<Network> RtConnectivity::networks()
+std::vector<ConnectivityNetwork> RtConnectivity::networks()
 {
     if (m_settings.empty()) {
         return {};
@@ -74,7 +74,7 @@ void RtConnectivity::set_trial_count(int trials)
 
 //=============================================================================================================
 
-ConnectivitySettings& RtConnectivity::settings()
+ConnectivityData& RtConnectivity::settings()
 {
     return m_settings;
 }

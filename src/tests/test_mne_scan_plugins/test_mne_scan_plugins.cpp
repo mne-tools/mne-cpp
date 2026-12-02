@@ -38,7 +38,7 @@
 #include <tmsi/tmsielectrodeitem.h>
 #include <mainwindow.h>
 #include <plugingui.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <scMeas/realtimeconnectivityestimate.h>
 #include <scMeas/realtimecov.h>
 #include <scMeas/realtimeevokedset.h>
@@ -417,12 +417,12 @@ void TestMneScanPlugins::connectivityFollowsTheStream()
     // The default correlation has no frequency bins, so no frequency band applies to it
     ScopedLogCapture capture(true);
     std::unique_ptr<AbstractPlugin> plugin = makePlugin("NeuronalConnectivity");
-    QList<QSharedPointer<Network>> networks;
+    QList<QSharedPointer<ConnectivityNetwork>> networks;
     QMutex mutex;
     connect(plugin->getOutputConnectors().first().data(), &PluginOutputConnector::notify, this, [&networks, &mutex](Measurement::SPtr pMeasurement) {
         if (auto estimate = pMeasurement.dynamicCast<RealTimeConnectivityEstimate>(); estimate && estimate->getValue()) {
             QMutexLocker locker(&mutex);
-            networks.append(QSharedPointer<Network>::create(*estimate->getValue()));
+            networks.append(QSharedPointer<ConnectivityNetwork>::create(*estimate->getValue()));
         } }, Qt::DirectConnection);
     QVERIFY(plugin->start());
 

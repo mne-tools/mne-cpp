@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     imagcoherence.h
+ * @file     imag_coherence.h
  * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
@@ -35,8 +35,8 @@
  * different bias/variance profiles.
  */
 
-#ifndef IMAGCOHERENCE_H
-#define IMAGCOHERENCE_H
+#ifndef CONNECTIVITY_IMAG_COHERENCE_H
+#define CONNECTIVITY_IMAG_COHERENCE_H
 
 //=============================================================================================================
 // INCLUDES
@@ -44,8 +44,8 @@
 
 #include "../connectivity_global.h"
 
-#include "abstractmetric.h"
-#include "../connectivitysettings.h"
+#include "connectivity_metric.h"
+#include "../connectivity_data.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -68,7 +68,7 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
@@ -86,7 +86,7 @@ class Network;
  *
  * @snippet ex_connectivity_metrics/main.cpp imag_coherence_calculate
  */
-class CONNECTIVITYSHARED_EXPORT ImagCoherence : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT ImagCoherence : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -103,7 +103,7 @@ public:
      *
      * @return                   The connectivity information in form of a network structure.
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 };
 
 //=============================================================================================================
@@ -111,4 +111,4 @@ public:
 //=============================================================================================================
 } // namespace mne
 
-#endif // IMAGCOHERENCE_H
+#endif // CONNECTIVITY_IMAG_COHERENCE_H

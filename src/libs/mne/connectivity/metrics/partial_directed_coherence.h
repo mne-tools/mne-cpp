@@ -27,7 +27,7 @@
  * PDC therefore plays the role that partial correlation plays in static
  * Gaussian models: it removes the influence of all other channels in the
  * MVAR system before measuring the @c j -> i interaction. Like DTF and
- * @ref mne::GrangerCausality, PDC reuses the @ref mne::MvarModel fit, so requesting
+ * @ref mne::GrangerCausality, PDC reuses the @ref mne::MVARModel fit, so requesting
  * all three metrics in one batch costs only one Levinson-Durbin solve.
  */
 
@@ -40,7 +40,7 @@
 
 #include "../connectivity_global.h"
 
-#include "abstractmetric.h"
+#include "connectivity_metric.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -63,15 +63,15 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
-class ConnectivitySettings;
+class ConnectivityNetwork;
+class ConnectivityData;
 
 //=============================================================================================================
 /**
  * Partial Directed Coherence estimator of Baccala & Sameshima (2001).
  *
  * Computes @c PDC_{ij}(f) = |A_{ij}(f)| / sqrt( sum_k |A_{kj}(f)|^2 ) from
- * the MVAR coefficients delivered by @ref MvarModel, where @c A(f) is the
+ * the MVAR coefficients delivered by @ref MVARModel, where @c A(f) is the
  * frequency-domain inverse of the transfer matrix. Unlike
  * @ref DirectedTransferFunction this estimator counts only direct causal
  * paths - relayed interactions @c j -> k -> i contribute 0 - so PDC and
@@ -82,7 +82,7 @@ class ConnectivitySettings;
  *
  * @snippet ex_connectivity_metrics/main.cpp partial_directed_coherence_calculate
  */
-class CONNECTIVITYSHARED_EXPORT PartialDirectedCoherence : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT PartialDirectedCoherence : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
@@ -101,7 +101,7 @@ public:
      *
      * @since 2.2.0
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 };
 
 //=============================================================================================================

@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     connectivity_aec.h
+ * @file     amplitude_envelope_correlation.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    ConnectivityAec — Amplitude Envelope Correlation connectivity metric.
+ * @brief    AmplitudeEnvelopeCorrelation — Amplitude Envelope Correlation connectivity metric.
  *
  * Implements both standard AEC and orthogonalized AEC (AEC-c / corrected) as described in:
  *   Brookes et al. (2012) NeuroImage 62(3):2271-2280.
  *   Hipp et al. (2012) Nature Neuroscience 15:884–890.
  */
 
-#ifndef CONNECTIVITY_AEC_DSP_H
-#define CONNECTIVITY_AEC_DSP_H
+#ifndef CONNECTIVITY_AMPLITUDE_ENVELOPE_CORRELATION_H
+#define CONNECTIVITY_AMPLITUDE_ENVELOPE_CORRELATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "dsp_global.h"
+#include <mne/connectivity/connectivity_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -40,9 +40,9 @@ namespace mne
 /**
  * @brief Amplitude Envelope Correlation connectivity.
  *
- * @snippet ex_dsp_analysis/main.cpp connectivity_aec_compute
+ * @snippet ex_dsp_analysis/main.cpp amplitude_envelope_correlation_compute
  */
-class DSPSHARED_EXPORT ConnectivityAec
+class CONNECTIVITYSHARED_EXPORT AmplitudeEnvelopeCorrelation
 {
 public:
     //=========================================================================================================
@@ -94,9 +94,9 @@ public:
     static double pearsonCorrelation(const Eigen::VectorXd& a, const Eigen::VectorXd& b);
 
 private:
-    ConnectivityAec() = delete;
+    AmplitudeEnvelopeCorrelation() = delete;
 };
 
 } // namespace mne
 
-#endif // CONNECTIVITY_AEC_DSP_H
+#endif // CONNECTIVITY_AMPLITUDE_ENVELOPE_CORRELATION_H

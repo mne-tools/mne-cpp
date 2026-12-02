@@ -2541,17 +2541,17 @@
       "kind": "module"
     },
     {
-      "name": "ConnectivityAec",
-      "module": "dsp",
-      "header": "dsp/connectivity_aec.h",
+      "name": "AmplitudeEnvelopeCorrelation",
+      "module": "connectivity",
+      "header": "connectivity/metrics/amplitude_envelope_correlation.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne_connectivity.envelope_correlation",
       "sklearn": null,
-      "test": "test_connectivity_aec",
+      "test": "test_connectivity_amplitude_envelope_correlation",
       "example": "ex_dsp_analysis",
       "example_snippet": [
-        "ex_dsp_analysis/main.cpp#connectivity_aec_compute"
+        "ex_dsp_analysis/main.cpp#amplitude_envelope_correlation_compute"
       ],
       "example_mode": "run",
       "status": "done",
@@ -2608,7 +2608,7 @@
     {
       "name": "PhaseLockingValue",
       "module": "connectivity",
-      "header": "connectivity/metrics/phaselockingvalue.h",
+      "header": "connectivity/metrics/phase_locking_value.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne_connectivity.spectral_connectivity_epochs (method='plv')",
@@ -2629,7 +2629,7 @@
     {
       "name": "PhaseLagIndex",
       "module": "connectivity",
-      "header": "connectivity/metrics/phaselagindex.h",
+      "header": "connectivity/metrics/phase_lag_index.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne_connectivity.spectral_connectivity_epochs (method='pli')",
@@ -3414,9 +3414,9 @@
       ]
     },
     {
-      "name": "AbstractMetric",
+      "name": "ConnectivityMetric",
       "module": "connectivity",
-      "header": "connectivity/metrics/abstractmetric.h",
+      "header": "connectivity/metrics/connectivity_metric.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3456,9 +3456,9 @@
       "python_url": null
     },
     {
-      "name": "ConnectivitySettings",
+      "name": "ConnectivityData",
       "module": "connectivity",
-      "header": "connectivity/connectivitysettings.h",
+      "header": "connectivity/connectivity_data.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne_connectivity.spectral_connectivity_epochs",
@@ -3472,7 +3472,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_snippet": [
-        "ex_connectivity_metrics/main.cpp#connectivity_settings_setup",
+        "ex_connectivity_metrics/main.cpp#connectivity_data_setup",
         "ex_connectivity_metrics/main.cpp#connectivity_frequency_bins",
         "ex_connectivity_metrics/main.cpp#connectivity_calculate"
       ],
@@ -3502,7 +3502,7 @@
     {
       "name": "CrossCorrelation",
       "module": "connectivity",
-      "header": "connectivity/metrics/crosscorrelation.h",
+      "header": "connectivity/metrics/cross_correlation.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3523,7 +3523,7 @@
     {
       "name": "DebiasedSquaredWeightedPhaseLagIndex",
       "module": "connectivity",
-      "header": "connectivity/metrics/debiasedsquaredweightedphaselagindex.h",
+      "header": "connectivity/metrics/debiased_squared_weighted_phase_lag_index.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3544,7 +3544,7 @@
     {
       "name": "ImagCoherence",
       "module": "connectivity",
-      "header": "connectivity/metrics/imagcoherence.h",
+      "header": "connectivity/metrics/imag_coherence.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3563,7 +3563,7 @@
       "python_url": null
     },
     {
-      "name": "MvarModel",
+      "name": "MVARModel",
       "module": "connectivity",
       "header": "connectivity/metrics/mvar_model.h",
       "origin": "mne-python",
@@ -3584,14 +3584,14 @@
       "python_url": null
     },
     {
-      "name": "Network",
+      "name": "ConnectivityNetwork",
       "module": "connectivity",
-      "header": "connectivity/network/network.h",
+      "header": "connectivity/network/connectivity_network.h",
       "origin": "mne-python",
       "mne_c_tool": null,
-      "mne_python": null,
+      "mne_python": "mne_connectivity.Connectivity",
       "sklearn": null,
-      "test": null,
+      "test": "test_connectivity_network",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#network_build",
@@ -3608,12 +3608,12 @@
     {
       "name": "NetworkEdge",
       "module": "connectivity",
-      "header": "connectivity/network/networkedge.h",
+      "header": "connectivity/network/network_edge.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_connectivity_network",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#network_build"
@@ -3629,12 +3629,12 @@
     {
       "name": "NetworkNode",
       "module": "connectivity",
-      "header": "connectivity/network/networknode.h",
+      "header": "connectivity/network/network_node.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_connectivity_network",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#network_build"
@@ -3650,7 +3650,7 @@
     {
       "name": "UnbiasedSquaredPhaseLagIndex",
       "module": "connectivity",
-      "header": "connectivity/metrics/unbiasedsquaredphaselagindex.h",
+      "header": "connectivity/metrics/unbiased_squared_phase_lag_index.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -3671,7 +3671,7 @@
     {
       "name": "WeightedPhaseLagIndex",
       "module": "connectivity",
-      "header": "connectivity/metrics/weightedphaselagindex.h",
+      "header": "connectivity/metrics/weighted_phase_lag_index.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
@@ -7013,7 +7013,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_filterio",
       "example": "ex_dsp_filter",
       "example_snippet": [
         "ex_dsp_filter/main.cpp#filter_io_round_trip"
@@ -8084,7 +8084,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dsp_spectrogram",
       "example": "ex_dsp_spectral",
       "example_snippet": [
         "ex_dsp_spectral/main.cpp#spectrogram_make"
@@ -8835,14 +8835,14 @@
       "python_url": null
     },
     {
-      "name": "VisualizationInfo",
+      "name": "NetworkStyle",
       "module": "connectivity",
-      "header": "connectivity/network/network.h",
+      "header": "connectivity/network/connectivity_network.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_connectivity_network",
       "example": "ex_connectivity_metrics",
       "example_snippet": [
         "ex_connectivity_metrics/main.cpp#network_threshold"
@@ -18761,7 +18761,7 @@
         ],
         "tools": [],
         "classes": [
-          "ConnectivitySettings",
+          "ConnectivityData",
           "Coherence",
           "PhaseLagIndex"
         ],

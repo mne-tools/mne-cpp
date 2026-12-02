@@ -22,8 +22,8 @@
 #include "neuronalconnectivity_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
 #include <mne/base/circular_buffer.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -227,7 +227,7 @@ private:
     std::shared_ptr<mne::CircularBuffer<Eigen::MatrixXd>> m_pTrialBuffer; /**< Trials waiting for the processing thread. */
     bool m_bSettingsChanged = false;                                      /**< Whether the processing thread starts over with new settings. */
     bool m_bRepublish = false;                                            /**< Whether the processing thread sends the networks again. */
-    mne::ConnectivitySettings m_connectivitySettings;                     /**< The connectivity settings.*/
+    mne::ConnectivityData m_connectivitySettings;                         /**< The connectivity settings.*/
 
     std::shared_ptr<mne::Info> m_pInfo; /**< Fiff measurement info.*/
 

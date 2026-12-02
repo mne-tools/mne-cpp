@@ -3,50 +3,46 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2018-2026 MNE-CPP Authors
  *
- * @file     phaselagindex.h
- * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
- *           Daniel Strohmeier <daniel.strohmeier@gmail.com>;
+ * @file     unbiased_squared_phase_lag_index.h
+ * @author   Daniel Strohmeier <daniel.strohmeier@gmail.com>;
+ *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
- * @date     January 2018
- * @brief    Phase Lag Index (Stam, Nolte & Daffertshofer 2007) between every channel pair.
+ * @date     April 2018
+ * @brief    Unbiased estimator of squared Phase Lag Index between every channel pair.
  *
- * The Phase Lag Index measures the asymmetry of the cross-spectral phase
- * distribution about zero,
+ * The plain Phase Lag Index (Stam et al. 2007) and its square are biased
+ * upward when the number of trials @c N is small: even uncorrelated signals
+ * produce a non-zero expected magnitude of the empirical sign average
+ * because each @c sign() contribution has variance @c 1. The unbiased
+ * squared PLI removes the diagonal contribution analytically,
  *
- *   PLI_{xy}(f) = | E[ sign( Im( S_{xy}(f) ) ) ] |
+ *   USPLI_{xy}(f) = ( ( sum_n sign(Im(S_{xy}^{(n)}(f))) )^2 - N ) / ( N * (N - 1) )
  *
- * with output in @c [0, 1]: 0 means phase differences are symmetric about
- * 0 or pi (i.e. dominated by zero-lag mixing) and 1 means the phase lag
- * always has the same sign (perfect, consistently lagged or leading
- * interaction). Stam, Nolte and Daffertshofer (Human Brain Mapping, 2007)
- * introduced PLI specifically to suppress the spurious connectivity that
- * volume conduction and common-reference effects produce in EEG/MEG
- * sensor-space coherence: any pair of channels driven by the same source
- * with constant gains has a phase difference of exactly 0 or pi and
- * therefore PLI = 0 by construction.
+ * which is an unbiased estimator of @c PLI^2 in the sense that
+ * @c E[USPLI] = PLI^2 for any @c N >= 2. Values outside the nominal
+ * @c [0, 1] range can occur for very small @c N or noise-dominated pairs;
+ * these indicate a true PLI indistinguishable from zero at the available
+ * sample size and are usually clipped to 0 for display purposes.
  *
- * PLI shares the anti-leakage property of imaginary coherence but, being
- * amplitude-independent, is more robust to amplitude artefacts at the cost
- * of being biased upward for small samples and discontinuous around the
- * zero-phase line. The weighted variants @ref mne::WeightedPhaseLagIndex and
- * @ref mne::DebiasedSquaredWeightedPhaseLagIndex (Vinck et al., 2011) and the
- * sample-bias correction @ref mne::UnbiasedSquaredPhaseLagIndex address those
- * shortcomings.
+ * This estimator is the direct phase-only analogue of the squared
+ * debiased weighted PLI of Vinck et al. (2011) and is the right choice
+ * when amplitude weighting is undesirable but small-sample bias must be
+ * removed.
  */
 
-#ifndef PHASELAGINDEX_H
-#define PHASELAGINDEX_H
+#ifndef CONNECTIVITY_UNBIASED_SQUARED_PHASE_LAG_INDEX_H
+#define CONNECTIVITY_UNBIASED_SQUARED_PHASE_LAG_INDEX_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "../connectivity_global.h"
-#include "abstractmetric.h"
-#include "../connectivitysettings.h"
+#include "connectivity_metric.h"
+#include "../connectivity_data.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -77,41 +73,41 @@ namespace mne
 // mne FORWARD DECLARATIONS
 //=============================================================================================================
 
-class Network;
+class ConnectivityNetwork;
 
 //=============================================================================================================
 /**
- * Computes the Phase Lag Index of Stam, Nolte & Daffertshofer (2007).
+ * Computes the unbiased estimator of squared PLI for every channel pair.
  *
- * For every channel pair the estimator averages @c sign(Im(S_{xy}(f)))
- * across DPSS-tapered trial spectra and returns the magnitude of that
- * average. Zero-lag mixing (volume conduction, common reference) yields
- * sign = 0 and is rejected; consistently lagged or leading interactions
- * yield magnitudes close to 1. The per-trial accumulation is parallelised
- * over trials on the global @ref mne::ThreadPool and reduced under a single mutex.
+ * The estimator subtracts the analytically known diagonal contribution
+ * from the squared sum of cross-spectral sign samples, yielding an
+ * estimate whose expectation equals @c PLI^2 for any trial count
+ * @c N >= 2 and is therefore free of the upward small-sample bias that
+ * affects the plain @ref PhaseLagIndex. The construction preserves the
+ * zero-lag rejection property of the PLI family.
  *
- * @brief Phase Lag Index estimator (Stam et al. 2007); rejects zero-lag volume-conduction mixing.
+ * @brief Unbiased squared Phase Lag Index estimator; removes the small-sample bias of @ref PhaseLagIndex.
  *
- * @snippet ex_connectivity_metrics/main.cpp phase_lag_index_calculate
+ * @snippet ex_connectivity_metrics/main.cpp unbiased_squared_phase_lag_index_calculate
  */
-class CONNECTIVITYSHARED_EXPORT PhaseLagIndex : public AbstractMetric
+class CONNECTIVITYSHARED_EXPORT UnbiasedSquaredPhaseLagIndex : public ConnectivityMetric
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs a PhaseLagIndex object.
+     * Constructs a UnbiasedSquaredPhaseLagIndex object.
      */
-    explicit PhaseLagIndex();
+    explicit UnbiasedSquaredPhaseLagIndex();
 
     //=========================================================================================================
     /**
-     * Calculates the PLI between the rows of the data matrix.
+     * Calculates the USPLI between the rows of the data matrix.
      *
      * @param[in] connectivitySettings   The input data and parameters.
      *
      * @return                   The connectivity information in form of a network structure.
      */
-    static Network calculate(ConnectivitySettings& connectivitySettings);
+    static ConnectivityNetwork calculate(ConnectivityData& connectivitySettings);
 
 protected:
     //=========================================================================================================
@@ -130,7 +126,7 @@ protected:
      * @param[in] binAmount              Number of frequency bins to use.
      * @param[in] keepTrialData          Whether to keep the tapered spectra and cross-spectra of the trial.
      */
-    static void compute(ConnectivitySettings::IntermediateTrialData& inputData,
+    static void compute(ConnectivityData::IntermediateTrialData& inputData,
                         std::vector<std::pair<int, Eigen::MatrixXcd>>& vecPairCsdSum,
                         std::vector<std::pair<int, Eigen::MatrixXd>>& vecPairCsdImagSignSum,
                         std::mutex& mutex,
@@ -144,13 +140,13 @@ protected:
 
     //=========================================================================================================
     /**
-     * Reduces the PLI computation to a final result.
+     * Reduces the USPLI computation to a final result.
      *
      * @param[out] connectivitySettings   The input data.
      * @param[in] finalNetwork           The final network.
      */
-    static void computePLI(ConnectivitySettings& connectivitySettings,
-                           Network& finalNetwork);
+    static void computeUSPLI(ConnectivityData& connectivitySettings,
+                             ConnectivityNetwork& finalNetwork);
 };
 
 //=============================================================================================================
@@ -158,4 +154,4 @@ protected:
 //=============================================================================================================
 } // namespace mne
 
-#endif // PHASELAGINDEX_H
+#endif // CONNECTIVITY_UNBIASED_SQUARED_PHASE_LAG_INDEX_H

@@ -20,23 +20,23 @@
 //=============================================================================================================
 
 #include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivitysettings.h>
-#include <mne/connectivity/metrics/abstractmetric.h>
+#include <mne/connectivity/connectivity_data.h>
+#include <mne/connectivity/metrics/connectivity_metric.h>
 #include <mne/connectivity/metrics/coherence.h>
 #include <mne/connectivity/metrics/coherency.h>
 #include <mne/connectivity/metrics/correlation.h>
-#include <mne/connectivity/metrics/crosscorrelation.h>
-#include <mne/connectivity/metrics/debiasedsquaredweightedphaselagindex.h>
+#include <mne/connectivity/metrics/cross_correlation.h>
+#include <mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h>
 #include <mne/connectivity/metrics/directed_transfer_function.h>
 #include <mne/connectivity/metrics/granger_causality.h>
-#include <mne/connectivity/metrics/imagcoherence.h>
+#include <mne/connectivity/metrics/imag_coherence.h>
 #include <mne/connectivity/metrics/mvar_model.h>
 #include <mne/connectivity/metrics/partial_directed_coherence.h>
-#include <mne/connectivity/metrics/phaselagindex.h>
-#include <mne/connectivity/metrics/phaselockingvalue.h>
-#include <mne/connectivity/metrics/unbiasedsquaredphaselagindex.h>
-#include <mne/connectivity/metrics/weightedphaselagindex.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/metrics/phase_lag_index.h>
+#include <mne/connectivity/metrics/phase_locking_value.h>
+#include <mne/connectivity/metrics/unbiased_squared_phase_lag_index.h>
+#include <mne/connectivity/metrics/weighted_phase_lag_index.h>
+#include <mne/connectivity/network/connectivity_network.h>
 
 #include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
 #include <mne/viz/backends/qt/plots/imagesc.h>
@@ -117,7 +117,7 @@ MatrixXd makeTrial(std::mt19937& gen)
 /**
  * Band-averaged weight of the edge start -> end, or -1 if the network has no such edge.
  */
-double edgeWeight(const Network& network, int start, int end)
+double edgeWeight(const ConnectivityNetwork& network, int start, int end)
 {
     for (const NetworkEdge& edge : network.edges()) {
         if (edge.source() == start && edge.target() == end) {
@@ -148,8 +148,8 @@ int main(int argc, char* argv[])
     std::mt19937 gen(seed);
     bool ok = true;
 
-    //! [connectivity_settings_setup]
-    ConnectivitySettings settings;
+    //! [connectivity_data_setup]
+    ConnectivityData settings;
     for (int i = 0; i < kTrials; ++i) {
         settings.append(makeTrial(gen)); // channels x samples, one call per trial
     }
@@ -160,7 +160,7 @@ int main(int argc, char* argv[])
     MatrixX3f positions(3, 3);
     positions << 0.0f, 0.0f, 0.0f, 0.05f, 0.0f, 0.0f, 0.0f, 0.05f, 0.0f;
     settings.setNodePositions(positions);
-    //! [connectivity_settings_setup]
+    //! [connectivity_data_setup]
 
     //! [connectivity_frequency_bins]
     // Spectral metrics evaluate the bins [start, start + count); -1 means the full half spectrum.
@@ -170,8 +170,8 @@ int main(int argc, char* argv[])
 
     //! [connectivity_calculate]
     settings.setConnectivityMethods({"COH", "PLV", "WPLI"});
-    std::vector<Network> networks = compute_connectivity(settings);
-    for (Network network : networks) {
+    std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);
+    for (ConnectivityNetwork network : networks) {
         network.set_frequency_range(8.0f, 12.0f); // average the per-bin weights over the alpha band
         std::println("{} 0-1: {:g}", network.method(), edgeWeight(network, 0, 1));
     }
@@ -179,7 +179,7 @@ int main(int argc, char* argv[])
     ok &= expect(networks.size() == 3, "compute_connectivity returns one network per method");
 
     //! [coherence_calculate]
-    Network coherence = Coherence::calculate(settings);
+    ConnectivityNetwork coherence = Coherence::calculate(settings);
     coherence.set_frequency_range(8.0f, 12.0f);
     const double coh01 = edgeWeight(coherence, 0, 1);
     const double coh02 = edgeWeight(coherence, 0, 2);
@@ -187,7 +187,7 @@ int main(int argc, char* argv[])
     ok &= expect(coh01 > coh02 + 0.3, std::format("COH 0-1 {:g} > 0-2 {:g} + 0.3", coh01, coh02));
 
     //! [imag_coherence_calculate]
-    Network imagCoherence = ImagCoherence::calculate(settings);
+    ConnectivityNetwork imagCoherence = ImagCoherence::calculate(settings);
     imagCoherence.set_frequency_range(8.0f, 12.0f);
     const double icoh01 = std::fabs(edgeWeight(imagCoherence, 0, 1));
     //! [imag_coherence_calculate]
@@ -196,7 +196,7 @@ int main(int argc, char* argv[])
     //! [coherency_calculate_abs]
     // Coherency fills a network whose nodes already exist; the metric classes above wrap this.
     settings.clearIntermediateData();
-    Network coherency("COHY");
+    ConnectivityNetwork coherency("COHY");
     coherency.set_sampling_frequency(kSFreq);
     coherency.set_fft_size(kSamples / 2 + 1);
     coherency.set_used_freq_bins(kSamples / 2 + 1);
@@ -209,26 +209,26 @@ int main(int argc, char* argv[])
     ok &= expect(std::fabs(edgeWeight(coherency, 0, 1) - coh01) < 1e-9, "Coherency::calculateAbs equals Coherence");
 
     //! [phase_lag_index_calculate]
-    Network pli = PhaseLagIndex::calculate(settings);
+    ConnectivityNetwork pli = PhaseLagIndex::calculate(settings);
     pli.set_frequency_range(8.0f, 12.0f);
     //! [phase_lag_index_calculate]
     //! [weighted_phase_lag_index_calculate]
-    Network wpli = WeightedPhaseLagIndex::calculate(settings);
+    ConnectivityNetwork wpli = WeightedPhaseLagIndex::calculate(settings);
     wpli.set_frequency_range(8.0f, 12.0f);
     //! [weighted_phase_lag_index_calculate]
     //! [unbiased_squared_phase_lag_index_calculate]
-    Network uspli = UnbiasedSquaredPhaseLagIndex::calculate(settings);
+    ConnectivityNetwork uspli = UnbiasedSquaredPhaseLagIndex::calculate(settings);
     uspli.set_frequency_range(8.0f, 12.0f);
     //! [unbiased_squared_phase_lag_index_calculate]
     //! [debiased_squared_weighted_phase_lag_index_calculate]
-    Network dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
+    ConnectivityNetwork dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
     dswpli.set_frequency_range(8.0f, 12.0f);
     //! [debiased_squared_weighted_phase_lag_index_calculate]
     //! [phase_locking_value_calculate]
-    Network plv = PhaseLockingValue::calculate(settings);
+    ConnectivityNetwork plv = PhaseLockingValue::calculate(settings);
     plv.set_frequency_range(8.0f, 12.0f);
     //! [phase_locking_value_calculate]
-    for (const Network* network : {&pli, &wpli, &uspli, &dswpli, &plv}) {
+    for (const ConnectivityNetwork* network : {&pli, &wpli, &uspli, &dswpli, &plv}) {
         const double w01 = edgeWeight(*network, 0, 1);
         const double w02 = edgeWeight(*network, 0, 2);
         ok &= expect(w01 > w02 + 0.3,
@@ -236,11 +236,11 @@ int main(int argc, char* argv[])
     }
 
     //! [correlation_calculate]
-    Network correlation = Correlation::calculate(settings);
+    ConnectivityNetwork correlation = Correlation::calculate(settings);
     const double cor01 = edgeWeight(correlation, 0, 1);
     //! [correlation_calculate]
     //! [cross_correlation_calculate]
-    Network crossCorrelation = CrossCorrelation::calculate(settings);
+    ConnectivityNetwork crossCorrelation = CrossCorrelation::calculate(settings);
     const double xcor01 = edgeWeight(crossCorrelation, 0, 1);
     //! [cross_correlation_calculate]
     // Zero-lag Pearson r of the model: 0.5 cos(2 pi 10 Hz 12 ms) / sqrt(0.75 * 1.0) = 0.42
@@ -254,26 +254,26 @@ int main(int argc, char* argv[])
     for (int i = 0; i < settings.size(); ++i) {
         average += settings.at(i).matData / settings.size();
     }
-    MvarModel mvar;
+    MVARModel mvar;
     mvar.fit(average, 4);                                           // pass 0 to select the order by BIC
     const std::vector<MatrixXd> coefficients = mvar.coefficients(); // A_1 .. A_p
     const std::vector<MatrixXcd> transfer = mvar.transferFunction(VectorXd::LinSpaced(5, 0.0, 0.5));
     //! [mvar_model_fit]
     ok &= expect(mvar.order() == 4 && coefficients.size() == 4 && transfer.size() == 5,
-                 "MvarModel stores order 4 and evaluates H(f) at 5 frequencies");
+                 "MVARModel stores order 4 and evaluates H(f) at 5 frequencies");
     ok &= expect(std::fabs(coefficients[kDelay - 1](1, 0)) > 0.5,
                  std::format("|A_3(1,0)| {:g} > 0.5: channel 1 depends on channel 0 three samples back", std::fabs(coefficients[kDelay - 1](1, 0))));
 
     //! [granger_causality_calculate]
-    Network granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
+    ConnectivityNetwork granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
     //! [granger_causality_calculate]
     //! [directed_transfer_function_calculate]
-    Network dtf = DirectedTransferFunction::calculate(settings);
+    ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
     //! [directed_transfer_function_calculate]
     //! [partial_directed_coherence_calculate]
-    Network pdc = PartialDirectedCoherence::calculate(settings);
+    ConnectivityNetwork pdc = PartialDirectedCoherence::calculate(settings);
     //! [partial_directed_coherence_calculate]
-    for (const Network* network : {&granger, &dtf, &pdc}) {
+    for (const ConnectivityNetwork* network : {&granger, &dtf, &pdc}) {
         const double forward = edgeWeight(*network, 0, 1);
         const double backward = edgeWeight(*network, 1, 0);
         ok &= expect(forward > 2.0 * backward,
@@ -281,7 +281,7 @@ int main(int argc, char* argv[])
     }
 
     //! [network_build]
-    Network network("manual");
+    ConnectivityNetwork network("manual");
     for (int i = 0; i < 3; ++i) {
         network.add_node(positions.row(i).transpose());
     }
@@ -296,7 +296,7 @@ int main(int argc, char* argv[])
     const int hubDegree = network.degree(1);
     const int hubStrongDegree = network.degree(1, EdgeSet::thresholded);
     const double hubStrength = network.strength(1);
-    network.set_visualization_info({.coloring = VisualizationInfo::Coloring::fixed, // how mne_viz_qt colours the network
+    network.set_visualization_info({.coloring = NetworkStyle::Coloring::fixed, // how mne_viz_qt colours the network
                                     .edge_color = Eigen::Vector4i(0, 0, 255, 255)});
     //! [network_threshold]
     ok &= expect(adjacency(1, 0) == 0.9 && adjacency(2, 1) == 0.2 && strongEdges == 1 && network.visualization_info().edge_color(2) == 255,
@@ -323,7 +323,7 @@ int main(int argc, char* argv[])
     FigureExporter::save(traces, "trials", "Simulated data: channel 1 repeats channel 0 12 ms later with independent noise; channel 2 is independent noise.");
 
     // Per-bin coherence of the coupled and the uncoupled pair
-    const auto spectrum = [](const Network& net, int start, int end) {
+    const auto spectrum = [](const ConnectivityNetwork& net, int start, int end) {
         for (const NetworkEdge& edge : net.edges()) {
             if (edge.source() == start && edge.target() == end) {
                 const VectorXd w = edge.weights().col(0);

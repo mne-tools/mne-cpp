@@ -22,7 +22,7 @@
 #include <scMeas/realtimeconnectivityestimate.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimehpiresult.h>
-#include <mne/connectivity/network/network.h>
+#include <mne/connectivity/network/connectivity_network.h>
 #include <mne/fwd/fwd_bem.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>

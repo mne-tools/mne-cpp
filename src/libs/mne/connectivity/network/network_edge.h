@@ -3,25 +3,25 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     networkedge.h
+ * @file     network_edge.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    0.1.0
  * @date     August 2016
- * @brief    Weighted edge between two nodes of a @ref mne::Network; stores the full per-frequency weight matrix and the scalar band-averaged weight.
+ * @brief    Weighted edge between two nodes of a @ref mne::ConnectivityNetwork; stores the full per-frequency weight matrix and the scalar band-averaged weight.
  *
  * Every functional-connectivity estimator in @c mne_connectivity produces one
  * @ref mne::NetworkEdge per ordered channel pair (or per unordered pair for
- * symmetric metrics) and adds it to the @ref mne::Network. The edge owns
+ * symmetric metrics) and adds it to the @ref mne::ConnectivityNetwork. The edge owns
  * the full weight matrix returned by the metric - one row per frequency bin -
  * and an inclusive @c [first, last] frequency-bin window that reduces the
  * matrix to the single scalar @c weight used by thresholding and display.
  */
 
-#ifndef NETWORKEDGE_H
-#define NETWORKEDGE_H
+#ifndef CONNECTIVITY_NETWORK_EDGE_H
+#define CONNECTIVITY_NETWORK_EDGE_H
 
 //=============================================================================================================
 // INCLUDES
@@ -53,12 +53,12 @@ namespace mne
  * Directed weighted edge between the nodes with indices @ref source and
  * @ref target. Holds the full per-frequency weight matrix delivered by the
  * metric, the frequency-bin window that reduces it to the scalar
- * @ref weight, and the active flag set by @ref Network::set_threshold.
+ * @ref weight, and the active flag set by @ref ConnectivityNetwork::set_threshold.
  * For symmetric metrics the direction is a storage convention only.
  *
  * NetworkEdge is a plain value type: copies are independent.
  *
- * @brief Weighted, directional edge in a @ref Network; carries per-frequency weights plus a band-averaged scalar.
+ * @brief Weighted, directional edge in a @ref ConnectivityNetwork; carries per-frequency weights plus a band-averaged scalar.
  *
  * @snippet ex_connectivity_metrics/main.cpp network_build
  */
@@ -175,4 +175,4 @@ private:
 
 } // namespace mne
 
-#endif // NETWORKEDGE_H
+#endif // CONNECTIVITY_NETWORK_EDGE_H

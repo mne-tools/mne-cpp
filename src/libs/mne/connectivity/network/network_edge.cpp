@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2016-2026 MNE-CPP Authors
  *
- * @file     networkedge.cpp
+ * @file     network_edge.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Gabriel Motta <gabrielbenmotta@gmail.com>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "networkedge.h"
+#include "network_edge.h"
 
 //=============================================================================================================
 // USED NAMESPACES
