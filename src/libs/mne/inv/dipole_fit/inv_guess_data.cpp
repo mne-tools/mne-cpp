@@ -32,8 +32,8 @@
 #include "inv_dipole_forward.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fwd/fwd_surface.h>
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/surface/mesh_surface.h>
+#include <mne/fwd/source_space/source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_tag.h>
 
@@ -67,14 +67,14 @@ InvGuessData::InvGuessData()
 InvGuessData::InvGuessData(const std::filesystem::path& guessname, const std::filesystem::path& guess_surfname, float mindist, float exclude, float grid, InvDipoleFitData* f, float guessrad)
 {
     int k, p;
-    std::unique_ptr<FwdSourceSpace> guesses;
+    std::unique_ptr<SourceSpace> guesses;
 
     if (!guessname.empty()) {
         /*
          * Read the guesses and transform to the appropriate coordinate frame
          */
-        std::vector<std::unique_ptr<FwdSourceSpace>> sp;
-        if (FwdSourceSpace::read_source_spaces(guessname, sp) == FIFF_FAIL)
+        std::vector<std::unique_ptr<SourceSpace>> sp;
+        if (SourceSpace::read_source_spaces(guessname, sp) == FIFF_FAIL)
             return;
         if (static_cast<int>(sp.size()) != 1) {
             mne::Log::critical("Incorrect number of source spaces in guess file");
@@ -83,8 +83,8 @@ InvGuessData::InvGuessData(const std::filesystem::path& guessname, const std::fi
         mne::Log::info("Read guesses from {}\n", mne::utf8_from_path(guessname));
         guesses = std::move(sp[0]);
     } else {
-        FwdSurface* inner_skull = nullptr;
-        std::unique_ptr<FwdSurface> inner_skull_owned;
+        MeshSurface* inner_skull = nullptr;
+        std::unique_ptr<MeshSurface> inner_skull_owned;
         Eigen::Vector3f r0 = f->r0;
 
         assert(f->mri_head_t);
@@ -95,12 +95,12 @@ InvGuessData::InvGuessData(const std::filesystem::path& guessname, const std::fi
                 return;
         } else if (!guess_surfname.empty()) {
             mne::Log::info("Reading inner skull surface from {}...\n", mne::utf8_from_path(guess_surfname));
-            inner_skull_owned = FwdSurface::read_bem_surface(guess_surfname, FIFFV_BEM_SURF_ID_BRAIN, true);
+            inner_skull_owned = MeshSurface::read_bem_surface(guess_surfname, FIFFV_BEM_SURF_ID_BRAIN, true);
             if (!inner_skull_owned)
                 return;
             inner_skull = inner_skull_owned.get();
         }
-        guesses = FwdBemModel::make_guesses(inner_skull, guessrad, r0, grid, exclude, mindist);
+        guesses = ConductorModel::make_guesses(inner_skull, guessrad, r0, grid, exclude, mindist);
         if (!guesses)
             return;
     }
@@ -112,9 +112,9 @@ InvGuessData::InvGuessData(const std::filesystem::path& guessname, const std::fi
      * Transform the guess locations to the appropriate coordinate frame
      */
     {
-        std::vector<std::unique_ptr<FwdSourceSpace>> guesses_vec;
+        std::vector<std::unique_ptr<SourceSpace>> guesses_vec;
         guesses_vec.push_back(std::move(guesses));
-        if (FwdSourceSpace::transform_source_spaces_to(f->coord_frame, *f->mri_head_t, guesses_vec) != OK)
+        if (SourceSpace::transform_source_spaces_to(f->coord_frame, *f->mri_head_t, guesses_vec) != OK)
             return;
         guesses = std::move(guesses_vec[0]);
     }

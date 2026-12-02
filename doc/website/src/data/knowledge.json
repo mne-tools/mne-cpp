@@ -2363,22 +2363,22 @@
       ],
       "api": [
         {
-          "name": "ComputeFwd",
+          "name": "ForwardSolver",
           "url": "/docs/api/fwd/compute-fwd/",
           "methods": []
         },
         {
-          "name": "FwdSolution",
+          "name": "Forward",
           "url": "/docs/api/fwd/fwd-solution/",
           "methods": []
         },
         {
-          "name": "FwdBemModel",
+          "name": "ConductorModel",
           "url": "/docs/api/fwd/fwd-bem-model/",
           "methods": []
         },
         {
-          "name": "FwdCoilSet",
+          "name": "SensorCoilSet",
           "url": "/docs/api/fwd/fwd-coil-set/",
           "methods": []
         }

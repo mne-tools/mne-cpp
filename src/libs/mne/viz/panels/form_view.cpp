@@ -449,7 +449,7 @@ const FormView::Row* FormView::hit(double x, double y, Part* part) const
 
 //=============================================================================================================
 
-void FormView::resize(const SurfaceSize& size)
+void FormView::resize(const RenderSurfaceSize& size)
 {
     set_view_size(size.width, size.height);
 }

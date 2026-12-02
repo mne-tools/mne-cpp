@@ -19,7 +19,7 @@
 #include "../plots/helpers/rhiframerenderer.h"
 #include "../plots/helpers/sceneinput.h"
 #include "../plots/helpers/scenepainter.h"
-#include <mne/viz/host/surface.h>
+#include <mne/viz/host/render_surface.h>
 #include <rhi/qrhi.h>
 
 //=============================================================================================================
@@ -50,9 +50,9 @@ using namespace mne::viz::qt;
 //=============================================================================================================
 
 /**
- * The widget as the client's viz::Surface, its frame renderer and the metrics of its font.
+ * The widget as the client's viz::RenderSurface, its frame renderer and the metrics of its font.
  */
-struct SurfaceView::Impl : public viz::Surface
+struct SurfaceView::Impl : public viz::RenderSurface
 {
     explicit Impl(SurfaceView& view)
     : widget(view)
@@ -88,7 +88,7 @@ struct SurfaceView::Impl : public viz::Surface
     }
 
     SurfaceView& widget;
-    viz::SurfaceClient* client = nullptr;
+    viz::RenderSurfaceClient* client = nullptr;
     RhiFrameRenderer renderer;
     std::unique_ptr<QtTextMetrics> metrics;
 };
@@ -129,7 +129,7 @@ SurfaceView::~SurfaceView()
 
 //=============================================================================================================
 
-void SurfaceView::setClient(viz::SurfaceClient* client)
+void SurfaceView::setClient(viz::RenderSurfaceClient* client)
 {
     if (m_impl->client == client) {
         return;
@@ -149,7 +149,7 @@ void SurfaceView::setClient(viz::SurfaceClient* client)
 
 //=============================================================================================================
 
-mne::viz::SurfaceClient* SurfaceView::client() const
+mne::viz::RenderSurfaceClient* SurfaceView::client() const
 {
     return m_impl->client;
 }
@@ -179,7 +179,7 @@ void SurfaceView::render(QRhiCommandBuffer* cb)
 
 void SurfaceView::renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBuffer* cb)
 {
-    viz::SurfaceClient* client = m_impl->client;
+    viz::RenderSurfaceClient* client = m_impl->client;
     if (!client) {
         return;
     }
@@ -214,7 +214,7 @@ void SurfaceView::resizeClient()
     if (!m_impl->client) {
         return;
     }
-    viz::SurfaceSize size;
+    viz::RenderSurfaceSize size;
     size.width = width();
     size.height = height();
     size.device_pixel_ratio = devicePixelRatioF();

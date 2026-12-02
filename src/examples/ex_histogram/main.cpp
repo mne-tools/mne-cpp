@@ -18,7 +18,7 @@
 //=============================================================================================================
 
 #include <mne/io/io.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
@@ -146,7 +146,7 @@ int main(int argc, char* argv[])
 
     std::cout << "evoked first " << evoked.first << "; last " << evoked.last << std::endl;
 
-    FwdSolution t_Fwd(parser.value(sampleFwdFileOption).toStdU16String());
+    Forward t_Fwd(parser.value(sampleFwdFileOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -160,7 +160,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    Forward t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     //    std::cout << "Size " << t_clusteredFwd.sol->data.rows() << " x " << t_clusteredFwd.sol->data.cols() << std::endl;
     //    std::cout << "Clustered Fwd:\n" << t_clusteredFwd.sol->data.row(0) << std::endl;

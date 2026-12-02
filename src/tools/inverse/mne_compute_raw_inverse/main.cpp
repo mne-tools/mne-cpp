@@ -31,7 +31,7 @@
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/fs/label.h>
 #include <mne/base/command_line.h>

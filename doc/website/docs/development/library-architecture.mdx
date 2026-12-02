@@ -206,10 +206,10 @@ and the library disappears:
 
 | 2.x (`mne`) | 3.0 |
 |---|---|
-| `MNEForwardSolution` | `FwdSolution` in `fwd` |
-| `MNESourceSpaces`, `MNESourceSpace`, `MNEHemisphere` | `FwdSourceSpaces`, `FwdSourceSpace`, `FwdHemisphere` in `fwd` |
-| `MNEBem`, `MNEBemSurface` | `FwdBem`, `FwdBemSurface` in `fwd`, next to `FwdBemModel` |
-| `MNESurface`, `MNETriangle`, `MNEMorphMap` | `FwdSurface`, `FwdTriangle`, `FwdMorphMap` in `fwd` |
+| `MNEForwardSolution` | `Forward` in `fwd` |
+| `MNESourceSpaces`, `MNESourceSpace`, `MNEHemisphere` | `SourceSpaces`, `SourceSpace`, `SourceSpaceHemisphere` in `fwd` |
+| `MNEBem`, `MNEBemSurface` | `BEMSurfaceSet`, `BEMSurface` in `fwd`, next to `ConductorModel` |
+| `MNESurface`, `MNETriangle`, `MNEMorphMap` | `MeshSurface`, `MeshTriangle`, `MorphMap` in `fwd` |
 | `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InvOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
 | `MNEEpochData`, `MNEEpochDataList` | merged into `EpochData` and `Epochs` in `core` |
 | `MNERawData`, `MNECovMatrix`, `MNEProjOp` | `InvRawData`, `InvCovMatrix`, `InvProjOp` in `inv`: the operators of MNE-C's inverse tools, not duplicates of `Raw`, `Covariance` and `Projection` |

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Tree-item wrapping a single FwdBemSurface compartment for the BEM layer stack.
+ * @brief    Tree-item wrapping a single BEMSurface compartment for the BEM layer stack.
  */
 
 //=============================================================================================================
@@ -19,7 +19,7 @@
 namespace mne::viz::qt
 {
 
-BemTreeItem::BemTreeItem(const QString& text, const mne::FwdBemSurface& bemSurf)
+BemTreeItem::BemTreeItem(const QString& text, const mne::BEMSurface& bemSurf)
 : AbstractTreeItem(text, BemItem)
 , m_bemSurface(bemSurf)
 {
@@ -27,7 +27,7 @@ BemTreeItem::BemTreeItem(const QString& text, const mne::FwdBemSurface& bemSurf)
     // but they might use a specific color or transparency.
 }
 
-const mne::FwdBemSurface& BemTreeItem::bemSurfaceData() const
+const mne::BEMSurface& BemTreeItem::bemSurfaceData() const
 {
     return m_bemSurface;
 }

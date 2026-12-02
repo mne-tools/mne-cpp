@@ -10,7 +10,7 @@
  * @date     June, 2026
  *
  * @brief    Coverage tests for EvokedSet, Info, InvOperator,
- *           InvMinimumNorm, FwdSourceSpaces, Covariance, and FwdNamedMatrix.
+ *           InvMinimumNorm, SourceSpaces, Covariance, and FwdNamedMatrix.
  */
 
 #include <algorithm>
@@ -28,17 +28,17 @@
 #include <mne/core/info.h>
 #include <mne/core/raw.h>
 
-#include <mne/fwd/fwd_patch_info.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_surface_or_volume.h>
+#include <mne/fwd/source_space/source_patch.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/fwd/fwd_named_matrix.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -331,14 +331,14 @@ private slots:
         }
     }
 
-    // ── FwdSolution ──────────────────────────────────────────────────
+    // ── Forward ──────────────────────────────────────────────────
 
     void testForwardSolutionRead()
     {
         if (!QFile::exists(m_sFwdFile))
             QSKIP("Forward file not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(fwd.nsource > 0);
         QVERIFY(fwd.src.size() > 0);
@@ -349,7 +349,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile))
             QSKIP("Forward file not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         QVERIFY(!fwd.src.empty());
         QCOMPARE(fwd.src.size(), 2);
@@ -365,10 +365,10 @@ private slots:
         if (!QFile::exists(m_sFwdFile))
             QSKIP("Forward file not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         for (int i = 0; i < fwd.src.size(); ++i) {
-            FwdSourceSpace hemi = fwd.src[i];
+            SourceSpace hemi = fwd.src[i];
             qint32 hemiId = hemi.find_source_space_hemi();
             QVERIFY(hemiId != 0);
         }
@@ -381,7 +381,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
@@ -398,7 +398,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
@@ -424,7 +424,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 
@@ -450,7 +450,7 @@ private slots:
         QVERIFY(evokedSet.evoked.size() > 0);
 
         // Read forward
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         // Read cov
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
@@ -488,7 +488,7 @@ private slots:
         if (!QFile::exists(m_sFwdFile) || !QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data files not found");
 
-        FwdSolution fwd(m_sFwdFile.toStdU16String());
+        Forward fwd(m_sFwdFile.toStdU16String());
 
         Covariance cov = read_cov(m_sCovFile.toStdString()).value();
 

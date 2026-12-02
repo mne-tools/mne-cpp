@@ -73,7 +73,7 @@ void TraceViewClient::set_text_metrics(const TextMetrics* metrics)
 
 //=============================================================================================================
 
-void TraceViewClient::resize(const SurfaceSize& size)
+void TraceViewClient::resize(const RenderSurfaceSize& size)
 {
     m_view.set_view_size(size.width, size.height);
     update();

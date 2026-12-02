@@ -1,0 +1,162 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2016-2026 MNE-CPP Authors
+ *
+ * @file     eeg_sphere_model_set.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
+ *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
+ *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
+ *           Juan GPC <jgarciaprieto@mgh.harvard.edu>;
+ *           Gabriel Motta <gabrielbenmotta@gmail.com>
+ * @since    0.1.0
+ * @date     December 2016
+ * @brief    Named container of EEGSphereModel objects loaded from an @c mne_setup_eeg_sphere_model parameter file.
+ *
+ * MNE distributes a small text file (one model per line: @c name, radii,
+ * conductivities) so users can pick a standard 4-shell head model —
+ * @c "Default", Stok/Cuffin/Cohen variants, etc. — by name from the
+ * command line. EEGSphereModelSet parses that file, builds the
+ * corresponding EEGSphereModel objects (including the Berg-Scherg
+ * fit) and exposes name-based lookup so the rest of the pipeline can
+ * resolve a string like @c "Default" into a fully usable analytic head
+ * model.
+ *
+ * Refactored from @c fwdEegSphereModelSetRec in MNE-C @c fwd_types.h.
+ */
+
+#ifndef FWD_EEG_SPHERE_MODEL_SET_H
+#define FWD_EEG_SPHERE_MODEL_SET_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include <mne/fwd/fwd_global.h>
+#include "eeg_sphere_model.h"
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <filesystem>
+#include <string_view>
+#include <memory>
+#include <vector>
+
+//=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne
+//=============================================================================================================
+
+namespace mne
+{
+
+//=============================================================================================================
+// mne FORWARD DECLARATIONS
+//=============================================================================================================
+
+//=============================================================================================================
+/**
+ * Definitions for the EEG Sphere Model Set (replaces @c fwdEegSphereModelSet / @c fwdEegSphereModelSetRec from MNE-C @c fwd_types.h).
+ *
+ * @brief Name-indexed collection of EEGSphereModel objects parsed from an @c mne_setup_eeg_sphere_model parameter file so callers can resolve textual model names ("Default", "Stok", …) into ready-to-use analytic head models.
+ *
+ * @snippet ex_fwd_api/main.cpp fwd_eeg_sphere_model_usage
+ */
+
+class FWDSHARED_EXPORT EEGSphereModelSet
+{
+public:
+    //=========================================================================================================
+    /**
+     * Constructs a Forward EEG Sphere Model Set object.
+     */
+    EEGSphereModelSet();
+
+    //=========================================================================================================
+    /**
+     * Destroys the Forward EEG Sphere Model Set description
+     */
+    ~EEGSphereModelSet();
+
+    EEGSphereModelSet(const EEGSphereModelSet&) = delete;
+    EEGSphereModelSet& operator=(const EEGSphereModelSet&) = delete;
+    EEGSphereModelSet(EEGSphereModelSet&&) = default;
+    EEGSphereModelSet& operator=(EEGSphereModelSet&&) = default;
+
+    //=========================================================================================================
+    /**
+     * Add a model to a set. The model will be owned by the set.
+     *
+     * @param[in] s   The model set (created if nullptr).
+     * @param[in] m   The model to add (ownership transferred).
+     *
+     * @return The model set.
+     */
+    static std::unique_ptr<EEGSphereModelSet> fwd_add_to_eeg_sphere_model_set(std::unique_ptr<EEGSphereModelSet> s, std::unique_ptr<EEGSphereModel> m);
+
+    //=========================================================================================================
+    /**
+     * Choose and setup the default EEG sphere model
+     * Refactored from: fwd_eeg_sphere_models.c
+     *
+     * @param[in] s            The model set to which loaded models are added.
+     *
+     * @return The model set with the default model (s + default models).
+     */
+    static std::unique_ptr<EEGSphereModelSet> fwd_add_default_eeg_sphere_model(std::unique_ptr<EEGSphereModelSet> s);
+
+    //=========================================================================================================
+    /**
+     * Load all models available in the specified file
+     * Refactored from: fwd_eeg_sphere_models.c
+     *
+     * @param[in] p_sFileName    file name to load models from.
+     * @param[in] now            The model set to which loaded models are added.
+     *
+     * @return The loaded model set (now + loaded models).
+     */
+    static std::unique_ptr<EEGSphereModelSet> fwd_load_eeg_sphere_models(const std::filesystem::path& p_sFileName, std::unique_ptr<EEGSphereModelSet> now);
+
+    //=========================================================================================================
+    /**
+     * Find a model with a given name and return a duplicate
+     * Refactored from: fwd_eeg_sphere_models.c
+     *
+     * @param[in] p_sName    Name of the model to find.
+     *
+     * @return A duplicat of the found model.
+     */
+    std::unique_ptr<EEGSphereModel> fwd_select_eeg_sphere_model(std::string_view p_sName) const;
+
+    //=========================================================================================================
+    /**
+     * List the properties of available models via mne::Log.
+     */
+    void fwd_list_eeg_sphere_models();
+
+    /**
+     * Number of models in this set.
+     *
+     * @return Number of EEG sphere models stored in this set.
+     */
+    int nmodel() const
+    {
+        return static_cast<int>(models.size());
+    }
+
+public:
+    std::vector<std::unique_ptr<EEGSphereModel>> models; /**< Set of EEG sphere model definitions. */
+};
+
+//=============================================================================================================
+// INLINE DEFINITIONS
+//=============================================================================================================
+
+} // NAMESPACE mne_fwd
+
+#endif // FWD_EEG_SPHERE_MODEL_SET_H

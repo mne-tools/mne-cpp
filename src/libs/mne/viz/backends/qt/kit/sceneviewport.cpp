@@ -20,7 +20,7 @@
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/scene_figure.h>
 #include <mne/viz/figures/theme.h>
-#include <mne/viz/host/surface.h>
+#include <mne/viz/host/render_surface.h>
 #include <mne/viz/panels/figure_view.h>
 
 //=============================================================================================================
@@ -54,7 +54,7 @@ using namespace mne::viz::qt;
 //=============================================================================================================
 
 /** Repaints the widget when the figure view asks for it. */
-class SceneViewport::Surface : public viz::Surface
+class SceneViewport::Surface : public viz::RenderSurface
 {
 public:
     explicit Surface(QWidget& widget)

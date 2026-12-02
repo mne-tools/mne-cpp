@@ -46,7 +46,7 @@ The documented classes this example uses most:
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`FwdHemisphere`](../../api/fwd/fwd-hemisphere.mdx) | Forward |
+| [`SourceSpaceHemisphere`](../../api/fwd/source-space-hemisphere.mdx) | Forward |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`Canvas`](../../api/viz/canvas.mdx) | Visualization |
@@ -55,9 +55,9 @@ The documented classes this example uses most:
 ## Used in the API reference
 
 - [ChannelInfo](../../api/core/channel-info.mdx)
-- [ComputeFwdSettings](../../api/fwd/compute-fwd-settings.mdx)
-- [ComputeFwd](../../api/fwd/compute-fwd.mdx)
-- [FwdHemisphere](../../api/fwd/fwd-hemisphere.mdx)
+- [ForwardSolverSettings](../../api/fwd/forward-solver-settings.mdx)
+- [ForwardSolver](../../api/fwd/forward-solver.mdx)
+- [SourceSpaceHemisphere](../../api/fwd/source-space-hemisphere.mdx)
 - [BrainSurface](../../api/viz/brain-surface.mdx)
 - [Canvas](../../api/viz/canvas.mdx)
 - [Font](../../api/viz/font.mdx)
@@ -92,11 +92,11 @@ The documented classes this example uses most:
 #include <mne/base/log.h>
 #include <mne/io/io.h>
 #include <mne/core/info.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/fwd/fwd_solution.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
+#include <mne/fwd/compute/forward_solver.h>
+#include <mne/fwd/forward.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/source_space/source_space.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -317,7 +317,7 @@ int sensor_type(const ChannelInfo& ch)
  * @param[in] fwd           The forward solution, free orientations.
  * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
  */
-void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::path& subjectsDir)
+void write_sensitivity_figure(const Forward& fwd, const std::filesystem::path& subjectsDir)
 {
     const MatrixXd& gain = fwd.sol.data;
     if (fwd.nsource <= 0 || gain.cols() != 3 * static_cast<Index>(fwd.nsource) || fwd.src.size() != 2) {
@@ -346,7 +346,7 @@ void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::pat
     std::array<std::shared_ptr<viz::BrainSurface>, 2> hemispheres;
     std::array<SurfaceGraph, 2> graphs;
     for (int h = 0; h < 2; ++h) {
-        const FwdHemisphere* hemisphere = fwd.src.hemisphereAt(h);
+        const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
         const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
         if (!hemisphere || surface.rr().rows() != hemisphere->np) {
             Log::warning("Cannot show the sensitivity: no inflated surface of 'sample' in {}", subjectsDir.string());
@@ -379,7 +379,7 @@ void write_sensitivity_figure(const FwdSolution& fwd, const std::filesystem::pat
         const double low = std::floor(10.0 * sensitivity[t].minCoeff()) / 10.0;
         for (int h = 0; h < 2; ++h) {
             const auto hemi = static_cast<std::size_t>(h);
-            const FwdHemisphere* hemisphere = fwd.src.hemisphereAt(h);
+            const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
             const VectorXd values = sensitivity[t].segment(h == 0 ? 0 : lhSources, hemisphere->nuse);
             const VectorXf spread = spread_over_surface(graphs[hemi], hemisphere->vertno, values, 0.012f, 4);
             hemispheres[hemi]->applySourceEstimateColors(hot_colors(spread, static_cast<float>(low), 1.0f));
@@ -428,7 +428,7 @@ viz::Point project_sensor(const Vector3d& r, const Vector2d& center)
  * @param[in] fwd    The forward solution, free orientations.
  * @param[in] info   The measurement info with the digitizer points.
  */
-void write_dipole_field_figure(const FwdSolution& fwd, const Info& info)
+void write_dipole_field_figure(const Forward& fwd, const Info& info)
 {
     const MatrixXd& gain = fwd.sol.data;
     if (fwd.nsource <= 0 || gain.cols() != 3 * static_cast<Index>(fwd.nsource) || fwd.src.size() != 2) {
@@ -462,13 +462,13 @@ void write_dipole_field_figure(const FwdSolution& fwd, const Info& info)
             source = s;
         }
     }
-    const FwdHemisphere* lh = fwd.src.hemisphereAt(0);
-    const FwdHemisphere* rh = fwd.src.hemisphereAt(1);
+    const SourceSpaceHemisphere* lh = fwd.src.hemisphereAt(0);
+    const SourceSpaceHemisphere* rh = fwd.src.hemisphereAt(1);
     if (!lh || !rh) {
         return;
     }
     const bool left = source < lh->nuse;
-    const FwdHemisphere& hemisphere = left ? *lh : *rh;
+    const SourceSpaceHemisphere& hemisphere = left ? *lh : *rh;
     const int vertex = hemisphere.vertno(left ? source : source - lh->nuse);
     Vector3f normal = hemisphere.nn.row(vertex).transpose();
     if (hemisphere.coord_frame == FIFFV_COORD_MRI && fwd.coord_frame == FIFFV_COORD_HEAD) {
@@ -557,7 +557,7 @@ int main(int argc, char* argv[])
     parser.process(a);
 
     // specify necessary information for forward computation
-    std::shared_ptr<ComputeFwdSettings> pSettings = std::make_shared<ComputeFwdSettings>();
+    std::shared_ptr<ForwardSolverSettings> pSettings = std::make_shared<ForwardSolverSettings>();
 
 
     pSettings->include_meg = true;
@@ -584,7 +584,7 @@ int main(int argc, char* argv[])
     pSettings->checkIntegrity();
 
     timer0.start();
-    std::shared_ptr<ComputeFwd> pFwdComputer = std::make_shared<ComputeFwd>(pSettings);
+    std::shared_ptr<ForwardSolver> pFwdComputer = std::make_shared<ForwardSolver>(pSettings);
     fTime0 = timer0.elapsed();
 
     // perform the actual computation
@@ -602,7 +602,7 @@ int main(int argc, char* argv[])
 
     // read back to verify round-trip
     timer3.start();
-    auto pFwdRead = std::make_shared<FwdSolution>(mne::path_from_utf8(pSettings->solname));
+    auto pFwdRead = std::make_shared<Forward>(mne::path_from_utf8(pSettings->solname));
     fTime3 = timer3.elapsed();
 
     // update head position and recompute

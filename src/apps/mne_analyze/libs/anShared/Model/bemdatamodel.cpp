@@ -54,7 +54,7 @@ BemDataModel::BemDataModel(const QString& sFilePath,
                            const QByteArray& byteLoadedData,
                            QObject* pParent)
 : AbstractModel(sFilePath, pParent)
-, m_pBem(std::make_shared<FwdBem>())
+, m_pBem(std::make_shared<BEMSurfaceSet>())
 {
     if (byteLoadedData.isEmpty()) {
         initBemData(std::make_unique<mne::FiffStream>(sFilePath.toStdU16String()));
@@ -74,7 +74,7 @@ BemDataModel::~BemDataModel()
 
 void BemDataModel::initBemData(std::unique_ptr<mne::FiffStream> stream)
 {
-    auto bem = FwdBem::read(*stream);
+    auto bem = BEMSurfaceSet::read(*stream);
     if (!bem) {
         Log::warning("[BemDataModel::initBemData] {}", bem.error().what());
         return;

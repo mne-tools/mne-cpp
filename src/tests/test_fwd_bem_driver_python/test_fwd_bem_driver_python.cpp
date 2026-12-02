@@ -11,7 +11,7 @@
  *
  * data/ (make_bem_driver_fixtures.py) holds a three-layer concentric-sphere BEM
  * solved by mne-python, the sensor and source geometry, and mne-python's
- * free-orientation gain. FwdBemModel::compute_forward_meg/_eeg are run on it
+ * free-orientation gain. ConductorModel::compute_forward_meg/_eeg are run on it
  * threaded and unthreaded, with free and fixed orientations and with position
  * gradients, which are checked by central differences of the same drivers.
  */
@@ -20,16 +20,16 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem_model.h>
+#include <mne/fwd/bem/conductor_model.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/named_matrix.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_surface.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/surface/mesh_surface.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -103,12 +103,12 @@ class TestFwdBemDriverPython : public QObject
 
 private:
     // Two source spaces (3 + 2 sources) so the drivers split work and offsets.
-    std::vector<std::unique_ptr<FwdSourceSpace>> spaces(const Vector3f& shift = Vector3f::Zero()) const;
+    std::vector<std::unique_ptr<SourceSpace>> spaces(const Vector3f& shift = Vector3f::Zero()) const;
     MatrixXd forward(bool meg, bool fixedOri, bool threads, bool grad, MatrixXd* gradOut, const Vector3f& shift = Vector3f::Zero());
 
-    std::unique_ptr<FwdBemModel> m_model;
-    std::unique_ptr<FwdCoilSet> m_meg;
-    std::unique_ptr<FwdCoilSet> m_eeg;
+    std::unique_ptr<ConductorModel> m_model;
+    std::unique_ptr<SensorCoilSet> m_meg;
+    std::unique_ptr<SensorCoilSet> m_eeg;
     MatrixXd m_gain;
     MatrixXf m_srcRr;
 
@@ -135,7 +135,7 @@ void TestFwdBemDriverPython::initTestCase()
     QCOMPARE(geo.rows(), 2 * kNMeg + kNEeg + kNSrc);
     m_srcRr = geo.bottomRows(kNSrc).cast<float>();
 
-    m_model = FwdBemModel::fwd_bem_load_three_layer_surfaces((dir + "/sphere3-bem-sol.fif").toStdU16String());
+    m_model = ConductorModel::fwd_bem_load_three_layer_surfaces((dir + "/sphere3-bem-sol.fif").toStdU16String());
     QVERIFY(m_model != nullptr);
     QCOMPARE(m_model->fwd_bem_load_recompute_solution((dir + "/sphere3-bem-sol.fif").toStdU16String(), FWD_BEM_UNKNOWN, 0), 0);
     QCOMPARE(m_model->bem_method, static_cast<int>(FWD_BEM_LINEAR_COLL));
@@ -163,20 +163,20 @@ void TestFwdBemDriverPython::initTestCase()
         ch.chpos.r0 = geo.row(2 * kNMeg + k).cast<float>().transpose();
         eeg.push_back(ch);
     }
-    auto defs = FwdCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
+    auto defs = SensorCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
     QVERIFY(defs != nullptr);
     m_meg = defs->create_meg_coils(meg, kNMeg, FWD_COIL_ACCURACY_ACCURATE, mne::Transform::identity(FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD));
-    m_eeg = FwdCoilSet::create_eeg_els(eeg, kNEeg);
+    m_eeg = SensorCoilSet::create_eeg_els(eeg, kNEeg);
     QVERIFY(m_meg && m_eeg);
 }
 
 //=============================================================================================================
 
-std::vector<std::unique_ptr<FwdSourceSpace>> TestFwdBemDriverPython::spaces(const Vector3f& shift) const
+std::vector<std::unique_ptr<SourceSpace>> TestFwdBemDriverPython::spaces(const Vector3f& shift) const
 {
-    std::vector<std::unique_ptr<FwdSourceSpace>> out;
+    std::vector<std::unique_ptr<SourceSpace>> out;
     for (const auto& [first, n] : {std::pair{0, 3}, std::pair{3, 2}}) {
-        auto s = FwdSourceSpace::create_source_space(n + 1);
+        auto s = SourceSpace::create_source_space(n + 1);
         s->coord_frame = FIFFV_COORD_HEAD;
         for (int j = 0; j < n; ++j) {
             s->point(j) = m_srcRr.row(first + j).transpose() + shift;
@@ -287,7 +287,7 @@ void TestFwdBemDriverPython::saveModel()
     QTemporaryDir dir;
     const QString linear = dir.filePath(QStringLiteral("linear-bem-sol.fif"));
     QCOMPARE(m_model->fwd_bem_save_model(linear.toStdU16String()), 0);
-    auto back = FwdBemModel::fwd_bem_load_three_layer_surfaces(linear.toStdU16String());
+    auto back = ConductorModel::fwd_bem_load_three_layer_surfaces(linear.toStdU16String());
     QVERIFY(back != nullptr);
     QCOMPARE(back->sigma, m_model->sigma);
     for (int k = 0; k < m_model->nsurf; ++k) {
@@ -304,7 +304,7 @@ void TestFwdBemDriverPython::saveModel()
     const MatrixXf constantSolution = back->solution;
     const QString constant = dir.filePath(QStringLiteral("constant-bem-sol.fif"));
     QCOMPARE(back->fwd_bem_save_model(constant.toStdU16String()), 0);
-    auto reread = FwdBemModel::fwd_bem_load_three_layer_surfaces(constant.toStdU16String());
+    auto reread = ConductorModel::fwd_bem_load_three_layer_surfaces(constant.toStdU16String());
     QVERIFY(reread != nullptr);
     QCOMPARE(reread->fwd_bem_load_recompute_solution(constant.toStdU16String(), FWD_BEM_UNKNOWN, 0), 0);
     QCOMPARE(reread->bem_method, static_cast<int>(FWD_BEM_CONSTANT_COLL));
@@ -319,7 +319,7 @@ void TestFwdBemDriverPython::saveModel()
     QVERIFY2(relDiff < 1e-5f, qPrintable(QString::number(relDiff)));
 
     capture.clear();
-    QCOMPARE(FwdBemModel().fwd_bem_save_model(dir.filePath(QStringLiteral("empty.fif")).toStdU16String()), -1);
+    QCOMPARE(ConductorModel().fwd_bem_save_model(dir.filePath(QStringLiteral("empty.fif")).toStdU16String()), -1);
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "No model to save"), capture.dump().c_str());
 }
 

@@ -42,7 +42,7 @@
  *
  * The spherical harmonic basis uses 4π-normalised real harmonics.  Integration over each coil
  * is approximated by a single-point model using the coil-centre position and normal direction
- * from ChannelInfo (suitable for standard MEG; for sub-millimetre accuracy use FwdCoilSet).
+ * from ChannelInfo (suitable for standard MEG; for sub-millimetre accuracy use SensorCoilSet).
  */
 
 #ifndef DSP_MAXWELL_FILTER_H

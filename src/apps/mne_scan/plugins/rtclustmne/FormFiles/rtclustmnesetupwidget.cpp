@@ -22,7 +22,7 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/core/transform.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>

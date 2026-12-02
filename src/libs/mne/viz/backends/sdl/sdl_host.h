@@ -24,7 +24,7 @@
 #include "viz_sdl_global.h"
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/gpu/software_renderer.h>
-#include <mne/viz/host/surface.h>
+#include <mne/viz/host/render_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -60,7 +60,7 @@ namespace mne::viz::sdl
  *
  * @since 3.0.0
  */
-class VIZSDLSHARED_EXPORT SdlHost : public Surface
+class VIZSDLSHARED_EXPORT SdlHost : public RenderSurface
 {
 public:
     //=========================================================================================================
@@ -141,7 +141,7 @@ public:
      *
      * @since 3.0.0
      */
-    int run(SurfaceClient& client, const std::function<void(std::int64_t)>& before_frame = {});
+    int run(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame = {});
 
     //=========================================================================================================
     /**
@@ -161,7 +161,7 @@ public:
      *
      * @since 3.0.0
      */
-    const SurfaceSize& size() const
+    const RenderSurfaceSize& size() const
     {
         return m_size;
     }
@@ -171,8 +171,8 @@ public:
     std::int64_t now_ms() const override;
 
 private:
-    bool dispatch(SurfaceClient& client);
-    void present(SurfaceClient& client);
+    bool dispatch(RenderSurfaceClient& client);
+    void present(RenderSurfaceClient& client);
 
     Options m_options;
     std::string m_error;
@@ -182,7 +182,7 @@ private:
     std::array<SDL_Cursor*, 4> m_cursors{}; // one per CursorShape, created on first use
     int m_textureWidth = 0;
     int m_textureHeight = 0;
-    SurfaceSize m_size;
+    RenderSurfaceSize m_size;
     SoftwareRenderer m_software;
     std::function<bool(const KeyEvent&)> m_keyHandler;
     bool m_updateRequested = true;

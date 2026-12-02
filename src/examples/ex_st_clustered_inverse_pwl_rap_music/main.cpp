@@ -27,11 +27,11 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
-#include <mne/fwd/fwd_cluster_info.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward_cluster_info.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/forward.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
@@ -159,10 +159,10 @@ Color pairColor(std::size_t pair)
  *
  * @return One list of vertices per source of the hemisphere.
  */
-std::vector<Eigen::VectorXi> sourceVerticesOf(const FwdSourceSpaces& src, int hemi)
+std::vector<Eigen::VectorXi> sourceVerticesOf(const SourceSpaces& src, int hemi)
 {
     std::vector<Eigen::VectorXi> vertices;
-    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
         return vertices;
     }
@@ -197,17 +197,17 @@ struct LocatedSource
  *
  * @return The source; its vertex is -1 if the index is out of range.
  */
-LocatedSource locateSource(const FwdSourceSpaces& src, int source)
+LocatedSource locateSource(const SourceSpaces& src, int source)
 {
     LocatedSource located;
     const int nLh = src.size() > 0 ? static_cast<int>(src[0].vertno.size()) : 0;
     located.hemi = source < nLh ? 0 : 1;
     const int k = source - (located.hemi == 0 ? 0 : nLh);
-    const FwdHemisphere* hemisphere = located.hemi < src.size() ? src.hemisphereAt(located.hemi) : nullptr;
+    const SourceSpaceHemisphere* hemisphere = located.hemi < src.size() ? src.hemisphereAt(located.hemi) : nullptr;
     if (!hemisphere || k < 0 || k >= hemisphere->vertno.size()) {
         return located;
     }
-    const FwdClusterInfo& clusters = hemisphere->cluster_info;
+    const ForwardClusterInfo& clusters = hemisphere->cluster_info;
     const auto index = static_cast<std::size_t>(k);
     const char* hemiName = located.hemi == 0 ? "lh" : "rh";
     if (std::ssize(clusters.centroidVertno) == hemisphere->vertno.size() && std::ssize(clusters.clusterVertnos) == hemisphere->vertno.size()) {
@@ -236,7 +236,7 @@ LocatedSource locateSource(const FwdSourceSpaces& src, int source)
  *
  * @return Whether the figure was written.
  */
-bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const FwdSolution& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
+bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, const Forward& fwd, FreeSurferSurfaceSet& surfaces, const std::string& what,
                            bool markScanned = false)
 {
     // The dipoles on their vertices, the moments turned from the coordinate frame of the forward solution into MRI coordinates
@@ -374,7 +374,7 @@ bool writeDipolePairFigure(const std::vector<InvDipolePair<double>>& pairs, cons
  *
  * @return Whether the figures were written.
  */
-bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const FwdSolution& fwd,
+bool writeWindowFigures(const InvPwlRapMusic& rapMusic, const Eigen::MatrixXd& data, Eigen::Index window, float tmin, float tstep, const Forward& fwd,
                         FreeSurferSurfaceSet& surfaces, const std::string& what, bool markScanned = false)
 {
     if (window <= 0 || data.cols() < window) {
@@ -519,7 +519,7 @@ int main(int argc, char* argv[])
     //
     // Read raw data
     //
-    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
+    Forward t_Fwd(parser.value(fwdOption).toStdU16String());
     if (t_Fwd.empty())
         return 1;
 
@@ -584,7 +584,7 @@ int main(int argc, char* argv[])
     //
     // Cluster forward solution;
     //
-    FwdSolution t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
+    Forward t_clusteredFwd = t_Fwd.cluster_forward_solution(t_annotationSet, 20); //40);
 
     //
     // Compute inverse solution

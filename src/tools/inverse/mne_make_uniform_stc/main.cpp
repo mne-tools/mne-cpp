@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -77,12 +77,12 @@ int main(int argc, char* argv[])
     const double uniformVal = *val;
 
     //--- Read source space ---
-    auto read = FwdSourceSpaces::read(path_from_utf8(parser.value("src")));
+    auto read = SourceSpaces::read(path_from_utf8(parser.value("src")));
     if (!read) {
         Log::critical("{}", read.error().what());
         return 1;
     }
-    const FwdSourceSpaces& srcSpaces = *read;
+    const SourceSpaces& srcSpaces = *read;
 
     //--- Collect in-use vertices from all hemispheres ---
     std::vector<VectorXi> vertnoList = srcSpaces.get_vertno();

@@ -48,7 +48,7 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -96,7 +96,7 @@ private:
 
     InvOperator m_loose;
     InvOperator m_fixed;
-    FwdSolution m_freeFwd;
+    Forward m_freeFwd;
     Evoked m_evoked;
     Info m_info;
     Covariance m_cov;
@@ -151,11 +151,11 @@ void TestInvEloretaPython::initTestCase()
     m_info = evoked.info;
     m_evoked = evoked;
 
-    const FwdSolution freeFwd = FwdSolution(fwdPath.toStdU16String()).pick_regions({v1});
+    const Forward freeFwd = Forward(fwdPath.toStdU16String()).pick_regions({v1});
     m_freeFwd = freeFwd;
     m_loose = InvOperator::make_inverse_operator(evoked.info, freeFwd, cov, 0.2f, 0.8f, false, true);
 
-    const FwdSolution fixedFwd = FwdSolution(fwdPath.toStdU16String(), {.force_fixed = true}).pick_regions({v1});
+    const Forward fixedFwd = Forward(fwdPath.toStdU16String(), {.force_fixed = true}).pick_regions({v1});
     QVERIFY(fixedFwd.isFixedOrient());
     m_fixed = InvOperator::make_inverse_operator(evoked.info, fixedFwd, cov, 0.0f, 0.8f, true, true);
 
@@ -230,7 +230,7 @@ void TestInvEloretaPython::makeInverse_matchesPython()
     QFETCH(bool, fixedFwd);
     QFETCH(bool, limitDepthChs);
 
-    const FwdSolution fwd = FwdSolution(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = fixedFwd, .surf_ori = surfOri}).pick_regions({m_v1});
+    const Forward fwd = Forward(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = fixedFwd, .surf_ori = surfOri}).pick_regions({m_v1});
     Info info = m_info;
     if (channels == "mag+eeg")
         info = m_info.pick_info(m_info.pick_types("mag", true));

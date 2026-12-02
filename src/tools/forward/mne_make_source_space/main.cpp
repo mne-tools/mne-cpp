@@ -23,9 +23,9 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/transform.h>
 
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fs/freesurfer_surface_set.h>
@@ -264,20 +264,20 @@ static int selectVerticesSpacing(const MatrixX3f& surfVerts,
 
 //=============================================================================================================
 /**
- * @brief Build a FwdHemisphere from a FreeSurfer surface with vertex selection.
+ * @brief Build a SourceSpaceHemisphere from a FreeSurfer surface with vertex selection.
  *
  * @param[in]  surf     The FreeSurfer surface.
  * @param[in]  inuse    Binary vector indicating selected vertices.
  * @param[in]  vertno   Indices of selected vertices.
  * @param[in]  hemiId   Hemisphere ID (FIFFV_MNE_SURF_LEFT_HEMI or FIFFV_MNE_SURF_RIGHT_HEMI).
- * @return The constructed FwdHemisphere.
+ * @return The constructed SourceSpaceHemisphere.
  */
-static FwdHemisphere buildHemisphere(const FreeSurferSurface& surf,
-                                     const VectorXi& inuse,
-                                     const VectorXi& vertno,
-                                     int hemiId)
+static SourceSpaceHemisphere buildHemisphere(const FreeSurferSurface& surf,
+                                             const VectorXi& inuse,
+                                             const VectorXi& vertno,
+                                             int hemiId)
 {
-    FwdHemisphere hemi;
+    SourceSpaceHemisphere hemi;
 
     hemi.id = hemiId;
     hemi.np = static_cast<int>(surf.rr().rows());
@@ -496,7 +496,7 @@ int main(int argc, char* argv[])
     const StringList hemiNames = {"lh", "rh"};
     int hemiIds[2] = {FIFFV_MNE_SURF_LEFT_HEMI, FIFFV_MNE_SURF_RIGHT_HEMI};
 
-    std::vector<FwdHemisphere> hemispheres;
+    std::vector<SourceSpaceHemisphere> hemispheres;
 
     for (int h = 0; h < 2; ++h) {
         Log::info("\n========================================");
@@ -544,7 +544,7 @@ int main(int argc, char* argv[])
         }
 
         // Build hemisphere
-        FwdHemisphere hemi = buildHemisphere(surf, inuse, vertno, hemiIds[h]);
+        SourceSpaceHemisphere hemi = buildHemisphere(surf, inuse, vertno, hemiIds[h]);
         hemispheres.push_back(hemi);
     }
 
@@ -568,7 +568,7 @@ int main(int argc, char* argv[])
 
     auto pStream = FiffStream::start_file(srcPath);
     pStream->start_block(FIFFB_MNE);
-    for (FwdHemisphere& hemisphere : hemispheres) {
+    for (SourceSpaceHemisphere& hemisphere : hemispheres) {
         hemisphere.writeToStream(*pStream);
     }
     pStream->end_block(FIFFB_MNE);

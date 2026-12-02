@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests SurfaceView, the QRhiWidget host of any viz::SurfaceClient, with the raw-data browser on the
+ * @brief    Tests SurfaceView, the QRhiWidget host of any viz::RenderSurfaceClient, with the raw-data browser on the
  *           QRhi Null backend: size, mouse, wheel, key and tooltip forwarding, frames and their shaders.
  */
 

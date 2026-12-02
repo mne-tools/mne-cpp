@@ -15,22 +15,21 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_comp_data.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_coil.h>
-#include <mne/fwd/fwd_thread_arg.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/compute/forward_compensator.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/compute/sensor_coil.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/compute/forward_solver.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/core/raw.h>
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
 #include <mne/base/string_utils.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_surface.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/surface/mesh_surface.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -129,13 +128,13 @@ private slots:
                  qPrintable(QString("Coil definitions not found: %1").arg(coilDefPath())));
     }
 
-    // ---- FwdBemModel: BEM Solution Computation ----
+    // ---- ConductorModel: BEM Solution Computation ----
 
     void testBemComputeSolution_linear()
     {
         // Test computing a linear collocation BEM solution from loaded surfaces
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         QVERIFY(model->nsurf == 1);
 
@@ -150,7 +149,7 @@ private slots:
     void testBemComputeSolution_constant()
     {
         // Test computing a constant collocation BEM solution.
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
 
         int result = model->fwd_bem_compute_solution(FWD_BEM_CONSTANT_COLL);
@@ -158,18 +157,18 @@ private slots:
         QVERIFY(model->nsol > 0);
     }
 
-    // ---- FwdBemModel: Coil/Electrode Specification ----
+    // ---- ConductorModel: Coil/Electrode Specification ----
 
     void testBemSpecifyCoils()
     {
         // Test specifying MEG coils for BEM forward computation
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
         // Load coil definitions and create MEG coils from raw data
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         QVERIFY(coilDefs != nullptr);
 
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
@@ -202,7 +201,7 @@ private slots:
     {
         // Test specifying EEG electrodes for BEM forward computation
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
@@ -217,7 +216,7 @@ private slots:
         }
         QVERIFY(eegChs.size() > 0);
 
-        auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+        auto eegEls = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
         QVERIFY(eegEls != nullptr);
         QVERIFY(eegEls->ncoil() > 0);
 
@@ -230,16 +229,16 @@ private slots:
         QVERIFY2(result == 0, "fwd_bem_specify_els should succeed");
     }
 
-    // ---- FwdBemModel: Field/Potential Calculation ----
+    // ---- ConductorModel: Field/Potential Calculation ----
 
     void testBemFieldCalc()
     {
         // Test constant-collocation BEM field calculation for a single dipole.
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -266,11 +265,11 @@ private slots:
     {
         // Test linear-collocation BEM field calculation
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -294,7 +293,7 @@ private slots:
     void testBemPotCalc()
     {
         // Test constant-collocation BEM potential calculation for EEG electrodes.
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
@@ -304,7 +303,7 @@ private slots:
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
         }
-        auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+        auto eegEls = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
         mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
@@ -322,7 +321,7 @@ private slots:
     {
         // Test linear-collocation BEM potential calculation
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         QVERIFY(model != nullptr);
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
@@ -332,7 +331,7 @@ private slots:
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
         }
-        auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+        auto eegEls = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
         mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
@@ -346,15 +345,15 @@ private slots:
         QVERIFY2(pot.norm() > 0, "Linear BEM potential should be non-zero");
     }
 
-    // ---- FwdBemModel: Gradient Calculations ----
+    // ---- ConductorModel: Gradient Calculations ----
 
     void testBemFieldGradCalc()
     {
         // Test gradient of BEM MEG field with respect to dipole position.
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -384,7 +383,7 @@ private slots:
     void testBemPotGradCalc()
     {
         // Test gradient of BEM EEG potential.
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_CONSTANT_COLL, 0);
 
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
@@ -393,7 +392,7 @@ private slots:
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
         }
-        auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+        auto eegEls = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
         mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
@@ -412,16 +411,16 @@ private slots:
         QVERIFY2(gradNorm > 0, "BEM potential gradients should be non-zero");
     }
 
-    // ---- FwdBemModel: Static Callbacks ----
+    // ---- ConductorModel: Static Callbacks ----
 
     void testBemFieldCallback()
     {
         // Test the static callback interface used during forward computation
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -437,7 +436,7 @@ private slots:
         Vector3f Q(0.0f, 0.0f, 1e-8f);
         VectorXf B = VectorXf::Zero(coils->ncoil());
 
-        int ret = FwdBemModel::fwd_bem_field(rd, Q, *coils, B, (void*)model.get());
+        int ret = ConductorModel::fwd_bem_field(rd, Q, *coils, B, (void*)model.get());
         QVERIFY(ret == 0);
         QVERIFY(B.norm() > 0);
     }
@@ -446,7 +445,7 @@ private slots:
     {
         // Test the static EEG potential callback
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
         model->fwd_bem_load_recompute_solution(bemSolPath().toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
 
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
@@ -455,7 +454,7 @@ private slots:
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
         }
-        auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+        auto eegEls = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
         mne::Transform head_mri_t = read_trans(transPath().toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         model->fwd_bem_set_head_mri_t(head_mri_t);
         model->fwd_bem_specify_els(eegEls.get());
@@ -464,18 +463,18 @@ private slots:
         Vector3f Q(0.0f, 0.0f, 1e-8f);
         VectorXf pot = VectorXf::Zero(eegEls->ncoil());
 
-        int ret = FwdBemModel::fwd_bem_pot_els(rd, Q, *eegEls, pot, (void*)model.get());
+        int ret = ConductorModel::fwd_bem_pot_els(rd, Q, *eegEls, pot, (void*)model.get());
         QVERIFY(ret == 0);
         QVERIFY(pot.norm() > 0);
     }
 
-    // ---- FwdBemModel: Sphere Field Functions ----
+    // ---- ConductorModel: Sphere Field Functions ----
 
     void testSphereField()
     {
         // Test spherical head model MEG field computation
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -490,7 +489,7 @@ private slots:
 
         // Sphere model origin
         float r0[3] = {0.0f, 0.0f, 0.04f};
-        int ret = FwdBemModel::fwd_sphere_field(rd, Q, *coils, Bval, r0);
+        int ret = ConductorModel::fwd_sphere_field(rd, Q, *coils, Bval, r0);
         QVERIFY(ret == 0);
         QVERIFY2(Bval.norm() > 0, "Sphere model field should be non-zero");
     }
@@ -499,7 +498,7 @@ private slots:
     {
         // Test vectorized sphere field computation (3 dipole orientations)
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -513,7 +512,7 @@ private slots:
 
         // Sphere model origin
         float r0[3] = {0.0f, 0.0f, 0.04f};
-        int ret = FwdBemModel::fwd_sphere_field_vec(rd, *coils, Bval, r0);
+        int ret = ConductorModel::fwd_sphere_field_vec(rd, *coils, Bval, r0);
         QVERIFY(ret == 0);
         QVERIFY2(Bval.norm() > 0, "Vectorized sphere field should be non-zero");
     }
@@ -522,7 +521,7 @@ private slots:
     {
         // Test sphere field with spatial gradients
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -541,21 +540,21 @@ private slots:
 
         // Sphere model origin
         float r0[3] = {0.0f, 0.0f, 0.04f};
-        int ret = FwdBemModel::fwd_sphere_field_grad(rd, Q, *coils, Bval,
-                                                     xgrad, ygrad, zgrad, r0);
+        int ret = ConductorModel::fwd_sphere_field_grad(rd, Q, *coils, Bval,
+                                                        xgrad, ygrad, zgrad, r0);
         QVERIFY(ret == 0);
         QVERIFY(Bval.norm() > 0);
         float gradNorm = xgrad.norm() + ygrad.norm() + zgrad.norm();
         QVERIFY2(gradNorm > 0, "Sphere field gradients should be non-zero");
     }
 
-    // ---- FwdBemModel: Magnetic Dipole Field ----
+    // ---- ConductorModel: Magnetic Dipole Field ----
 
     void testMagDipoleField()
     {
         // Test magnetic dipole field computation (used for MEG sensor modeling)
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -569,7 +568,7 @@ private slots:
         Vector3f M(0.0f, 0.0f, 1.0f);
         VectorXf Bval = VectorXf::Zero(coils->ncoil());
 
-        int ret = FwdBemModel::fwd_mag_dipole_field(rm, M, *coils, Bval, nullptr);
+        int ret = ConductorModel::fwd_mag_dipole_field(rm, M, *coils, Bval, nullptr);
         QVERIFY(ret == 0);
         QVERIFY2(Bval.norm() > 0, "Magnetic dipole field should be non-zero");
     }
@@ -578,7 +577,7 @@ private slots:
     {
         // Test vectorized magnetic dipole field (3 orientations simultaneously)
 
-        auto coilDefs = FwdCoilSet::read_coil_defs(coilDefPath().toStdU16String());
+        auto coilDefs = SensorCoilSet::read_coil_defs(coilDefPath().toStdU16String());
         Raw raw = read_raw_fif(rawPath().toStdString()).value();
         std::vector<ChannelInfo> megChs;
         for (int i = 0; i < raw.info.nchan; ++i) {
@@ -590,7 +589,7 @@ private slots:
         Vector3f rm(0.0f, 0.0f, 0.0f);
         MatrixXf Bval = MatrixXf::Zero(3, coils->ncoil());
 
-        int ret = FwdBemModel::fwd_mag_dipole_field_vec(rm, *coils, Bval, nullptr);
+        int ret = ConductorModel::fwd_mag_dipole_field_vec(rm, *coils, Bval, nullptr);
         QVERIFY(ret == 0);
         QVERIFY(Bval.norm() > 0);
     }
@@ -605,7 +604,7 @@ private slots:
             if (raw.info.chs[i].kind == FIFFV_EEG_CH)
                 eegChs.push_back(raw.info.chs[i]);
         }
-        auto els = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+        auto els = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
         QVERIFY(els && els->ncoil() > 0);
         const int n = els->ncoil();
         const Vector3f rd(0.0f, 0.02f, 0.06f);
@@ -613,19 +612,19 @@ private slots:
         float r0[3] = {0.0f, 0.0f, 0.04f};
 
         VectorXf B = VectorXf::Zero(n);
-        QCOMPARE(FwdBemModel::fwd_mag_dipole_field(rd, Q, *els, B, nullptr), 0);
+        QCOMPARE(ConductorModel::fwd_mag_dipole_field(rd, Q, *els, B, nullptr), 0);
         QCOMPARE(B.norm(), 0.0f);
         MatrixXf Bvec = MatrixXf::Zero(3, n);
-        QCOMPARE(FwdBemModel::fwd_mag_dipole_field_vec(rd, *els, Bvec, nullptr), 0);
+        QCOMPARE(ConductorModel::fwd_mag_dipole_field_vec(rd, *els, Bvec, nullptr), 0);
         QCOMPARE(Bvec.norm(), 0.0f);
-        QCOMPARE(FwdBemModel::fwd_sphere_field(rd, Q, *els, B, r0), 0);
+        QCOMPARE(ConductorModel::fwd_sphere_field(rd, Q, *els, B, r0), 0);
         QCOMPARE(B.norm(), 0.0f);
         VectorXf gx = VectorXf::Zero(n), gy = VectorXf::Zero(n), gz = VectorXf::Zero(n);
-        QCOMPARE(FwdBemModel::fwd_sphere_field_grad(rd, Q, *els, B, gx, gy, gz, r0), 0);
+        QCOMPARE(ConductorModel::fwd_sphere_field_grad(rd, Q, *els, B, gx, gy, gz, r0), 0);
         QCOMPARE(B.norm() + gx.norm() + gy.norm() + gz.norm(), 0.0f);
     }
 
-    // ---- FwdBemModel: make_guesses ----
+    // ---- ConductorModel: make_guesses ----
 
     void testMakeGuesses()
     {
@@ -638,7 +637,7 @@ private slots:
         float exclude = 0.020f;         // exclude 20mm from surface
         float mindist = 0.005f;
 
-        auto guess = FwdBemModel::make_guesses(nullptr, guessrad, r0, grid, exclude, mindist);
+        auto guess = ConductorModel::make_guesses(nullptr, guessrad, r0, grid, exclude, mindist);
         QVERIFY(guess != nullptr);
         QVERIFY2(guess->np > 0, "Should generate guess points");
         QVERIFY2(guess->nuse > 0, "Should have in-use guess points");
@@ -664,39 +663,25 @@ private slots:
         }
     }
 
-    // ---- FwdCompData ----
+    // ---- ForwardCompensator ----
 
     void testFwdCompDataMembers()
     {
-        // Test FwdCompData default construction and member initialization
-        FwdCompData compData;
+        // Test ForwardCompensator default construction and member initialization
+        ForwardCompensator compData;
         QVERIFY(compData.set == nullptr);
         QVERIFY(compData.comp_coils == nullptr);
         QVERIFY(compData.client == nullptr);
-    }
-
-    // ---- FwdThreadArg ----
-
-    void testFwdThreadArgConstruct()
-    {
-        // Test FwdThreadArg default construction
-        FwdThreadArg arg;
-        QVERIFY(arg.res == nullptr);
-        QVERIFY(arg.res_grad == nullptr);
-        QVERIFY(arg.coils_els == nullptr);
-        QVERIFY(arg.s == nullptr);
-        QVERIFY(arg.fixed_ori == false);
-        QVERIFY(arg.comp == -1);
     }
 
     // ---- Full Forward Computation Pipeline ----
 
     void testComputeFwdPipeline()
     {
-        // Test the complete forward computation pipeline using ComputeFwd.
-        // This exercises compute_fwd.cpp (initFwd, calculateFwd, populateMetadata)
+        // Test the complete forward computation pipeline using ForwardSolver.
+        // This exercises forward_solver.cpp (initFwd, calculateFwd, populateMetadata)
         // which showed 0% coverage in existing reports.
-        auto pSettings = std::make_shared<ComputeFwdSettings>();
+        auto pSettings = std::make_shared<ForwardSolverSettings>();
         pSettings->include_meg = true;
         pSettings->include_eeg = true;
         pSettings->accurate = true;
@@ -715,7 +700,7 @@ private slots:
         pSettings->pInfo = std::make_shared<Info>(raw.info);
         pSettings->checkIntegrity();
 
-        auto pFwdComputer = std::make_shared<ComputeFwd>(pSettings);
+        auto pFwdComputer = std::make_shared<ForwardSolver>(pSettings);
         auto pFwd = pFwdComputer->calculateFwd();
 
         QVERIFY(pFwd != nullptr);

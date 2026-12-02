@@ -29,7 +29,7 @@
 #include <mne/inv/rap_music/inv_pwl_rap_music.h>
 #include <mne/inv/rap_music/inv_rap_music.h>
 #include <mne/inv/rap_music/inv_trap_music.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -354,7 +354,7 @@ int main(int argc, char* argv[])
     }
     Label v1;
     Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
-    FwdSolution fwd = FwdSolution(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
+    Forward fwd = Forward(QString(data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String()).pick_regions({v1}).pick_channels(good);
     Evoked evoked = sample.pick_channels(good);
     const Info info = evoked.info;
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value().pick_channels(good).prepare_noise_cov(info, good);
@@ -421,7 +421,7 @@ int main(int argc, char* argv[])
     //! [inv_beamformer_figure]
     // The LCMV power and the dipoles of the RAP-MUSIC family on the cortex around V1, next to the true sources
     const FreeSurferSurface white("sample", 0, "white", (data + "/subjects").toStdU16String());
-    const FwdHemisphere* v1Space = fwd.src.hemisphereAt(0);
+    const SourceSpaceHemisphere* v1Space = fwd.src.hemisphereAt(0);
     if (viz::FigureWriter::enabled() && v1Space && v1Space->vertno.size() == lcmvPower.size() && white.rr().rows() == v1Space->np) {
         const VectorXi& vertno = v1Space->vertno;
         auto lh = std::make_shared<viz::BrainSurface>();

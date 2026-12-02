@@ -62,9 +62,9 @@ InvEcdSet InvDipoleFit::calculateFit() const
     InvEcdSet set;
 
     mne::Log::info("---- Setting up...\n");
-    std::unique_ptr<FwdEegSphereModel> eeg_model;
+    std::unique_ptr<EEGSphereModel> eeg_model;
     if (settings->include_eeg) {
-        eeg_model = FwdEegSphereModel::setup_eeg_sphere_model(mne::path_from_utf8(settings->eeg_model_file), settings->eeg_model_name, settings->eeg_sphere_rad);
+        eeg_model = EEGSphereModel::setup_eeg_sphere_model(mne::path_from_utf8(settings->eeg_model_file), settings->eeg_model_name, settings->eeg_sphere_rad);
         if (!eeg_model)
             return set;
     }

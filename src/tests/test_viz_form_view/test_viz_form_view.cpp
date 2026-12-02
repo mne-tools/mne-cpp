@@ -19,7 +19,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/forms/settings_form.h>
 #include <mne/viz/gpu/software_renderer.h>
-#include <mne/viz/host/surface.h>
+#include <mne/viz/host/render_surface.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/viz/models/bids_tree.h>
@@ -61,7 +61,7 @@ int g_failures = 0;
         }                                                                                      \
     } while (false)
 
-class CountingSurface : public Surface
+class CountingSurface : public RenderSurface
 {
 public:
     void request_update() override

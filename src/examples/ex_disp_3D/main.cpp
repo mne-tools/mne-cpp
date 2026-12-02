@@ -42,7 +42,7 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 
 #include <mne/core/dig_point_set.h>
 
@@ -103,10 +103,10 @@ namespace
  *
  * @return One list of vertices per source of the hemisphere.
  */
-std::vector<Eigen::VectorXi> sourceVertices(const FwdSourceSpaces& src, int hemi)
+std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
 {
     std::vector<Eigen::VectorXi> vertices;
-    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
         return vertices;
     }
@@ -204,12 +204,12 @@ Eigen::VectorXf spreadOverSurface(const FreeSurferSurface& surface, const std::v
  *
  * @return The name, e.g. "lh G_temp_sup-Lateral" or "rh vertex 1234".
  */
-std::string sourceName(const FwdSourceSpaces& src, Eigen::Index source)
+std::string sourceName(const SourceSpaces& src, Eigen::Index source)
 {
     const Eigen::Index nLh = src.size() > 0 ? src[0].vertno.size() : 0;
     const int hemi = source < nLh ? 0 : 1;
     const Eigen::Index k = source - (hemi == 0 ? 0 : nLh);
-    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere || k >= hemisphere->vertno.size()) {
         return std::format("source {}", source);
     }
@@ -233,7 +233,7 @@ std::string sourceName(const FwdSourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;
@@ -435,8 +435,8 @@ int main(int argc, char* argv[])
     FreeSurferSurfaceSet tSurfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
     FreeSurferAnnotationSet tAnnotSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(annotOption).toStdString(), parser.value(subjectPathOption).toStdU16String());
 
-    FwdSolution t_Fwd(parser.value(fwdOption).toStdU16String());
-    FwdSolution t_clusteredFwd;
+    Forward t_Fwd(parser.value(fwdOption).toStdU16String());
+    Forward t_clusteredFwd;
 
     QString t_sFileClusteredInverse(parser.value(invOpOption));
 
@@ -548,7 +548,7 @@ int main(int argc, char* argv[])
     }
 
     //Read and show BEM
-    FwdBem t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_Bem((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
     for (std::size_t i = 0; i < t_Bem.size(); ++i) {
         pModel->addBemSurface(parser.value(subjectOption), "BEM", t_Bem[i]);
     }

@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/raw.h>
@@ -98,12 +98,12 @@ int main(int argc, char* argv[])
     }
 
     // Load forward solution
-    auto fwdRead = FwdSolution::read(path_from_utf8(fwdFile));
+    auto fwdRead = Forward::read(path_from_utf8(fwdFile));
     if (!fwdRead) {
         Log::critical("{}", fwdRead.error().what());
         return 1;
     }
-    FwdSolution& fwd = *fwdRead;
+    Forward& fwd = *fwdRead;
 
     int nChan = fwd.sol.data.rows();
     int nSrc = fwd.sol.data.cols();

@@ -38,9 +38,9 @@
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/fwd_types.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_comp_data.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/compute/forward_compensator.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -83,10 +83,10 @@ namespace mne
  */
 struct dipoleFitFuncsRec
 {
-    fwdFieldFunc meg_field = nullptr;           /**< MEG forward calculation function. */
-    fwdVecFieldFunc meg_vec_field = nullptr;    /**< MEG vectorized forward calculation function. */
-    void* meg_client = nullptr;                 /**< Client data for MEG field computations. */
-    std::unique_ptr<mne::FwdCompData> meg_comp; /**< Owns @ref meg_client when it is a compensation wrapper. */
+    fwdFieldFunc meg_field = nullptr;                  /**< MEG forward calculation function. */
+    fwdVecFieldFunc meg_vec_field = nullptr;           /**< MEG vectorized forward calculation function. */
+    void* meg_client = nullptr;                        /**< Client data for MEG field computations. */
+    std::unique_ptr<mne::ForwardCompensator> meg_comp; /**< Owns @ref meg_client when it is a compensation wrapper. */
 
     fwdFieldFunc eeg_pot = nullptr;        /**< EEG forward calculation function. */
     fwdVecFieldFunc eeg_vec_pot = nullptr; /**< EEG vectorized forward calculation function. */
@@ -164,7 +164,7 @@ public:
      *
      * @return OK on success, FAIL on error.
      */
-    static int setup_forward_model(InvDipoleFitData* d, mne::FwdCTFCompDataSet* comp_data, mne::FwdCoilSet* comp_coils);
+    static int setup_forward_model(InvDipoleFitData* d, mne::FwdCTFCompDataSet* comp_data, mne::SensorCoilSet* comp_coils);
 
     //=========================================================================================================
     /**
@@ -183,8 +183,8 @@ public:
      *
      * @return The noise-covariance matrix, or nullptr on error.
      */
-    static std::unique_ptr<mne::InvCovMatrix> ad_hoc_noise(mne::FwdCoilSet* meg,
-                                                           mne::FwdCoilSet* eeg,
+    static std::unique_ptr<mne::InvCovMatrix> ad_hoc_noise(mne::SensorCoilSet* meg,
+                                                           mne::SensorCoilSet* eeg,
                                                            float grad_std,
                                                            float mag_std,
                                                            float eeg_std);
@@ -279,7 +279,7 @@ public:
         const std::string& measname,
         const std::string& bemname,
         Eigen::Vector3f* r0,
-        mne::FwdEegSphereModel* eeg_model,
+        mne::EEGSphereModel* eeg_model,
         int accurate_coils,
         const std::string& badname,
         const std::string& noisename,
@@ -377,21 +377,21 @@ public:
                                                                 std::unique_ptr<InvDipoleForward> old);
 
 public:
-    std::unique_ptr<mne::Transform> mri_head_t;  /**< MRI <-> head coordinate transformation. */
-    std::unique_ptr<mne::Transform> meg_head_t;  /**< MEG <-> head coordinate transformation. */
-    int coord_frame;                             /**< Common coordinate frame. */
-    std::vector<mne::ChannelInfo> chs;           /**< Channels. */
-    int nmeg;                                    /**< How many MEG. */
-    int neeg;                                    /**< How many EEG. */
-    StringList ch_names;                         /**< List of all channel names. */
-    std::unique_ptr<mne::FiffSparseMatrix> pick; /**< Matrix to pick data from the full data set which may contain channels we are not interested in (currently unused). */
-    std::unique_ptr<mne::FwdCoilSet> meg_coils;  /**< MEG coil definitions. */
-    std::unique_ptr<mne::FwdCoilSet> eeg_els;    /**< EEG electrode definitions. */
-    Eigen::Vector3f r0;                          /**< Sphere model origin. */
-    std::string bemname;                         /**< Using a BEM? */
+    std::unique_ptr<mne::Transform> mri_head_t;    /**< MRI <-> head coordinate transformation. */
+    std::unique_ptr<mne::Transform> meg_head_t;    /**< MEG <-> head coordinate transformation. */
+    int coord_frame;                               /**< Common coordinate frame. */
+    std::vector<mne::ChannelInfo> chs;             /**< Channels. */
+    int nmeg;                                      /**< How many MEG. */
+    int neeg;                                      /**< How many EEG. */
+    StringList ch_names;                           /**< List of all channel names. */
+    std::unique_ptr<mne::FiffSparseMatrix> pick;   /**< Matrix to pick data from the full data set which may contain channels we are not interested in (currently unused). */
+    std::unique_ptr<mne::SensorCoilSet> meg_coils; /**< MEG coil definitions. */
+    std::unique_ptr<mne::SensorCoilSet> eeg_els;   /**< EEG electrode definitions. */
+    Eigen::Vector3f r0;                            /**< Sphere model origin. */
+    std::string bemname;                           /**< Using a BEM? */
 
-    std::unique_ptr<mne::FwdEegSphereModel> eeg_model; /**< EEG sphere model definition. */
-    std::unique_ptr<mne::FwdBemModel> bem_model;       /**< BEM model definition. */
+    std::unique_ptr<mne::EEGSphereModel> eeg_model; /**< EEG sphere model definition. */
+    std::unique_ptr<mne::ConductorModel> bem_model; /**< BEM model definition. */
 
     std::unique_ptr<dipoleFitFuncsRec> sphere_funcs;     /**< These are the sphere model forward functions. */
     std::unique_ptr<dipoleFitFuncsRec> bem_funcs;        /**< These are the BEM forward functions. */

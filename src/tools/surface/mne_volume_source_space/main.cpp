@@ -15,9 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -88,12 +88,12 @@ int main(int argc, char* argv[])
     float mindist = mindistMm / 1000.0f;
 
     // Read BEM file - find innermost surface
-    auto bemRead = FwdBem::read(path_from_utf8(bemFile));
+    auto bemRead = BEMSurfaceSet::read(path_from_utf8(bemFile));
     if (!bemRead || bemRead->size() == 0) {
         Log::critical("Cannot read BEM from: {}", bemFile);
         return 1;
     }
-    FwdBem& bem = *bemRead;
+    BEMSurfaceSet& bem = *bemRead;
 
     // Find inner skull surface (smallest = innermost)
     int innerIdx = 0;
@@ -104,11 +104,11 @@ int main(int argc, char* argv[])
         }
     }
 
-    const FwdBemSurface& innerSurf = bem[innerIdx];
-    Log::info("Using surface: {} ({} vertices, {} triangles)", FwdBemSurface::id_name(innerSurf.id), innerSurf.np, innerSurf.ntri);
+    const BEMSurface& innerSurf = bem[innerIdx];
+    Log::info("Using surface: {} ({} vertices, {} triangles)", BEMSurface::id_name(innerSurf.id), innerSurf.np, innerSurf.ntri);
 
-    // Create FwdSurface from BEM surface for the library function
-    FwdSurface surf;
+    // Create Surface from BEM surface for the library function
+    MeshSurface surf;
     surf.np = innerSurf.np;
     surf.ntri = innerSurf.ntri;
     surf.rr = innerSurf.rr;
@@ -120,7 +120,7 @@ int main(int argc, char* argv[])
     Log::info("Creating volume source space (grid={:.1f} mm, mindist={:.1f} mm, exclude={:.1f} mm)...", gridMm, mindistMm, excludeMm);
 
     // Use the existing library function
-    const auto sp = FwdSourceSpace::make_volume_source_space(surf, grid, exclude, mindist);
+    const auto sp = SourceSpace::make_volume_source_space(surf, grid, exclude, mindist);
     if (!sp) {
         Log::critical("Volume source space creation failed.");
         return 1;

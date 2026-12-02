@@ -30,15 +30,15 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
-#include <mne/fwd/fwd_patch_info.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_surface_or_volume.h>
+#include <mne/fwd/source_space/source_patch.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/forward.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/rap_music/inv_rap_music.h>
@@ -71,17 +71,17 @@ using namespace Eigen;
  * @return  Inverse operator built from the subsampled forward.
  */
 static InvOperator makeSmallInverseOp(const Info& info,
-                                      const FwdSolution& fwd,
+                                      const Forward& fwd,
                                       const Covariance& noiseCov,
                                       int step)
 {
-    FwdSolution small(fwd);
+    Forward small(fwd);
     const bool isFixed = small.isFixedOrient();
     const int orient = isFixed ? 1 : 3;
 
     // 1. Thin the inuse vector in each hemisphere
     for (qint32 h = 0; h < small.src.size(); ++h) {
-        FwdSourceSpace& sp = small.src[h];
+        SourceSpace& sp = small.src[h];
         VectorXi newInuse = VectorXi::Zero(sp.np);
         int count = 0;
         for (int v = 0; v < sp.np; ++v) {
@@ -98,8 +98,8 @@ static InvOperator makeSmallInverseOp(const Info& info,
     std::vector<int> keepIdx;
     int globalOffset = 0;
     for (qint32 h = 0; h < fwd.src.size(); ++h) {
-        const FwdSourceSpace& origSp = fwd.src[h];
-        const FwdSourceSpace& newSp = small.src[h];
+        const SourceSpace& origSp = fwd.src[h];
+        const SourceSpace& newSp = small.src[h];
         int origCount = 0;
         for (int v = 0; v < origSp.np; ++v) {
             if (origSp.inuse[v]) {
@@ -165,7 +165,7 @@ static InvOperator makeSmallInverseOp(const Info& info,
 static void stripSourceSpaceGeometry(InvOperator& inv)
 {
     for (qint32 h = 0; h < inv.src.size(); ++h) {
-        FwdSourceSpace& sp = inv.src[h];
+        SourceSpace& sp = inv.src[h];
         const int nkeep = sp.nuse;
 
         // Extract only in-use vertex positions and normals
@@ -212,7 +212,7 @@ class TestInverseData : public QObject
 
 private:
     QString m_sDataPath;
-    FwdSolution m_fwd;
+    Forward m_fwd;
     Covariance m_noiseCov;
     Info m_info;
     InvOperator m_invOp; // Cached inverse operator (loose=0.2, depth=0.8)
@@ -247,7 +247,7 @@ private slots:
         // Read forward solution
         QFile fwdFile(fwdPath);
         if (fwdFile.exists()) {
-            m_fwd = FwdSolution(fwdPath.toStdU16String());
+            m_fwd = Forward(fwdPath.toStdU16String());
         }
 
         // Read noise covariance
@@ -536,7 +536,7 @@ private slots:
         mn.setRegularization(1.0f / 16.0f);
 
         // Access kernel
-        const FwdSourceSpaces& src = mn.getSourceSpace();
+        const SourceSpaces& src = mn.getSourceSpace();
         QVERIFY(src.size() > 0);
     }
 

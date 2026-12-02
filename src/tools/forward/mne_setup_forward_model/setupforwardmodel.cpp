@@ -36,17 +36,17 @@
 
 #include <mne/fs/freesurfer_surface.h>
 
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 
 #include <mne/io/fiff/fiff_file.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 
-#include <mne/fwd/fwd_bem_model.h>
+#include <mne/fwd/bem/conductor_model.h>
 
-#include <mne/fwd/fwd_surface.h>
-#include <mne/fwd/fwd_triangle.h>
+#include <mne/fwd/surface/mesh_surface.h>
+#include <mne/fwd/surface/mesh_triangle.h>
 
 #include <mne/io/fiff/fiff_byte_swap.h>
 #include <mne/base/byte_stream.h>
@@ -166,7 +166,7 @@ int SetupForwardModel::run()
     Log::info("Subject            = {}", m_settings.subject());
 
     // Read inner skull
-    FwdBemSurface innerSkull;
+    BEMSurface innerSkull;
     if (m_settings.useSurfFormat()) {
         if (!readFreeSurferSurf(innerSkullFile, FIFFV_BEM_SURF_ID_BRAIN,
                                 m_settings.brainConductivity(),
@@ -182,7 +182,7 @@ int SetupForwardModel::run()
     }
     Log::info("Inner skull        = {} ({} triangles)", innerSkullFile, innerSkull.ntri);
 
-    FwdBemSurface outerSkull, outerSkin;
+    BEMSurface outerSkull, outerSkin;
     if (!m_settings.homogeneous()) {
         // Read outer skull
         if (m_settings.useSurfFormat()) {
@@ -253,7 +253,7 @@ int SetupForwardModel::run()
     //
     Log::info(">> 1. Creating the BEM geometry file...");
 
-    FwdBem bem;
+    BEMSurfaceSet bem;
     if (m_settings.homogeneous()) {
         bem.push_back(innerSkull);
     } else {
@@ -365,7 +365,7 @@ bool SetupForwardModel::locateSurface(const std::string& bemDir, const std::stri
 //=============================================================================================================
 
 bool SetupForwardModel::readAsciiTriFile(const std::string& fileName, int id, float sigma,
-                                         float shift, FwdBemSurface& surf) const
+                                         float shift, BEMSurface& surf) const
 {
     //
     // Read ASCII triangle file
@@ -469,7 +469,7 @@ bool SetupForwardModel::readAsciiTriFile(const std::string& fileName, int id, fl
 //=============================================================================================================
 
 bool SetupForwardModel::readFreeSurferSurf(const std::string& fileName, int id, float sigma,
-                                           float shift, FwdBemSurface& surf) const
+                                           float shift, BEMSurface& surf) const
 {
     auto geometry = FreeSurferSurface::read_geometry(path_from_utf8(fileName));
     if (!geometry) {
@@ -501,7 +501,7 @@ bool SetupForwardModel::readFreeSurferSurf(const std::string& fileName, int id, 
 
 //=============================================================================================================
 
-void SetupForwardModel::shiftVertices(FwdBemSurface& surf, float shift) const
+void SetupForwardModel::shiftVertices(BEMSurface& surf, float shift) const
 {
     for (int k = 0; k < surf.np; ++k) {
         surf.rr(k, 0) += shift * surf.nn(k, 0);
@@ -517,7 +517,7 @@ void SetupForwardModel::shiftVertices(FwdBemSurface& surf, float shift) const
 
 //=============================================================================================================
 
-bool SetupForwardModel::exportPntFile(const FwdBemSurface& surf,
+bool SetupForwardModel::exportPntFile(const BEMSurface& surf,
                                       const std::string& fileName) const
 {
     //
@@ -546,7 +546,7 @@ bool SetupForwardModel::exportPntFile(const FwdBemSurface& surf,
 
 //=============================================================================================================
 
-bool SetupForwardModel::exportSurfFile(const FwdBemSurface& surf,
+bool SetupForwardModel::exportSurfFile(const BEMSurface& surf,
                                        const std::string& fileName) const
 {
     //
@@ -595,7 +595,7 @@ bool SetupForwardModel::prepareBemSolution(const std::string& bemFile,
                                            const std::string& solFile) const
 {
     //
-    // Compute the BEM solution matrix using FwdBemModel
+    // Compute the BEM solution matrix using ConductorModel
     // (mne_prepare_bem_model --bem $model --sol $model_sol --method linear)
     //
     // Steps:
@@ -603,12 +603,12 @@ bool SetupForwardModel::prepareBemSolution(const std::string& bemFile,
     //   2. Compute the linear collocation solution
     //   3. Save the BEM model with the solution to a new FIFF file
     //
-    std::unique_ptr<FwdBemModel> bemModel;
+    std::unique_ptr<ConductorModel> bemModel;
 
     if (m_settings.homogeneous()) {
-        bemModel = FwdBemModel::fwd_bem_load_homog_surface(path_from_utf8(bemFile));
+        bemModel = ConductorModel::fwd_bem_load_homog_surface(path_from_utf8(bemFile));
     } else {
-        bemModel = FwdBemModel::fwd_bem_load_three_layer_surfaces(path_from_utf8(bemFile));
+        bemModel = ConductorModel::fwd_bem_load_three_layer_surfaces(path_from_utf8(bemFile));
     }
 
     if (!bemModel) {

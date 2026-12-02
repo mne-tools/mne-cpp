@@ -7,11 +7,11 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     February, 2026
- * @brief    Cross-validation test for FwdFieldMap against MNE-Python reference.
+ * @brief    Cross-validation test for FieldMap against MNE-Python reference.
  *
  * This test:
  *   1. Loads the evoked data, coil definitions, and head surface of the MNE
- *      sample dataset and computes field-mapping matrices via FwdFieldMap.
+ *      sample dataset and computes field-mapping matrices via FieldMap.
  *   2. Compares them element-wise with MNE-Python reference values in
  *      mne-cpp-test-data/Result/parity/field_map, produced by
  *      make_field_map_fixtures.py, make_multi_evoked_fixtures.py and
@@ -27,15 +27,15 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/fwd/fwd_field_map.h>
+#include <mne/fwd/field_map.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/io.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/transform.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -271,8 +271,8 @@ private:
     Vector3f m_origin;
 
     // Coil sets
-    std::unique_ptr<FwdCoilSet> m_megCoils;
-    std::unique_ptr<FwdCoilSet> m_eegCoils;
+    std::unique_ptr<SensorCoilSet> m_megCoils;
+    std::unique_ptr<SensorCoilSet> m_eegCoils;
 
     // C++ computed mapping matrices
     std::unique_ptr<MatrixXf> m_megMapping;
@@ -380,7 +380,7 @@ void TestFieldMap::initTestCase()
 
     // ── Build coil sets ────────────────────────────────────────────────
     auto templates =
-        FwdCoilSet::read_coil_defs(m_coilDefPath.toStdU16String());
+        SensorCoilSet::read_coil_defs(m_coilDefPath.toStdU16String());
     QVERIFY(templates != nullptr);
 
     // Classify channels (matching Python's pick_types)
@@ -411,7 +411,7 @@ void TestFieldMap::initTestCase()
 
     // EEG electrodes (in head coords)
     if (eegChs.size() > 0) {
-        m_eegCoils = FwdCoilSet::create_eeg_els(
+        m_eegCoils = SensorCoilSet::create_eeg_els(
             eegChs, static_cast<int>(eegChs.size()), mne::Transform());
         m_hasEeg = (m_eegCoils && m_eegCoils->ncoil() > 0);
         Log::debug("EEG electrode set: {} electrodes", (m_hasEeg ? m_eegCoils->ncoil() : 0));
@@ -420,7 +420,7 @@ void TestFieldMap::initTestCase()
     // ── Compute C++ field maps (WITH SSP projection) ──────────────────
     if (m_hasMeg) {
         Log::debug("Computing MEG mapping (C++ with SSP)...");
-        m_megMapping = FwdFieldMap::computeMegMapping(
+        m_megMapping = FieldMap::computeMegMapping(
             *m_megCoils, m_surfVerts, m_surfNorms, m_origin,
             m_evoked.info, megChNames,
             0.06f, 1e-4f);
@@ -430,7 +430,7 @@ void TestFieldMap::initTestCase()
 
     if (m_hasEeg) {
         Log::debug("Computing EEG mapping (C++ with SSP + avg ref)...");
-        m_eegMapping = FwdFieldMap::computeEegMapping(
+        m_eegMapping = FieldMap::computeEegMapping(
             *m_eegCoils, m_surfVerts, m_origin,
             m_evoked.info, eegChNames,
             0.06f, 1e-3f);
@@ -569,9 +569,9 @@ void TestFieldMap::testMappingProjectorVariants()
     };
 
     // Overloads without Info apply neither SSP nor the average reference.
-    check(FwdFieldMap::computeMegMapping(*m_megCoils, m_surfVerts, m_surfNorms, m_origin, 0.06f, 1e-4f),
+    check(FieldMap::computeMegMapping(*m_megCoils, m_surfVerts, m_surfNorms, m_origin, 0.06f, 1e-4f),
           loadNpy(m_refDir + "/meg_mapping_noproj.npy"), m_refMegMapping, "MEG without projectors");
-    check(FwdFieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, 0.06f, 1e-3f),
+    check(FieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, 0.06f, 1e-3f),
           loadNpy(m_refDir + "/eeg_mapping_noproj.npy"), m_refEegMapping, "EEG without projectors");
 
     // Without the average-reference projector the map keeps its mean over vertices.
@@ -580,7 +580,7 @@ void TestFieldMap::testMappingProjectorVariants()
                                     [](const Projection& p) { return p.kind == FIFFV_PROJ_ITEM_EEG_AVREF; }),
                      info.projs.end());
     QCOMPARE(info.projs.size(), m_evoked.info.projs.size() - 1);
-    check(FwdFieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, info, eegNames, 0.06f, 1e-3f),
+    check(FieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, info, eegNames, 0.06f, 1e-3f),
           loadNpy(m_refDir + "/eeg_mapping_noavgref.npy"), m_refEegMapping, "EEG without average reference");
 
     // mne-python also recognises an average reference by its description alone.
@@ -589,16 +589,16 @@ void TestFieldMap::testMappingProjectorVariants()
         if (p.kind == FIFFV_PROJ_ITEM_EEG_AVREF)
             p.kind = FIFFV_PROJ_ITEM_FIELD;
     }
-    auto byDesc = FwdFieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, info, eegNames, 0.06f, 1e-3f);
+    auto byDesc = FieldMap::computeEegMapping(*m_eegCoils, m_surfVerts, m_origin, info, eegNames, 0.06f, 1e-3f);
     QVERIFY(byDesc != nullptr);
     QVERIFY((byDesc->colwise().sum().cwiseAbs().maxCoeff()) <= 1e-4f * byDesc->cwiseAbs().sum() / byDesc->cols());
     QVERIFY(((*byDesc) - (*m_eegMapping)).norm() <= 1e-6f * m_eegMapping->norm());
 
     // Invalid input.
-    QVERIFY(!FwdFieldMap::computeMegMapping(*m_megCoils, m_surfVerts, m_surfNorms.topRows(1), m_origin, 0.06f, 1e-4f));
-    QVERIFY(!FwdFieldMap::computeMegMapping(*m_megCoils, MatrixX3f(), MatrixX3f(), m_origin, m_evoked.info, {}, 0.06f, 1e-4f));
-    QVERIFY(!FwdFieldMap::computeEegMapping(*m_eegCoils, MatrixX3f(), m_origin, 0.06f, 1e-3f));
-    QVERIFY(!FwdFieldMap::computeEegMapping(*m_eegCoils, MatrixX3f(), m_origin, m_evoked.info, eegNames, 0.06f, 1e-3f));
+    QVERIFY(!FieldMap::computeMegMapping(*m_megCoils, m_surfVerts, m_surfNorms.topRows(1), m_origin, 0.06f, 1e-4f));
+    QVERIFY(!FieldMap::computeMegMapping(*m_megCoils, MatrixX3f(), MatrixX3f(), m_origin, m_evoked.info, {}, 0.06f, 1e-4f));
+    QVERIFY(!FieldMap::computeEegMapping(*m_eegCoils, MatrixX3f(), m_origin, 0.06f, 1e-3f));
+    QVERIFY(!FieldMap::computeEegMapping(*m_eegCoils, MatrixX3f(), m_origin, m_evoked.info, eegNames, 0.06f, 1e-3f));
 }
 
 //=============================================================================================================
@@ -963,7 +963,7 @@ void TestFieldMap::testHelmetFieldMap()
     // which maps MEG data onto the upsampled helmet surface with an
     // auto-fitted sphere origin.
     //
-    // We compute the same mapping in C++ using FwdFieldMap and compare.
+    // We compute the same mapping in C++ using FieldMap and compare.
 
     QVERIFY(m_hasMeg);
 
@@ -1033,7 +1033,7 @@ void TestFieldMap::testHelmetFieldMap()
     // The Python reference now creates coils in head coords using dev_head_t,
     // so the C++ side must do the same.
     auto templates =
-        FwdCoilSet::read_coil_defs(m_coilDefPath.toStdU16String());
+        SensorCoilSet::read_coil_defs(m_coilDefPath.toStdU16String());
     QVERIFY(templates != nullptr);
 
     auto helmetCoils =
@@ -1043,7 +1043,7 @@ void TestFieldMap::testHelmetFieldMap()
     Log::debug("C++ MEG coils: {} (in head coordinates)", helmetCoils->ncoil());
 
     Log::debug("Computing C++ MEG mapping on helmet (with SSP)...");
-    std::unique_ptr<MatrixXf> cppMapping = FwdFieldMap::computeMegMapping(
+    std::unique_ptr<MatrixXf> cppMapping = FieldMap::computeMegMapping(
         *helmetCoils, helmetVerts, helmetNorms, helmetOrigin,
         m_evoked.info, cppMegChNames,
         0.06f, 1e-4f);

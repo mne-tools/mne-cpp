@@ -25,7 +25,7 @@
 #include "connectivity_data.h"
 
 #include <mne/base/log.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/core/info.h>
 
@@ -336,7 +336,7 @@ void ConnectivityData::setNodePositions(const Info& fiffInfo,
 
 //*******************************************************************************************************
 
-void ConnectivityData::setNodePositions(const FwdSolution& forwardSolution, const FreeSurferSurfaceSet& surfSet)
+void ConnectivityData::setNodePositions(const Forward& forwardSolution, const FreeSurferSurfaceSet& surfSet)
 {
     //Generate node vertices
     MatrixX3f matNodeVertLeft, matNodeVertRight;

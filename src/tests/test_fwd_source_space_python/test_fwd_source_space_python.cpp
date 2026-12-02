@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     July, 2026
- * @brief    Checks FwdSourceSpace against values read by mne-python.
+ * @brief    Checks SourceSpace against values read by mne-python.
  *
  * The existing source space test asserts that np and nuse are greater than
  * zero and discards the return of find_source_space_hemi, so it would pass
@@ -30,7 +30,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/source_space/source_space.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 
@@ -59,7 +59,7 @@ using namespace Eigen;
 /**
  * DECLARE CLASS TestMneSourceSpacePython
  *
- * @brief Compares FwdSourceSpace against mne-python reference values.
+ * @brief Compares SourceSpace against mne-python reference values.
  */
 class TestMneSourceSpacePython : public QObject
 {
@@ -71,7 +71,7 @@ public:
 private:
     static QString srcPath();
 
-    std::vector<std::unique_ptr<FwdSourceSpace>> m_spaces;
+    std::vector<std::unique_ptr<SourceSpace>> m_spaces;
 
 private slots:
     void initTestCase();
@@ -105,7 +105,7 @@ void TestMneSourceSpacePython::initTestCase()
         QSKIP("Source space test data not found");
     }
 
-    const int res = FwdSourceSpace::read_source_spaces(srcPath().toStdU16String(), m_spaces);
+    const int res = SourceSpace::read_source_spaces(srcPath().toStdU16String(), m_spaces);
     QVERIFY2(res != FIFF_FAIL, "read_source_spaces reported failure");
 
     // mne-python reports two hemispheres for this file. Getting a different
@@ -143,7 +143,7 @@ void TestMneSourceSpacePython::geometry_matchesPython()
     QFETCH(int, coordFrame);
     QFETCH(int, vertnoSum);
 
-    const FwdSourceSpace& s = *m_spaces.at(static_cast<size_t>(hemi));
+    const SourceSpace& s = *m_spaces.at(static_cast<size_t>(hemi));
 
     QCOMPARE(s.id, id);
     QCOMPARE(s.np, np);
@@ -211,7 +211,7 @@ void TestMneSourceSpacePython::firstVertex_matchesPython()
     QFETCH(double, nnZ);
     QFETCH(double, rrSum);
 
-    const FwdSourceSpace& s = *m_spaces.at(static_cast<size_t>(hemi));
+    const SourceSpace& s = *m_spaces.at(static_cast<size_t>(hemi));
 
     // The file stores single precision, so the tolerance is set by float, not
     // by the algorithm.
@@ -266,7 +266,7 @@ void TestMneSourceSpacePython::hemisphereIdentification()
     QFETCH(int, expectedHemiId);
     QFETCH(bool, expectedIsLeft);
 
-    const FwdSourceSpace& s = *m_spaces.at(static_cast<size_t>(hemi));
+    const SourceSpace& s = *m_spaces.at(static_cast<size_t>(hemi));
 
     // The existing test called this and discarded the result with Q_UNUSED.
     QCOMPARE(static_cast<int>(s.find_source_space_hemi()), expectedHemiId);
@@ -277,7 +277,7 @@ void TestMneSourceSpacePython::hemisphereIdentification()
 
 void TestMneSourceSpacePython::transform_isRigidAndUpdatesFrame()
 {
-    FwdSourceSpace& s = *m_spaces.at(0);
+    SourceSpace& s = *m_spaces.at(0);
 
     const MatrixX3f rrBefore = s.rr;
     const int frameBefore = s.coord_frame;

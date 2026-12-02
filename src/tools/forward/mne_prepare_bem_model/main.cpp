@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_surface.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/surface/mesh_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>
@@ -79,19 +79,19 @@ int main(int argc, char* argv[])
 
     // Derive solution filename  if not specified
     if (solFile.empty())
-        solFile = utf8_from_path(FwdBemModel::fwd_bem_make_bem_sol_name(path_from_utf8(bemFile)));
+        solFile = utf8_from_path(ConductorModel::fwd_bem_make_bem_sol_name(path_from_utf8(bemFile)));
 
     Log::info("BEM model file:    {}", bemFile);
     Log::info("BEM solution file: {}", solFile);
-    Log::info("BEM method:        {}", FwdBemModel::fwd_bem_explain_method(bemMethod));
+    Log::info("BEM method:        {}", ConductorModel::fwd_bem_explain_method(bemMethod));
 
     // Determine how many layers we have
     // Try three-layer first, fall back to single-layer
-    std::unique_ptr<FwdBemModel> bemModel;
-    bemModel = FwdBemModel::fwd_bem_load_three_layer_surfaces(path_from_utf8(bemFile));
+    std::unique_ptr<ConductorModel> bemModel;
+    bemModel = ConductorModel::fwd_bem_load_three_layer_surfaces(path_from_utf8(bemFile));
     if (!bemModel) {
         Log::info("Not a three-layer model, trying single-layer (homogeneous)...");
-        bemModel = FwdBemModel::fwd_bem_load_homog_surface(path_from_utf8(bemFile));
+        bemModel = ConductorModel::fwd_bem_load_homog_surface(path_from_utf8(bemFile));
     }
 
     if (!bemModel) {
@@ -101,7 +101,7 @@ int main(int argc, char* argv[])
 
     Log::info("Loaded {} BEM surface(s)", bemModel->nsurf);
     for (int k = 0; k < bemModel->nsurf; ++k) {
-        Log::info("  Surface {}: {}  ({} vertices, {} triangles)", k + 1, FwdBemModel::fwd_bem_explain_surface(bemModel->surfs[k]->id), bemModel->surfs[k]->np, bemModel->surfs[k]->ntri);
+        Log::info("  Surface {}: {}  ({} vertices, {} triangles)", k + 1, ConductorModel::fwd_bem_explain_surface(bemModel->surfs[k]->id), bemModel->surfs[k]->np, bemModel->surfs[k]->ntri);
     }
 
     // Compute the BEM solution

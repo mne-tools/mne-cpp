@@ -34,9 +34,9 @@
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 
@@ -391,7 +391,7 @@ static bool writeLabelOutput(const Label& label,
  */
 static bool writeDipFile(const std::string& fileName,
                          const MatrixXd& stcData,
-                         const FwdSourceSpaces& src,
+                         const SourceSpaces& src,
                          const std::vector<VectorXi>& vertno,
                          int timeIdx,
                          double time_ms)
@@ -805,12 +805,12 @@ int main(int argc, char* argv[])
         Log::info("\nUsing forward solution as synthetic data from {}...", fwdName);
         Log::info("  Source amplitude: {:.1f} nAm", fwdAmp * 1e9);
 
-        auto fwdRead = FwdSolution::read(path_from_utf8(fwdName));
+        auto fwdRead = Forward::read(path_from_utf8(fwdName));
         if (!fwdRead) {
             Log::critical("{}", fwdRead.error().what());
             return 1;
         }
-        FwdSolution& fwd = *fwdRead;
+        Forward& fwd = *fwdRead;
 
         MatrixXd pickedData(invOp.nchan, fwd.sol.data.cols());
         for (int channel = 0; channel < static_cast<int>(invOp.noise_cov.names.size()); ++channel) {

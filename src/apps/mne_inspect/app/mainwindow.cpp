@@ -26,7 +26,7 @@
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
 #include <mne/mna/mna_file_ref.h>
@@ -2323,12 +2323,12 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
 void MainWindow::loadBem(const QString& subjectName, const QString& bemPath)
 {
     if (QFile::exists(bemPath)) {
-        auto read = FwdBem::read(bemPath.toStdU16String());
+        auto read = BEMSurfaceSet::read(bemPath.toStdU16String());
         if (!read) {
             Log::warning("{}", read.error().what());
             return;
         }
-        const FwdBem& bem = *read;
+        const BEMSurfaceSet& bem = *read;
         trackLoadedFile(bemPath, static_cast<int>(MnaFileRole::Bem));
         for (std::size_t i = 0; i < bem.size(); ++i) {
             QString name;

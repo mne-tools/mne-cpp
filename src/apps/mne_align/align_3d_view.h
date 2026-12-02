@@ -66,7 +66,7 @@ class MultimodalScene;
 }
 namespace mne
 {
-class FwdBem;
+class BEMSurfaceSet;
 }
 
 //=============================================================================================================
@@ -120,7 +120,7 @@ public:
      *
      * @param[in] bem   BEM model to display.
      */
-    void setBem(std::shared_ptr<mne::FwdBem> bem);
+    void setBem(std::shared_ptr<mne::BEMSurfaceSet> bem);
 
     /**
      * @brief Set the number of viewport panes (1–4).
@@ -173,7 +173,7 @@ public:
     mne::viz::qt::MultimodalScene* scene() const;
 
     /** @return The loaded BEM data (may be null). */
-    std::shared_ptr<mne::FwdBem> bem() const
+    std::shared_ptr<mne::BEMSurfaceSet> bem() const
     {
         return m_pBem;
     }
@@ -257,7 +257,7 @@ private:
 
     AlignPoints* m_pPoints = nullptr;
     std::unique_ptr<mne::viz::qt::MultimodalScene> m_pScene;
-    std::shared_ptr<mne::FwdBem> m_pBem;
+    std::shared_ptr<mne::BEMSurfaceSet> m_pBem;
     int m_cameraPreset = 1;
     CameraFocus m_cameraFocus = CameraFocus::Brain;
     int m_penStation = 1;

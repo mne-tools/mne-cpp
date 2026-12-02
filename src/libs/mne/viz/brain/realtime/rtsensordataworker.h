@@ -94,7 +94,7 @@ public:
     //=========================================================================================================
     /**
      * Set the dense mapping matrix (sensor → surface vertices).
-     * This matrix is typically produced by mne::FwdFieldMap::computeMegMapping() or
+     * This matrix is typically produced by mne::FieldMap::computeMegMapping() or
      * computeEegMapping(). Size: (nVertices × nChannels).
      *
      * @param[in] surfaceKey Key of the surface the matrix maps onto; colours are emitted for it.

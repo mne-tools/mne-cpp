@@ -27,7 +27,7 @@
 #include <mne/viz/figures/font_text_metrics.h>
 #include <mne/viz/figures/sensor_layout_figure.h>
 #include <mne/viz/gpu/software_renderer.h>
-#include <mne/viz/host/surface.h>
+#include <mne/viz/host/render_surface.h>
 #include <mne/viz/panels/average_layout_panel.h>
 #include <mne/viz/panels/butterfly_panel.h>
 #include <mne/viz/panels/figure_view.h>
@@ -82,7 +82,7 @@ bool near(double a, double b, double tolerance = 1e-9)
     return std::abs(a - b) <= tolerance;
 }
 
-class CountingSurface : public Surface
+class CountingSurface : public RenderSurface
 {
 public:
     void request_update() override

@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_coil.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/compute/sensor_coil.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -113,7 +113,7 @@ int main(int argc, char* argv[])
 
     Log::info("Reading coil definitions from: {}", coildefName);
 
-    std::unique_ptr<FwdCoilSet> coilSet = FwdCoilSet::read_coil_defs(path_from_utf8(coildefName));
+    std::unique_ptr<SensorCoilSet> coilSet = SensorCoilSet::read_coil_defs(path_from_utf8(coildefName));
     if (!coilSet) {
         Log::critical("Cannot read coil definitions from: {}", coildefName);
         return 1;
@@ -127,7 +127,7 @@ int main(int argc, char* argv[])
     Log::info("{:<8} {:<14} {:<10} {:<6} {:<10} {}", "--------", "--------------", "----------", "------", "----------", "--------------------");
 
     for (int k = 0; k < ncoils; ++k) {
-        const FwdCoil& coil = *(coilSet->coils[k]);
+        const SensorCoil& coil = *(coilSet->coils[k]);
         Log::info("{:<8} {:<14} {:<10} {:<6} {:<10.4f} {}", coil.type, coilClassName(coil.coil_class), accuracyName(coil.accuracy), coil.np, coil.size, coil.desc);
     }
 

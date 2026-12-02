@@ -20,7 +20,7 @@
 
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 
 //=============================================================================================================
 // USED NAMESPACES

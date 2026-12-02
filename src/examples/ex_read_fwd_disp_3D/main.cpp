@@ -32,7 +32,7 @@
 
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/base/log.h>
 
 //=============================================================================================================
@@ -87,7 +87,7 @@ namespace
  */
 bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotationSet& annotations, const std::string& atlas, const std::filesystem::path& fwdPath)
 {
-    const FwdSourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
+    const SourceSpaces sourceSpace = DataLoader::loadSourceSpace(fwdPath);
     if (sourceSpace.size() < 2 || surfaces.size() < 2) {
         return false;
     }
@@ -115,7 +115,7 @@ bool writeSourceSpaceFigure(FreeSurferSurfaceSet& surfaces, FreeSurferAnnotation
             colors.emplace(table.table(c, 4), Color{static_cast<std::uint8_t>(table.table(c, 0)), static_cast<std::uint8_t>(table.table(c, 1)), static_cast<std::uint8_t>(table.table(c, 2))});
         }
         const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
-        const FwdSourceSpace& space = sourceSpace[hemi];
+        const SourceSpace& space = sourceSpace[hemi];
         std::map<int, std::vector<Eigen::Vector3f>> byParcel;
         for (Eigen::Index i = 0; i < space.vertno.size(); ++i) {
             const int vertex = space.vertno(i);
@@ -238,7 +238,7 @@ int main(int argc, char* argv[])
     parser.process(a);
 
     //Load data
-    FwdSolution t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
+    Forward t_forwardSolution(parser.value(fwdFileOption).toStdU16String());
 
     // Load surfaces from subject directory
     FreeSurferSurfaceSet t_surfSet(parser.value(subjectOption).toStdString(), parser.value(hemiOption).toInt(), parser.value(surfOption).toStdString(), parser.value(subjectPathOption).toStdU16String());

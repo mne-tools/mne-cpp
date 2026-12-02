@@ -59,7 +59,7 @@ class CoregistrationPanel;
 
 namespace mne
 {
-class FwdBem;
+class BEMSurfaceSet;
 }
 
 namespace mne
@@ -218,7 +218,7 @@ private:
      */
     mne::Transform computeICP(mne::Transform transInit,
                               mne::DigPointSet digSetHSP,
-                              mne::FwdBem bemHead);
+                              mne::BEMSurfaceSet bemHead);
 
     //=========================================================================================================
     /**
@@ -313,7 +313,7 @@ private:
     void onModelRemoved(QSharedPointer<mne::analyze::AbstractModel> pRemovedModel);
 
     QVector<QSharedPointer<mne::analyze::AbstractModel>> m_vecBemDataModels; /**< Vector with all available Bem Models. */
-    std::shared_ptr<mne::FwdBem> m_pBem;                                     /**< The currently selected Bem model. */
+    std::shared_ptr<mne::BEMSurfaceSet> m_pBem;                              /**< The currently selected Bem model. */
     QString m_sCurrentSelectedBem;                                           /**< The name of the currently selected Bem. */
     mne::DigPointSet m_digSetHead;                                           /**< The currently selected digitizer set. */
     mne::DigPointSet m_digFidMri;                                            /**< The currently selected mri fiducials. */

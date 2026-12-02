@@ -22,8 +22,8 @@
 #include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/io/fiff/fiff_file.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_icp.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/surface/coregistration.h>
 
 #include <QVBoxLayout>
 
@@ -133,7 +133,7 @@ void Align3DView::setPenStation(int station)
 
 //=============================================================================================================
 
-void Align3DView::setBem(std::shared_ptr<mne::FwdBem> bem)
+void Align3DView::setBem(std::shared_ptr<mne::BEMSurfaceSet> bem)
 {
     m_pBem = std::move(bem);
     m_pScene->removeLayer(kBemLayerId);
@@ -526,7 +526,7 @@ void Align3DView::recomputeAlignment()
             dst(i, 2) = mriPts[i].z();
         }
         Eigen::Matrix4f matTrans;
-        if (mne::fitMatchedPoints(src, dst, matTrans)) {
+        if (mne::Coregistration::fitMatchedPoints(src, dst, matTrans)) {
             for (int r = 0; r < 4; ++r)
                 for (int c = 0; c < 4; ++c)
                     m_headToMri(r, c) = matTrans(r, c);

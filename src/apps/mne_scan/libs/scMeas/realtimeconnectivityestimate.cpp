@@ -19,7 +19,7 @@
 #include "realtimeconnectivityestimate.h"
 
 #include <mne/connectivity/network/connectivity_network.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/info.h>
@@ -45,7 +45,7 @@ RealTimeConnectivityEstimate::RealTimeConnectivityEstimate(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeConnectivityEstimate::SPtr").id(), parent)
 , m_pAnnotSet(std::make_shared<FreeSurferAnnotationSet>())
 , m_pSurfSet(std::make_shared<FreeSurferSurfaceSet>())
-, m_pFwdSolution(std::make_shared<FwdSolution>())
+, m_pFwdSolution(std::make_shared<Forward>())
 , m_pNetwork(QSharedPointer<ConnectivityNetwork>::create())
 , m_bInitialized(false)
 {

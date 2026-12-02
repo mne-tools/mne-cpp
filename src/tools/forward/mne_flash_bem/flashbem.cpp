@@ -26,8 +26,8 @@
 
 #include <mne/fs/freesurfer_surface.h>
 
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 
 #include <mne/mri/mgh_reader.h>
 #include <mne/mri/mri_volume.h>

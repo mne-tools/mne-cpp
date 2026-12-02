@@ -40,9 +40,9 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_surface.h>
-#include <mne/fwd/fwd_comp_data.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/surface/mesh_surface.h>
+#include <mne/fwd/compute/forward_compensator.h>
 #include <mne/math/simplex_algorithm.h>
 #include <mne/math/sphere.h>
 #include <mne/base/string_utils.h>
@@ -101,7 +101,7 @@ InvDipoleFitData::~InvDipoleFitData()
 /**
  * @brief Set up forward model including BEM and sphere models, coil definitions, and compensation.
  */
-int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet* comp_data, FwdCoilSet* comp_coils)
+int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet* comp_data, SensorCoilSet* comp_coils)
 {
     dipoleFitFuncsRec* f;
     int fit_sphere_to_bem = true;
@@ -110,15 +110,15 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
         /*
          * Set up the boundary-element model
          */
-        d->bemname = mne::utf8_from_path(FwdBemModel::fwd_bem_make_bem_sol_name(mne::path_from_utf8(d->bemname)));
+        d->bemname = mne::utf8_from_path(ConductorModel::fwd_bem_make_bem_sol_name(mne::path_from_utf8(d->bemname)));
 
         mne::Log::info("\nSetting up the BEM model using {}...", d->bemname);
         mne::Log::info("\nLoading surfaces...");
-        d->bem_model = FwdBemModel::fwd_bem_load_three_layer_surfaces(mne::path_from_utf8(d->bemname));
+        d->bem_model = ConductorModel::fwd_bem_load_three_layer_surfaces(mne::path_from_utf8(d->bemname));
         if (d->bem_model) {
             mne::Log::info("Three-layer model surfaces loaded.");
         } else {
-            d->bem_model = FwdBemModel::fwd_bem_load_homog_surface(mne::path_from_utf8(d->bemname));
+            d->bem_model = ConductorModel::fwd_bem_load_homog_surface(mne::path_from_utf8(d->bemname));
             if (!d->bem_model)
                 return FAIL;
             mne::Log::info("Homogeneous model surface loaded.");
@@ -139,7 +139,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
          * Find the best-fitting sphere
          */
         if (fit_sphere_to_bem) {
-            FwdSurface* inner_skull;
+            MeshSurface* inner_skull;
             float simplex_size = 2e-2f;
             float R;
             VectorXf r0_vec;
@@ -161,8 +161,8 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
            * Use the new compensated field computation
            * It works the same way independent of whether or not the compensation is in effect
            */
-            auto comp = FwdCompData::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
-                                                        FwdBemModel::fwd_bem_field, nullptr, nullptr, d->bem_model.get());
+            auto comp = ForwardCompensator::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
+                                                               ConductorModel::fwd_bem_field, nullptr, nullptr, d->bem_model.get());
             if (!comp)
                 return FAIL;
             mne::Log::info("Compensation setup done.");
@@ -174,7 +174,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
                 return FAIL;
             mne::Log::info("[done]");
 
-            f->meg_field = FwdCompData::fwd_comp_field;
+            f->meg_field = ForwardCompensator::fwd_comp_field;
             f->meg_vec_field = nullptr;
             f->meg_client = comp.get();
             f->meg_comp = std::move(comp);
@@ -184,7 +184,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
             if (d->bem_model->fwd_bem_specify_els(d->eeg_els.get()) == FAIL)
                 return FAIL;
             mne::Log::info("[done]");
-            f->eeg_pot = FwdBemModel::fwd_bem_pot_els;
+            f->eeg_pot = ConductorModel::fwd_bem_pot_els;
             f->eeg_vec_pot = nullptr;
             f->eeg_client = d->bem_model.get();
         }
@@ -197,8 +197,8 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
     f = d->sphere_funcs.get();
     if (d->neeg > 0) {
         d->eeg_model->r0 = d->r0;
-        f->eeg_pot = FwdEegSphereModel::fwd_eeg_spherepot_coil;
-        f->eeg_vec_pot = FwdEegSphereModel::fwd_eeg_spherepot_coil_vec;
+        f->eeg_pot = EEGSphereModel::fwd_eeg_spherepot_coil;
+        f->eeg_vec_pot = EEGSphereModel::fwd_eeg_spherepot_coil_vec;
         f->eeg_client = d->eeg_model.get();
     }
     if (d->nmeg > 0) {
@@ -206,15 +206,15 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
          * Use the new compensated field computation
          * It works the same way independent of whether or not the compensation is in effect
          */
-        auto comp = FwdCompData::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
-                                                    FwdBemModel::fwd_sphere_field,
-                                                    FwdBemModel::fwd_sphere_field_vec,
-                                                    nullptr,
-                                                    d->r0.data());
+        auto comp = ForwardCompensator::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
+                                                           ConductorModel::fwd_sphere_field,
+                                                           ConductorModel::fwd_sphere_field_vec,
+                                                           nullptr,
+                                                           d->r0.data());
         if (!comp)
             return FAIL;
-        f->meg_field = FwdCompData::fwd_comp_field;
-        f->meg_vec_field = FwdCompData::fwd_comp_field_vec;
+        f->meg_field = ForwardCompensator::fwd_comp_field;
+        f->meg_vec_field = ForwardCompensator::fwd_comp_field_vec;
         f->meg_client = comp.get();
         f->meg_comp = std::move(comp);
     }
@@ -229,20 +229,20 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
          * Use the new compensated field computation
          * It works the same way independent of whether or not the compensation is in effect
          */
-        auto comp = FwdCompData::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
-                                                    FwdBemModel::fwd_mag_dipole_field,
-                                                    FwdBemModel::fwd_mag_dipole_field_vec,
-                                                    nullptr,
-                                                    nullptr);
+        auto comp = ForwardCompensator::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
+                                                           ConductorModel::fwd_mag_dipole_field,
+                                                           ConductorModel::fwd_mag_dipole_field_vec,
+                                                           nullptr,
+                                                           nullptr);
         if (!comp)
             return FAIL;
-        f->meg_field = FwdCompData::fwd_comp_field;
-        f->meg_vec_field = FwdCompData::fwd_comp_field_vec;
+        f->meg_field = ForwardCompensator::fwd_comp_field;
+        f->meg_vec_field = ForwardCompensator::fwd_comp_field_vec;
         f->meg_client = comp.get();
         f->meg_comp = std::move(comp);
     }
-    f->eeg_pot = FwdBemModel::fwd_mag_dipole_field;
-    f->eeg_vec_pot = FwdBemModel::fwd_mag_dipole_field_vec;
+    f->eeg_pot = ConductorModel::fwd_mag_dipole_field;
+    f->eeg_vec_pot = ConductorModel::fwd_mag_dipole_field_vec;
     /*
         * Select the appropriate fitting function
         */
@@ -256,7 +256,7 @@ int InvDipoleFitData::setup_forward_model(InvDipoleFitData* d, FwdCTFCompDataSet
 /**
  * @brief Specify constant ad-hoc noise standard deviations for MEG and EEG channels.
  */
-std::unique_ptr<InvCovMatrix> InvDipoleFitData::ad_hoc_noise(FwdCoilSet* meg, FwdCoilSet* eeg, float grad_std, float mag_std, float eeg_std)
+std::unique_ptr<InvCovMatrix> InvDipoleFitData::ad_hoc_noise(SensorCoilSet* meg, SensorCoilSet* eeg, float grad_std, float mag_std, float eeg_std)
 {
     int nchan;
     Eigen::VectorXd stds;
@@ -484,7 +484,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
                                                           const std::string& measname,
                                                           const std::string& bemname,
                                                           Vector3f* r0,
-                                                          FwdEegSphereModel* eeg_model,
+                                                          EEGSphereModel* eeg_model,
                                                           int accurate_coils,
                                                           const std::string& badname,
                                                           const std::string& noisename,
@@ -506,9 +506,9 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
     int file_nbad = 0;
     int coord_frame = FIFFV_COORD_HEAD;
     std::unique_ptr<InvCovMatrix> cov;
-    std::unique_ptr<FwdCoilSet> templates;
+    std::unique_ptr<SensorCoilSet> templates;
     std::unique_ptr<FwdCTFCompDataSet> comp_data;
-    std::unique_ptr<FwdCoilSet> comp_coils;
+    std::unique_ptr<SensorCoilSet> comp_coils;
 
     /*
        * Read the coordinate transformations
@@ -599,7 +599,7 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
        */
     res->coord_frame = coord_frame;
     if (coord_frame == FIFFV_COORD_HEAD) {
-        templates = FwdCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
+        templates = SensorCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
         if (!templates) {
             return nullptr;
         }
@@ -611,8 +611,8 @@ InvDipoleFitData* InvDipoleFitData::setup_dipole_fit_data(const std::string& mri
                                                      *res->meg_head_t);
         if (!res->meg_coils)
             return nullptr;
-        res->eeg_els = FwdCoilSet::create_eeg_els({res->chs.begin() + res->nmeg, res->chs.end()},
-                                                  res->neeg);
+        res->eeg_els = SensorCoilSet::create_eeg_els({res->chs.begin() + res->nmeg, res->chs.end()},
+                                                     res->neeg);
         if (!res->eeg_els)
             return nullptr;
         mne::Log::info("Head coordinate coil definitions created.");

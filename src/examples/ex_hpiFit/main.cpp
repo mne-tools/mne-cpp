@@ -24,7 +24,7 @@
 #include <mne/inv/hpi/inv_hpi_data_updater.h>
 #include <mne/math/matrix_io.h>
 #include <mne/base/log.h>
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>

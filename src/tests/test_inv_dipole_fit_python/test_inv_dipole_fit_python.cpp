@@ -44,7 +44,7 @@
 #include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/inv/dipole_fit/inv_guess_data.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
@@ -332,7 +332,7 @@ void TestInvDipoleFitPython::bemForwardMatches()
 
     const QString data = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/";
     std::vector<std::string> projnames{m_sampleAve.toStdString()};
-    std::unique_ptr<FwdEegSphereModel> eegModel = FwdEegSphereModel::setup_eeg_sphere_model(QString().toStdU16String(), QString().toStdString(), 0.09f);
+    std::unique_ptr<EEGSphereModel> eegModel = EEGSphereModel::setup_eeg_sphere_model(QString().toStdU16String(), QString().toStdString(), 0.09f);
     QVERIFY(eegModel);
     // MEG and EEG through the BEM, with only the diagonal of the noise covariance.
     std::unique_ptr<InvDipoleFitData> fitData(InvDipoleFitData::setup_dipole_fit_data(
@@ -378,7 +378,7 @@ void TestInvDipoleFitPython::bemForwardMatches()
     ScopedLogCapture capture;
     QVERIFY(!InvDipoleFitData::setup_dipole_fit_data(
         (data + "MEG/sample/all-trans.fif").toStdString(), m_sampleAve.toStdString(), (data + "subjects/sample/bem/sample-5120-bem.fif").toStdString(),
-        nullptr, FwdEegSphereModel::setup_eeg_sphere_model({}, {}, 0.09f).release(), false, {}, {},
+        nullptr, EEGSphereModel::setup_eeg_sphere_model({}, {}, 0.09f).release(), false, {}, {},
         5e-13f, 20e-15f, 0.2e-6f, 0.1f, 0.1f, 0.1f, false, projnames, false, true));
     QVERIFY2(capture.contains(mne::Log::Level::Critical, "Cannot use a homogeneous model in EEG calculations."), capture.dump().c_str());
 }

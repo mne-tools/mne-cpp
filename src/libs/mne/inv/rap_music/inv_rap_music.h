@@ -35,7 +35,7 @@
 #include "../inv_global.h"
 #include "inv_dipole.h"
 #include <mne/core/evoked.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <time.h>
 
@@ -130,7 +130,7 @@ public:
      *                           the strongest.
      * @param[in] p_dThr         The correlation threshold (default 0.5) at which the search for sources stops.
      */
-    InvRapMusic(mne::FwdSolution& p_pFwd, bool p_bSparsed, int p_iN = 2, double p_dThr = 0.5);
+    InvRapMusic(mne::Forward& p_pFwd, bool p_bSparsed, int p_iN = 2, double p_dThr = 0.5);
 
     virtual ~InvRapMusic();
 
@@ -145,7 +145,7 @@ public:
      * @param[in] p_dThr         The correlation threshold (default 0.5) at which the search for sources stops.
      * @return   true if successful initialized, false otherwise.
      */
-    bool init(mne::FwdSolution& p_pFwd, bool p_bSparsed = false, int p_iN = 2, double p_dThr = 0.5);
+    bool init(mne::Forward& p_pFwd, bool p_bSparsed = false, int p_iN = 2, double p_dThr = 0.5);
 
     virtual InvSourceEstimate calculateInverse(const mne::Evoked& p_fiffEvoked, bool pick_normal = false);
 
@@ -155,7 +155,7 @@ public:
 
     virtual const char* getName() const;
 
-    virtual const mne::FwdSourceSpaces& getSourceSpace() const;
+    virtual const mne::SourceSpaces& getSourceSpace() const;
 
     //=========================================================================================================
     /**
@@ -296,7 +296,7 @@ protected:
                              double p_valCor,
                              std::vector<InvDipolePair<double>>& p_RapDipoles);
 
-    mne::FwdSolution m_ForwardSolution; /**< The Forward operator which should be scanned through*/
+    mne::Forward m_ForwardSolution; /**< The Forward operator which should be scanned through*/
 
     int m_iN;            /**< Number of Sources to find*/
     double m_dThreshold; /**< Threshold which defines the minimal correlation. Is the correlation of

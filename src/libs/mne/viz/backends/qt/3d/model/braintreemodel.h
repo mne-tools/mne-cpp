@@ -32,8 +32,8 @@
 #include "../../viz_qt_global.h"
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fs/freesurfer_annotation.h>
-#include <mne/fwd/fwd_bem_surface.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/bem/bem_surface.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/core/dig_point.h>
 #include <mne/connectivity/network/connectivity_network.h>
 
@@ -82,7 +82,7 @@ public:
     bool addAnnotation(const QString& subject, const QString& hemi, const mne::FreeSurferAnnotation& annotation);
 
     // Add BEM surface
-    BemTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::FwdBemSurface& bemSurf);
+    BemTreeItem* addBemSurface(const QString& subject, const QString& bemName, const mne::BEMSurface& bemSurf);
 
     // Helpers to populate the tree
     // Takes ownership of the sensor items and files them under a new checkable group item named @p type
@@ -93,7 +93,7 @@ public:
     void addDigitizerData(std::span<const mne::DigPoint> digitizerPoints);
 
     // Add source space points
-    void addSourceSpace(const mne::FwdSourceSpaces& srcSpace);
+    void addSourceSpace(const mne::SourceSpaces& srcSpace);
 
     // Add connectivity network
     NetworkTreeItem* addNetwork(const mne::ConnectivityNetwork& network, const QString& name = "Network");

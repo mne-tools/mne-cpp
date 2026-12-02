@@ -19,9 +19,9 @@
  * stores the noise covariance, the source covariance, the orientation
  * priors and the left/right singular vectors needed to assemble the
  * Tikhonov-regularised inverse for a given SNR and method (MNE, dSPM,
- * sLORETA). It composes the forward solution (@ref mne::FwdSolution),
+ * sLORETA). It composes the forward solution (@ref mne::Forward),
  * covariance (@ref mne::Covariance) and source space
- * (@ref mne::FwdSourceSpaces) into a single object that
+ * (@ref mne::SourceSpaces) into a single object that
  * @c mne::MinimumNorm in mne_inv consumes to produce
  * @c MNESourceEstimate time courses.
  */
@@ -34,8 +34,8 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
@@ -74,49 +74,6 @@ class Label;
 
 namespace mne
 {
-
-//=========================================================================================================
-/**
- * @brief Output of a multi-threaded KMeans clustering step for a single cortical region.
- */
-struct InvRegionMTOut
-{
-    Eigen::VectorXi roiIdx;    /**< Per-source cluster assignment indices. */
-    Eigen::MatrixXd ctrs;      /**< Cluster centroids (nClusters x features). */
-    Eigen::VectorXd sumd;      /**< Sum of distances to the assigned centroid. */
-    Eigen::MatrixXd D;         /**< Distance matrix (nSources x nClusters). */
-    std::int32_t iLabelIdxOut; /**< Label index carried through from the input. */
-};
-
-//=========================================================================================================
-/**
- * @brief Input parameters for multi-threaded KMeans clustering on a single cortical region.
- */
-struct InvRegionMT
-{
-    Eigen::MatrixXd matRoiMT;     /**< Reshaped gain matrix (sources x sensors*3). */
-    Eigen::MatrixXd matRoiMTOrig; /**< Original gain matrix (sensors x sources*3). */
-    std::int32_t nClusters;       /**< Number of clusters for this region. */
-    Eigen::VectorXi idcs;         /**< Source-space indices for this region. */
-    std::int32_t iLabelIdxIn;     /**< Label index passed through to the output. */
-    std::string sDistMeasure;     /**< Distance metric: "cityblock" or "sqeuclidean". */
-
-    /**
-     * @brief Run KMeans clustering on this region.
-     * @return Clustering result including centroid positions and assignments.
-     */
-    InvRegionMTOut cluster() const
-    {
-        const std::string distMeasure = sDistMeasure.empty() ? std::string("cityblock") : sDistMeasure;
-
-        InvRegionMTOut out;
-        mne::KMeans kMeans(distMeasure, "sample", 5);
-        kMeans.calculate(matRoiMT, nClusters,
-                         out.roiIdx, out.ctrs, out.sumd, out.D);
-        out.iLabelIdxOut = iLabelIdxIn;
-        return out;
-    }
-};
 
 //=============================================================================================================
 /**
@@ -161,7 +118,7 @@ public:
      * @param[in] limit_depth_chs    If true, restrict depth weighting to gradiometers (or magnetometers/EEG as fallback).
      */
     InvOperator(const mne::Info& info,
-                const FwdSolution& forward,
+                const Forward& forward,
                 const mne::Covariance& noiseCov,
                 float loose = 0.2f,
                 float depth = 0.8f,
@@ -260,7 +217,7 @@ public:
      * @return Assembled inverse operator.
      */
     static InvOperator make_inverse_operator(const mne::Info& info,
-                                             FwdSolution forward,
+                                             Forward forward,
                                              const mne::Covariance& noiseCov,
                                              float loose = 0.2f,
                                              float depth = 0.8f,
@@ -345,7 +302,7 @@ public:
     mne::Covariance orient_prior;          /**< Orientation prior (loose-constraint weighting). */
     mne::Covariance depth_prior;           /**< Depth prior (depth-weighting coefficients). */
     mne::Covariance fmri_prior;            /**< fMRI prior (if available). */
-    FwdSourceSpaces src;                   /**< Source space (surfaces and/or volume). */
+    SourceSpaces src;                      /**< Source space (surfaces and/or volume). */
     mne::Transform mri_head_t;             /**< MRI-to-head coordinate transformation. */
     mne::fiff_int_t nave = -1;             /**< Number of averages (default 1). */
     std::vector<mne::Projection> projs;    /**< SSP projectors read from the file. */

@@ -20,7 +20,7 @@
 #include <mne/io/io.h>
 #include <mne/core/transform_set.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/base/byte_stream.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -699,7 +699,7 @@ void TestFiffRWR::writersStable()
         QVERIFY(written.open(QIODevice::ReadOnly));
         bytes = written.readAll();
     } else if (writer == "fwd") {
-        const mne::FwdSolution fwd((testDataDir() + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
+        const mne::Forward fwd((testDataDir() + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String());
         const QString path = m_tempDir.filePath("stable-fwd.fif");
         QVERIFY(fwd.write(path.toStdU16String()));
         QFile written(path);

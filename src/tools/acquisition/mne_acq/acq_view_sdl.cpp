@@ -71,7 +71,7 @@ int runAcqView(int& /*argc*/, char** /*argv*/, AcquisitionDevice& device, double
         }
     });
     // A run that ends before its first frame has not sized the window yet
-    const SurfaceSize& size = host.size();
+    const RenderSurfaceSize& size = host.size();
     const int width = size.width > 0 ? size.width : options.width;
     const int height = size.height > 0 ? size.height : options.height;
     const bool shotSaved = screenshot.empty() || view.save_screenshot(screenshot, width, height);

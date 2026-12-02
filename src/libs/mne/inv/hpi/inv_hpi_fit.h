@@ -61,8 +61,8 @@
 
 namespace mne
 {
-class FwdCoil;
-class FwdCoilSet;
+class SensorCoil;
+class SensorCoilSet;
 }
 
 namespace mne

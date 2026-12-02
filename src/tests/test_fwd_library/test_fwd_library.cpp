@@ -5,8 +5,8 @@
 //=============================================================================================================
 // test_fwd_library.cpp — Comprehensive tests for the FWD (Forward Modeling) library
 //
-// Covers: FwdBemModel, ComputeFwdSettings, FwdEegSphereModel, FwdEegSphereModelSet,
-//         FwdCompData, FwdCoilSet
+// Covers: ConductorModel, ForwardSolverSettings, EEGSphereModel, EEGSphereModelSet,
+//         ForwardCompensator, SensorCoilSet
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -21,21 +21,21 @@
 #include <mne/core/raw.h>
 #include <mne/core/transform.h>
 
-#include <mne/fwd/fwd_surface.h>
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/surface/mesh_surface.h>
+#include <mne/fwd/source_space/source_space.h>
 
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_bem_solution.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/fwd_eeg_sphere_model_set.h>
-#include <mne/fwd/fwd_comp_data.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_coil.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/bem/bem_coil_solution.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/bem/eeg_sphere_model_set.h>
+#include <mne/fwd/compute/forward_compensator.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/compute/sensor_coil.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/fwd/fwd_global.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 
 #include "../common/fiff_edit.h"
 #include "../common/scoped_log_capture.h"
@@ -56,9 +56,9 @@ constexpr float kEdge = 0.01f;
 
 // A closed tetrahedron with the corners O, A = (a,0,0), B = (0,a,0), C = (0,0,a) as a BEM surface; the triangles
 // are oriented outwards.
-FwdBemSurface tetrahedronSurface()
+BEMSurface tetrahedronSurface()
 {
-    FwdBemSurface surface;
+    BEMSurface surface;
     surface.id = FIFFV_BEM_SURF_ID_BRAIN;
     surface.sigma = 0.3f;
     surface.coord_frame = FIFFV_COORD_MRI;
@@ -74,10 +74,10 @@ FwdBemSurface tetrahedronSurface()
 }
 
 // Writes a BEM of the given surfaces
-std::filesystem::path writeBem(const QTemporaryDir& dir, const QString& name, const std::vector<FwdBemSurface>& surfaces)
+std::filesystem::path writeBem(const QTemporaryDir& dir, const QString& name, const std::vector<BEMSurface>& surfaces)
 {
-    FwdBem bem;
-    for (const FwdBemSurface& surface : surfaces) {
+    BEMSurfaceSet bem;
+    for (const BEMSurface& surface : surfaces) {
         bem.push_back(surface);
     }
     const std::filesystem::path path = dir.filePath(name).toStdU16String();
@@ -127,18 +127,18 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
 
-    // ── FwdBemModel: construction & statics ──
+    // ── ConductorModel: construction & statics ──
     void bemModel_constructDestroy();
     void bemModel_stringHelpers();
     void bemModel_mathHelpers();
 
-    // ── FwdBemModel: loading ──
+    // ── ConductorModel: loading ──
     void bemModel_loadFromFile();
     void bemModel_loadHomogSurface();
     void bemModel_loadThreeLayerSurfaces();
     void bemModel_loadSolutionFile();
 
-    // ── FwdBemModel: operations ──
+    // ── ConductorModel: operations ──
     void bemModel_setHeadMriT();
     void bemModel_calcGamma();
     void bemModel_infPotDer();
@@ -148,7 +148,7 @@ private slots:
     void bemModel_solvedPotentials();
     void bemModel_fieldIntegrals();
 
-    // ── FwdBemModel: additional operations (from boost) ──
+    // ── ConductorModel: additional operations (from boost) ──
     void bemModel_findSurface();
     void bemModel_solidAngles();
     void bemModel_linPotCoeff();
@@ -158,13 +158,13 @@ private slots:
     // ── BEM linear collocation (SKIPPED — too slow) ──
     void bemModel_linearCollocation();
 
-    // ── ComputeFwdSettings ──
+    // ── ForwardSolverSettings ──
     void settings_defaultCtor();
     void settings_cliParsing();
     void settings_buildCommandLine();
     void settings_checkIntegrity();
 
-    // ── FwdEegSphereModel ──
+    // ── EEGSphereModel ──
     void eegSphere_addDefault();
     void eegSphere_selectModel();
     void eegSphere_getCoeff();
@@ -174,16 +174,16 @@ private slots:
     void eegSphere_spherepotVec();
     void eegSphere_modelSet();
 
-    // ── FwdCompData ──
+    // ── ForwardCompensator ──
 
-    // ── FwdCoilSet ──
+    // ── SensorCoilSet ──
     void coilSet_readDefs();
     void coilSet_coilTypeCheckers();
     void coilSet_eegElectrodeType();
     void coilSet_readDefsText();
     void coilSet_readDefsRejects();
 
-    // ── FwdBem and FwdSurface: BEM files ──
+    // ── BEMSurfaceSet and MeshSurface: BEM files ──
     void bem_readTetrahedron();
     void bem_readRejects();
     void bem_warpAffine();
@@ -207,22 +207,22 @@ void TestFwdLibrary::cleanupTestCase()
 }
 
 //=============================================================================================================
-// FwdBemModel: construction & statics
+// ConductorModel: construction & statics
 //=============================================================================================================
 
 void TestFwdLibrary::bemModel_constructDestroy()
 {
-    FwdBemModel model;
+    ConductorModel model;
     model.fwd_bem_free_solution();
 
-    FwdCompData compData;
+    ForwardCompensator compData;
     Q_UNUSED(compData);
 }
 
 void TestFwdLibrary::bemModel_stringHelpers()
 {
-    // Static string method on FwdBemModel
-    QString solName = QString::fromStdU16String(FwdBemModel::fwd_bem_make_bem_sol_name(QString("test_subject").toStdU16String()).u16string());
+    // Static string method on ConductorModel
+    QString solName = QString::fromStdU16String(ConductorModel::fwd_bem_make_bem_sol_name(QString("test_subject").toStdU16String()).u16string());
     QVERIFY(!solName.isEmpty());
 }
 
@@ -233,17 +233,17 @@ void TestFwdLibrary::bemModel_mathHelpers()
     Eigen::Vector3f Q(1.0f, 0.0f, 0.0f);
     Eigen::Vector3f rp_f(0.0f, 0.0f, 0.1f);
 
-    float V = FwdBemModel::fwd_bem_inf_pot(rd, Q, rp_f);
+    float V = ConductorModel::fwd_bem_inf_pot(rd, Q, rp_f);
     QVERIFY(std::isfinite(V));
 
     // fwd_bem_inf_field — dipole field
     Eigen::Vector3f dir(0.0f, 0.0f, 1.0f);
-    float B = FwdBemModel::fwd_bem_inf_field(rd, Q, rp_f, dir);
+    float B = ConductorModel::fwd_bem_inf_field(rd, Q, rp_f, dir);
     QVERIFY(std::isfinite(B));
 }
 
 //=============================================================================================================
-// FwdBemModel: loading
+// ConductorModel: loading
 //=============================================================================================================
 
 void TestFwdLibrary::bemModel_loadFromFile()
@@ -254,10 +254,10 @@ void TestFwdLibrary::bemModel_loadFromFile()
         QSKIP("BEM file not found");
 
     int kind = FIFFV_BEM_SURF_ID_BRAIN;
-    auto model = FwdBemModel::fwd_bem_load_surfaces(bemPath().toStdU16String(), {kind});
+    auto model = ConductorModel::fwd_bem_load_surfaces(bemPath().toStdU16String(), {kind});
     if (model) {
         QVERIFY(model->nsurf > 0);
-        FwdSurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+        MeshSurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
         Q_UNUSED(surf);
     }
 
@@ -265,7 +265,7 @@ void TestFwdLibrary::bemModel_loadFromFile()
     QString bem3Path = m_sDataPath + "/subjects/sample/bem/sample-1280-1280-1280-bem.fif";
     if (QFile::exists(bem3Path)) {
         int kinds[3] = {FIFFV_BEM_SURF_ID_BRAIN, FIFFV_BEM_SURF_ID_SKULL, FIFFV_BEM_SURF_ID_HEAD};
-        auto model3 = FwdBemModel::fwd_bem_load_surfaces(bem3Path.toStdU16String(), {kinds[0], kinds[1], kinds[2]});
+        auto model3 = ConductorModel::fwd_bem_load_surfaces(bem3Path.toStdU16String(), {kinds[0], kinds[1], kinds[2]});
         if (model3) {
             QVERIFY(model3->nsurf == 3);
         }
@@ -279,7 +279,7 @@ void TestFwdLibrary::bemModel_loadHomogSurface()
     if (!QFile::exists(bemPath()))
         QSKIP("BEM file not found");
 
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
     QVERIFY(model->surfs.size() > 0);
     QVERIFY(model->surfs[0]->np > 0);
@@ -293,7 +293,7 @@ void TestFwdLibrary::bemModel_loadThreeLayerSurfaces()
     if (!QFile::exists(bem3Path))
         QSKIP("3-layer BEM not found");
 
-    auto model3 = FwdBemModel::fwd_bem_load_three_layer_surfaces(bem3Path.toStdU16String());
+    auto model3 = ConductorModel::fwd_bem_load_three_layer_surfaces(bem3Path.toStdU16String());
     QVERIFY(model3 != nullptr);
     QVERIFY(model3->surfs.size() == 3);
     for (int s = 0; s < static_cast<int>(model3->surfs.size()); s++) {
@@ -310,14 +310,14 @@ void TestFwdLibrary::bemModel_loadSolutionFile()
     if (!QFile::exists(bemSolPath))
         QSKIP("BEM solution file not found");
 
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemSolPath.toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemSolPath.toStdU16String());
     QVERIFY(model != nullptr);
     QVERIFY(model->surfs.size() > 0);
     QVERIFY(model->surfs[0]->np > 0);
 }
 
 //=============================================================================================================
-// FwdBemModel: operations
+// ConductorModel: operations
 //=============================================================================================================
 
 void TestFwdLibrary::bemModel_setHeadMriT()
@@ -327,7 +327,7 @@ void TestFwdLibrary::bemModel_setHeadMriT()
     if (!QFile::exists(bemPath()))
         QSKIP("BEM file not found");
 
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
 
     mne::Transform t;
@@ -344,7 +344,7 @@ void TestFwdLibrary::bemModel_calcGamma()
 {
     Eigen::Vector3d rk(1.0, 0.0, 0.0);
     Eigen::Vector3d rk1(0.0, 1.0, 0.0);
-    double gamma = FwdBemModel::calc_gamma(rk, rk1);
+    double gamma = ConductorModel::calc_gamma(rk, rk1);
     QVERIFY(std::isfinite(gamma));
     QVERIFY(gamma != 0.0);
 }
@@ -356,7 +356,7 @@ void TestFwdLibrary::bemModel_infPotDer()
     Eigen::Vector3f rp(0.0f, 0.0f, 0.1f);
     Eigen::Vector3f comp(0.0f, 0.0f, 0.0f);
 
-    float val = FwdBemModel::fwd_bem_inf_pot_der(rd, Q, rp, comp);
+    float val = ConductorModel::fwd_bem_inf_pot_der(rd, Q, rp, comp);
     QVERIFY(std::isfinite(val));
 }
 
@@ -368,7 +368,7 @@ void TestFwdLibrary::bemModel_infFieldDer()
     Eigen::Vector3f dir(0.0f, 0.0f, 1.0f);
     Eigen::Vector3f comp(0.0f, 0.0f, 0.0f);
 
-    float val = FwdBemModel::fwd_bem_inf_field_der(rd, Q, rp, dir, comp);
+    float val = ConductorModel::fwd_bem_inf_field_der(rd, Q, rp, dir, comp);
     QVERIFY(std::isfinite(val));
 }
 
@@ -376,7 +376,7 @@ void TestFwdLibrary::bemModel_constantCollocation()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
     QVERIFY(model->surfs.size() > 0);
     QVERIFY(model->surfs[0]->np > 0);
@@ -390,7 +390,7 @@ void TestFwdLibrary::bemModel_accessors()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
 
     QVERIFY(model->surfs.size() > 0);
@@ -405,7 +405,7 @@ void TestFwdLibrary::bemModel_accessors()
     // Load 3-layer for more coverage
     QString bem3Path = m_sDataPath + "/subjects/sample/bem/sample-1280-1280-1280-bem.fif";
     if (QFile::exists(bem3Path)) {
-        auto model3 = FwdBemModel::fwd_bem_load_three_layer_surfaces(bem3Path.toStdU16String());
+        auto model3 = ConductorModel::fwd_bem_load_three_layer_surfaces(bem3Path.toStdU16String());
         if (model3) {
             QVERIFY(model3->surfs.size() == 3);
             QVERIFY(model3->head_mri_t.from != 0 || model3->head_mri_t.to != 0);
@@ -421,14 +421,14 @@ void TestFwdLibrary::bemModel_solvedPotentials()
     if (!QFile::exists(bemSolPath))
         QSKIP("BEM solution file not found");
 
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemSolPath.toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemSolPath.toStdU16String());
     QVERIFY(model != nullptr);
     QVERIFY(model->surfs.size() > 0);
 
     // Also load 3-layer BEM solution
     QString bem3SolPath = m_sDataPath + "/subjects/sample/bem/sample-1280-1280-1280-bem-sol.fif";
     if (QFile::exists(bem3SolPath)) {
-        auto model3 = FwdBemModel::fwd_bem_load_three_layer_surfaces(bem3SolPath.toStdU16String());
+        auto model3 = ConductorModel::fwd_bem_load_three_layer_surfaces(bem3SolPath.toStdU16String());
         if (model3) {
             QVERIFY(model3->surfs.size() == 3);
         }
@@ -443,7 +443,7 @@ void TestFwdLibrary::bemModel_fieldIntegrals()
     if (!QFile::exists(bem3Path))
         QSKIP("3-layer BEM not found");
 
-    auto model3 = FwdBemModel::fwd_bem_load_three_layer_surfaces(bem3Path.toStdU16String());
+    auto model3 = ConductorModel::fwd_bem_load_three_layer_surfaces(bem3Path.toStdU16String());
     QVERIFY(model3 != nullptr);
     QVERIFY(model3->surfs.size() == 3);
     for (int s = 0; s < static_cast<int>(model3->surfs.size()); s++) {
@@ -456,9 +456,9 @@ void TestFwdLibrary::bemModel_findSurface()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
-    FwdSurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+    MeshSurface* surf = model->fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
     QVERIFY(surf != nullptr);
     QVERIFY(surf->np > 0);
     Log::debug("Found brain surface: {} vertices", surf->np);
@@ -473,7 +473,7 @@ void TestFwdLibrary::bemModel_solidAngles()
     if (!QFile::exists(icosPath))
         QSKIP("icos.fif not found");
 
-    auto sphere = FwdSurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
+    auto sphere = MeshSurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
     QVERIFY(sphere != nullptr);
     QVERIFY(sphere->ntri > 0);
 
@@ -487,10 +487,10 @@ void TestFwdLibrary::bemModel_solidAngles()
     sphere->add_geometry_info(true);
 
     // Build a small surface list for solid angles
-    std::vector<FwdSurface*> surfs;
+    std::vector<MeshSurface*> surfs;
     surfs.push_back(sphere.get());
 
-    Eigen::MatrixXf solids = FwdBemModel::fwd_bem_solid_angles(surfs);
+    Eigen::MatrixXf solids = ConductorModel::fwd_bem_solid_angles(surfs);
     QCOMPARE(solids.rows(), sphere->ntri);
     QCOMPARE(solids.cols(), sphere->ntri);
     QVERIFY(solids.allFinite());
@@ -500,7 +500,7 @@ void TestFwdLibrary::bemModel_linPotCoeff()
 {
     // Test that make_guesses produces a valid surface with triangle data
     Eigen::Vector3f r0(0.0f, 0.0f, 0.04f);
-    auto sphere = FwdBemModel::make_guesses(nullptr, 0.08f, r0, 0.01f, 0.02f, 0.005f);
+    auto sphere = ConductorModel::make_guesses(nullptr, 0.08f, r0, 0.01f, 0.02f, 0.005f);
     QVERIFY(sphere != nullptr);
     QVERIFY(sphere->np > 0);
     QVERIFY(sphere->ntri >= 0);
@@ -521,7 +521,7 @@ void TestFwdLibrary::bemModel_freeSolution()
     if (!QFile::exists(icosPath))
         QSKIP("icos.fif not found");
 
-    auto sphere = FwdSurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
+    auto sphere = MeshSurface::read_bem_surface(icosPath.toStdU16String(), 9003, false);
     QVERIFY(sphere != nullptr);
     QVERIFY(sphere->ntri > 0);
     QVERIFY(sphere->np > 0);
@@ -531,7 +531,7 @@ void TestFwdLibrary::bemModel_makeGuesses()
 {
     // Test make_guesses with nullptr surface (loads icos.fif internally)
     Eigen::Vector3f r0(0.0f, 0.0f, 0.04f);
-    auto result = FwdBemModel::make_guesses(nullptr, 0.08f, r0, 0.01f, 0.02f, 0.005f);
+    auto result = ConductorModel::make_guesses(nullptr, 0.08f, r0, 0.01f, 0.02f, 0.005f);
     QVERIFY(result != nullptr);
     QVERIFY(result->np > 0);
     QVERIFY(result->ntri >= 0);
@@ -541,7 +541,7 @@ void TestFwdLibrary::bemModel_linearCollocation()
 {
     if (!hasData())
         QSKIP("No test data");
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath().toStdU16String());
     QVERIFY(model != nullptr);
     QVERIFY(model->surfs.size() > 0);
     QVERIFY(model->surfs[0]->np > 0);
@@ -550,12 +550,12 @@ void TestFwdLibrary::bemModel_linearCollocation()
 }
 
 //=============================================================================================================
-// ComputeFwdSettings
+// ForwardSolverSettings
 //=============================================================================================================
 
 void TestFwdLibrary::settings_defaultCtor()
 {
-    ComputeFwdSettings settings;
+    ForwardSolverSettings settings;
     QVERIFY(settings.srcname.empty());
     QVERIFY(settings.filter_spaces);
     QVERIFY(!settings.accurate);
@@ -569,7 +569,7 @@ void TestFwdLibrary::settings_cliParsing()
 {
     // Direct member assignment (CLI-parsing constructor was removed)
     {
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         settings.include_meg = true;
         settings.include_eeg = true;
         settings.accurate = true;
@@ -592,14 +592,14 @@ void TestFwdLibrary::settings_cliParsing()
 
     // mriname
     {
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         settings.mriname = QString("mri.fif").toStdString();
         QCOMPARE(settings.mriname, QString("mri.fif"));
     }
 
     // transname
     {
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         settings.transname = QString("trans.fif").toStdString();
         QCOMPARE(settings.transname, QString("trans.fif"));
     }
@@ -607,7 +607,7 @@ void TestFwdLibrary::settings_cliParsing()
 
 void TestFwdLibrary::settings_buildCommandLine()
 {
-    ComputeFwdSettings settings;
+    ForwardSolverSettings settings;
     settings.include_meg = true;
     settings.srcname = QString("s.fif").toStdString();
     settings.measname = QString("m.fif").toStdString();
@@ -617,12 +617,12 @@ void TestFwdLibrary::settings_buildCommandLine()
 }
 
 //=============================================================================================================
-// FwdEegSphereModel
+// EEGSphereModel
 //=============================================================================================================
 
 void TestFwdLibrary::eegSphere_addDefault()
 {
-    auto set = FwdEegSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr);
+    auto set = EEGSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr);
     QVERIFY(set != nullptr);
     QVERIFY(set->nmodel() > 0);
     set->fwd_list_eeg_sphere_models();
@@ -630,7 +630,7 @@ void TestFwdLibrary::eegSphere_addDefault()
 
 void TestFwdLibrary::eegSphere_selectModel()
 {
-    auto set = FwdEegSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr);
+    auto set = EEGSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr);
     QVERIFY(set != nullptr);
 
     auto model = set->fwd_select_eeg_sphere_model("Default");
@@ -642,7 +642,7 @@ void TestFwdLibrary::eegSphere_selectModel()
 
 void TestFwdLibrary::eegSphere_getCoeff()
 {
-    auto model = FwdEegSphereModel::setup_eeg_sphere_model(
+    auto model = EEGSphereModel::setup_eeg_sphere_model(
         QString().toStdU16String(), QString("Default").toStdString(), 0.09f);
     if (!model)
         QSKIP("Could not setup EEG sphere model");
@@ -658,7 +658,7 @@ void TestFwdLibrary::eegSphere_nextLegen()
     double p0 = 1.0, p01 = 0.0, p1 = 0.0, p11 = 0.0;
     double x = 0.5;
     for (int n = 1; n <= 10; n++) {
-        FwdEegSphereModel::next_legen(n, x, p0, p01, p1, p11);
+        EEGSphereModel::next_legen(n, x, p0, p01, p1, p11);
         QVERIFY(std::isfinite(p0));
         QVERIFY(std::isfinite(p1));
     }
@@ -671,14 +671,14 @@ void TestFwdLibrary::eegSphere_calcPotComponents()
     int nterms = 50;
     VectorXd fn = VectorXd::Ones(nterms);
 
-    FwdEegSphereModel::calc_pot_components(beta, cgamma, Vrp, Vtp, fn, nterms);
+    EEGSphereModel::calc_pot_components(beta, cgamma, Vrp, Vtp, fn, nterms);
     QVERIFY(std::isfinite(Vrp));
     QVERIFY(std::isfinite(Vtp));
 }
 
 void TestFwdLibrary::eegSphere_multiSpherepot()
 {
-    auto model = FwdEegSphereModel::setup_eeg_sphere_model(
+    auto model = EEGSphereModel::setup_eeg_sphere_model(
         QString().toStdU16String(), QString("Default").toStdString(), 0.09f);
     if (!model)
         QSKIP("Could not setup EEG sphere model");
@@ -694,7 +694,7 @@ void TestFwdLibrary::eegSphere_multiSpherepot()
         0.0f, 0.0f, 0.08f;
     Eigen::VectorXf Vval = Eigen::VectorXf::Zero(neeg);
 
-    int res = FwdEegSphereModel::fwd_eeg_multi_spherepot(rd, Q, el, neeg, Vval, (void*)model.get());
+    int res = EEGSphereModel::fwd_eeg_multi_spherepot(rd, Q, el, neeg, Vval, (void*)model.get());
     if (res == 0) {
         bool anyNonZero = false;
         for (int i = 0; i < neeg; i++)
@@ -706,7 +706,7 @@ void TestFwdLibrary::eegSphere_multiSpherepot()
 
 void TestFwdLibrary::eegSphere_spherepotVec()
 {
-    auto model = FwdEegSphereModel::setup_eeg_sphere_model(
+    auto model = EEGSphereModel::setup_eeg_sphere_model(
         QString().toStdU16String(), QString("Default").toStdString(), 0.09f);
     QVERIFY(model != nullptr);
 
@@ -720,7 +720,7 @@ void TestFwdLibrary::eegSphere_spherepotVec()
 
     Eigen::MatrixXf Vval_vec = Eigen::MatrixXf::Zero(3, neeg);
 
-    bool ok = FwdEegSphereModel::fwd_eeg_spherepot_vec(rd, el, neeg, Vval_vec, (void*)model.get());
+    bool ok = EEGSphereModel::fwd_eeg_spherepot_vec(rd, el, neeg, Vval_vec, (void*)model.get());
     QVERIFY(ok);
 
     bool anyNonZero = false;
@@ -733,24 +733,24 @@ void TestFwdLibrary::eegSphere_spherepotVec()
 
 void TestFwdLibrary::eegSphere_modelSet()
 {
-    auto m1 = FwdEegSphereModel::setup_eeg_sphere_model(
+    auto m1 = EEGSphereModel::setup_eeg_sphere_model(
         QString().toStdU16String(), QString("Default").toStdString(), 0.09f);
     QVERIFY(m1 != nullptr);
 
-    auto m2 = FwdEegSphereModel::setup_eeg_sphere_model(
+    auto m2 = EEGSphereModel::setup_eeg_sphere_model(
         QString().toStdU16String(), QString("Default").toStdString(), 0.08f);
     QVERIFY(m2 != nullptr);
 
-    FwdEegSphereModelSet modelSet;
+    EEGSphereModelSet modelSet;
     QVERIFY(modelSet.models.empty());
 }
 
 //=============================================================================================================
-// FwdCompData
+// ForwardCompensator
 //=============================================================================================================
 
 //=============================================================================================================
-// FwdCoilSet
+// SensorCoilSet
 //=============================================================================================================
 
 void TestFwdLibrary::coilSet_readDefs()
@@ -760,13 +760,13 @@ void TestFwdLibrary::coilSet_readDefs()
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
 
     // Electrodes are made from EEG channels only
-    QVERIFY(!FwdCoilSet::create_eeg_els(raw.info.chs, raw.info.nchan));
+    QVERIFY(!SensorCoilSet::create_eeg_els(raw.info.chs, raw.info.nchan));
     const RowVectorXi eegPicks = raw.info.pick_types(false, true, false);
     std::vector<ChannelInfo> eegChs;
     eegChs.reserve(static_cast<std::size_t>(eegPicks.size()));
     for (int i = 0; i < eegPicks.size(); ++i)
         eegChs.push_back(raw.info.chs[eegPicks(i)]);
-    auto eegEls = FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
+    auto eegEls = SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()));
     QVERIFY(eegEls);
     QCOMPARE(eegEls->ncoil(), static_cast<int>(eegChs.size()));
 }
@@ -777,7 +777,7 @@ void TestFwdLibrary::settings_checkIntegrity()
 {
     if (!hasData())
         QSKIP("No test data");
-    ComputeFwdSettings settings;
+    ForwardSolverSettings settings;
     settings.srcname = (m_sDataPath + "/subjects/sample/bem/sample-oct-6-src.fif").toStdString();
     settings.measname = rawPath().toStdString();
     settings.bemname = bemPath().toStdString();
@@ -787,7 +787,7 @@ void TestFwdLibrary::settings_checkIntegrity()
     settings.accurate = false;
     settings.mindist = 5.0f;
     settings.checkIntegrity();
-    Log::debug("ComputeFwdSettings integrity check passed");
+    Log::debug("ForwardSolverSettings integrity check passed");
 }
 
 //=============================================================================================================
@@ -795,22 +795,22 @@ void TestFwdLibrary::settings_checkIntegrity()
 void TestFwdLibrary::coilSet_coilTypeCheckers()
 {
     // Build a synthetic coil set with known coil classes
-    FwdCoilSet cset;
+    SensorCoilSet cset;
 
     // Add a magnetometer coil (type=3022, class=MAG)
-    auto mag = std::make_unique<FwdCoil>(1);
+    auto mag = std::make_unique<SensorCoil>(1);
     mag->type = 3022;
     mag->coil_class = FWD_COILC_MAG;
     cset.coils.push_back(std::move(mag));
 
     // Add a planar gradiometer (type=3012, class=PLANAR_GRAD)
-    auto planar = std::make_unique<FwdCoil>(1);
+    auto planar = std::make_unique<SensorCoil>(1);
     planar->type = 3012;
     planar->coil_class = FWD_COILC_PLANAR_GRAD;
     cset.coils.push_back(std::move(planar));
 
     // Add an axial gradiometer (type=3024, class=AXIAL_GRAD)
-    auto axial = std::make_unique<FwdCoil>(1);
+    auto axial = std::make_unique<SensorCoil>(1);
     axial->type = 3024;
     axial->coil_class = FWD_COILC_AXIAL_GRAD;
     cset.coils.push_back(std::move(axial));
@@ -844,7 +844,7 @@ void TestFwdLibrary::coilSet_coilTypeCheckers()
 
 void TestFwdLibrary::coilSet_eegElectrodeType()
 {
-    FwdCoilSet cset;
+    SensorCoilSet cset;
     QVERIFY(cset.is_eeg_electrode_type(FIFFV_COIL_EEG));
     QVERIFY(!cset.is_eeg_electrode_type(3022));
 }
@@ -863,11 +863,11 @@ void TestFwdLibrary::coilSet_readDefsText()
                                     "3 3012 2 2 2.639e-02 1.680e-02 \"Vectorview planar gradiometer T1\"\n"
                                     "  59.5238  8.400e-03 0.0 3.0e-04  3.0 0.0 4.0\n"
                                     " -59.5238 -8.400e-03 0.0 3.0e-04  0.0 0.0 1.0\n");
-    const auto coils = FwdCoilSet::read_coil_defs(path);
+    const auto coils = SensorCoilSet::read_coil_defs(path);
     QVERIFY(coils);
     QCOMPARE(coils->ncoil(), 2);
 
-    const FwdCoil& mag = *coils->coils[0];
+    const SensorCoil& mag = *coils->coils[0];
     QCOMPARE(mag.coil_class, FWD_COILC_MAG);
     QCOMPARE(mag.type, 2000);
     QCOMPARE(mag.accuracy, FWD_COIL_ACCURACY_NORMAL);
@@ -875,7 +875,7 @@ void TestFwdLibrary::coilSet_readDefsText()
     // The normals are scaled to unit length: (0, 0, 2) -> (0, 0, 1) and (3, 0, 4) -> (0.6, 0, 0.8)
     QVERIFY(mag.dir(0).isApprox(Vector3f(0, 0, 1)));
 
-    const FwdCoil& grad = *coils->coils[1];
+    const SensorCoil& grad = *coils->coils[1];
     QCOMPARE(grad.coil_class, FWD_COILC_PLANAR_GRAD);
     QCOMPARE(grad.np, 2);
     QCOMPARE(grad.desc, std::string("Vectorview planar gradiometer T1"));
@@ -918,7 +918,7 @@ void TestFwdLibrary::coilSet_readDefsRejects()
     int k = 0;
     for (const auto& [text, message] : broken) {
         ScopedLogCapture capture;
-        QVERIFY(!FwdCoilSet::read_coil_defs(writeCoilDefs(dir, QString("broken%1.dat").arg(k++), text)));
+        QVERIFY(!SensorCoilSet::read_coil_defs(writeCoilDefs(dir, QString("broken%1.dat").arg(k++), text)));
         QVERIFY2(capture.contains(Log::Level::Warning, message), capture.dump().c_str());
     }
 }
@@ -928,17 +928,17 @@ void TestFwdLibrary::coilSet_readDefsRejects()
 void TestFwdLibrary::bem_readTetrahedron()
 {
     QTemporaryDir dir;
-    FwdBemSurface flat = tetrahedronSurface();
+    BEMSurface flat = tetrahedronSurface();
     flat.id = FIFFV_BEM_SURF_ID_HEAD;
     flat.ntri = 0;
     flat.itris.resize(0, 3);
     const auto path = writeBem(dir, "tetra-bem.fif", {tetrahedronSurface(), flat});
     QVERIFY(!path.empty());
 
-    const auto bem = FwdBem::read(path, false);
+    const auto bem = BEMSurfaceSet::read(path, false);
     QVERIFY(bem);
     QCOMPARE(bem->size(), std::size_t(2));
-    const FwdBemSurface& brain = (*bem)[0];
+    const BEMSurface& brain = (*bem)[0];
     QCOMPARE(brain.id, FIFFV_BEM_SURF_ID_BRAIN);
     QCOMPARE(brain.sigma, 0.3f);
     QVERIFY(brain.rr.isApprox(tetrahedronSurface().rr));
@@ -948,7 +948,7 @@ void TestFwdLibrary::bem_readTetrahedron()
     QVERIFY((brain.tri_area - Vector4d(a2 / 2, a2 / 2, a2 / 2, std::sqrt(3.0) / 2 * a2)).cwiseAbs().maxCoeff() < 1e-12);
 
     // A surface without triangles is a point set
-    const FwdBemSurface& points = (*bem)[1];
+    const BEMSurface& points = (*bem)[1];
     QCOMPARE(points.ntri, 0);
     QCOMPARE(points.itris.rows(), Index(0));
     QCOMPARE(points.np, 4);
@@ -968,7 +968,7 @@ void TestFwdLibrary::bem_readRejects()
                                                             {FIFF_BEM_SURF_NODES, "has no vertices"},
                                                             {FIFF_BEM_SURF_TRIANGLES, "has no triangles"}};
     for (const auto& [kind, message] : required) {
-        const auto bem = FwdBem::read(withoutSurfaceTag(dir, valid, kind));
+        const auto bem = BEMSurfaceSet::read(withoutSurfaceTag(dir, valid, kind));
         QVERIFY(!bem);
         QVERIFY(bem.error().code == ErrorCode::Format);
         QVERIFY2(std::string(bem.error().what()).find(message) != std::string::npos, bem.error().what());
@@ -977,11 +977,11 @@ void TestFwdLibrary::bem_readRejects()
     // A BEM block without surfaces, and a stream that cannot be opened
     const std::filesystem::path empty = dir.filePath("empty-bem.fif").toStdU16String();
     QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_BEM_SURF; }));
-    const auto none = FwdBem::read(empty);
+    const auto none = BEMSurfaceSet::read(empty);
     QVERIFY(!none && none.error().code == ErrorCode::NotFound);
     QVERIFY(std::string(none.error().what()).find("no BEM surfaces") != std::string::npos);
     FiffStream missing(std::filesystem::path(dir.filePath("missing-bem.fif").toStdU16String()));
-    const auto unopened = FwdBem::read(missing);
+    const auto unopened = BEMSurfaceSet::read(missing);
     QVERIFY(!unopened && unopened.error().code == ErrorCode::Io);
 }
 
@@ -990,7 +990,7 @@ void TestFwdLibrary::bem_readRejects()
 void TestFwdLibrary::bem_warpAffine()
 {
     // A thin-plate spline reproduces an affine map of its landmarks exactly, so it moves every vertex by that map
-    FwdBem bem;
+    BEMSurfaceSet bem;
     bem.push_back(tetrahedronSurface());
     MatrixXf sLm(5, 3);
     sLm << 0, 0, 0, 0.02f, 0, 0, 0, 0.02f, 0, 0, 0, 0.02f, 0.02f, 0.02f, 0.02f;
@@ -1012,21 +1012,21 @@ void TestFwdLibrary::surface_readBemRejects()
     const auto valid = writeBem(dir, "tetra-bem.fif", {tetrahedronSurface()});
     QVERIFY(!valid.empty());
     float sigma = 0.0f;
-    const auto surface = FwdSurface::read_bem_surface(valid, FIFFV_BEM_SURF_ID_BRAIN, false, sigma);
+    const auto surface = MeshSurface::read_bem_surface(valid, FIFFV_BEM_SURF_ID_BRAIN, false, sigma);
     QVERIFY(surface);
     QCOMPARE(sigma, 0.3f);
     QCOMPARE(surface->ntri, 4);
 
     // Each tag the MNE-C reader needs, left out
     for (const int kind : {FIFF_BEM_SURF_NNODE, FIFF_BEM_SURF_NTRI, FIFF_BEM_SURF_NODES, FIFF_BEM_SURF_TRIANGLES}) {
-        QVERIFY(!FwdSurface::read_bem_surface(withoutSurfaceTag(dir, valid, kind), FIFFV_BEM_SURF_ID_BRAIN, false, sigma));
+        QVERIFY(!MeshSurface::read_bem_surface(withoutSurfaceTag(dir, valid, kind), FIFFV_BEM_SURF_ID_BRAIN, false, sigma));
     }
 
     // No surfaces at all
     const std::filesystem::path empty = dir.filePath("empty-bem.fif").toStdU16String();
     QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_BEM_SURF; }));
     ScopedLogCapture capture;
-    QVERIFY(!FwdSurface::read_bem_surface(empty, -1, false, sigma));
+    QVERIFY(!MeshSurface::read_bem_surface(empty, -1, false, sigma));
     QVERIFY(capture.contains(Log::Level::Critical, "No BEM surfaces found"));
 }
 

@@ -354,7 +354,7 @@ void TestToolSurfaceMath::testComputeMorphMapIdentity()
     MatrixX3i tris;
     buildTestIcosahedron(rr, tris);
 
-    SparseMatrix<double> M = FwdMorphMap::compute(rr, tris, rr).toEigen();
+    SparseMatrix<double> M = MorphMap::compute(rr, tris, rr).toEigen();
     QCOMPARE(M.rows(), (Eigen::Index)12);
     QCOMPARE(M.cols(), (Eigen::Index)12);
     QVERIFY((MatrixXd(M) - MatrixXd::Identity(12, 12)).cwiseAbs().maxCoeff() < 1e-5);
@@ -371,7 +371,7 @@ void TestToolSurfaceMath::testComputeMorphMapSparse()
     dst.row(0) = (rr.row(tris(4, 0)) + rr.row(tris(4, 1)) + rr.row(tris(4, 2))).normalized() * 3.0f;
     dst.row(1) = (0.6f * rr.row(tris(9, 0)) + 0.3f * rr.row(tris(9, 1)) + 0.1f * rr.row(tris(9, 2))).normalized();
 
-    MatrixXd M(FwdMorphMap::compute(rr, tris, dst).toEigen());
+    MatrixXd M(MorphMap::compute(rr, tris, dst).toEigen());
     QCOMPARE(M.rows(), (Eigen::Index)2);
     QCOMPARE(M.cols(), (Eigen::Index)12);
     for (int c = 0; c < 3; ++c) {
@@ -398,7 +398,7 @@ void TestToolSurfaceMath::testComputeMorphMapRowSum()
         dst.row(i) = Vector3f(r * std::cos(phi), r * std::sin(phi), z);
     }
 
-    SparseMatrix<double> M = FwdMorphMap::compute(rr, tris, dst).toEigen();
+    SparseMatrix<double> M = MorphMap::compute(rr, tris, dst).toEigen();
     const VectorXd rowSums = M * VectorXd::Ones(12);
     QVERIFY((rowSums.array() - 1.0).abs().maxCoeff() < 1e-5);
 

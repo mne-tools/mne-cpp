@@ -25,7 +25,7 @@
 //=============================================================================================================
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/viz/brain/interpolation.h>
 #include <mne/viz/brain/brain_snapshot.h>
@@ -89,7 +89,7 @@ namespace
  * @param[in] projected   Vertex each sensor was projected onto.
  * @param[in] caption     Caption of the figure.
  */
-void writeFieldFigure(const FwdBemSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
+void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const VectorXi& projected, const std::string& caption)
 {
     if (values.size() == 0) {
         return;
@@ -244,7 +244,7 @@ int main(int argc, char* argv[])
     }
 
     //acquire surface data
-    FwdBem t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects/sample/bem/sample-5120-5120-5120-bem.fif").toStdU16String());
 
     //projecting with MEG
     qint64 startTimeProjecting = QDateTime::currentMSecsSinceEpoch();

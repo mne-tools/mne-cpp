@@ -53,7 +53,7 @@
 
 namespace mne
 {
-class FwdSolution;
+class Forward;
 }
 namespace mne
 {
@@ -101,7 +101,7 @@ public:
      * @return Beamformer with one filter weight matrix per frequency.
      */
     static InvBeamformer makeDICS(const mne::Info& info,
-                                  const mne::FwdSolution& forward,
+                                  const mne::Forward& forward,
                                   const std::vector<Eigen::MatrixXd>& csdMatrices,
                                   const Eigen::VectorXd& frequencies,
                                   double reg = 0.05,

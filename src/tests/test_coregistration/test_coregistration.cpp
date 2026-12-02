@@ -19,10 +19,10 @@
 #include "mne/core/dig_point_set.h"
 #include "mne/core/dig_point.h"
 #include "mne/core/transform.h"
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
-#include <mne/fwd/fwd_project_to_surface.h>
-#include <mne/fwd/fwd_icp.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
+#include <mne/fwd/surface/surface_projector.h>
+#include <mne/fwd/surface/coregistration.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -109,9 +109,9 @@ void TestCoregistration::initTestCase()
 
 
     // read Bem
-    FwdBem bemHead((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
-    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
-    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
+    BEMSurfaceSet bemHead((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
+    std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);
+    std::shared_ptr<SurfaceProjector> mneSurfacePoints = std::make_shared<SurfaceProjector>(*bemSurface);
 
     // read digitizer data
     const DigPointSet dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
@@ -147,7 +147,7 @@ void TestCoregistration::initTestCase()
     }
 
     // align fiducials
-    if (!mne::fitMatchedPoints(matSrc, matDst, matTrans, fScale, bScale, vecWeights)) {
+    if (!mne::Coregistration::fitMatchedPoints(matSrc, matDst, matTrans, fScale, bScale, vecWeights)) {
         Log::warning("Point cloud registration not succesfull.");
     }
 
@@ -177,7 +177,7 @@ void TestCoregistration::initTestCase()
     VectorXi vecTake;
 
     // discard outliers
-    if (!mne::discard3DPointOutliers(mneSurfacePoints, matHsp, transPerformICP, vecTake, matHspClean, fMaxDist)) {
+    if (!mne::Coregistration::discard3DPointOutliers(mneSurfacePoints, matHsp, transPerformICP, vecTake, matHspClean, fMaxDist)) {
         Log::warning("Discard outliers was not succesfull.");
     }
     VectorXf vecWeightsICPClean(vecTake.size());
@@ -187,7 +187,7 @@ void TestCoregistration::initTestCase()
 
     // icp
     float fRMSE = 0.0;
-    if (!mne::performIcp(mneSurfacePoints, matHspClean, transPerformICP, fRMSE, bScale, iMaxIter, fTol, vecWeightsICPClean)) {
+    if (!mne::Coregistration::performIcp(mneSurfacePoints, matHspClean, transPerformICP, fRMSE, bScale, iMaxIter, fTol, vecWeightsICPClean)) {
         Log::warning("ICP was not succesfull.");
     }
     transPerformICPRef = read_trans(t_fileTransRefIcp.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();

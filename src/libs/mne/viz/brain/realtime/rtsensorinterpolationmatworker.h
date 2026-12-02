@@ -56,7 +56,7 @@ namespace mne::viz
  * RtSensorInterpolationMatWorker computes dense sensor-to-surface field-mapping
  * matrices in a background thread.
  *
- * This worker encapsulates the expensive mne::FwdFieldMap::computeMegMapping() and
+ * This worker encapsulates the expensive mne::FieldMap::computeMegMapping() and
  * computeEegMapping() calls that were previously performed synchronously on the
  * main thread inside BrainView::buildSensorFieldMapping().
  *
@@ -144,7 +144,7 @@ public:
      * Compute the sensor-to-surface mapping matrices.
      * This slot can be called directly or connected to a signal.
      * The computation reads the stored parameters and builds dense mapping
-     * matrices via mne::FwdFieldMap::computeMegMapping() / computeEegMapping().
+     * matrices via mne::FieldMap::computeMegMapping() / computeEegMapping().
      */
     void computeMapping();
 

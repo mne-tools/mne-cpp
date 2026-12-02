@@ -33,8 +33,8 @@
 
 #include <mne/fs/freesurfer_surface.h>
 
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 
 #include <mne/mri/mgh_reader.h>
 #include <mne/mri/mri_volume.h>
@@ -389,8 +389,8 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
     //
     // Steps:
     //   1. Read FreeSurfer surface via mne::FreeSurferSurface::read_geometry
-    //   2. Create FwdBemSurface with head surface ID (4)
-    //   3. Write BEM FIFF file via FwdBem::write()
+    //   2. Create BEMSurface with head surface ID (4)
+    //   3. Write BEM FIFF file via BEMSurfaceSet::write()
     //
 
     // Read the FreeSurfer outer skin surface (its name names no hemisphere, which FreeSurferSurface::read() requires)
@@ -406,9 +406,9 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
     //
     // Create BEM surface
     //   mne::FreeSurferSurface::read_geometry returns vertices in meters (divided by 1000 during read).
-    //   FwdBemSurface expects vertices in meters as well.
+    //   BEMSurface expects vertices in meters as well.
     //
-    FwdBemSurface bemSurface;
+    BEMSurface bemSurface;
     bemSurface.id = FIFFV_BEM_SURF_ID_HEAD; // 4 = head surface
     bemSurface.np = static_cast<int>(fsSurface->rr.rows());
     bemSurface.ntri = static_cast<int>(fsSurface->tris.rows());
@@ -425,7 +425,7 @@ bool WatershedBem::createBemFif(const std::string& surfFile, const std::string& 
     //
     // Create BEM and write to FIFF file
     //
-    FwdBem bem;
+    BEMSurfaceSet bem;
     bem.push_back(bemSurface);
 
     if (auto written = bem.write(path_from_utf8(fifFile)); !written) {

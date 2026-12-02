@@ -15,7 +15,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
@@ -80,12 +80,12 @@ int main(int argc, char* argv[])
     }
 
     // Load forward solution
-    auto fwdRead = FwdSolution::read(path_from_utf8(fwdFile));
+    auto fwdRead = Forward::read(path_from_utf8(fwdFile));
     if (!fwdRead) {
         Log::critical("{}", fwdRead.error().what());
         return 1;
     }
-    FwdSolution& fwd = *fwdRead;
+    Forward& fwd = *fwdRead;
 
     MatrixXd G = fwd.sol.data;
     const int nChan = static_cast<int>(G.rows());

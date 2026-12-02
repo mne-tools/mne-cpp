@@ -16,30 +16,28 @@
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
 #include <mne/math/linalg.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
-#include <mne/fwd/fwd_cluster_info.h>
+#include <mne/fwd/forward_cluster_info.h>
 #include <mne/io/description_parser.h>
 #include <mne/io/process_description.h>
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/source_space/source_space.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/fwd/fwd_patch_info.h>
-#include <mne/fwd/fwd_surface_or_volume.h>
-#include <mne/fwd/fwd_project_to_surface.h>
-#include <mne/fwd/fwd_msh_display_surface_set.h>
+#include <mne/fwd/source_space/source_patch.h>
+#include <mne/fwd/surface/surface_or_volume.h>
+#include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/fwd/fwd_surface_patch.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/info.h>
 #include <mne/core/covariance.h>
@@ -54,7 +52,6 @@
 #include <mne/core/events.h>
 #include <mne/io/fiff/fiff_events_io.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/fwd/fwd_msh_display_surface.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/fs/freesurfer_annotation.h>
@@ -91,10 +88,10 @@ private slots:
         // The threaded filter must log the same points in the same order as the serial one.
         std::string logs[2];
         for (const bool threads : {false, true}) {
-            std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
-            QCOMPARE(FwdSourceSpace::read_source_spaces(src.toStdU16String(), spaces), 0);
+            std::vector<std::unique_ptr<SourceSpace>> spaces;
+            QCOMPARE(SourceSpace::read_source_spaces(src.toStdU16String(), spaces), 0);
             std::ostringstream log;
-            QCOMPARE(FwdSourceSpace::filter_source_spaces(0.005f, bem.toStdU16String(), mriHeadT, spaces, &log, threads), 0);
+            QCOMPARE(SourceSpace::filter_source_spaces(0.005f, bem.toStdU16String(), mriHeadT, spaces, &log, threads), 0);
             QCOMPARE(spaces[0]->nuse + spaces[1]->nuse, 3732 + 3766);
             logs[threads] = log.str();
         }
@@ -117,38 +114,38 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSourceSpaces
+    // SourceSpaces
     //=========================================================================
     void sourceSpace_defaultCtor()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         QVERIFY(ss.empty());
         QCOMPARE(ss.size(), 0);
     }
 
     void sourceSpace_copyCtor()
     {
-        FwdSourceSpaces ss;
-        FwdSourceSpaces copy(ss);
+        SourceSpaces ss;
+        SourceSpaces copy(ss);
         QVERIFY(copy.empty());
     }
 
     void sourceSpace_clear()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         ss.clear();
         QVERIFY(ss.empty());
     }
 
     void sourceSpace_equality()
     {
-        FwdSourceSpaces ss1, ss2;
+        SourceSpaces ss1, ss2;
         QVERIFY(ss1 == ss2);
     }
 
     void sourceSpace_getVertno()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         std::vector<VectorXi> vertno = ss.get_vertno();
         QCOMPARE(vertno.size(), 0);
     }
@@ -160,7 +157,7 @@ private slots:
             QSKIP("Source space file not found");
         }
 
-        const FwdSourceSpaces ss(srcPath.toStdU16String());
+        const SourceSpaces ss(srcPath.toStdU16String());
         QCOMPARE(ss.size(), 2);
         std::vector<VectorXi> vertno = ss.get_vertno();
         QCOMPARE(vertno.size(), 2);
@@ -168,26 +165,26 @@ private slots:
     }
 
     //=========================================================================
-    // FwdBem
+    // BEMSurfaceSet
     //=========================================================================
     void bem_defaultCtor()
     {
-        FwdBem bem;
+        BEMSurfaceSet bem;
         QVERIFY(bem.empty());
         QCOMPARE(bem.size(), 0);
     }
 
     void bem_copyCtor()
     {
-        FwdBem bem;
-        FwdBem copy(bem);
+        BEMSurfaceSet bem;
+        BEMSurfaceSet copy(bem);
         QVERIFY(copy.empty());
     }
 
     void bem_addSurface()
     {
-        FwdBem bem;
-        FwdBemSurface surf;
+        BEMSurfaceSet bem;
+        BEMSurface surf;
         surf.id = 1;
         surf.np = 100;
         surf.ntri = 50;
@@ -201,8 +198,8 @@ private slots:
 
     void bem_clear()
     {
-        FwdBem bem;
-        FwdBemSurface surf;
+        BEMSurfaceSet bem;
+        BEMSurface surf;
         surf.id = 1;
         bem.push_back(surf);
         bem.clear();
@@ -215,15 +212,15 @@ private slots:
         if (!QFile::exists(bemPath)) {
             QSKIP("BEM file not found");
         }
-        FwdBem bem(bemPath.toStdU16String());
+        BEMSurfaceSet bem(bemPath.toStdU16String());
         QVERIFY(!bem.empty());
         QVERIFY(bem.size() > 0);
     }
 
     void bem_transformInvTransform()
     {
-        FwdBem bem;
-        FwdBemSurface surf;
+        BEMSurfaceSet bem;
+        BEMSurface surf;
         surf.id = 1;
         surf.np = 3;
         surf.ntri = 1;
@@ -253,8 +250,8 @@ private slots:
 
     void bem_writeToBuffer()
     {
-        FwdBem bem;
-        FwdBemSurface surf;
+        BEMSurfaceSet bem;
+        BEMSurface surf;
         surf.id = FIFFV_BEM_SURF_ID_BRAIN;
         surf.np = 3;
         surf.ntri = 1;
@@ -270,11 +267,11 @@ private slots:
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("bem.fif").toStdU16String();
         QVERIFY(bem.write(path));
-        QCOMPARE(FwdBem(path).size(), 1);
+        QCOMPARE(BEMSurfaceSet(path).size(), 1);
     }
 
     //=========================================================================
-    // FwdSolution with real data
+    // Forward with real data
     //=========================================================================
     void fwd_readFromFile()
     {
@@ -282,7 +279,7 @@ private slots:
         if (!QFile::exists(fwdPath)) {
             QSKIP("Forward solution file not found");
         }
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         if (fwd.empty()) {
             QSKIP("Failed to read forward solution");
         }
@@ -296,7 +293,7 @@ private slots:
         VectorXi triplets = fwd.tripletSelection(testSel);
         QCOMPARE(triplets.size(), 6);
 
-        FwdSolution fwdMeg = fwd.pick_types(true, false);
+        Forward fwdMeg = fwd.pick_types(true, false);
         QVERIFY(fwdMeg.sol.data.rows() > 0);
     }
 
@@ -321,7 +318,7 @@ private slots:
         }
         info.bads.clear();
 
-        FwdSolution::restrict_gain_matrix(gain, info);
+        Forward::restrict_gain_matrix(gain, info);
         QCOMPARE(gain.rows(), nSensors);
     }
 
@@ -409,11 +406,11 @@ private slots:
     }
 
     //=========================================================================
-    // FwdClusterInfo
+    // ForwardClusterInfo
     //=========================================================================
     void clusterInfo_basic()
     {
-        FwdClusterInfo ci;
+        ForwardClusterInfo ci;
         ci.clusterVertnos.push_back(VectorXi::LinSpaced(5, 0, 4));
         ci.clusterVertnos.push_back(VectorXi::LinSpaced(3, 10, 12));
         QCOMPARE(ci.clusterVertnos.size(), 2);
@@ -467,14 +464,14 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSourceSpaces — additional coverage (transform, find_hemi)
+    // SourceSpaces — additional coverage (transform, find_hemi)
     //=========================================================================
     void sourceSpace_readAndTransform()
     {
         QString srcPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-oct-6-src.fif";
         if (!QFile::exists(srcPath))
             QSKIP("Source space file not found");
-        FwdSourceSpaces ss(srcPath.toStdU16String());
+        SourceSpaces ss(srcPath.toStdU16String());
         QVERIFY(!ss.empty());
 
         // Test hemisphere IDs
@@ -484,19 +481,19 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSolution — additional coverage
+    // Forward — additional coverage
     //=========================================================================
     void fwd_clusterForward()
     {
         QString fwdPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
         // Test pick_types for EEG only
-        FwdSolution fwdEeg = fwd.pick_types(false, true);
+        Forward fwdEeg = fwd.pick_types(false, true);
         QVERIFY(fwdEeg.sol.data.rows() > 0);
 
         // Test nchan, nsource accessors
@@ -513,7 +510,7 @@ private slots:
         int nSensors = 10;
         int nSources = 6; // 2 sources with 3 orientations each
 
-        FwdSolution fwd;
+        Forward fwd;
         fwd.source_ori = FIFFV_MNE_FREE_ORI;
         fwd.coord_frame = FIFFV_COORD_HEAD;
         fwd.nsource = 2;
@@ -543,7 +540,7 @@ private slots:
 
         // Test restrict_gain_matrix
         MatrixXd gain = fwd.sol.data;
-        FwdSolution::restrict_gain_matrix(gain, info);
+        Forward::restrict_gain_matrix(gain, info);
         QCOMPARE(gain.rows(), nSensors);
     }
 
@@ -779,11 +776,11 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSourceSpace — factory and operations
+    // SourceSpace — factory and operations
     //=========================================================================
     void sourceSpace_createFactory()
     {
-        auto sp = FwdSourceSpace::create_source_space(100);
+        auto sp = SourceSpace::create_source_space(100);
         QVERIFY(sp != nullptr);
         QCOMPARE(sp->np, 100);
         QCOMPARE(sp->nuse, 0);
@@ -791,7 +788,7 @@ private slots:
 
     void sourceSpace_enableAllSources()
     {
-        auto sp = FwdSourceSpace::create_source_space(50);
+        auto sp = SourceSpace::create_source_space(50);
         sp->enable_all_sources();
         QCOMPARE(sp->nuse, 50);
         QCOMPARE(sp->inuse.size(), 50);
@@ -801,7 +798,7 @@ private slots:
 
     void sourceSpace_isLeftHemi()
     {
-        FwdSourceSpace sp(10);
+        SourceSpace sp(10);
         sp.rr = MatrixX3f::Zero(10, 3);
         // All x < 0 → left hemisphere
         for (int i = 0; i < 10; ++i)
@@ -816,7 +813,7 @@ private slots:
 
     void sourceSpace_updateInuseAndRearrange()
     {
-        auto sp = FwdSourceSpace::create_source_space(10);
+        auto sp = SourceSpace::create_source_space(10);
         sp->enable_all_sources();
         QCOMPARE(sp->nuse, 10);
 
@@ -837,16 +834,16 @@ private slots:
 
     void sourceSpaces_appendAndAccess()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         QVERIFY(ss.empty());
 
-        FwdSourceSpace lh(5);
+        SourceSpace lh(5);
         lh.id = FIFFV_MNE_SURF_LEFT_HEMI;
         lh.rr = MatrixX3f::Zero(5, 3);
         for (int i = 0; i < 5; ++i)
             lh.rr(i, 0) = -0.05f;
 
-        FwdSourceSpace rh(5);
+        SourceSpace rh(5);
         rh.id = FIFFV_MNE_SURF_RIGHT_HEMI;
         rh.rr = MatrixX3f::Zero(5, 3);
         for (int i = 0; i < 5; ++i)
@@ -862,7 +859,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSolution — write/read roundtrip + to_fixed_ori
+    // Forward — write/read roundtrip + to_fixed_ori
     //=========================================================================
     void fwd_writeReadRoundtrip()
     {
@@ -870,14 +867,14 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
 
-        FwdSolution fwdOrig(fwdPath.toStdU16String());
+        Forward fwdOrig(fwdPath.toStdU16String());
         if (fwdOrig.empty())
             QSKIP("Failed to read forward solution");
 
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("round-trip-fwd.fif").toStdU16String();
         QVERIFY(fwdOrig.write(path));
-        const FwdSolution fwdRead(path);
+        const Forward fwdRead(path);
         QVERIFY(!fwdRead.empty());
         QCOMPARE(fwdRead.nchan, fwdOrig.nchan);
         QCOMPARE(fwdRead.nsource, fwdOrig.nsource);
@@ -889,7 +886,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
@@ -909,7 +906,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward solution file not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Failed to read forward solution");
 
@@ -981,7 +978,7 @@ private slots:
     }
 
     //=========================================================================
-    // MNE global / MNE wrapper / FwdSurfacePatch (0% coverage files)
+    // MNE global / MNE wrapper (0% coverage files)
     //=========================================================================
 
     void mneGlobal_buildInfo()
@@ -991,22 +988,6 @@ private slots:
 
         const char* hash = mne::build_hash();
         QVERIFY(hash != nullptr);
-    }
-
-    void mneSurfacePatch_construction()
-    {
-        // Default constructor with np > 0 exercises vert/border allocation + FwdSourceSpace creation
-        FwdSurfacePatch patch(10);
-        QCOMPARE(patch.vert.size(), 10);
-        QCOMPARE(patch.border.size(), 10);
-        QVERIFY(patch.s != nullptr);
-    }
-
-    void mneSurfacePatch_zeroSize()
-    {
-        // np <= 0 should not allocate
-        FwdSurfacePatch patch(0);
-        QCOMPARE(patch.vert.size(), 0);
     }
 
     void mne_setupCompensators()
@@ -1228,7 +1209,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSourceSpaces writeToStream / readFromStream roundtrip
+    // SourceSpaces writeToStream / readFromStream roundtrip
     //=========================================================================
 
     void sourceSpaces_writeReadRoundtrip()
@@ -1239,18 +1220,18 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward file not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         QVERIFY(fwd.src.size() >= 2);
 
         // mne.write_source_spaces round trip
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("round-trip-src.fif").toStdU16String();
         QVERIFY(fwd.src.write(path));
-        const FwdSourceSpaces back = FwdSourceSpaces::read(path, false).value();
+        const SourceSpaces back = SourceSpaces::read(path, false).value();
         QCOMPARE(back.size(), fwd.src.size());
         QCOMPARE(back[0].nuse, fwd.src[0].nuse);
         QCOMPARE(back.get_vertno()[1], fwd.src.get_vertno()[1]);
-        QCOMPARE(FwdSourceSpaces::read(path.parent_path() / "missing-src.fif").error().code, mne::ErrorCode::Io);
+        QCOMPARE(SourceSpaces::read(path.parent_path() / "missing-src.fif").error().code, mne::ErrorCode::Io);
     }
 
     void sourceSpaces_getVertno()
@@ -1261,7 +1242,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward file not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
 
         std::vector<VectorXi> vertno = fwd.src.get_vertno();
         QCOMPARE(vertno.size(), fwd.src.size());
@@ -1278,7 +1259,7 @@ private slots:
         if (!QFile::exists(fwdPath))
             QSKIP("Forward file not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         QVERIFY(fwd.src.size() >= 2);
 
         // find_source_space_hemi identifies hemisphere ID
@@ -1683,109 +1664,6 @@ private slots:
     }
 
     //=========================================================================
-    // FwdMshDisplaySurface coverage
-    //=========================================================================
-
-    void mshDisplaySurface_construction()
-    {
-        FwdMshDisplaySurface surf;
-        // Default ctor creates surface; np/ntri may be uninitialized
-        // Just verify we can construct without crashing
-        surf.np = 0;
-        surf.ntri = 0;
-        QCOMPARE(surf.np, 0);
-    }
-
-    void mshDisplaySurface_decideCurvDisplay()
-    {
-        FwdMshDisplaySurface surf;
-        surf.decide_curv_display("sulc");
-        // Should set curvature_color_mode based on name
-        QVERIFY(surf.curvature_color_mode >= 0);
-    }
-
-    void mshDisplaySurface_decideExtent()
-    {
-        FwdMshDisplaySurface surf;
-        // Setup minimal vertex data so decide_surface_extent can work
-        surf.np = 3;
-        // Assign coefficient wise. GCC loses track of a comma initializer feeding
-        // a dynamically sized matrix and reports a false -Wmaybe-uninitialized
-        // from inside Eigen.
-        surf.rr = MatrixXf::Zero(3, 3);
-        surf.rr(1, 0) = 1.0f;
-        surf.rr(1, 1) = 2.0f;
-        surf.rr(1, 2) = 3.0f;
-        surf.rr(2, 0) = -1.0f;
-        surf.rr(2, 1) = -2.0f;
-        surf.rr(2, 2) = -3.0f;
-        surf.decide_surface_extent("test");
-        // After deciding extent, minv/maxv should be set
-        QVERIFY(surf.minv(0) <= surf.maxv(0));
-    }
-
-    void mshDisplaySurface_setupCurvatureColors()
-    {
-        FwdMshDisplaySurface surf;
-        surf.np = 4;
-        surf.curv = VectorXf(4);
-        surf.curv << -0.5f, 0.2f, 0.0f, 0.8f;
-        surf.curvature_color_mode = 0; // SHOW_CURVATURE_NONE
-        surf.setup_curvature_colors();
-        QVERIFY(surf.vertex_colors.size() > 0);
-    }
-
-    void mshDisplaySurface_setupCurvatureOverlay()
-    {
-        FwdMshDisplaySurface surf;
-        surf.np = 3;
-        surf.curv = VectorXf(3);
-        surf.curv << -0.3f, 0.5f, 0.1f;
-        surf.curvature_color_mode = 1; // SHOW_CURVATURE_OVERLAY
-        surf.setup_curvature_colors();
-        QVERIFY(surf.vertex_colors.size() > 0);
-    }
-
-    //=========================================================================
-    // FwdMshDisplaySurface::scale coverage
-    //=========================================================================
-
-    void mshDisplaySurface_scale()
-    {
-        FwdMshDisplaySurface surf;
-        surf.np = 2;
-        // See mshDisplaySurface_decideExtent for why this is not a comma initializer.
-        surf.rr = MatrixXf::Zero(2, 3);
-        surf.rr(0, 0) = 1.0f;
-        surf.rr(0, 1) = 2.0f;
-        surf.rr(0, 2) = 3.0f;
-        surf.rr(1, 0) = 4.0f;
-        surf.rr(1, 1) = 5.0f;
-        surf.rr(1, 2) = 6.0f;
-        surf.minv = Eigen::Vector3f(0.0f, 1.0f, 2.0f);
-        surf.maxv = Eigen::Vector3f(4.0f, 5.0f, 6.0f);
-
-        Eigen::Vector3f scales(2.0f, 0.5f, 3.0f);
-        surf.scale(scales);
-
-        // Verify vertices scaled
-        QVERIFY(qAbs(surf.rr(0, 0) - 2.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.rr(0, 1) - 1.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.rr(0, 2) - 9.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.rr(1, 0) - 8.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.rr(1, 1) - 2.5f) < 1e-5f);
-        QVERIFY(qAbs(surf.rr(1, 2) - 18.0f) < 1e-5f);
-
-        // Verify bounds scaled
-        QVERIFY(qAbs(surf.minv(0) - 0.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.minv(1) - 0.5f) < 1e-5f);
-        QVERIFY(qAbs(surf.minv(2) - 6.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.maxv(0) - 8.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.maxv(1) - 2.5f) < 1e-5f);
-        QVERIFY(qAbs(surf.maxv(2) - 18.0f) < 1e-5f);
-    }
-
-    //=========================================================================
     // InvMeasDataSet::getValuesAtTime — interpolation branch (f1 < 1.0)
     //=========================================================================
 
@@ -2173,57 +2051,6 @@ private slots:
         // Actually: found = true only when (from & ~ignore) == 0. from=5, ~0=0xFFFF..→ 5≠0 → found stays false
         // So "if (!found) match = false" → false
         QVERIFY(!Events::match_event(cat, events, 0));
-    }
-
-    //=========================================================================
-    // FwdMshDisplaySurface — decide_curv_display additional branches
-    //=========================================================================
-
-    void mshDisplaySurface_decideCurvDisplayInflated()
-    {
-        FwdMshDisplaySurface surf;
-        surf.decide_curv_display("inflated");
-        QCOMPARE(surf.curvature_color_mode, 1); // SHOW_CURVATURE_OVERLAY
-    }
-
-    void mshDisplaySurface_decideCurvDisplayWhite()
-    {
-        FwdMshDisplaySurface surf;
-        surf.decide_curv_display("white");
-        QCOMPARE(surf.curvature_color_mode, 1);
-    }
-
-    void mshDisplaySurface_decideCurvDisplaySphere()
-    {
-        FwdMshDisplaySurface surf;
-        surf.decide_curv_display("sphere_reg");
-        QCOMPARE(surf.curvature_color_mode, 1);
-    }
-
-    void mshDisplaySurface_decideCurvDisplayPial()
-    {
-        FwdMshDisplaySurface surf;
-        surf.decide_curv_display("pial");
-        QCOMPARE(surf.curvature_color_mode, 0); // SHOW_CURVATURE_NONE
-    }
-
-    //=========================================================================
-    // FwdMshDisplaySurface — setup_curvature_colors with 4 components (RGBA)
-    //=========================================================================
-
-    void mshDisplaySurface_curvatureColorsRGBA()
-    {
-        FwdMshDisplaySurface surf;
-        surf.np = 2;
-        surf.curv = VectorXf(2);
-        surf.curv << 0.5f, -0.3f;
-        surf.nvertex_colors = 4;
-        surf.curvature_color_mode = 1; // overlay
-        surf.setup_curvature_colors();
-        QCOMPARE(surf.vertex_colors.size(), 2 * 4);
-        // Alpha channel (index 3, 7) should be 1.0
-        QVERIFY(qAbs(surf.vertex_colors(3) - 1.0f) < 1e-5f);
-        QVERIFY(qAbs(surf.vertex_colors(7) - 1.0f) < 1e-5f);
     }
 };
 

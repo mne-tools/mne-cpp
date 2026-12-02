@@ -29,7 +29,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -104,7 +104,7 @@ private:
 
     //=========================================================================================================
     /**
-     * Reads an ASCII triangle file and populates an FwdBemSurface.
+     * Reads an ASCII triangle file and populates an BEMSurface.
      *
      * @param[in] fileName  Path to the .tri file.
      * @param[in] id        BEM surface ID to assign.
@@ -115,11 +115,11 @@ private:
      * @return true on success.
      */
     bool readAsciiTriFile(const std::string& fileName, int id, float sigma,
-                          float shift, mne::FwdBemSurface& surf) const;
+                          float shift, mne::BEMSurface& surf) const;
 
     //=========================================================================================================
     /**
-     * Reads a FreeSurfer binary surface file and populates an FwdBemSurface.
+     * Reads a FreeSurfer binary surface file and populates an BEMSurface.
      *
      * @param[in] fileName  Path to the .surf file.
      * @param[in] id        BEM surface ID to assign.
@@ -130,7 +130,7 @@ private:
      * @return true on success.
      */
     bool readFreeSurferSurf(const std::string& fileName, int id, float sigma,
-                            float shift, mne::FwdBemSurface& surf) const;
+                            float shift, mne::BEMSurface& surf) const;
 
     //=========================================================================================================
     /**
@@ -139,7 +139,7 @@ private:
      * @param[in,out] surf   The surface to modify.
      * @param[in]     shift  Shift distance in meters.
      */
-    void shiftVertices(mne::FwdBemSurface& surf, float shift) const;
+    void shiftVertices(mne::BEMSurface& surf, float shift) const;
 
     //=========================================================================================================
     /**
@@ -152,7 +152,7 @@ private:
      *
      * @return true on success.
      */
-    bool exportPntFile(const mne::FwdBemSurface& surf,
+    bool exportPntFile(const mne::BEMSurface& surf,
                        const std::string& fileName) const;
 
     //=========================================================================================================
@@ -165,7 +165,7 @@ private:
      *
      * @return true on success.
      */
-    bool exportSurfFile(const mne::FwdBemSurface& surf,
+    bool exportSurfFile(const mne::BEMSurface& surf,
                         const std::string& fileName) const;
 
     //=========================================================================================================
@@ -173,7 +173,7 @@ private:
      * Computes and saves the BEM solution matrix
      * (mne_prepare_bem_model equivalent).
      *
-     * Uses the FwdBemModel to load the BEM geometry, compute the linear
+     * Uses the ConductorModel to load the BEM geometry, compute the linear
      * collocation solution, and writes the result as a -sol.fif file.
      *
      * @param[in] bemFile   Path to the BEM geometry FIFF file.

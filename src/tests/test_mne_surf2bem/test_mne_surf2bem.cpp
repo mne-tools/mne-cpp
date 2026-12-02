@@ -16,7 +16,7 @@
  *             - Single FreeSurfer surface conversion to FIFF BEM file
  *             - Multiple surface conversion with BEM IDs
  *             - FreeSurferSurface topology checks
- *             - Output BEM file validation via FwdBem::read()
+ *             - Output BEM file validation via BEMSurfaceSet::read()
  *             - Oracles from MNE-Python's mne_surf2bem port, mne.bem._surfaces_to_bem (data/): three layers with
  *               their own conductivities, ASCII triangle files numbered as mri_make_bem_surfaces writes them and
  *               plain, and a vertex shift along the normals as MNE-C does it
@@ -29,8 +29,8 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -371,12 +371,12 @@ void TestMneSurf2Bem::testSingleSurfConversion()
     QVERIFY2(fi.size() > 1024,
              "Output FIFF file too small — conversion may have failed");
 
-    // Read back with FwdBem and validate
-    FwdBem bem(outputFif.toStdU16String());
+    // Read back with BEMSurfaceSet and validate
+    BEMSurfaceSet bem(outputFif.toStdU16String());
     if (bem.size() > 0) {
         QVERIFY2(bem.size() == 1,
                  "Should contain exactly 1 BEM surface");
-        const FwdBemSurface& surf = bem[0];
+        const BEMSurface& surf = bem[0];
         QVERIFY2(surf.id == 1,
                  "BEM surface id should be 1 (brain)");
         QVERIFY2(surf.np > 0,
@@ -441,8 +441,8 @@ void TestMneSurf2Bem::testMultiSurfConversion()
     QVERIFY2(fi.size() > 4096,
              "Multi-surface FIFF file too small");
 
-    // Read back with FwdBem
-    FwdBem bem(outputFif.toStdU16String());
+    // Read back with BEMSurfaceSet
+    BEMSurfaceSet bem(outputFif.toStdU16String());
     if (bem.size() > 0) {
         QVERIFY2(bem.size() == 3,
                  "Should contain exactly 3 BEM surfaces");
@@ -511,7 +511,7 @@ void TestMneSurf2Bem::testSurfConversionWithCheck()
              "Output FIFF file should exist after checked conversion");
 
     // Read back
-    FwdBem bem(outputFif.toStdU16String());
+    BEMSurfaceSet bem(outputFif.toStdU16String());
     if (bem.size() > 0) {
         QCOMPARE(bem.size(), 3);
     }
@@ -584,14 +584,14 @@ int TestMneSurf2Bem::run(const QStringList& args)
 
 void TestMneSurf2Bem::compareBem(const QString& made, const QString& reference, float scale)
 {
-    auto bem = FwdBem::read(path_from_utf8(made.toStdString()));
+    auto bem = BEMSurfaceSet::read(path_from_utf8(made.toStdString()));
     QVERIFY2(bem.has_value(), qPrintable(m_sLastOutput));
-    auto ref = FwdBem::read(path_from_utf8(reference.toStdString()));
+    auto ref = BEMSurfaceSet::read(path_from_utf8(reference.toStdString()));
     QVERIFY(ref.has_value());
     QCOMPARE(bem->size(), ref->size());
     for (std::size_t k = 0; k < ref->size(); ++k) {
-        const FwdBemSurface& surf = (*bem)[k];
-        const FwdBemSurface& expected = (*ref)[k];
+        const BEMSurface& surf = (*bem)[k];
+        const BEMSurface& expected = (*ref)[k];
         QCOMPARE(surf.id, expected.id);
         QCOMPARE(surf.np, expected.np);
         QCOMPARE(surf.ntri, expected.ntri);
@@ -641,7 +641,7 @@ void TestMneSurf2Bem::testTriOracle()
     const QString meters = m_tempDir.filePath("tri_meters-bem.fif");
     QCOMPARE(run({"--tri", dataFile("head_plain.tri"), "--id", "4", "--meters", "--coordf", "4", "--fif", meters}), 0);
     compareBem(meters, dataFile("tri_reference.fif"), 1000.0f);
-    auto bem = FwdBem::read(path_from_utf8(meters.toStdString()));
+    auto bem = BEMSurfaceSet::read(path_from_utf8(meters.toStdString()));
     QVERIFY(bem.has_value());
     QCOMPARE((*bem)[0].coord_frame, 4);
 }

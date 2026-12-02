@@ -52,7 +52,7 @@ The documented classes this example uses most:
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`InvLabelTimeCourse`](../../api/inv/inv-label-time-course.mdx) | Inverse |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
-| [`FwdSolution`](../../api/fwd/fwd-solution.mdx) | Forward |
+| [`Forward`](../../api/fwd/forward.mdx) | Forward |
 | [`InvMinimumNorm`](../../api/inv/inv-minimum-norm.mdx) | Inverse |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
@@ -60,10 +60,10 @@ The documented classes this example uses most:
 
 - [Covariance](../../api/core/covariance.mdx)
 - [Label](../../api/fs/label.mdx)
-- [FwdClusterInfo](../../api/fwd/fwd-cluster-info.mdx)
+- [ForwardClusterInfo](../../api/fwd/forward-cluster-info.mdx)
 - [FwdRegionDataOut](../../api/fwd/fwd-region-data-out.mdx)
 - [FwdRegionData](../../api/fwd/fwd-region-data.mdx)
-- [FwdSolution](../../api/fwd/fwd-solution.mdx)
+- [Forward](../../api/fwd/forward.mdx)
 - [InvConnectivity](../../api/inv/inv-connectivity.mdx)
 - [InvConvenience](../../api/inv/inv-convenience.mdx)
 - [InvCorticalMap](../../api/inv/inv-cortical-map.mdx)
@@ -133,10 +133,10 @@ The documented classes this example uses most:
 #include <mne/inv/sparse/inv_gamma_map.h>
 #include <mne/inv/sparse/inv_mxne.h>
 #include <mne/inv/sparse/inv_tf_mxne.h>
-#include <mne/fwd/fwd_cluster_info.h>
+#include <mne/fwd/forward_cluster_info.h>
 #include <mne/inv/inv_cortical_map.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -470,7 +470,7 @@ int main(int argc, char* argv[])
     Label v1;
     Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
     const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
-    const FwdSolution fwd = FwdSolution(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
+    const Forward fwd = Forward(fwdPath).pick_regions({v1}); // 70 sources x 3 orientations
     const Covariance noiseCov = read_cov((data + "/MEG/sample/sample_audvis-cov.fif").toStdString()).value();
     const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0).value(); // "Left Auditory"
 
@@ -498,7 +498,7 @@ int main(int argc, char* argv[])
     InvMinimumNorm mne(inverse, lambda2, "MNE");
     mne.doInverseSetup(evoked.nave);
     const MatrixXd& kernel = mne.getKernel(); // 210 source components x 364 good channels
-    const FwdSolution goodFwd = fwd.pick_channels(inverse.noise_cov.names);
+    const Forward goodFwd = fwd.pick_channels(inverse.noise_cov.names);
     const MatrixXd resolution = InvResolutionMatrix::compute(kernel, goodFwd.sol.data);
     //! [inv_resolution_matrix_usage]
     // mne.minimum_norm.make_inverse_resolution_matrix(fwd, inv, "MNE", 1/9): 210 x 210, Frobenius norm 6.13353
@@ -524,8 +524,8 @@ int main(int argc, char* argv[])
     // squared Euclidean distance makes each centroid the mean of its sources)
     const FreeSurferAnnotationSet aparc((data + "/subjects/sample/label/lh.aparc.annot").toStdU16String(), (data + "/subjects/sample/label/rh.aparc.annot").toStdU16String());
     MatrixXd clusterMean; // 3 x 70 sources -> 3 x nClusters, averaging per orientation
-    const FwdSolution clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
-    const FwdClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
+    const Forward clustered = fwd.cluster_forward_solution(aparc, 20, clusterMean, Covariance(), Info(), "sqeuclidean");
+    const ForwardClusterInfo& clusters = clustered.src.hemisphereAt(0)->cluster_info;
     int assigned = 0;
     for (const VectorXi& members : clusters.clusterVertnos) {
         assigned += static_cast<int>(members.size());
@@ -533,7 +533,7 @@ int main(int argc, char* argv[])
     const bool written = clusters.write(tmp.filePath("v1-clusters.txt").toStdU16String()); // plus centroids_v1-clusters.txt
     //! [mne_cluster_info_usage]
     ok &= expect(written && clustered.isClustered() && clusters.numClust() == clustered.nsource && assigned == 70 && clusters.numClust() >= 4 && (clustered.sol.data - fwd.sol.data * clusterMean).norm() <= 1e-9 * fwd.sol.data.norm() && QFile::exists(tmp.filePath("centroids_v1-clusters.txt")),
-                 "FwdClusterInfo: every V1 source in one cluster, clustered gain is the cluster mean");
+                 "ForwardClusterInfo: every V1 source in one cluster, clustered gain is the cluster mean");
 
     //! [mne_inverse_cluster_kernel]
     // The same clustering on the inverse kernel: one x/y/z column triple per cluster of the transposed kernel
@@ -591,7 +591,7 @@ int main(int argc, char* argv[])
     //! [inv_sparse_usage]
     // Whitened data and a gain per nAm make the noise level 1, as mne.inverse_sparse.mixed_norm does.
     const auto [whitener, rank] = compute_whitener(inverse.noise_cov); // rank 360: 364 channels minus 4 projectors
-    const FwdSolution fixedFwd = FwdSolution(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
+    const Forward fixedFwd = Forward(fwdPath, {.force_fixed = true, .surf_ori = true}).pick_regions({v1}).pick_channels(inverse.noise_cov.names);
     const MatrixXd gain = whitener * fixedFwd.sol.data * 1e-9;
     const MatrixXd measured = whitener * evoked.pick_channels(inverse.noise_cov.names).data.middleCols(170, 40); // 83-148 ms
     const double alphaMax = (gain.transpose() * measured).rowwise().norm().maxCoeff();

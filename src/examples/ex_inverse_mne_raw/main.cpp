@@ -27,10 +27,10 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/evoked.h>
 #include <mne/io/io.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
@@ -104,10 +104,10 @@ namespace
  *
  * @return One list of vertices per source of the hemisphere.
  */
-std::vector<Eigen::VectorXi> sourceVertices(const FwdSourceSpaces& src, int hemi)
+std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
 {
     std::vector<Eigen::VectorXi> vertices;
-    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
         return vertices;
     }
@@ -205,12 +205,12 @@ Eigen::VectorXf spreadOverSurface(const FreeSurferSurface& surface, const std::v
  *
  * @return The name, e.g. "lh G_temp_sup-Lateral" or "rh vertex 1234".
  */
-std::string sourceName(const FwdSourceSpaces& src, Eigen::Index source)
+std::string sourceName(const SourceSpaces& src, Eigen::Index source)
 {
     const Eigen::Index nLh = src.size() > 0 ? src[0].vertno.size() : 0;
     const int hemi = source < nLh ? 0 : 1;
     const Eigen::Index k = source - (hemi == 0 ? 0 : nLh);
-    const FwdHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
+    const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere || k >= hemisphere->vertno.size()) {
         return std::format("source {}", source);
     }
@@ -234,7 +234,7 @@ std::string sourceName(const FwdSourceSpaces& src, Eigen::Index source)
  *
  * @return Whether the figures were written.
  */
-bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const FwdSourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
+bool writeSourceEstimateFigures(const InvSourceEstimate& stc, const SourceSpaces& src, FreeSurferSurfaceSet& surfaces, const std::string& method, const std::string& what)
 {
     if (stc.data.size() == 0 || stc.times.size() != stc.data.cols() || src.size() == 0) {
         return false;
@@ -697,7 +697,7 @@ int main(int argc, char* argv[])
     //
     // Load data
     //
-    FwdSolution t_Fwd(t_fileFwd);
+    Forward t_Fwd(t_fileFwd);
     if (t_Fwd.empty())
         return 1;
 

@@ -53,7 +53,7 @@ InvPwlRapMusic::InvPwlRapMusic()
 
 //=============================================================================================================
 
-InvPwlRapMusic::InvPwlRapMusic(FwdSolution& p_pFwd, bool p_bSparsed, int p_iN, double p_dThr)
+InvPwlRapMusic::InvPwlRapMusic(Forward& p_pFwd, bool p_bSparsed, int p_iN, double p_dThr)
 : InvRapMusic(p_pFwd, p_bSparsed, p_iN, p_dThr)
 {
     //Init

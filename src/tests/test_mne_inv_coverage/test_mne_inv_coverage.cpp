@@ -14,17 +14,17 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_patch_info.h>
-#include <mne/fwd/fwd_surface_or_volume.h>
-#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/source_space/source_patch.h>
+#include <mne/fwd/surface/surface_or_volume.h>
+#include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
@@ -75,14 +75,14 @@ private slots:
     void testCheckChNamesMismatch();
     void testCheckChNamesEmpty();
 
-    // --- FwdBem ---
+    // --- BEMSurfaceSet ---
     void testReadBemFromFile();
     void testBemSurfaceProperties();
     void testBemSurfaceNormals();
     void testBemSurfaceGeometryOfSmallMesh();
     void testReadBemRejectsDamagedSurfaces();
 
-    // --- FwdSourceSpaces ---
+    // --- SourceSpaces ---
     void testSourceSpaceFromFile();
     void testSourceSpaceVertexCount();
     void testSourceSpaceHemispheres();
@@ -92,7 +92,7 @@ private slots:
     void testSourceEstimateTimeSampling();
     void testSourceEstimateReduce();
 
-    // --- FwdSolution ---
+    // --- Forward ---
     void testForwardSolutionFromFile();
     void testForwardSolutionDimensions();
     void testForwardSolutionPickChannelTypes();
@@ -209,7 +209,7 @@ void TestMneInvCoverage::testCheckChNamesEmpty()
 }
 
 //=============================================================================================================
-// FwdBem
+// BEMSurfaceSet
 //=============================================================================================================
 
 void TestMneInvCoverage::testReadBemFromFile()
@@ -217,7 +217,7 @@ void TestMneInvCoverage::testReadBemFromFile()
     QVERIFY2(QFile::exists(bemPath()),
              qPrintable(QString("BEM test data not found: %1").arg(bemPath())));
 
-    const FwdBem bem(bemPath().toStdU16String());
+    const BEMSurfaceSet bem(bemPath().toStdU16String());
 
     QVERIFY(bem.size() > 0);
 }
@@ -227,9 +227,9 @@ void TestMneInvCoverage::testBemSurfaceProperties()
     QVERIFY2(QFile::exists(bemPath()),
              qPrintable(QString("BEM test data not found: %1").arg(bemPath())));
 
-    const FwdBem bem(bemPath().toStdU16String());
+    const BEMSurfaceSet bem(bemPath().toStdU16String());
 
-    const FwdBemSurface& surf = bem[0];
+    const BEMSurface& surf = bem[0];
     QVERIFY(surf.np > 0);
     QVERIFY(surf.ntri > 0);
     QCOMPARE(surf.rr.rows(), (Eigen::Index)surf.np);
@@ -243,9 +243,9 @@ void TestMneInvCoverage::testBemSurfaceNormals()
     QVERIFY2(QFile::exists(bemPath()),
              qPrintable(QString("BEM test data not found: %1").arg(bemPath())));
 
-    const FwdBem bem(bemPath().toStdU16String());
+    const BEMSurfaceSet bem(bemPath().toStdU16String());
 
-    const FwdBemSurface& surf = bem[0];
+    const BEMSurface& surf = bem[0];
     // Normals should be present and unit length
     QCOMPARE(surf.nn.rows(), (Eigen::Index)surf.np);
     for (int i = 0; i < qMin(100, surf.np); i++) {
@@ -257,7 +257,7 @@ void TestMneInvCoverage::testBemSurfaceNormals()
 void TestMneInvCoverage::testBemSurfaceGeometryOfSmallMesh()
 {
     // One triangle and an unused fourth vertex: more vertices than triangles
-    FwdBemSurface surf;
+    BEMSurface surf;
     surf.np = 4;
     surf.ntri = 1;
     surf.rr = Eigen::MatrixX3f::Zero(4, 3);
@@ -287,8 +287,8 @@ void TestMneInvCoverage::testBemSurfaceGeometryOfSmallMesh()
 void TestMneInvCoverage::testReadBemRejectsDamagedSurfaces()
 {
     // A file whose surface counts disagree with its data is refused, not thrown out of or half-read
-    const auto damaged = [](void (*damage)(FwdBemSurface&)) {
-        FwdBemSurface good;
+    const auto damaged = [](void (*damage)(BEMSurface&)) {
+        BEMSurface good;
         good.np = 3;
         good.ntri = 1;
         good.coord_frame = FIFFV_COORD_MRI;
@@ -296,27 +296,27 @@ void TestMneInvCoverage::testReadBemRejectsDamagedSurfaces()
         good.nn = good.rr;
         good.itris = Eigen::MatrixX3i(1, 3);
         good.itris << 0, 1, 2;
-        FwdBemSurface bad = good;
+        BEMSurface bad = good;
         damage(bad);
-        FwdBem source;
+        BEMSurfaceSet source;
         source.push_back(good);
         source.push_back(bad);
         QTemporaryDir dir;
         const std::filesystem::path path = dir.filePath("bem.fif").toStdU16String();
         if (!source.write(path))
             return std::optional<mne::ErrorCode>(mne::ErrorCode::Io);
-        auto bem = FwdBem::read(path);
+        auto bem = BEMSurfaceSet::read(path);
         return bem ? (bem->size() == 2 ? std::optional<mne::ErrorCode>() : std::optional(mne::ErrorCode::NotFound)) : std::optional(bem.error().code);
     };
-    QCOMPARE(damaged([](FwdBemSurface&) {}), std::nullopt);
-    QCOMPARE(damaged([](FwdBemSurface& s) { s.np = 4; }), mne::ErrorCode::Format);
-    QCOMPARE(damaged([](FwdBemSurface& s) { s.ntri = 2; }), mne::ErrorCode::Format);
-    QCOMPARE(damaged([](FwdBemSurface& s) { s.nn = Eigen::MatrixX3f::Zero(2, 3); }), mne::ErrorCode::Format);
-    QCOMPARE(FwdBem::read(std::filesystem::path("no-such-bem.fif")).error().code, mne::ErrorCode::Io);
+    QCOMPARE(damaged([](BEMSurface&) {}), std::nullopt);
+    QCOMPARE(damaged([](BEMSurface& s) { s.np = 4; }), mne::ErrorCode::Format);
+    QCOMPARE(damaged([](BEMSurface& s) { s.ntri = 2; }), mne::ErrorCode::Format);
+    QCOMPARE(damaged([](BEMSurface& s) { s.nn = Eigen::MatrixX3f::Zero(2, 3); }), mne::ErrorCode::Format);
+    QCOMPARE(BEMSurfaceSet::read(std::filesystem::path("no-such-bem.fif")).error().code, mne::ErrorCode::Io);
 }
 
 //=============================================================================================================
-// FwdSourceSpaces
+// SourceSpaces
 //=============================================================================================================
 
 void TestMneInvCoverage::testSourceSpaceFromFile()
@@ -325,7 +325,7 @@ void TestMneInvCoverage::testSourceSpaceFromFile()
              qPrintable(QString("Source space not found: %1").arg(srcPath())));
 
 
-    const FwdSourceSpaces srcSpaces = FwdSourceSpaces::read(srcPath().toStdU16String()).value();
+    const SourceSpaces srcSpaces = SourceSpaces::read(srcPath().toStdU16String()).value();
 
     QVERIFY(srcSpaces.size() >= 2); // left + right hemispheres
 }
@@ -336,10 +336,10 @@ void TestMneInvCoverage::testSourceSpaceVertexCount()
              qPrintable(QString("Source space not found: %1").arg(srcPath())));
 
 
-    const FwdSourceSpaces srcSpaces = FwdSourceSpaces::read(srcPath().toStdU16String()).value();
+    const SourceSpaces srcSpaces = SourceSpaces::read(srcPath().toStdU16String()).value();
 
     for (int i = 0; i < srcSpaces.size(); i++) {
-        const FwdSourceSpace& sp = srcSpaces[i];
+        const SourceSpace& sp = srcSpaces[i];
         QVERIFY(sp.np > 0);
         QVERIFY(sp.nuse > 0);
         QVERIFY(sp.nuse <= sp.np);
@@ -353,7 +353,7 @@ void TestMneInvCoverage::testSourceSpaceHemispheres()
              qPrintable(QString("Source space not found: %1").arg(srcPath())));
 
 
-    const FwdSourceSpaces srcSpaces = FwdSourceSpaces::read(srcPath().toStdU16String()).value();
+    const SourceSpaces srcSpaces = SourceSpaces::read(srcPath().toStdU16String()).value();
 
     if (srcSpaces.size() >= 2) {
         // Check hemisphere labels
@@ -412,7 +412,7 @@ void TestMneInvCoverage::testSourceEstimateReduce()
 }
 
 //=============================================================================================================
-// FwdSolution
+// Forward
 //=============================================================================================================
 
 void TestMneInvCoverage::testForwardSolutionFromFile()
@@ -420,7 +420,7 @@ void TestMneInvCoverage::testForwardSolutionFromFile()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    FwdSolution fwd(fwdPath().toStdU16String());
+    Forward fwd(fwdPath().toStdU16String());
     QVERIFY(!fwd.sol.empty());
     QVERIFY(fwd.nsource > 0);
     QVERIFY(fwd.nchan > 0);
@@ -431,7 +431,7 @@ void TestMneInvCoverage::testForwardSolutionDimensions()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    FwdSolution fwd(fwdPath().toStdU16String());
+    Forward fwd(fwdPath().toStdU16String());
 
     // sol should be nchan x (nsource * source_ori)
     QVERIFY(fwd.sol.data.rows() > 0);
@@ -444,13 +444,13 @@ void TestMneInvCoverage::testForwardSolutionPickChannelTypes()
     QVERIFY2(QFile::exists(fwdPath()),
              qPrintable(QString("Forward solution not found: %1").arg(fwdPath())));
 
-    FwdSolution fwd(fwdPath().toStdU16String());
+    Forward fwd(fwdPath().toStdU16String());
 
     // Pick MEG only
     Raw raw = read_raw_fif(rawPath().toStdString()).value();
     Info info = raw.info;
 
-    FwdSolution fwdMeg = fwd.pick_channels(info.ch_names);
+    Forward fwdMeg = fwd.pick_channels(info.ch_names);
     QVERIFY(fwdMeg.nchan > 0);
     QVERIFY(fwdMeg.nchan <= fwd.nchan);
 }
@@ -503,7 +503,7 @@ void TestMneInvCoverage::testMinNormSetup()
              "Required test data files not found (fwd, cov, or ave)");
 
     // Load forward solution
-    FwdSolution fwd(fwdPath().toStdU16String());
+    Forward fwd(fwdPath().toStdU16String());
     QVERIFY2(!fwd.sol.empty(), "Could not load forward solution");
 
     // Load raw info
@@ -526,7 +526,7 @@ void TestMneInvCoverage::testMinNormCalculateInverse()
              "Required test data files not found (fwd, cov, or ave)");
 
     // Load data
-    FwdSolution fwd(fwdPath().toStdU16String());
+    Forward fwd(fwdPath().toStdU16String());
     QVERIFY2(!fwd.sol.empty(), "Could not load forward solution");
 
     Raw raw = read_raw_fif(rawPath().toStdString()).value();

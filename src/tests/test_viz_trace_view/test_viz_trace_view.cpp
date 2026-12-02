@@ -1116,7 +1116,7 @@ void test_trace_frame()
 
 
 // A host that counts what the view asks of it
-class FakeSurface : public Surface
+class FakeSurface : public RenderSurface
 {
 public:
     void request_update() override

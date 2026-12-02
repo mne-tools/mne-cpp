@@ -25,7 +25,7 @@
 #include "../figures/text_metrics.h"
 #include "../figures/theme.h"
 #include "../forms/settings_form.h"
-#include "../host/surface.h"
+#include "../host/render_surface.h"
 #include "../viz_global.h"
 
 //=============================================================================================================
@@ -73,7 +73,7 @@ class Panel;
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT FormView : public SurfaceClient
+class VIZSHARED_EXPORT FormView : public RenderSurfaceClient
 {
 public:
     //=========================================================================================================
@@ -272,7 +272,7 @@ public:
      */
     DisplayList draw() const;
 
-    void resize(const SurfaceSize& size) override;
+    void resize(const RenderSurfaceSize& size) override;
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;

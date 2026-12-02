@@ -8,8 +8,8 @@
  * @since    0.1.0
  * @date     March, 2026
  * @brief    Data-driven tests exercising the fwd library with real BEM/source/forward data files.
- *           Reads BEM models, BEM solutions, forward solutions, and exercises FwdBemModel,
- *           FwdCoilSet, ComputeFwdSettings, and sphere model computations.
+ *           Reads BEM models, BEM solutions, forward solutions, and exercises ConductorModel,
+ *           SensorCoilSet, ForwardSolverSettings, and sphere model computations.
  */
 //=============================================================================================================
 
@@ -29,18 +29,18 @@
 #include <mne/core/transform.h>
 #include <mne/core/info.h>
 
-#include <mne/fwd/fwd_solution.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/forward.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_bem_solution.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_coil.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/fwd_eeg_sphere_model_set.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/bem/bem_coil_solution.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/compute/sensor_coil.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/bem/eeg_sphere_model_set.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -73,7 +73,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdBemModel: load single-layer BEM surfaces
+    // ConductorModel: load single-layer BEM surfaces
     //=========================================================================
     void bemModel_loadSingleLayer()
     {
@@ -84,7 +84,7 @@ private slots:
         if (!QFile::exists(path))
             QSKIP("BEM file not found");
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(path.toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(path.toStdU16String());
         QVERIFY(model != nullptr);
 
         QVERIFY(model->nsurf > 0);
@@ -98,7 +98,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdBemModel: load three-layer BEM surfaces
+    // ConductorModel: load three-layer BEM surfaces
     //=========================================================================
     void bemModel_loadThreeLayer()
     {
@@ -109,7 +109,7 @@ private slots:
         if (!QFile::exists(path))
             QSKIP("3-layer BEM file not found");
 
-        auto model = FwdBemModel::fwd_bem_load_three_layer_surfaces(path.toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_three_layer_surfaces(path.toStdU16String());
         QVERIFY(model != nullptr);
         QCOMPARE(model->nsurf, 3);
 
@@ -120,7 +120,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdBemModel: load with generic surface loader
+    // ConductorModel: load with generic surface loader
     //=========================================================================
     void bemModel_loadSurfaces()
     {
@@ -131,13 +131,13 @@ private slots:
         if (!QFile::exists(path))
             QSKIP("BEM file not found");
 
-        auto model = FwdBemModel::fwd_bem_load_surfaces(path.toStdU16String(), {FIFFV_BEM_SURF_ID_BRAIN});
+        auto model = ConductorModel::fwd_bem_load_surfaces(path.toStdU16String(), {FIFFV_BEM_SURF_ID_BRAIN});
         QVERIFY(model != nullptr);
         QVERIFY(model->nsurf > 0);
     }
 
     //=========================================================================
-    // FwdBemModel: load BEM solution
+    // ConductorModel: load BEM solution
     //=========================================================================
     void bemModel_loadSolution()
     {
@@ -149,7 +149,7 @@ private slots:
         if (!QFile::exists(bemPath) || !QFile::exists(solPath))
             QSKIP("BEM files not found");
 
-        auto model = FwdBemModel::fwd_bem_load_homog_surface(bemPath.toStdU16String());
+        auto model = ConductorModel::fwd_bem_load_homog_surface(bemPath.toStdU16String());
         QVERIFY(model != nullptr);
 
         int result = model->fwd_bem_load_recompute_solution(
@@ -171,7 +171,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution file not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(fwd.nchan > 0);
         QVERIFY(fwd.nsource > 0);
@@ -203,7 +203,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -215,7 +215,7 @@ private slots:
         StringList megNames;
         for (int i = 0; i < megIdx.size(); ++i)
             megNames.push_back(fwd.info.ch_names[megIdx(i)]);
-        FwdSolution fwdMeg = fwd.pick_channels(megNames);
+        Forward fwdMeg = fwd.pick_channels(megNames);
         QCOMPARE(fwdMeg.nchan, (int)megIdx.size());
         QCOMPARE(fwdMeg.nsource, fwd.nsource); // sources unchanged
     }
@@ -233,7 +233,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -244,7 +244,7 @@ private slots:
         StringList eegNames;
         for (int i = 0; i < eegIdx.size(); ++i)
             eegNames.push_back(fwd.info.ch_names[eegIdx(i)]);
-        FwdSolution fwdEeg = fwd.pick_channels(eegNames);
+        Forward fwdEeg = fwd.pick_channels(eegNames);
         QCOMPARE(fwdEeg.nchan, (int)eegIdx.size());
     }
 
@@ -261,7 +261,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -284,7 +284,7 @@ private slots:
         if (!fwdFile.exists() || !rawFile.exists())
             QSKIP("Files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 
@@ -310,7 +310,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space not found");
 
-        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
+        const SourceSpaces srcSpace = SourceSpaces::read(path.toStdU16String(), false).value();
         QCOMPARE(srcSpace.size(), 2);
 
         // Check vertices consistency
@@ -326,7 +326,7 @@ private slots:
     }
 
     //=========================================================================
-    // BEM surfaces via FwdBem: verify triangle data computation
+    // BEM surfaces via BEMSurfaceSet: verify triangle data computation
     //=========================================================================
     void mneBem_triangleDataFromFile()
     {
@@ -338,10 +338,10 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        FwdBem bem(path.toStdU16String());
+        BEMSurfaceSet bem(path.toStdU16String());
         QVERIFY(bem.size() > 0);
 
-        FwdBemSurface& surf = bem[0];
+        BEMSurface& surf = bem[0];
         bool ok = surf.addTriangleData();
         QVERIFY(ok);
 
@@ -441,14 +441,14 @@ private slots:
     }
 
     //=========================================================================
-    // ComputeFwdSettings: set paths from real data
+    // ForwardSolverSettings: set paths from real data
     //=========================================================================
     void computeFwdSettings_withRealPaths()
     {
         if (!hasData())
             QSKIP("No test data");
 
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         settings.measname = (m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString();
         settings.srcname = (m_sDataPath + "/subjects/sample/bem/sample-oct-6-src.fif").toStdString();
         settings.bemname = (m_sDataPath + "/subjects/sample/bem/sample-5120-bem.fif").toStdString();
@@ -466,12 +466,12 @@ private slots:
     }
 
     //=========================================================================
-    // FwdCoilSet: create default MEG coils
+    // SensorCoilSet: create default MEG coils
     //=========================================================================
     void coilSet_createFromTemplate()
     {
         // No channels give an empty coil set, not a null one
-        FwdCoilSet coilDefs;
+        SensorCoilSet coilDefs;
         auto coils = coilDefs.create_meg_coils(std::vector<ChannelInfo>(), 0, FWD_COIL_ACCURACY_NORMAL);
         QVERIFY(coils);
         QCOMPARE(coils->ncoil(), 0);

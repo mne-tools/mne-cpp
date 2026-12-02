@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    SurfaceView shows any toolkit-free viz::SurfaceClient in a QRhiWidget.
+ * @brief    SurfaceView shows any toolkit-free viz::RenderSurfaceClient in a QRhiWidget.
  *
- * The widget is the viz::Surface of its client: it forwards its size, mouse, wheel and key events and tooltip
+ * The widget is the viz::RenderSurface of its client: it forwards its size, mouse, wheel and key events and tooltip
  * requests, ticks the client's animations and renders the client's GpuFrame with RhiFrameRenderer.
  */
 
@@ -46,7 +46,7 @@ class QRhiRenderTarget;
 
 namespace mne::viz
 {
-class SurfaceClient;
+class RenderSurfaceClient;
 } // namespace mne::viz
 
 //=============================================================================================================
@@ -58,7 +58,7 @@ namespace mne::viz::qt
 
 //=============================================================================================================
 /**
- * @brief A QRhiWidget that hosts any viz::SurfaceClient, e.g. a viz::TraceBrowserClient.
+ * @brief A QRhiWidget that hosts any viz::RenderSurfaceClient, e.g. a viz::TraceBrowserClient.
  *
  * @since 3.0.0
  */
@@ -93,7 +93,7 @@ public:
      *
      * @since 3.0.0
      */
-    void setClient(viz::SurfaceClient* client);
+    void setClient(viz::RenderSurfaceClient* client);
 
     //=========================================================================================================
     /**
@@ -101,7 +101,7 @@ public:
      *
      * @since 3.0.0
      */
-    viz::SurfaceClient* client() const;
+    viz::RenderSurfaceClient* client() const;
 
     //=========================================================================================================
     /**

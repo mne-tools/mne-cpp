@@ -26,9 +26,9 @@
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/coregistration_panel.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_project_to_surface.h>
-#include <mne/fwd/fwd_icp.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/surface/surface_projector.h>
+#include <mne/fwd/surface/coregistration.h>
 #include <mne/base/string_utils.h>
 #include <mne/base/thread_pool.h>
 #include <mne/io/fiff/fiff_trans_io.h>
@@ -265,7 +265,7 @@ void CoRegistration::onChangeSelectedBem(const QString& sText)
         if (bemDataModel->getModelName() == sText && sText != m_sCurrentSelectedBem) {
             // update current selected Bem
             pBemDataModel = qSharedPointerCast<BemDataModel>(bemDataModel);
-            m_pBem = std::shared_ptr<FwdBem>(pBemDataModel->getBem());
+            m_pBem = std::shared_ptr<BEMSurfaceSet>(pBemDataModel->getBem());
             m_sCurrentSelectedBem = sText;
 
             // send event to 3DView etc.
@@ -489,7 +489,7 @@ void CoRegistration::onFitFiducials()
     }
 
     // align fiducials
-    if (!mne::fitMatchedPoints(matHead, matMri, matTrans, fScale, bScale, vecWeights)) {
+    if (!mne::Coregistration::fitMatchedPoints(matHead, matMri, matTrans, fScale, bScale, vecWeights)) {
         Log::warning("Point cloud registration not succesfull.");
     }
 
@@ -581,7 +581,7 @@ void CoRegistration::setIcpProperties()
 
 mne::Transform CoRegistration::computeICP(mne::Transform transInit,
                                           DigPointSet digSetHead,
-                                          FwdBem bemHead)
+                                          BEMSurfaceSet bemHead)
 {
     // get values from members
     m_ParameterMutex.lock();
@@ -601,8 +601,8 @@ mne::Transform CoRegistration::computeICP(mne::Transform transInit,
     float fRMSE = 0.0;
 
     // init surface points
-    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
-    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
+    std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);
+    std::shared_ptr<SurfaceProjector> mneSurfacePoints = std::make_shared<SurfaceProjector>(*bemSurface);
 
     // get selected digitizers
     DigPointSet digSetHSP = digSetHead.pick_types(lPickHSP);
@@ -645,12 +645,12 @@ mne::Transform CoRegistration::computeICP(mne::Transform transInit,
     MatrixXf matHspClean;
     VectorXi vecTake;
 
-    if (!mne::discard3DPointOutliers(mneSurfacePoints,
-                                     matHsp,
-                                     transInit,
-                                     vecTake,
-                                     matHspClean,
-                                     fMaxDist)) {
+    if (!mne::Coregistration::discard3DPointOutliers(mneSurfacePoints,
+                                                     matHsp,
+                                                     transInit,
+                                                     vecTake,
+                                                     matHspClean,
+                                                     fMaxDist)) {
         Log::warning("Discard outliers was not succesfull.");
     }
     const int iNDiscarded = static_cast<int>(vecWeightsICP.size() - vecTake.size());
@@ -661,14 +661,14 @@ mne::Transform CoRegistration::computeICP(mne::Transform transInit,
     }
 
     // icp
-    mne::performIcp(mneSurfacePoints,
-                    matHspClean,
-                    transInit,
-                    fRMSE,
-                    bScale,
-                    iMaxIter,
-                    fTol,
-                    vecWeightsICPClean);
+    mne::Coregistration::performIcp(mneSurfacePoints,
+                                    matHspClean,
+                                    transInit,
+                                    fRMSE,
+                                    bScale,
+                                    iMaxIter,
+                                    fTol,
+                                    vecWeightsICPClean);
 
     // The panel is updated on the GUI thread, in createNewTrans
     m_ParameterMutex.lock();

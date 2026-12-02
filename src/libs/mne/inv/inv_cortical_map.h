@@ -49,7 +49,7 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-class FwdSolution;
+class Forward;
 class InvOperator;
 
 //=============================================================================================================
@@ -79,7 +79,7 @@ public:
      * @return The cortical mapping matrix (nSources x nSources).
      */
     static Eigen::MatrixXd makeCorticalMap(
-        const FwdSolution& fwd,
+        const Forward& fwd,
         const InvOperator& inv,
         const mne::Info& info);
 

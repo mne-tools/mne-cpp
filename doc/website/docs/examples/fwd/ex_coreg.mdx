@@ -51,18 +51,18 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Log`](../../api/base/log.mdx) | Base |
-| [`FwdProjectToSurface`](../../api/fwd/fwd-project-to-surface.mdx) | Forward |
+| [`SurfaceProjector`](../../api/fwd/surface-projector.mdx) | Forward |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
-| [`FwdBemSurface`](../../api/fwd/fwd-bem-surface.mdx) | Forward |
+| [`BEMSurface`](../../api/fwd/bem-surface.mdx) | Forward |
 | [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
 
 ## Used in the API reference
 
-- [FwdBemSurface](../../api/fwd/fwd-bem-surface.mdx)
-- [FwdBem](../../api/fwd/fwd-bem.mdx)
-- [FwdProjectToSurface](../../api/fwd/fwd-project-to-surface.mdx)
+- [BEMSurface](../../api/fwd/bem-surface.mdx)
+- [BEMSurfaceSet](../../api/fwd/bem-surface-set.mdx)
+- [SurfaceProjector](../../api/fwd/surface-projector.mdx)
 
 ## Source
 
@@ -93,10 +93,10 @@ The documented classes this example uses most:
 #include "mne/core/dig_point_set.h"
 #include "mne/core/dig_point.h"
 #include "mne/core/transform.h"
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
-#include <mne/fwd/fwd_project_to_surface.h>
-#include <mne/fwd/fwd_icp.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
+#include <mne/fwd/surface/surface_projector.h>
+#include <mne/fwd/surface/coregistration.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
@@ -181,7 +181,7 @@ constexpr std::array<DistanceClass, 3> kDistanceClasses{{{0.002f, Color{40, 170,
  *
  * @return The points in MRI coordinates.
  */
-MatrixX3f toMri(FwdProjectToSurface& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
+MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
 {
     const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
     MatrixXf onSurface;
@@ -208,7 +208,7 @@ MatrixX3f toMri(FwdProjectToSurface& surface, const MatrixXf& points, const mne:
  *
  * @return Whether the figure was written.
  */
-bool writeCoregistrationFigure(const FwdBemSurface& head, FwdProjectToSurface& surface, const MatrixXf& points, const mne::Transform& fiducials,
+bool writeCoregistrationFigure(const BEMSurface& head, SurfaceProjector& surface, const MatrixXf& points, const mne::Transform& fiducials,
                                const mne::Transform& icp, Index fitted, float maxDist)
 {
     auto scalp = std::make_shared<BrainSurface>();
@@ -347,9 +347,9 @@ int main(int argc, char* argv[])
     const mne::Transform transHeadMriRef = read_trans(t_fileTrans.fileName().toStdU16String(), FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value();
 
     // read Bem
-    FwdBem bemHead(parser.value(bemOption).toStdU16String());
-    std::shared_ptr<FwdBemSurface> bemSurface = std::make_shared<FwdBemSurface>(bemHead[0]);
-    std::shared_ptr<FwdProjectToSurface> mneSurfacePoints = std::make_shared<FwdProjectToSurface>(*bemSurface);
+    BEMSurfaceSet bemHead(parser.value(bemOption).toStdU16String());
+    std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);
+    std::shared_ptr<SurfaceProjector> mneSurfacePoints = std::make_shared<SurfaceProjector>(*bemSurface);
 
     // read digitizer data
     const DigPointSet dig = read_dig_fif(parser.value(digOption).toStdString()).value();
@@ -384,7 +384,7 @@ int main(int argc, char* argv[])
     }
 
     // align fiducials
-    if (!mne::fitMatchedPoints(matSrc, matDst, matTrans, fScale, bScale, vecWeights)) {
+    if (!mne::Coregistration::fitMatchedPoints(matSrc, matDst, matTrans, fScale, bScale, vecWeights)) {
         Log::warning("Point cloud registration not succesfull.");
     }
 
@@ -414,7 +414,7 @@ int main(int argc, char* argv[])
     float fRMSE = 0.0;
 
     // discard outliers
-    if (!mne::discard3DPointOutliers(mneSurfacePoints, matHsp, transHeadMri, vecTake, matHspClean, fMaxDist)) {
+    if (!mne::Coregistration::discard3DPointOutliers(mneSurfacePoints, matHsp, transHeadMri, vecTake, matHspClean, fMaxDist)) {
         Log::warning("Discard outliers was not succesfull.");
     }
     VectorXf vecWeightsICPClean(vecTake.size());
@@ -424,7 +424,7 @@ int main(int argc, char* argv[])
     }
 
     // icp
-    if (!mne::performIcp(mneSurfacePoints, matHspClean, transHeadMri, fRMSE, bScale, iMaxIter, fTol, vecWeightsICPClean)) {
+    if (!mne::Coregistration::performIcp(mneSurfacePoints, matHspClean, transHeadMri, fRMSE, bScale, iMaxIter, fTol, vecWeightsICPClean)) {
         Log::warning("ICP was not succesfull.");
     }
     Log::info("transHeadMri:");

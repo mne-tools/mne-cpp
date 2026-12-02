@@ -106,6 +106,22 @@ class MRISHARED_EXPORT MGHReader
 public:
     //=========================================================================================================
     /**
+     * @brief One tag of the footer of a FreeSurfer file.
+     *
+     * MGH volumes and FreeSurfer triangle surfaces end with the same kind of optional typed tags: an integer
+     * identifier, a byte length and a raw payload.
+     *
+     * @since 3.0.0
+     */
+    struct Tag
+    {
+        int tag = 0;                 /**< Tag identifier code. */
+        long long len = 0;           /**< Byte length of the tag data payload. */
+        std::vector<std::byte> data; /**< Raw tag data payload. */
+    };
+
+    //=========================================================================================================
+    /**
      * Reads a FreeSurfer MGH or MGZ file.
      *
      * Parses the header geometry (dimensions, voxel sizes, direction cosines,

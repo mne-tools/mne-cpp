@@ -15,9 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
+#include <mne/fwd/compute/forward_solver.h>
+#include <mne/fwd/forward.h>
 #include <mne/base/log.h>
 #include <mne/base/command_line.h>
 #include <mne/base/string_utils.h>
@@ -106,7 +106,7 @@ int main(int argc, char* argv[])
     // Populate settings from parsed arguments
     //=========================================================================================================
 
-    std::shared_ptr<ComputeFwdSettings> settings = std::make_shared<ComputeFwdSettings>();
+    std::shared_ptr<ForwardSolverSettings> settings = std::make_shared<ForwardSolverSettings>();
 
     // Build the command string for FIFF stamping
     StringList arguments(argv, argv + argc);
@@ -218,7 +218,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    ComputeFwd computer(settings);
+    ForwardSolver computer(settings);
     auto fwdSolution = computer.calculateFwd();
     if (!fwdSolution) {
         Log::critical("The forward solution could not be computed.");

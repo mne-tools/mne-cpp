@@ -21,7 +21,7 @@
 #include "../figures/scene_figure.h"
 #include "../figures/text_metrics.h"
 #include "../figures/theme.h"
-#include "../host/surface.h"
+#include "../host/render_surface.h"
 #include "../viz_global.h"
 
 //=============================================================================================================
@@ -45,7 +45,7 @@ namespace mne::viz
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT FigureView : public SurfaceClient
+class VIZSHARED_EXPORT FigureView : public RenderSurfaceClient
 {
 public:
     //=========================================================================================================
@@ -227,7 +227,7 @@ public:
      */
     DisplayList picture(double width, double height) const;
 
-    void resize(const SurfaceSize& size) override;
+    void resize(const RenderSurfaceSize& size) override;
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     GpuFrame frame(const GpuFrameTarget& target) override;

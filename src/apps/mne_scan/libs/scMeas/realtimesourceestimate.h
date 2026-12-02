@@ -26,9 +26,9 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -134,7 +134,7 @@ public:
      *
      * @param[in] fwdSolution   the forward solution to set.
      */
-    inline void setFwdSolution(const std::shared_ptr<mne::FwdSolution>& fwdSolution);
+    inline void setFwdSolution(const std::shared_ptr<mne::Forward>& fwdSolution);
 
     //=========================================================================================================
     /**
@@ -142,7 +142,7 @@ public:
      *
      * @return the forward solution.
      */
-    inline std::shared_ptr<mne::FwdSolution>& getFwdSolution();
+    inline std::shared_ptr<mne::Forward>& getFwdSolution();
 
     //=========================================================================================================
     /**
@@ -210,7 +210,7 @@ private:
 
     std::shared_ptr<mne::FreeSurferAnnotationSet> m_pAnnotSet; /**< FreeSurferAnnotation set. */
     std::shared_ptr<mne::FreeSurferSurfaceSet> m_pSurfSet;     /**< FreeSurferSurface set. */
-    std::shared_ptr<mne::FwdSolution> m_pFwdSolution;          /**< Forward solution. */
+    std::shared_ptr<mne::Forward> m_pFwdSolution;              /**< Forward solution. */
 
     qint32 m_iSourceEstimateSize; /**< Sample size of the multi sample array.*/
 
@@ -269,7 +269,7 @@ inline mne::Transform& RealTimeSourceEstimate::getMriHeadTrans()
 }
 //=============================================================================================================
 
-inline void RealTimeSourceEstimate::setFwdSolution(const std::shared_ptr<mne::FwdSolution>& fwdSolution)
+inline void RealTimeSourceEstimate::setFwdSolution(const std::shared_ptr<mne::Forward>& fwdSolution)
 {
     QMutexLocker locker(&m_qMutex);
     m_pFwdSolution = fwdSolution;
@@ -277,7 +277,7 @@ inline void RealTimeSourceEstimate::setFwdSolution(const std::shared_ptr<mne::Fw
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FwdSolution>& RealTimeSourceEstimate::getFwdSolution()
+inline std::shared_ptr<mne::Forward>& RealTimeSourceEstimate::getFwdSolution()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pFwdSolution;

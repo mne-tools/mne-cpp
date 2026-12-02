@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/base/log.h>
@@ -93,7 +93,7 @@ static double solidAngle(const Vector3f& from,
 
 //=============================================================================================================
 
-static double sumSolids(const Vector3f& from, const FwdBemSurface& surf)
+static double sumSolids(const Vector3f& from, const BEMSurface& surf)
 {
     double totAngle = 0.0;
     for (int k = 0; k < surf.ntri; ++k) {
@@ -107,7 +107,7 @@ static double sumSolids(const Vector3f& from, const FwdBemSurface& surf)
 
 //=============================================================================================================
 
-static bool isCompleteSurface(const FwdBemSurface& surf)
+static bool isCompleteSurface(const BEMSurface& surf)
 {
     Vector3f cm = Vector3f::Zero();
     for (int k = 0; k < surf.np; ++k)
@@ -127,7 +127,7 @@ static bool isCompleteSurface(const FwdBemSurface& surf)
 
 //=============================================================================================================
 
-static bool checkNesting(const std::vector<FwdBemSurface>& surfs)
+static bool checkNesting(const std::vector<BEMSurface>& surfs)
 {
     for (std::size_t j = 0; j + 1 < surfs.size(); ++j) {
         const std::string inner = nameOf(surfs[j + 1].id);
@@ -147,7 +147,7 @@ static bool checkNesting(const std::vector<FwdBemSurface>& surfs)
 
 //=============================================================================================================
 
-static void reportTriangleAreas(const FwdBemSurface& surf, const std::string& name)
+static void reportTriangleAreas(const BEMSurface& surf, const std::string& name)
 {
     double minArea = 1e30, maxArea = 0.0, totalArea = 0.0;
     for (int k = 0; k < surf.ntri; ++k) {
@@ -166,7 +166,7 @@ static void reportTriangleAreas(const FwdBemSurface& surf, const std::string& na
 
 //=============================================================================================================
 
-static float minSurfaceDist(const FwdBemSurface& s1, const FwdBemSurface& s2)
+static float minSurfaceDist(const BEMSurface& s1, const BEMSurface& s2)
 {
     float minDist = 1e30f;
     for (int k1 = 0; k1 < s1.np; ++k1) {
@@ -206,16 +206,16 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    std::vector<FwdBemSurface> surfs;
+    std::vector<BEMSurface> surfs;
 
     if (!bemFile.empty()) {
         // Read BEM from FIFF
-        auto bemRead = FwdBem::read(path_from_utf8(bemFile));
+        auto bemRead = BEMSurfaceSet::read(path_from_utf8(bemFile));
         if (!bemRead || bemRead->size() == 0) {
             Log::critical("Cannot read BEM from: {}", bemFile);
             return 1;
         }
-        const FwdBem& bem = *bemRead;
+        const BEMSurfaceSet& bem = *bemRead;
         Log::info("Read {} surfaces from {}\n", bem.size(), bemFile);
         for (int i = 0; i < std::ssize(bem); ++i)
             surfs.push_back(bem[i]);
@@ -226,7 +226,7 @@ int main(int argc, char* argv[])
             Log::critical("Cannot read surface: {}", surfFile);
             return 1;
         }
-        FwdBemSurface bemSurf;
+        BEMSurface bemSurf;
         bemSurf.id = surfId;
         bemSurf.np = static_cast<int>(surface.rr().rows());
         bemSurf.ntri = static_cast<int>(surface.tris().rows());

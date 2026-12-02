@@ -30,9 +30,9 @@
 
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/inv/dipole_fit/inv_dipole_fit_settings.h>
 #include <mne/inv/dipole_fit/inv_ecd.h>
@@ -256,7 +256,7 @@ void TestInvRtLibrary::rapMusic_defaultCtorAndBasics()
     QVERIFY(QString(name).contains("RAP"));
 
     rap.setStcAttr(100, 0.5f);
-    const FwdSourceSpaces& src = rap.getSourceSpace();
+    const SourceSpaces& src = rap.getSourceSpace();
     Q_UNUSED(src);
 }
 
@@ -267,7 +267,7 @@ void TestInvRtLibrary::rapMusic_mathHelpers()
     if (!QFile::exists(fwdPath()))
         QSKIP("Forward file not found");
 
-    FwdSolution fwd(fwdPath().toStdU16String());
+    Forward fwd(fwdPath().toStdU16String());
     if (fwd.empty())
         QSKIP("Could not read forward");
 
@@ -457,7 +457,7 @@ void TestInvRtLibrary::rtInvOp_matchesTheBatchInverse()
     MatrixXd data;
     MatrixXd times;
     QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 2999));
-    const FwdSolution fwd = FwdSolution(fwdPath().toStdU16String()).pick_types(true, false);
+    const Forward fwd = Forward(fwdPath().toStdU16String()).pick_types(true, false);
     const float lambda2 = 1.0f / 9.0f;
     struct Case
     {

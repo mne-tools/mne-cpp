@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/base/log.h>
 #include <mne/base/command_line.h>
@@ -170,7 +170,7 @@ int main(int argc, char* argv[])
     Log::info("Icosphere subdivision {}: {} vertices, {} triangles", icoLevel, static_cast<int>(unitVerts.rows()), static_cast<int>(tris.rows()));
 
     // Create BEM model
-    FwdBem bem;
+    BEMSurfaceSet bem;
     const std::vector<int> surfIds = {FIFFV_BEM_SURF_ID_BRAIN, FIFFV_BEM_SURF_ID_SKULL, FIFFV_BEM_SURF_ID_HEAD};
 
     // Sort radii ascending (innermost first)
@@ -185,7 +185,7 @@ int main(int argc, char* argv[])
         float sigma = sigmas[si];
         int surfId = (i < surfIds.size()) ? surfIds[i] : FIFFV_BEM_SURF_ID_BRAIN;
 
-        FwdBemSurface surf;
+        BEMSurface surf;
         surf.id = surfId;
         surf.np = static_cast<int>(unitVerts.rows());
         surf.ntri = static_cast<int>(tris.rows());
@@ -203,7 +203,7 @@ int main(int argc, char* argv[])
         surf.itris = tris;
         surf.nn = unitVerts; // normals point outward on unit sphere
 
-        Log::info("Surface {} ({}): radius={:6.1f} mm, sigma={:g} S/m, {} vertices", i + 1, FwdBemSurface::id_name(surfId), 1000.0f * radius, sigma, surf.np);
+        Log::info("Surface {} ({}): radius={:6.1f} mm, sigma={:g} S/m, {} vertices", i + 1, BEMSurface::id_name(surfId), 1000.0f * radius, sigma, surf.np);
 
         bem.push_back(surf);
     }

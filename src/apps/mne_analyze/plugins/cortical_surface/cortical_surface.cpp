@@ -29,7 +29,7 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/inv_label_time_course.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -1420,12 +1420,12 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
                                                const QString& evokedPath,
                                                const ComputeSourceEstimateOptions& opts)
 {
-    auto fwdRead = FwdSolution::read(fwdPath.toStdU16String());
+    auto fwdRead = Forward::read(fwdPath.toStdU16String());
     if (!fwdRead) {
         Log::warning("[CorticalSurface] {}", fwdRead.error().what());
         return false;
     }
-    const FwdSolution& fwd = *fwdRead;
+    const Forward& fwd = *fwdRead;
 
     if (!QFileInfo::exists(covPath)) {
         Log::warning("[CorticalSurface] Cannot open cov file {}", covPath.toStdString());

@@ -18,7 +18,7 @@
 
 #include "realtimefwdsolution.h"
 
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <time.h>
 
 //=============================================================================================================
@@ -43,7 +43,7 @@ RealTimeFwdSolution::RealTimeFwdSolution(QObject* parent)
 : Measurement(QMetaType::fromName("RealTimeFwdSolution::SPtr").id(), parent)
 , m_bInitialized(false)
 , m_bClustered(false)
-, m_pFwdSolution(std::make_shared<FwdSolution>())
+, m_pFwdSolution(std::make_shared<Forward>())
 {
 }
 
@@ -69,7 +69,7 @@ std::shared_ptr<Info> RealTimeFwdSolution::getInfo()
 
 //=============================================================================================================
 
-std::shared_ptr<FwdSolution> RealTimeFwdSolution::getValue()
+std::shared_ptr<Forward> RealTimeFwdSolution::getValue()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pFwdSolution;
@@ -77,7 +77,7 @@ std::shared_ptr<FwdSolution> RealTimeFwdSolution::getValue()
 
 //=============================================================================================================
 
-void RealTimeFwdSolution::setValue(const std::shared_ptr<FwdSolution>& pFwdSolution)
+void RealTimeFwdSolution::setValue(const std::shared_ptr<Forward>& pFwdSolution)
 {
     m_qMutex.lock();
     m_pFwdSolution = pFwdSolution;

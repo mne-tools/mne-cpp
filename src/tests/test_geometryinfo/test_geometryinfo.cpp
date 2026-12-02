@@ -28,8 +28,8 @@
 #include <mne/base/log.h>
 
 #include <mne/viz/brain/geometryinfo.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -70,9 +70,9 @@ private slots:
 
 private:
     // real data
-    FwdBemSurface realSurface;
+    BEMSurface realSurface;
     // random data (keep computation times short)
-    FwdBemSurface smallSurface;
+    BEMSurface smallSurface;
     Eigen::VectorXi vSmallSubset;
 };
 
@@ -87,7 +87,7 @@ TestGeometryInfo::TestGeometryInfo()
 void TestGeometryInfo::initTestCase()
 {
     //acquire real surface data
-    FwdBem t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
     realSurface = t_sensorSurfaceVV[0];
 
     // generate small test mesh with 100 vertices:

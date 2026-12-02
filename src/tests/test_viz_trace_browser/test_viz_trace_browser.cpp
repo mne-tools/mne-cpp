@@ -167,9 +167,9 @@ KeyEvent character(char32_t c, Modifier modifiers = Modifier::None)
     return key;
 }
 
-SurfaceSize surface_size(int width, int height)
+RenderSurfaceSize surface_size(int width, int height)
 {
-    SurfaceSize size;
+    RenderSurfaceSize size;
     size.width = width;
     size.height = height;
     size.pixel_width = width;
@@ -607,7 +607,7 @@ void test_client_frame()
     CHECK(scene_golden::matches_png(image, GOLDEN_DIR "/trace_browser.png"));
 
     // At twice the pixel density the rectangles scale, the layout does not
-    SurfaceSize hidpi = surface_size(640, 400);
+    RenderSurfaceSize hidpi = surface_size(640, 400);
     hidpi.pixel_width = 1280;
     hidpi.pixel_height = 800;
     hidpi.device_pixel_ratio = 2.0;

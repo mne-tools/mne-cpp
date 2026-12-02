@@ -161,7 +161,7 @@ std::vector<TypeLane> type_lanes(const TraceSource& source)
 /**
  * The surface of the trace area: forwards frame requests, cursors and the clock to the browser's surface.
  */
-class TraceBrowserClient::ForwardSurface : public Surface
+class TraceBrowserClient::ForwardSurface : public RenderSurface
 {
 public:
     explicit ForwardSurface(const TraceBrowserClient& owner)
@@ -350,7 +350,7 @@ void TraceBrowserClient::set_metrics(const TraceBrowserMetrics& metrics)
 void TraceBrowserClient::relayout()
 {
     m_layout = TraceBrowserLayout::compute(m_size.width, m_size.height, m_metrics, m_overviewVisible);
-    SurfaceSize traces;
+    RenderSurfaceSize traces;
     traces.width = static_cast<int>(m_layout.traces.width);
     traces.height = static_cast<int>(m_layout.traces.height);
     traces.device_pixel_ratio = m_size.device_pixel_ratio;
@@ -802,9 +802,9 @@ std::string TraceBrowserClient::tooltip(double x, double y) const
 
 //=============================================================================================================
 
-void TraceBrowserClient::attach(Surface* surface)
+void TraceBrowserClient::attach(RenderSurface* surface)
 {
-    SurfaceClient::attach(surface);
+    RenderSurfaceClient::attach(surface);
     update();
 }
 
@@ -819,7 +819,7 @@ void TraceBrowserClient::set_text_metrics(const TextMetrics* metrics)
 
 //=============================================================================================================
 
-void TraceBrowserClient::resize(const SurfaceSize& size)
+void TraceBrowserClient::resize(const RenderSurfaceSize& size)
 {
     m_size = size;
     relayout();

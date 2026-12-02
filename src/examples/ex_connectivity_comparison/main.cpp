@@ -35,7 +35,7 @@
 #include <mne/fs/freesurfer_surface_set.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/core/epochs.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
@@ -347,8 +347,8 @@ int main(int argc, char* argv[])
     MatrixXi events;
     RowVectorXi picks;
 
-    FwdSolution t_clusteredFwd;
-    FwdSolution t_Fwd;
+    Forward t_clusteredFwd;
+    Forward t_Fwd;
 
     FreeSurferSurfaceSet tSurfSetInflated(sSubj.toStdString(), 2, "inflated", sSubjDir.toStdU16String());
     FreeSurferAnnotationSet tAnnotSet(sSubj.toStdString(), 2, sAnnotType.toStdString(), sSubjDir.toStdU16String());
@@ -436,7 +436,7 @@ int main(int argc, char* argv[])
         }
     } else {
         //Create source level data
-        t_Fwd = FwdSolution(sFwd.toStdU16String(), {.surf_ori = true});
+        t_Fwd = Forward(sFwd.toStdU16String(), {.surf_ori = true});
 
         // Load data
         InvSourceEstimate sourceEstimate;

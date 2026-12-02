@@ -26,8 +26,8 @@
 #include <mne/base/log.h>
 #include <mne/viz/brain/geometryinfo.h>
 #include <mne/viz/brain/interpolation.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -73,11 +73,11 @@ private slots:
 
 private:
     // real data
-    FwdBemSurface realSurface;
+    BEMSurface realSurface;
     MatrixX3f matMegSensors;
     Evoked evoked;
     // random data (keep computation times short)
-    FwdBemSurface smallSurface;
+    BEMSurface smallSurface;
     VectorXi vSmallSubset;
 };
 
@@ -92,7 +92,7 @@ TestInterpolation::TestInterpolation()
 void TestInterpolation::initTestCase()
 {
     //acquire real data
-    FwdBem t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
+    BEMSurfaceSet t_sensorSurfaceVV((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
     realSurface = t_sensorSurfaceVV[0];
     fiff_int_t setno = 0;
     QPair<float, float> baseline(-1.0f, -1.0f);

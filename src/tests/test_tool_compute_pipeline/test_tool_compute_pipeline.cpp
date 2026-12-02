@@ -17,7 +17,7 @@
 
 #include <mne/core/evoked_set.h>
 #include <mne/core/projection.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 
 //=============================================================================================================
@@ -262,7 +262,7 @@ private slots:
 
         auto inv = mne::InvOperator::read(m_sInvFile.toStdU16String());
         QVERIFY(inv);
-        auto fwd = mne::FwdSolution::read(fwdFile.toStdU16String());
+        auto fwd = mne::Forward::read(fwdFile.toStdU16String());
         QVERIFY(fwd);
         const std::vector<std::string>& names = inv->noise_cov.names;
         Eigen::MatrixXd fields(static_cast<Eigen::Index>(names.size()), 10);

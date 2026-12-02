@@ -12,13 +12,13 @@
  * @brief    Compact MEG sensor-geometry container (positions, orientations, integration weights) used by the HPI fitter.
  *
  * @ref mne::InvSensorSet replaces the verbose
- * @ref mne::FwdCoilSet for read-only use by the HPI fit loop: it
+ * @ref mne::SensorCoilSet for read-only use by the HPI fit loop: it
  * stores per-channel integration-point positions @c rmag, surface
  * normals @c cosmag, channel transforms @c tra and integration weights
  * @c w in dense Eigen matrices, plus the linear-combination matrix
  * that maps coil integration points back to channels. The
  * @ref mne::InvSensorSetCreator helper builds an @ref mne::InvSensorSet from an
- * @ref mne::FwdCoilSet, picking the requested integration accuracy
+ * @ref mne::SensorCoilSet, picking the requested integration accuracy
  * (high / medium / low) so the HPI cost function can run on a small
  * hot-loop-friendly data structure.
  */
@@ -51,8 +51,8 @@
 
 namespace mne
 {
-class FwdCoil;
-class FwdCoilSet;
+class SensorCoil;
+class SensorCoilSet;
 }
 
 namespace mne
@@ -93,10 +93,10 @@ public:
     /**
      * InvSensorSet that yiealds sensor position, orientation and weights for geometric averaging.
      *
-     * @param[in] pFwdCoilSet   The FwdCoilSet to extract the data from.
+     * @param[in] pFwdCoilSet   The SensorCoilSet to extract the data from.
      *
      */
-    explicit InvSensorSet(const std::shared_ptr<mne::FwdCoilSet>& pFwdCoilSet);
+    explicit InvSensorSet(const std::shared_ptr<mne::SensorCoilSet>& pFwdCoilSet);
 
     inline int np() const;
     inline int ncoils() const;
@@ -124,12 +124,12 @@ public:
 private:
     //=========================================================================================================
     /**
-     * Initialize data from FwdCoilSet to the sensorset format.
+     * Initialize data from SensorCoilSet to the sensorset format.
      *
      * @param[in] pFwdCoilSet Coil set to convert.
      *
      */
-    void initFromFwdCoilSet(const std::shared_ptr<mne::FwdCoilSet>& pFwdCoilSet);
+    void initFromFwdCoilSet(const std::shared_ptr<mne::SensorCoilSet>& pFwdCoilSet);
 
     //=========================================================================================================
     /**
@@ -269,7 +269,7 @@ public:
                                  const Accuracy& accuracy);
 
 private:
-    std::shared_ptr<mne::FwdCoilSet> m_pCoilDefinitions{nullptr}; // the coil definitions as template
+    std::shared_ptr<mne::SensorCoilSet> m_pCoilDefinitions{nullptr}; // the coil definitions as template
 };
 
 //=============================================================================================================

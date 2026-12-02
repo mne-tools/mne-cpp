@@ -35,7 +35,7 @@
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_types.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -87,7 +87,7 @@ public:
      * @param[in] info       Measurement info of the data; its bad channels are left out.
      * @param[in] forward    Forward solution, e.g. MEG only via pick_types.
      */
-    SourceEstimateStream(const Info& info, FwdSolution forward);
+    SourceEstimateStream(const Info& info, Forward forward);
 
     //=========================================================================================================
     /**
@@ -95,7 +95,7 @@ public:
      * @param[in] forward    Forward solution, e.g. MEG only via pick_types.
      * @param[in] settings   Inverse method and regularization.
      */
-    SourceEstimateStream(const Info& info, FwdSolution forward, Settings settings);
+    SourceEstimateStream(const Info& info, Forward forward, Settings settings);
 
     //=========================================================================================================
     /**
@@ -149,7 +149,7 @@ private:
     void prepare_channels(const StringList& names);
 
     Info m_info;              /**< Measurement info of the data. */
-    FwdSolution m_forward;    /**< Forward solution, surface-oriented for a loose constraint. */
+    Forward m_forward;        /**< Forward solution, surface-oriented for a loose constraint. */
     Settings m_settings;      /**< Inverse method and regularization. */
     bool m_fixed = false;     /**< Whether the forward solution has fixed orientations. */
     Eigen::VectorXd m_orient; /**< Orientation prior of each source component. */

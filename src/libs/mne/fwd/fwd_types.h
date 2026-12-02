@@ -23,7 +23,7 @@
  *
  * Wrapping all three behind std::function lets the solver swap an
  * infinite-medium analytic kernel (e.g. Sarvas), a BEM kernel, or a
- * compensation-aware wrapper (FwdCompData) without templating the call
+ * compensation-aware wrapper (ForwardCompensator) without templating the call
  * sites; this matches the function-pointer dispatch used in MNE-C
  * @c compute_forward.c.
  */
@@ -33,7 +33,7 @@
 
 #include <mne/io/fiff/fiff_types.h>
 
-#include "fwd_coil_set.h"
+#include "compute/sensor_coil_set.h"
 
 #include "fwd_ctf_comp_data_set.h"
 
@@ -45,11 +45,11 @@
  * Convenient generic field / potential computation functions
  */
 using fwdFieldFunc = std::function<int(const Eigen::Vector3f& rd, const Eigen::Vector3f& Q,
-                                       mne::FwdCoilSet& coils, Eigen::Ref<Eigen::VectorXf> res, void* client)>;
+                                       mne::SensorCoilSet& coils, Eigen::Ref<Eigen::VectorXf> res, void* client)>;
 using fwdVecFieldFunc = std::function<int(const Eigen::Vector3f& rd,
-                                          mne::FwdCoilSet& coils, Eigen::Ref<Eigen::MatrixXf> res, void* client)>;
+                                          mne::SensorCoilSet& coils, Eigen::Ref<Eigen::MatrixXf> res, void* client)>;
 using fwdFieldGradFunc = std::function<int(const Eigen::Vector3f& rd, const Eigen::Vector3f& Q,
-                                           mne::FwdCoilSet& coils, Eigen::Ref<Eigen::VectorXf> res,
+                                           mne::SensorCoilSet& coils, Eigen::Ref<Eigen::VectorXf> res,
                                            Eigen::Ref<Eigen::VectorXf> xgrad, Eigen::Ref<Eigen::VectorXf> ygrad, Eigen::Ref<Eigen::VectorXf> zgrad, void* client)>;
 
 #endif // FWD_TYPES_H

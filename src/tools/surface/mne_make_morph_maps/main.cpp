@@ -12,7 +12,7 @@
  *
  * Writes $SUBJECTS_DIR/morph-maps/<from>-<to>-morph.fif with the maps of both
  * hemispheres in both directions, like MNE-C mne_make_morph_maps and
- * mne.read_morph_map (see mne::FwdMorphMap::compute).
+ * mne.read_morph_map (see mne::MorphMap::compute).
  */
 
 //=============================================================================================================
@@ -20,7 +20,7 @@
 //=============================================================================================================
 
 #include <mne/fs/freesurfer_surface.h>
-#include <mne/fwd/fwd_morph_map.h>
+#include <mne/fwd/surface/morph_map.h>
 #include <mne/base/command_line.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -81,7 +81,7 @@ int main(int argc, char* argv[])
         outFile = std::format("{}/morph-maps/{}-{}-morph.fif", subjectsDir, fromSubject, toSubject);
     }
 
-    std::vector<FwdMorphMap> maps;
+    std::vector<MorphMap> maps;
     for (int hemi = 0; hemi < 2; ++hemi) {
         const std::string name = std::string(hemi == 0 ? "lh" : "rh") + ".sphere.reg";
         FreeSurferSurface fromSphere;
@@ -91,11 +91,11 @@ int main(int argc, char* argv[])
             Log::critical("Cannot read the {} surfaces.", name);
             return 1;
         }
-        FwdMorphMap fromTo = FwdMorphMap::compute(fromSphere.rr(), fromSphere.tris(), toSphere.rr());
+        MorphMap fromTo = MorphMap::compute(fromSphere.rr(), fromSphere.tris(), toSphere.rr());
         fromTo.hemi = hemi;
         fromTo.from_subj = fromSubject;
         fromTo.to_subj = toSubject;
-        FwdMorphMap toFrom = FwdMorphMap::compute(toSphere.rr(), toSphere.tris(), fromSphere.rr());
+        MorphMap toFrom = MorphMap::compute(toSphere.rr(), toSphere.tris(), fromSphere.rr());
         toFrom.hemi = hemi;
         toFrom.from_subj = toSubject;
         toFrom.to_subj = fromSubject;
@@ -103,7 +103,7 @@ int main(int argc, char* argv[])
         maps.push_back(std::move(fromTo));
         maps.push_back(std::move(toFrom));
     }
-    if (!FwdMorphMap::write(path_from_utf8(outFile), {&maps[0], &maps[2], &maps[1], &maps[3]})) {
+    if (!MorphMap::write(path_from_utf8(outFile), {&maps[0], &maps[2], &maps[1], &maps[3]})) {
         Log::critical("Cannot write {}", outFile);
         return 1;
     }

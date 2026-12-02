@@ -12,8 +12,7 @@
  *
  * @ref mne::InvFilterDef captures the parameters needed by the
  * legacy MNE-C raw browser to instantiate a band-pass / band-stop
- * filter; used here to feed the filter thread machinery in
- * @ref fwd_filter_thread_arg.h.
+ * filter.
  */
 
 #ifndef INV_FILTER_DEF_H

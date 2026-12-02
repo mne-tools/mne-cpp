@@ -44,12 +44,12 @@ class Info;
 
 namespace mne
 {
-class FwdSolution;
+class Forward;
 }
 
 namespace mne
 {
-class FwdBem;
+class BEMSurfaceSet;
 }
 
 namespace mne
@@ -113,7 +113,7 @@ public:
      *
      * @param[in] sensorSurface   the sensor surface.
      */
-    inline void setSensorSurface(const std::shared_ptr<mne::FwdBem>& sensorSurface);
+    inline void setSensorSurface(const std::shared_ptr<mne::BEMSurfaceSet>& sensorSurface);
 
     //=========================================================================================================
     /**
@@ -121,7 +121,7 @@ public:
      *
      * @return the sensor surfac.
      */
-    inline std::shared_ptr<mne::FwdBem>& getSensorSurface();
+    inline std::shared_ptr<mne::BEMSurfaceSet>& getSensorSurface();
 
     //=========================================================================================================
     /**
@@ -145,7 +145,7 @@ public:
      *
      * @param[in] fwdSolution   the forward solution to set.
      */
-    inline void setFwdSolution(const std::shared_ptr<mne::FwdSolution>& fwdSolution);
+    inline void setFwdSolution(const std::shared_ptr<mne::Forward>& fwdSolution);
 
     //=========================================================================================================
     /**
@@ -153,7 +153,7 @@ public:
      *
      * @return the forward solution.
      */
-    inline std::shared_ptr<mne::FwdSolution>& getFwdSolution();
+    inline std::shared_ptr<mne::Forward>& getFwdSolution();
 
     //=========================================================================================================
     /**
@@ -204,8 +204,8 @@ private:
 
     std::shared_ptr<mne::FreeSurferAnnotationSet> m_pAnnotSet; /**< FreeSurferAnnotation set. Needed for visualization. */
     std::shared_ptr<mne::FreeSurferSurfaceSet> m_pSurfSet;     /**< FreeSurferSurface set. Needed for visualization. */
-    std::shared_ptr<mne::FwdSolution> m_pFwdSolution;          /**< Forward solution. Needed for visualization. */
-    std::shared_ptr<mne::FwdBem> m_pSensorSurface;             /**< The sensor surface. Needed for visualization. */
+    std::shared_ptr<mne::Forward> m_pFwdSolution;              /**< Forward solution. Needed for visualization. */
+    std::shared_ptr<mne::BEMSurfaceSet> m_pSensorSurface;      /**< The sensor surface. Needed for visualization. */
 
     QSharedPointer<mne::ConnectivityNetwork> m_pNetwork; /**< The network/connectivity estimate. */
     bool m_bInitialized;                                 /**< Is initialized. */
@@ -231,7 +231,7 @@ inline std::shared_ptr<mne::FreeSurferAnnotationSet>& RealTimeConnectivityEstima
 
 //=============================================================================================================
 
-inline void RealTimeConnectivityEstimate::setSensorSurface(const std::shared_ptr<mne::FwdBem>& annotSet)
+inline void RealTimeConnectivityEstimate::setSensorSurface(const std::shared_ptr<mne::BEMSurfaceSet>& annotSet)
 {
     QMutexLocker locker(&m_qMutex);
     m_pSensorSurface = annotSet;
@@ -239,7 +239,7 @@ inline void RealTimeConnectivityEstimate::setSensorSurface(const std::shared_ptr
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FwdBem>& RealTimeConnectivityEstimate::getSensorSurface()
+inline std::shared_ptr<mne::BEMSurfaceSet>& RealTimeConnectivityEstimate::getSensorSurface()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pSensorSurface;
@@ -263,7 +263,7 @@ inline std::shared_ptr<mne::FreeSurferSurfaceSet>& RealTimeConnectivityEstimate:
 
 //=============================================================================================================
 
-inline void RealTimeConnectivityEstimate::setFwdSolution(const std::shared_ptr<mne::FwdSolution>& fwdSolution)
+inline void RealTimeConnectivityEstimate::setFwdSolution(const std::shared_ptr<mne::Forward>& fwdSolution)
 {
     QMutexLocker locker(&m_qMutex);
     m_pFwdSolution = fwdSolution;
@@ -271,7 +271,7 @@ inline void RealTimeConnectivityEstimate::setFwdSolution(const std::shared_ptr<m
 
 //=============================================================================================================
 
-inline std::shared_ptr<mne::FwdSolution>& RealTimeConnectivityEstimate::getFwdSolution()
+inline std::shared_ptr<mne::Forward>& RealTimeConnectivityEstimate::getFwdSolution()
 {
     QMutexLocker locker(&m_qMutex);
     return m_pFwdSolution;

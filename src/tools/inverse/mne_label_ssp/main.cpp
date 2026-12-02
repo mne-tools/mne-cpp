@@ -15,8 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_solution.h>
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/forward.h>
+#include <mne/fwd/source_space/source_space.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
@@ -115,12 +115,12 @@ int main(int argc, char* argv[])
     // Load forward solution
     //
     Log::info("Reading forward solution from {}...", fwdFile);
-    auto fwdRead = FwdSolution::read(path_from_utf8(fwdFile));
+    auto fwdRead = Forward::read(path_from_utf8(fwdFile));
     if (!fwdRead) {
         Log::critical("{}", fwdRead.error().what());
         return 1;
     }
-    FwdSolution& fwd = *fwdRead;
+    Forward& fwd = *fwdRead;
 
     Log::info("Forward solution: {} channels x {} sources", fwd.nchan, fwd.nsource);
 
@@ -146,7 +146,7 @@ int main(int argc, char* argv[])
         //
         // Read label vertices
         //
-        const std::optional<VectorXi> read = FwdSourceSpace::read_label(path_from_utf8(labelFile));
+        const std::optional<VectorXi> read = SourceSpace::read_label(path_from_utf8(labelFile));
         if (!read) {
             Log::critical("Failed to read label file {}.", labelFile);
             return 1;

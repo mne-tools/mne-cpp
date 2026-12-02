@@ -109,9 +109,9 @@ void add(SweepTraceSource& source, const Eigen::MatrixXd& block)
     source.add_data(std::vector<Eigen::MatrixXd>{block});
 }
 
-SurfaceSize surface_size(int width, int height)
+RenderSurfaceSize surface_size(int width, int height)
 {
-    SurfaceSize size;
+    RenderSurfaceSize size;
     size.width = width;
     size.height = height;
     size.pixel_width = width;

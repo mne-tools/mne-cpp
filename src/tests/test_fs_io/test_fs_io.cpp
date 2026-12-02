@@ -23,7 +23,7 @@
 #include <mne/fs/freesurfer_annotation_set.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_color_table.h>
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/source_space/source_space.h>
 
 #include <memory>
 
@@ -278,7 +278,7 @@ private slots:
             QCOMPARE(s.tris(), expected);
 
             // MNE-C's surface reader, used by the source-space and display code, reads the same geometry
-            const std::unique_ptr<mne::FwdSourceSpace> mneSurf = mne::FwdSourceSpace::load_surface(file.fileName().toStdU16String(), QString().toStdU16String());
+            const std::unique_ptr<mne::SourceSpace> mneSurf = mne::SourceSpace::load_surface(file.fileName().toStdU16String(), QString().toStdU16String());
             QVERIFY(mneSurf);
             QVERIFY(mneSurf->rr.isApprox(s.rr(), 1e-6f));
             QCOMPARE(Eigen::MatrixX3i(mneSurf->itris), expected);
@@ -301,7 +301,7 @@ private slots:
         for (int i = 0; i < 5; ++i) {
             QVERIFY(std::fabs(values(i) - expectedCurv[i]) < 1e-6f);
         }
-        const std::unique_ptr<mne::FwdSourceSpace> withCurv = mne::FwdSourceSpace::load_surface(tmpDir.filePath("lh.newquad").toStdU16String(), curvFile.fileName().toStdU16String());
+        const std::unique_ptr<mne::SourceSpace> withCurv = mne::SourceSpace::load_surface(tmpDir.filePath("lh.newquad").toStdU16String(), curvFile.fileName().toStdU16String());
         QVERIFY(withCurv);
         QVERIFY(withCurv->curv.isApprox(values, 1e-6f));
 
@@ -340,8 +340,8 @@ private slots:
             if (!write(name, data) || (curvName && !write(curvName, curvData))) {
                 return false;
             }
-            return !mne::FwdSourceSpace::load_surface(tmpDir.filePath(QLatin1String(name)).toStdU16String(),
-                                                      curvName ? tmpDir.filePath(QLatin1String(curvName)).toStdU16String() : std::u16string());
+            return !mne::SourceSpace::load_surface(tmpDir.filePath(QLatin1String(name)).toStdU16String(),
+                                                   curvName ? tmpDir.filePath(QLatin1String(curvName)).toStdU16String() : std::u16string());
         };
         for (const qint32 nvert : {-1, 0x7fffffff}) {
             QByteArray tri;

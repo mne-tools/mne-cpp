@@ -56,8 +56,8 @@
 #include <mne/viz/backends/qt/3d/renderable/videooverlay.h>
 #include <mne/viz/brain/sensorfieldmapper.h>
 #include <mne/core/evoked.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_field_map.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/field_map.h>
 #include <mne/viz/backends/qt/plots/helpers/colormap.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/viz/brain/viewstate.h>
@@ -71,7 +71,7 @@
 #include <mne/connectivity/network/connectivity_network.h>
 #include <mne/fs/label.h>
 #include <mne/fs/freesurfer_surface.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <private/qguiapplication_p.h>
@@ -892,14 +892,14 @@ void TestVizQtBrainview::rtSensorInterpolationMatWorker_basics()
         QVERIFY(!std::ranges::contains(evoked.info.bads, evoked.info.chs[k].ch_name));
     }
 
-    // Same mapping as FwdFieldMap with the origin fitted to the head shape (MNE-Python's make_field_map origin="auto")
+    // Same mapping as FieldMap with the origin fitted to the head shape (MNE-Python's make_field_map origin="auto")
     std::vector<mne::ChannelInfo> eegChs;
     eegChs.reserve(pick.size());
     for (int k : pick) {
         eegChs.push_back(evoked.info.chs[k]);
     }
-    auto coils = mne::FwdCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()), mne::Transform());
-    const auto expected = mne::FwdFieldMap::computeEegMapping(*coils, scalp, SensorFieldMapper::fitSphereOrigin(evoked.info), 0.06f, 1e-3f);
+    auto coils = mne::SensorCoilSet::create_eeg_els(eegChs, static_cast<int>(eegChs.size()), mne::Transform());
+    const auto expected = mne::FieldMap::computeEegMapping(*coils, scalp, SensorFieldMapper::fitSphereOrigin(evoked.info), 0.06f, 1e-3f);
     QVERIFY((*mapping - *expected).cwiseAbs().maxCoeff() <= 1e-5f * expected->cwiseAbs().maxCoeff());
 
     const int nEeg = static_cast<int>(pick.size());
@@ -1927,10 +1927,10 @@ void TestVizQtBrainview::treeItems_basics()
 
     // BemTreeItem
     {
-        mne::FwdBemSurface bemSurf;
+        mne::BEMSurface bemSurf;
         BemTreeItem bemItem("BEM", bemSurf);
         QCOMPARE(bemItem.text(), QString("BEM"));
-        const mne::FwdBemSurface& ref = bemItem.bemSurfaceData();
+        const mne::BEMSurface& ref = bemItem.bemSurfaceData();
         Q_UNUSED(ref);
     }
 
@@ -1968,21 +1968,21 @@ void TestVizQtBrainview::brainTreeModel_extended()
 
     // addBemSurface
     {
-        mne::FwdBemSurface bemSurf;
+        mne::BEMSurface bemSurf;
         bemSurf.id = 4; // Head
         BemTreeItem* bemItem = model.addBemSurface("SubjectA", "head", bemSurf);
         QVERIFY(bemItem != nullptr);
         QCOMPARE(bemItem->text(), QString("head"));
 
-        mne::FwdBemSurface bemSurf2;
+        mne::BEMSurface bemSurf2;
         bemSurf2.id = 3;
         model.addBemSurface("SubjectA", "outer_skull", bemSurf2);
 
-        mne::FwdBemSurface bemSurf3;
+        mne::BEMSurface bemSurf3;
         bemSurf3.id = 1;
         model.addBemSurface("SubjectA", "inner_skull", bemSurf3);
 
-        mne::FwdBemSurface bemSurf4;
+        mne::BEMSurface bemSurf4;
         bemSurf4.id = 99;
         model.addBemSurface("SubjectB", "unknown_bem", bemSurf4);
     }
@@ -1995,7 +1995,7 @@ void TestVizQtBrainview::brainTreeModel_extended()
 
     // addSourceSpace with empty source spaces
     {
-        mne::FwdSourceSpaces srcSpace;
+        mne::SourceSpaces srcSpace;
         model.addSourceSpace(srcSpace);
     }
 
@@ -2281,7 +2281,7 @@ void TestVizQtBrainview::brainView_streamingApi()
         BrainTreeModel model;
         BrainView fieldView;
         fieldView.setModel(&model);
-        mne::FwdBemSurface scalp;
+        mne::BEMSurface scalp;
         scalp.id = FIFFV_BEM_SURF_ID_HEAD;
         scalp.rr.resize(6, 3);
         scalp.rr << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.05f, 0.05f, 0.1f;
@@ -2671,7 +2671,7 @@ void TestVizQtBrainview::brainView_clearRemovesObjectsAndRows()
             model.addSurface(QStringLiteral("sample"), hemi, QStringLiteral("white"),
                              mne::FreeSurferSurface((dataDir + QStringLiteral("subjects/sample/surf/%1.white").arg(hemi)).toStdU16String()));
         }
-        mne::FwdBem bem((dataDir + QStringLiteral("subjects/sample/bem/sample-5120-bem.fif")).toStdU16String());
+        mne::BEMSurfaceSet bem((dataDir + QStringLiteral("subjects/sample/bem/sample-5120-bem.fif")).toStdU16String());
         QVERIFY(bem.size() > 0);
         model.addBemSurface(QStringLiteral("sample"), QStringLiteral("inner_skull"), bem[0]);
         QVERIFY(view.loadSensors((dataDir + QStringLiteral("MEG/sample/sample_audvis-ave.fif")).toStdU16String()));

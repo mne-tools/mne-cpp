@@ -22,9 +22,9 @@
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
@@ -428,7 +428,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists())
             QSKIP("Required files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
@@ -461,7 +461,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists() || !QFile::exists(evkPath))
             QSKIP("Required files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
@@ -504,7 +504,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists() || !QFile::exists(evkPath))
             QSKIP("Required files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
@@ -546,7 +546,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists() || !QFile::exists(evkPath))
             QSKIP("Required files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
@@ -587,7 +587,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists())
             QSKIP("Required files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covFile.fileName().toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 
@@ -622,7 +622,7 @@ private slots:
         if (!fwdFile.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         if (fwd.empty())
             QSKIP("Fwd load failed");
 

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Cross validates FwdSourceSpace patch statistics, volume grids and write round trips against mne-python.
+ * @brief    Cross validates SourceSpace patch statistics, volume grids and write round trips against mne-python.
  *
  * test_fwd_source_space_python covers reading. This test covers what MNE-CPP
  * computes from a source space: cortical patch statistics (used by the
@@ -23,21 +23,21 @@
  *   setup_volume_source_space(pos=10.0, surface=s, mindist=5.0, exclude=ex)
  *
  * data/ico2-bem.fif (make_bem_normals_fixture.py) checks the vertex normals
- * FwdBem reads against mne.read_bem_surfaces(patch_stats=False / True).
+ * BEMSurfaceSet reads against mne.read_bem_surfaces(patch_stats=False / True).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_source_space.h>
+#include <mne/fwd/source_space/source_space.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_surface.h>
-#include <mne/fwd/fwd_patch_info.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_morph_map.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/surface/mesh_surface.h>
+#include <mne/fwd/source_space/source_patch.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/surface/morph_map.h>
 #include <mne/fs/freesurfer_surface.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_constants.h>
@@ -84,7 +84,7 @@ bool closeTo(double actual, double expected, double rel)
 
 //=============================================================================================================
 /**
- * Cross validates FwdSourceSpace operations against mne-python.
+ * Cross validates SourceSpace operations against mne-python.
  */
 class TestMneSourceSpaceOpsPython : public QObject
 {
@@ -109,7 +109,7 @@ private:
     QString m_srcPath;
     QString m_bemPath;
     QTemporaryDir m_dir;
-    std::vector<std::unique_ptr<FwdSourceSpace>> m_spaces;
+    std::vector<std::unique_ptr<SourceSpace>> m_spaces;
 };
 
 //=============================================================================================================
@@ -121,7 +121,7 @@ void TestMneSourceSpaceOpsPython::initTestCase()
     m_bemPath = base + "/sample-5120-bem.fif";
     QVERIFY2(QFile::exists(m_srcPath) && QFile::exists(m_bemPath), "test data missing");
     QVERIFY(m_dir.isValid());
-    QCOMPARE(FwdSourceSpace::read_source_spaces(m_srcPath.toStdU16String(), m_spaces), 0);
+    QCOMPARE(SourceSpace::read_source_spaces(m_srcPath.toStdU16String(), m_spaces), 0);
     QCOMPARE(static_cast<int>(m_spaces.size()), 2);
 }
 
@@ -153,7 +153,7 @@ void TestMneSourceSpaceOpsPython::patchStatistics()
     QFETCH(Vector3d, aveNn0);
     QFETCH(double, devMean);
 
-    FwdSourceSpace& s = *m_spaces[hemi];
+    SourceSpace& s = *m_spaces[hemi];
     QCOMPARE(s.add_patch_stats(), 0);
     QCOMPARE(static_cast<int>(s.patches.size()), s.nuse);
 
@@ -163,7 +163,7 @@ void TestMneSourceSpaceOpsPython::patchStatistics()
     double dev = 0.0;
     for (int k = 0; k < s.nuse; ++k) {
         QVERIFY(s.patches[k].has_value());
-        const FwdPatchInfo& p = *s.patches[k];
+        const SourcePatch& p = *s.patches[k];
         QCOMPARE(p.vert, s.vertno[k]);
         members += static_cast<int>(p.memb_vert.size());
         largest = std::max(largest, static_cast<int>(p.memb_vert.size()));
@@ -201,11 +201,11 @@ void TestMneSourceSpaceOpsPython::volumeGrid()
     QFETCH(int, vertnoSum);
     QFETCH(double, rrUsedSum);
 
-    std::unique_ptr<FwdSurface> surf = FwdSurface::read_bem_surface(m_bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+    std::unique_ptr<MeshSurface> surf = MeshSurface::read_bem_surface(m_bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
     QVERIFY(surf);
     QCOMPARE(surf->np, 2562);
 
-    std::unique_ptr<FwdSourceSpace> vol(FwdSourceSpace::make_volume_source_space(*surf, 0.01f, static_cast<float>(exclude), 0.005f));
+    std::unique_ptr<SourceSpace> vol(SourceSpace::make_volume_source_space(*surf, 0.01f, static_cast<float>(exclude), 0.005f));
     QVERIFY(vol);
     QCOMPARE(vol->np, 4590);
     QCOMPARE(vol->vol_dims[0], 15);
@@ -235,12 +235,12 @@ void TestMneSourceSpaceOpsPython::writeRoundTrip()
         stream->end_file();
     }
 
-    std::vector<std::unique_ptr<FwdSourceSpace>> back;
-    QCOMPARE(FwdSourceSpace::read_source_spaces(path.toStdU16String(), back), 0);
+    std::vector<std::unique_ptr<SourceSpace>> back;
+    QCOMPARE(SourceSpace::read_source_spaces(path.toStdU16String(), back), 0);
     QCOMPARE(static_cast<int>(back.size()), 2);
     for (int h = 0; h < 2; ++h) {
-        const FwdSourceSpace& a = *m_spaces[h];
-        const FwdSourceSpace& b = *back[h];
+        const SourceSpace& a = *m_spaces[h];
+        const SourceSpace& b = *back[h];
         QCOMPARE(b.np, a.np);
         QCOMPARE(b.nuse, a.nuse);
         QCOMPARE(b.ntri, a.ntri);
@@ -259,8 +259,8 @@ void TestMneSourceSpaceOpsPython::writeRoundTrip()
         QCOMPARE(m_spaces[0]->writeToStream(*stream, true), 0);
         stream->end_file();
     }
-    std::vector<std::unique_ptr<FwdSourceSpace>> sel;
-    QCOMPARE(FwdSourceSpace::read_source_spaces(selPath.toStdU16String(), sel), 0);
+    std::vector<std::unique_ptr<SourceSpace>> sel;
+    QCOMPARE(SourceSpace::read_source_spaces(selPath.toStdU16String(), sel), 0);
     QCOMPARE(static_cast<int>(sel.size()), 1);
     QCOMPARE(sel[0]->np, m_spaces[0]->nuse);
     // Like MNE-C, the point list carries no selection, so a surface space reads back with none in use.
@@ -277,13 +277,13 @@ void TestMneSourceSpaceOpsPython::volumeNeighborsRoundTrip()
     // sqrt(3) grid apart. 28158 pairs, neighbour vertex numbers summing to 69766539.
     // mne-python's own neighbor_vert keeps one entry per used point: its mask
     // (_source_space.py, "removes = ...") tests flat array positions against vertno.
-    std::unique_ptr<FwdSurface> surf = FwdSurface::read_bem_surface(m_bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+    std::unique_ptr<MeshSurface> surf = MeshSurface::read_bem_surface(m_bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
     QVERIFY(surf);
-    std::unique_ptr<FwdSourceSpace> vol(FwdSourceSpace::make_volume_source_space(*surf, 0.01f, 0.0f, 0.005f));
+    std::unique_ptr<SourceSpace> vol(SourceSpace::make_volume_source_space(*surf, 0.01f, 0.0f, 0.005f));
     QVERIFY(vol);
     QCOMPARE(vol->nuse, 1306);
 
-    auto usedNeighbors = [](const FwdSourceSpace& s, qint64& indexSum) {
+    auto usedNeighbors = [](const SourceSpace& s, qint64& indexSum) {
         int pairs = 0;
         indexSum = 0;
         for (int k = 0; k < s.np; ++k) {
@@ -312,10 +312,10 @@ void TestMneSourceSpaceOpsPython::volumeNeighborsRoundTrip()
         stream->end_file();
     }
 
-    std::vector<std::unique_ptr<FwdSourceSpace>> back;
-    QCOMPARE(FwdSourceSpace::read_source_spaces(path.toStdU16String(), back), 0);
+    std::vector<std::unique_ptr<SourceSpace>> back;
+    QCOMPARE(SourceSpace::read_source_spaces(path.toStdU16String(), back), 0);
     QCOMPARE(static_cast<int>(back.size()), 1);
-    const FwdSourceSpace& b = *back[0];
+    const SourceSpace& b = *back[0];
     QCOMPARE(b.type, static_cast<int>(FIFFV_MNE_SPACE_VOLUME));
     QCOMPARE(b.np, vol->np);
     QCOMPARE(b.nuse, vol->nuse);
@@ -328,8 +328,8 @@ void TestMneSourceSpaceOpsPython::volumeNeighborsRoundTrip()
 
     // The selected-only file renumbers neighbours to positions among the used points
     // and, carrying no selection, reads back with every point in use.
-    std::vector<std::unique_ptr<FwdSourceSpace>> sel;
-    QCOMPARE(FwdSourceSpace::read_source_spaces(selPath.toStdU16String(), sel), 0);
+    std::vector<std::unique_ptr<SourceSpace>> sel;
+    QCOMPARE(SourceSpace::read_source_spaces(selPath.toStdU16String(), sel), 0);
     QCOMPARE(sel[0]->np, 1306);
     QCOMPARE(sel[0]->nuse, 1306);
     qint64 selSum = 0;
@@ -349,7 +349,7 @@ void TestMneSourceSpaceOpsPython::icoDownsample_matchesPythonIco()
     // make_ico_fixture.py: a shuffled, radially scaled mne-python ico-4 sphere; its ico-2 vertices are known.
     QFile rrFile(QStringLiteral(MNE_SOURCE_SPACE_DATA_DIR "/ico4-perm.txt"));
     QVERIFY(rrFile.open(QIODevice::ReadOnly | QIODevice::Text));
-    FwdHemisphere hemi;
+    SourceSpaceHemisphere hemi;
     hemi.np = 2562;
     hemi.rr.resize(hemi.np, 3);
     QTextStream in(&rrFile);
@@ -365,15 +365,15 @@ void TestMneSourceSpaceOpsPython::icoDownsample_matchesPythonIco()
     for (int i = 0; i < fields.size(); ++i)
         expected(i) = fields[i].toInt();
 
-    const FwdHemisphere down = FwdSourceSpace::icoDownsample(hemi, 2);
+    const SourceSpaceHemisphere down = SourceSpace::icoDownsample(hemi, 2);
     QCOMPARE(down.nuse, 162);
     QCOMPARE(down.inuse.sum(), 162);
     QVERIFY(down.vertno == expected);
-    QCOMPARE(FwdSourceSpace::icoDownsample(hemi, 0).nuse, 12);
+    QCOMPARE(SourceSpace::icoDownsample(hemi, 0).nuse, 12);
 
     ScopedLogCapture capture;
-    QCOMPARE(FwdSourceSpace::icoDownsample(FwdHemisphere(), 2).nuse, FwdHemisphere().nuse);
-    QVERIFY2(capture.contains(mne::Log::Level::Warning, "FwdSourceSpace::icoDownsample - Hemisphere has no vertices."), capture.dump().c_str());
+    QCOMPARE(SourceSpace::icoDownsample(SourceSpaceHemisphere(), 2).nuse, SourceSpaceHemisphere().nuse);
+    QVERIFY2(capture.contains(mne::Log::Level::Warning, "SourceSpace::icoDownsample - Hemisphere has no vertices."), capture.dump().c_str());
 }
 
 //=============================================================================================================
@@ -386,7 +386,7 @@ void TestMneSourceSpaceOpsPython::gradeToVertices_matchesPython()
     const std::vector<int> rh = {1, 2, 9, 10, 16, 17, 18, 19, 20, 22, 24, 25, 28, 30, 32, 36, 37, 39, 44, 48, 52, 58, 61, 63, 64, 66, 74, 85, 86, 87, 88, 89, 90, 93, 95, 115, 116, 117, 118, 120, 124, 137, 142, 147, 151, 153, 154, 161, 167, 169, 176, 177, 182, 186, 187, 190, 192, 194, 201, 202, 205, 209, 211, 215, 226, 233, 236, 244, 257, 263, 267, 271, 273, 277, 280, 282, 286, 290, 296, 302, 305, 309, 310, 312, 316, 318, 347, 352, 355, 356, 366, 368, 371, 373, 379, 383, 384, 385, 389, 394, 398, 400, 403, 404, 411, 414, 419, 422, 425, 428, 431, 432, 434, 438, 461, 471, 474, 478, 483, 484, 487, 490, 492, 493, 498, 502, 503, 505, 506, 509, 512, 516, 518, 521, 522, 529, 533, 540, 543, 549, 552, 557, 560, 563, 572, 579, 580, 581, 590, 592, 596, 597, 607, 610, 615, 617, 621, 626, 628, 629, 633, 636};
     // A surface without trailing tags ends cleanly; reaching EOF must not be reported as an error.
     ScopedLogCapture capture;
-    const std::vector<VectorXi> v = FwdSourceSpace::gradeToVertices(subjectsDir.toStdU16String(), "large", 2);
+    const std::vector<VectorXi> v = SourceSpace::gradeToVertices(subjectsDir.toStdU16String(), "large", 2);
     QVERIFY2(!capture.contains(mne::Log::Level::Critical), capture.dump().c_str());
     QCOMPARE(v.size(), 2);
     QVERIFY(v[0] == Map<const VectorXi>(lh.data(), static_cast<Index>(lh.size())));
@@ -394,7 +394,7 @@ void TestMneSourceSpaceOpsPython::gradeToVertices_matchesPython()
 
     // mne raises for grades that map two ico vertices onto one surface vertex (162 vertices, grade 2).
     capture.clear();
-    QVERIFY(FwdSourceSpace::gradeToVertices(subjectsDir.toStdU16String(), "small", 2).empty());
+    QVERIFY(SourceSpace::gradeToVertices(subjectsDir.toStdU16String(), "small", 2).empty());
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot use icosahedral grade 2"), capture.dump().c_str());
 }
 
@@ -404,10 +404,10 @@ void TestMneSourceSpaceOpsPython::readsPythonVolumeSpace()
 {
     // data/sample-vol25-src.fif from make_volume_src_fixture.py: mne-python's 25 mm volume grid
     // with neighbourhoods, voxel / MRI transforms and the parent-MRI block (MRI shrunk to 32^3).
-    std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
-    QCOMPARE(FwdSourceSpace::read_source_spaces(QStringLiteral(MNE_SOURCE_SPACE_DATA_DIR "/sample-vol25-src.fif").toStdU16String(), spaces), 0);
+    std::vector<std::unique_ptr<SourceSpace>> spaces;
+    QCOMPARE(SourceSpace::read_source_spaces(QStringLiteral(MNE_SOURCE_SPACE_DATA_DIR "/sample-vol25-src.fif").toStdU16String(), spaces), 0);
     QCOMPARE(static_cast<int>(spaces.size()), 1);
-    const FwdSourceSpace& v = *spaces[0];
+    const SourceSpace& v = *spaces[0];
     QCOMPARE(v.type, static_cast<int>(FIFFV_MNE_SPACE_VOLUME));
     QCOMPARE(v.np, 504);
     QCOMPARE(v.nuse, 87);
@@ -465,9 +465,9 @@ void TestMneSourceSpaceOpsPython::readsPythonVolumeSpace()
         QCOMPARE(v.writeToStream(*stream, false), 0);
         stream->end_file();
     }
-    std::vector<std::unique_ptr<FwdSourceSpace>> back;
-    QCOMPARE(FwdSourceSpace::read_source_spaces(path.toStdU16String(), back), 0);
-    const FwdSourceSpace& b = *back[0];
+    std::vector<std::unique_ptr<SourceSpace>> back;
+    QCOMPARE(SourceSpace::read_source_spaces(path.toStdU16String(), back), 0);
+    const SourceSpace& b = *back[0];
     QCOMPARE(b.vertno, v.vertno);
     QCOMPARE(b.nneighbor_vert, v.nneighbor_vert);
     for (int c = 0; c < 3; ++c) {
@@ -508,12 +508,12 @@ void TestMneSourceSpaceOpsPython::bemNormals_matchPython()
     QFETCH(double, absSum);
     QFETCH(Vector3d, normal17);
 
-    const FwdBem bem = FwdBem::read(MNE_SOURCE_SPACE_DATA_DIR "/ico2-bem.fif", addGeom).value();
+    const BEMSurfaceSet bem = BEMSurfaceSet::read(MNE_SOURCE_SPACE_DATA_DIR "/ico2-bem.fif", addGeom).value();
     QCOMPARE(bem.size(), 2);
 
     // mne.read_bem_surfaces(patch_stats=addGeom): normals from the triangles when
     // none are stored or when the geometry is completed, else the stored ones.
-    const FwdBemSurface& s = bem[surface];
+    const BEMSurface& s = bem[surface];
     QCOMPARE(static_cast<int>(s.nn.rows()), 162);
     QVERIFY2(closeTo(s.nn.cwiseAbs().cast<double>().sum(), absSum, 1e-6),
              qPrintable(QString("|nn| sum %1").arg(s.nn.cwiseAbs().cast<double>().sum(), 0, 'g', 17)));
@@ -535,9 +535,9 @@ void TestMneSourceSpaceOpsPython::morphMap_matchesPython()
         QVERIFY(FreeSurferSurface::read((subjects + "/small/surf" + name).toStdU16String(), small, false));
         QVERIFY(FreeSurferSurface::read((subjects + "/large/surf" + name).toStdU16String(), large, false));
         for (const auto& [from, to, fromSurf, toSurf] : {std::tuple{"small", "large", &small, &large}, std::tuple{"large", "small", &large, &small}}) {
-            const auto python = FwdMorphMap::read(file.toStdU16String(), from, to, hemi);
+            const auto python = MorphMap::read(file.toStdU16String(), from, to, hemi);
             QVERIFY(python);
-            const FwdMorphMap ours = FwdMorphMap::compute(fromSurf->rr(), fromSurf->tris(), toSurf->rr());
+            const MorphMap ours = MorphMap::compute(fromSurf->rr(), fromSurf->tris(), toSurf->rr());
             QCOMPARE(ours.map->rows(), python->map->rows());
             QCOMPARE(ours.map->cols(), python->map->cols());
             // Every row must pick python's triangle and weights, up to float storage precision.
@@ -550,15 +550,15 @@ void TestMneSourceSpaceOpsPython::morphMap_matchesPython()
     }
 
     // Round trip through our writer.
-    FwdMorphMap left = *FwdMorphMap::read(file.toStdU16String(), "small", "large", 0);
+    MorphMap left = *MorphMap::read(file.toStdU16String(), "small", "large", 0);
     left.from_subj = "a";
     left.to_subj = "b";
     QTemporaryDir dir;
-    QVERIFY(FwdMorphMap::write(dir.filePath("a-b-morph.fif").toStdU16String(), {&left}));
-    const auto back = FwdMorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 0);
+    QVERIFY(MorphMap::write(dir.filePath("a-b-morph.fif").toStdU16String(), {&left}));
+    const auto back = MorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 0);
     QVERIFY(back);
     QCOMPARE((back->toEigen() - left.toEigen()).norm(), 0.0);
-    QVERIFY(!FwdMorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 1));
+    QVERIFY(!MorphMap::read(dir.filePath("a-b-morph.fif").toStdU16String(), "a", "b", 1));
 }
 
 //=============================================================================================================

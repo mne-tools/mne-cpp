@@ -27,7 +27,7 @@
 #include <mne/base/string_utils.h>
 #include "inv_beamformer_compute.h"
 
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/core/info.h>
@@ -52,7 +52,7 @@ using namespace mne;
 //=============================================================================================================
 
 InvBeamformer InvLCMV::makeLCMV([[maybe_unused]] const Info& info,
-                                const FwdSolution& forward,
+                                const Forward& forward,
                                 const Covariance& dataCov,
                                 double reg,
                                 const Covariance& noiseCov,
@@ -363,7 +363,7 @@ std::vector<InvSourceEstimate> InvLCMV::applyLCMVEpochs(const std::vector<Matrix
 //=============================================================================================================
 
 MatrixXd InvLCMV::makeLCMVResolutionMatrix(
-    const FwdSolution& forward,
+    const Forward& forward,
     const Info& info,
     const Covariance& dataCov,
     double reg,

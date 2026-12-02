@@ -29,7 +29,7 @@
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_operator.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/core/channel_name.h>
@@ -131,12 +131,12 @@ int main(int argc, char* argv[])
 
     // 3. Load forward solution
     Log::info("Loading forward solution: {}", fwdFile);
-    auto fwdRead = FwdSolution::read(path_from_utf8(fwdFile));
+    auto fwdRead = Forward::read(path_from_utf8(fwdFile));
     if (!fwdRead) {
         Log::critical("{}", fwdRead.error().what());
         return 1;
     }
-    FwdSolution& fwd = *fwdRead;
+    Forward& fwd = *fwdRead;
     Log::info("  {} sources, {} channels", fwd.nsource, fwd.nchan);
 
     // 4. Load or compute inverse operator

@@ -16,7 +16,7 @@
 //=============================================================================================================
 
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/covariance.h>
@@ -28,8 +28,8 @@
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_tag.h>
 #include <mne/core/dig_point.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -1874,7 +1874,7 @@ private slots:
         cmne = std::move(*cmneRead);
         QVERIFY(QFile::exists(outPrefix + "-cmne-rh.stc"));
 
-        const std::vector<Eigen::VectorXi> vertno = mne::FwdSolution(fwdFile.toStdU16String()).src.get_vertno();
+        const std::vector<Eigen::VectorXi> vertno = mne::Forward(fwdFile.toStdU16String()).src.get_vertno();
         QVERIFY(dspm.vertices == vertno[0]);
         QVERIFY(dspmRh.vertices == vertno[1]);
         QCOMPARE(dspm.data.rows() + dspmRh.data.rows(), 7928);
@@ -2014,7 +2014,7 @@ private slots:
         // The source space must sit directly in the MNE block, where readers look for it
         const QString outFile = m_tempDir.filePath("volume-src.fif");
         QCOMPARE(runToolExitCode("mne_volume_source_space", {"--bem", bemFile, "--grid", "20", "--out", outFile}), 0);
-        auto spaces = mne::FwdSourceSpaces::read(outFile.toStdString());
+        auto spaces = mne::SourceSpaces::read(outFile.toStdString());
         QVERIFY(spaces.has_value());
         QCOMPARE(spaces->size(), 1);
         QCOMPARE((*spaces)[0].type, FIFFV_MNE_SPACE_VOLUME);
@@ -2325,7 +2325,7 @@ private slots:
             {512, 1020},
             {5120, 5120}};
         for (const auto& [grade, expectedTriangles] : expectedMeshes) {
-            const mne::FwdBem bem(QDir(outputDir).filePath(QString("scalp-%1.fif").arg(grade)).toStdU16String());
+            const mne::BEMSurfaceSet bem(QDir(outputDir).filePath(QString("scalp-%1.fif").arg(grade)).toStdU16String());
             QCOMPARE(bem.size(), 1);
             const int expectedVertices = grade == 5120 ? 2562 : grade;
             QCOMPARE(bem[0].np, expectedVertices);
@@ -2352,7 +2352,7 @@ private slots:
         QVERIFY(QFile::exists(outPath));
 
         // Like an MNE-C -sol.fif: the surfaces and the linear potential solution (one row per vertex)
-        mne::FwdBem bem(outPath.toStdU16String());
+        mne::BEMSurfaceSet bem(outPath.toStdU16String());
         QCOMPARE(bem.size(), 1);
         mne::FiffStream stream(outPath.toStdU16String());
         QVERIFY(stream.open());

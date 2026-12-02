@@ -23,7 +23,7 @@
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimehpiresult.h>
 #include <mne/connectivity/network/connectivity_network.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
@@ -35,9 +35,9 @@
 #include <mne/viz/panels/control_3d_panel.h>
 #include <mne/core/channel_info.h>
 #include <mne/core/digitizer_data.h>
-#include <mne/fwd/fwd_msh_display_surface_set.h>
-#include <mne/fwd/fwd_msh_display_surface.h>
-#include <mne/fwd/fwd_surface_or_volume.h>
+#include <mne/fwd/surface/coregistration.h>
+#include <mne/fwd/surface/surface_or_volume.h>
+#include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_dig_io.h>
 
@@ -59,6 +59,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <filesystem>
 #include <memory>
 
 //=============================================================================================================
@@ -134,7 +136,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
                 }
             }
 
-            // Note: Sensor surface visualization from ChannelInfo/FwdBem is not
+            // Note: Sensor surface visualization from ChannelInfo/BEMSurfaceSet is not
             // directly supported in mne_viz_qt's addSensors API. Use loadSensors()
             // with a .fif file path if sensor visualization is needed.
             m_iNumberBadChannels = pRTCE->getInfo() ? static_cast<int>(pRTCE->getInfo()->bads.size()) : 0;
@@ -146,7 +148,7 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
 
             if (pRTCE->getSensorSurface() && pRTCE->getInfo()) {
                 if (m_iNumberBadChannels != static_cast<int>(pRTCE->getInfo()->bads.size())) {
-                    // Note: Sensor update from in-memory ChannelInfo/FwdBem not
+                    // Note: Sensor update from in-memory ChannelInfo/BEMSurfaceSet not
                     // directly supported in mne_viz_qt.
                     m_iNumberBadChannels = static_cast<int>(pRTCE->getInfo()->bads.size());
                 }
@@ -183,11 +185,11 @@ void RealTime3DWidget::update(mne::scan::Measurement::SPtr pMeasurement)
         }
     } else if (RealTimeHpiResult::SPtr pRTHR = qSharedPointerDynamicCast<RealTimeHpiResult>(pMeasurement)) {
         if (!m_pBemHeadAvr) {
-            // Note: Loading sensor surfaces from in-memory FwdBem is not directly
+            // Note: Loading sensor surfaces from in-memory BEMSurfaceSet is not directly
             // supported by mne_viz_qt's addSensors API. Sensor surfaces skipped.
 
             // Add average head surface
-            FwdBem t_BemHeadAvr((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String());
+            BEMSurfaceSet t_BemHeadAvr((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String());
             if (!t_BemHeadAvr.empty()) {
                 m_pBemHeadAvr = m_pData3DModel->addBemSurface("Subject", "Average head", t_BemHeadAvr[0]);
             }
@@ -248,24 +250,27 @@ void RealTime3DWidget::alignFiducials(const QString& sFilePath)
 
 void RealTime3DWidget::alignFiducials(const std::shared_ptr<mne::DigitizerData>& pDigData)
 {
-    std::unique_ptr<FwdMshDisplaySurfaceSet> pMneMshDisplaySurfaceSet = std::make_unique<FwdMshDisplaySurfaceSet>();
-    pMneMshDisplaySurfaceSet->add_bem_surface((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String(),
-                                              FIFFV_BEM_SURF_ID_HEAD,
-                                              "head",
-                                              1,
-                                              1);
-
-    FwdMshDisplaySurface* surface = pMneMshDisplaySurfaceSet->surfs[0].get();
-
+    const std::filesystem::path headPath = (QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-head.fif").toStdU16String();
+    auto bem = BEMSurfaceSet::read(headPath, false);
+    if (!bem) {
+        Log::warning("RealTime3DWidget::alignFiducials - cannot read the head surface: {}", bem.error().what());
+        return;
+    }
+    const auto head = std::ranges::find_if(*bem, [](const BEMSurface& surface) { return surface.id == FIFFV_BEM_SURF_ID_HEAD; });
+    if (head == bem->end()) {
+        Log::warning("RealTime3DWidget::alignFiducials - no head surface in {}", utf8_from_path(headPath));
+        return;
+    }
+    Coregistration coregistration(*head);
 
     Eigen::Vector3f scales;
     QScopedPointer<DigitizerData> t_digDataReference(new DigitizerData(read_digitizer_data((QCoreApplication::applicationDirPath() + "/../resources/general/hpiAlignment/fsaverage-fiducials.fif").toStdU16String()).value()));
-    surface->align_fiducials(*pDigData,
-                             *t_digDataReference,
-                             10,
-                             1,
-                             0,
-                             scales);
+    coregistration.align_fiducials(*pDigData,
+                                   *t_digDataReference,
+                                   10,
+                                   1,
+                                   0,
+                                   scales);
 
     QMatrix4x4 invMat = calculateInverseMatrix(pDigData, scales[0]);
 

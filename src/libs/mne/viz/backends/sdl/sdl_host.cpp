@@ -222,7 +222,7 @@ void SdlHost::set_key_handler(std::function<bool(const KeyEvent&)> handler)
 
 //=============================================================================================================
 
-int SdlHost::run(SurfaceClient& client, const std::function<void(std::int64_t)>& before_frame)
+int SdlHost::run(RenderSurfaceClient& client, const std::function<void(std::int64_t)>& before_frame)
 {
     if (!is_open()) {
         return 0;
@@ -231,7 +231,7 @@ int SdlHost::run(SurfaceClient& client, const std::function<void(std::int64_t)>&
     client.attach(this);
     // Typed text arrives as SDL_EVENT_TEXT_INPUT, in its case and with shifted and composed characters
     SDL_StartTextInput(m_window);
-    m_size = SurfaceSize{};
+    m_size = RenderSurfaceSize{};
     m_updateRequested = true;
     m_closeRequested = false;
 
@@ -248,7 +248,7 @@ int SdlHost::run(SurfaceClient& client, const std::function<void(std::int64_t)>&
             break;
         }
 
-        SurfaceSize size;
+        RenderSurfaceSize size;
         SDL_GetWindowSize(m_window, &size.width, &size.height);
         SDL_GetWindowSizeInPixels(m_window, &size.pixel_width, &size.pixel_height);
         size.device_pixel_ratio = size.width > 0 ? static_cast<double>(size.pixel_width) / size.width : 1.0;
@@ -305,7 +305,7 @@ std::int64_t SdlHost::now_ms() const
 
 //=============================================================================================================
 
-bool SdlHost::dispatch(SurfaceClient& client)
+bool SdlHost::dispatch(RenderSurfaceClient& client)
 {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
@@ -388,7 +388,7 @@ bool SdlHost::dispatch(SurfaceClient& client)
 
 //=============================================================================================================
 
-void SdlHost::present(SurfaceClient& client)
+void SdlHost::present(RenderSurfaceClient& client)
 {
     GpuFrameTarget target;
     target.pixel_width = m_size.pixel_width;

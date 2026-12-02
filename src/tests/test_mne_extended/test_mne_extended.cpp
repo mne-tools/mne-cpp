@@ -6,7 +6,7 @@
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @brief    Comprehensive tests for the MNE-C classes of mne_fwd and mne_inv and the data model of mne_core: FwdNamedMatrix, EpochData,
- *        Epochs, FwdClusterInfo, FwdSourceSpaces, FwdSolution.
+ *        Epochs, ForwardClusterInfo, SourceSpaces, Forward.
  */
 #include <QTest>
 #include <memory>
@@ -18,10 +18,10 @@
 #include <mne/base/log.h>
 #include "../common/fiff_edit.h"
 #include "../common/scoped_log_capture.h"
-#include <mne/fwd/fwd_solution.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_cluster_info.h>
+#include <mne/fwd/forward.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/forward_cluster_info.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fs/label.h>
@@ -40,9 +40,9 @@ constexpr float kEdge = 0.01f;
 
 // A closed tetrahedron with the corners O, A = (a,0,0), B = (0,a,0), C = (0,0,a) as a source space with every
 // vertex in use; the triangles are oriented outwards.
-FwdHemisphere tetrahedron(int id)
+SourceSpaceHemisphere tetrahedron(int id)
 {
-    FwdHemisphere h;
+    SourceSpaceHemisphere h;
     h.type = FIFFV_MNE_SPACE_SURFACE;
     h.id = id;
     h.coord_frame = FIFFV_COORD_MRI;
@@ -61,10 +61,10 @@ FwdHemisphere tetrahedron(int id)
 }
 
 // Writes the hemispheres as a source space file
-std::filesystem::path writeSourceSpaces(const QTemporaryDir& dir, const QString& name, const std::vector<FwdHemisphere>& hemis)
+std::filesystem::path writeSourceSpaces(const QTemporaryDir& dir, const QString& name, const std::vector<SourceSpaceHemisphere>& hemis)
 {
-    FwdSourceSpaces spaces;
-    for (const FwdHemisphere& h : hemis) {
+    SourceSpaces spaces;
+    for (const SourceSpaceHemisphere& h : hemis) {
         spaces.append(h);
     }
     const std::filesystem::path path = dir.filePath(name).toStdU16String();
@@ -454,18 +454,18 @@ private slots:
     }
 
     //=========================================================================
-    // FwdClusterInfo
+    // ForwardClusterInfo
     //=========================================================================
     void clusterInfo_defaultAndEmpty()
     {
-        FwdClusterInfo ci;
+        ForwardClusterInfo ci;
         QVERIFY(ci.empty());
         QCOMPARE(ci.numClust(), 0);
     }
 
     void clusterInfo_addAndClear()
     {
-        FwdClusterInfo ci;
+        ForwardClusterInfo ci;
         ci.clusterLabelNames.push_back("label1");
         ci.clusterLabelIds.push_back(1);
         ci.centroidVertno.push_back(42);
@@ -490,7 +490,7 @@ private slots:
 
     void clusterInfo_equality()
     {
-        FwdClusterInfo a, b;
+        ForwardClusterInfo a, b;
 
         // Add matching data
         a.clusterLabelNames.push_back("L1");
@@ -513,7 +513,7 @@ private slots:
 
     void clusterInfo_writeToFile()
     {
-        FwdClusterInfo ci;
+        ForwardClusterInfo ci;
         ci.clusterLabelNames.push_back("TestLabel");
         ci.clusterLabelIds.push_back(42);
         ci.centroidVertno.push_back(7);
@@ -547,48 +547,48 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSourceSpaces
+    // SourceSpaces
     //=========================================================================
     void sourceSpace_defaultCtor()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         QVERIFY(ss.empty());
     }
 
     void sourceSpace_copyCtor()
     {
-        FwdSourceSpaces ss;
-        FwdSourceSpaces copy(ss);
+        SourceSpaces ss;
+        SourceSpaces copy(ss);
         QVERIFY(copy.empty());
     }
 
     void sourceSpace_clear()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         ss.clear();
         QVERIFY(ss.empty());
     }
 
     //=========================================================================
-    // FwdSolution
+    // Forward
     //=========================================================================
     void forwardSolution_defaultCtor()
     {
-        FwdSolution fwd;
+        Forward fwd;
         QVERIFY(fwd.empty());
         // Note: isClustered() crashes on empty forward solution (accesses empty source space)
     }
 
     void forwardSolution_clear()
     {
-        FwdSolution fwd;
+        Forward fwd;
         fwd.clear();
         QVERIFY(fwd.empty());
     }
 
     void forwardSolution_tripletSelection()
     {
-        FwdSolution fwd;
+        Forward fwd;
         VectorXi sel(3);
         sel << 0, 1, 2;
         VectorXi tri = fwd.tripletSelection(sel);
@@ -612,7 +612,7 @@ private slots:
             QSKIP("Forward solution file not available");
         }
 
-        QVERIFY(!FwdSolution(fwdFile.toStdU16String()).empty());
+        QVERIFY(!Forward(fwdFile.toStdU16String()).empty());
     }
 
     //=========================================================================
@@ -657,16 +657,16 @@ private slots:
     }
 
     //=========================================================================
-    // FwdHemisphere and FwdSourceSpaces on a tetrahedron
+    // SourceSpaceHemisphere and SourceSpaces on a tetrahedron
     //=========================================================================
     void hemisphere_copyAssign()
     {
-        FwdHemisphere original = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        SourceSpaceHemisphere original = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
         QVERIFY(original.complete_source_space_info());
         original.pinfo = {VectorXi::LinSpaced(2, 0, 1), VectorXi::Constant(1, 3)};
         original.patch_inds = VectorXi::LinSpaced(4, 0, 3);
 
-        FwdHemisphere copy;
+        SourceSpaceHemisphere copy;
         copy = original;
         QVERIFY(copy == original);
         QVERIFY(copy.tri_area.isApprox(original.tri_area));
@@ -679,7 +679,7 @@ private slots:
         QCOMPARE(original.pinfo[0](0), 0);
 
         // Self-assignment keeps the object
-        FwdHemisphere& alias = copy;
+        SourceSpaceHemisphere& alias = copy;
         copy = alias;
         QCOMPARE(copy.rr(1, 0), 1.0f);
         QCOMPARE(copy.np, 4);
@@ -688,7 +688,7 @@ private slots:
     void sourceSpaces_readTetrahedron()
     {
         QTemporaryDir dir;
-        FwdHemisphere lh = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        SourceSpaceHemisphere lh = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
         const auto path = writeSourceSpaces(dir, "tetra-src.fif", {lh});
         QVERIFY(!path.empty());
 
@@ -696,10 +696,10 @@ private slots:
         const std::filesystem::path untyped = dir.filePath("untyped-src.fif").toStdU16String();
         QVERIFY(copyFiffWithout(path, untyped, [](int, int kind) { return kind == FIFF_MNE_SOURCE_SPACE_TYPE; }));
         for (const auto& file : {path, untyped}) {
-            const auto spaces = FwdSourceSpaces::read(file);
+            const auto spaces = SourceSpaces::read(file);
             QVERIFY(spaces);
             QCOMPARE(spaces->size(), std::size_t(1));
-            const FwdHemisphere* h = spaces->hemisphereAt(0);
+            const SourceSpaceHemisphere* h = spaces->hemisphereAt(0);
             QVERIFY(h);
             QCOMPARE(h->type, FIFFV_MNE_SPACE_SURFACE);
             QCOMPARE(h->id, FIFFV_MNE_SURF_LEFT_HEMI);
@@ -735,39 +735,39 @@ private slots:
         for (const auto& [kind, message] : required) {
             const std::filesystem::path broken = dir.filePath(QString("missing-%1-src.fif").arg(kind)).toStdU16String();
             QVERIFY(copyFiffWithout(valid, broken, [kind](int block, int tag) { return block == FIFFB_MNE_SOURCE_SPACE && tag == kind; }));
-            const auto spaces = FwdSourceSpaces::read(broken);
+            const auto spaces = SourceSpaces::read(broken);
             QVERIFY(!spaces);
             QVERIFY(spaces.error().code == ErrorCode::Format);
             QVERIFY2(std::string(spaces.error().what()).find(message) != std::string::npos, spaces.error().what());
         }
 
         // Counts that do not fit the arrays
-        const auto mismatch = [&dir](const QString& name, const std::function<void(FwdHemisphere&)>& edit) {
-            FwdHemisphere h = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        const auto mismatch = [&dir](const QString& name, const std::function<void(SourceSpaceHemisphere&)>& edit) {
+            SourceSpaceHemisphere h = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
             edit(h);
-            const auto spaces = FwdSourceSpaces::read(writeSourceSpaces(dir, name, {h}));
+            const auto spaces = SourceSpaces::read(writeSourceSpaces(dir, name, {h}));
             return spaces ? std::string() : std::string(spaces.error().what());
         };
-        QVERIFY(mismatch("np.fif", [](FwdHemisphere& h) { h.np = 5; }).find("vertex count that does not match its vertices") != std::string::npos);
-        QVERIFY(mismatch("nn.fif", [](FwdHemisphere& h) { h.nn.conservativeResize(3, 3); }).find("normal count that does not match") != std::string::npos);
-        QVERIFY(mismatch("ntri.fif", [](FwdHemisphere& h) { h.ntri = 3; }).find("triangle count that does not match") != std::string::npos);
-        QVERIFY(mismatch("inuse.fif", [](FwdHemisphere& h) { h.inuse = VectorXi::Ones(3); }).find("selection that does not match") != std::string::npos);
+        QVERIFY(mismatch("np.fif", [](SourceSpaceHemisphere& h) { h.np = 5; }).find("vertex count that does not match its vertices") != std::string::npos);
+        QVERIFY(mismatch("nn.fif", [](SourceSpaceHemisphere& h) { h.nn.conservativeResize(3, 3); }).find("normal count that does not match") != std::string::npos);
+        QVERIFY(mismatch("ntri.fif", [](SourceSpaceHemisphere& h) { h.ntri = 3; }).find("triangle count that does not match") != std::string::npos);
+        QVERIFY(mismatch("inuse.fif", [](SourceSpaceHemisphere& h) { h.inuse = VectorXi::Ones(3); }).find("selection that does not match") != std::string::npos);
 
         // A file without source spaces, one that cannot be opened and one that cannot be written
         const std::filesystem::path empty = dir.filePath("empty.fif").toStdU16String();
         QVERIFY(copyFiffWithout(valid, empty, {}, [](int block) { return block == FIFFB_MNE_SOURCE_SPACE; }));
-        const auto none = FwdSourceSpaces::read(empty);
+        const auto none = SourceSpaces::read(empty);
         QVERIFY(!none && none.error().code == ErrorCode::NotFound);
         FiffStream missing(std::filesystem::path(dir.filePath("missing-src.fif").toStdU16String()));
-        const auto unopened = FwdSourceSpaces::read(missing);
+        const auto unopened = SourceSpaces::read(missing);
         QVERIFY(!unopened && unopened.error().code == ErrorCode::Io);
-        FwdSourceSpaces spaces;
+        SourceSpaces spaces;
         spaces.append(tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI));
         const auto written = spaces.write(dir.filePath("no/such/dir-src.fif").toStdU16String());
         QVERIFY(!written && written.error().code == ErrorCode::Io);
 
         // A source space of unknown type is written with a warning
-        FwdHemisphere odd = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
+        SourceSpaceHemisphere odd = tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI);
         odd.type = 7;
         ScopedLogCapture capture;
         QVERIFY(!writeSourceSpaces(dir, "odd-src.fif", {odd}).empty());
@@ -776,10 +776,10 @@ private slots:
 
     void sourceSpaces_indexingAndTransform()
     {
-        FwdSourceSpaces spaces;
+        SourceSpaces spaces;
         spaces.append(tetrahedron(FIFFV_MNE_SURF_LEFT_HEMI));
         spaces.append(tetrahedron(FIFFV_MNE_SURF_RIGHT_HEMI));
-        const FwdSourceSpaces& constSpaces = spaces;
+        const SourceSpaces& constSpaces = spaces;
 
         // By hemisphere name; anything else falls back to the left hemisphere with a warning
         ScopedLogCapture capture;
@@ -798,8 +798,8 @@ private slots:
         QCOMPARE(spaces[-1].id, FIFFV_MNE_SURF_RIGHT_HEMI);
         QCOMPARE(constSpaces[-1].id, FIFFV_MNE_SURF_RIGHT_HEMI);
         QCOMPARE(capture.count(Log::Level::Warning, "Index out of bound"), 4);
-        QCOMPARE(spaces.at(1).get(), static_cast<FwdSourceSpace*>(spaces.hemisphereAt(1)));
-        QCOMPARE(constSpaces.at(0).get(), static_cast<const FwdSourceSpace*>(constSpaces.hemisphereAt(0)));
+        QCOMPARE(spaces.at(1).get(), static_cast<SourceSpace*>(spaces.hemisphereAt(1)));
+        QCOMPARE(constSpaces.at(0).get(), static_cast<const SourceSpace*>(constSpaces.hemisphereAt(0)));
         QVERIFY(!spaces.hemisphereAt(2) && !constSpaces.hemisphereAt(-1));
 
         // A label of neither hemisphere selects nothing
@@ -814,7 +814,7 @@ private slots:
 
         // MRI -> head by a translation of (10, 20, 30) mm; the same transform maps back, inverted
         mne::Transform mriHead(FIFFV_COORD_MRI, FIFFV_COORD_HEAD, Matrix3f::Identity(), Vector3f(0.01f, 0.02f, 0.03f));
-        const FwdHemisphere::PointsT rr = spaces.hemisphereAt(1)->rr;
+        const SourceSpaceHemisphere::PointsT rr = spaces.hemisphereAt(1)->rr;
         QVERIFY(spaces.transform_source_space_to(FIFFV_COORD_HEAD, mriHead));
         QVERIFY(spaces.hemisphereAt(1)->rr.isApprox(rr.rowwise() + RowVector3f(0.01f, 0.02f, 0.03f)));
         QCOMPARE(spaces.hemisphereAt(1)->coord_frame, FIFFV_COORD_HEAD);

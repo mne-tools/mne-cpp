@@ -31,12 +31,11 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/fs/freesurfer_surface.h>
-#include <mne/fwd/fwd_vol_geom.h>
-#include <mne/fwd/fwd_patch_info.h>
-#include <mne/fwd/fwd_proj_data.h>
-#include <mne/fwd/fwd_surface_or_volume.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/source_space/source_patch.h>
+#include <mne/mri/mri_volume.h>
+#include <mne/fwd/surface/surface_or_volume.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
@@ -46,27 +45,25 @@
 #include <mne/io/description_parser.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_filter_def.h>
-#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/inv/inv_event.h>
 #include <mne/inv/inv_event_list.h>
-#include <mne/fwd/fwd_icp.h>
+#include <mne/fwd/surface/coregistration.h>
 #include <mne/channels/layout.h>
 #include <mne/inv/inv_meas_data.h>
-#include <mne/fwd/fwd_morph_map.h>
+#include <mne/fwd/surface/morph_map.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/fwd/fwd_msh_display_surface.h>
-#include <mne/fwd/fwd_msh_display_surface_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
-#include <mne/fwd/fwd_source_space.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_space.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/inv/inv_sss_data.h>
-#include <mne/fwd/fwd_surface.h>
+#include <mne/fwd/surface/mesh_surface.h>
 #include <mne/base/log.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -171,12 +168,12 @@ void place(viz::DisplayList& figure, const viz::DisplayList& part, double x, dou
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
-void write_source_space_figure(const FwdBemSurface& skull, const FwdSourceSpaces& src, const std::vector<std::unique_ptr<FwdSourceSpace>>& kept)
+void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src, const std::vector<std::unique_ptr<SourceSpace>>& kept)
 {
     std::vector<Vector3f> inside;
     std::vector<Vector3f> dropped;
     for (int h = 0; h < src.size() && h < static_cast<int>(kept.size()); ++h) {
-        const FwdSourceSpace& space = src[h];
+        const SourceSpace& space = src[h];
         inside.reserve(inside.size() + static_cast<std::size_t>(space.nuse));
         for (const int vertex : space.vertno) {
             const bool keep = vertex < kept[static_cast<std::size_t>(h)]->inuse.size() && kept[static_cast<std::size_t>(h)]->inuse(vertex) != 0;
@@ -243,7 +240,7 @@ void write_source_space_figure(const FwdBemSurface& skull, const FwdSourceSpaces
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
-void write_icp_figure(const std::shared_ptr<FwdProjectToSurface>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
+void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const MatrixXf& points, const mne::Transform& start, const Matrix3f& trueRot,
                       const Vector3f& trueMove)
 {
     std::vector<double> iterations;
@@ -265,7 +262,7 @@ void write_icp_figure(const std::shared_ptr<FwdProjectToSurface>& surface, const
         curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
         const Vector3f before = trans.move();
         float rmse = 0.0f;
-        if (iteration == kMaxIterations || !performIcp(surface, points, trans, rmse, false, 1, 1e-6f) || (trans.move() - before).norm() < 1e-8f) {
+        if (iteration == kMaxIterations || !Coregistration::performIcp(surface, points, trans, rmse, false, 1, 1e-6f) || (trans.move() - before).norm() < 1e-8f) {
             break;
         }
     }
@@ -324,15 +321,15 @@ int main(int argc, char* argv[])
 
     //! [mne_bem_usage]
     const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
-    FwdBem bem(bemPath.toStdU16String()); // one FwdBemSurface per BEM layer
-    const FwdBemSurface& innerSkull = bem[0];
+    BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
+    const BEMSurface& innerSkull = bem[0];
     //! [mne_bem_usage]
     // mne.read_bem_surfaces: 1 surface, id 1 (inner skull), 2562 vertices, 5120 triangles
-    ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && innerSkull.ntri == 5120 && (innerSkull.rr.row(0) - RowVector3f(0.0006128f, -0.007984f, 0.103732f)).norm() < 1e-6f && (innerSkull.nn.row(0) - RowVector3f(0.05623665f, -0.1050898f, 0.99287134f)).norm() < 1e-5f && FwdBemSurface::id_name(innerSkull.id) == "Brain",
-                 "FwdBem/FwdBemSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces");
+    ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && innerSkull.ntri == 5120 && (innerSkull.rr.row(0) - RowVector3f(0.0006128f, -0.007984f, 0.103732f)).norm() < 1e-6f && (innerSkull.nn.row(0) - RowVector3f(0.05623665f, -0.1050898f, 0.99287134f)).norm() < 1e-5f && BEMSurface::id_name(innerSkull.id) == "Brain",
+                 "BEMSurfaceSet/BEMSurface: inner skull with 2562 vertices and normals like mne.read_bem_surfaces");
 
     //! [mne_project_to_surface_usage]
-    FwdProjectToSurface projector(innerSkull);
+    SurfaceProjector projector(innerSkull);
     MatrixXf points(2, 3);
     points << 0.0f, 0.0f, 0.12f, 0.05f, 0.01f, 0.03f; // one point outside, one inside the skull
     MatrixXf onSurface;
@@ -345,7 +342,7 @@ int main(int argc, char* argv[])
     // For the first point mne's _project_onto_surface returns a point on the plane of triangle 1038
     // but outside the triangle (barycentric weights 1.2 and -0.39), so it is not on the surface.
     ok &= expect(triangle(0) == 1037 && (triangle(1) == 3143 || triangle(1) == 3172) && (onSurface.row(0) - RowVector3f(-5.97378269e-05f, 1.14249234e-03f, 0.105428493f)).norm() < 1e-6f && (onSurface.row(1) - RowVector3f(0.060674f, 0.01416721f, 0.02850214f)).norm() < 1e-6f && near(distance(0), 0.014616349831736736, 1e-5) && near(distance(1), 0.011556106943744577, 1e-5),
-                 "FwdProjectToSurface: closest triangles, points and distances match an exhaustive search");
+                 "SurfaceProjector: closest triangles, points and distances match an exhaustive search");
 
     // Head shape points: every 20th inner-skull vertex moved by a known rigid transform.
     const Matrix3f trueRot = AngleAxisf(0.05f, Vector3f(0.2f, 1.0f, 0.3f).normalized()).toRotationMatrix();
@@ -360,49 +357,49 @@ int main(int argc, char* argv[])
     Matrix4f start;
     MatrixXf mriPoints(3, 3);
     mriPoints << innerSkull.rr.row(0), innerSkull.rr.row(20), innerSkull.rr.row(40);
-    fitMatchedPoints(headShape.topRows(3), mriPoints, start);
+    Coregistration::fitMatchedPoints(headShape.topRows(3), mriPoints, start);
     mne::Transform headToMri(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, start);
     // 2. Drop head shape points further than 10 mm from the surface, then refine with ICP
-    auto surface = std::make_shared<FwdProjectToSurface>(innerSkull);
+    auto surface = std::make_shared<SurfaceProjector>(innerSkull);
     VectorXi take;
     MatrixXf kept;
-    discard3DPointOutliers(surface, headShape, headToMri, take, kept, 0.01f);
+    Coregistration::discard3DPointOutliers(surface, headShape, headToMri, take, kept, 0.01f);
     float rmse = 0.0f;
-    performIcp(surface, kept, headToMri, rmse, false, 50, 1e-6f);
+    Coregistration::performIcp(surface, kept, headToMri, rmse, false, 50, 1e-6f);
     //! [mne_icp_usage]
     ok &= expect(take.size() == headShape.rows() && (headToMri.rot() - trueRot).norm() < 1e-3f && (headToMri.move() - trueMove).norm() < 1e-4f && rmse < 1e-4f,
                  "fitMatchedPoints/discard3DPointOutliers/performIcp recover the known head-to-MRI transform");
 
     //! [mne_source_spaces_usage]
     const QString srcPath = data + "/subjects/sample/bem/sample-oct-6-src.fif";
-    const FwdSourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
-    const auto& lh = dynamic_cast<const FwdHemisphere&>(src[0]);
+    const SourceSpaces src(srcPath.toStdU16String()); // with normals, triangle data and patches
+    const auto& lh = dynamic_cast<const SourceSpaceHemisphere&>(src[0]);
     std::vector<VectorXi> vertno = src.get_vertno(); // used vertices per hemisphere
     //! [mne_source_spaces_usage]
     // mne.read_source_spaces: lh 155407 vertices, 4098 in use (8192 used triangles), vertno 14, 54, 59; rh 156866 / 4098
     ok &= expect(src.size() == 2 && lh.np == 155407 && lh.nuse == 4098 && lh.nuse_tri == 8192 && lh.coord_frame == FIFFV_COORD_MRI && vertno[0].head(3) == Vector3i(14, 54, 59) && src[1].np == 156866 && vertno[1].size() == 4098 && lh.pinfo.size() == 4098,
-                 "FwdSourceSpaces/FwdHemisphere: oct-6 source space with patches like mne.read_source_spaces");
+                 "SourceSpaces/SourceSpaceHemisphere: oct-6 source space with patches like mne.read_source_spaces");
 
     //! [mne_source_space_load_surface]
     // A FreeSurfer surface with its curvature and the volume geometry from the file footer
-    const auto white = FwdSourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
-    const FwdVolGeom& geometry = *white->vol_geom; // sizes and centre converted to metres
+    const auto white = SourceSpace::load_surface((data + "/subjects/sample/surf/lh.white").toStdU16String(), (data + "/subjects/sample/surf/lh.curv").toStdU16String());
+    const MRIVolume& geometry = *white->vol_geom; // sizes and centre in mm, as in the file
     //! [mne_source_space_load_surface]
     // nibabel.freesurfer.read_geometry(read_metadata=True): 155407 vertices, 310810 triangles, volume 256^3,
     // cras (-5.27361, 9.03909, -27.288) mm; read_morph_data(lh.curv).sum() = -5976.48
-    ok &= expect(white && white->np == 155407 && white->ntri == 310810 && geometry.valid && geometry.width == 256 && geometry.depth == 256 && near(geometry.c_ras[0], -5.27361298e-3, 1e-6) && near(geometry.c_ras[2], -27.28796387e-3, 1e-6) && near(white->curv.cast<double>().sum(), -5976.4834, 1e-5),
-                 "FwdSourceSpace::load_surface reads lh.white like nibabel read_geometry");
+    ok &= expect(white && white->np == 155407 && white->ntri == 310810 && geometry.rasGood && geometry.width == 256 && geometry.depth == 256 && near(geometry.c_ras[0], -5.27361298, 1e-3) && near(geometry.c_ras[2], -27.28796387, 1e-3) && near(white->curv.cast<double>().sum(), -5976.4834, 1e-5),
+                 "SourceSpace::load_surface reads lh.white like nibabel read_geometry");
 
     //! [mne_source_space_filter]
     // Drop sources outside the inner skull or closer than 5 mm to it (mne make_forward_solution(mindist=5))
-    std::vector<std::unique_ptr<FwdSourceSpace>> spaces;
-    FwdSourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
+    std::vector<std::unique_ptr<SourceSpace>> spaces;
+    SourceSpace::read_source_spaces(srcPath.toStdU16String(), spaces);
     const mne::Transform mriHeadT = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
-    FwdSourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
+    SourceSpace::filter_source_spaces(0.005f, (data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHeadT, spaces, nullptr, true);
     //! [mne_source_space_filter]
     // mne.source_space._source_space._filter_source_spaces(inner skull, limit=5.0): 3732 and 3766 sources left
     ok &= expect(spaces.size() == 2 && spaces[0]->nuse == 3732 && spaces[1]->nuse == 3766,
-                 "FwdSourceSpace::filter_source_spaces keeps the sources mne keeps at mindist 5 mm");
+                 "SourceSpace::filter_source_spaces keeps the sources mne keeps at mindist 5 mm");
 
     if (viz::FigureWriter::enabled()) {
         write_source_space_figure(innerSkull, src, spaces);
@@ -623,22 +620,21 @@ int main(int argc, char* argv[])
 
     //! [mne_surface_usage]
     // Total solid angle seen from a point: 4 pi inside a closed surface, 0 outside
-    auto skull = FwdSurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
+    auto skull = MeshSurface::read_bem_surface2(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, true);
     skull->compute_surface_cm();
     const double inside = skull->sum_solids(Map<const Vector3f>(skull->cm)) / (4.0 * std::numbers::pi);
     const double outside = skull->sum_solids(Vector3f(0.0f, 0.0f, 0.2f)) / (4.0 * std::numbers::pi);
 
-    // The same surface as an MNE-C viewer display surface
-    FwdMshDisplaySurfaceSet display;
-    display.add_bem_surface(bemPath.toStdU16String(), FIFFV_BEM_SURF_ID_BRAIN, "inner skull", 1, 1); // checks closure
-    const FwdMshDisplaySurface& shown = *display.surfs[0];
+    // The extent of the same surface in the BEM model read above
+    const Vector3f lowCorner = innerSkull.rr.colwise().minCoeff();
+    const Vector3f highCorner = innerSkull.rr.colwise().maxCoeff();
     //! [mne_surface_usage]
     // mne.surface._get_solids (which returns the solid angle / 2): 0.5 at the centroid, 0 at (0, 0, 200) mm;
     // bounding box -66.7 ... 105.8 mm, centroid (0.67, -10.01, 44.26) mm
     ok &= expect(near(inside, 1.0, 1e-6) && std::fabs(outside) < 1e-6 && (Map<const Vector3f>(skull->cm) - Vector3f(0.00067339f, -0.01001356f, 0.04426273f)).norm() < 1e-6f,
-                 "FwdSurface: solid angles show the inner skull is closed, like mne._get_solids");
-    ok &= expect(display.nsurf == 1 && shown.np == 2562 && shown.surf_name == "inner skull" && near(shown.fov, 0.10576099902391434, 1e-6) && (shown.minv - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
-                 "FwdMshDisplaySurfaceSet/FwdMshDisplaySurface: the BEM surface and its extent in the viewer");
+                 "MeshSurface: solid angles show the inner skull is closed, like mne._get_solids");
+    ok &= expect(innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && near(std::max(lowCorner.cwiseAbs().maxCoeff(), highCorner.cwiseAbs().maxCoeff()), 0.10576099902391434, 1e-6) && (lowCorner - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
+                 "BEMSurfaceSet/BEMSurface: the inner skull and its extent, like mne.read_bem_surfaces");
 
     //! [mne_event_list_usage]
     // Annotate the detected onsets, save them with their comments and read them back relative to the first sample
@@ -697,18 +693,18 @@ int main(int argc, char* argv[])
     FreeSurferSurface largeSphere;
     FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
     FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);
-    FwdMorphMap smallToLarge = FwdMorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
+    MorphMap smallToLarge = MorphMap::compute(smallSphere.rr(), smallSphere.tris(), largeSphere.rr());
     smallToLarge.from_subj = "small";
     smallToLarge.to_subj = "large";
     smallToLarge.hemi = 0;
     const QString mapFile = tmp.filePath("small-large-morph.fif");
-    FwdMorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
-    const auto reread = FwdMorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
+    MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
+    const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);
     const Eigen::SparseMatrix<double> weights = reread->toEigen(); // 642 x 162, feeds mne::SourceMorph
     //! [mne_morph_map_usage]
     // mne.read_morph_map("small", "large"): vertex 0 of "large" = 0.4372 * v0 + 0.3726 * v42 + 0.1902 * v51 of "small"
     ok &= expect(weights.rows() == 642 && weights.cols() == 162 && std::abs(weights.coeff(0, 0) - 0.43720984) < 1e-5 && std::abs(weights.coeff(0, 42) - 0.37262118) < 1e-5 && std::abs(weights.coeff(0, 51) - 0.19016896) < 1e-5,
-                 "FwdMorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
+                 "MorphMap: sphere-registered morph map like mne.read_morph_map, saved and reloaded");
 
     std::println("{}", ok ? "All mne checks passed." : "mne checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

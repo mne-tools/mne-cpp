@@ -25,7 +25,7 @@
 #include "items/networktreeitem.h"
 #include <mne/base/log.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
-#include <mne/fwd/fwd_hemisphere.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -115,7 +115,7 @@ QStandardItem* BrainTreeModel::getSubjectItem(const QString& subject)
     return this->item(rowCount() - 1);
 }
 
-BemTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString& bemName, const mne::FwdBemSurface& bemSurf)
+BemTreeItem* BrainTreeModel::addBemSurface(const QString& subject, const QString& bemName, const mne::BEMSurface& bemSurf)
 {
     QStandardItem* subjItem = getSubjectItem(subject);
 
@@ -171,7 +171,7 @@ void BrainTreeModel::addDipoles(const mne::InvEcdSet& set)
 
 //=============================================================================================================
 
-void BrainTreeModel::addSourceSpace(const mne::FwdSourceSpaces& srcSpace)
+void BrainTreeModel::addSourceSpace(const mne::SourceSpaces& srcSpace)
 {
     auto parentItem = std::make_unique<QStandardItem>("Source Space");
     parentItem->setCheckable(true);

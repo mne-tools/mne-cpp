@@ -28,12 +28,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/fwd_eeg_sphere_model_set.h>
-#include <mne/fwd/compute_fwd/compute_fwd.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/bem/eeg_sphere_model_set.h>
+#include <mne/fwd/compute/forward_solver.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -41,7 +41,7 @@
 #include <mne/base/string_utils.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/fs/label.h>
 #include <mne/io/fiff/fiff_trans_io.h>
 
@@ -95,7 +95,7 @@ class TestFwdPython : public QObject
 
 private:
     static QString data(const QString& file);
-    std::shared_ptr<ComputeFwdSettings> settings(bool fixedOri, bool grad);
+    std::shared_ptr<ForwardSolverSettings> settings(bool fixedOri, bool grad);
     void checkGradient(const FieldFunc& field, const GradFunc& grad, int n);
 
     QTemporaryDir m_dir;
@@ -103,7 +103,7 @@ private:
     Raw m_raw;
     std::vector<ChannelInfo> m_meg;
     std::vector<ChannelInfo> m_eeg;
-    FwdSolution m_ref;
+    Forward m_ref;
     VectorXi m_v1Sel;
 
 private slots:
@@ -155,7 +155,7 @@ void TestFwdPython::initTestCase()
         }
     }
 
-    m_ref = FwdSolution(refPath.toStdU16String());
+    m_ref = Forward(refPath.toStdU16String());
     QVERIFY(!m_ref.empty());
     // The reference stores "MEG0113", the measurement "MEG 0113": compare against the measurement's spelling.
     for (std::string& name : m_ref.sol.row_names) {
@@ -215,7 +215,7 @@ void TestFwdPython::checkGradient(const FieldFunc& field, const GradFunc& grad, 
 
 void TestFwdPython::gradient_sphereMeg()
 {
-    auto defs = FwdCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
+    auto defs = SensorCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
     QVERIFY(defs != nullptr);
     auto coils = defs->create_meg_coils(m_meg, static_cast<int>(m_meg.size()), FWD_COIL_ACCURACY_ACCURATE, m_raw.info.dev_head_t);
     QVERIFY(coils != nullptr);
@@ -223,8 +223,8 @@ void TestFwdPython::gradient_sphereMeg()
     float r0[3] = {0.0f, 0.0f, 0.04f};
     const int n = coils->ncoil();
     checkGradient(
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B) { return FwdBemModel::fwd_sphere_field(rd, Q, *coils, B, r0); },
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B, VectorXf& x, VectorXf& y, VectorXf& z) { return FwdBemModel::fwd_sphere_field_grad(rd, Q, *coils, B, x, y, z, r0); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B) { return ConductorModel::fwd_sphere_field(rd, Q, *coils, B, r0); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B, VectorXf& x, VectorXf& y, VectorXf& z) { return ConductorModel::fwd_sphere_field_grad(rd, Q, *coils, B, x, y, z, r0); },
         n);
 }
 
@@ -243,20 +243,20 @@ void TestFwdPython::gradient_bemMeg()
 {
     QFETCH(int, method);
 
-    auto model = FwdBemModel::fwd_bem_load_homog_surface(data("subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_homog_surface(data("subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
     QVERIFY(model != nullptr);
     QCOMPARE(model->fwd_bem_load_recompute_solution(data("subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), method, 0), 0);
     QCOMPARE(model->bem_method, method);
     model->fwd_bem_set_head_mri_t(read_trans(data("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
 
-    auto defs = FwdCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
+    auto defs = SensorCoilSet::read_coil_defs((QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat").toStdU16String());
     auto coils = defs->create_meg_coils(m_meg, static_cast<int>(m_meg.size()), FWD_COIL_ACCURACY_NORMAL, m_raw.info.dev_head_t);
     QCOMPARE(model->fwd_bem_specify_coils(coils.get()), 0);
 
-    FwdBemModel* m = model.get();
+    ConductorModel* m = model.get();
     checkGradient(
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B) { return FwdBemModel::fwd_bem_field(rd, Q, *coils, B, m); },
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B, VectorXf& x, VectorXf& y, VectorXf& z) { return FwdBemModel::fwd_bem_field_grad(rd, Q, *coils, B, x, y, z, m); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B) { return ConductorModel::fwd_bem_field(rd, Q, *coils, B, m); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& B, VectorXf& x, VectorXf& y, VectorXf& z) { return ConductorModel::fwd_bem_field_grad(rd, Q, *coils, B, x, y, z, m); },
         coils->ncoil());
 }
 
@@ -273,20 +273,20 @@ void TestFwdPython::gradient_bemEeg()
 {
     QFETCH(int, method);
 
-    auto model = FwdBemModel::fwd_bem_load_three_layer_surfaces(data("subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
+    auto model = ConductorModel::fwd_bem_load_three_layer_surfaces(data("subjects/sample/bem/sample-1280-1280-1280-bem.fif").toStdU16String());
     QVERIFY(model != nullptr);
     QCOMPARE(model->fwd_bem_load_recompute_solution(data("subjects/sample/bem/sample-1280-1280-1280-bem-sol.fif").toStdU16String(), method, 0), 0);
     QCOMPARE(model->bem_method, method);
     model->fwd_bem_set_head_mri_t(read_trans(data("MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
 
-    auto els = FwdCoilSet::create_eeg_els(m_eeg, static_cast<int>(m_eeg.size()));
+    auto els = SensorCoilSet::create_eeg_els(m_eeg, static_cast<int>(m_eeg.size()));
     QVERIFY(els != nullptr);
     QCOMPARE(model->fwd_bem_specify_els(els.get()), 0);
 
-    FwdBemModel* m = model.get();
+    ConductorModel* m = model.get();
     checkGradient(
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V) { return FwdBemModel::fwd_bem_pot_els(rd, Q, *els, V, m); },
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V, VectorXf& x, VectorXf& y, VectorXf& z) { return FwdBemModel::fwd_bem_pot_grad_els(rd, Q, *els, V, x, y, z, m); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V) { return ConductorModel::fwd_bem_pot_els(rd, Q, *els, V, m); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V, VectorXf& x, VectorXf& y, VectorXf& z) { return ConductorModel::fwd_bem_pot_grad_els(rd, Q, *els, V, x, y, z, m); },
         els->ncoil());
 }
 
@@ -294,29 +294,29 @@ void TestFwdPython::gradient_bemEeg()
 
 void TestFwdPython::gradient_sphereEeg()
 {
-    std::unique_ptr<FwdEegSphereModelSet> set(FwdEegSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr));
+    std::unique_ptr<EEGSphereModelSet> set(EEGSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr));
     QVERIFY(set != nullptr);
-    std::unique_ptr<FwdEegSphereModel> model(set->fwd_select_eeg_sphere_model("Default"));
+    std::unique_ptr<EEGSphereModel> model(set->fwd_select_eeg_sphere_model("Default"));
     QVERIFY(model != nullptr);
     QVERIFY(model->fwd_setup_eeg_sphere_model(0.09f, true, 3));
     model->r0 = Vector3f(0.0f, 0.0f, 0.04f);
 
-    auto els = FwdCoilSet::create_eeg_els(m_eeg, static_cast<int>(m_eeg.size()));
+    auto els = SensorCoilSet::create_eeg_els(m_eeg, static_cast<int>(m_eeg.size()));
     QVERIFY(els != nullptr);
 
-    FwdEegSphereModel* m = model.get();
+    EEGSphereModel* m = model.get();
     checkGradient(
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V) { return FwdEegSphereModel::fwd_eeg_spherepot_coil(rd, Q, *els, V, m); },
-        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V, VectorXf& x, VectorXf& y, VectorXf& z) { return FwdEegSphereModel::fwd_eeg_spherepot_grad_coil(rd, Q, *els, V, x, y, z, m); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V) { return EEGSphereModel::fwd_eeg_spherepot_coil(rd, Q, *els, V, m); },
+        [&](const Vector3f& rd, const Vector3f& Q, VectorXf& V, VectorXf& x, VectorXf& y, VectorXf& z) { return EEGSphereModel::fwd_eeg_spherepot_grad_coil(rd, Q, *els, V, x, y, z, m); },
         els->ncoil());
 }
 
 //=============================================================================================================
 
-std::shared_ptr<ComputeFwdSettings> TestFwdPython::settings(bool fixedOri, bool grad)
+std::shared_ptr<ForwardSolverSettings> TestFwdPython::settings(bool fixedOri, bool grad)
 {
     // mne_forward_solution --meg --eeg --accurate --mindist 5 --label V1-lh.label
-    auto s = std::make_shared<ComputeFwdSettings>();
+    auto s = std::make_shared<ForwardSolverSettings>();
     s->include_meg = true;
     s->include_eeg = true;
     s->accurate = true;
@@ -341,7 +341,7 @@ std::shared_ptr<ComputeFwdSettings> TestFwdPython::settings(bool fixedOri, bool 
 
 void TestFwdPython::labelForward_free()
 {
-    auto fwd = std::make_shared<ComputeFwd>(settings(false, true))->calculateFwd();
+    auto fwd = std::make_shared<ForwardSolver>(settings(false, true))->calculateFwd();
     QVERIFY(fwd != nullptr);
 
     QCOMPARE(fwd->nsource, 70);
@@ -355,7 +355,7 @@ void TestFwdPython::labelForward_free()
 
     // Each source column must equal the matching reference column. The
     // reference was computed by MNE-C with the same model; 1e-4 relative per
-    // column is the tolerance test_fwd_solution uses for the full
+    // column is the tolerance test_fwd_forward uses for the full
     // solution, and a column from a neighbouring source differs by >10%.
     for (int i = 0; i < 70; ++i) {
         for (int c = 0; c < 3; ++c) {
@@ -378,7 +378,7 @@ void TestFwdPython::labelForward_free()
         auto single = settings(false, true);
         single->use_threads = false;
         single->solname = m_dir.filePath("free-single-fwd.fif").toStdString();
-        auto unthreaded = std::make_shared<ComputeFwd>(single)->calculateFwd();
+        auto unthreaded = std::make_shared<ForwardSolver>(single)->calculateFwd();
         QVERIFY(unthreaded != nullptr);
         QCOMPARE(unthreaded->sol.data, fwd->sol.data);
         QCOMPARE(unthreaded->sol_grad.data, fwd->sol_grad.data);
@@ -392,7 +392,7 @@ void TestFwdPython::labelForward_free()
     const MatrixXd G = fwd->sol.data;
     const MatrixXd dG = fwd->sol_grad.data;
     {
-        const FwdSolution back(path.toStdU16String());
+        const Forward back(path.toStdU16String());
         QCOMPARE(back.sol.row_names, fwd->sol.row_names);
         QCOMPARE(back.sol_grad.row_names, fwd->sol_grad.row_names);
         QVERIFY((back.sol.data - G).norm() <= 1e-6 * G.norm());
@@ -402,7 +402,7 @@ void TestFwdPython::labelForward_free()
 
     // Fixed orientation: G n and, per position derivative d, dG_d n (mne-python's kron(fix_rot, eye(3))).
     {
-        const FwdSolution fixed(path.toStdU16String(), {.force_fixed = true});
+        const Forward fixed(path.toStdU16String(), {.force_fixed = true});
         QCOMPARE(static_cast<int>(fixed.sol_grad.data.cols()), 3 * 70);
         for (int i = 0; i < 70; ++i) {
             const Vector3d n = fixed.source_nn.row(i).cast<double>().transpose();
@@ -419,7 +419,7 @@ void TestFwdPython::labelForward_free()
 
 void TestFwdPython::labelForward_fixed()
 {
-    auto fwd = std::make_shared<ComputeFwd>(settings(true, false))->calculateFwd();
+    auto fwd = std::make_shared<ForwardSolver>(settings(true, false))->calculateFwd();
     QVERIFY(fwd != nullptr);
     QVERIFY(fwd->isFixedOrient());
     QCOMPARE(fwd->nsource, 70);
@@ -433,7 +433,7 @@ void TestFwdPython::labelForward_fixed()
     // Reading with force_fixed must place right-hemisphere sources after the left ones:
     // mne.convert_forward_solution(ref, surf_ori=True, force_fixed=True), i.e. average patch normals
     {
-        const FwdSolution fixedRef(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true});
+        const Forward fixedRef(data("Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String(), {.force_fixed = true});
         QCOMPARE(static_cast<int>(fixedRef.source_rr.rows()), 7928);
         const Vector3f rr(0.009998258482913594f, -0.05067880820682111f, 0.09408170987849368f);
         const Vector3f nn(0.1567601637522126f, -0.29064558856484646f, 0.9439022157555165f);
@@ -503,7 +503,7 @@ void TestFwdPython::labelForward_variants()
         s->mindistoutname = m_dir.filePath("omitted.txt").toStdString();
     }
 
-    ComputeFwd computer(s);
+    ForwardSolver computer(s);
     auto fwd = computer.calculateFwd();
     QVERIFY(fwd != nullptr);
     QCOMPARE(fwd->nsource, 70);
@@ -537,7 +537,7 @@ void TestFwdPython::labelForward_variants()
         // Position derivatives of the normal dipole: dG_d n from the free solution (mne-python kron(fix_rot, eye(3)))
         auto free = settings(false, true);
         free->solname = m_dir.filePath("free-for-fixed-fwd.fif").toStdString();
-        auto freeFwd = std::make_shared<ComputeFwd>(free)->calculateFwd();
+        auto freeFwd = std::make_shared<ForwardSolver>(free)->calculateFwd();
         QVERIFY(freeFwd != nullptr);
         const MatrixXd& dG = freeFwd->sol_grad.data;
         for (int i = 0; i < 70; ++i) {
@@ -590,7 +590,7 @@ void TestFwdPython::sphereForward()
     s->r0 = Vector3f(0.0f, 0.0f, 0.04f);
     s->eeg_sphere_rad = 0.09f;
     s->solname = m_dir.filePath("sphere-fwd.fif").toStdString();
-    auto fwd = std::make_shared<ComputeFwd>(s)->calculateFwd();
+    auto fwd = std::make_shared<ForwardSolver>(s)->calculateFwd();
     QVERIFY(fwd != nullptr);
     QCOMPARE(fwd->nsource, 78);
 
@@ -623,24 +623,24 @@ void TestFwdPython::sphereForward_modelFile()
                    "NameOnly\n");
     }
 
-    std::unique_ptr<FwdEegSphereModelSet> set(FwdEegSphereModelSet::fwd_load_eeg_sphere_models(path.toStdU16String(), nullptr));
+    std::unique_ptr<EEGSphereModelSet> set(EEGSphereModelSet::fwd_load_eeg_sphere_models(path.toStdU16String(), nullptr));
     QVERIFY(set != nullptr);
     QCOMPARE(set->nmodel(), 2);
     set->fwd_list_eeg_sphere_models();
-    std::unique_ptr<FwdEegSphereModel> three(set->fwd_select_eeg_sphere_model("Three"));
+    std::unique_ptr<EEGSphereModel> three(set->fwd_select_eeg_sphere_model("Three"));
     QVERIFY(three != nullptr);
     QCOMPARE(three->nlayer(), 3);
     QCOMPARE(three->layers[0].rel_rad, 0.87f);
     QCOMPARE(three->layers[1].sigma, 0.0042f);
     QVERIFY(set->fwd_select_eeg_sphere_model("Broken") == nullptr);
     QVERIFY(set->fwd_select_eeg_sphere_model("Missing") == nullptr);
-    std::unique_ptr<FwdEegSphereModel> fallback(set->fwd_select_eeg_sphere_model({}));
+    std::unique_ptr<EEGSphereModel> fallback(set->fwd_select_eeg_sphere_model({}));
     QVERIFY(fallback != nullptr);
     QCOMPARE(fallback->name, QString("Default"));
 
-    std::unique_ptr<FwdEegSphereModelSet> onlyDefault(FwdEegSphereModelSet::fwd_load_eeg_sphere_models(m_dir.filePath("none.dat").toStdU16String(), nullptr));
+    std::unique_ptr<EEGSphereModelSet> onlyDefault(EEGSphereModelSet::fwd_load_eeg_sphere_models(m_dir.filePath("none.dat").toStdU16String(), nullptr));
     QCOMPARE(onlyDefault->nmodel(), 1);
-    QVERIFY(FwdEegSphereModelSet().fwd_select_eeg_sphere_model("Default") == nullptr);
+    QVERIFY(EEGSphereModelSet().fwd_select_eeg_sphere_model("Default") == nullptr);
 
     // mne-python make_sphere_model(r0=(0, 0, 0.04), head_radius=0.09, relative_radii=(0.87, 0.92, 1),
     // sigmas=(0.33, 0.0042, 0.33)) on the lh.V1 sources: np.linalg.norm(G[:, 3k + c]) over EEG.
@@ -653,7 +653,7 @@ void TestFwdPython::sphereForward_modelFile()
     s->eeg_sphere_rad = 0.09f;
     s->eeg_model_file = path.toStdString();
     s->eeg_model_name = "Three";
-    auto fwd = std::make_shared<ComputeFwd>(s)->calculateFwd();
+    auto fwd = std::make_shared<ForwardSolver>(s)->calculateFwd();
     QVERIFY(fwd != nullptr);
     QCOMPARE(static_cast<int>(fwd->sol.data.rows()), 60);
 
@@ -695,7 +695,7 @@ void TestFwdPython::ctfCompensatedForward()
                 in >> ref(r, c);
     }
 
-    auto s = std::make_shared<ComputeFwdSettings>();
+    auto s = std::make_shared<ForwardSolverSettings>();
     s->include_meg = true;
     s->include_eeg = false;
     s->compute_grad = true;
@@ -711,7 +711,7 @@ void TestFwdPython::ctfCompensatedForward()
     s->do_all = true;
     s->solname = m_dir.filePath("ctf-fwd.fif").toStdString();
     s->checkIntegrity();
-    auto fwd = std::make_shared<ComputeFwd>(s)->calculateFwd();
+    auto fwd = std::make_shared<ForwardSolver>(s)->calculateFwd();
     QVERIFY(fwd != nullptr);
     QCOMPARE(static_cast<int>(fwd->sol.data.rows()), 7);
     QCOMPARE(static_cast<int>(fwd->sol.data.cols()), 6);
@@ -736,7 +736,7 @@ void TestFwdPython::ctfCompensatedForward()
 
     // Without gradients the sphere model takes the vector-field path (fwd_comp_field_vec).
     s->compute_grad = false;
-    auto vecFwd = std::make_shared<ComputeFwd>(s)->calculateFwd();
+    auto vecFwd = std::make_shared<ForwardSolver>(s)->calculateFwd();
     QVERIFY(vecFwd != nullptr);
     const double vecErr = (vecFwd->sol.data - ref).norm() / ref.norm();
     QVERIFY2(vecErr < 1e-4, qPrintable(QStringLiteral("vector-field gain differs by %1").arg(vecErr)));
@@ -755,11 +755,11 @@ void TestFwdPython::ctfCompensatedForward()
     QTemporaryDir bemDir;
     s->bemname = bemDir.filePath("one-layer-bem.fif").toStdString();
     ScopedLogCapture capture;
-    QVERIFY(std::make_shared<ComputeFwd>(s)->calculateFwd() == nullptr);
+    QVERIFY(std::make_shared<ForwardSolver>(s)->calculateFwd() == nullptr);
     QVERIFY2(capture.count(mne::Log::Level::Critical, std::regex("Cannot open .*one-layer-bem-sol.fif")) == 2, capture.dump().c_str());
-    QVERIFY2(capture.contains(mne::Log::Level::Critical, "ComputeFwd::calculateFwd - the forward computation could not be set up."), capture.dump().c_str());
+    QVERIFY2(capture.contains(mne::Log::Level::Critical, "ForwardSolver::calculateFwd - the forward computation could not be set up."), capture.dump().c_str());
     QVERIFY(QFile::copy(QStringLiteral(MNE_FWD_DATA_DIR "/one-layer-bem.fif"), bemDir.filePath("one-layer-bem-sol.fif")));
-    auto bemFwd = std::make_shared<ComputeFwd>(s)->calculateFwd();
+    auto bemFwd = std::make_shared<ForwardSolver>(s)->calculateFwd();
     QVERIFY(bemFwd != nullptr);
     const double bemErr = (bemFwd->sol.data - bemRef).norm() / bemRef.norm();
     QVERIFY2(bemErr < 1e-3, qPrintable(QStringLiteral("BEM gain differs from mne-python by %1").arg(bemErr)));

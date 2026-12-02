@@ -21,7 +21,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/fs/freesurfer_surface.h>
@@ -52,7 +52,7 @@ namespace
 {
 
 // Moves a helmet into head coordinates; normals turn with the inverse transpose
-void transformHelmet(mne::FwdBemSurface& helmet, const Eigen::Matrix4f& devHead)
+void transformHelmet(mne::BEMSurface& helmet, const Eigen::Matrix4f& devHead)
 {
     const Eigen::Matrix3f normalMat = devHead.topLeftCorner<3, 3>().inverse().transpose();
     for (int i = 0; i < helmet.rr.rows(); ++i) {
@@ -214,9 +214,9 @@ DataLoader::SensorLoadResult DataLoader::loadSensors(const std::filesystem::path
             if (!fileExists(helmetPath)) {
                 mne::Log::warning("MEG helmet surface file not found. Checked: {}", mne::utf8_from_path(helmetPath));
             } else {
-                FwdBem helmetBem(helmetPath);
+                BEMSurfaceSet helmetBem(helmetPath);
                 if (helmetBem.size() > 0) {
-                    FwdBemSurface helmetSurf = helmetBem[0];
+                    BEMSurface helmetSurf = helmetBem[0];
                     if (helmetSurf.nn.rows() != helmetSurf.rr.rows()) {
                         helmetSurf.nn = mne::FreeSurferSurface::compute_normals(Eigen::MatrixX3f(helmetSurf.rr), Eigen::MatrixX3i(helmetSurf.itris));
                     }
@@ -263,13 +263,13 @@ std::shared_ptr<BrainSurface> DataLoader::loadHelmetSurface(
         return nullptr;
     }
 
-    FwdBem helmetBem(helmetFilePath);
+    BEMSurfaceSet helmetBem(helmetFilePath);
     if (helmetBem.size() == 0) {
         mne::Log::warning("DataLoader::loadHelmetSurface: no BEM surfaces in {}", mne::utf8_from_path(helmetFilePath));
         return nullptr;
     }
 
-    FwdBemSurface helmetSurf = helmetBem[0];
+    BEMSurface helmetSurf = helmetBem[0];
 
     if (helmetSurf.nn.rows() != helmetSurf.rr.rows()) {
         helmetSurf.nn = mne::FreeSurferSurface::compute_normals(Eigen::MatrixX3f(helmetSurf.rr), Eigen::MatrixX3i(helmetSurf.itris));
@@ -299,9 +299,9 @@ InvEcdSet DataLoader::loadDipoles(const std::filesystem::path& dipPath)
 
 //=============================================================================================================
 
-FwdSourceSpaces DataLoader::loadSourceSpace(const std::filesystem::path& fwdPath)
+SourceSpaces DataLoader::loadSourceSpace(const std::filesystem::path& fwdPath)
 {
-    auto srcSpace = FwdSourceSpaces::read(fwdPath);
+    auto srcSpace = SourceSpaces::read(fwdPath);
     if (!srcSpace) {
         mne::Log::warning("DataLoader: {}", srcSpace.error().what());
         return {};

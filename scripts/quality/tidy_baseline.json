@@ -866,16 +866,16 @@
     "src/libs/mne/fs/freesurfer_surface_set.cpp": {
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/fwd/compute_fwd/compute_fwd.cpp": {
+    "src/libs/mne/fwd/compute/forward_solver.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/fwd/fwd_bem_model.cpp": {
+    "src/libs/mne/fwd/bem/conductor_model.cpp": {
       "bugprone-assignment-in-if-condition": 4,
       "bugprone-reserved-identifier": 1,
       "bugprone-throwing-static-initialization": 5,
       "performance-unnecessary-value-param": 10
     },
-    "src/libs/mne/fwd/fwd_comp_data.cpp": {
+    "src/libs/mne/fwd/compute/forward_compensator.cpp": {
       "performance-unnecessary-value-param": 8
     },
     "src/libs/mne/inv/dipole_fit/inv_dipole_fit.cpp": {
@@ -984,13 +984,13 @@
     "src/libs/mne/mna/mna_verification.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
-    "src/libs/mne/fwd/fwd_bem_surface.cpp": {
+    "src/libs/mne/fwd/bem/bem_surface.cpp": {
       "bugprone-copy-constructor-init": 1
     },
-    "src/libs/mne/fwd/fwd_bem_surface.h": {
+    "src/libs/mne/fwd/bem/bem_surface.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/fwd/fwd_cluster_info.cpp": {
+    "src/libs/mne/fwd/forward_cluster_info.cpp": {
       "performance-unnecessary-value-param": 1
     },
     "src/libs/mne/inv/inv_cov_matrix.cpp": {
@@ -1011,27 +1011,20 @@
     "src/libs/mne/io/description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
     },
-    "src/libs/mne/fwd/fwd_solution.cpp": {
+    "src/libs/mne/fwd/forward.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/fwd/fwd_solution.h": {
+    "src/libs/mne/fwd/forward.h": {
       "bugprone-throwing-static-initialization": 2
     },
-    "src/libs/mne/fwd/fwd_hemisphere.cpp": {
+    "src/libs/mne/fwd/source_space/source_space_hemisphere.cpp": {
       "bugprone-copy-constructor-init": 1
     },
-    "src/libs/mne/fwd/fwd_hemisphere.h": {
+    "src/libs/mne/fwd/source_space/source_space_hemisphere.h": {
       "bugprone-inc-dec-in-conditions": 2
     },
-    "src/libs/mne/fwd/fwd_icp.cpp": {
+    "src/libs/mne/fwd/surface/coregistration.cpp": {
       "performance-unnecessary-copy-initialization": 1
-    },
-    "src/libs/mne/fwd/fwd_msh_display_surface.cpp": {
-      "bugprone-assignment-in-if-condition": 1,
-      "bugprone-reserved-identifier": 1
-    },
-    "src/libs/mne/fwd/fwd_msh_display_surface.h": {
-      "modernize-use-override": 1
     },
     "src/libs/mne/fwd/fwd_named_matrix.cpp": {
       "clang-analyzer-deadcode.DeadStores": 1
@@ -1050,22 +1043,22 @@
       "bugprone-assignment-in-if-condition": 2,
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/fwd/fwd_source_space.cpp": {
+    "src/libs/mne/fwd/source_space/source_space.cpp": {
       "bugprone-macro-parentheses": 1,
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/fwd/fwd_source_spaces.cpp": {
+    "src/libs/mne/fwd/source_space/source_spaces.cpp": {
       "performance-unnecessary-value-param": 2
     },
-    "src/libs/mne/fwd/fwd_surface.cpp": {
+    "src/libs/mne/fwd/surface/mesh_surface.cpp": {
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 2
     },
-    "src/libs/mne/fwd/fwd_surface.h": {
+    "src/libs/mne/fwd/surface/mesh_surface.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/fwd/fwd_surface_or_volume.cpp": {
+    "src/libs/mne/fwd/surface/surface_or_volume.cpp": {
       "bugprone-reserved-identifier": 1
     },
     "src/libs/mne/mri/cor_fiff_writer.cpp": {

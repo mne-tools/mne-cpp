@@ -23,7 +23,7 @@
 #include "../Utils/types.h"
 #include "abstractmodel.h"
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/fwd/fwd_bem.h>
+#include <mne/fwd/bem/bem_surface_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -44,7 +44,7 @@
 
 namespace mne
 {
-class FwdBem;
+class BEMSurfaceSet;
 }
 
 //=============================================================================================================
@@ -106,9 +106,9 @@ public:
     /**
      * Get the Bem model (BemDataModel)
      *
-     * @return The FwdBem object.
+     * @return The BEMSurfaceSet object.
      */
-    inline std::shared_ptr<mne::FwdBem> getBem();
+    inline std::shared_ptr<mne::BEMSurfaceSet> getBem();
 
     //=========================================================================================================
     /**
@@ -135,7 +135,7 @@ private:
      */
     void initBemData(std::unique_ptr<mne::FiffStream> stream);
 
-    std::shared_ptr<mne::FwdBem> m_pBem; /**< Data. */
+    std::shared_ptr<mne::BEMSurfaceSet> m_pBem; /**< Data. */
 
 signals:
     //=========================================================================================================
@@ -144,7 +144,7 @@ signals:
      *
      * @param[in] pBem    The new Bem model.
      */
-    void newBemAvailable(const std::shared_ptr<mne::FwdBem> pBem);
+    void newBemAvailable(const std::shared_ptr<mne::BEMSurfaceSet> pBem);
 };
 
 //=============================================================================================================
@@ -161,7 +161,7 @@ inline bool BemDataModel::isEmpty() const
     return !m_pBem;
 }
 
-inline std::shared_ptr<mne::FwdBem> BemDataModel::getBem()
+inline std::shared_ptr<mne::BEMSurfaceSet> BemDataModel::getBem()
 {
     return m_pBem;
 }

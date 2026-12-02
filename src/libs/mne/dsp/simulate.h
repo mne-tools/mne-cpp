@@ -47,7 +47,7 @@ class Covariance;
 }
 namespace mne
 {
-class FwdSolution;
+class Forward;
 }
 
 //=============================================================================================================
@@ -129,7 +129,7 @@ DSPSHARED_EXPORT mne::InvSourceEstimate simulateStcFromWaveforms(
  * @return Simulated evoked data.
  */
 DSPSHARED_EXPORT mne::Evoked simulateEvoked(
-    const mne::FwdSolution& fwd,
+    const mne::Forward& fwd,
     const mne::InvSourceEstimate& stc,
     const mne::Info& info,
     const mne::Covariance& noiseCov,
@@ -149,7 +149,7 @@ DSPSHARED_EXPORT mne::Evoked simulateEvoked(
  * @return Simulated noiseless evoked data.
  */
 DSPSHARED_EXPORT mne::Evoked simulateEvokedNoiseless(
-    const mne::FwdSolution& fwd,
+    const mne::Forward& fwd,
     const mne::InvSourceEstimate& stc,
     const mne::Info& info);
 

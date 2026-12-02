@@ -7,16 +7,15 @@
 #include <Eigen/Dense>
 #include <cmath>
 
-#include <mne/fwd/fwd_eeg_sphere_layer.h>
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/fwd_eeg_sphere_model_set.h>
-#include <mne/fwd/fwd_coil.h>
-#include <mne/fwd/fwd_coil_set.h>
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_bem_solution.h>
-#include <mne/fwd/fwd_comp_data.h>
-#include <mne/fwd/fwd_thread_arg.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
+#include <mne/fwd/bem/eeg_sphere_layer.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/bem/eeg_sphere_model_set.h>
+#include <mne/fwd/compute/sensor_coil.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/bem/bem_coil_solution.h>
+#include <mne/fwd/compute/forward_compensator.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
 
 #include <mne/core/channel_info.h>
 #include <mne/core/transform.h>
@@ -31,27 +30,27 @@ class TestFwdSphereSettings : public QObject
 
 private slots:
     //=========================================================================
-    // FwdEegSphereLayer
+    // EEGSphereLayer
     //=========================================================================
     void layer_defaultCtor()
     {
-        FwdEegSphereLayer l;
+        EEGSphereLayer l;
         QVERIFY(qFuzzyIsNull(l.rad));
         QVERIFY(qFuzzyIsNull(l.sigma));
     }
 
     void layer_compLayers()
     {
-        FwdEegSphereLayer a, b;
+        EEGSphereLayer a, b;
         a.rad = 0.5f;
         b.rad = 0.8f;
-        QVERIFY(FwdEegSphereLayer::comp_layers(a, b));
-        QVERIFY(!FwdEegSphereLayer::comp_layers(b, a));
+        QVERIFY(EEGSphereLayer::comp_layers(a, b));
+        QVERIFY(!EEGSphereLayer::comp_layers(b, a));
     }
 
     void layer_dataMembers()
     {
-        FwdEegSphereLayer l;
+        EEGSphereLayer l;
         l.rad = 0.92f;
         l.rel_rad = 0.92f;
         l.sigma = 1.0f;
@@ -60,11 +59,11 @@ private slots:
     }
 
     //=========================================================================
-    // FwdEegSphereModel
+    // EEGSphereModel
     //=========================================================================
     void sphereModel_defaultCtor()
     {
-        FwdEegSphereModel m;
+        EEGSphereModel m;
         QCOMPARE(m.nlayer(), 0);
         QCOMPARE(m.nterms, 0);
     }
@@ -77,7 +76,7 @@ private slots:
         VectorXf sigs(4);
         sigs << 0.33f, 1.0f, 0.004f, 0.33f;
 
-        auto m = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto m = EEGSphereModel::fwd_create_eeg_sphere_model(
             "default", 4, rads, sigs);
         QVERIFY(m != nullptr);
         QCOMPARE(m->nlayer(), 4);
@@ -91,10 +90,10 @@ private slots:
         VectorXf sigs(3);
         sigs << 0.33f, 0.004f, 0.33f;
 
-        auto orig = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto orig = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test", 3, rads, sigs);
 
-        FwdEegSphereModel copy(*orig);
+        EEGSphereModel copy(*orig);
         QCOMPARE(copy.nlayer(), orig->nlayer());
         QCOMPARE(copy.name, orig->name);
     }
@@ -106,7 +105,7 @@ private slots:
         rads << 0.90f, 0.92f, 0.97f, 1.0f;
         Eigen::VectorXf sigs(4);
         sigs << 0.33f, 0.0042f, 1.0f, 0.33f;
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test", 4, rads, sigs);
         QVERIFY(model != nullptr);
         // fwd_eeg_get_multi_sphere_model_coeff works without fitting
@@ -129,7 +128,7 @@ private slots:
         p1 = x;
         p11 = 1.0;
 
-        FwdEegSphereModel::next_legen(2, x, p0, p01, p1, p11);
+        EEGSphereModel::next_legen(2, x, p0, p01, p1, p11);
         QVERIFY(std::isfinite(p0));
         QVERIFY(std::isfinite(p1));
     }
@@ -138,7 +137,7 @@ private slots:
     {
         VectorXd fn = VectorXd::Ones(10);
         double Vrp = 0, Vtp = 0;
-        FwdEegSphereModel::calc_pot_components(0.5, 0.3, Vrp, Vtp, fn, 10);
+        EEGSphereModel::calc_pot_components(0.5, 0.3, Vrp, Vtp, fn, 10);
         QVERIFY(std::isfinite(Vrp));
         QVERIFY(std::isfinite(Vtp));
     }
@@ -150,7 +149,7 @@ private slots:
         rads << 0.90f, 0.92f, 0.97f, 1.0f;
         Eigen::VectorXf sigs(4);
         sigs << 0.33f, 0.0042f, 1.0f, 0.33f;
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test_bs", 4, rads, sigs);
         QVERIFY(model != nullptr);
         // Call setup without fitting (fit_berg_scherg = false)
@@ -160,17 +159,17 @@ private slots:
     }
 
     //=========================================================================
-    // FwdEegSphereModelSet
+    // EEGSphereModelSet
     //=========================================================================
     void sphereModelSet_defaultCtor()
     {
-        FwdEegSphereModelSet s;
+        EEGSphereModelSet s;
         QCOMPARE(s.nmodel(), 0);
     }
 
     void sphereModelSet_addDefault()
     {
-        auto s = FwdEegSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr);
+        auto s = EEGSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr);
         QVERIFY(s != nullptr);
         QVERIFY(s->nmodel() > 0);
 
@@ -187,32 +186,32 @@ private slots:
         VectorXf sigs(3);
         sigs << 0.33f, 0.004f, 0.33f;
 
-        auto m = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto m = EEGSphereModel::fwd_create_eeg_sphere_model(
             "custom", 3, rads, sigs);
 
-        auto s = FwdEegSphereModelSet::fwd_add_to_eeg_sphere_model_set(nullptr, std::move(m));
+        auto s = EEGSphereModelSet::fwd_add_to_eeg_sphere_model_set(nullptr, std::move(m));
         QVERIFY(s != nullptr);
         QCOMPARE(s->nmodel(), 1);
     }
 
     //=========================================================================
-    // FwdCoil
+    // SensorCoil
     //=========================================================================
     void fwdCoil_ctor()
     {
-        FwdCoil coil(1);
+        SensorCoil coil(1);
         QCOMPARE(coil.np, 1);
         QCOMPARE(coil.coil_class, FWD_COILC_UNKNOWN);
     }
 
     void fwdCoil_copyCtor()
     {
-        FwdCoil coil(2);
+        SensorCoil coil(2);
         coil.chname = "TestCoil";
         coil.coil_class = FWD_COILC_EEG;
         coil.type = FIFFV_COIL_EEG;
 
-        FwdCoil copy(coil);
+        SensorCoil copy(coil);
         QCOMPARE(copy.chname, QString("TestCoil"));
         QCOMPARE(copy.coil_class, FWD_COILC_EEG);
         QCOMPARE(copy.np, 2);
@@ -220,7 +219,7 @@ private slots:
 
     void fwdCoil_isEeg()
     {
-        FwdCoil coil(1);
+        SensorCoil coil(1);
         coil.coil_class = FWD_COILC_EEG;
         QVERIFY(coil.is_eeg_electrode());
         QVERIFY(!coil.is_magnetometer_coil());
@@ -230,7 +229,7 @@ private slots:
 
     void fwdCoil_isMag()
     {
-        FwdCoil coil(1);
+        SensorCoil coil(1);
         coil.coil_class = FWD_COILC_MAG;
         QVERIFY(coil.is_magnetometer_coil());
         QVERIFY(coil.is_axial_coil()); // MAG is also axial
@@ -240,7 +239,7 @@ private slots:
 
     void fwdCoil_isPlanar()
     {
-        FwdCoil coil(1);
+        SensorCoil coil(1);
         coil.coil_class = FWD_COILC_PLANAR_GRAD;
         QVERIFY(coil.is_planar_coil());
         QVERIFY(!coil.is_axial_coil());
@@ -256,18 +255,18 @@ private slots:
         ch.chpos.r0[2] = 0.09f;
         ch.chpos.coil_type = FIFFV_COIL_EEG;
 
-        std::unique_ptr<FwdCoil> el = FwdCoil::create_eeg_el(ch);
+        std::unique_ptr<SensorCoil> el = SensorCoil::create_eeg_el(ch);
         QVERIFY(el != nullptr);
         QCOMPARE(el->chname, QString("EEG 001"));
         QCOMPARE(el->coil_class, FWD_COILC_EEG);
     }
 
     //=========================================================================
-    // FwdCoilSet
+    // SensorCoilSet
     //=========================================================================
     void fwdCoilSet_defaultCtor()
     {
-        FwdCoilSet cs;
+        SensorCoilSet cs;
         QCOMPARE(cs.ncoil(), 0);
     }
 
@@ -285,7 +284,7 @@ private slots:
             chs.push_back(ch);
         }
 
-        auto eeg = FwdCoilSet::create_eeg_els(chs, 3);
+        auto eeg = SensorCoilSet::create_eeg_els(chs, 3);
         QVERIFY(eeg != nullptr);
         QCOMPARE(eeg->ncoil(), 3);
         QVERIFY(eeg->coils[0]->is_eeg_electrode());
@@ -300,33 +299,33 @@ private slots:
     }
 
     //=========================================================================
-    // FwdBemModel
+    // ConductorModel
     //=========================================================================
     void fwdBem_defaultCtor()
     {
-        FwdBemModel bem;
+        ConductorModel bem;
         QCOMPARE(bem.nsurf, 0);
     }
 
     void fwdBem_explainSurface()
     {
-        const QString& brain = QString::fromStdString(FwdBemModel::fwd_bem_explain_surface(FIFFV_BEM_SURF_ID_BRAIN));
+        const QString& brain = QString::fromStdString(ConductorModel::fwd_bem_explain_surface(FIFFV_BEM_SURF_ID_BRAIN));
         QVERIFY(!brain.isEmpty());
-        const QString& head = QString::fromStdString(FwdBemModel::fwd_bem_explain_surface(FIFFV_BEM_SURF_ID_HEAD));
+        const QString& head = QString::fromStdString(ConductorModel::fwd_bem_explain_surface(FIFFV_BEM_SURF_ID_HEAD));
         QVERIFY(!head.isEmpty());
     }
 
     void fwdBem_explainMethod()
     {
-        const QString& constant = QString::fromStdString(FwdBemModel::fwd_bem_explain_method(FWD_BEM_CONSTANT_COLL));
+        const QString& constant = QString::fromStdString(ConductorModel::fwd_bem_explain_method(FWD_BEM_CONSTANT_COLL));
         QVERIFY(!constant.isEmpty());
-        const QString& linear = QString::fromStdString(FwdBemModel::fwd_bem_explain_method(FWD_BEM_LINEAR_COLL));
+        const QString& linear = QString::fromStdString(ConductorModel::fwd_bem_explain_method(FWD_BEM_LINEAR_COLL));
         QVERIFY(!linear.isEmpty());
     }
 
     void fwdBem_makeSolName()
     {
-        QString sol = QString::fromStdU16String(FwdBemModel::fwd_bem_make_bem_sol_name("/path/to/model-bem.fif").u16string());
+        QString sol = QString::fromStdU16String(ConductorModel::fwd_bem_make_bem_sol_name("/path/to/model-bem.fif").u16string());
         QVERIFY(sol.contains("sol"));
     }
 
@@ -337,7 +336,7 @@ private slots:
         Eigen::Vector3f rp(0.06f, 0.0f, 0.09f);
         Eigen::Vector3f dir(0.0f, 0.0f, 1.0f);
 
-        float B = FwdBemModel::fwd_bem_inf_field(rd, Q, rp, dir);
+        float B = ConductorModel::fwd_bem_inf_field(rd, Q, rp, dir);
         QVERIFY(std::isfinite(B));
     }
 
@@ -347,7 +346,7 @@ private slots:
         Eigen::Vector3f Q(1.0f, 0.0f, 0.0f);
         Eigen::Vector3f rp(0.06f, 0.0f, 0.09f);
 
-        float V = FwdBemModel::fwd_bem_inf_pot(rd, Q, rp);
+        float V = ConductorModel::fwd_bem_inf_pot(rd, Q, rp);
         QVERIFY(std::isfinite(V));
     }
 
@@ -356,22 +355,22 @@ private slots:
         Eigen::Vector3d rk(0.0, 0.0, 0.05);
         Eigen::Vector3d rk1(0.06, 0.0, 0.09);
 
-        double beta = FwdBemModel::calc_beta(rk, rk1);
-        double gamma = FwdBemModel::calc_gamma(rk, rk1);
+        double beta = ConductorModel::calc_beta(rk, rk1);
+        double gamma = ConductorModel::calc_gamma(rk, rk1);
         QVERIFY(std::isfinite(beta));
         QVERIFY(std::isfinite(gamma));
     }
 
     void fwdBem_findSurfaceEmpty()
     {
-        FwdBemModel bem;
-        mne::FwdSurface* surf = bem.fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
+        ConductorModel bem;
+        mne::MeshSurface* surf = bem.fwd_bem_find_surface(FIFFV_BEM_SURF_ID_BRAIN);
         QVERIFY(surf == nullptr);
     }
 
     void fwdBem_freeSolution()
     {
-        FwdBemModel bem;
+        ConductorModel bem;
         bem.solution = Eigen::MatrixXf::Ones(3, 3);
         bem.nsol = 3;
         bem.fwd_bem_free_solution();
@@ -382,7 +381,7 @@ private slots:
     void fwdBem_setHeadMri()
     {
         // Either direction is stored as head -> MRI; other frames are refused
-        FwdBemModel bem;
+        ConductorModel bem;
         mne::Transform headMri = mne::Transform::identity(FIFFV_COORD_HEAD, FIFFV_COORD_MRI);
         headMri.trans(0, 3) = 0.01f;
         QCOMPARE(bem.fwd_bem_set_head_mri_t(headMri.inverted()), 0);
@@ -392,22 +391,22 @@ private slots:
     }
 
     //=========================================================================
-    // FwdBemSolution
+    // BEMCoilSolution
     //=========================================================================
     void fwdBemSolution_defaultCtor()
     {
-        FwdBemSolution sol;
+        BEMCoilSolution sol;
         QCOMPARE(sol.ncoil, 0);
         QCOMPARE(sol.np, 0);
     }
 
 
     //=========================================================================
-    // ComputeFwdSettings
+    // ForwardSolverSettings
     //=========================================================================
     void settings_defaults()
     {
-        ComputeFwdSettings s;
+        ForwardSolverSettings s;
         QVERIFY(s.filter_spaces);
         QVERIFY(!s.accurate);
         QVERIFY(!s.fixed_ori);
@@ -420,7 +419,7 @@ private slots:
 
     void settings_r0Default()
     {
-        ComputeFwdSettings s;
+        ForwardSolverSettings s;
         QVERIFY(qFuzzyCompare(1.0f + s.r0(0), 1.0f + 0.0f));
         QVERIFY(qFuzzyCompare(1.0f + s.r0(1), 1.0f + 0.0f));
         QVERIFY(qFuzzyCompare(s.r0(2), 0.04f));
@@ -428,13 +427,13 @@ private slots:
 
     void settings_eegSphereRad()
     {
-        ComputeFwdSettings s;
+        ForwardSolverSettings s;
         QVERIFY(qFuzzyCompare(s.eeg_sphere_rad, 0.09f));
     }
 
     void settings_boolDefaults()
     {
-        ComputeFwdSettings s;
+        ForwardSolverSettings s;
         QVERIFY(s.use_equiv_eeg);
         QVERIFY(s.use_threads);
         QVERIFY(!s.scale_eeg_pos);
@@ -443,7 +442,7 @@ private slots:
 
     void settings_setFields()
     {
-        ComputeFwdSettings s;
+        ForwardSolverSettings s;
         s.srcname = "test-src.fif";
         s.measname = "test-raw.fif";
         s.bemname = "test-bem.fif";
@@ -460,7 +459,7 @@ private slots:
     void settings_checkIntegrity()
     {
         // Every required setting is checked in turn
-        ComputeFwdSettings s;
+        ForwardSolverSettings s;
         QVERIFY(!s.checkIntegrity());
         s.srcname = "src.fif";
         QVERIFY(!s.checkIntegrity());
@@ -475,7 +474,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdEegSphereModel - spherepot
+    // EEGSphereModel - spherepot
     //=========================================================================
     void sphereModel_spherepot()
     {
@@ -484,7 +483,7 @@ private slots:
         rads << 0.90f, 0.92f, 0.97f, 1.0f;
         Eigen::VectorXf sigs(4);
         sigs << 0.33f, 0.0042f, 1.0f, 0.33f;
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test_sp", 4, rads, sigs);
         QVERIFY(model != nullptr);
         bool ok = model->fwd_setup_eeg_sphere_model(0.09f, false, 3);

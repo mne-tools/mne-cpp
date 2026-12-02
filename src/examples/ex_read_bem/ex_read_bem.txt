@@ -2,7 +2,7 @@
 #include <iostream>
 #include <mne/base/log.h>
 #include <memory>
-#include <mne/fwd/fwd_surface.h> 
+#include <mne/fwd/surface/mesh_surface.h> 
 
  
 //************************************************************************************************************* 
@@ -32,9 +32,9 @@ int main(int argc, char *argv[])
     QCoreApplication a(argc, argv); 
 
     QFile t_readBemFile("D:/myBemFile.fif"); 
- QList<std::shared_ptr<FwdSurface>> bemSurfaces;
+ QList<std::shared_ptr<MeshSurface>> bemSurfaces;
  
- FwdSurface::read(t_readBemFile, bemSurfaces);
+ MeshSurface::read(t_readBemFile, bemSurfaces);
  
  Log::debug("Put your stuff your interest in here");
  

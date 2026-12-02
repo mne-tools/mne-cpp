@@ -50,7 +50,7 @@ namespace
 {
 
 // The vertices of every source space in order: one volume space, two hemispheres, or both in a mixed space
-VectorXi allVertices(const FwdSourceSpaces& spaces)
+VectorXi allVertices(const SourceSpaces& spaces)
 {
     const std::vector<VectorXi> spaceVertices = spaces.get_vertno();
     Eigen::Index count = 0;
@@ -87,7 +87,7 @@ InvRapMusic::InvRapMusic()
 
 //=============================================================================================================
 
-InvRapMusic::InvRapMusic(FwdSolution& p_pFwd, bool p_bSparsed, int p_iN, double p_dThr)
+InvRapMusic::InvRapMusic(Forward& p_pFwd, bool p_bSparsed, int p_iN, double p_dThr)
 : m_iN(0)
 , m_dThreshold(0)
 , m_iNumGridPoints(0)
@@ -110,7 +110,7 @@ InvRapMusic::~InvRapMusic()
 
 //=============================================================================================================
 
-bool InvRapMusic::init(FwdSolution& p_pFwd, [[maybe_unused]] bool p_bSparsed, int p_iN, double p_dThr)
+bool InvRapMusic::init(Forward& p_pFwd, [[maybe_unused]] bool p_bSparsed, int p_iN, double p_dThr)
 {
 //Get available thread number
 #ifdef _OPENMP
@@ -196,7 +196,7 @@ const char* InvRapMusic::getName() const
 
 //=============================================================================================================
 
-const FwdSourceSpaces& InvRapMusic::getSourceSpace() const
+const SourceSpaces& InvRapMusic::getSourceSpace() const
 {
     return m_ForwardSolution.src;
 }

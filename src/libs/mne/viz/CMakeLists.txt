@@ -104,7 +104,7 @@ set(SOURCES
   gpu/trace_frame.cpp
   host/rt_raw_browser.cpp
   host/settings_store.cpp
-  host/surface.cpp
+  host/render_surface.cpp
   host/trace_browser_client.cpp
   host/trace_view_client.cpp
   models/bids_tree.cpp
@@ -233,7 +233,7 @@ set(HEADERS
   host/dispatcher.h
   host/rt_raw_browser.h
   host/settings_store.h
-  host/surface.h
+  host/render_surface.h
   host/trace_browser_client.h
   host/trace_view_client.h
   models/bids_tree.h

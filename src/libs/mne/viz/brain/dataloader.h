@@ -10,8 +10,8 @@
  * @brief    Static helpers for loading sensors, helmets, dipoles, source spaces and evoked data for the brain view.
  *
  * DataLoader is a thin facade over @c mne_fs and @c mne_fwd readers
- * that turns raw files (FreeSurferSurface, FreeSurferAnnotation, FwdSourceSpaces,
- * FwdBemSurface, FIFF digitizer / sensor blocks) into the in-memory
+ * that turns raw files (FreeSurferSurface, FreeSurferAnnotation, SourceSpaces,
+ * BEMSurface, FIFF digitizer / sensor blocks) into the in-memory
  * objects that the brain view and its tree model expect (sensors as
  * plain placements, helmets as @ref mne::viz::BrainSurface). It exists so GUI code can populate the 3-D scene without
  * knowing the FreeSurfer / MNE file-format conventions (subject
@@ -35,7 +35,7 @@
 #include <mne/core/evoked.h>
 #include <mne/core/transform.h>
 #include <mne/core/dig_point_set.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/dipole_fit/inv_ecd_set.h>
 
 //=============================================================================================================
@@ -163,7 +163,7 @@ public:
      * @param[in] fwdPath  Path to the FIF file with source space.
      * @return The loaded source space (may be empty on failure).
      */
-    static mne::FwdSourceSpaces loadSourceSpace(const std::filesystem::path& fwdPath);
+    static mne::SourceSpaces loadSourceSpace(const std::filesystem::path& fwdPath);
 
     /**
      * Load the Head ↔ MRI transformation from a FIF file and normalise it

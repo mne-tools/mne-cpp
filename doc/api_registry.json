@@ -1291,9 +1291,9 @@
       "kind": "module"
     },
     {
-      "name": "FwdSolution",
+      "name": "Forward",
       "module": "fwd",
-      "header": "fwd/fwd_solution.h",
+      "header": "fwd/forward.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_forward_solution",
       "mne_python": "mne.Forward",
@@ -1341,9 +1341,9 @@
       "python_url": null
     },
     {
-      "name": "FwdSourceSpace",
+      "name": "SourceSpace",
       "module": "fwd",
-      "header": "fwd/fwd_source_space.h",
+      "header": "fwd/source_space/source_space.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_make_source_space",
       "mne_python": "mne.SourceSpaces",
@@ -1366,9 +1366,9 @@
       ]
     },
     {
-      "name": "FwdBem",
+      "name": "BEMSurfaceSet",
       "module": "fwd",
-      "header": "fwd/fwd_bem.h",
+      "header": "fwd/bem/bem_surface_set.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_prepare_bem_model",
       "mne_python": "mne.make_bem_model",
@@ -1390,14 +1390,14 @@
       "python_url": null
     },
     {
-      "name": "MneICP",
+      "name": "Coregistration",
       "module": "fwd",
-      "header": "fwd/fwd_icp.h",
+      "header": "fwd/surface/coregistration.h",
       "origin": "mne-python",
       "mne_c_tool": null,
       "mne_python": "mne.coreg.Coregistration",
       "sklearn": null,
-      "test": "test_coregistration",
+      "test": "test_fwd_coregistration",
       "example": "ex_mne_api",
       "example_snippet": [
         "ex_mne_api/main.cpp#mne_icp_usage"
@@ -1411,13 +1411,12 @@
       "sidebar_position": 27,
       "guide": null,
       "python_equiv": "mne.coreg.Coregistration",
-      "python_url": null,
-      "kind": "module"
+      "python_url": null
     },
     {
-      "name": "ComputeFwd",
+      "name": "ForwardSolver",
       "module": "fwd",
-      "header": "fwd/compute_fwd/compute_fwd.h",
+      "header": "fwd/compute/forward_solver.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_forward_solution",
       "mne_python": "mne.make_forward_solution",
@@ -1440,9 +1439,9 @@
       "equivalence": "equivalent"
     },
     {
-      "name": "FwdBemModel",
+      "name": "ConductorModel",
       "module": "fwd",
-      "header": "fwd/fwd_bem_model.h",
+      "header": "fwd/bem/conductor_model.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_prepare_bem_model",
       "mne_python": "mne.make_bem_model",
@@ -1464,9 +1463,9 @@
       "python_url": null
     },
     {
-      "name": "FwdEegSphereModel",
+      "name": "EEGSphereModel",
       "module": "fwd",
-      "header": "fwd/fwd_eeg_sphere_model.h",
+      "header": "fwd/bem/eeg_sphere_model.h",
       "origin": "mne-c",
       "mne_c_tool": "mne_make_sphere_bem",
       "mne_python": "mne.make_sphere_model",
@@ -5082,9 +5081,9 @@
       "python_url": null
     },
     {
-      "name": "ComputeFwdSettings",
+      "name": "ForwardSolverSettings",
       "module": "fwd",
-      "header": "fwd/compute_fwd/compute_fwd_settings.h",
+      "header": "fwd/compute/forward_solver_settings.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5099,9 +5098,9 @@
       "python_url": null
     },
     {
-      "name": "FwdBemSolution",
+      "name": "BEMCoilSolution",
       "module": "fwd",
-      "header": "fwd/fwd_bem_solution.h",
+      "header": "fwd/bem/bem_coil_solution.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5123,9 +5122,9 @@
       "python_url": null
     },
     {
-      "name": "FwdCoil",
+      "name": "SensorCoil",
       "module": "fwd",
-      "header": "fwd/fwd_coil.h",
+      "header": "fwd/compute/sensor_coil.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5147,9 +5146,9 @@
       "python_url": null
     },
     {
-      "name": "FwdCoilSet",
+      "name": "SensorCoilSet",
       "module": "fwd",
-      "header": "fwd/fwd_coil_set.h",
+      "header": "fwd/compute/sensor_coil_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5171,9 +5170,9 @@
       "python_url": null
     },
     {
-      "name": "FwdCompData",
+      "name": "ForwardCompensator",
       "module": "fwd",
-      "header": "fwd/fwd_comp_data.h",
+      "header": "fwd/compute/forward_compensator.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5181,7 +5180,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "CTF compensation wrapper that FwdBemModel builds for compensated coil sets during ComputeFwd; callers reach it through ComputeFwd.",
+      "example_exempt_reason": "CTF compensation wrapper that ConductorModel builds for compensated coil sets during ForwardSolver; callers reach it through ForwardSolver.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 9,
@@ -5193,9 +5192,9 @@
       ]
     },
     {
-      "name": "FwdEegSphereLayer",
+      "name": "EEGSphereLayer",
       "module": "fwd",
-      "header": "fwd/fwd_eeg_sphere_layer.h",
+      "header": "fwd/bem/eeg_sphere_layer.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5217,9 +5216,9 @@
       "python_url": null
     },
     {
-      "name": "FwdEegSphereModelSet",
+      "name": "EEGSphereModelSet",
       "module": "fwd",
-      "header": "fwd/fwd_eeg_sphere_model_set.h",
+      "header": "fwd/bem/eeg_sphere_model_set.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5241,9 +5240,9 @@
       "python_url": null
     },
     {
-      "name": "FwdFieldMap",
+      "name": "FieldMap",
       "module": "fwd",
-      "header": "fwd/fwd_field_map.h",
+      "header": "fwd/field_map.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5263,28 +5262,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "FwdThreadArg",
-      "module": "fwd",
-      "header": "fwd/fwd_thread_arg.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-thread work item of the parallel dipole loop inside ComputeFwd; built and consumed only by FwdBemModel, never by callers.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 13,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_fwd_api/main.cpp#compute_fwd_usage"
-      ]
     },
     {
       "name": "LSLStreamInfo",
@@ -5540,31 +5517,9 @@
       "python_url": null
     },
     {
-      "name": "FwdFilterThreadArg",
+      "name": "BEMSurface",
       "module": "fwd",
-      "header": "fwd/fwd_filter_thread_arg.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-thread work item of the parallel source-space filter inside FwdSourceSpace::filter_source_space; built and consumed only there, never by callers.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 34,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_source_space_filter"
-      ]
-    },
-    {
-      "name": "FwdBemSurface",
-      "module": "fwd",
-      "header": "fwd/fwd_bem_surface.h",
+      "header": "fwd/bem/bem_surface.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5658,9 +5613,9 @@
       "python_url": null
     },
     {
-      "name": "FwdClusterInfo",
+      "name": "ForwardClusterInfo",
       "module": "fwd",
-      "header": "fwd/fwd_cluster_info.h",
+      "header": "fwd/forward_cluster_info.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5826,9 +5781,9 @@
       "python_url": null
     },
     {
-      "name": "FwdHemisphere",
+      "name": "SourceSpaceHemisphere",
       "module": "fwd",
-      "header": "fwd/fwd_hemisphere.h",
+      "header": "fwd/source_space/source_space_hemisphere.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5898,53 +5853,9 @@
       "python_url": null
     },
     {
-      "name": "FwdMghTag",
+      "name": "MorphMap",
       "module": "fwd",
-      "header": "fwd/fwd_mgh_tag.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Raw FreeSurfer MGH tag record kept by the surface reader inside FwdSourceSpace; never constructed by callers.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 45,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_source_space_load_surface"
-      ]
-    },
-    {
-      "name": "FwdMghTagGroup",
-      "module": "fwd",
-      "header": "fwd/fwd_mgh_tag_group.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Container of FwdMghTag records filled by the surface reader inside FwdSourceSpace; never constructed by callers.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 46,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_source_space_load_surface"
-      ]
-    },
-    {
-      "name": "FwdMorphMap",
-      "module": "fwd",
-      "header": "fwd/fwd_morph_map.h",
+      "header": "fwd/surface/morph_map.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5964,164 +5875,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "FwdMshColorScaleDef",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_color_scale_def.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Colour-scale setting of the legacy MNE-C mesh viewer held by FwdMshDisplaySurface; UI state with no computation to demonstrate.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 18,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ]
-    },
-    {
-      "name": "FwdMshDisplaySurface",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_display_surface.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 19,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "FwdMshDisplaySurfaceSet",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_display_surface_set.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 20,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "FwdMshEyes",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_eyes.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Camera state of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 21,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ]
-    },
-    {
-      "name": "FwdMshLight",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_light.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Light of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 22,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ]
-    },
-    {
-      "name": "FwdMshLightSet",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_light_set.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Lighting rig of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 23,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ]
-    },
-    {
-      "name": "FwdMshPicked",
-      "module": "fwd",
-      "header": "fwd/fwd_msh_picked.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Pick record of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 24,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ]
     },
     {
       "name": "FwdNamedMatrix",
@@ -6170,9 +5923,9 @@
       ]
     },
     {
-      "name": "FwdNearest",
+      "name": "NearestSource",
       "module": "fwd",
-      "header": "fwd/fwd_nearest.h",
+      "header": "fwd/source_space/nearest_source.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6180,7 +5933,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Per-vertex nearest-source record stored in FwdSurfaceOrVolume::nearest; filled while reading a source space.",
+      "example_exempt_reason": "Per-vertex nearest-source record stored in SurfaceOrVolume::nearest; filled while reading a source space.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 36,
@@ -6192,9 +5945,9 @@
       ]
     },
     {
-      "name": "FwdPatchInfo",
+      "name": "SourcePatch",
       "module": "fwd",
-      "header": "fwd/fwd_patch_info.h",
+      "header": "fwd/source_space/source_patch.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6202,7 +5955,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Patch statistics computed while reading a source space with patches; reached through FwdHemisphere::pinfo.",
+      "example_exempt_reason": "Patch statistics computed while reading a source space with patches; reached through SourceSpaceHemisphere::pinfo.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 37,
@@ -6211,28 +5964,6 @@
       "python_url": null,
       "example_used_in": [
         "ex_mne_api/main.cpp#mne_source_spaces_usage"
-      ]
-    },
-    {
-      "name": "FwdProjData",
-      "module": "fwd",
-      "header": "fwd/fwd_proj_data.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Search-acceleration record (triangle activity mask) internal to FwdSurface::project_to_surface; callers use FwdProjectToSurface.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 38,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
       ]
     },
     {
@@ -6260,9 +5991,9 @@
       "python_url": null
     },
     {
-      "name": "FwdProjectToSurface",
+      "name": "SurfaceProjector",
       "module": "fwd",
-      "header": "fwd/fwd_project_to_surface.h",
+      "header": "fwd/surface/surface_projector.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6356,9 +6087,9 @@
       "python_url": null
     },
     {
-      "name": "FwdSourceSpaces",
+      "name": "SourceSpaces",
       "module": "fwd",
-      "header": "fwd/fwd_source_spaces.h",
+      "header": "fwd/source_space/source_spaces.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6428,9 +6159,9 @@
       "python_url": null
     },
     {
-      "name": "FwdSurface",
+      "name": "MeshSurface",
       "module": "fwd",
-      "header": "fwd/fwd_surface.h",
+      "header": "fwd/surface/mesh_surface.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6452,9 +6183,9 @@
       "python_url": null
     },
     {
-      "name": "FwdSurfaceOrVolume",
+      "name": "SurfaceOrVolume",
       "module": "fwd",
-      "header": "fwd/fwd_surface_or_volume.h",
+      "header": "fwd/surface/surface_or_volume.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6462,7 +6193,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Common base of FwdSurface, FwdSourceSpace and FwdBemSurface; used through those.",
+      "example_exempt_reason": "Common base of MeshSurface, SourceSpace and BEMSurface; used through those.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 41,
@@ -6475,9 +6206,9 @@
       ]
     },
     {
-      "name": "FwdSurfacePatch",
+      "name": "MeshTriangle",
       "module": "fwd",
-      "header": "fwd/fwd_surface_patch.h",
+      "header": "fwd/surface/mesh_triangle.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -6485,29 +6216,7 @@
       "test": null,
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Flat display patch of the legacy MNE-C mesh viewer held by FwdMshDisplaySurfaceSet; UI state with no computation to demonstrate.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 25,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
-      ]
-    },
-    {
-      "name": "FwdTriangle",
-      "module": "fwd",
-      "header": "fwd/fwd_triangle.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by FwdSurfaceOrVolume::add_triangle_data; read through FwdBemSurface/FwdSourceSpaces.",
+      "example_exempt_reason": "Per-triangle cache (centroid, area, normal) filled by SurfaceOrVolume::add_triangle_data; read through BEMSurface/SourceSpaces.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 43,
@@ -6516,28 +6225,6 @@
       "python_url": null,
       "example_used_in": [
         "ex_mne_api/main.cpp#mne_bem_usage"
-      ]
-    },
-    {
-      "name": "FwdVolGeom",
-      "module": "fwd",
-      "header": "fwd/fwd_vol_geom.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "FreeSurfer volume geometry header decoded from MGH tags by the surface reader; a field of FwdSurfaceOrVolume, not built by callers.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 47,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_source_space_load_surface"
       ]
     },
     {
@@ -9048,28 +8735,6 @@
       "python_url": null
     },
     {
-      "name": "fitUserRec",
-      "module": "fwd",
-      "header": "fwd/fwd_eeg_sphere_model.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 14,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Workspace of the Berg-Scherg least-squares fit inside FwdEegSphereModel::fwd_eeg_fit_berg_scherg; built and consumed only there.",
-      "example_used_in": [
-        "ex_fwd_api/main.cpp#fwd_eeg_sphere_model_usage"
-      ]
-    },
-    {
       "name": "CoilParam",
       "module": "inv",
       "header": "inv/hpi/inv_hpi_fit.h",
@@ -9891,94 +9556,6 @@
       "guide": null,
       "python_equiv": null,
       "python_url": null
-    },
-    {
-      "name": "FwdRegionData",
-      "module": "fwd",
-      "header": "fwd/fwd_solution.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 31,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-region work item of the parallel clustering in FwdSolution::cluster_forward_solution; built and consumed only there.",
-      "example_used_in": [
-        "ex_inv_api/main.cpp#mne_cluster_info_usage"
-      ]
-    },
-    {
-      "name": "FwdRegionDataOut",
-      "module": "fwd",
-      "header": "fwd/fwd_solution.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 32,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-region result of the parallel clustering in FwdSolution::cluster_forward_solution; consumed only there.",
-      "example_used_in": [
-        "ex_inv_api/main.cpp#mne_cluster_info_usage"
-      ]
-    },
-    {
-      "name": "InvRegionMT",
-      "module": "inv",
-      "header": "inv/inv_operator.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 61,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-region work item of the parallel KMeans clustering in InvOperator::cluster_kernel; built and consumed only there.",
-      "example_used_in": [
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ]
-    },
-    {
-      "name": "InvRegionMTOut",
-      "module": "inv",
-      "header": "inv/inv_operator.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 62,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Per-region result of the parallel KMeans clustering in InvOperator::cluster_kernel; consumed only there.",
-      "example_used_in": [
-        "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
-      ]
     },
     {
       "name": "MRISlice",
@@ -13609,9 +13186,9 @@
       "example_exempt_reason": "Value type of one option of a Choice field of a SettingsForm."
     },
     {
-      "name": "SurfaceSize",
+      "name": "RenderSurfaceSize",
       "module": "viz",
-      "header": "viz/host/surface.h",
+      "header": "viz/host/render_surface.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13624,12 +13201,12 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Size value of Surface; passed by every backend to SurfaceClient::resize()."
+      "example_exempt_reason": "Size value of RenderSurface; passed by every backend to RenderSurfaceClient::resize()."
     },
     {
-      "name": "Surface",
+      "name": "RenderSurface",
       "module": "viz",
-      "header": "viz/host/surface.h",
+      "header": "viz/host/render_surface.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -13645,9 +13222,9 @@
       "example_exempt_reason": "Interface a backend implements to host a view; mne::viz::sdl::SdlHost implements it and ex_scene_sdl uses it."
     },
     {
-      "name": "SurfaceClient",
+      "name": "RenderSurfaceClient",
       "module": "viz",
-      "header": "viz/host/surface.h",
+      "header": "viz/host/render_surface.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -14920,7 +14497,7 @@
       "test": "test_viz_qt_surface_view",
       "example": null,
       "example_exempt": true,
-      "example_exempt_reason": "Qt host of any viz::SurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.",
+      "example_exempt_reason": "Qt host of any viz::RenderSurfaceClient; exercised by test_viz_qt_surface_view and used by the raw data browsers.",
       "sidebar_position": 132
     },
     {
@@ -15496,7 +15073,7 @@
       {
         "python": "mne.compute_source_morph",
         "status": "partial",
-        "mne_cpp": "mne::SourceMorph::compute, FwdMorphMap::compute",
+        "mne_cpp": "mne::SourceMorph::compute, MorphMap::compute",
         "note": "nearest-neighbour surface only; no smoothing/volume",
         "test": "test_source_morph"
       },
@@ -15526,7 +15103,7 @@
       {
         "python": "mne.convert_forward_solution",
         "status": "implemented",
-        "mne_cpp": "FwdSolution",
+        "mne_cpp": "Forward",
         "note": "fixed/free orientation",
         "test": "test_fwd_python",
         "equivalence": "equivalent"
@@ -15562,8 +15139,8 @@
       {
         "python": "mne.decimate_surface",
         "status": "partial",
-        "mne_cpp": "FwdBemSurface::makeScalpSurfaces",
-        "note": "FwdBemSurface input only; vertex (not triangle) target",
+        "mne_cpp": "BEMSurface::makeScalpSurfaces",
+        "note": "BEMSurface input only; vertex (not triangle) target",
         "test": "test_tool_data_pipeline"
       },
       {
@@ -15808,7 +15385,7 @@
       {
         "python": "mne.forward.compute_depth_prior",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::compute_depth_prior",
+        "mne_cpp": "Forward::compute_depth_prior",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -15816,7 +15393,7 @@
       {
         "python": "mne.forward.compute_orient_prior",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::compute_orient_prior",
+        "mne_cpp": "Forward::compute_orient_prior",
         "note": "a Cartesian forward with loose < 1 falls back to loose 1 and a fixed-orientation forward ignores loose (mne-python raises)",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -15824,7 +15401,7 @@
       {
         "python": "mne.forward.convert_forward_solution",
         "status": "implemented",
-        "mne_cpp": "FwdSolution",
+        "mne_cpp": "Forward",
         "note": "",
         "test": "test_fwd_python",
         "equivalence": "equivalent"
@@ -15832,7 +15409,7 @@
       {
         "python": "mne.forward.is_fixed_orient",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::isFixedOrient",
+        "mne_cpp": "Forward::isFixedOrient",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -15840,21 +15417,21 @@
       {
         "python": "mne.forward.make_field_map",
         "status": "partial",
-        "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+        "mne_cpp": "mne::FieldMap::computeMegMapping/computeEegMapping",
         "note": "mapping matrices; no evoked/trans/subject wrapper",
         "test": "test_field_map"
       },
       {
         "python": "mne.forward.make_forward_dipole",
         "status": "partial",
-        "mne_cpp": "ComputeFwd (partial)",
+        "mne_cpp": "ForwardSolver (partial)",
         "note": "dipole forward limited",
         "test": "test_tool_forward_generation"
       },
       {
         "python": "mne.forward.read_forward_solution",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::read",
+        "mne_cpp": "Forward::read",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -15862,7 +15439,7 @@
       {
         "python": "mne.forward.restrict_forward_to_label",
         "status": "partial",
-        "mne_cpp": "FwdSolution (partial)",
+        "mne_cpp": "Forward (partial)",
         "note": "label restriction limited",
         "test": "test_mne_label_python"
       },
@@ -15875,14 +15452,14 @@
       {
         "python": "mne.forward.use_coil_def",
         "status": "partial",
-        "mne_cpp": "FwdCoilSet::read_coil_defs",
-        "note": "custom coil file readable; ComputeFwd path hard-coded",
+        "mne_cpp": "SensorCoilSet::read_coil_defs",
+        "note": "custom coil file readable; ForwardSolver path hard-coded",
         "test": "test_fwd_bem_field_computation"
       },
       {
         "python": "mne.forward.write_forward_solution",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::write",
+        "mne_cpp": "Forward::write",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -15890,8 +15467,8 @@
       {
         "python": "mne.get_head_surf",
         "status": "partial",
-        "mne_cpp": "FwdBem(QIODevice&)",
-        "note": "readable via FwdBem; no subject/path lookup",
+        "mne_cpp": "BEMSurfaceSet(QIODevice&)",
+        "note": "readable via BEMSurfaceSet; no subject/path lookup",
         "test": "test_mne_library"
       },
       {
@@ -15925,7 +15502,7 @@
       {
         "python": "mne.grade_to_vertices",
         "status": "implemented",
-        "mne_cpp": "FwdSourceSpace::gradeToVertices",
+        "mne_cpp": "SourceSpace::gradeToVertices",
         "note": "Integer grade; grade=None and vertex lists need no computation.",
         "test": "test_fwd_source_space_ops_python",
         "equivalence": "equivalent"
@@ -16324,7 +15901,7 @@
       {
         "python": "mne.make_field_map",
         "status": "partial",
-        "mne_cpp": "mne::FwdFieldMap::computeMegMapping/computeEegMapping",
+        "mne_cpp": "mne::FieldMap::computeMegMapping/computeEegMapping",
         "note": "mapping matrices; no evoked/trans/subject wrapper",
         "test": "test_field_map"
       },
@@ -16347,14 +15924,14 @@
       {
         "python": "mne.make_forward_dipole",
         "status": "partial",
-        "mne_cpp": "ComputeFwd (partial)",
+        "mne_cpp": "ForwardSolver (partial)",
         "note": "dipole forward limited",
         "test": "test_tool_forward_generation"
       },
       {
         "python": "mne.make_forward_solution",
         "status": "implemented",
-        "mne_cpp": "mne_forward_solution (CLI) / ComputeFwd",
+        "mne_cpp": "mne_forward_solution (CLI) / ForwardSolver",
         "note": "forward pipeline",
         "test": "test_fwd_python",
         "equivalence": "equivalent"
@@ -16546,7 +16123,7 @@
       {
         "python": "mne.pick_channels_forward",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::pick_channels",
+        "mne_cpp": "Forward::pick_channels",
         "note": "",
         "test": "test_inv_lcmv_python",
         "equivalence": "equivalent"
@@ -16585,7 +16162,7 @@
       {
         "python": "mne.pick_types_forward",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::pick_types",
+        "mne_cpp": "Forward::pick_types",
         "note": "",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -16957,7 +16534,7 @@
       {
         "python": "mne.read_forward_solution",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::read",
+        "mne_cpp": "Forward::read",
         "note": "FIFF forward I/O",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -17024,12 +16601,12 @@
         "python": "mne.read_source_morph",
         "status": "missing",
         "mne_cpp": "",
-        "note": "no .h5 morph reader (only FIF morph maps: FwdMorphMap::read src/libs/mne/fwd/fwd_morph_map.h:120)"
+        "note": "no .h5 morph reader (only FIF morph maps: MorphMap::read src/libs/mne/fwd/surface/morph_map.h:120)"
       },
       {
         "python": "mne.read_source_spaces",
         "status": "implemented",
-        "mne_cpp": "FwdSourceSpace::read",
+        "mne_cpp": "SourceSpace::read",
         "note": "FIFF source-space I/O",
         "test": "test_fwd_source_space_python",
         "equivalence": "equivalent"
@@ -17211,12 +16788,12 @@
         "python": "mne.source_space.get_decimated_surfaces",
         "status": "missing",
         "mne_cpp": "",
-        "note": "FwdSourceSpace stores use_itris; no helper extracts the decimated surfaces"
+        "note": "SourceSpace stores use_itris; no helper extracts the decimated surfaces"
       },
       {
         "python": "mne.source_space.read_source_spaces",
         "status": "implemented",
-        "mne_cpp": "FwdSourceSpace::read",
+        "mne_cpp": "SourceSpace::read",
         "note": "",
         "test": "test_fwd_source_space_python",
         "equivalence": "equivalent"
@@ -17239,7 +16816,7 @@
       {
         "python": "mne.source_space.write_source_spaces",
         "status": "implemented",
-        "mne_cpp": "FwdSourceSpace::write",
+        "mne_cpp": "SourceSpace::write",
         "note": "",
         "test": "test_mne_source_data"
       },
@@ -17713,15 +17290,15 @@
       {
         "python": "mne.transform_surface_to",
         "status": "implemented",
-        "mne_cpp": "mne::FwdBem::transform",
+        "mne_cpp": "mne::BEMSurfaceSet::transform",
         "note": "",
         "test": "test_mne_data_types"
       },
       {
         "python": "mne.use_coil_def",
         "status": "partial",
-        "mne_cpp": "FwdCoilSet::read_coil_defs",
-        "note": "reader exists; ComputeFwd path hard-coded",
+        "mne_cpp": "SensorCoilSet::read_coil_defs",
+        "note": "reader exists; ForwardSolver path hard-coded",
         "test": "test_fwd_bem_field_computation"
       },
       {
@@ -17747,7 +17324,7 @@
       {
         "python": "mne.write_bem_solution",
         "status": "implemented",
-        "mne_cpp": "FwdBemModel::fwd_bem_save_model",
+        "mne_cpp": "ConductorModel::fwd_bem_save_model",
         "note": "",
         "test": "test_fwd_bem_driver_python",
         "equivalence": "equivalent"
@@ -17755,7 +17332,7 @@
       {
         "python": "mne.write_bem_surfaces",
         "status": "implemented",
-        "mne_cpp": "mne::FwdBem::write",
+        "mne_cpp": "mne::BEMSurfaceSet::write",
         "note": "",
         "test": "test_mne_data_types"
       },
@@ -17783,7 +17360,7 @@
       {
         "python": "mne.write_forward_solution",
         "status": "implemented",
-        "mne_cpp": "FwdSolution::write",
+        "mne_cpp": "Forward::write",
         "note": "FIFF forward I/O",
         "test": "test_mne_forward_ops",
         "equivalence": "equivalent"
@@ -17791,7 +17368,7 @@
       {
         "python": "mne.write_head_bem",
         "status": "implemented",
-        "mne_cpp": "FwdBem::write, --id 4",
+        "mne_cpp": "BEMSurfaceSet::write, --id 4",
         "note": "",
         "test": "test_mne_surf2bem"
       },
@@ -17819,7 +17396,7 @@
       {
         "python": "mne.write_source_spaces",
         "status": "implemented",
-        "mne_cpp": "FwdSourceSpace::write",
+        "mne_cpp": "SourceSpace::write",
         "note": "FIFF source-space I/O",
         "test": "test_mne_source_data"
       },
@@ -18095,10 +17672,10 @@
           "manual/tools-setup-forward-model.mdx"
         ],
         "classes": [
-          "ComputeFwd",
-          "FwdSolution",
-          "FwdBemModel",
-          "FwdCoilSet"
+          "ForwardSolver",
+          "Forward",
+          "ConductorModel",
+          "SensorCoilSet"
         ],
         "methods": [],
         "examples": [

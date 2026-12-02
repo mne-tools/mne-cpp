@@ -13,7 +13,7 @@
  *           six-node DAG, registers real operator functions that use the
  *           MNE sample dataset, executes the graph, and verifies every
  *           intermediate result (Info, Evoked, Covariance,
- *           FwdSolution, InvOperator, InvSourceEstimate).
+ *           Forward, InvOperator, InvSourceEstimate).
  *
  *               load_raw ──────┐
  *               load_cov ──────┤
@@ -39,7 +39,7 @@
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/base/string_utils.h>
@@ -219,13 +219,13 @@ void TestMnaInversePipeline::registerRealOps()
 
     // load_forward — reads pre-computed forward solution
     reg.register_op_func("load_forward", [dataPath](const MnaValues&, const JsonObject& attrs) -> MnaValues {
-        return {{"forward", std::make_shared<FwdSolution>(path_from_utf8(dataFile(attrs, "fwd_path", dataPath)))}};
+        return {{"forward", std::make_shared<Forward>(path_from_utf8(dataFile(attrs, "fwd_path", dataPath)))}};
     });
 
     // make_inverse_operator — builds InvOperator from Info + forward + covariance
     reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JsonObject& attrs) -> MnaValues {
         const auto info = result<Info>(inputs, "info");
-        const auto fwd = result<FwdSolution>(inputs, "forward");
+        const auto fwd = result<Forward>(inputs, "forward");
         const auto cov = result<Covariance>(inputs, "noise_cov");
         const auto loose = static_cast<float>(attrs["loose"].to_double(0.2));
         const auto depth = static_cast<float>(attrs["depth"].to_double(0.8));
@@ -355,11 +355,11 @@ void TestMnaInversePipeline::testExecuteRealPipeline()
         Log::info("        {} x {} , nfree = {}", cov->data.rows(), cov->data.cols(), cov->nfree);
     }
 
-    // ── Stage 4: Verify FwdSolution from load_fwd ────────────────────
-    Log::info("  [4/6] Verifying load_fwd::forward (FwdSolution)...");
+    // ── Stage 4: Verify Forward from load_fwd ────────────────────
+    Log::info("  [4/6] Verifying load_fwd::forward (Forward)...");
     {
-        const auto fwd = result<FwdSolution>(ctx.results, "load_fwd::forward");
-        QVERIFY2(fwd != nullptr, "FwdSolution is null");
+        const auto fwd = result<Forward>(ctx.results, "load_fwd::forward");
+        QVERIFY2(fwd != nullptr, "Forward is null");
         QVERIFY2(!fwd->empty(), "Forward solution is empty");
         QVERIFY2(fwd->nsource > 0,
                  qPrintable(QString("nsource = %1, expected > 0").arg(fwd->nsource)));

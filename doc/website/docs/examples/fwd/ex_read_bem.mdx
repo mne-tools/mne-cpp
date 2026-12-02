@@ -47,7 +47,7 @@ The documented classes this example uses most:
 | [`Log`](../../api/base/log.mdx) | Base |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`FwdBem`](../../api/fwd/fwd-bem.mdx) | Forward |
+| [`BEMSurfaceSet`](../../api/fwd/bem-surface-set.mdx) | Forward |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 | [`Rect`](../../api/viz/rect.mdx) | Visualization |
 | [`BrainSnapshot`](../../api/viz/brain-snapshot.mdx) | Visualization |
@@ -55,7 +55,7 @@ The documented classes this example uses most:
 
 ## Used in the API reference
 
-- [FwdBem](../../api/fwd/fwd-bem.mdx)
+- [BEMSurfaceSet](../../api/fwd/bem-surface-set.mdx)
 - [BrainSurface](../../api/viz/brain-surface.mdx)
 
 ## Source
@@ -81,9 +81,9 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
-#include <mne/fwd/fwd_project_to_surface.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
+#include <mne/fwd/surface/surface_projector.h>
 #include <mne/base/log.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
@@ -132,7 +132,7 @@ namespace
  * @param[in] bem    The BEM.
  * @param[in] file   Name of the file it was read from.
  */
-void write_bem_figure(const FwdBem& bem, const std::string& file)
+void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
 {
     // Each layer under its brain view key, the outer ones translucent around the inner ones
     struct Layer
@@ -149,7 +149,7 @@ void write_bem_figure(const FwdBem& bem, const std::string& file)
     viz::BrainSnapshot snapshot;
     std::string described;
     for (std::size_t i = 0; i < bem.size(); ++i) {
-        const FwdBemSurface& surface = bem[i];
+        const BEMSurface& surface = bem[i];
         for (const Layer& layer : kLayers) {
             if (layer.id == surface.id) {
                 auto mesh = std::make_shared<viz::BrainSurface>();
@@ -222,7 +222,7 @@ int main(int argc, char* argv[])
     parser.process(app);
 
     // Read the BEM
-    FwdBem t_Bem(parser.value(bemFileInOption).toStdU16String());
+    BEMSurfaceSet t_Bem(parser.value(bemFileInOption).toStdU16String());
 
     if (t_Bem.size() > 0) {
         Log::debug("Loaded BEM");
@@ -237,7 +237,7 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    FwdBem t_BemTest(parser.value(bemFileOutOption).toStdU16String());
+    BEMSurfaceSet t_BemTest(parser.value(bemFileOutOption).toStdU16String());
 
     if (t_BemTest.size() > 0) {
         Log::debug("Loaded written BEM");

@@ -27,7 +27,7 @@
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 
 #include <mne/inv/inv_source_estimate.h>
 #include <mne/inv/minimum_norm/inv_cmne.h>
@@ -143,12 +143,12 @@ static int doCompute(const CommandLineParser& parser)
     // ── Read forward solution ──────────────────────────────────────────
     std::print("Reading forward solution: {}\n", fwdPath);
     std::fflush(stdout);
-    auto fwdRead = FwdSolution::read(path_from_utf8(fwdPath), {.force_fixed = true, .surf_ori = true});
+    auto fwdRead = Forward::read(path_from_utf8(fwdPath), {.force_fixed = true, .surf_ori = true});
     if (!fwdRead) {
         std::print(stderr, "Error: {}\n", fwdRead.error().what());
         return 1;
     }
-    const FwdSolution& fwd = *fwdRead;
+    const Forward& fwd = *fwdRead;
 
     const MatrixXd matGain = fwd.sol.data;
     const int nChannels = static_cast<int>(matGain.rows());

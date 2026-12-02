@@ -26,10 +26,10 @@
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/fs/label.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_solution.h>
-#include <mne/fwd/fwd_morph_map.h>
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/forward.h>
+#include <mne/fwd/surface/morph_map.h>
+#include <mne/fwd/source_space/source_spaces.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -243,8 +243,8 @@ void TestToolForwardSurface::testMakeMorphMaps()
     for (int hemi = 0; hemi < 2; ++hemi) {
         const std::array<std::pair<std::string, std::string>, 2> directions = {{{"from", "to"}, {"to", "from"}}};
         for (const auto& [from, to] : directions) {
-            auto made = mne::FwdMorphMap::read(fsPath(out), from, to, hemi);
-            auto reference = mne::FwdMorphMap::read(fsPath(dataFile("from-to-morph.fif")), from, to, hemi);
+            auto made = mne::MorphMap::read(fsPath(out), from, to, hemi);
+            auto reference = mne::MorphMap::read(fsPath(dataFile("from-to-morph.fif")), from, to, hemi);
             QVERIFY(made.has_value());
             QVERIFY(reference.has_value());
             const Eigen::SparseMatrix<double> a = made->toEigen();
@@ -328,13 +328,13 @@ void TestToolForwardSurface::testVolumeSourceSpace()
     const QString out = m_tempDir.filePath("vol-src.fif");
     QCOMPARE(run("mne_volume_source_space", {"--bem", dataFile("vol_bem.fif"), "--grid", "20", "--mindist", "5", "--exclude", "11", "--out", out}), 0);
 
-    auto made = mne::FwdSourceSpaces::read(fsPath(out), false);
+    auto made = mne::SourceSpaces::read(fsPath(out), false);
     QVERIFY2(made.has_value(), qPrintable(m_sLastOutput));
-    auto reference = mne::FwdSourceSpaces::read(fsPath(dataFile("vol-src-reference.fif")), false);
+    auto reference = mne::SourceSpaces::read(fsPath(dataFile("vol-src-reference.fif")), false);
     QVERIFY(reference.has_value());
     QCOMPARE(made->size(), 1);
-    const mne::FwdSourceSpace& sp = (*made)[0];
-    const mne::FwdSourceSpace& ref = (*reference)[0];
+    const mne::SourceSpace& sp = (*made)[0];
+    const mne::SourceSpace& ref = (*reference)[0];
     QCOMPARE(sp.np, ref.np);
     QCOMPARE(sp.nuse, ref.nuse);
     QVERIFY(sp.vertno == ref.vertno);
@@ -355,9 +355,9 @@ void TestToolForwardSurface::testVolumeSourceSpace()
 
 void TestToolForwardSurface::compareForward(const QString& made, const QString& reference, bool fixed)
 {
-    auto fwd = mne::FwdSolution::read(fsPath(made));
+    auto fwd = mne::Forward::read(fsPath(made));
     QVERIFY2(fwd.has_value(), qPrintable(m_sLastOutput));
-    auto ref = mne::FwdSolution::read(fsPath(reference));
+    auto ref = mne::Forward::read(fsPath(reference));
     QVERIFY(ref.has_value());
     QCOMPARE(fwd->nsource, ref->nsource);
     QCOMPARE(fwd->sol.data.rows(), ref->sol.data.rows());
@@ -401,7 +401,7 @@ void TestToolForwardSurface::testForwardSolution()
     QCOMPARE(run("mne_forward_solution", {"--meg", "--eeg", "--accurate", "--fixed", "--grad", "--mricoord", "--all", "--includeall", "--src", dataFile("fwd-src.fif"), "--meas", dataFile("fwd_meas.fif"), "--trans", trans, "--origin", "0:0:40", "--eegrad", "90", "--fwd", fixed}),
              0);
     compareForward(fixed, dataFile("fwd_a-fwd.fif"), true);
-    auto fwd = mne::FwdSolution::read(fsPath(fixed));
+    auto fwd = mne::Forward::read(fsPath(fixed));
     QVERIFY(fwd.has_value());
     QCOMPARE(fwd->sol_grad.data.rows(), fwd->sol.data.rows());
     QCOMPARE(fwd->sol_grad.data.cols(), 3 * fwd->nsource);

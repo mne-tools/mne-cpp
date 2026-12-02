@@ -26,7 +26,7 @@
 #include <mne/base/log.h>
 #include "inv_beamformer_compute.h"
 
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 
@@ -49,7 +49,7 @@ using namespace mne;
 //=============================================================================================================
 
 InvBeamformer InvDICS::makeDICS([[maybe_unused]] const Info& info,
-                                const FwdSolution& forward,
+                                const Forward& forward,
                                 const std::vector<MatrixXd>& csdMatrices,
                                 const VectorXd& frequencies,
                                 double reg,

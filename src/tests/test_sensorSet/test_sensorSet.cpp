@@ -21,7 +21,7 @@
 #include <mne/inv/hpi/inv_sensor_set.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -80,7 +80,7 @@ private slots:
 private:
     // declare your thresholds, variables and error values here
     std::vector<mne::ChannelInfo> m_lChannels;
-    std::shared_ptr<mne::FwdCoilSet> m_pCoilDefinitions{nullptr};
+    std::shared_ptr<mne::SensorCoilSet> m_pCoilDefinitions{nullptr};
 };
 
 //=============================================================================================================
@@ -94,7 +94,7 @@ TestSensorSet::TestSensorSet()
 void TestSensorSet::initTestCase()
 {
     QString qPath = QString(QCoreApplication::applicationDirPath() + "/../resources/general/coilDefinitions/coil_def.dat");
-    m_pCoilDefinitions = std::shared_ptr<FwdCoilSet>(FwdCoilSet::read_coil_defs(qPath.toStdU16String()).release());
+    m_pCoilDefinitions = std::shared_ptr<SensorCoilSet>(SensorCoilSet::read_coil_defs(qPath.toStdU16String()).release());
 
     // Setup for reading the raw data
     Raw raw = read_raw_fif((QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
@@ -172,7 +172,7 @@ void TestSensorSet::testSensorSet_constructor_accuracyLow()
     int iNTra = iNChan * iNChan; // size square matrix 204*204
     int iNW = iNp * iNChan;      // one weight for each point
     Accuracy accuracy = Accuracy::low;
-    auto pCoilMeg = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
+    auto pCoilMeg = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
 
     /// act
     InvSensorSet sensorsActual = InvSensorSet(pCoilMeg);
@@ -198,7 +198,7 @@ void TestSensorSet::testSensorSet_constructor_accuracyMedium()
     int iNW = iNp * iNChan;      // one weight for each point
     int iAcc = 1;
 
-    auto pCoilMeg = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), iAcc).release());
+    auto pCoilMeg = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), iAcc).release());
 
     /// act
     InvSensorSet sensorsActual = InvSensorSet(pCoilMeg);
@@ -223,7 +223,7 @@ void TestSensorSet::testSensorSet_constructor_accuracyHigh()
     int iNTra = iNChan * iNChan; // size square matrix 204*204
     int iNW = iNp * iNChan;      // one weight for each point
     Accuracy accuracy = Accuracy::high;
-    auto pCoilMeg = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
+    auto pCoilMeg = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
 
     /// act
     InvSensorSet sensorsActual = InvSensorSet(pCoilMeg);
@@ -242,7 +242,7 @@ void TestSensorSet::testSensorSet_constructor_accuracyHigh()
 void TestSensorSet::testSensorSet_equal()
 {
     Accuracy accuracy = Accuracy::medium;
-    auto pCoilMeg = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
+    auto pCoilMeg = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
     InvSensorSet sensorsA = InvSensorSet(pCoilMeg);
     InvSensorSet sensorsB = InvSensorSet(pCoilMeg);
     QVERIFY(sensorsA == sensorsB);
@@ -254,8 +254,8 @@ void TestSensorSet::testSensorSet_notequal()
     Accuracy accuracy1 = Accuracy::medium;
     Accuracy accuracy2 = Accuracy::high;
 
-    auto pCoilMeg1 = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy1)).release());
-    auto pCoilMeg2 = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy2)).release());
+    auto pCoilMeg1 = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy1)).release());
+    auto pCoilMeg2 = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy2)).release());
 
     InvSensorSet sensorsA = InvSensorSet(pCoilMeg1);
     InvSensorSet sensorsB = InvSensorSet(pCoilMeg2);
@@ -283,7 +283,7 @@ void TestSensorSet::testSensorSetCreator_channelList_empty()
 void TestSensorSet::testSensorSetCreator_channelList_medium()
 {
     Accuracy accuracy = Accuracy::medium;
-    auto pCoilMeg = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
+    auto pCoilMeg = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(m_lChannels, static_cast<int>(m_lChannels.size()), static_cast<int>(accuracy)).release());
     InvSensorSet sensorsExpected(pCoilMeg);
 
     InvSensorSetCreator sensorSetCreator;

@@ -28,7 +28,7 @@
 #include "../views/trace_view.h"
 #include "../views/view_animator.h"
 #include "../viz_global.h"
-#include "surface.h"
+#include "render_surface.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -53,7 +53,7 @@ class TraceSource;
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT TraceViewClient : public SurfaceClient
+class VIZSHARED_EXPORT TraceViewClient : public RenderSurfaceClient
 {
 public:
     //=========================================================================================================
@@ -194,7 +194,7 @@ public:
         return m_animator;
     }
 
-    void resize(const SurfaceSize& size) override;
+    void resize(const RenderSurfaceSize& size) override;
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool tick(std::int64_t now_ms) override;

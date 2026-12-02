@@ -29,8 +29,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/fwd_bem_model.h>
-#include <mne/fwd/fwd_triangle.h>
+#include <mne/fwd/bem/conductor_model.h>
+#include <mne/fwd/surface/mesh_triangle.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -65,7 +65,7 @@ namespace
 /**
  * Integrals of K over the triangle: (constant, vertex 1, vertex 2, vertex 3).
  */
-Vector4d quadrature(const FwdTriangle& tri, const Vector3d& dest, const Vector3d& dir)
+Vector4d quadrature(const MeshTriangle& tri, const Vector3d& dest, const Vector3d& dir)
 {
     constexpr int kN = 400;
     const Vector3d r1 = tri.r1.cast<double>();
@@ -118,7 +118,7 @@ struct Mesh
 
     Vector3f rr[6];
     int vert[8][3];
-    FwdTriangle tris[8];
+    MeshTriangle tris[8];
 };
 
 } // namespace
@@ -164,23 +164,23 @@ void TestFwdBemFieldIntegrals::integrals()
 
     Mesh mesh;
     VectorXd lin = VectorXd::Zero(6), ferg = VectorXd::Zero(6), uran = VectorXd::Zero(6), simple = VectorXd::Zero(6);
-    for (FwdTriangle& tri : mesh.tris) {
+    for (MeshTriangle& tri : mesh.tris) {
         const Vector4d ref = quadrature(tri, dest.cast<double>(), dir.cast<double>());
 
-        const double constant = FwdBemModel::one_field_coeff(dest, dir, tri);
+        const double constant = ConductorModel::one_field_coeff(dest, dir, tri);
         QVERIFY2(std::abs(constant - ref[0]) < 1e-4 * ref.head<1>().cwiseAbs().maxCoeff() + 1e-6 * ref.cwiseAbs().maxCoeff(),
                  qPrintable(QStringLiteral("constant %1 vs %2").arg(constant, 0, 'g', 10).arg(ref[0], 0, 'g', 10)));
 
         Vector3d one;
         for (int k = 0; k < 3; ++k)
             lin[tri.vert[k]] += ref[k + 1];
-        FwdBemModel::fwd_bem_one_lin_field_coeff_ferg(dest, dir, tri, one);
+        ConductorModel::fwd_bem_one_lin_field_coeff_ferg(dest, dir, tri, one);
         for (int k = 0; k < 3; ++k)
             ferg[tri.vert[k]] += one[k];
-        FwdBemModel::fwd_bem_one_lin_field_coeff_uran(dest, dir, tri, one);
+        ConductorModel::fwd_bem_one_lin_field_coeff_uran(dest, dir, tri, one);
         for (int k = 0; k < 3; ++k)
             uran[tri.vert[k]] += one[k];
-        FwdBemModel::fwd_bem_one_lin_field_coeff_simple(dest, dir, tri, one);
+        ConductorModel::fwd_bem_one_lin_field_coeff_simple(dest, dir, tri, one);
         for (int k = 0; k < 3; ++k)
             simple[tri.vert[k]] += one[k];
     }

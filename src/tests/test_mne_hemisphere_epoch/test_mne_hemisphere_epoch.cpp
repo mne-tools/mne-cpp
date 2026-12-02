@@ -10,12 +10,12 @@
 
 #include <mne/base/log.h>
 
-#include <mne/fwd/fwd_hemisphere.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/source_space/source_space_hemisphere.h>
+#include <mne/fwd/forward.h>
 #include <mne/inv/inv_source_estimate.h>
-#include <mne/fwd/fwd_source_spaces.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_bem_surface.h>
+#include <mne/fwd/source_space/source_spaces.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/bem/bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_cov_matrix.h>
@@ -57,11 +57,11 @@ private slots:
             m_sDataPath = base;
     }
     //=========================================================================
-    // FwdHemisphere
+    // SourceSpaceHemisphere
     //=========================================================================
     void hemisphere_defaultCtor()
     {
-        FwdHemisphere h;
+        SourceSpaceHemisphere h;
         // np defaults to -1 (uninitialized sentinel)
         QCOMPARE(h.np, -1);
         QVERIFY(!h.isClustered());
@@ -69,7 +69,7 @@ private slots:
 
     void hemisphere_copyCtor()
     {
-        FwdHemisphere h;
+        SourceSpaceHemisphere h;
         h.np = 4;
         h.ntri = 2;
         h.type = 1;
@@ -85,7 +85,7 @@ private slots:
         h.itris(1, 1) = 2;
         h.itris(1, 2) = 3;
 
-        FwdHemisphere h2(h);
+        SourceSpaceHemisphere h2(h);
         QCOMPARE(h2.np, 4);
         QCOMPARE(h2.ntri, 2);
         QVERIFY(h2.rr.isApprox(h.rr));
@@ -93,14 +93,14 @@ private slots:
 
     void hemisphere_equalityEmpty()
     {
-        FwdHemisphere a;
-        FwdHemisphere b;
+        SourceSpaceHemisphere a;
+        SourceSpaceHemisphere b;
         QVERIFY(a == b);
     }
 
     void hemisphere_equalityPopulated()
     {
-        FwdHemisphere a;
+        SourceSpaceHemisphere a;
         a.np = 3;
         a.ntri = 1;
         a.type = 1;
@@ -114,7 +114,7 @@ private slots:
         a.vertno = VectorXi(3);
         a.vertno << 0, 1, 2;
 
-        FwdHemisphere b = a;
+        SourceSpaceHemisphere b = a;
         // Verify copy has same basic members
         QCOMPARE(b.np, a.np);
         QCOMPARE(b.ntri, a.ntri);
@@ -124,7 +124,7 @@ private slots:
 
     void hemisphere_clear()
     {
-        FwdHemisphere h;
+        SourceSpaceHemisphere h;
         h.np = 10;
         h.ntri = 5;
         h.rr = MatrixX3f::Random(10, 3);
@@ -135,16 +135,16 @@ private slots:
 
     void hemisphere_isClustered()
     {
-        FwdHemisphere h;
+        SourceSpaceHemisphere h;
         QVERIFY(!h.isClustered());
     }
 
     //=========================================================================
-    // FwdBemSurface
+    // BEMSurface
     //=========================================================================
     void bemSurface_defaultCtor()
     {
-        FwdBemSurface bs;
+        BEMSurface bs;
         QCOMPARE(bs.id, -1);
         QCOMPARE(bs.np, -1);
         QCOMPARE(bs.ntri, -1);
@@ -152,12 +152,12 @@ private slots:
 
     void bemSurface_copyCtor()
     {
-        FwdBemSurface bs;
+        BEMSurface bs;
         bs.id = FIFFV_BEM_SURF_ID_BRAIN;
         bs.np = 4;
         bs.ntri = 2;
 
-        FwdBemSurface bs2(bs);
+        BEMSurface bs2(bs);
         QCOMPARE(bs2.id, (int)FIFFV_BEM_SURF_ID_BRAIN);
         QCOMPARE(bs2.np, 4);
     }
@@ -165,7 +165,7 @@ private slots:
     void bemSurface_addTriangleData()
     {
         // Build a tetrahedron (4 vertices, 4 triangles)
-        FwdBemSurface bs;
+        BEMSurface bs;
         bs.id = FIFFV_BEM_SURF_ID_BRAIN;
         bs.np = 4;
         bs.ntri = 4;
@@ -187,7 +187,7 @@ private slots:
     void bemSurface_addGeometryInfo()
     {
         // Build a tetrahedron and run addTriangleData (which calls add_geometry_info)
-        FwdBemSurface bs;
+        BEMSurface bs;
         bs.id = FIFFV_BEM_SURF_ID_BRAIN;
         bs.np = 4;
         bs.ntri = 4;
@@ -203,13 +203,13 @@ private slots:
 
     void bemSurface_idName()
     {
-        QString brain = QString::fromStdString(FwdBemSurface::id_name(FIFFV_BEM_SURF_ID_BRAIN));
+        QString brain = QString::fromStdString(BEMSurface::id_name(FIFFV_BEM_SURF_ID_BRAIN));
         QVERIFY(!brain.isEmpty());
     }
 
     void bemSurface_clear()
     {
-        FwdBemSurface bs;
+        BEMSurface bs;
         bs.id = 5;
         bs.np = 10;
         bs.ntri = 5;
@@ -293,29 +293,29 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSourceSpaces
+    // SourceSpaces
     //=========================================================================
     void sourceSpace_defaultCtor()
     {
-        FwdSourceSpaces ss;
+        SourceSpaces ss;
         QVERIFY(ss.empty());
         QCOMPARE(ss.size(), 0);
     }
 
     void sourceSpace_copyCtor()
     {
-        FwdSourceSpaces ss;
-        FwdSourceSpaces ss2;
+        SourceSpaces ss;
+        SourceSpaces ss2;
         ss2 = ss;
         QVERIFY(ss2.empty());
     }
 
     //=========================================================================
-    // FwdSolution
+    // Forward
     //=========================================================================
     void fwdSol_defaultCtor()
     {
-        FwdSolution fwd;
+        Forward fwd;
         QVERIFY(fwd.empty());
         QVERIFY(!fwd.isFixedOrient());
     }
@@ -324,7 +324,7 @@ private slots:
     {
         VectorXi sel(3);
         sel << 0, 2, 5;
-        FwdSolution fwd;
+        Forward fwd;
         VectorXi result = fwd.tripletSelection(sel);
         // Expect {0,1,2, 6,7,8, 15,16,17}
         QCOMPARE(result.size(), (Eigen::Index)9);
@@ -341,7 +341,7 @@ private slots:
 
     void fwdSol_isEmpty()
     {
-        FwdSolution fwd;
+        Forward fwd;
         QVERIFY(fwd.empty());
         fwd.nchan = 5;
         QVERIFY(!fwd.empty());
@@ -349,7 +349,7 @@ private slots:
 
     void fwdSol_clear()
     {
-        FwdSolution fwd;
+        Forward fwd;
         fwd.nchan = 10;
         fwd.clear();
         QVERIFY(fwd.empty());
@@ -564,11 +564,11 @@ private slots:
     }
 
     //=========================================================================
-    // FwdSolution::compute_orient_prior
+    // Forward::compute_orient_prior
     //=========================================================================
     void fwdSol_computeOrientPrior()
     {
-        FwdSolution fwd;
+        Forward fwd;
         fwd.nchan = 10;
         fwd.surf_ori = true;
         fwd.source_ori = FIFFV_MNE_FREE_ORI;
@@ -584,7 +584,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN TESTS: FwdSourceSpaces from real file
+    // DATA-DRIVEN TESTS: SourceSpaces from real file
     //=========================================================================
     void data_sourceSpace_readFromFile()
     {
@@ -595,7 +595,7 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
+        const SourceSpaces srcSpace = SourceSpaces::read(path.toStdU16String(), false).value();
 
         for (int h = 0; h < srcSpace.size(); ++h) {
             auto& hemi = srcSpace[h];
@@ -618,13 +618,13 @@ private slots:
         if (!file.exists())
             QSKIP("Source space file not found");
 
-        const FwdSourceSpaces srcSpace = FwdSourceSpaces::read(path.toStdU16String(), false).value();
+        const SourceSpaces srcSpace = SourceSpaces::read(path.toStdU16String(), false).value();
         QVERIFY(srcSpace[0].id == FIFFV_MNE_SURF_LEFT_HEMI);
         // Right hemisphere
         QVERIFY(srcSpace[1].id == FIFFV_MNE_SURF_RIGHT_HEMI);
 
         // Copy and verify
-        FwdSourceSpaces copy(srcSpace);
+        SourceSpaces copy(srcSpace);
         QCOMPARE(copy.size(), srcSpace.size());
         QCOMPARE(copy[0].np, srcSpace[0].np);
         QCOMPARE(copy[1].nuse, srcSpace[1].nuse);
@@ -635,7 +635,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: FwdBem from real file
+    // DATA-DRIVEN: BEMSurfaceSet from real file
     //=========================================================================
     void data_bem_readSingleLayer()
     {
@@ -646,9 +646,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        FwdBem bem(path.toStdU16String());
+        BEMSurfaceSet bem(path.toStdU16String());
         QVERIFY(bem.size() > 0);
-        FwdBemSurface& surf = bem[0];
+        BEMSurface& surf = bem[0];
         QVERIFY(surf.np > 0);
         QVERIFY(surf.ntri > 0);
         QVERIFY(surf.rr.rows() == surf.np);
@@ -664,7 +664,7 @@ private slots:
         if (!file.exists())
             QSKIP("3-layer BEM not found");
 
-        FwdBem bem(path.toStdU16String());
+        BEMSurfaceSet bem(path.toStdU16String());
         QCOMPARE(bem.size(), 3);
         for (int i = 0; i < 3; ++i) {
             QVERIFY(bem[i].np > 0);
@@ -681,9 +681,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        FwdBem bem(path.toStdU16String());
+        BEMSurfaceSet bem(path.toStdU16String());
         if (bem.size() > 0) {
-            FwdBemSurface& surf = bem[0];
+            BEMSurface& surf = bem[0];
             bool ok = surf.addTriangleData();
             QVERIFY(ok);
             QCOMPARE(surf.tri_cent.rows(), (Index)surf.ntri);
@@ -701,9 +701,9 @@ private slots:
         if (!file.exists())
             QSKIP("BEM file not found");
 
-        FwdBem bem(path.toStdU16String());
+        BEMSurfaceSet bem(path.toStdU16String());
         if (bem.size() > 0) {
-            FwdBemSurface& surf = bem[0];
+            BEMSurface& surf = bem[0];
             surf.addTriangleData();
             bool ok = surf.add_geometry_info();
             QVERIFY(ok);
@@ -712,7 +712,7 @@ private slots:
     }
 
     //=========================================================================
-    // DATA-DRIVEN: FwdSolution from real file
+    // DATA-DRIVEN: Forward from real file
     //=========================================================================
     void data_fwdSol_readFromFile()
     {
@@ -723,7 +723,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         QVERIFY(!fwd.empty());
         QVERIFY(fwd.nchan > 0);
         QVERIFY(fwd.nsource > 0);
@@ -740,14 +740,14 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         if (!fwd.empty() && fwd.info.nchan > 0) {
             RowVectorXi megIdx = fwd.info.pick_types(true, false, false);
             if (megIdx.size() > 0) {
                 StringList megNames;
                 for (int i = 0; i < megIdx.size(); ++i)
                     megNames.push_back(fwd.info.ch_names[megIdx(i)]);
-                FwdSolution fwdMeg = fwd.pick_channels(megNames);
+                Forward fwdMeg = fwd.pick_channels(megNames);
                 QCOMPARE(fwdMeg.nchan, (int)megIdx.size());
             }
         }
@@ -762,7 +762,7 @@ private slots:
         if (!file.exists())
             QSKIP("Forward solution not found");
 
-        FwdSolution fwd(path.toStdU16String());
+        Forward fwd(path.toStdU16String());
         if (!fwd.empty()) {
             Covariance orientPrior = fwd.compute_orient_prior(0.2f);
             QVERIFY(orientPrior.data.rows() > 0);
@@ -952,7 +952,7 @@ private slots:
         if (!fwdFile.exists() || !covFile.exists() || !rawFile.exists())
             QSKIP("Required files not found");
 
-        FwdSolution fwd(fwdPath.toStdU16String());
+        Forward fwd(fwdPath.toStdU16String());
         Covariance noiseCov = read_cov(covPath.toStdString()).value();
         Raw raw = read_raw_fif(rawPath.toStdString()).value();
 

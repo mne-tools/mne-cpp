@@ -49,29 +49,29 @@ The documented classes this example uses most:
 |---|---|
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`ChannelInfo`](../../api/core/channel-info.mdx) | Data Model |
-| [`FwdBemModel`](../../api/fwd/fwd-bem-model.mdx) | Forward |
+| [`ConductorModel`](../../api/fwd/conductor-model.mdx) | Forward |
 | [`MeshFactory`](../../api/viz/mesh-factory.mdx) | Visualization |
 | [`BrainSurface`](../../api/viz/brain-surface.mdx) | Visualization |
 | [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
-| [`FwdCoilSet`](../../api/fwd/fwd-coil-set.mdx) | Forward |
-| [`FwdEegSphereModel`](../../api/fwd/fwd-eeg-sphere-model.mdx) | Forward |
+| [`SensorCoilSet`](../../api/fwd/sensor-coil-set.mdx) | Forward |
+| [`EEGSphereModel`](../../api/fwd/eeg-sphere-model.mdx) | Forward |
 
 ## Used in the API reference
 
 - [ChannelInfo](../../api/core/channel-info.mdx)
 - [Transform](../../api/core/transform.mdx)
-- [ComputeFwdSettings](../../api/fwd/compute-fwd-settings.mdx)
-- [ComputeFwd](../../api/fwd/compute-fwd.mdx)
+- [ForwardSolverSettings](../../api/fwd/forward-solver-settings.mdx)
+- [ForwardSolver](../../api/fwd/forward-solver.mdx)
 - [fitUserRec](../../api/fwd/fit-user-rec.mdx)
-- [FwdBemModel](../../api/fwd/fwd-bem-model.mdx)
-- [FwdBemSolution](../../api/fwd/fwd-bem-solution.mdx)
-- [FwdCoilSet](../../api/fwd/fwd-coil-set.mdx)
-- [FwdCoil](../../api/fwd/fwd-coil.mdx)
-- [FwdCompData](../../api/fwd/fwd-comp-data.mdx)
-- [FwdEegSphereLayer](../../api/fwd/fwd-eeg-sphere-layer.mdx)
-- [FwdEegSphereModelSet](../../api/fwd/fwd-eeg-sphere-model-set.mdx)
-- [FwdEegSphereModel](../../api/fwd/fwd-eeg-sphere-model.mdx)
-- [FwdFieldMap](../../api/fwd/fwd-field-map.mdx)
+- [ConductorModel](../../api/fwd/conductor-model.mdx)
+- [BEMCoilSolution](../../api/fwd/bem-coil-solution.mdx)
+- [SensorCoilSet](../../api/fwd/sensor-coil-set.mdx)
+- [SensorCoil](../../api/fwd/sensor-coil.mdx)
+- [ForwardCompensator](../../api/fwd/forward-compensator.mdx)
+- [EEGSphereLayer](../../api/fwd/eeg-sphere-layer.mdx)
+- [EEGSphereModelSet](../../api/fwd/eeg-sphere-model-set.mdx)
+- [EEGSphereModel](../../api/fwd/eeg-sphere-model.mdx)
+- [FieldMap](../../api/fwd/field-map.mdx)
 - [FwdThreadArg](../../api/fwd/fwd-thread-arg.mdx)
 - [FontLibrary](../../api/viz/font-library.mdx)
 - [FontTextMetrics](../../api/viz/font-text-metrics.mdx)
@@ -109,8 +109,8 @@ The documented classes this example uses most:
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
 #include <mne/core/raw.h>
-#include <mne/fwd/fwd_bem.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/forward.h>
 #include <mne/viz/brain/brain_snapshot.h>
 #include <mne/viz/brain/brainsurface.h>
 #include <mne/viz/brain/meshfactory.h>
@@ -190,7 +190,7 @@ bool near(double value, double expected, double relTol)
 void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
                         const Vector3f& r0, float scalp)
 {
-    const FwdBem bem(bemPath);
+    const BEMSurfaceSet bem(bemPath);
     if (bem.size() == 0) {
         return;
     }
@@ -393,39 +393,39 @@ int main(int argc, char* argv[])
     const Vector3f Q = Vector3f(0.3f, -0.4f, 0.866f).normalized();
 
     //! [fwd_coil_set_usage]
-    auto templates = FwdCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
+    auto templates = SensorCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
     auto coils = templates->create_meg_coils(meg, static_cast<int>(meg.size()), FWD_COIL_ACCURACY_ACCURATE, raw.info.dev_head_t);
-    const FwdCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates
+    const SensorCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates
     //! [fwd_coil_set_usage]
     // mne _create_meg_coils(accurate): 3012 planar gradiometer, 8 points, r0 (-106.15, 29.14, -14.73) mm
     ok &= expect(coils->ncoil() == 306 && first.type == 3012 && first.np == 8 && coils->is_planar_coil_type(first.type) && (first.r0 - Vector3f(-0.10614990f, 0.02914091f, -0.01472596f)).norm() < 1e-6f,
-                 "FwdCoilSet/FwdCoil: 306 accurate MEG coils, MEG0113 a planar gradiometer with 8 points");
+                 "SensorCoilSet/SensorCoil: 306 accurate MEG coils, MEG0113 a planar gradiometer with 8 points");
 
     //! [fwd_bem_model_usage]
-    auto bem = FwdBemModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
+    auto bem = ConductorModel::fwd_bem_load_homog_surface((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String());
     bem->fwd_bem_load_recompute_solution((data + "/subjects/sample/bem/sample-5120-bem-sol.fif").toStdU16String(), FWD_BEM_LINEAR_COLL, 0);
     bem->fwd_bem_set_head_mri_t(read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value());
-    bem->fwd_bem_specify_coils(coils.get()); // stores a FwdBemSolution per coil set in coils->user_data
+    bem->fwd_bem_specify_coils(coils.get()); // stores a BEMCoilSolution per coil set in coils->user_data
     VectorXf B(coils->ncoil());
-    FwdBemModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m
+    ConductorModel::fwd_bem_field(rd, Q, *coils, B, bem.get()); // T per A m
     //! [fwd_bem_model_usage]
     // mne.make_forward_dipole with the same BEM: |B| = 2.3646584e-4, B[0] = -7.2922803e-6
     ok &= expect(coils->user_data && coils->user_data->ncoil == 306 && near(B.norm(), 2.3646584e-4, 1e-3) && near(B[0], -7.2922803e-6, 1e-2),
-                 "FwdBemModel/FwdBemSolution: single-layer BEM field matches mne.make_forward_dipole");
+                 "ConductorModel/BEMCoilSolution: single-layer BEM field matches mne.make_forward_dipole");
 
     //! [fwd_eeg_sphere_model_usage]
-    std::unique_ptr<FwdEegSphereModelSet> models(FwdEegSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr));
-    std::unique_ptr<FwdEegSphereModel> sphere(models->fwd_select_eeg_sphere_model("Default")); // 4 layers: brain, CSF, skull, scalp
+    std::unique_ptr<EEGSphereModelSet> models(EEGSphereModelSet::fwd_add_default_eeg_sphere_model(nullptr));
+    std::unique_ptr<EEGSphereModel> sphere(models->fwd_select_eeg_sphere_model("Default")); // 4 layers: brain, CSF, skull, scalp
     // Scalp radius 90 mm; 3 Berg-Scherg dipoles approximate the layered potentials
     sphere->fwd_setup_eeg_sphere_model(0.09f, true, 3);
     sphere->r0 = Vector3f(0.0f, 0.0f, 0.04f);
-    auto els = FwdCoilSet::create_eeg_els(eeg, static_cast<int>(eeg.size()));
+    auto els = SensorCoilSet::create_eeg_els(eeg, static_cast<int>(eeg.size()));
     VectorXf V(els->ncoil());
-    FwdEegSphereModel::fwd_eeg_spherepot_coil(rd, Q, *els, V, sphere.get()); // V per A m
+    EEGSphereModel::fwd_eeg_spherepot_coil(rd, Q, *els, V, sphere.get()); // V per A m
     //! [fwd_eeg_sphere_model_usage]
     // mne.make_sphere_model(r0=(0, 0, 0.04), head_radius=0.09): layers at 81, 82.8, 87.3, 90 mm; |V| = 452.86725
     ok &= expect(sphere->nlayer() == 4 && near(sphere->layers[2].rel_rad, 0.97, 1e-6) && near(sphere->layers[2].sigma, 0.004, 1e-6) && near(V.norm(), 452.86725, 1e-3) && near(V[0], 12.079552, 1e-2),
-                 "FwdEegSphereModel/FwdEegSphereModelSet/FwdEegSphereLayer: 4-layer sphere potentials match mne");
+                 "EEGSphereModel/EEGSphereModelSet/EEGSphereLayer: 4-layer sphere potentials match mne");
 
     //! [fwd_field_map_usage]
     auto normalCoils = templates->create_meg_coils(goodMeg, static_cast<int>(goodMeg.size()), FWD_COIL_ACCURACY_NORMAL, raw.info.dev_head_t);
@@ -433,17 +433,17 @@ int main(int argc, char* argv[])
     MatrixX3f surfRr(3, 3);
     surfRr << 0.0f, 0.0f, 0.12f, 0.08f, 0.0f, 0.08f, 0.0f, -0.09f, 0.07f;
     const MatrixX3f surfNn = (surfRr.rowwise() - origin.transpose()).rowwise().normalized();
-    auto mapping = FwdFieldMap::computeMegMapping(*normalCoils, surfRr, surfNn, origin); // nvert x nchan
+    auto mapping = FieldMap::computeMegMapping(*normalCoils, surfRr, surfNn, origin); // nvert x nchan
     //! [fwd_field_map_usage]
     // mne _make_surface_mapping(mode="accurate", origin=(0, 0, 0.04)), no projectors: row norms 10.0598, 1.88928, 0.69807
     ok &= expect(mapping && mapping->rows() == 3 && mapping->cols() == 305 && near(mapping->row(0).norm(), 10.059843, 1e-3) && near(mapping->row(1).norm(), 1.8892755, 1e-3) && near(mapping->row(2).norm(), 0.69807071, 1e-3),
-                 "FwdFieldMap maps 305 good MEG channels onto surface points like mne");
+                 "FieldMap maps 305 good MEG channels onto surface points like mne");
 
     //! [compute_fwd_usage]
     // mne_forward_solution --meg --eeg --accurate --label V1-lh.label with sphere models instead of a BEM
     const QString label = tmp.filePath("V1-lh.label"); // the hemisphere is taken from the "-lh.label" suffix
     QFile::copy(data + "/subjects/sample/label/lh.V1.label", label);
-    auto settings = std::make_shared<ComputeFwdSettings>();
+    auto settings = std::make_shared<ForwardSolverSettings>();
     settings->include_meg = true;
     settings->include_eeg = true;
     settings->accurate = true;
@@ -459,27 +459,27 @@ int main(int argc, char* argv[])
     settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
     settings->pInfo = std::make_shared<Info>(raw.info);
     settings->checkIntegrity();
-    auto fwd = std::make_shared<ComputeFwd>(settings)->calculateFwd();
+    auto fwd = std::make_shared<ForwardSolver>(settings)->calculateFwd();
     const std::filesystem::path solPath = mne::path_from_utf8(settings->solname);
     const bool written = fwd->write(solPath).has_value();
     //! [compute_fwd_usage]
     // mne _compute_forwards_meeg on the 78 V1 sources: |G| of source 0, x component, over 306 MEG channels
     ok &= expect(fwd && fwd->nsource == 78 && fwd->sol.data.rows() == 366 && near(fwd->sol.data.col(0).head(306).norm(), 1.2455023232288232e-3, 1e-4),
-                 "ComputeFwd: 78 V1 sources, 366 channels, sphere-model gain matches mne");
+                 "ForwardSolver: 78 V1 sources, 366 channels, sphere-model gain matches mne");
 
     //! [fwd_read_usage]
-    const FwdSolution back(solPath);                         // all 366 rows, like mne.read_forward_solution
-    const FwdSolution good(solPath, {.exclude_bads = true}); // without the channels marked bad
+    const Forward back(solPath);                         // all 366 rows, like mne.read_forward_solution
+    const Forward good(solPath, {.exclude_bads = true}); // without the channels marked bad
     //! [fwd_read_usage]
     ok &= expect(written && back.nsource == 78 && back.nchan == 366 && good.nchan == 364 && (back.sol.data - fwd->sol.data).norm() <= 1e-6 * fwd->sol.data.norm(),
-                 "FwdSolution reads all 366 rows back; exclude_bads drops the 2 bads");
+                 "Forward reads all 366 rows back; exclude_bads drops the 2 bads");
 
     //! [fwd_figures]
     // The two head models and the dipole, and its magnetometer field in both; the sphere field with Sarvas' formula
     if (viz::FigureWriter::enabled()) {
         Vector3f sphereOrigin = origin;
         VectorXf sphereField(coils->ncoil());
-        FwdBemModel::fwd_sphere_field(rd, Q, *coils, sphereField, sphereOrigin.data());
+        ConductorModel::fwd_sphere_field(rd, Q, *coils, sphereField, sphereOrigin.data());
         const mne::Transform mriHead = read_trans((data + "/MEG/sample/all-trans.fif").toStdU16String(), FIFFV_COORD_MRI, FIFFV_COORD_HEAD).value();
         write_model_figure((data + "/subjects/sample/bem/sample-5120-bem.fif").toStdU16String(), mriHead, raw.info, rd, Q, sphere->r0, 0.09f);
         write_field_figure(raw.info, meg, sphereField, B);

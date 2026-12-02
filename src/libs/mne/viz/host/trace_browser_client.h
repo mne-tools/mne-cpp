@@ -25,7 +25,7 @@
 
 #include "../views/trace_browser.h"
 #include "../viz_global.h"
-#include "surface.h"
+#include "render_surface.h"
 #include "trace_view_client.h"
 
 //=============================================================================================================
@@ -59,7 +59,7 @@ namespace mne::viz
  *
  * @since 3.0.0
  */
-class VIZSHARED_EXPORT TraceBrowserClient : public SurfaceClient
+class VIZSHARED_EXPORT TraceBrowserClient : public RenderSurfaceClient
 {
 public:
     /** A display setting the keyboard or the scroll-mode button toggles. */
@@ -843,9 +843,9 @@ public:
      */
     int label_row_at(double y) const;
 
-    void attach(Surface* surface) override;
+    void attach(RenderSurface* surface) override;
     void set_text_metrics(const TextMetrics* metrics) override;
-    void resize(const SurfaceSize& size) override;
+    void resize(const RenderSurfaceSize& size) override;
     bool handle_pointer(const PointerEvent& event) override;
     bool handle_wheel(const WheelEvent& event) override;
     bool handle_key(const KeyEvent& event) override;
@@ -912,7 +912,7 @@ private:
     Callbacks m_callbacks;
     TraceBrowserMetrics m_metrics;
     TraceBrowserLayout m_layout;
-    SurfaceSize m_size;
+    RenderSurfaceSize m_size;
     ApproximateTextMetrics m_approximateMetrics;
     const TextMetrics* m_textMetrics = &m_approximateMetrics;
 

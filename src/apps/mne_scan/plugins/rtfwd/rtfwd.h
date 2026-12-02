@@ -53,13 +53,13 @@ class Transform;
 
 namespace mne
 {
-class ComputeFwdSettings;
-class ComputeFwd;
+class ForwardSolverSettings;
+class ForwardSolver;
 }
 
 namespace mne
 {
-class FwdSolution;
+class Forward;
 }
 
 namespace mne
@@ -140,7 +140,7 @@ public:
      */
     void update(mne::scan::Measurement::SPtr pMeasurement);
 
-    std::shared_ptr<mne::ComputeFwdSettings> m_pFwdSettings; /**< Forward Solution Settings. */
+    std::shared_ptr<mne::ForwardSolverSettings> m_pFwdSettings; /**< Forward Solution Settings. */
 
 protected:
     //=========================================================================================================

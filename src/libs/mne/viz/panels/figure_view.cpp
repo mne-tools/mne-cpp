@@ -255,7 +255,7 @@ DisplayList FigureView::picture(double width, double height) const
 
 //=============================================================================================================
 
-void FigureView::resize(const SurfaceSize& size)
+void FigureView::resize(const RenderSurfaceSize& size)
 {
     set_view_size(size.width, size.height);
 }

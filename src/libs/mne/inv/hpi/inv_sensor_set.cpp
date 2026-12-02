@@ -9,9 +9,9 @@
  *           Gabriel Motta <gabrielbenmotta@gmail.com>
  * @since    2.0.0
  * @date     November 2021
- * @brief    Implementation of @ref mne::InvSensorSet and the @c FwdCoilSet → @c InvSensorSet builder.
+ * @brief    Implementation of @ref mne::InvSensorSet and the @c SensorCoilSet → @c InvSensorSet builder.
  *
- * Implements the @c FwdCoilSet → @c InvSensorSet conversion (sizing
+ * Implements the @c SensorCoilSet → @c InvSensorSet conversion (sizing
  * the per-integration-point matrices, copying positions / normals /
  * weights and the channel transform), the per-channel accessors and
  * the equality operators that drive the cache logic in
@@ -24,7 +24,7 @@
 
 #include "inv_sensor_set.h"
 
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/core/channel_info.h>
 #include <mne/base/string_utils.h>
 
@@ -57,7 +57,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvSensorSet::InvSensorSet(const std::shared_ptr<FwdCoilSet>& pFwdSensorSet)
+InvSensorSet::InvSensorSet(const std::shared_ptr<SensorCoilSet>& pFwdSensorSet)
 {
     if (pFwdSensorSet != nullptr) {
         initFromFwdCoilSet(pFwdSensorSet);
@@ -66,7 +66,7 @@ InvSensorSet::InvSensorSet(const std::shared_ptr<FwdCoilSet>& pFwdSensorSet)
 
 //=============================================================================================================
 
-void InvSensorSet::initFromFwdCoilSet(const std::shared_ptr<mne::FwdCoilSet>& pFwdSensorSet)
+void InvSensorSet::initFromFwdCoilSet(const std::shared_ptr<mne::SensorCoilSet>& pFwdSensorSet)
 {
     m_ncoils = pFwdSensorSet->ncoil();
     m_np = pFwdSensorSet->coils[0]->np;
@@ -74,7 +74,7 @@ void InvSensorSet::initFromFwdCoilSet(const std::shared_ptr<mne::FwdCoilSet>& pF
 
     // get data froms Fwd Coilset
     for (int i = 0; i < m_ncoils; i++) {
-        const FwdCoil* coil = pFwdSensorSet->coils[i].get();
+        const SensorCoil* coil = pFwdSensorSet->coils[i].get();
         MatrixXd matRmag = MatrixXd::Zero(m_np, 3);
         MatrixXd matCosmag = MatrixXd::Zero(m_np, 3);
         RowVectorXd vecW(m_np);
@@ -118,7 +118,7 @@ void InvSensorSet::initMatrices(int ncoils, int np)
 
 InvSensorSetCreator::InvSensorSetCreator()
 {
-    m_pCoilDefinitions = FwdCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
+    m_pCoilDefinitions = SensorCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
 }
 
 //=============================================================================================================
@@ -129,7 +129,7 @@ InvSensorSet InvSensorSetCreator::updateSensorSet(const std::vector<mne::Channel
     if (channelList.empty()) {
         return InvSensorSet();
     } else {
-        auto pCoilMeg = std::shared_ptr<FwdCoilSet>(m_pCoilDefinitions->create_meg_coils(channelList, static_cast<int>(channelList.size()), static_cast<int>(accuracy)).release());
+        auto pCoilMeg = std::shared_ptr<SensorCoilSet>(m_pCoilDefinitions->create_meg_coils(channelList, static_cast<int>(channelList.size()), static_cast<int>(accuracy)).release());
         return InvSensorSet(pCoilMeg);
     }
 }

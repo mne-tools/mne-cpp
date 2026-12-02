@@ -26,11 +26,11 @@
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/info.h>
 
-#include <mne/fwd/fwd_source_spaces.h>
+#include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/inv_cortical_map.h>
 #include <mne/inv/inv_mne_data.h>
 #include <mne/inv/inv_operator.h>
-#include <mne/fwd/fwd_solution.h>
+#include <mne/fwd/forward.h>
 
 #include <mne/inv/minimum_norm/inv_minimum_norm.h>
 #include <mne/inv/inv_source_estimate.h>
@@ -71,7 +71,7 @@ class TestInvLoreta : public QObject
 
 private:
     QString m_sDataPath;   /**< Path to the test data directory. */
-    FwdSolution m_fwd;     /**< Forward solution loaded for data-driven tests. */
+    Forward m_fwd;         /**< Forward solution loaded for data-driven tests. */
     Covariance m_noiseCov; /**< Noise covariance matrix loaded for data-driven tests. */
     Info m_info;           /**< Measurement info loaded from the raw file. */
     InvOperator m_invOp;   /**< Inverse operator pre-computed in initTestCase. */
@@ -149,7 +149,7 @@ void TestInvLoreta::initTestCase()
     QString fwdPath = m_sDataPath + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif";
     QFile fwdFile(fwdPath);
     if (fwdFile.exists())
-        m_fwd = FwdSolution(fwdPath.toStdU16String());
+        m_fwd = Forward(fwdPath.toStdU16String());
 
     QString covPath = m_sDataPath + "/MEG/sample/sample_audvis-cov.fif";
     QFile covFile(covPath);
@@ -195,7 +195,7 @@ void TestInvLoreta::eloreta_setMethod()
     mn.setMethod("eLORETA");
     mn.setMethod(false, false, true);
 
-    const FwdSourceSpaces& src = mn.getSourceSpace();
+    const SourceSpaces& src = mn.getSourceSpace();
     QVERIFY(src.size() > 0);
 }
 

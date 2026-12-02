@@ -21,11 +21,11 @@
 #include "brainsurface.h"
 #include "rendertypes.h"
 #include <mne/base/string_utils.h>
-#include <mne/fwd/fwd_field_map.h>
+#include <mne/fwd/field_map.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/fs/freesurfer_surface.h>
 #include "../figures/colormap.h"
 
@@ -325,7 +325,7 @@ bool SensorFieldMapper::buildMapping(
         }
 
         if (verts.rows() > 0 && norms.rows() == verts.rows()) {
-            auto templates = mne::FwdCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
+            auto templates = mne::SensorCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
 
             if (templates) {
                 mne::Transform devToTarget;
@@ -347,7 +347,7 @@ bool SensorFieldMapper::buildMapping(
                     megChs, static_cast<int>(megChs.size()), mne::FWD_COIL_ACCURACY_NORMAL, devToTarget);
 
                 if (coils && coils->ncoil() > 0) {
-                    m_megMapping = mne::FwdFieldMap::computeMegMapping(
+                    m_megMapping = mne::FieldMap::computeMegMapping(
                         *coils, verts, norms, origin,
                         m_evoked.info, megChNames,
                         kIntrad, kMegMiss);
@@ -369,11 +369,11 @@ bool SensorFieldMapper::buildMapping(
                 origin = applyTransform(origin, headMri);
 
             auto eegCoils =
-                mne::FwdCoilSet::create_eeg_els(
+                mne::SensorCoilSet::create_eeg_els(
                     eegChs, static_cast<int>(eegChs.size()), headMri);
 
             if (eegCoils && eegCoils->ncoil() > 0) {
-                m_eegMapping = mne::FwdFieldMap::computeEegMapping(
+                m_eegMapping = mne::FieldMap::computeEegMapping(
                     *eegCoils, verts, origin,
                     m_evoked.info, eegChNames,
                     kIntrad, kEegMiss);

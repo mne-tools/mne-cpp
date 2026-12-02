@@ -5,18 +5,18 @@
  *
  * @file     test_fwd_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief    Comprehensive tests for mne_fwd: FwdEegSphereModel, ComputeFwdSettings,
- *        FwdEegSphereLayer, and sphere-potential helpers.
+ * @brief    Comprehensive tests for mne_fwd: EEGSphereModel, ForwardSolverSettings,
+ *        EEGSphereLayer, and sphere-potential helpers.
  */
 #include <QTest>
 #include <QCoreApplication>
 #include <QFile>
 
-#include <mne/fwd/fwd_eeg_sphere_model.h>
-#include <mne/fwd/fwd_eeg_sphere_model_set.h>
-#include <mne/fwd/fwd_eeg_sphere_layer.h>
-#include <mne/fwd/compute_fwd/compute_fwd_settings.h>
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/bem/eeg_sphere_model.h>
+#include <mne/fwd/bem/eeg_sphere_model_set.h>
+#include <mne/fwd/bem/eeg_sphere_layer.h>
+#include <mne/fwd/compute/forward_solver_settings.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 
 using namespace mne;
 using namespace Eigen;
@@ -35,22 +35,22 @@ private:
 private slots:
 
     //=========================================================================
-    // FwdEegSphereLayer
+    // EEGSphereLayer
     //=========================================================================
     void sphereLayer_defaultCtor()
     {
-        FwdEegSphereLayer layer;
+        EEGSphereLayer layer;
         // Default-constructed layer should have zero radius and sigma
         QCOMPARE(layer.rad, 0.0f);
         QCOMPARE(layer.sigma, 0.0f);
     }
 
     //=========================================================================
-    // FwdEegSphereModel - construction
+    // EEGSphereModel - construction
     //=========================================================================
     void sphereModel_defaultCtor()
     {
-        FwdEegSphereModel model;
+        EEGSphereModel model;
         QVERIFY(model.name.empty());
         QCOMPARE(model.nlayer(), 0);
         QCOMPARE(model.nterms, 0);
@@ -59,10 +59,10 @@ private slots:
 
     void sphereModel_copyConstruct()
     {
-        FwdEegSphereModel model;
+        EEGSphereModel model;
         model.name = "test_model";
 
-        FwdEegSphereModel copy(model);
+        EEGSphereModel copy(model);
         QCOMPARE(copy.name, QString("test_model"));
     }
 
@@ -74,7 +74,7 @@ private slots:
         VectorXf sigmas(3);
         sigmas << 0.33f, 0.0042f, 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "three_layer", 3, rads, sigmas);
 
         QVERIFY(model != nullptr);
@@ -98,7 +98,7 @@ private slots:
         VectorXf sigmas(4);
         sigmas << 0.33f, 1.0f, 0.0042f, 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "four_layer", 4, rads, sigmas);
 
         QVERIFY(model != nullptr);
@@ -113,7 +113,7 @@ private slots:
         VectorXf sigmas(3);
         sigmas << 0.33f, 0.0042f, 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test", 3, rads, sigmas);
         QVERIFY(model != nullptr);
 
@@ -141,7 +141,7 @@ private slots:
         VectorXf sigmas(3);
         sigmas << 0.33f, 0.0042f, 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test", 3, rads, sigmas);
         QVERIFY(model != nullptr);
 
@@ -162,7 +162,7 @@ private slots:
         VectorXf sigmas(3);
         sigmas << 0.33f, 0.0042f, 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "test_no_bs", 3, rads, sigmas);
         QVERIFY(model != nullptr);
 
@@ -181,7 +181,7 @@ private slots:
         VectorXf sigmas(1);
         sigmas << 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "homo", 1, rads, sigmas);
         QVERIFY(model != nullptr);
         QCOMPARE(model->nlayer(), 1);
@@ -200,7 +200,7 @@ private slots:
         double x = 0.5;
 
         // Step to n=1
-        FwdEegSphereModel::next_legen(1, x, p0, p01, p1, p11);
+        EEGSphereModel::next_legen(1, x, p0, p01, p1, p11);
         QVERIFY(qAbs(p0 - x) < 1e-10); // P0(1) = x
     }
 
@@ -215,14 +215,14 @@ private slots:
         double beta = 0.5;
         double cgamma = 0.7;
 
-        FwdEegSphereModel::calc_pot_components(beta, cgamma, Vrp, Vtp, fn, 10);
+        EEGSphereModel::calc_pot_components(beta, cgamma, Vrp, Vtp, fn, 10);
 
         QVERIFY(std::isfinite(Vrp));
         QVERIFY(std::isfinite(Vtp));
     }
 
     //=========================================================================
-    // FwdEegSphereModel electric potential computation
+    // EEGSphereModel electric potential computation
     //=========================================================================
     void sphereModel_eegSpherepot()
     {
@@ -232,7 +232,7 @@ private slots:
         VectorXf sigmas(3);
         sigmas << 0.33f, 0.0042f, 0.33f;
 
-        auto model = FwdEegSphereModel::fwd_create_eeg_sphere_model(
+        auto model = EEGSphereModel::fwd_create_eeg_sphere_model(
             "pot_test", 3, rads, sigmas);
         QVERIFY(model != nullptr);
         QVERIFY(model->fwd_setup_eeg_sphere_model(0.09f, true, 3));
@@ -261,7 +261,7 @@ private slots:
         VectorXf Vval(neeg);
         Vval.setZero();
 
-        int ret = FwdEegSphereModel::fwd_eeg_spherepot(rd, Q, el, neeg, Vval, model.get());
+        int ret = EEGSphereModel::fwd_eeg_spherepot(rd, Q, el, neeg, Vval, model.get());
         QVERIFY(ret == 0); // success
 
         // Top electrode (same direction as dipole) should have highest potential
@@ -269,11 +269,11 @@ private slots:
     }
 
     //=========================================================================
-    // ComputeFwdSettings
+    // ForwardSolverSettings
     //=========================================================================
     void computeFwdSettings_defaultCtor()
     {
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         QVERIFY(settings.srcname.empty());
         QVERIFY(settings.measname.empty());
         QVERIFY(!settings.accurate);
@@ -284,7 +284,7 @@ private slots:
 
     void computeFwdSettings_memberDefaults()
     {
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         QCOMPARE(settings.coord_frame, FIFFV_COORD_HEAD);
         QVERIFY(settings.mindist >= 0.0f);
         QVERIFY(settings.eeg_sphere_rad > 0.0f);
@@ -293,7 +293,7 @@ private slots:
 
     void computeFwdSettings_setMembers()
     {
-        ComputeFwdSettings settings;
+        ForwardSolverSettings settings;
         settings.srcname = "/path/to/src.fif";
         settings.measname = "/path/to/meas.fif";
         settings.bemname = "/path/to/bem.fif";
@@ -309,11 +309,11 @@ private slots:
     }
 
     //=========================================================================
-    // FwdEegSphereModelSet
+    // EEGSphereModelSet
     //=========================================================================
     void sphereModelSet_defaultCtor()
     {
-        FwdEegSphereModelSet set;
+        EEGSphereModelSet set;
         QCOMPARE(set.nmodel(), 0);
     }
 };

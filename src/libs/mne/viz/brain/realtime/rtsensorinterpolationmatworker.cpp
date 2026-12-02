@@ -20,11 +20,11 @@
 
 #include "../sensorfieldmapper.h"
 #include <mne/base/string_utils.h>
-#include <mne/fwd/fwd_field_map.h>
+#include <mne/fwd/field_map.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
-#include <mne/fwd/fwd_coil_set.h>
+#include <mne/fwd/compute/sensor_coil_set.h>
 #include <mne/fs/freesurfer_surface.h>
 
 //=============================================================================================================
@@ -217,7 +217,7 @@ void RtSensorInterpolationMatWorker::computeMapping()
         }
 
         if (megVerts.rows() > 0 && norms.rows() == megVerts.rows()) {
-            auto templates = mne::FwdCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
+            auto templates = mne::SensorCoilSet::read_coil_defs(mne::resource_path("general/coilDefinitions/coil_def.dat"));
 
             if (templates) {
                 mne::Transform devToTarget;
@@ -240,7 +240,7 @@ void RtSensorInterpolationMatWorker::computeMapping()
                     megChs, static_cast<int>(megChs.size()), mne::FWD_COIL_ACCURACY_NORMAL, devToTarget);
 
                 if (coils && coils->ncoil() > 0) {
-                    auto mat = mne::FwdFieldMap::computeMegMapping(
+                    auto mat = mne::FieldMap::computeMegMapping(
                         *coils, megVerts, norms, origin, kIntrad, kMegMiss);
 
                     if (mat && mat->rows() > 0) {
@@ -263,11 +263,11 @@ void RtSensorInterpolationMatWorker::computeMapping()
                 origin = applyTransform(origin, headMri);
 
             auto eegCoils =
-                mne::FwdCoilSet::create_eeg_els(
+                mne::SensorCoilSet::create_eeg_els(
                     eegChs, static_cast<int>(eegChs.size()), headMri);
 
             if (eegCoils && eegCoils->ncoil() > 0) {
-                auto mat = mne::FwdFieldMap::computeEegMapping(
+                auto mat = mne::FieldMap::computeEegMapping(
                     *eegCoils, eegVerts, origin, kIntrad, kEegMiss);
 
                 if (mat && mat->rows() > 0) {

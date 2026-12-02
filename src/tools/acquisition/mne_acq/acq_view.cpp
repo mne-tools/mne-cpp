@@ -260,7 +260,7 @@ std::string AcqView::title() const
 
 bool AcqView::save_screenshot(const std::string& path, int width, int height)
 {
-    SurfaceSize surface;
+    RenderSurfaceSize surface;
     surface.width = width;
     surface.height = height;
     surface.pixel_width = width;

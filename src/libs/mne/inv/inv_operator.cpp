@@ -27,6 +27,8 @@
 
 #include "inv_operator.h"
 
+#include <mne/math/kmeans.h>
+
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
 #include <mne/base/thread_pool.h>
@@ -57,6 +59,56 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
+// LOCAL DEFINITIONS
+//=============================================================================================================
+
+namespace
+{
+
+/**
+ * @brief Output of a multi-threaded KMeans clustering step for a single cortical region.
+ */
+struct RegionMTOut
+{
+    Eigen::VectorXi roiIdx;    /**< Per-source cluster assignment indices. */
+    Eigen::MatrixXd ctrs;      /**< Cluster centroids (nClusters x features). */
+    Eigen::VectorXd sumd;      /**< Sum of distances to the assigned centroid. */
+    Eigen::MatrixXd D;         /**< Distance matrix (nSources x nClusters). */
+    std::int32_t iLabelIdxOut; /**< Label index carried through from the input. */
+};
+
+/**
+ * @brief Input parameters for multi-threaded KMeans clustering on a single cortical region.
+ */
+struct RegionMT
+{
+    Eigen::MatrixXd matRoiMT;     /**< Reshaped gain matrix (sources x sensors*3). */
+    Eigen::MatrixXd matRoiMTOrig; /**< Original gain matrix (sensors x sources*3). */
+    std::int32_t nClusters;       /**< Number of clusters for this region. */
+    Eigen::VectorXi idcs;         /**< Source-space indices for this region. */
+    std::int32_t iLabelIdxIn;     /**< Label index passed through to the output. */
+    std::string sDistMeasure;     /**< Distance metric: "cityblock" or "sqeuclidean". */
+
+    /**
+     * @brief Run KMeans clustering on this region.
+     * @return Clustering result including centroid positions and assignments.
+     */
+    RegionMTOut cluster() const
+    {
+        const std::string distMeasure = sDistMeasure.empty() ? std::string("cityblock") : sDistMeasure;
+
+        RegionMTOut out;
+        mne::KMeans kMeans(distMeasure, "sample", 5);
+        kMeans.calculate(matRoiMT, nClusters,
+                         out.roiIdx, out.ctrs, out.sumd, out.D);
+        out.iLabelIdxOut = iLabelIdxIn;
+        return out;
+    }
+};
+
+} // anonymous namespace
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
@@ -68,7 +120,7 @@ InvOperator::InvOperator(const std::filesystem::path& path)
 //=============================================================================================================
 
 InvOperator::InvOperator(const Info& info,
-                         const FwdSolution& forward,
+                         const Forward& forward,
                          const Covariance& p_noise_cov,
                          float loose,
                          float depth,
@@ -251,8 +303,8 @@ MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annotation
 
     MatrixXd p_outMT = m_K.transpose();
 
-    std::vector<FwdClusterInfo> t_qListMNEClusterInfo;
-    FwdClusterInfo t_MNEClusterInfo;
+    std::vector<ForwardClusterInfo> t_qListMNEClusterInfo;
+    ForwardClusterInfo t_MNEClusterInfo;
     t_qListMNEClusterInfo.push_back(t_MNEClusterInfo);
     t_qListMNEClusterInfo.push_back(t_MNEClusterInfo);
 
@@ -293,7 +345,7 @@ MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annotation
             vertno_labeled[i] = p_AnnotationSet[h].getLabelIds()[this->src[h].vertno[i]];
 
         // Work items of the parallel clustering
-        std::vector<InvRegionMT> m_qListRegionMTIn;
+        std::vector<RegionMT> m_qListRegionMTIn;
 
         //
         // Generate cluster input data
@@ -328,7 +380,7 @@ MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annotation
                 std::int32_t nSources = t_MT.cols() / 3;
 
                 if (nSources > 0) {
-                    InvRegionMT t_sensMT;
+                    RegionMT t_sensMT;
 
                     t_sensMT.idcs = idcs;
                     t_sensMT.iLabelIdxIn = i;
@@ -360,7 +412,7 @@ MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annotation
         // Calculate clusters
         //
         Log::info("Clustering... ");
-        const std::vector<InvRegionMTOut> res = mne::ThreadPool::global().parallel_map(m_qListRegionMTIn, [](const InvRegionMT& region) { return region.cluster(); });
+        const std::vector<RegionMTOut> res = mne::ThreadPool::global().parallel_map(m_qListRegionMTIn, [](const RegionMT& region) { return region.cluster(); });
 
         //
         // Assign results
@@ -369,7 +421,7 @@ MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annotation
 
         std::int32_t nClusters;
         std::int32_t nSens;
-        std::vector<InvRegionMT>::const_iterator itIn;
+        std::vector<RegionMT>::const_iterator itIn;
         itIn = m_qListRegionMTIn.begin();
         for (auto itOut = res.cbegin(); itOut != res.cend(); ++itOut) {
             nClusters = itOut->ctrs.rows();
@@ -475,7 +527,7 @@ MatrixXd InvOperator::cluster_kernel(const FreeSurferAnnotationSet& p_Annotation
 //=============================================================================================================
 
 InvOperator InvOperator::make_inverse_operator(const Info& info,
-                                               FwdSolution forward,
+                                               Forward forward,
                                                const Covariance& p_noise_cov,
                                                float loose,
                                                float depth,
@@ -538,7 +590,7 @@ InvOperator InvOperator::make_inverse_operator(const Info& info,
     MatrixXd patch_areas;
     if (depth > 0) {
         // TODO: load patch_areas from forward solution
-        p_depth_prior = FwdSolution::compute_depth_prior(gain, gain_info, is_fixed_ori, depth, 10.0, patch_areas, limit_depth_chs);
+        p_depth_prior = Forward::compute_depth_prior(gain, gain_info, is_fixed_ori, depth, 10.0, patch_areas, limit_depth_chs);
     } else {
         p_depth_prior.data = MatrixXd::Ones(gain.cols(), 1);
         p_depth_prior.kind = FIFFV_MNE_DEPTH_PRIOR_COV;
@@ -968,7 +1020,7 @@ Expected<InvOperator> InvOperator::read(const std::filesystem::path& path)
     //
     //   Read the source spaces
     //
-    auto sourceSpaces = FwdSourceSpaces::read(t_pStream, false);
+    auto sourceSpaces = SourceSpaces::read(t_pStream, false);
     if (!sourceSpaces) {
         return std::unexpected(sourceSpaces.error());
     }
