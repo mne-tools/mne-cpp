@@ -359,13 +359,10 @@
       "missing_tests": []
     },
     "stats": {
-      "classes": 12,
+      "classes": 9,
       "tested": 8,
       "untested": [
-        "StatsClusterResult",
-        "StatsFtestResult",
-        "StatsSourceMetrics",
-        "StatsTtestResult"
+        "StatsSourceMetrics"
       ],
       "missing_tests": []
     },

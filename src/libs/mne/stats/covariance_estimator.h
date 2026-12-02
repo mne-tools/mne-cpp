@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_cov_estimators.h
+ * @file     covariance_estimator.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -35,8 +35,8 @@
  * Engemann & Gramfort (2015), NeuroImage 108.
  */
 
-#ifndef STATS_COV_ESTIMATORS_H
-#define STATS_COV_ESTIMATORS_H
+#ifndef STATS_COVARIANCE_ESTIMATOR_H
+#define STATS_COVARIANCE_ESTIMATOR_H
 
 //=============================================================================================================
 // INCLUDES
@@ -255,9 +255,9 @@ FactorAnalysisCovariance<typename Derived::Scalar> factor_analysis_covariance(co
  *
  * @brief Regularised covariance estimators (Ledoit-Wolf, OAS, fixed-diagonal, PCA, Factor Analysis, cross-validated auto-select) matching the MNE-Python compute_covariance() API.
  *
- * @snippet ex_stats/main.cpp stats_cov_estimators_usage
+ * @snippet ex_stats/main.cpp covariance_estimator_usage
  */
-class STATSSHARED_EXPORT StatsCovEstimators
+class STATSSHARED_EXPORT CovarianceEstimator
 {
 public:
     //=========================================================================================================
@@ -379,4 +379,4 @@ public:
 
 } // namespace mne
 
-#endif // STATS_COV_ESTIMATORS_H
+#endif // STATS_COVARIANCE_ESTIMATOR_H

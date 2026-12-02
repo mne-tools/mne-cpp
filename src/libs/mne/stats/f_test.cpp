@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_ftest.cpp
+ * @file     f_test.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the one-way ANOVA F-test declared in stats_ftest.h.
+ * @brief    Implementation of the one-way ANOVA F-test declared in f_test.h.
  *
  * Computes the grand mean across all groups, then per group adds
  * @c n_g*(mean_g - grand_mean)^2 to the between-group sum-of-squares and
@@ -16,7 +16,7 @@
  * and @c N-k degrees of freedom.
  *
  * The right-tail p-value is obtained from the exact F CDF via the
- * regularised incomplete beta function reused from @ref mne::StatsTtest,
+ * regularised incomplete beta function reused from @ref mne::TTest,
  * so the t- and F-test machinery share the same numerically-stable
  * special-function back-end.
  */
@@ -25,9 +25,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "stats_ftest.h"
+#include "f_test.h"
 
-#include "stats_ttest.h"
+#include "t_test.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -46,7 +46,7 @@ using namespace Eigen;
 // DEFINE METHODS
 //=============================================================================================================
 
-StatsFtestResult StatsFtest::oneWay(const std::vector<MatrixXd>& groups)
+FTest FTest::oneWay(const std::vector<MatrixXd>& groups)
 {
     const auto k = static_cast<int>(groups.size());
     const int nVars = static_cast<int>(groups[0].cols());
@@ -97,10 +97,10 @@ StatsFtestResult StatsFtest::oneWay(const std::vector<MatrixXd>& groups)
         const double f = fstat(j);
         matPval(0, j) = f <= 0.0
             ? 1.0
-            : StatsTtest::regularizedBeta(dfWithin / (dfWithin + dfBetween * f), dfWithin / 2.0, dfBetween / 2.0);
+            : TTest::regularizedBeta(dfWithin / (dfWithin + dfBetween * f), dfWithin / 2.0, dfBetween / 2.0);
     }
 
-    StatsFtestResult result;
+    FTest result;
     result.matFstat = fstat;
     result.matPval = matPval;
     result.dfBetween = dfBetween;
@@ -110,7 +110,7 @@ StatsFtestResult StatsFtest::oneWay(const std::vector<MatrixXd>& groups)
 
 //=============================================================================================================
 
-double StatsFtest::fCdf(double f, int df1, int df2)
+double FTest::fCdf(double f, int df1, int df2)
 {
     // P(F <= f) using the relationship to the regularized incomplete beta function:
     // P(F <= f) = I_x(df1/2, df2/2) where x = df1*f / (df1*f + df2)
@@ -121,6 +121,6 @@ double StatsFtest::fCdf(double f, int df1, int df2)
     double a = static_cast<double>(df1) / 2.0;
     double b = static_cast<double>(df2) / 2.0;
 
-    // Reuse the regularized beta function from StatsTtest
-    return StatsTtest::regularizedBeta(x, a, b);
+    // Reuse the regularized beta function from TTest
+    return TTest::regularizedBeta(x, a, b);
 }

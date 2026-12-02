@@ -33,7 +33,7 @@
 
 #include <mne/base/log.h>
 #include "../common/python_guard.h"
-#include <mne/stats/stats_cov_estimators.h>
+#include <mne/stats/covariance_estimator.h>
 #include <mne/io/io.h>
 #include <mne/core/raw.h>
 #include <mne/math/matrix_io.h>
@@ -187,7 +187,7 @@ void TestCrossvalCovariance::computeCppCovariance()
     data.colwise() -= data.rowwise().mean();
 
     // 5. Compute Ledoit-Wolf covariance
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
     m_cppCov = cov;
     m_cppAlpha = alpha;
 

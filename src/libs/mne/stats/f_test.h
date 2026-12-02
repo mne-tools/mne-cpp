@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_ftest.h
+ * @file     f_test.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -20,16 +20,16 @@
  * The null hypothesis is equality of the group means; the alternative is
  * that at least one group mean differs. P-values come from the exact F
  * CDF expressed via the regularised incomplete beta function that
- * @ref mne::StatsTtest already exposes, so the two test families
+ * @ref mne::TTest already exposes, so the two test families
  * remain numerically consistent. The F-statistic is also the natural
- * cluster-forming statistic for @ref mne::StatsCluster::fTestPermutationTest.
+ * cluster-forming statistic for @ref mne::ClusterPermutationTest::fTestPermutationTest.
  *
  * Reference: Fisher (1925), Statistical Methods for Research Workers,
  * chapter 7.
  */
 
-#ifndef STATS_FTEST_H
-#define STATS_FTEST_H
+#ifndef STATS_F_TEST_H
+#define STATS_F_TEST_H
 
 //=============================================================================================================
 // INCLUDES
@@ -58,29 +58,14 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Result structure for F-tests.
- *
- * @brief Per-call output of a one-way ANOVA F-test: F-statistics, p-values, and between/within degrees of freedom.
- *
- * @snippet ex_stats/main.cpp stats_ftest_usage
- */
-struct STATSSHARED_EXPORT StatsFtestResult
-{
-    Eigen::MatrixXd matFstat; /**< F-statistics. */
-    Eigen::MatrixXd matPval;  /**< p-values. */
-    int dfBetween;            /**< Between-groups degrees of freedom. */
-    int dfWithin;             /**< Within-groups degrees of freedom. */
-};
-
-//=============================================================================================================
-/**
- * Provides F-test / one-way ANOVA implementation.
+ * Provides F-test / one-way ANOVA implementation. The test returns an FTest that holds its F-statistics, p-values
+ * and degrees of freedom, as mne.stats.f_oneway returns F and p.
  *
  * @brief One-way ANOVA F-test with exact p-values via the regularised incomplete beta function.
  *
- * @snippet ex_stats/main.cpp stats_ftest_usage
+ * @snippet ex_stats/main.cpp f_test_usage
  */
-class STATSSHARED_EXPORT StatsFtest
+class STATSSHARED_EXPORT FTest
 {
 public:
     //=========================================================================================================
@@ -89,9 +74,9 @@ public:
      *
      * @param[in] groups  Vector of matrices, each n_observations x n_variables.
      *
-     * @return StatsFtestResult with F-statistics, p-values, and degrees of freedom.
+     * @return FTest with F-statistics, p-values, and degrees of freedom.
      */
-    static StatsFtestResult oneWay(const std::vector<Eigen::MatrixXd>& groups);
+    static FTest oneWay(const std::vector<Eigen::MatrixXd>& groups);
 
     //=========================================================================================================
     /**
@@ -104,8 +89,16 @@ public:
      * @return The probability P(F <= f).
      */
     static double fCdf(double f, int df1, int df2);
+
+    //=========================================================================================================
+    // Results, set by the static functions that run the test
+
+    Eigen::MatrixXd matFstat; /**< F-statistics. */
+    Eigen::MatrixXd matPval;  /**< p-values. */
+    int dfBetween = 0;        /**< Between-groups degrees of freedom. */
+    int dfWithin = 0;         /**< Within-groups degrees of freedom. */
 };
 
 } // namespace mne
 
-#endif // STATS_FTEST_H
+#endif // STATS_F_TEST_H

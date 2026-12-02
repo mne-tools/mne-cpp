@@ -1080,7 +1080,7 @@
     "src/libs/mne/mri/mri_vol_data.cpp": {
       "bugprone-switch-missing-default-case": 1
     },
-    "src/libs/mne/stats/stats_cov_estimators.cpp": {
+    "src/libs/mne/stats/covariance_estimator.cpp": {
       "bugprone-random-generator-seed": 1
     },
     "src/libs/mne/viz/backends/qt/3d/model/items/abstracttreeitem.h": {
@@ -1360,7 +1360,7 @@
     "src/tests/test_scdisp_widgets/test_scdisp_widgets.cpp": {
       "clang-analyzer-cplusplus.NewDeleteLeaks": 3
     },
-    "src/tests/test_stats_cov_estimators/test_stats_cov_estimators.cpp": {
+    "src/tests/test_stats_covariance_estimator/test_stats_covariance_estimator.cpp": {
       "bugprone-random-generator-seed": 1
     },
     "src/tests/test_studio_core/test_studio_core.cpp": {

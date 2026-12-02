@@ -30,11 +30,6 @@
       "reason": "T13.10 pending"
     },
     {
-      "name": "StatsCorrection",
-      "header": "src/libs/mne/stats/stats_types.h",
-      "reason": "T13.10 pending"
-    },
-    {
       "name": "TimeFrequencyPanel",
       "header": "src/libs/mne/viz/panels/time_frequency_panel.h",
       "reason": "T13.10 pending"

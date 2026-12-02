@@ -3,20 +3,20 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_adjacency.h
+ * @file     adjacency.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    Construction of the sensor- and source-space neighbourhood graphs that define the cluster support for permutation testing.
  *
- * Cluster-based inference (@ref mne::StatsCluster) reduces the
+ * Cluster-based inference (@ref mne::ClusterPermutationTest) reduces the
  * multiple-comparison problem by grouping supra-threshold samples into
  * spatially - and optionally temporally - connected clusters before
  * computing a max-statistic null. Doing this rigorously requires an
  * explicit adjacency graph whose edges encode which (channel, time) or
  * (vertex, time) pairs are allowed to merge.
  *
- * @ref mne::StatsAdjacency provides three constructors that cover the
+ * @ref mne::Adjacency provides three constructors that cover the
  * standard M/EEG analysis cases: a sensor graph built from the 3D
  * channel positions in a @ref mne::Info using a heuristic of
  * three times the median nearest-neighbour distance, a cortical graph
@@ -24,7 +24,7 @@
  * extension of the cortical graph that links each vertex to itself at
  * the previous and next time sample (linear index @c vertex*nTimes+time).
  * The output is always a symmetric sparse integer matrix consumed
- * unchanged by @ref mne::StatsCluster.
+ * unchanged by @ref mne::ClusterPermutationTest.
  *
  * Reference: Maris & Oostenveld (2007), J. Neurosci. Methods 164(1).
  */
@@ -66,9 +66,9 @@ namespace mne
  *
  * @brief Builds the sparse spatial and spatio-temporal neighbourhood graphs that define cluster support for permutation tests.
  *
- * @snippet ex_stats/main.cpp stats_adjacency_usage
+ * @snippet ex_stats/main.cpp adjacency_usage
  */
-class STATSSHARED_EXPORT StatsAdjacency
+class STATSSHARED_EXPORT Adjacency
 {
 public:
     //=========================================================================================================

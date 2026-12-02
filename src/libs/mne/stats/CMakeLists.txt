@@ -6,25 +6,25 @@ cmake_minimum_required(VERSION 3.14)
 project(mne_stats LANGUAGES CXX)
 
 set(SOURCES
-    stats_ttest.cpp
-    stats_ftest.cpp
-    stats_correction.cpp
-    stats_adjacency.cpp
-    stats_cluster.cpp
+    t_test.cpp
+    f_test.cpp
+    multiple_comparison_correction.cpp
+    adjacency.cpp
+    cluster_permutation_test.cpp
     stats_source_metrics.cpp
-    stats_cov_estimators.cpp
+    covariance_estimator.cpp
 )
 
 set(HEADERS
     stats_global.h
     stats_types.h
-    stats_ttest.h
-    stats_ftest.h
-    stats_correction.h
-    stats_adjacency.h
-    stats_cluster.h
+    t_test.h
+    f_test.h
+    multiple_comparison_correction.h
+    adjacency.h
+    cluster_permutation_test.h
     stats_source_metrics.h
-    stats_cov_estimators.h
+    covariance_estimator.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

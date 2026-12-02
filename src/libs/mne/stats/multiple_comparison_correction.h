@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_correction.h
+ * @file     multiple_comparison_correction.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -21,14 +21,14 @@
  * return a matrix of the same shape with corrected p-values; the caller
  * compares against the desired @f$\alpha@f$ as usual. Cluster-based
  * correction (the Maris-Oostenveld alternative to FDR for spatially
- * structured data) lives in @ref mne::StatsCluster.
+ * structured data) lives in @ref mne::ClusterPermutationTest.
  *
  * References: Holm (1979), Scandinavian Journal of Statistics 6(2);
  * Benjamini & Hochberg (1995), JRSS-B 57(1).
  */
 
-#ifndef STATS_CORRECTION_H
-#define STATS_CORRECTION_H
+#ifndef STATS_MULTIPLE_COMPARISON_CORRECTION_H
+#define STATS_MULTIPLE_COMPARISON_CORRECTION_H
 
 //=============================================================================================================
 // INCLUDES
@@ -55,9 +55,9 @@ namespace mne
  *
  * @brief Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR adjustments for mass-univariate p-value maps.
  *
- * @snippet ex_stats/main.cpp stats_mc_correction_usage
+ * @snippet ex_stats/main.cpp multiple_comparison_correction_usage
  */
-class STATSSHARED_EXPORT StatsMcCorrection
+class STATSSHARED_EXPORT MultipleComparisonCorrection
 {
 public:
     //=========================================================================================================
@@ -116,4 +116,4 @@ public:
 
 } // namespace mne
 
-#endif // STATS_CORRECTION_H
+#endif // STATS_MULTIPLE_COMPARISON_CORRECTION_H

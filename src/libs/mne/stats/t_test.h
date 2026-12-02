@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_ttest.h
+ * @file     t_test.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -12,7 +12,7 @@
  * Provides the three single-sample / paired / two-sample independent
  * variants of Student's t-test that the rest of mne_stats needs. All three
  * test the null hypothesis that the mean (or mean difference) equals
- * @c mu, with the alternative selected via @ref mne::StatsTailType
+ * @c mu, with the alternative selected via @ref mne::Tail
  * (left, right, both). The statistic is the textbook
  * @f$t = (\bar{x}-\mu) / (s/\sqrt{n})@f$ with @c n-1 / @c n-1 / @c n_A+n_B-2
  * degrees of freedom; columns of the input matrix are tested in parallel
@@ -23,15 +23,15 @@
  * the regularised incomplete beta function @f$I_x(a,b)@f$ with the
  * Lentz continued-fraction recursion of Numerical Recipes 6.4; no
  * normal-approximation fallback is used. The CDF and incomplete-beta
- * routines are exposed as @c public so @ref mne::StatsFtest can reuse
+ * routines are exposed as @c public so @ref mne::FTest can reuse
  * them for its F-distribution implementation.
  *
  * References: Student (1908), Biometrika 6(1); Press et al., Numerical
  * Recipes 3rd ed., section 6.4.
  */
 
-#ifndef STATS_TTEST_H
-#define STATS_TTEST_H
+#ifndef STATS_T_TEST_H
+#define STATS_T_TEST_H
 
 //=============================================================================================================
 // INCLUDES
@@ -55,28 +55,14 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Result structure for t-tests.
- *
- * @brief Per-call output of a Student t-test: t-statistics, p-values and degrees of freedom.
- *
- * @snippet ex_stats/main.cpp stats_ttest_usage
- */
-struct STATSSHARED_EXPORT StatsTtestResult
-{
-    Eigen::MatrixXd matTstat; /**< t-statistics (same shape as input columns). */
-    Eigen::MatrixXd matPval;  /**< p-values. */
-    int degreesOfFreedom = 0; /**< Degrees of freedom. */
-};
-
-//=============================================================================================================
-/**
- * Provides t-test implementations: one-sample, paired, and independent two-sample.
+ * Provides t-test implementations: one-sample, paired, and independent two-sample. Each test returns a TTest that
+ * holds its t-statistics, p-values and degrees of freedom, as mne.stats.ttest_1samp_no_p returns t.
  *
  * @brief One-sample, paired and independent two-sample Student t-tests with exact p-values via the regularised incomplete beta function.
  *
- * @snippet ex_stats/main.cpp stats_ttest_usage
+ * @snippet ex_stats/main.cpp t_test_usage
  */
-class STATSSHARED_EXPORT StatsTtest
+class STATSSHARED_EXPORT TTest
 {
 public:
     //=========================================================================================================
@@ -87,11 +73,11 @@ public:
      * @param[in] mu     Hypothesized mean (default 0.0).
      * @param[in] tail   Tail type for the test.
      *
-     * @return StatsTtestResult with t-statistics, p-values, and degrees of freedom.
+     * @return TTest with t-statistics, p-values, and degrees of freedom.
      */
-    static StatsTtestResult oneSample(const Eigen::MatrixXd& data,
-                                      double mu = 0.0,
-                                      StatsTailType tail = StatsTailType::Both);
+    static TTest oneSample(const Eigen::MatrixXd& data,
+                           double mu = 0.0,
+                           Tail tail = Tail::Both);
 
     //=========================================================================================================
     /**
@@ -101,11 +87,11 @@ public:
      * @param[in] dataB  Matrix of observations for condition B (same dimensions as dataA).
      * @param[in] tail   Tail type for the test.
      *
-     * @return StatsTtestResult with t-statistics, p-values, and degrees of freedom.
+     * @return TTest with t-statistics, p-values, and degrees of freedom.
      */
-    static StatsTtestResult paired(const Eigen::MatrixXd& dataA,
-                                   const Eigen::MatrixXd& dataB,
-                                   StatsTailType tail = StatsTailType::Both);
+    static TTest paired(const Eigen::MatrixXd& dataA,
+                        const Eigen::MatrixXd& dataB,
+                        Tail tail = Tail::Both);
 
     //=========================================================================================================
     /**
@@ -115,11 +101,11 @@ public:
      * @param[in] dataB  Matrix of observations for group B (same number of columns as dataA).
      * @param[in] tail   Tail type for the test.
      *
-     * @return StatsTtestResult with t-statistics, p-values, and degrees of freedom.
+     * @return TTest with t-statistics, p-values, and degrees of freedom.
      */
-    static StatsTtestResult independent(const Eigen::MatrixXd& dataA,
-                                        const Eigen::MatrixXd& dataB,
-                                        StatsTailType tail = StatsTailType::Both);
+    static TTest independent(const Eigen::MatrixXd& dataA,
+                             const Eigen::MatrixXd& dataB,
+                             Tail tail = Tail::Both);
 
     //=========================================================================================================
     /**
@@ -133,12 +119,12 @@ public:
      * @param[in] tail           Tail type for the test.
      * @param[in] seed           Seed for the random subset of sign flips.
      *
-     * @return StatsTtestResult with t-statistics (1 x n_tests), corrected p-values and n - 1 degrees of freedom.
+     * @return TTest with t-statistics (1 x n_tests), corrected p-values and n - 1 degrees of freedom.
      */
-    static StatsTtestResult permutation(const Eigen::MatrixXd& data,
-                                        int nPermutations = 10000,
-                                        StatsTailType tail = StatsTailType::Both,
-                                        unsigned int seed = 0);
+    static TTest permutation(const Eigen::MatrixXd& data,
+                             int nPermutations = 10000,
+                             Tail tail = Tail::Both,
+                             unsigned int seed = 0);
 
     //=========================================================================================================
     /**
@@ -154,7 +140,7 @@ public:
     //=========================================================================================================
     /**
      * Regularized incomplete beta function I_x(a, b).
-     * Public because it is also used by StatsFtest.
+     * Public because it is also used by FTest.
      *
      * @param[in] x   Upper integration limit in [0, 1].
      * @param[in] a   First shape parameter (positive).
@@ -162,6 +148,13 @@ public:
      * @return I_x(a, b) in [0, 1]; 0 for x at or below 0 and 1 for x at or above 1.
      */
     static double regularizedBeta(double x, double a, double b);
+
+    //=========================================================================================================
+    // Results, set by the static functions that run the test
+
+    Eigen::MatrixXd matTstat; /**< t-statistics (same shape as input columns). */
+    Eigen::MatrixXd matPval;  /**< p-values. */
+    int degreesOfFreedom = 0; /**< Degrees of freedom. */
 
 private:
     //=========================================================================================================
@@ -180,9 +173,9 @@ private:
     /**
      * Convert t-statistic and df to a p-value based on tail type.
      */
-    static double tToPval(double t, int df, StatsTailType tail);
+    static double tToPval(double t, int df, Tail tail);
 };
 
 } // namespace mne
 
-#endif // STATS_TTEST_H
+#endif // STATS_T_TEST_H

@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_correction.cpp
+ * @file     multiple_comparison_correction.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR corrections declared in stats_correction.h.
+ * @brief    Implementation of Bonferroni, Holm-Bonferroni and Benjamini-Hochberg FDR corrections declared in multiple_comparison_correction.h.
  *
  * Bonferroni is a constant rescale by @c n followed by a @c cwiseMin(1).
  * Holm-Bonferroni flattens the p-value matrix, sorts ascending and walks
@@ -22,7 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "stats_correction.h"
+#include "multiple_comparison_correction.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -44,7 +44,7 @@ using namespace Eigen;
 // DEFINE METHODS
 //=============================================================================================================
 
-MatrixXd StatsMcCorrection::bonferroni(const MatrixXd& pValues, double alpha, RejectMask* reject)
+MatrixXd MultipleComparisonCorrection::bonferroni(const MatrixXd& pValues, double alpha, RejectMask* reject)
 {
     const MatrixXd corrected = (pValues * static_cast<double>(pValues.size())).cwiseMin(1.0);
     if (reject)
@@ -54,7 +54,7 @@ MatrixXd StatsMcCorrection::bonferroni(const MatrixXd& pValues, double alpha, Re
 
 //=============================================================================================================
 
-MatrixXd StatsMcCorrection::holmBonferroni(const MatrixXd& pValues)
+MatrixXd MultipleComparisonCorrection::holmBonferroni(const MatrixXd& pValues)
 {
     const int n = static_cast<int>(pValues.size());
 
@@ -89,7 +89,7 @@ MatrixXd StatsMcCorrection::holmBonferroni(const MatrixXd& pValues)
 
 //=============================================================================================================
 
-MatrixXd StatsMcCorrection::fdr(const MatrixXd& pValues, double alpha, FdrMethod method, RejectMask* reject)
+MatrixXd MultipleComparisonCorrection::fdr(const MatrixXd& pValues, double alpha, FdrMethod method, RejectMask* reject)
 {
     const int n = static_cast<int>(pValues.size());
 

@@ -35,14 +35,14 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`StatsTtest`](../../api/stats/stats-ttest.mdx) | Statistics |
-| [`StatsTtestResult`](../../api/stats/stats-ttest-result.mdx) | Statistics |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
-| [`StatsCovEstimators`](../../api/stats/stats-cov-estimators.mdx) | Statistics |
-| [`StatsMcCorrection`](../../api/stats/stats-mc-correction.mdx) | Statistics |
 | [`StatsSourceMetrics`](../../api/stats/stats-source-metrics.mdx) | Statistics |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
-| [`StatsAdjacency`](../../api/stats/stats-adjacency.mdx) | Statistics |
+| [`Affine2D`](../../api/viz/affine2-d.mdx) | Visualization |
+| [`Clip`](../../api/viz/clip.mdx) | Visualization |
+| [`Command`](../../api/viz/command.mdx) | Visualization |
+| [`FactorAnalysisCovariance`](../../api/stats/factor-analysis-covariance.mdx) | Statistics |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -84,13 +84,13 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/stats/stats_adjacency.h>
-#include <mne/stats/stats_cluster.h>
-#include <mne/stats/stats_correction.h>
-#include <mne/stats/stats_cov_estimators.h>
-#include <mne/stats/stats_ftest.h>
+#include <mne/stats/adjacency.h>
+#include <mne/stats/cluster_permutation_test.h>
+#include <mne/stats/multiple_comparison_correction.h>
+#include <mne/stats/covariance_estimator.h>
+#include <mne/stats/f_test.h>
 #include <mne/stats/stats_source_metrics.h>
-#include <mne/stats/stats_ttest.h>
+#include <mne/stats/t_test.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -208,12 +208,12 @@ int main(int argc, char* argv[])
     b << 0.2, 0.0, -0.1, 0.1, -0.2, 0.3, 0.6, 0.4, 0.0, 0.3, -0.3, -0.2, 0.0, 0.2, 0.6, 0.5, 0.1, -0.3;
     c << 0.1, 0.3, 0.2, -0.2, 0.1, 0.5, 0.4, -0.1, 0.1, 0.0, 0.2, -0.3, -0.1, 0.6, 0.2, 0.3, 0.0, 0.4;
 
-    //! [stats_ttest_usage]
-    const StatsTtestResult oneSample = StatsTtest::oneSample(a);        // H0: column mean = 0
-    const StatsTtestResult paired = StatsTtest::paired(a, b);           // H0: mean(a - b) = 0
-    const StatsTtestResult independent = StatsTtest::independent(a, b); // pooled variance, df = 10
-    const StatsTtestResult rightTail = StatsTtest::oneSample(a, 0.0, StatsTailType::Right);
-    //! [stats_ttest_usage]
+    //! [t_test_usage]
+    const TTest oneSample = TTest::oneSample(a);        // H0: column mean = 0
+    const TTest paired = TTest::paired(a, b);           // H0: mean(a - b) = 0
+    const TTest independent = TTest::independent(a, b); // pooled variance, df = 10
+    const TTest rightTail = TTest::oneSample(a, 0.0, Tail::Right);
+    //! [t_test_usage]
     // scipy.stats.ttest_1samp / ttest_rel / ttest_ind
     ok &= expectRow(oneSample.matTstat, {10.285912696499036, 0.24544034683690788, -0.12327841818038444}, 1e-10, "one-sample t = scipy");
     ok &= expectRow(oneSample.matPval, {0.00014930867649425364, 0.8158714843641037, 0.9066888237538449}, 1e-10, "one-sample p = scipy");
@@ -224,36 +224,36 @@ int main(int argc, char* argv[])
     ok &= expect(oneSample.degreesOfFreedom == 5 && independent.degreesOfFreedom == 10, "df 5 and 10");
     ok &= expect(std::fabs(rightTail.matPval(0, 0) - oneSample.matPval(0, 0) / 2.0) < 1e-12, "right-tailed p is half the two-tailed p");
 
-    //! [stats_ftest_usage]
-    const StatsFtestResult anova = StatsFtest::oneWay({a, b, c}); // one-way ANOVA per column
-    //! [stats_ftest_usage]
+    //! [f_test_usage]
+    const FTest anova = FTest::oneWay({a, b, c}); // one-way ANOVA per column
+    //! [f_test_usage]
     // scipy.stats.f_oneway
     ok &= expectRow(anova.matFstat, {31.736745886654532, 0.5648535564853556, 0.6174200661521498}, 1e-10, "F = scipy");
     ok &= expectRow(anova.matPval, {4.076262200363868e-06, 0.5800772485078302, 0.5524898704594713}, 1e-10, "ANOVA p = scipy");
     ok &= expect(anova.dfBetween == 2 && anova.dfWithin == 15, "df 2 and 15");
 
-    //! [stats_mc_correction_usage]
+    //! [multiple_comparison_correction_usage]
     MatrixXd pValues(1, 8);
     pValues << 0.001, 0.008, 0.039, 0.041, 0.042, 0.06, 0.074, 0.205;
-    const MatrixXd pBonferroni = StatsMcCorrection::bonferroni(pValues);
-    const MatrixXd pHolm = StatsMcCorrection::holmBonferroni(pValues);
-    const MatrixXd pFdr = StatsMcCorrection::fdr(pValues); // Benjamini-Hochberg adjusted p-values
-    //! [stats_mc_correction_usage]
+    const MatrixXd pBonferroni = MultipleComparisonCorrection::bonferroni(pValues);
+    const MatrixXd pHolm = MultipleComparisonCorrection::holmBonferroni(pValues);
+    const MatrixXd pFdr = MultipleComparisonCorrection::fdr(pValues); // Benjamini-Hochberg adjusted p-values
+    //! [multiple_comparison_correction_usage]
     // mne.stats.bonferroni_correction / fdr_correction; Holm step-down closed form
     ok &= expectRow(pBonferroni, {0.008, 0.064, 0.312, 0.328, 0.336, 0.48, 0.592, 1.0}, 1e-12, "Bonferroni = mne");
     ok &= expectRow(pHolm, {0.008, 0.056, 0.234, 0.234, 0.234, 0.234, 0.234, 0.234}, 1e-12, "Holm = closed form");
     ok &= expectRow(pFdr, {0.008, 0.032, 0.0672, 0.0672, 0.0672, 0.08, 0.08457142857142856, 0.205}, 1e-12, "FDR = mne");
 
-    //! [stats_cov_estimators_usage]
+    //! [covariance_estimator_usage]
     MatrixXd data(3, 8); // channels x samples
     data << 0.5, -1.2, 0.3, 0.8, -0.4, 1.1, -0.9, 0.2,
         0.4, -1.0, 0.1, 0.9, -0.2, 0.8, -1.1, 0.3,
         -0.3, 0.2, 0.7, -0.5, 0.4, -0.1, 0.1, 0.6;
     data = data.colwise() - data.rowwise().mean(); // the estimators expect zero-mean data
-    const auto [covLw, shrinkLw] = StatsCovEstimators::ledoitWolf(data);
-    const auto [covOas, shrinkOas] = StatsCovEstimators::oas(data);
-    const auto [covBest, method] = StatsCovEstimators::autoSelect(data); // cross-validated choice
-    //! [stats_cov_estimators_usage]
+    const auto [covLw, shrinkLw] = CovarianceEstimator::ledoitWolf(data);
+    const auto [covOas, shrinkOas] = CovarianceEstimator::oas(data);
+    const auto [covBest, method] = CovarianceEstimator::autoSelect(data); // cross-validated choice
+    //! [covariance_estimator_usage]
     // sklearn.covariance.ledoit_wolf / oas with assume_centered=True
     ok &= expect(std::fabs(shrinkLw - 0.201822477072047) < 1e-12 && std::fabs(shrinkOas - 0.4393235385375307) < 1e-12,
                  std::format("shrinkage LW {:g}, OAS {:g} = sklearn", shrinkLw, shrinkOas));
@@ -272,20 +272,20 @@ int main(int argc, char* argv[])
     ok &= expect(fa.loadings.rows() == 3 && fa.loadings.cols() == 1 && (fa.covariance - fa.covariance.transpose()).norm() < 1e-12,
                  std::format("factor_analysis_covariance: 3 x 1 loadings after {} iterations", fa.iterations));
 
-    //! [stats_adjacency_usage]
+    //! [adjacency_usage]
     // Two triangles sharing the edge 1-2 form a 4-vertex mesh
     MatrixX3i tris(2, 3);
     tris << 0, 1, 2, 1, 2, 3;
-    const SparseMatrix<int> spatial = StatsAdjacency::fromSourceSpace(tris, 4);
-    const SparseMatrix<int> spatioTemporal = StatsAdjacency::fromSourceSpaceTemporal(tris, 4, 5); // index = vertex * 5 + time
-    //! [stats_adjacency_usage]
+    const SparseMatrix<int> spatial = Adjacency::fromSourceSpace(tris, 4);
+    const SparseMatrix<int> spatioTemporal = Adjacency::fromSourceSpaceTemporal(tris, 4, 5); // index = vertex * 5 + time
+    //! [adjacency_usage]
     const MatrixXi dense = MatrixXi(spatial);
     ok &= expect(dense(0, 1) == 1 && dense(1, 3) == 1 && dense(0, 3) == 0 && dense == dense.transpose(),
                  "mesh adjacency: 0-1 and 1-3 connected, 0-3 not, symmetric");
     ok &= expect(spatioTemporal.rows() == 20 && spatioTemporal.coeff(0 * 5 + 2, 0 * 5 + 3) == 1 && spatioTemporal.coeff(0 * 5 + 2, 1 * 5 + 2) == 1,
                  "spatio-temporal adjacency links (v0,t2) to (v0,t3) and (v1,t2)");
 
-    //! [stats_cluster_usage]
+    //! [cluster_permutation_test_usage]
     // 12 subjects, 8 channels on a line, 1 time point; channels 2-4 carry an effect in condition B
     SparseMatrix<int> chain(8, 8);
     for (int i = 0; i + 1 < 8; ++i) {
@@ -302,10 +302,10 @@ int main(int argc, char* argv[])
         condA.push_back(noiseA);
         condB.push_back(noiseB);
     }
-    const StatsClusterResult clusters = StatsCluster::permutationTest(condA, condB, chain, 500);
+    const ClusterPermutationTest clusters = ClusterPermutationTest::permutationTest(condA, condB, chain, 500);
     // Cluster ids are negative where A < B; |id| - 1 indexes vecClusterStats and vecClusterPvals
     const int effectCluster = clusters.matClusterIds(3, 0);
-    //! [stats_cluster_usage]
+    //! [cluster_permutation_test_usage]
     const bool clusterOk = effectCluster < 0 && clusters.matClusterIds(2, 0) == effectCluster && clusters.matClusterIds(4, 0) == effectCluster && clusters.matClusterIds(7, 0) != effectCluster;
     const double clusterP = clusterOk ? clusters.vecClusterPvals[-effectCluster - 1] : -1.0;
     // The observed statistic counts as one permutation, so p >= 1 / (500 + 1) as in MNE-Python
@@ -355,7 +355,7 @@ int main(int argc, char* argv[])
         mapA.push_back(subjectA);
         mapB.push_back(subjectB);
     }
-    const StatsClusterResult mapClusters = StatsCluster::permutationTest(mapA, mapB, line, 500);
+    const ClusterPermutationTest mapClusters = ClusterPermutationTest::permutationTest(mapA, mapB, line, 500);
     MatrixXd significant = MatrixXd::Zero(kChannels, kTimes);
     for (int ch = 0; ch < kChannels; ++ch) {
         for (int t = 0; t < kTimes; ++t) {

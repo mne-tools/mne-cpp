@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_ttest.cpp
+ * @file     t_test.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of one-sample, paired and independent two-sample t-tests declared in stats_ttest.h.
+ * @brief    Implementation of one-sample, paired and independent two-sample t-tests declared in t_test.h.
  *
  * One-sample and paired variants compute the column-wise sample mean and
  * unbiased standard deviation in two Eigen reductions and form
@@ -26,7 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "stats_ttest.h"
+#include "t_test.h"
 
 #include <mne/base/log.h>
 
@@ -53,7 +53,7 @@ using namespace Eigen;
 // DEFINE METHODS
 //=============================================================================================================
 
-StatsTtestResult StatsTtest::oneSample(const MatrixXd& data, double mu, StatsTailType tail)
+TTest TTest::oneSample(const MatrixXd& data, double mu, Tail tail)
 {
     const int n = static_cast<int>(data.rows());
     const int nVars = static_cast<int>(data.cols());
@@ -76,7 +76,7 @@ StatsTtestResult StatsTtest::oneSample(const MatrixXd& data, double mu, StatsTai
         matPval(0, j) = tToPval(tstat(j), df, tail);
     }
 
-    StatsTtestResult result;
+    TTest result;
     result.matTstat = tstat;
     result.matPval = matPval;
     result.degreesOfFreedom = df;
@@ -85,14 +85,14 @@ StatsTtestResult StatsTtest::oneSample(const MatrixXd& data, double mu, StatsTai
 
 //=============================================================================================================
 
-StatsTtestResult StatsTtest::paired(const MatrixXd& dataA, const MatrixXd& dataB, StatsTailType tail)
+TTest TTest::paired(const MatrixXd& dataA, const MatrixXd& dataB, Tail tail)
 {
     return oneSample(dataA - dataB, 0.0, tail);
 }
 
 //=============================================================================================================
 
-StatsTtestResult StatsTtest::permutation(const MatrixXd& data, int nPermutations, StatsTailType tail, unsigned int seed)
+TTest TTest::permutation(const MatrixXd& data, int nPermutations, Tail tail, unsigned int seed)
 {
     // Adapted from mne.stats.permutation_t_test / _get_1samp_orders / _max_stat (MNE-Python, BSD-3-Clause).
     const int n = static_cast<int>(data.rows());
@@ -105,10 +105,10 @@ StatsTtestResult StatsTtest::permutation(const MatrixXd& data, int nPermutations
     const RowVectorXd tObs = tValues(data.colwise().mean());
 
     // Sign flips as n-bit numbers, sample 0 in the most significant bit; a two-sided test never flips sample 0
-    const int bits = n - (tail == StatsTailType::Both ? 1 : 0);
+    const int bits = n - (tail == Tail::Both ? 1 : 0);
     if (n < 2 || bits > 63) {
-        mne::Log::warning("StatsTtest::permutation: needs 2 to 63 samples, got {}.", n);
-        return StatsTtestResult();
+        mne::Log::warning("TTest::permutation: needs 2 to 63 samples, got {}.", n);
+        return TTest();
     }
     const std::uint64_t maxPerms = (std::uint64_t(1) << bits) - 1;
     std::vector<std::uint64_t> orders;
@@ -140,13 +140,13 @@ StatsTtestResult StatsTtest::permutation(const MatrixXd& data, int nPermutations
     for (int j = 0; j < tObs.size(); ++j) {
         const double t = tObs(j);
         const auto count = std::count_if(h0.begin(), h0.end(), [&](double h) {
-            return tail == StatsTailType::Both ? h >= std::abs(t) : tail == StatsTailType::Right ? h >= t
-                                                                                                 : -h <= t;
+            return tail == Tail::Both ? h >= std::abs(t) : tail == Tail::Right ? h >= t
+                                                                               : -h <= t;
         });
         pvals(0, j) = static_cast<double>(count) / static_cast<double>(h0.size());
     }
 
-    StatsTtestResult result;
+    TTest result;
     result.matTstat = tObs;
     result.matPval = pvals;
     result.degreesOfFreedom = n - 1;
@@ -155,7 +155,7 @@ StatsTtestResult StatsTtest::permutation(const MatrixXd& data, int nPermutations
 
 //=============================================================================================================
 
-StatsTtestResult StatsTtest::independent(const MatrixXd& dataA, const MatrixXd& dataB, StatsTailType tail)
+TTest TTest::independent(const MatrixXd& dataA, const MatrixXd& dataB, Tail tail)
 {
     const int nA = static_cast<int>(dataA.rows());
     const int nB = static_cast<int>(dataB.rows());
@@ -182,7 +182,7 @@ StatsTtestResult StatsTtest::independent(const MatrixXd& dataA, const MatrixXd& 
         matPval(0, j) = tToPval(tstat(j), df, tail);
     }
 
-    StatsTtestResult result;
+    TTest result;
     result.matTstat = tstat;
     result.matPval = matPval;
     result.degreesOfFreedom = df;
@@ -191,7 +191,7 @@ StatsTtestResult StatsTtest::independent(const MatrixXd& dataA, const MatrixXd& 
 
 //=============================================================================================================
 
-double StatsTtest::tCdf(double t, int df)
+double TTest::tCdf(double t, int df)
 {
     // P(T <= t) for t-distribution with df degrees of freedom.
     // Using: P(T <= t) = 1 - 0.5 * I_x(df/2, 1/2) where x = df/(df + t^2)  [for t >= 0]
@@ -207,17 +207,17 @@ double StatsTtest::tCdf(double t, int df)
 
 //=============================================================================================================
 
-double StatsTtest::tToPval(double t, int df, StatsTailType tail)
+double TTest::tToPval(double t, int df, Tail tail)
 {
     // Each tail directly from I_x(df/2, 1/2) = P(|T| >= |t|), so p-values below 1e-16 are not lost to 1 - CDF
     const double x = static_cast<double>(df) / (static_cast<double>(df) + t * t);
     const double twoSided = regularizedBeta(x, static_cast<double>(df) / 2.0, 0.5);
     switch (tail) {
-        case StatsTailType::Left:
+        case Tail::Left:
             return t < 0.0 ? 0.5 * twoSided : 1.0 - 0.5 * twoSided;
-        case StatsTailType::Right:
+        case Tail::Right:
             return t >= 0.0 ? 0.5 * twoSided : 1.0 - 0.5 * twoSided;
-        case StatsTailType::Both:
+        case Tail::Both:
         default:
             return twoSided;
     }
@@ -225,7 +225,7 @@ double StatsTtest::tToPval(double t, int df, StatsTailType tail)
 
 //=============================================================================================================
 
-double StatsTtest::regularizedBeta(double x, double a, double b)
+double TTest::regularizedBeta(double x, double a, double b)
 {
     // I_x(a,b) = x^a * (1-x)^b / (a * B(a,b)) * CF(x,a,b)
     // where CF is the continued fraction expansion.
@@ -245,7 +245,7 @@ double StatsTtest::regularizedBeta(double x, double a, double b)
 
 //=============================================================================================================
 
-double StatsTtest::betaCf(double x, double a, double b)
+double TTest::betaCf(double x, double a, double b)
 {
     // Continued fraction for I_x(a,b) using Lentz's algorithm.
     const int maxIter = 200;
@@ -297,7 +297,7 @@ double StatsTtest::betaCf(double x, double a, double b)
 
 //=============================================================================================================
 
-double StatsTtest::logBeta(double a, double b)
+double TTest::logBeta(double a, double b)
 {
     return std::lgamma(a) + std::lgamma(b) - std::lgamma(a + b);
 }

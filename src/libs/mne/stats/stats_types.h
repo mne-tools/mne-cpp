@@ -7,15 +7,13 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Shared enumerations describing tail direction and multiple-comparison correction strategy.
+ * @brief    The tail direction shared by the tests of mne_stats.
  *
- * Centralising the @ref mne::StatsTailType (left / right / both) and
- * @ref mne::StatsCorrection (none, Bonferroni, FDR, cluster
- * permutation) enums in a header with no Qt or Eigen dependency lets
- * lightweight modules - notably @c stats_ttest and @c stats_ftest - take
- * the same tail argument as the cluster permutation entry points in
- * @c stats_cluster without dragging the rest of mne_stats into client
- * translation units.
+ * Centralising the @ref mne::Tail (left / right / both) enum in a header
+ * with no Eigen dependency lets @c t_test and @c f_test take the same
+ * tail argument as the cluster permutation entry points in
+ * @c cluster_permutation_test without dragging the rest of mne_stats
+ * into client translation units.
  */
 
 #ifndef STATS_TYPES_H
@@ -34,25 +32,11 @@ namespace mne
  *
  * @brief Direction of the alternative hypothesis for a t- or F-test (left, right, or two-sided).
  */
-enum class StatsTailType
+enum class Tail
 {
     Left,  /**< Left-tailed test. */
     Right, /**< Right-tailed test. */
     Both   /**< Two-tailed test. */
-};
-
-//=============================================================================================================
-/**
- * Multiple comparison correction method.
- *
- * @brief Strategy used to control false positives when a test is repeated across many (channel, time) or (vertex, time) samples.
- */
-enum class StatsCorrection
-{
-    None,              /**< No correction. */
-    Bonferroni,        /**< Bonferroni correction. */
-    Fdr,               /**< False Discovery Rate (Benjamini-Hochberg). */
-    ClusterPermutation /**< Cluster-based permutation test. */
 };
 
 } // namespace mne

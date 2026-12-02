@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_cluster.h
+ * @file     cluster_permutation_test.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -14,7 +14,7 @@
  * implements the standard fix: form an observed statistic map, threshold
  * it at an a-priori cluster-forming level, group the supra-threshold
  * samples into spatially (or spatio-temporally) connected clusters using
- * a sparse adjacency graph from @ref mne::StatsAdjacency and assign
+ * a sparse adjacency graph from @ref mne::Adjacency and assign
  * each cluster a cluster-mass test statistic equal to the sum of the
  * underlying t- or F-values.
  *
@@ -32,8 +32,8 @@
  * Smith & Nichols (2009), NeuroImage 44(1).
  */
 
-#ifndef STATS_CLUSTER_H
-#define STATS_CLUSTER_H
+#ifndef STATS_CLUSTER_PERMUTATION_TEST_H
+#define STATS_CLUSTER_PERMUTATION_TEST_H
 
 //=============================================================================================================
 // INCLUDES
@@ -65,30 +65,15 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Result structure for cluster permutation tests.
- *
- * @brief Per-call output of a cluster permutation test: observed statistic map, cluster masses, cluster p-values and cluster labels.
- *
- * @snippet ex_stats/main.cpp stats_cluster_usage
- */
-struct STATSSHARED_EXPORT StatsClusterResult
-{
-    Eigen::MatrixXd matTObs;             /**< Observed t-statistic map (nChannels x nTimes). */
-    std::vector<double> vecClusterStats; /**< Sum of t-values for each observed cluster. */
-    std::vector<double> vecClusterPvals; /**< p-value for each observed cluster. */
-    Eigen::MatrixXi matClusterIds;       /**< Cluster label at each (channel, time) point; 0 = not in cluster. */
-    double clusterThreshold;             /**< t-threshold used for clustering. */
-};
-
-//=============================================================================================================
-/**
- * Cluster-based permutation test for comparing two conditions.
+ * Cluster-based permutation test for comparing two conditions. Each test returns a ClusterPermutationTest that holds
+ * the observed statistic map, the clusters and their p-values, as mne.stats.permutation_cluster_test returns
+ * (T_obs, clusters, cluster_pv, H0).
  *
  * @brief Maris-Oostenveld cluster-mass permutation tests and Threshold-Free Cluster Enhancement on (channel,time) or (vertex,time) statistic maps.
  *
- * @snippet ex_stats/main.cpp stats_cluster_usage
+ * @snippet ex_stats/main.cpp cluster_permutation_test_usage
  */
-class STATSSHARED_EXPORT StatsCluster
+class STATSSHARED_EXPORT ClusterPermutationTest
 {
 public:
     //=========================================================================================================
@@ -103,16 +88,16 @@ public:
      * @param[in] pThreshold      p-value threshold for reporting significant clusters (default 0.05).
      * @param[in] tail            Tail type for the test.
      *
-     * @return StatsClusterResult with observed t-map, cluster statistics, and p-values.
+     * @return ClusterPermutationTest with observed t-map, cluster statistics, and p-values.
      */
-    static StatsClusterResult permutationTest(
+    static ClusterPermutationTest permutationTest(
         const std::vector<Eigen::MatrixXd>& dataA,
         const std::vector<Eigen::MatrixXd>& dataB,
         const Eigen::SparseMatrix<int>& adjacency,
         int nPermutations = 1024,
         double clusterAlpha = 0.05,
         double pThreshold = 0.05,
-        StatsTailType tail = StatsTailType::Both);
+        Tail tail = Tail::Both);
 
     //=========================================================================================================
     /**
@@ -127,16 +112,16 @@ public:
      * @param[in] nPermutations   Number of sign-flip permutations.
      * @param[in] tail            Tail type for the test.
      *
-     * @return StatsClusterResult with observed t-map, cluster statistics, and p-values.
+     * @return ClusterPermutationTest with observed t-map, cluster statistics, and p-values.
      *
      * @since 2.2.0
      */
-    static StatsClusterResult oneSamplePermutationTest(
+    static ClusterPermutationTest oneSamplePermutationTest(
         const std::vector<Eigen::MatrixXd>& data,
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
         int nPermutations,
-        StatsTailType tail);
+        Tail tail);
 
     //=========================================================================================================
     /**
@@ -150,11 +135,11 @@ public:
      * @param[in] threshold       Cluster-forming F-threshold.
      * @param[in] nPermutations   Number of permutations.
      *
-     * @return StatsClusterResult with observed F-map (in matTObs), cluster statistics, and p-values.
+     * @return ClusterPermutationTest with observed F-map (in matTObs), cluster statistics, and p-values.
      *
      * @since 2.2.0
      */
-    static StatsClusterResult fTestPermutationTest(
+    static ClusterPermutationTest fTestPermutationTest(
         const std::vector<std::vector<Eigen::MatrixXd>>& conditions,
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
@@ -186,6 +171,15 @@ public:
         double H = 2.0,
         int nSteps = 100);
 
+    //=========================================================================================================
+    // Results, set by the static functions that run the test
+
+    Eigen::MatrixXd matTObs;             /**< Observed t-statistic map (nChannels x nTimes). */
+    std::vector<double> vecClusterStats; /**< Sum of t-values for each observed cluster. */
+    std::vector<double> vecClusterPvals; /**< p-value for each observed cluster. */
+    Eigen::MatrixXi matClusterIds;       /**< Cluster label at each (channel, time) point; 0 = not in cluster. */
+    double clusterThreshold = 0.0;       /**< t-threshold used for clustering. */
+
 private:
     //=========================================================================================================
     /**
@@ -205,7 +199,7 @@ private:
         const Eigen::MatrixXd& tMap,
         double threshold,
         const Eigen::SparseMatrix<int>& adjacency,
-        StatsTailType tail);
+        Tail tail);
 
     //=========================================================================================================
     /**
@@ -216,7 +210,7 @@ private:
         int nA,
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
-        StatsTailType tail);
+        Tail tail);
 
     //=========================================================================================================
     /**
@@ -258,7 +252,7 @@ private:
         const std::vector<Eigen::MatrixXd>& data,
         const Eigen::SparseMatrix<int>& adjacency,
         double threshold,
-        StatsTailType tail);
+        Tail tail);
 
     //=========================================================================================================
     /**
@@ -273,4 +267,4 @@ private:
 
 } // namespace mne
 
-#endif // STATS_CLUSTER_H
+#endif // STATS_CLUSTER_PERMUTATION_TEST_H

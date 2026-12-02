@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_stats_cov_estimators.cpp
+ * @file     test_stats_covariance_estimator.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
@@ -17,7 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/stats/stats_cov_estimators.h>
+#include <mne/stats/covariance_estimator.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -49,11 +49,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestStatsCovEstimators
+ * DECLARE CLASS TestStatsCovarianceEstimator
  *
  * @brief Tests for Ledoit-Wolf shrinkage covariance estimator.
  */
-class TestStatsCovEstimators : public QObject
+class TestStatsCovarianceEstimator : public QObject
 {
     Q_OBJECT
 
@@ -110,28 +110,28 @@ private:
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::initTestCase()
+void TestStatsCovarianceEstimator::initTestCase()
 {
 }
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfShrinkageRange()
+void TestStatsCovarianceEstimator::testLedoitWolfShrinkageRange()
 {
     // Shrinkage coefficient alpha must be in [0, 1]
     MatrixXd data = generateGaussianData(20, 100);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
     QVERIFY2(alpha >= 0.0 && alpha <= 1.0,
              qPrintable(QString("Shrinkage alpha=%1, expected [0,1]").arg(alpha)));
 }
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfPositiveDefinite()
+void TestStatsCovarianceEstimator::testLedoitWolfPositiveDefinite()
 {
     // Result must be positive definite (all eigenvalues > 0)
     MatrixXd data = generateGaussianData(30, 200);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     SelfAdjointEigenSolver<MatrixXd> solver(cov);
     double minEig = solver.eigenvalues().minCoeff();
@@ -141,7 +141,7 @@ void TestStatsCovEstimators::testLedoitWolfPositiveDefinite()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfFullRankData()
+void TestStatsCovarianceEstimator::testLedoitWolfFullRankData()
 {
     // With n_samples >> n_channels and well-structured Toeplitz covariance,
     // alpha should be small (sample covariance is already well-conditioned)
@@ -168,7 +168,7 @@ void TestStatsCovEstimators::testLedoitWolfFullRankData()
     MatrixXd data = L * whitenoise;
     data.colwise() -= data.rowwise().mean();
 
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     QVERIFY2(alpha < 0.3,
              qPrintable(QString("For Toeplitz-structured data, alpha=%1 should be small").arg(alpha)));
@@ -181,14 +181,14 @@ void TestStatsCovEstimators::testLedoitWolfFullRankData()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfRankDeficient()
+void TestStatsCovarianceEstimator::testLedoitWolfRankDeficient()
 {
     // With rank < n_channels, alpha should be closer to 1
     // (heavy shrinkage needed to regularize)
     int nCh = 64;
     int nSamples = 40; // fewer samples than channels → severely rank-deficient
     MatrixXd data = generateRankDeficientData(nCh, nSamples, 30);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     // Verify result is still positive definite
     SelfAdjointEigenSolver<MatrixXd> solver(cov);
@@ -203,14 +203,14 @@ void TestStatsCovEstimators::testLedoitWolfRankDeficient()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfConditionNumber()
+void TestStatsCovarianceEstimator::testLedoitWolfConditionNumber()
 {
     // Ledoit-Wolf should produce a well-conditioned covariance matrix
     // even for data with very high sample covariance condition number
     int nCh = 64;
     int nSamples = 50;
     MatrixXd data = generateRankDeficientData(nCh, nSamples, 30);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     SelfAdjointEigenSolver<MatrixXd> solver(cov);
     double maxEig = solver.eigenvalues().maxCoeff();
@@ -223,11 +223,11 @@ void TestStatsCovEstimators::testLedoitWolfConditionNumber()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfSymmetry()
+void TestStatsCovarianceEstimator::testLedoitWolfSymmetry()
 {
     // Output covariance must be symmetric
     MatrixXd data = generateGaussianData(20, 100);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     double asymmetry = (cov - cov.transpose()).norm();
     QVERIFY2(asymmetry < 1e-12,
@@ -236,12 +236,12 @@ void TestStatsCovEstimators::testLedoitWolfSymmetry()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfDimensions()
+void TestStatsCovarianceEstimator::testLedoitWolfDimensions()
 {
     // Output dimensions must match n_channels × n_channels
     int nCh = 25;
     MatrixXd data = generateGaussianData(nCh, 200);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     QCOMPARE(cov.rows(), nCh);
     QCOMPARE(cov.cols(), nCh);
@@ -249,12 +249,12 @@ void TestStatsCovEstimators::testLedoitWolfDimensions()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testLedoitWolfIdentityLimit()
+void TestStatsCovarianceEstimator::testLedoitWolfIdentityLimit()
 {
     // For large n_samples with i.i.d. standard normal data, the shrinkage
     // target is trace(S)/p * I ≈ I, and alpha ≈ 0, so result ≈ sample cov ≈ I
     MatrixXd data = generateGaussianData(10, 10000);
-    auto [cov, alpha] = StatsCovEstimators::ledoitWolf(data);
+    auto [cov, alpha] = CovarianceEstimator::ledoitWolf(data);
 
     // Diagonal should be close to 1.0
     for (int i = 0; i < 10; ++i) {
@@ -267,20 +267,20 @@ void TestStatsCovEstimators::testLedoitWolfIdentityLimit()
 // OAS tests
 //=============================================================================================================
 
-void TestStatsCovEstimators::testOasShrinkageRange()
+void TestStatsCovarianceEstimator::testOasShrinkageRange()
 {
     MatrixXd data = generateGaussianData(20, 100);
-    auto [cov, rho] = StatsCovEstimators::oas(data);
+    auto [cov, rho] = CovarianceEstimator::oas(data);
     QVERIFY2(rho >= 0.0 && rho <= 1.0,
              qPrintable(QString("OAS rho=%1, expected [0,1]").arg(rho)));
 }
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testOasPositiveDefinite()
+void TestStatsCovarianceEstimator::testOasPositiveDefinite()
 {
     MatrixXd data = generateGaussianData(30, 200);
-    auto [cov, rho] = StatsCovEstimators::oas(data);
+    auto [cov, rho] = CovarianceEstimator::oas(data);
 
     SelfAdjointEigenSolver<MatrixXd> solver(cov);
     double minEig = solver.eigenvalues().minCoeff();
@@ -290,10 +290,10 @@ void TestStatsCovEstimators::testOasPositiveDefinite()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testOasSymmetry()
+void TestStatsCovarianceEstimator::testOasSymmetry()
 {
     MatrixXd data = generateGaussianData(20, 100);
-    auto [cov, rho] = StatsCovEstimators::oas(data);
+    auto [cov, rho] = CovarianceEstimator::oas(data);
     double asymmetry = (cov - cov.transpose()).norm();
     QVERIFY2(asymmetry < 1e-12,
              qPrintable(QString("OAS asymmetry=%1").arg(asymmetry)));
@@ -303,10 +303,10 @@ void TestStatsCovEstimators::testOasSymmetry()
 // Diagonal fixed tests
 //=============================================================================================================
 
-void TestStatsCovEstimators::testDiagFixedPositiveDefinite()
+void TestStatsCovarianceEstimator::testDiagFixedPositiveDefinite()
 {
     MatrixXd data = generateRankDeficientData(64, 40, 30);
-    auto [cov, reg] = StatsCovEstimators::diagonalFixed(data, 0.1);
+    auto [cov, reg] = CovarianceEstimator::diagonalFixed(data, 0.1);
 
     SelfAdjointEigenSolver<MatrixXd> solver(cov);
     double minEig = solver.eigenvalues().minCoeff();
@@ -316,11 +316,11 @@ void TestStatsCovEstimators::testDiagFixedPositiveDefinite()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testDiagFixedIncreasedDiagonal()
+void TestStatsCovarianceEstimator::testDiagFixedIncreasedDiagonal()
 {
     MatrixXd data = generateGaussianData(10, 200);
-    auto [covBase, reg0] = StatsCovEstimators::diagonalFixed(data, 0.0);
-    auto [covReg, reg1] = StatsCovEstimators::diagonalFixed(data, 0.2);
+    auto [covBase, reg0] = CovarianceEstimator::diagonalFixed(data, 0.0);
+    auto [covReg, reg1] = CovarianceEstimator::diagonalFixed(data, 0.2);
 
     // Diagonal elements should be larger with regularisation
     for (int i = 0; i < 10; ++i) {
@@ -336,24 +336,24 @@ void TestStatsCovEstimators::testDiagFixedIncreasedDiagonal()
 // PCA tests
 //=============================================================================================================
 
-void TestStatsCovEstimators::testPcaDimensions()
+void TestStatsCovarianceEstimator::testPcaDimensions()
 {
     int nCh = 20;
     MatrixXd data = generateGaussianData(nCh, 200);
-    auto [cov, rank] = StatsCovEstimators::pca(data);
+    auto [cov, rank] = CovarianceEstimator::pca(data);
     QCOMPARE(cov.rows(), nCh);
     QCOMPARE(cov.cols(), nCh);
 }
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testPcaAutoRank()
+void TestStatsCovarianceEstimator::testPcaAutoRank()
 {
     // Rank-deficient data → PCA auto-rank should detect the true rank
     int nCh = 30;
     int trueRank = 10;
     MatrixXd data = generateRankDeficientData(nCh, 200, trueRank);
-    auto [cov, detectedRank] = StatsCovEstimators::pca(data);
+    auto [cov, detectedRank] = CovarianceEstimator::pca(data);
 
     QVERIFY2(static_cast<int>(detectedRank) <= trueRank + 2,
              qPrintable(QString("PCA auto rank=%1, true rank=%2")
@@ -363,12 +363,12 @@ void TestStatsCovEstimators::testPcaAutoRank()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testPcaExplicitRank()
+void TestStatsCovarianceEstimator::testPcaExplicitRank()
 {
     int nCh = 20;
     int explicitRank = 5;
     MatrixXd data = generateGaussianData(nCh, 200);
-    auto [cov, rank] = StatsCovEstimators::pca(data, explicitRank);
+    auto [cov, rank] = CovarianceEstimator::pca(data, explicitRank);
 
     QCOMPARE(static_cast<int>(rank), explicitRank);
 
@@ -385,10 +385,10 @@ void TestStatsCovEstimators::testPcaExplicitRank()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testPcaSymmetry()
+void TestStatsCovarianceEstimator::testPcaSymmetry()
 {
     MatrixXd data = generateGaussianData(15, 100);
-    auto [cov, rank] = StatsCovEstimators::pca(data);
+    auto [cov, rank] = CovarianceEstimator::pca(data);
     double asymmetry = (cov - cov.transpose()).norm();
     QVERIFY2(asymmetry < 1e-12,
              qPrintable(QString("PCA asymmetry=%1").arg(asymmetry)));
@@ -398,21 +398,21 @@ void TestStatsCovEstimators::testPcaSymmetry()
 // Factor Analysis tests
 //=============================================================================================================
 
-void TestStatsCovEstimators::testFactorAnalysisDimensions()
+void TestStatsCovarianceEstimator::testFactorAnalysisDimensions()
 {
     int nCh = 15;
     MatrixXd data = generateGaussianData(nCh, 300);
-    auto [cov, ll] = StatsCovEstimators::factorAnalysis(data, 3);
+    auto [cov, ll] = CovarianceEstimator::factorAnalysis(data, 3);
     QCOMPARE(cov.rows(), nCh);
     QCOMPARE(cov.cols(), nCh);
 }
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testFactorAnalysisSymmetry()
+void TestStatsCovarianceEstimator::testFactorAnalysisSymmetry()
 {
     MatrixXd data = generateGaussianData(10, 200);
-    auto [cov, ll] = StatsCovEstimators::factorAnalysis(data, 3);
+    auto [cov, ll] = CovarianceEstimator::factorAnalysis(data, 3);
     double asymmetry = (cov - cov.transpose()).norm();
     QVERIFY2(asymmetry < 1e-12,
              qPrintable(QString("FA asymmetry=%1").arg(asymmetry)));
@@ -420,10 +420,10 @@ void TestStatsCovEstimators::testFactorAnalysisSymmetry()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testFactorAnalysisPositiveDefinite()
+void TestStatsCovarianceEstimator::testFactorAnalysisPositiveDefinite()
 {
     MatrixXd data = generateGaussianData(15, 300);
-    auto [cov, ll] = StatsCovEstimators::factorAnalysis(data, 3);
+    auto [cov, ll] = CovarianceEstimator::factorAnalysis(data, 3);
 
     SelfAdjointEigenSolver<MatrixXd> solver(cov);
     double minEig = solver.eigenvalues().minCoeff();
@@ -435,10 +435,10 @@ void TestStatsCovEstimators::testFactorAnalysisPositiveDefinite()
 // Auto-select tests
 //=============================================================================================================
 
-void TestStatsCovEstimators::testAutoSelectReturnsValid()
+void TestStatsCovarianceEstimator::testAutoSelectReturnsValid()
 {
     MatrixXd data = generateGaussianData(10, 200);
-    auto [cov, bestMethod] = StatsCovEstimators::autoSelect(data, 3);
+    auto [cov, bestMethod] = CovarianceEstimator::autoSelect(data, 3);
 
     // Must be positive semi-definite and symmetric
     QCOMPARE(cov.rows(), static_cast<Eigen::Index>(10));
@@ -450,10 +450,10 @@ void TestStatsCovEstimators::testAutoSelectReturnsValid()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testAutoSelectMethodIndex()
+void TestStatsCovarianceEstimator::testAutoSelectMethodIndex()
 {
     MatrixXd data = generateGaussianData(10, 200);
-    auto [cov, bestMethod] = StatsCovEstimators::autoSelect(data, 3);
+    auto [cov, bestMethod] = CovarianceEstimator::autoSelect(data, 3);
 
     int method = static_cast<int>(bestMethod);
     QVERIFY2(method >= 0 && method <= 5,
@@ -464,13 +464,13 @@ void TestStatsCovEstimators::testAutoSelectMethodIndex()
 // Log-likelihood tests
 //=============================================================================================================
 
-void TestStatsCovEstimators::testGaussianLogLikelihoodFinite()
+void TestStatsCovarianceEstimator::testGaussianLogLikelihoodFinite()
 {
     MatrixXd data = generateGaussianData(10, 200);
     MatrixXd cov = (data * data.transpose()) / 200.0;
     cov.diagonal().array() += 1e-6; // ensure invertible
 
-    double ll = StatsCovEstimators::gaussianLogLikelihood(data, cov);
+    double ll = CovarianceEstimator::gaussianLogLikelihood(data, cov);
     QVERIFY2(std::isfinite(ll),
              qPrintable(QString("Log-likelihood=%1, expected finite").arg(ll)));
     QVERIFY2(ll < 0.0,
@@ -479,7 +479,7 @@ void TestStatsCovEstimators::testGaussianLogLikelihoodFinite()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testTemplatesEstimateInFloat()
+void TestStatsCovarianceEstimator::testTemplatesEstimateInFloat()
 {
     // An embedded target estimates float data in float, close to the double estimate
     const MatrixXd data = generateGaussianData(12, 300);
@@ -488,8 +488,8 @@ void TestStatsCovEstimators::testTemplatesEstimateInFloat()
     const ShrunkCovariance<float> lw = ledoit_wolf_covariance(dataF);
     const ShrunkCovariance<float> oas = oas_covariance(dataF);
     const FactorAnalysisCovariance<float> fa = factor_analysis_covariance(dataF, 3, 30, 0.0f); // the same iterations in both
-    const auto [lwRef, alphaRef] = StatsCovEstimators::ledoitWolf(data);
-    const auto [oasRef, rhoRef] = StatsCovEstimators::oas(data);
+    const auto [lwRef, alphaRef] = CovarianceEstimator::ledoitWolf(data);
+    const auto [oasRef, rhoRef] = CovarianceEstimator::oas(data);
     const MatrixXd faRef = factor_analysis_covariance(data, 3, 30, 0.0).covariance;
 
     QVERIFY((lw.covariance.cast<double>() - lwRef).norm() < 1e-4 * lwRef.norm());
@@ -501,7 +501,7 @@ void TestStatsCovEstimators::testTemplatesEstimateInFloat()
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::testFactorAnalysisModelParts()
+void TestStatsCovarianceEstimator::testFactorAnalysisModelParts()
 {
     const MatrixXd data = generateGaussianData(8, 400);
     const FactorAnalysisCovariance<double> fa = factor_analysis_covariance(data, 2);
@@ -513,18 +513,18 @@ void TestStatsCovEstimators::testFactorAnalysisModelParts()
     MatrixXd model = fa.loadings * fa.loadings.transpose();
     model.diagonal() += fa.noise_variance;
     QVERIFY(model.isApprox(fa.covariance, 1e-12));
-    QCOMPARE(fa.log_likelihood, StatsCovEstimators::factorAnalysis(data, 2).second);
+    QCOMPARE(fa.log_likelihood, CovarianceEstimator::factorAnalysis(data, 2).second);
 }
 
 //=============================================================================================================
 
-void TestStatsCovEstimators::cleanupTestCase()
+void TestStatsCovarianceEstimator::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-MatrixXd TestStatsCovEstimators::generateGaussianData(int nChannels, int nSamples, unsigned int seed) const
+MatrixXd TestStatsCovarianceEstimator::generateGaussianData(int nChannels, int nSamples, unsigned int seed) const
 {
     std::mt19937 gen(seed);
     std::normal_distribution<double> dist(0.0, 1.0);
@@ -541,7 +541,7 @@ MatrixXd TestStatsCovEstimators::generateGaussianData(int nChannels, int nSample
 
 //=============================================================================================================
 
-MatrixXd TestStatsCovEstimators::generateRankDeficientData(int nChannels, int nSamples, int rank, unsigned int seed) const
+MatrixXd TestStatsCovarianceEstimator::generateRankDeficientData(int nChannels, int nSamples, int rank, unsigned int seed) const
 {
     std::mt19937 gen(seed);
     std::normal_distribution<double> dist(0.0, 1.0);
@@ -565,5 +565,5 @@ MatrixXd TestStatsCovEstimators::generateRankDeficientData(int nChannels, int nS
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestStatsCovEstimators)
-#include "test_stats_cov_estimators.moc"
+QTEST_GUILESS_MAIN(TestStatsCovarianceEstimator)
+#include "test_stats_covariance_estimator.moc"

@@ -975,52 +975,8 @@
       "header": "src/libs/mne/mna/mna_verification.h"
     },
     {
-      "name": "StatsAdjacency",
-      "header": "src/libs/mne/stats/stats_adjacency.h"
-    },
-    {
-      "name": "StatsCluster",
-      "header": "src/libs/mne/stats/stats_cluster.h"
-    },
-    {
-      "name": "StatsClusterResult",
-      "header": "src/libs/mne/stats/stats_cluster.h"
-    },
-    {
-      "name": "StatsMcCorrection",
-      "header": "src/libs/mne/stats/stats_correction.h"
-    },
-    {
-      "name": "StatsCovEstimators",
-      "header": "src/libs/mne/stats/stats_cov_estimators.h"
-    },
-    {
-      "name": "StatsFtest",
-      "header": "src/libs/mne/stats/stats_ftest.h"
-    },
-    {
-      "name": "StatsFtestResult",
-      "header": "src/libs/mne/stats/stats_ftest.h"
-    },
-    {
       "name": "StatsSourceMetrics",
       "header": "src/libs/mne/stats/stats_source_metrics.h"
-    },
-    {
-      "name": "StatsTtest",
-      "header": "src/libs/mne/stats/stats_ttest.h"
-    },
-    {
-      "name": "StatsTtestResult",
-      "header": "src/libs/mne/stats/stats_ttest.h"
-    },
-    {
-      "name": "StatsCorrection",
-      "header": "src/libs/mne/stats/stats_types.h"
-    },
-    {
-      "name": "StatsTailType",
-      "header": "src/libs/mne/stats/stats_types.h"
     },
     {
       "name": "RtSensorDataWorker",

@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_adjacency.cpp
+ * @file     adjacency.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the sensor- and source-space adjacency builders declared in stats_adjacency.h.
+ * @brief    Implementation of the sensor- and source-space adjacency builders declared in adjacency.h.
  *
  * The channel-position constructor extracts the @c r0 entries from
  * @ref mne::Info, computes the per-channel nearest-neighbour
@@ -26,7 +26,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "stats_adjacency.h"
+#include "adjacency.h"
 
 #include <mne/core/channel_info.h>
 
@@ -47,7 +47,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 
-SparseMatrix<int> StatsAdjacency::chain(int n)
+SparseMatrix<int> Adjacency::chain(int n)
 {
     std::vector<Triplet<int>> triplets;
     triplets.reserve(2 * static_cast<std::size_t>(std::max(n - 1, 0)));
@@ -62,7 +62,7 @@ SparseMatrix<int> StatsAdjacency::chain(int n)
 
 //=============================================================================================================
 
-SparseMatrix<int> StatsAdjacency::combine(const std::vector<SparseMatrix<int>>& dims)
+SparseMatrix<int> Adjacency::combine(const std::vector<SparseMatrix<int>>& dims)
 {
     // Adapted from mne.stats.combine_adjacency (MNE-Python, BSD-3-Clause).
     Index total = 1;
@@ -101,7 +101,7 @@ SparseMatrix<int> StatsAdjacency::combine(const std::vector<SparseMatrix<int>>& 
 // DEFINE METHODS
 //=============================================================================================================
 
-SparseMatrix<int> StatsAdjacency::fromChannelPositions(const Info& info, const std::vector<std::string>& picks)
+SparseMatrix<int> Adjacency::fromChannelPositions(const Info& info, const std::vector<std::string>& picks)
 {
     // Gather channel indices and 3D positions
     std::vector<int> chIdx;
@@ -177,7 +177,7 @@ SparseMatrix<int> StatsAdjacency::fromChannelPositions(const Info& info, const s
 
 //=============================================================================================================
 
-SparseMatrix<int> StatsAdjacency::fromSourceSpace(const MatrixX3i& tris, int nVertices)
+SparseMatrix<int> Adjacency::fromSourceSpace(const MatrixX3i& tris, int nVertices)
 {
     std::vector<Triplet<int>> triplets;
 
@@ -202,7 +202,7 @@ SparseMatrix<int> StatsAdjacency::fromSourceSpace(const MatrixX3i& tris, int nVe
 
 //=============================================================================================================
 
-SparseMatrix<int> StatsAdjacency::fromSourceSpaceTemporal(
+SparseMatrix<int> Adjacency::fromSourceSpaceTemporal(
     const MatrixX3i& tris, int nVertices, int nTimes)
 {
     // Build spatial adjacency first

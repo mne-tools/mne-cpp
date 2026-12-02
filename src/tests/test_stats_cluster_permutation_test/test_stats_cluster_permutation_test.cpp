@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_stats_cluster.cpp
+ * @file     test_stats_cluster_permutation_test.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
@@ -14,11 +14,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/stats/stats_adjacency.h>
-#include <mne/stats/stats_cluster.h>
-#include <mne/stats/stats_ttest.h>
-#include <mne/stats/stats_ftest.h>
-#include <mne/stats/stats_correction.h>
+#include <mne/stats/adjacency.h>
+#include <mne/stats/cluster_permutation_test.h>
+#include <mne/stats/t_test.h>
+#include <mne/stats/f_test.h>
+#include <mne/stats/multiple_comparison_correction.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -50,11 +50,11 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestStatsCluster
+ * DECLARE CLASS TestStatsClusterPermutationTest
  *
- * @brief The TestStatsCluster class provides tests for the STS statistics library.
+ * @brief The TestStatsClusterPermutationTest class provides tests for the STS statistics library.
  */
-class TestStatsCluster : public QObject
+class TestStatsClusterPermutationTest : public QObject
 {
     Q_OBJECT
 
@@ -109,13 +109,13 @@ private:
 
 //=============================================================================================================
 
-void TestStatsCluster::initTestCase()
+void TestStatsClusterPermutationTest::initTestCase()
 {
 }
 
 //=============================================================================================================
 
-Eigen::SparseMatrix<int> TestStatsCluster::createChainAdjacency(int n) const
+Eigen::SparseMatrix<int> TestStatsClusterPermutationTest::createChainAdjacency(int n) const
 {
     // Simple chain adjacency: each vertex connected to its neighbors
     SparseMatrix<int> adj(n, n);
@@ -130,12 +130,12 @@ Eigen::SparseMatrix<int> TestStatsCluster::createChainAdjacency(int n) const
 
 //=============================================================================================================
 
-void TestStatsCluster::testTtestOneSample()
+void TestStatsClusterPermutationTest::testTtestOneSample()
 {
     // 20 observations, 5 spatial points — test against mu=0
     MatrixXd data = MatrixXd::Random(20, 5) + MatrixXd::Constant(20, 5, 2.0);
 
-    StatsTtestResult result = StatsTtest::oneSample(data, 0.0);
+    TTest result = TTest::oneSample(data, 0.0);
 
     QCOMPARE(static_cast<int>(result.matTstat.rows()), 1);
     QCOMPARE(static_cast<int>(result.matTstat.cols()), 5);
@@ -150,12 +150,12 @@ void TestStatsCluster::testTtestOneSample()
 
 //=============================================================================================================
 
-void TestStatsCluster::testTtestOneSampleZeroMean()
+void TestStatsClusterPermutationTest::testTtestOneSampleZeroMean()
 {
     // Large sample of zero-mean noise — should not reject H0
     MatrixXd data = MatrixXd::Random(100, 3);
 
-    StatsTtestResult result = StatsTtest::oneSample(data, 0.0);
+    TTest result = TTest::oneSample(data, 0.0);
 
     // With zero-mean noise and large N, p-values should generally be > 0.01
     // (not always, so just check t-stats are small relative to offset tests)
@@ -166,12 +166,12 @@ void TestStatsCluster::testTtestOneSampleZeroMean()
 
 //=============================================================================================================
 
-void TestStatsCluster::testTtestPaired()
+void TestStatsClusterPermutationTest::testTtestPaired()
 {
     MatrixXd dataA = MatrixXd::Random(15, 4);
     MatrixXd dataB = dataA + MatrixXd::Constant(15, 4, 3.0); // B = A + 3
 
-    StatsTtestResult result = StatsTtest::paired(dataA, dataB);
+    TTest result = TTest::paired(dataA, dataB);
 
     QCOMPARE(static_cast<int>(result.matTstat.cols()), 4);
 
@@ -184,12 +184,12 @@ void TestStatsCluster::testTtestPaired()
 
 //=============================================================================================================
 
-void TestStatsCluster::testTtestIndependent()
+void TestStatsClusterPermutationTest::testTtestIndependent()
 {
     MatrixXd dataA = MatrixXd::Random(20, 3);
     MatrixXd dataB = MatrixXd::Random(25, 3) + MatrixXd::Constant(25, 3, 5.0);
 
-    StatsTtestResult result = StatsTtest::independent(dataA, dataB);
+    TTest result = TTest::independent(dataA, dataB);
 
     QCOMPARE(static_cast<int>(result.matTstat.cols()), 3);
 
@@ -201,16 +201,16 @@ void TestStatsCluster::testTtestIndependent()
 
 //=============================================================================================================
 
-void TestStatsCluster::testTtestDegreesOfFreedom()
+void TestStatsClusterPermutationTest::testTtestDegreesOfFreedom()
 {
     MatrixXd data = MatrixXd::Random(30, 2);
-    StatsTtestResult result = StatsTtest::oneSample(data, 0.0);
+    TTest result = TTest::oneSample(data, 0.0);
     QCOMPARE(result.degreesOfFreedom, 29); // N - 1
 }
 
 //=============================================================================================================
 
-void TestStatsCluster::testFtestOneWay()
+void TestStatsClusterPermutationTest::testFtestOneWay()
 {
     // Three groups with distinct means
     std::vector<MatrixXd> groups;
@@ -218,7 +218,7 @@ void TestStatsCluster::testFtestOneWay()
     groups.push_back(MatrixXd::Random(20, 3) + MatrixXd::Constant(20, 3, 3.0));
     groups.push_back(MatrixXd::Random(20, 3) + MatrixXd::Constant(20, 3, 6.0));
 
-    StatsFtestResult result = StatsFtest::oneWay(groups);
+    FTest result = FTest::oneWay(groups);
 
     QCOMPARE(static_cast<int>(result.matFstat.cols()), 3);
     QCOMPARE(static_cast<int>(result.matPval.cols()), 3);
@@ -232,7 +232,7 @@ void TestStatsCluster::testFtestOneWay()
 
 //=============================================================================================================
 
-void TestStatsCluster::testFtestEqualGroups()
+void TestStatsClusterPermutationTest::testFtestEqualGroups()
 {
     // Three groups from same distribution — should not reject H0
     std::vector<MatrixXd> groups;
@@ -240,7 +240,7 @@ void TestStatsCluster::testFtestEqualGroups()
     groups.push_back(MatrixXd::Random(30, 2));
     groups.push_back(MatrixXd::Random(30, 2));
 
-    StatsFtestResult result = StatsFtest::oneWay(groups);
+    FTest result = FTest::oneWay(groups);
 
     // F-stat should be small (groups come from same distribution)
     for (int i = 0; i < 2; ++i) {
@@ -250,14 +250,14 @@ void TestStatsCluster::testFtestEqualGroups()
 
 //=============================================================================================================
 
-void TestStatsCluster::testFtestDegreesOfFreedom()
+void TestStatsClusterPermutationTest::testFtestDegreesOfFreedom()
 {
     std::vector<MatrixXd> groups;
     groups.push_back(MatrixXd::Random(10, 2));
     groups.push_back(MatrixXd::Random(10, 2));
     groups.push_back(MatrixXd::Random(10, 2));
 
-    StatsFtestResult result = StatsFtest::oneWay(groups);
+    FTest result = FTest::oneWay(groups);
 
     QCOMPARE(result.dfBetween, 2); // k - 1
     QCOMPARE(result.dfWithin, 27); // N - k
@@ -265,12 +265,12 @@ void TestStatsCluster::testFtestDegreesOfFreedom()
 
 //=============================================================================================================
 
-void TestStatsCluster::testBonferroni()
+void TestStatsClusterPermutationTest::testBonferroni()
 {
     MatrixXd pVals(1, 5);
     pVals << 0.01, 0.04, 0.005, 0.10, 0.03;
 
-    MatrixXd corrected = StatsMcCorrection::bonferroni(pVals);
+    MatrixXd corrected = MultipleComparisonCorrection::bonferroni(pVals);
 
     QCOMPARE(corrected.cols(), pVals.cols());
 
@@ -284,12 +284,12 @@ void TestStatsCluster::testBonferroni()
 
 //=============================================================================================================
 
-void TestStatsCluster::testHolmBonferroni()
+void TestStatsClusterPermutationTest::testHolmBonferroni()
 {
     MatrixXd pVals(1, 4);
     pVals << 0.01, 0.04, 0.005, 0.10;
 
-    MatrixXd corrected = StatsMcCorrection::holmBonferroni(pVals);
+    MatrixXd corrected = MultipleComparisonCorrection::holmBonferroni(pVals);
 
     QCOMPARE(corrected.cols(), pVals.cols());
 
@@ -302,12 +302,12 @@ void TestStatsCluster::testHolmBonferroni()
 
 //=============================================================================================================
 
-void TestStatsCluster::testFdr()
+void TestStatsClusterPermutationTest::testFdr()
 {
     MatrixXd pVals(1, 5);
     pVals << 0.001, 0.01, 0.05, 0.10, 0.50;
 
-    MatrixXd corrected = StatsMcCorrection::fdr(pVals, 0.05);
+    MatrixXd corrected = MultipleComparisonCorrection::fdr(pVals, 0.05);
 
     QCOMPARE(corrected.cols(), pVals.cols());
 
@@ -320,13 +320,13 @@ void TestStatsCluster::testFdr()
 
 //=============================================================================================================
 
-void TestStatsCluster::testCorrectionBounds()
+void TestStatsClusterPermutationTest::testCorrectionBounds()
 {
     // Corrected p-values should never exceed 1.0
     MatrixXd pVals(1, 3);
     pVals << 0.5, 0.8, 0.99;
 
-    MatrixXd bonf = StatsMcCorrection::bonferroni(pVals);
+    MatrixXd bonf = MultipleComparisonCorrection::bonferroni(pVals);
     for (int i = 0; i < 3; ++i) {
         QVERIFY(bonf(0, i) <= 1.0 + 1e-10);
     }
@@ -334,10 +334,10 @@ void TestStatsCluster::testCorrectionBounds()
 
 //=============================================================================================================
 
-void TestStatsCluster::testClusterPermutationBasic()
+void TestStatsClusterPermutationTest::testClusterPermutationBasic()
 {
     // Two groups of 10 observations across 8 spatial points.
-    // StatsCluster::permutationTest expects each observation as a
+    // ClusterPermutationTest::permutationTest expects each observation as a
     // (nChannels x nTimes) matrix where nChannels matches the
     // adjacency dimension. We use nTimes=1 here.
     int nObs = 10;
@@ -351,7 +351,7 @@ void TestStatsCluster::testClusterPermutationBasic()
 
     SparseMatrix<int> adj = createChainAdjacency(nSpace);
 
-    StatsClusterResult result = StatsCluster::permutationTest(
+    ClusterPermutationTest result = ClusterPermutationTest::permutationTest(
         dataA, dataB, adj, 100, 0.05, 0.05);
 
     // Result should have the right dimensions
@@ -367,7 +367,7 @@ void TestStatsCluster::testClusterPermutationBasic()
 
 //=============================================================================================================
 
-void TestStatsCluster::testClusterPermutationNullDistribution()
+void TestStatsClusterPermutationTest::testClusterPermutationNullDistribution()
 {
     // Same distribution in both groups — should not find significant clusters
     int nObs = 15;
@@ -381,7 +381,7 @@ void TestStatsCluster::testClusterPermutationNullDistribution()
 
     SparseMatrix<int> adj = createChainAdjacency(nSpace);
 
-    StatsClusterResult result = StatsCluster::permutationTest(
+    ClusterPermutationTest result = ClusterPermutationTest::permutationTest(
         dataA, dataB, adj, 50, 0.05, 0.05);
 
     // Under null, most cluster p-values should be > 0.05
@@ -396,7 +396,7 @@ void TestStatsCluster::testClusterPermutationNullDistribution()
 
 //=============================================================================================================
 
-void TestStatsCluster::testClusterPermutationStrongEffect()
+void TestStatsClusterPermutationTest::testClusterPermutationStrongEffect()
 {
     // Strong signal at spatial points 2-5 — should detect a cluster there
     int nObs = 20;
@@ -416,7 +416,7 @@ void TestStatsCluster::testClusterPermutationStrongEffect()
 
     SparseMatrix<int> adj = createChainAdjacency(nSpace);
 
-    StatsClusterResult result = StatsCluster::permutationTest(
+    ClusterPermutationTest result = ClusterPermutationTest::permutationTest(
         dataA, dataB, adj, 200, 0.05, 0.05);
 
     // Should detect at least one significant cluster
@@ -432,7 +432,7 @@ void TestStatsCluster::testClusterPermutationStrongEffect()
 
 //=============================================================================================================
 
-void TestStatsCluster::testClusterPvalueFloorOneSampleAndFtest()
+void TestStatsClusterPermutationTest::testClusterPvalueFloorOneSampleAndFtest()
 {
     // An effect no permutation reaches: p must be exactly 1/(nPerm+1), as in mne-python
     const int nSpace = 6;
@@ -447,9 +447,9 @@ void TestStatsCluster::testClusterPvalueFloorOneSampleAndFtest()
     }
     const SparseMatrix<int> adj = createChainAdjacency(nSpace);
 
-    const StatsClusterResult oneSample = StatsCluster::oneSamplePermutationTest(shifted, adj, 3.0, 99, StatsTailType::Both);
-    const StatsClusterResult fTest = StatsCluster::fTestPermutationTest({shifted, zero}, adj, 10.0, 99);
-    for (const StatsClusterResult* result : {&oneSample, &fTest}) {
+    const ClusterPermutationTest oneSample = ClusterPermutationTest::oneSamplePermutationTest(shifted, adj, 3.0, 99, Tail::Both);
+    const ClusterPermutationTest fTest = ClusterPermutationTest::fTestPermutationTest({shifted, zero}, adj, 10.0, 99);
+    for (const ClusterPermutationTest* result : {&oneSample, &fTest}) {
         QVERIFY(!result->vecClusterPvals.empty());
         const double pMin = *std::min_element(result->vecClusterPvals.begin(), result->vecClusterPvals.end());
         // A random permutation can reproduce the observed labelling (sign flips all +1), so allow a few hits
@@ -459,7 +459,7 @@ void TestStatsCluster::testClusterPvalueFloorOneSampleAndFtest()
 
 //=============================================================================================================
 
-MatrixXd TestStatsCluster::oracleObservations(int nObs, int offset, double shiftFirstThree, double shiftRest)
+MatrixXd TestStatsClusterPermutationTest::oracleObservations(int nObs, int offset, double shiftFirstThree, double shiftRest)
 {
     MatrixXd x(nObs, 5);
     for (int s = 0; s < nObs; ++s) {
@@ -473,7 +473,7 @@ MatrixXd TestStatsCluster::oracleObservations(int nObs, int offset, double shift
 
 //=============================================================================================================
 
-MatrixXd TestStatsCluster::oracleSubject(int s, int group)
+MatrixXd TestStatsClusterPermutationTest::oracleSubject(int s, int group)
 {
     // 6 vertices x 4 times; group < 0 is the one-sample data set with a positive and a negative bump
     MatrixXd x(6, 4);
@@ -494,7 +494,7 @@ MatrixXd TestStatsCluster::oracleSubject(int s, int group)
 
 //=============================================================================================================
 
-void TestStatsCluster::compareValues(const MatrixXd& got, const QVector<double>& expected, double tol)
+void TestStatsClusterPermutationTest::compareValues(const MatrixXd& got, const QVector<double>& expected, double tol)
 {
     QCOMPARE(static_cast<int>(got.size()), static_cast<int>(expected.size()));
     for (int i = 0; i < expected.size(); ++i) {
@@ -506,7 +506,7 @@ void TestStatsCluster::compareValues(const MatrixXd& got, const QVector<double>&
 
 //=============================================================================================================
 
-QStringList TestStatsCluster::upperEdges(const SparseMatrix<int>& adjacency)
+QStringList TestStatsClusterPermutationTest::upperEdges(const SparseMatrix<int>& adjacency)
 {
     QStringList edges;
     for (int k = 0; k < adjacency.outerSize(); ++k) {
@@ -522,7 +522,7 @@ QStringList TestStatsCluster::upperEdges(const SparseMatrix<int>& adjacency)
 
 //=============================================================================================================
 
-void TestStatsCluster::testPermutationTtestMatchesMne()
+void TestStatsClusterPermutationTest::testPermutationTtestMatchesMne()
 {
     // Reference values produced by mne.stats.permutation_t_test(X, n_permutations=10000, tail) (mne 1.11): with
     // 8 samples that is the exact test. X[i, j] = sin(1.1 i + 0.7 j) + 0.4 (j == 1) + 0.9 (j == 3).
@@ -531,19 +531,19 @@ void TestStatsCluster::testPermutationTtestMatchesMne()
         for (int j = 0; j < 5; ++j)
             x(i, j) = std::sin(1.1 * i + 0.7 * j) + (j == 1 ? 0.4 : 0.0) + (j == 3 ? 0.9 : 0.0);
     const QVector<double> tObs = {0.570336573217, 2.36446106969, 0.74546251532, 3.7920759658, -0.317399308059};
-    const QVector<std::pair<StatsTailType, QVector<double>>> cases = {
-        {StatsTailType::Both, {0.9140625, 0.1875, 0.8359375, 0.0703125, 0.984375}},
-        {StatsTailType::Right, {0.9140625, 0.1875, 0.8359375, 0.0703125, 1.0}},
-        {StatsTailType::Left, {1.0, 1.0, 1.0, 1.0, 0.984375}}};
+    const QVector<std::pair<Tail, QVector<double>>> cases = {
+        {Tail::Both, {0.9140625, 0.1875, 0.8359375, 0.0703125, 0.984375}},
+        {Tail::Right, {0.9140625, 0.1875, 0.8359375, 0.0703125, 1.0}},
+        {Tail::Left, {1.0, 1.0, 1.0, 1.0, 0.984375}}};
     for (const auto& [tail, pvals] : cases) {
-        const StatsTtestResult r = StatsTtest::permutation(x, 10000, tail);
+        const TTest r = TTest::permutation(x, 10000, tail);
         compareValues(r.matTstat, tObs, 1e-9);
         compareValues(r.matPval, pvals, 1e-12);
         QCOMPARE(r.degreesOfFreedom, 7);
     }
 
     // Fewer permutations than sign flips: 49 random distinct flips plus the observed data, as in mne
-    const StatsTtestResult sampled = StatsTtest::permutation(x, 50, StatsTailType::Both, 3);
+    const TTest sampled = TTest::permutation(x, 50, Tail::Both, 3);
     for (int j = 0; j < 5; ++j) {
         const double count = sampled.matPval(j) * 50.0;
         QVERIFY(count >= 1.0 && count <= 50.0 && std::fabs(count - std::round(count)) < 1e-9);
@@ -552,7 +552,7 @@ void TestStatsCluster::testPermutationTtestMatchesMne()
 
 //=============================================================================================================
 
-void TestStatsCluster::testTtestsMatchScipy()
+void TestStatsClusterPermutationTest::testTtestsMatchScipy()
 {
     const MatrixXd a = oracleObservations(9, 0, 0.6, 0.0);
     const MatrixXd b = oracleObservations(12, 20, 0.0, 0.0);
@@ -567,24 +567,24 @@ void TestStatsCluster::testTtestsMatchScipy()
     // scipy.stats.ttest_1samp(A, 0.25) / ttest_rel(A, P) / ttest_ind(A, B), alternative two-sided/less/greater
     const QVector<double> tOne = {1.72357449612, 1.56814718017, 1.94780768253, -1.06363101376, -0.984430170265};
     const QVector<double> tInd = {1.65862122237, 1.82881258626, 2.41803907298, -0.00604345427716, 0.0115994204498};
-    const QVector<std::pair<StatsTailType, QVector<QVector<double>>>> cases = {
-        {StatsTailType::Both,
+    const QVector<std::pair<Tail, QVector<QVector<double>>>> cases = {
+        {Tail::Both,
          {{0.123076383077, 0.155483847471, 0.0872873289603, 0.318544347626, 0.353736367667},
           {0.0287087666695, 0.237767250709, 0.138169331563, 0.0189591048384, 0.0556362253499},
           {0.113609656123, 0.0831697203862, 0.025816756409, 0.995241054318, 0.990866140445}}},
-        {StatsTailType::Left,
+        {Tail::Left,
          {{0.938461808462, 0.922258076265, 0.95635633552, 0.159272173813, 0.176868183834},
           {0.985645616665, 0.881116374645, 0.930915334219, 0.990520447581, 0.972181887325},
           {0.943195171939, 0.958415139807, 0.987091621795, 0.497620527159, 0.504566929778}}},
-        {StatsTailType::Right,
+        {Tail::Right,
          {{0.0615381915383, 0.0777419237353, 0.0436436644802, 0.840727826187, 0.823131816166},
           {0.0143543833348, 0.118883625355, 0.0690846657814, 0.00947955241922, 0.0278181126749},
           {0.0568048280615, 0.0415848601931, 0.0129083782045, 0.502379472841, 0.495433070222}}},
     };
     for (const auto& [tail, pvals] : cases) {
-        const StatsTtestResult one = StatsTtest::oneSample(a, 0.25, tail);
-        const StatsTtestResult rel = StatsTtest::paired(a, p, tail);
-        const StatsTtestResult ind = StatsTtest::independent(a, b, tail);
+        const TTest one = TTest::oneSample(a, 0.25, tail);
+        const TTest rel = TTest::paired(a, p, tail);
+        const TTest ind = TTest::independent(a, b, tail);
         compareValues(one.matTstat, tOne, 1e-9);
         compareValues(ind.matTstat, tInd, 1e-9);
         compareValues(one.matPval, pvals[0], 1e-8);
@@ -602,10 +602,10 @@ void TestStatsCluster::testTtestsMatchScipy()
         steep(i, 1) = -steep(i, 0);
     }
     const double tail = 1.2304123550866324e-26;
-    for (const auto& [which, expected] : {std::pair{StatsTailType::Right, Vector2d(tail, 1.0)},
-                                          std::pair{StatsTailType::Left, Vector2d(1.0, tail)},
-                                          std::pair{StatsTailType::Both, Vector2d(2 * tail, 2 * tail)}}) {
-        const StatsTtestResult r = StatsTtest::oneSample(steep, 0.0, which);
+    for (const auto& [which, expected] : {std::pair{Tail::Right, Vector2d(tail, 1.0)},
+                                          std::pair{Tail::Left, Vector2d(1.0, tail)},
+                                          std::pair{Tail::Both, Vector2d(2 * tail, 2 * tail)}}) {
+        const TTest r = TTest::oneSample(steep, 0.0, which);
         QVERIFY(std::abs(r.matTstat(0, 0) - 1000.0) < 1e-6);
         for (int j = 0; j < 2; ++j)
             QVERIFY2(std::abs(r.matPval(0, j) / expected(j) - 1.0) < 1e-6, qPrintable(QString::number(r.matPval(0, j))));
@@ -614,11 +614,11 @@ void TestStatsCluster::testTtestsMatchScipy()
 
 //=============================================================================================================
 
-void TestStatsCluster::testFtestMatchesScipy()
+void TestStatsClusterPermutationTest::testFtestMatchesScipy()
 {
-    const StatsFtestResult f = StatsFtest::oneWay({oracleObservations(9, 0, 0.6, 0.0),
-                                                   oracleObservations(12, 20, 0.0, 0.0),
-                                                   oracleObservations(7, 40, -0.4, -0.4)});
+    const FTest f = FTest::oneWay({oracleObservations(9, 0, 0.6, 0.0),
+                                   oracleObservations(12, 20, 0.0, 0.0),
+                                   oracleObservations(7, 40, -0.4, -0.4)});
     // scipy.stats.f_oneway(A, B, C) (mne.stats.f_oneway gives the same F)
     compareValues(f.matFstat, {3.26506049737, 4.98140232876, 4.81577700322, 0.448234705424, 1.31099139905}, 1e-9);
     compareValues(f.matPval, {0.0549768233267, 0.0151067767683, 0.0170157211473, 0.643788367021, 0.287451432677}, 1e-8);
@@ -628,54 +628,54 @@ void TestStatsCluster::testFtestMatchesScipy()
     // Far apart groups: scipy's p-value is the upper tail itself, not 1 - CDF rounded to zero
     MatrixXd group(5, 1);
     group << 0.0, 1.0, 2.0, 0.5, 1.5;
-    const StatsFtestResult far = StatsFtest::oneWay({group, group.array() + 30.0, group.array() + 60.0});
+    const FTest far = FTest::oneWay({group, group.array() + 30.0, group.array() + 60.0});
     QVERIFY(std::abs(far.matFstat(0, 0) - 7200.0) < 1e-8);
     QVERIFY2(std::abs(far.matPval(0, 0) / 3.3322836e-19 - 1.0) < 1e-6, qPrintable(QString::number(far.matPval(0, 0))));
 }
 
 //=============================================================================================================
 
-void TestStatsCluster::testCorrectionsMatchMne()
+void TestStatsClusterPermutationTest::testCorrectionsMatchMne()
 {
     MatrixXd pv(2, 4);
     // Column-major fill, so the flat order is the reference order
     const double flat[] = {0.01, 0.04, 0.03, 0.2, 0.005, 0.5, 0.04, 0.9};
     std::copy(std::begin(flat), std::end(flat), pv.data());
     // mne.stats.bonferroni_correction / fdr_correction; Holm = numpy step-down max-accumulate
-    compareValues(StatsMcCorrection::bonferroni(pv), {0.08, 0.32, 0.24, 1, 0.04, 1, 0.32, 1}, 1e-12);
-    compareValues(StatsMcCorrection::fdr(pv), {0.04, 0.064, 0.064, 0.266666666667, 0.04, 0.571428571429, 0.064, 0.9},
+    compareValues(MultipleComparisonCorrection::bonferroni(pv), {0.08, 0.32, 0.24, 1, 0.04, 1, 0.32, 1}, 1e-12);
+    compareValues(MultipleComparisonCorrection::fdr(pv), {0.04, 0.064, 0.064, 0.266666666667, 0.04, 0.571428571429, 0.064, 0.9},
                   1e-11);
-    compareValues(StatsMcCorrection::holmBonferroni(pv), {0.07, 0.2, 0.18, 0.6, 0.04, 1, 0.2, 1}, 1e-12);
-    compareValues(StatsMcCorrection::fdr(pv, 0.05, StatsMcCorrection::FdrMethod::NegativelyCorrelated),
+    compareValues(MultipleComparisonCorrection::holmBonferroni(pv), {0.07, 0.2, 0.18, 0.6, 0.04, 1, 0.2, 1}, 1e-12);
+    compareValues(MultipleComparisonCorrection::fdr(pv, 0.05, MultipleComparisonCorrection::FdrMethod::NegativelyCorrelated),
                   {0.10871428571428571, 0.17394285714285715, 0.17394285714285715, 0.7247619047619048, 0.10871428571428571, 1, 0.17394285714285715, 1},
                   1e-12);
 
     // The reject masks of mne's (reject, pval_corrected) pairs
-    const auto mask = [](const StatsMcCorrection::RejectMask& reject) {
+    const auto mask = [](const MultipleComparisonCorrection::RejectMask& reject) {
         QString bits;
         for (Index i = 0; i < reject.size(); ++i)
             bits += reject.data()[i] ? '1' : '0';
         return bits;
     };
-    StatsMcCorrection::RejectMask reject;
-    StatsMcCorrection::fdr(pv, 0.05, StatsMcCorrection::FdrMethod::Independent, &reject);
+    MultipleComparisonCorrection::RejectMask reject;
+    MultipleComparisonCorrection::fdr(pv, 0.05, MultipleComparisonCorrection::FdrMethod::Independent, &reject);
     QCOMPARE(reject.rows(), pv.rows());
     QCOMPARE(mask(reject), QStringLiteral("10001000"));
-    StatsMcCorrection::fdr(pv, 0.02, StatsMcCorrection::FdrMethod::Independent, &reject);
+    MultipleComparisonCorrection::fdr(pv, 0.02, MultipleComparisonCorrection::FdrMethod::Independent, &reject);
     QCOMPARE(mask(reject), QStringLiteral("00000000"));
-    StatsMcCorrection::bonferroni(pv, 0.05, &reject);
+    MultipleComparisonCorrection::bonferroni(pv, 0.05, &reject);
     QCOMPARE(mask(reject), QStringLiteral("00001000"));
 
     // Step-up: 0.02 fails its own bound (1/3 * 0.05) but is rejected with the later 0.021
     MatrixXd stepUp(1, 3);
     stepUp << 0.03, 0.021, 0.02;
-    StatsMcCorrection::fdr(stepUp, 0.05, StatsMcCorrection::FdrMethod::Independent, &reject);
+    MultipleComparisonCorrection::fdr(stepUp, 0.05, MultipleComparisonCorrection::FdrMethod::Independent, &reject);
     QCOMPARE(mask(reject), QStringLiteral("111"));
 }
 
 //=============================================================================================================
 
-void TestStatsCluster::testCombineAdjacencyMatchesMne()
+void TestStatsClusterPermutationTest::testCombineAdjacencyMatchesMne()
 {
     // Reference values produced by mne.stats.combine_adjacency(3, A, 2) (mne 1.11), A with edges 0-1, 1-2, 1-3:
     // 24 x 24, diagonal set, these upper off-diagonal edges.
@@ -684,7 +684,7 @@ void TestStatsCluster::testCombineAdjacencyMatchesMne()
         a.insert(i, j) = 1;
         a.insert(j, i) = 1;
     }
-    const SparseMatrix<int> g = StatsAdjacency::combine({StatsAdjacency::chain(3), a, StatsAdjacency::chain(2)});
+    const SparseMatrix<int> g = Adjacency::combine({Adjacency::chain(3), a, Adjacency::chain(2)});
     QCOMPARE(g.rows(), Eigen::Index(24));
     QCOMPARE(g.nonZeros(), Eigen::Index(116));
     for (int k = 0; k < 24; ++k)
@@ -697,13 +697,13 @@ void TestStatsCluster::testCombineAdjacencyMatchesMne()
 
 //=============================================================================================================
 
-void TestStatsCluster::testTrisAdjacencyMatchesMne()
+void TestStatsClusterPermutationTest::testTrisAdjacencyMatchesMne()
 {
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
     // spatial_src_adjacency and spatio_temporal_src_adjacency build these from a source space's triangles.
     // mne.spatial_tris_adjacency(tris)
-    QCOMPARE(upperEdges(StatsAdjacency::fromSourceSpace(tris, 6)).join(' '), QStringLiteral("0-1 0-2 1-2 1-3 2-3 2-4 3-4 3-5 4-5"));
+    QCOMPARE(upperEdges(Adjacency::fromSourceSpace(tris, 6)).join(' '), QStringLiteral("0-1 0-2 1-2 1-3 2-3 2-4 3-4 3-5 4-5"));
     // mne.spatio_temporal_tris_adjacency(tris, 4), re-indexed from t*nV+v to MNE-CPP's v*nT+t
     QStringList expected = QStringLiteral(
                                "0-1 0-4 0-8 1-2 1-5 1-9 2-3 2-6 2-10 3-7 3-11 4-5 4-8 4-12 5-6 5-9 5-13 6-7 6-10 6-14 "
@@ -712,7 +712,7 @@ void TestStatsCluster::testTrisAdjacencyMatchesMne()
                                "19-23 20-21 21-22 22-23")
                                .split(' ');
     expected.sort();
-    QCOMPARE(upperEdges(StatsAdjacency::fromSourceSpaceTemporal(tris, 6, 4)), expected);
+    QCOMPARE(upperEdges(Adjacency::fromSourceSpaceTemporal(tris, 6, 4)), expected);
 
     // Channels at x = 0, 1, 2, 3 and 10: neighbours lie within 3x the median nearest-neighbour distance
     mne::Info info;
@@ -722,20 +722,20 @@ void TestStatsCluster::testTrisAdjacencyMatchesMne()
         ch.chpos.r0 = Eigen::Vector3f(x, 0.0f, 0.0f);
         info.chs.push_back(ch);
     }
-    QCOMPARE(upperEdges(StatsAdjacency::fromChannelPositions(info)).join(' '), QStringLiteral("0-1 0-2 0-3 1-2 1-3 2-3"));
+    QCOMPARE(upperEdges(Adjacency::fromChannelPositions(info)).join(' '), QStringLiteral("0-1 0-2 0-3 1-2 1-3 2-3"));
     // An even number of picks takes the mean of the middle two: median(1, 1, 1, 8) = 1
-    QCOMPARE(upperEdges(StatsAdjacency::fromChannelPositions(info, {"EEG0", "EEG1", "EEG2", "EEG10"})).join(' '), QStringLiteral("0-1 0-2 1-2"));
-    QCOMPARE(upperEdges(StatsAdjacency::fromChannelPositions(info, {"EEG0", "EEG10"})).join(' '), QStringLiteral("0-1"));
-    QCOMPARE(StatsAdjacency::fromChannelPositions(info, {"MEG 0111"}).rows(), 0);
+    QCOMPARE(upperEdges(Adjacency::fromChannelPositions(info, {"EEG0", "EEG1", "EEG2", "EEG10"})).join(' '), QStringLiteral("0-1 0-2 1-2"));
+    QCOMPARE(upperEdges(Adjacency::fromChannelPositions(info, {"EEG0", "EEG10"})).join(' '), QStringLiteral("0-1"));
+    QCOMPARE(Adjacency::fromChannelPositions(info, {"MEG 0111"}).rows(), 0);
 }
 
 //=============================================================================================================
 
-void TestStatsCluster::testTfceMatchesMne()
+void TestStatsClusterPermutationTest::testTfceMatchesMne()
 {
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
-    const SparseMatrix<int> adj = StatsAdjacency::fromSourceSpace(tris, 6);
+    const SparseMatrix<int> adj = Adjacency::fromSourceSpace(tris, 6);
     MatrixXd x(6, 1);
     x << 3.0, 2.2, -1.4, 0.7, -2.6, 1.9;
     // mne main (#14286): dh = max|x| / (nSteps + 1); _find_clusters(x, dict(start=dh, step=dh), tail=0, adjacency)
@@ -744,18 +744,18 @@ void TestStatsCluster::testTfceMatchesMne()
         {4, {7.85911168314365, 4.403111683143649, -1.5273506473629428, 0.432, -6.9273506473629425, 3.2399999999999993}},
         {100, {10.429225992540047, 5.174281078383893, -1.323811321249914, 0.2266289171805132, -6.2395204198531395, 2.349833689378152}}};
     for (const auto& [nSteps, expected] : cases) {
-        const MatrixXd scores = StatsCluster::tfce(x, adj, 0.5, 2.0, nSteps);
+        const MatrixXd scores = ClusterPermutationTest::tfce(x, adj, 0.5, 2.0, nSteps);
         for (int v = 0; v < 6; ++v) {
             QVERIFY2(std::fabs(scores(v, 0) - expected[v]) < 1e-9,
                      qPrintable(QString("%1 steps, vertex %2: %3 vs %4").arg(nSteps).arg(v).arg(scores(v, 0), 0, 'g', 12).arg(expected[v], 0, 'g', 12)));
         }
     }
-    QCOMPARE(StatsCluster::tfce(MatrixXd::Zero(6, 1), adj, 0.5, 2.0, 4), MatrixXd::Zero(6, 1).eval());
+    QCOMPARE(ClusterPermutationTest::tfce(MatrixXd::Zero(6, 1), adj, 0.5, 2.0, 4), MatrixXd::Zero(6, 1).eval());
 }
 
 //=============================================================================================================
 
-void TestStatsCluster::testClusterThresholdMatchesMne()
+void TestStatsClusterPermutationTest::testClusterThresholdMatchesMne()
 {
     // mne's automatic threshold for a paired/one-sample test with 9 subjects at p = 0.05:
     // -scipy.stats.t.ppf(0.05 / (1 + (tail == 0)), 8), i.e. the one-tailed quantile for a one-tailed test
@@ -766,11 +766,11 @@ void TestStatsCluster::testClusterThresholdMatchesMne()
     }
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
-    const SparseMatrix<int> adj = StatsAdjacency::fromSourceSpace(tris, 6);
-    const QVector<std::pair<StatsTailType, double>> cases = {
-        {StatsTailType::Both, 2.3060041352}, {StatsTailType::Right, 1.85954803752}, {StatsTailType::Left, 1.85954803752}};
+    const SparseMatrix<int> adj = Adjacency::fromSourceSpace(tris, 6);
+    const QVector<std::pair<Tail, double>> cases = {
+        {Tail::Both, 2.3060041352}, {Tail::Right, 1.85954803752}, {Tail::Left, 1.85954803752}};
     for (const auto& [tail, expected] : cases) {
-        const StatsClusterResult r = StatsCluster::permutationTest(a, b, adj, 8, 0.05, 0.05, tail);
+        const ClusterPermutationTest r = ClusterPermutationTest::permutationTest(a, b, adj, 8, 0.05, 0.05, tail);
         QVERIFY2(std::fabs(r.clusterThreshold - expected) < 1e-8,
                  qPrintable(QString("tail %1: %2 vs %3").arg(static_cast<int>(tail)).arg(r.clusterThreshold, 0, 'g', 12).arg(expected, 0, 'g', 12)));
     }
@@ -778,11 +778,11 @@ void TestStatsCluster::testClusterThresholdMatchesMne()
 
 //=============================================================================================================
 
-void TestStatsCluster::testClusterSumsMatchMne()
+void TestStatsClusterPermutationTest::testClusterSumsMatchMne()
 {
     MatrixX3i tris(4, 3);
     tris << 0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4;
-    const SparseMatrix<int> adj = StatsAdjacency::fromSourceSpaceTemporal(tris, 6, 4);
+    const SparseMatrix<int> adj = Adjacency::fromSourceSpaceTemporal(tris, 6, 4);
 
     std::vector<MatrixXd> x;
     x.reserve(10);
@@ -797,12 +797,12 @@ void TestStatsCluster::testClusterSumsMatchMne()
                                   7.61210535246, -0.916448350028, -0.778289560636, -0.653600837936, -0.444949805677,
                                   -0.199903537471, -0.040595395669, 0.159587916852, 0.351235431264, -7.23003113546,
                                   0.395060347363, 0.420482170674, 0.377301852783, -7.17373102444};
-    const QVector<std::pair<StatsTailType, QVector<double>>> cases = {
-        {StatsTailType::Both, {-14.4037621599, 49.9452159248}},
-        {StatsTailType::Right, {49.9452159248}},
-        {StatsTailType::Left, {-14.4037621599}}};
+    const QVector<std::pair<Tail, QVector<double>>> cases = {
+        {Tail::Both, {-14.4037621599, 49.9452159248}},
+        {Tail::Right, {49.9452159248}},
+        {Tail::Left, {-14.4037621599}}};
     for (const auto& [tail, sums] : cases) {
-        const StatsClusterResult r = StatsCluster::oneSamplePermutationTest(x, adj, 2.0, 16, tail);
+        const ClusterPermutationTest r = ClusterPermutationTest::oneSamplePermutationTest(x, adj, 2.0, 16, tail);
         MatrixXd t = r.matTObs.transpose();
         compareValues(t, tObs, 1e-9);
         std::vector<double> got = r.vecClusterStats;
@@ -822,7 +822,7 @@ void TestStatsCluster::testClusterSumsMatchMne()
                                   16.8590695231, 16.825753784, 0.0997493216428, 0.129763992525, 0.134809137764,
                                   0.114705164553, 0.258164415407, 0.13778022901, 0.080932742813, 0.115000719816,
                                   0.0986159899017, 0.0608399265322, 0.164234048009, 0.354486410202};
-    const StatsClusterResult f = StatsCluster::fTestPermutationTest(groups, adj, 3.0, 16);
+    const ClusterPermutationTest f = ClusterPermutationTest::fTestPermutationTest(groups, adj, 3.0, 16);
     MatrixXd ft = f.matTObs.transpose();
     compareValues(ft, fObs, 1e-9);
     QCOMPARE(f.vecClusterStats.size(), std::size_t(1));
@@ -831,7 +831,7 @@ void TestStatsCluster::testClusterSumsMatchMne()
 
 //=============================================================================================================
 
-void TestStatsCluster::cleanupTestCase()
+void TestStatsClusterPermutationTest::cleanupTestCase()
 {
 }
 
@@ -839,5 +839,5 @@ void TestStatsCluster::cleanupTestCase()
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestStatsCluster)
-#include "test_stats_cluster.moc"
+QTEST_GUILESS_MAIN(TestStatsClusterPermutationTest)
+#include "test_stats_cluster_permutation_test.moc"

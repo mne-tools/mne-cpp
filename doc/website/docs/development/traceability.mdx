@@ -8,7 +8,7 @@ sidebar_label: Traceability
 
 # Class-to-test traceability
 
-474 of 729 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
+474 of 726 public classes name the test that covers them in [`doc/api_registry.json`](https://github.com/mne-tools/mne-cpp/blob/staging/doc/api_registry.json). CI checks that every named test exists and that no library's count falls below its floor in `scripts/compliance/traceability_policy.json`. Libraries in the acquisition, processing and file path are marked safety-relevant and come first.
 
 | Library | Safety-relevant | Classes | With a test | Share |
 |---|---|---:|---:|---:|
@@ -23,7 +23,7 @@ sidebar_label: Traceability
 | lsl | yes | 4 | 4 | 100 % |
 | math | yes | 10 | 10 | 100 % |
 | network | yes | 4 | 4 | 100 % |
-| stats | yes | 12 | 8 | 67 % |
+| stats | yes | 9 | 8 | 89 % |
 | bids | no | 8 | 2 | 25 % |
 | connectivity | no | 20 | 6 | 30 % |
 | fs | no | 8 | 4 | 50 % |
@@ -45,7 +45,7 @@ sidebar_label: Traceability
 - **fwd**: `ComputeFwdSettings`, `FwdBemSolution`, `FwdBemSurface`, `FwdCTFCompData`, `FwdCTFCompDataSet`, `FwdClusterInfo`, `FwdCoil`, `FwdCoilSet`, `FwdCompData`, `FwdEegSphereLayer`, `FwdEegSphereModelSet`, `FwdFieldMap`, `FwdFilterThreadArg`, `FwdHemisphere`, `FwdMghTag`, `FwdMghTagGroup`, `FwdMorphMap`, `FwdMshColorScaleDef`, `FwdMshDisplaySurface`, `FwdMshDisplaySurfaceSet`, `FwdMshEyes`, `FwdMshLight`, `FwdMshLightSet`, `FwdMshPicked`, `FwdNamedMatrix`, `FwdNearest`, `FwdPatchInfo`, `FwdProjData`, `FwdProjectToSurface`, `FwdRegionData`, `FwdRegionDataOut`, `FwdSourceSpaces`, `FwdSurface`, `FwdSurfaceOrVolume`, `FwdSurfacePatch`, `FwdThreadArg`, `FwdTriangle`, `FwdVolGeom`, `fitUserRec`
 - **inv**: `CoilParam`, `DipFitError`, `FitDipUserRec`, `HPISortStruct`, `HpiFitResult`, `InvBeamformer`, `InvBeamformerCompute`, `InvCMNEResult`, `InvCMNESettings`, `InvChSelection`, `InvConnectivity`, `InvCorticalMap`, `InvCovMatrix`, `InvDeriv`, `InvDerivSet`, `InvDipole`, `InvDipoleFitData`, `InvDipoleFitSettings`, `InvDipoleForward`, `InvDipolePair`, `InvEcd`, `InvEcdSet`, `InvEvent`, `InvEventList`, `InvFilterDef`, `InvFocalDipole`, `InvGammaMapResult`, `InvGuessData`, `InvHpiDataUpdater`, `InvHpiFitData`, `InvHpiModelParameters`, `InvMeasData`, `InvMeasDataSet`, `InvMxneResult`, `InvNamedVector`, `InvPwlRapMusic`, `InvRawBufDef`, `InvRawData`, `InvRawInfo`, `InvRegionMT`, `InvRegionMTOut`, `InvSensorSet`, `InvSensorSetCreator`, `InvSignalModel`, `InvSourceCoupling`, `InvSparseNamedMatrix`, `InvSssData`, `InvTfMxneParams`, `InvTfMxneResult`, `InvToken`, `InvTokenizeOptions`, `Pair`, `TrapMusicDipole`, `dipoleFitFuncsRec`
 - **io**: `BrainVisionChannelInfo`, `BrainVisionMarker`, `CovDefinition`, `CovDescription`, `DescriptionParser`, `FiffDataRef`, `FiffDirEntry`, `FiffDirNode`, `FiffFileSharer`, `FiffIO`, `FiffId`, `FiffRawDir`, `FiffSparseMatrix`, `FiffTag`, `FiffTime`, `FilterSettings`, `ProcessingSettings`
-- **stats**: `StatsClusterResult`, `StatsFtestResult`, `StatsSourceMetrics`, `StatsTtestResult`
+- **stats**: `StatsSourceMetrics`
 - **bids**: `BidsChannel`, `BidsCoordinateSystem`, `BidsDatasetDescription`, `BidsElectrode`, `BidsEvent`, `BidsTsv`
 - **connectivity**: `AbstractMetric`, `Coherency`, `ConnectivitySettings`, `Correlation`, `CrossCorrelation`, `DebiasedSquaredWeightedPhaseLagIndex`, `ImagCoherence`, `MvarModel`, `Network`, `NetworkEdge`, `NetworkNode`, `UnbiasedSquaredPhaseLagIndex`, `VisualizationInfo`, `WeightedPhaseLagIndex`
 - **fs**: `FsAnnotationSet`, `FsAtlasLookup`, `FsColortable`, `FsSurfaceSet`

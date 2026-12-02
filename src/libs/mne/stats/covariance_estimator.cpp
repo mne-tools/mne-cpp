@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     stats_cov_estimators.cpp
+ * @file     covariance_estimator.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of the regularised covariance estimators declared in stats_cov_estimators.h.
+ * @brief    Implementation of the regularised covariance estimators declared in covariance_estimator.h.
  *
  * Ledoit-Wolf, OAS and Factor Analysis forward to the templates in
- * stats_cov_estimators.h, which were adapted from Skigen (MIT, Copyright (c)
+ * covariance_estimator.h, which were adapted from Skigen (MIT, Copyright (c)
  * 2026 The Skigen Contributors), so that mne_stats needs nothing beyond Eigen.
  *
  * The diagonal-fixed estimator adds
@@ -32,7 +32,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "stats_cov_estimators.h"
+#include "covariance_estimator.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -63,7 +63,7 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-std::pair<MatrixXd, double> StatsCovEstimators::ledoitWolf(const MatrixXd& matData)
+std::pair<MatrixXd, double> CovarianceEstimator::ledoitWolf(const MatrixXd& matData)
 {
     auto [cov, alpha] = ledoit_wolf_covariance(matData);
     return {std::move(cov), alpha};
@@ -71,7 +71,7 @@ std::pair<MatrixXd, double> StatsCovEstimators::ledoitWolf(const MatrixXd& matDa
 
 //=============================================================================================================
 
-std::pair<MatrixXd, double> StatsCovEstimators::oas(const MatrixXd& matData)
+std::pair<MatrixXd, double> CovarianceEstimator::oas(const MatrixXd& matData)
 {
     auto [cov, rho] = oas_covariance(matData);
     return {std::move(cov), rho};
@@ -79,8 +79,8 @@ std::pair<MatrixXd, double> StatsCovEstimators::oas(const MatrixXd& matData)
 
 //=============================================================================================================
 
-std::pair<MatrixXd, double> StatsCovEstimators::diagonalFixed(const MatrixXd& matData,
-                                                              double dReg)
+std::pair<MatrixXd, double> CovarianceEstimator::diagonalFixed(const MatrixXd& matData,
+                                                               double dReg)
 {
     const int p = static_cast<int>(matData.rows());
     const int n = static_cast<int>(matData.cols());
@@ -97,8 +97,8 @@ std::pair<MatrixXd, double> StatsCovEstimators::diagonalFixed(const MatrixXd& ma
 
 //=============================================================================================================
 
-std::pair<MatrixXd, double> StatsCovEstimators::pca(const MatrixXd& matData,
-                                                    int iRank)
+std::pair<MatrixXd, double> CovarianceEstimator::pca(const MatrixXd& matData,
+                                                     int iRank)
 {
     const int p = static_cast<int>(matData.rows());
     const int n = static_cast<int>(matData.cols());
@@ -139,10 +139,10 @@ std::pair<MatrixXd, double> StatsCovEstimators::pca(const MatrixXd& matData,
 
 //=============================================================================================================
 
-std::pair<MatrixXd, double> StatsCovEstimators::factorAnalysis(const MatrixXd& matData,
-                                                               int iNFactors,
-                                                               int iMaxIter,
-                                                               double dTol)
+std::pair<MatrixXd, double> CovarianceEstimator::factorAnalysis(const MatrixXd& matData,
+                                                                int iNFactors,
+                                                                int iMaxIter,
+                                                                double dTol)
 {
     FactorAnalysisCovariance<double> model = factor_analysis_covariance(matData, iNFactors, iMaxIter, dTol);
     return {std::move(model.covariance), model.log_likelihood};
@@ -150,8 +150,8 @@ std::pair<MatrixXd, double> StatsCovEstimators::factorAnalysis(const MatrixXd& m
 
 //=============================================================================================================
 
-double StatsCovEstimators::gaussianLogLikelihood(const MatrixXd& matTestData,
-                                                 const MatrixXd& matCov)
+double CovarianceEstimator::gaussianLogLikelihood(const MatrixXd& matTestData,
+                                                  const MatrixXd& matCov)
 {
     const int p = static_cast<int>(matTestData.rows());
     const int n = static_cast<int>(matTestData.cols());
@@ -179,8 +179,8 @@ double StatsCovEstimators::gaussianLogLikelihood(const MatrixXd& matTestData,
 
 //=============================================================================================================
 
-std::pair<MatrixXd, double> StatsCovEstimators::autoSelect(const MatrixXd& matData,
-                                                           int iNFolds)
+std::pair<MatrixXd, double> CovarianceEstimator::autoSelect(const MatrixXd& matData,
+                                                            int iNFolds)
 {
     const int n = static_cast<int>(matData.cols());
 
