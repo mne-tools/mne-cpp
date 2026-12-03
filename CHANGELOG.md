@@ -641,6 +641,39 @@ rendering is unchanged.
 | `<mne/viz/gpu/gpu_frame.h>`, `GpuFrame`, `GpuBuffer`, `GpuPipeline`, `GpuTexture`, ... (`Gpu*`) | same header, `GPUFrame`, `GPUBuffer`, `GPUPipeline`, `GPUTexture`, ... (`GPU*`); `GpuStream`, `GpuStreamView` are `GPUStream`, `GPUStreamView` |
 | `ShaderMode` enumerators `Standard`, `Holographic`, `Anatomical`, `Dipole`, `XRay`, `ShowNormals` | `ShaderMode::Standard`, `ShaderMode::Holographic`, ... |
 
+### Code is reached or removed (T13.10, D31)
+
+Every library class is now used by a tool, an application or an example (`scripts/quality/audit_reachability.py`:
+732 of 732 classes reached; the ratchet in `reachability_policy.json` is empty). The ten classes nothing reached were
+decided one by one: what has value of its own is made reachable where it belongs, what another class supersedes is
+removed.
+
+Made reachable:
+
+- `SampleRange` (the result of `mapRangeExact()`, T2.15): `ex_acq_oddball` records 8 ECoG contacts at 2 kHz besides
+  the EEG by default (`synthetic://?...&ecog=8`) and cuts every EEG epoch from the ECoG stream too, over the samples
+  `mapRangeExact()` finds in its time span; it reports the P300 of the ECoG average next to the EEG one (the EEG
+  results are unchanged). Any further stream with ECoG channels on the clock of the EEG is averaged alike.
+- `BrainWindow`: `ex_fs_surface` shows the FreeSurfer surfaces in a `BrainWindow` on a `QGuiApplication`, the 3-D
+  view without Qt Widgets. Fixed: a `BrainWindow` whose surface has no pixels (minimised, or Metal on the offscreen
+  platform) no longer records into a missing drawable and crashes; it waits for a surface.
+- `TimeFrequencyPanel`: `ex_tf_plot` cuts the trials of an event from the raw sample recording and shows the
+  spectrogram of one trial of one channel, chosen in a `TimeFrequencyPanel` next to the plot (it showed one evoked
+  channel before; options `--fileIn`, `--eve`, `--event`, `--channel` replace `--ave`, `--aveIdx`). New:
+  `TimeFrequencyPanel::set_counts()` limits the trial and the row to the data shown, `select()` sets both and
+  reports once.
+
+Removed (no value of their own):
+
+| Removed | Use instead |
+|---|---|
+| `MnaContainerFormat` (`<mne/mna/mna_types.h>`) | `MnaFile::read()` / `write()` choose JSON or CBOR by the extension (`.mna`, `.mnx`) |
+| `BrainRenderer` (`<mne/viz/backends/qt/3d/view/brainrenderer.h>`, deprecated in 3.0.0) | `BrainViewCore`, which describes its frames with `viz::BrainFrameComposer` and records them with `RhiFrameRenderer` |
+| `CameraController`, `CameraResult` (`<mne/viz/backends/qt/3d/input/cameracontroller.h>`) | `viz::OrbitCamera` (`<mne/viz/views/camera.h>`) |
+| `SensorDataController` (`<mne/viz/backends/qt/3d/workers/sensor_data_controller.h>`) | `viz::SensorStream` with its callbacks, or `SensorStreamManager` for Qt signals |
+| `SourceDataController` (`<mne/viz/backends/qt/3d/workers/source_data_controller.h>`) | `viz::SourceStream` with its callbacks, or `SourceEstimateManager` for Qt signals |
+| `ScaleControl` (`<mne/viz/backends/qt/viewers/helpers/scalecontrol.h>`, `scalecontrol.ui`) | a `SettingField` with `Style::Slider` in a panel, shown by `SettingsPanel` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
