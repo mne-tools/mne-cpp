@@ -124,12 +124,13 @@ The digitisation `.fif` written in parallel can be merged back into a raw record
 
 ## Files of interest
 
-- `src/apps/mne_align/mne_align.{h,cpp}` — `QMainWindow` shell.
+- `src/apps/mne_align/mne_align.{h,cpp}` — `QMainWindow` shell; polls the digitizer and passes its poses and the changes of the points to the wizard and the 3D view.
 - `src/apps/mne_align/align_wizard.{h,cpp}` — seven-step wizard.
 - `src/apps/mne_align/align_3d_view.{h,cpp}` — 3D scene + camera presets.
-- `src/apps/mne_align/digitizer.{h,cpp}` — the `polhemus://` stream as Qt signals.
+- `src/apps/mne_align/digitizer.{h,cpp}` — the `polhemus://` stream delivered to callbacks (standard C++, no Qt).
+- `src/apps/mne_align/align_session.{h,cpp}` — the processing of a session in standard C++: device→head and head→MRI transforms from the fiducials, ICP refinement, reading and writing digitisation and `-trans.fif` files.
 - `src/libs/mne/acq/devices/polhemus/` — the `polhemus://` source (FASTRAK records, serial port, simulator), the `DigitizedPointSet` store and `PolhemusCoregistration`.
-- `src/libs/mne/fwd/fwd_icp.{h,cpp}` — ICP refinement entry point (`mne::performIcp`).
+- `src/libs/mne/fwd/surface/coregistration.{h,cpp}` — ICP refinement (`mne::Coregistration::performIcp`).
 
 ## Related manual pages
 

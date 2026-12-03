@@ -38,6 +38,7 @@ set(MNE_LIBS_REQUIRED
 #---------------------------------------------------------------------------
 set(MNE_ALIGN_CORE_SOURCES
     mne_align.cpp
+    align_session.cpp
     digitizer.cpp
     align_wizard.cpp
     align_3d_view.cpp
@@ -45,11 +46,11 @@ set(MNE_ALIGN_CORE_SOURCES
 
 set(MNE_ALIGN_CORE_HEADERS
     mne_align.h
+    align_session.h
     digitizer.h
     align_wizard.h
     align_3d_view.h
     qt_conversions.h
-    align_points.h
 )
 
 add_library(mne_align_app_core STATIC

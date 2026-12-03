@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November, 2026
- * @brief    The Polhemus digitizer of MNE Align: a polhemus:// stream delivered as Qt signals.
+ * @brief    The Polhemus digitizer of MNE Align: a polhemus:// stream delivered to callbacks.
  */
 
 #ifndef MNEALIGN_DIGITIZER_H
@@ -20,19 +20,13 @@
 #include <mne/acq/acquisition_device.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QObject>
-#include <QString>
-#include <QStringList>
-#include <QTimer>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <array>
+#include <chrono>
+#include <functional>
+#include <string>
 #include <vector>
 
 //=============================================================================================================
@@ -44,15 +38,37 @@ namespace MNEALIGN
 
 //=============================================================================================================
 /**
- * Reads a Polhemus Fastrak or its simulator through polhemus:// on the GUI thread's event loop.
+ * Reads a Polhemus Fastrak or its simulator through polhemus://, in standard C++: the owner calls poll()
+ * regularly (MNE Align every pollInterval on its event loop) and receives the poses through a Listener.
  */
-class Digitizer : public QObject
+class Digitizer
 {
-    Q_OBJECT
-
 public:
-    explicit Digitizer(QObject* parent = nullptr);
-    ~Digitizer() override;
+    /**
+     * The events of the digitizer; empty callbacks are skipped. Positions are x, y, z in metres in the
+     * transmitter frame, orientations unit quaternions w, x, y, z.
+     */
+    struct Listener
+    {
+        std::function<void(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation)> pointReceived;    /**< The pose of a station. */
+        std::function<void(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation)> penButtonPressed; /**< The stylus button was pressed while the station was at this pose (sent for every station). */
+        std::function<void(bool isConnected)> connectedChanged;                                                                           /**< Opened or closed. */
+        std::function<void(const std::string& message)> errorOccurred;                                                                    /**< An error, e.g. why open() failed. */
+    };
+
+    /** How often the owner calls poll(). */
+    static constexpr std::chrono::milliseconds pollInterval{15};
+
+    Digitizer() = default;
+    ~Digitizer();
+
+    Digitizer(const Digitizer&) = delete;
+    Digitizer& operator=(const Digitizer&) = delete;
+
+    /**
+     * @param[in] listener   The callbacks for the events of the digitizer.
+     */
+    void setListener(Listener listener);
 
     //=========================================================================================================
     /**
@@ -60,40 +76,32 @@ public:
      *
      * @param[in] port   Serial port of a Fastrak; empty for the simulator.
      *
-     * @return Whether the digitizer is streaming; errorOccurred() tells why not.
+     * @return Whether the digitizer is streaming; the errorOccurred callback tells why not.
      */
-    bool open(const QString& port);
+    bool open(const std::string& port);
 
     /** Stops and closes the digitizer. */
     void close();
 
+    /** @return Whether the digitizer is open. */
     bool isConnected() const;
 
     /** @return The digitizer, e.g. "Polhemus Fastrak on /dev/cu.usbserial-1". */
-    QString description() const;
+    std::string description() const;
 
     /** @return The serial ports of this machine, USB-serial adapters first. */
-    static QStringList availablePorts();
+    static std::vector<std::string> availablePorts();
 
-signals:
-    /** The pose of a station: position x, y, z in metres in the transmitter frame, orientation w, x, y, z. */
-    void pointReceived(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation);
-
-    /** The stylus button was pressed while the stations were at these poses (sent for every station). */
-    void penButtonPressed(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation);
-
-    void connectedChanged(bool isConnected);
-
-    void errorOccurred(const QString& message);
-
-private:
+    /** Delivers the poses and button presses received since the last call; closes the digitizer on an error. */
     void poll();
 
+private:
     mne::AcquisitionDevice m_device;
     mne::StreamReader m_reader;
-    QTimer m_timer;
     std::vector<float> m_frames; // decoded frames, one column per update
-    QString m_description;
+    std::string m_description;
+    Listener m_listener;
+    bool m_connected = false;
 };
 
 } // namespace MNEALIGN

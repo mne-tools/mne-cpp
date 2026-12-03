@@ -11,28 +11,18 @@
  */
 
 #include "mne_align.h"
-#include <memory>
 
-#include "qt_conversions.h"
 #include "align_3d_view.h"
+#include "align_session.h"
 #include "align_wizard.h"
 
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/dig_point.h>
-#include <mne/core/dig_point_set.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
-#include <mne/fwd/surface/coregistration.h>
-#include <mne/fwd/surface/surface_projector.h>
-#include <mne/core/transform.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_trans_io.h>
-#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/viz/backends/qt/qtconversions.h>
 
 #include <QAction>
 #include <QCloseEvent>
 #include <QComboBox>
-#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
@@ -43,6 +33,11 @@
 #include <QSplitter>
 #include <QStatusBar>
 #include <QToolBar>
+
+#include <array>
+#include <filesystem>
+#include <memory>
+#include <string>
 
 using namespace mne;
 using namespace MNEALIGN;
@@ -55,18 +50,38 @@ MneAlign::MneAlign(QWidget* parent)
     setWindowTitle(QStringLiteral("MNE Align"));
     resize(1100, 720);
 
-    m_pPoints = new AlignPoints(this);
-    m_pDigitizer = new Digitizer(this);
-
     buildUi();
     buildMenus();
 
-    connect(m_pDigitizer, &Digitizer::connectedChanged,
-            this, &MneAlign::onDigitizerConnectedChanged);
-    connect(m_pDigitizer, &Digitizer::errorOccurred, this,
-            [this](const QString& msg) {
-                statusBar()->showMessage(QStringLiteral("Digitizer: %1").arg(msg), 5000);
-            });
+    // The digitizer is polled on the event loop; its poses reach the wizard and the 3D view
+    m_digitizerTimer.setInterval(Digitizer::pollInterval);
+    connect(&m_digitizerTimer, &QTimer::timeout, this, [this] {
+        m_digitizer.poll();
+    });
+    Digitizer::Listener listener;
+    listener.pointReceived = [this](int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation) {
+        m_pWizard->onLivePoint(station, position, orientation);
+        m_pView3d->setLiveDigitizerPose(station, position, orientation);
+    };
+    listener.penButtonPressed = [this](int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation) {
+        m_pWizard->onPenButtonPressed(station, position, orientation);
+    };
+    listener.connectedChanged = [this](bool connected) {
+        if (connected) {
+            m_digitizerTimer.start();
+        } else {
+            m_digitizerTimer.stop();
+        }
+        m_pView3d->setDigitizerConnected(connected);
+        onDigitizerConnectedChanged(connected);
+    };
+    listener.errorOccurred = [this](const std::string& msg) {
+        statusBar()->showMessage(QStringLiteral("Digitizer: %1").arg(QString::fromStdString(msg)), 5000);
+    };
+    m_digitizer.setListener(std::move(listener));
+    m_points.set_on_changed([this] {
+        onPointsChanged();
+    });
 
     connect(m_pWizard, &AlignWizard::requestSaveTrans,
             this, &MneAlign::onWizardSaveTrans);
@@ -107,8 +122,8 @@ Align3DView* MneAlign::view3d() const
 
 void MneAlign::buildUi()
 {
-    m_pWizard = new AlignWizard(m_pPoints, m_pDigitizer, this);
-    m_pView3d = new Align3DView(m_pPoints, this);
+    m_pWizard = new AlignWizard(&m_points, this);
+    m_pView3d = new Align3DView(&m_points, this);
     m_pWizard->setMinimumWidth(240);
 
     m_pSplitter = new QSplitter(Qt::Horizontal, this);
@@ -125,21 +140,16 @@ void MneAlign::buildUi()
     statusBar()->addPermanentWidget(m_pStatusBem);
     statusBar()->addPermanentWidget(m_pStatusDigitizer);
 
-    if (m_pDigitizer && m_pView3d) {
-        connect(m_pDigitizer, &Digitizer::pointReceived,
-                m_pView3d, &Align3DView::setLiveDigitizerPose);
-        connect(m_pDigitizer, &Digitizer::connectedChanged,
-                m_pView3d, &Align3DView::setDigitizerConnected);
-    }
-    if (m_pView3d && m_pWizard) {
-        connect(m_pView3d, &Align3DView::surfacePointDoubleClicked,
-                m_pWizard, &AlignWizard::onSurfaceDoubleClicked);
-        // Push updated tracker→MRI transform to the wizard whenever points change
-        connect(m_pPoints, &AlignPoints::pointsChanged, this, [this] {
-            if (m_pWizard && m_pView3d)
-                m_pWizard->setTrackerTransform(m_pView3d->trackerToMri());
-        });
-    }
+    connect(m_pView3d, &Align3DView::surfacePointDoubleClicked,
+            m_pWizard, &AlignWizard::onSurfaceDoubleClicked);
+}
+
+void MneAlign::onPointsChanged()
+{
+    m_pWizard->onAcquiredChanged();
+    m_pView3d->onPointsChanged();
+    // The wizard shows the live pen position with the updated tracker to MRI transform
+    m_pWizard->setTrackerTransform(m_pView3d->trackerToMri());
 }
 
 void MneAlign::buildMenus()
@@ -290,7 +300,7 @@ void MneAlign::loadSettings()
         m_pCameraPresetCombo->setCurrentIndex(cameraPreset);
     }
 
-    if (!bemPath.isEmpty() && QFile::exists(bemPath)) {
+    if (!bemPath.isEmpty() && std::filesystem::exists(bemPath.toStdU16String())) {
         if (m_pWizard)
             m_pWizard->setBemPath(bemPath);
         onWizardBemPathChanged(bemPath);
@@ -331,8 +341,7 @@ void MneAlign::onWizardBemPathChanged(const QString& path)
     if (path.isEmpty())
         return;
 
-    QFile file(path);
-    if (!file.exists()) {
+    if (!std::filesystem::exists(path.toStdU16String())) {
         QMessageBox::warning(this, windowTitle(),
                              QStringLiteral("BEM file does not exist:\n%1").arg(path));
         return;
@@ -357,7 +366,10 @@ void MneAlign::onWizardBemPathChanged(const QString& path)
 void MneAlign::onConnectDigitizer()
 {
     // A Fastrak sits on a USB-serial adapter, which comes first; the simulator needs no hardware.
-    QStringList items = Digitizer::availablePorts();
+    QStringList items;
+    for (const std::string& port : Digitizer::availablePorts()) {
+        items << QString::fromStdString(port);
+    }
     items << QStringLiteral("Simulated digitizer (no hardware)");
 
     bool ok = false;
@@ -368,7 +380,7 @@ void MneAlign::onConnectDigitizer()
         return;
     const QString port = choice == items.last() ? QString() : choice;
 
-    if (!m_pDigitizer->open(port)) {
+    if (!m_digitizer.open(port.toStdString())) {
         QMessageBox::warning(this, windowTitle(),
                              QStringLiteral("Failed to open digitizer on '%1'.")
                                  .arg(port.isEmpty() ? QStringLiteral("simulator") : port));
@@ -377,7 +389,7 @@ void MneAlign::onConnectDigitizer()
 
 void MneAlign::onDisconnectDigitizer()
 {
-    m_pDigitizer->close();
+    m_digitizer.close();
 }
 
 void MneAlign::onDigitizerConnectedChanged(bool connected)
@@ -385,7 +397,7 @@ void MneAlign::onDigitizerConnectedChanged(bool connected)
     if (!m_pStatusDigitizer)
         return;
     m_pStatusDigitizer->setText(connected
-                                    ? QStringLiteral("Digitizer: %1").arg(m_pDigitizer->description())
+                                    ? QStringLiteral("Digitizer: %1").arg(QString::fromStdString(m_digitizer.description()))
                                     : QStringLiteral("Digitizer: disconnected"));
 }
 
@@ -410,35 +422,9 @@ void MneAlign::onWizardStepChanged(MNEALIGN::AlignStep step)
 
 void MneAlign::onWizardSaveDigitisation(const QString& outPath)
 {
-    DigPointSet set;
-    int eegIdent = 1;
-    int hspIdent = 1;
-    for (const auto& p : m_pPoints->points()) {
-        DigPoint dig;
-        dig.coord_frame = FIFFV_COORD_HEAD;
-        dig.r[0] = p.position[0];
-        dig.r[1] = p.position[1];
-        dig.r[2] = p.position[2];
-        switch (p.kind) {
-            case DigitizedPointKind::Fiducial:
-                dig.kind = FIFFV_POINT_CARDINAL;
-                dig.ident = p.ident_number;
-                break;
-            case DigitizedPointKind::Eeg:
-                dig.kind = FIFFV_POINT_EEG;
-                dig.ident = eegIdent++;
-                break;
-            case DigitizedPointKind::HeadShape:
-                dig.kind = FIFFV_POINT_EXTRA;
-                dig.ident = hspIdent++;
-                break;
-        }
-        set.push_back(dig);
-    }
-
-    if (auto written = write_dig(outPath.toStdU16String(), set); !written) {
+    if (auto written = saveDigitisation(outPath.toStdU16String(), m_points.points()); !written) {
         QMessageBox::warning(this, windowTitle(),
-                             QStringLiteral("Save digitisation failed:\n%1").arg(QString::fromStdString(written.error().what())));
+                             QStringLiteral("Save digitisation failed:\n%1").arg(QString::fromStdString(written.error())));
         return;
     }
     statusBar()->showMessage(
@@ -450,17 +436,7 @@ void MneAlign::onWizardSaveTrans(const QString& outPath)
     if (!m_pView3d)
         return;
 
-    // Compose the Transform for head→MRI from the 3D view.
-    const QMatrix4x4 h2m = m_pView3d->headToMri();
-    Eigen::Matrix4f mat;
-    for (int r = 0; r < 4; ++r)
-        for (int c = 0; c < 4; ++c)
-            mat(r, c) = h2m(r, c);
-
-    mne::Transform trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, mat);
-    mne::Transform::add_inverse(trans);
-
-    if (!write_trans(outPath.toStdU16String(), trans)) {
+    if (!saveTrans(outPath.toStdU16String(), mne::viz::qt::toEigen(m_pView3d->headToMri()))) {
         QMessageBox::warning(this, windowTitle(),
                              QStringLiteral("Cannot open %1 for writing.").arg(outPath));
         return;
@@ -492,7 +468,7 @@ void MneAlign::onAbout()
 
 void MneAlign::onIcpFit()
 {
-    if (!m_pPoints || !m_pView3d)
+    if (!m_pView3d)
         return;
     auto bem = m_pView3d->bem();
     if (!bem || bem->empty()) {
@@ -500,86 +476,29 @@ void MneAlign::onIcpFit()
         return;
     }
 
-    // Require all 3 twin fiducials and all 3 captured fiducials
-    if (!m_pPoints->has_all_twin_fiducials()) {
-        QMessageBox::warning(this, windowTitle(),
-                             QStringLiteral("Twin fiducials incomplete. Click NAS, LPA, RPA on the BEM surface in Step 1."));
+    // Refine the progressive alignment; points stay in raw tracker space, the view applies the transform
+    constexpr int kIterations = 20;
+    const auto result = refineByIcp((*bem)[0], m_points, mne::viz::qt::toEigen(m_pView3d->trackerToMri()),
+                                    mne::viz::qt::toEigen(m_pView3d->deviceToHead()), kIterations);
+    if (!result) {
+        QMessageBox::warning(this, windowTitle(), QString::fromStdString(result.error()));
         return;
     }
-    if (!m_pPoints->has_fiducial(FiducialId::NAS) || !m_pPoints->has_fiducial(FiducialId::LPA) || !m_pPoints->has_fiducial(FiducialId::RPA)) {
-        QMessageBox::warning(this, windowTitle(),
-                             QStringLiteral("Captured fiducials incomplete. Capture NAS, LPA, RPA with the pen in Step 2."));
-        return;
-    }
-
-    // Use the progressive alignment as initial transform
-    const QMatrix4x4 initQt = m_pView3d->trackerToMri();
-    Eigen::Matrix4f matInit;
-    for (int r = 0; r < 4; ++r)
-        for (int c = 0; c < 4; ++c)
-            matInit(r, c) = initQt(r, c);
-
-    // Build SurfaceProjector from the head BEM
-    std::shared_ptr<SurfaceProjector> projSurface =
-        std::make_shared<SurfaceProjector>((*bem)[0]);
-
-    // Build point cloud from all captured points (raw tracker space)
-    const auto& pts = m_pPoints->points();
-    if (pts.empty())
-        return;
-
-    Eigen::MatrixXf cloud(static_cast<Eigen::Index>(pts.size()), 3);
-    for (int i = 0; i < static_cast<int>(pts.size()); ++i) {
-        cloud(i, 0) = pts[i].position[0];
-        cloud(i, 1) = pts[i].position[1];
-        cloud(i, 2) = pts[i].position[2];
-    }
-
-    // Run ICP refinement
-    mne::Transform trans(FIFFV_COORD_HEAD, FIFFV_COORD_MRI, matInit);
-    mne::Transform::add_inverse(trans);
-    float rmse = 0.0f;
-    if (!Coregistration::performIcp(projSurface, cloud, trans, rmse, false, 20, 0.001f)) {
-        QMessageBox::warning(this, windowTitle(), QStringLiteral("ICP convergence failed."));
-        return;
-    }
-
-    // Store the refined transform back — points stay in raw tracker space,
-    // the view applies the transform for display.
-    QMatrix4x4 refined;
-    for (int r = 0; r < 4; ++r)
-        for (int c = 0; c < 4; ++c)
-            refined(r, c) = trans.trans(r, c);
-
-    // The refined transform from performIcp maps device→MRI. Decompose
-    // into head→MRI by stripping the device→head component the view
-    // already computed from captured fiducials.
-    const QMatrix4x4 deviceToHead = m_pView3d->deviceToHead();
-    bool invertible = false;
-    const QMatrix4x4 headToDevice = deviceToHead.inverted(&invertible);
-    const QMatrix4x4 refinedHeadToMri = invertible ? (refined * headToDevice) : refined;
+    const QMatrix4x4 refinedHeadToMri = mne::viz::qt::toQMatrix(result->headToMri);
+    const float rmse = result->rmse;
 
     // Push override into the 3D view (it bypasses the fiducial-only fit).
     m_pView3d->setHeadToMriOverride(refinedHeadToMri);
 
-    // Per-fiducial residuals in head space (after applying refined transform).
     QVector<QPair<QString, float>> residuals;
-    auto residualFor = [&](FiducialId id, const QString& label) {
-        if (!m_pPoints->has_fiducial(id) || !m_pPoints->has_twin_fiducial(id))
-            return;
-        const QVector3D cap = toQt(m_pPoints->fiducial(id));         // device space
-        const QVector3D mriRef = toQt(m_pPoints->twin_fiducial(id)); // MRI space
-        const QVector3D mriPred = (refinedHeadToMri * deviceToHead).map(cap);
-        residuals.append({label, (mriPred - mriRef).length()});
-    };
-    residualFor(FiducialId::NAS, QStringLiteral("NAS"));
-    residualFor(FiducialId::LPA, QStringLiteral("LPA"));
-    residualFor(FiducialId::RPA, QStringLiteral("RPA"));
+    for (const auto& [label, residual] : result->residuals) {
+        residuals.append({QString::fromStdString(label), residual});
+    }
 
     if (m_pWizard) {
         m_pWizard->setIcpResult(refinedHeadToMri, rmse, residuals,
                                 QStringLiteral("ICP, %1 iterations max")
-                                    .arg(20));
+                                    .arg(kIterations));
     }
 
     statusBar()->showMessage(

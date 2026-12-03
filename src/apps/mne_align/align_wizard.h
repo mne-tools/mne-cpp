@@ -24,8 +24,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "align_points.h"
-#include "digitizer.h"
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -43,6 +42,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <string>
 
 //=============================================================================================================
@@ -93,12 +93,10 @@ public:
     /**
      * @brief Constructs the wizard.
      *
-     * @param[in] acquired    Shared point store (not owned).
-     * @param[in] digitizer   Polhemus connection (not owned, may be null).
+     * @param[in] acquired    Shared point store (not owned); the owner calls onAcquiredChanged() on its changes.
      * @param[in] parent      Parent widget.
      */
-    AlignWizard(AlignPoints* acquired,
-                Digitizer* digitizer,
+    AlignWizard(mne::DigitizedPointSet* acquired,
                 QWidget* parent = nullptr);
 
     //=========================================================================================================
@@ -216,12 +214,30 @@ public slots:
     /** @brief Update the Save / Done summary with the path of the last write. */
     void setLastSavedTrans(const QString& outPath);
 
-private slots:
+    /**
+     * Shows the live pose of a digitizer station; the pen station is the capture cursor.
+     *
+     * @param[in] station   Station 1..4.
+     * @param[in] pos       Position x, y, z in metres, tracker frame.
+     * @param[in] ori       Orientation w, x, y, z.
+     */
     void onLivePoint(int station, const std::array<float, 3>& pos, const std::array<float, 4>& ori);
+
+    /**
+     * Captures the point of the current step at the pose of a stylus button press of the pen station.
+     *
+     * @param[in] station   Station 1..4.
+     * @param[in] pos       Position x, y, z in metres, tracker frame.
+     * @param[in] ori       Orientation w, x, y, z.
+     */
     void onPenButtonPressed(int station, const std::array<float, 3>& pos, const std::array<float, 4>& ori);
+
+    /** Refreshes the pages after a change of the digitised points. */
+    void onAcquiredChanged();
+
+private slots:
     void onPickBemFile();
     void onCapComboChanged(int index);
-    void onAcquiredChanged();
 
     void onCaptureFiducial();
     void onUndoFiducial();
@@ -255,8 +271,7 @@ private:
     /** @return next un-captured EEG label, or empty string when complete. */
     QString nextEegLabel(int* outIdent) const;
 
-    AlignPoints* m_pPoints = nullptr;
-    Digitizer* m_pDigitizer = nullptr;
+    mne::DigitizedPointSet* m_pPoints = nullptr;
 
     QString m_bemPath;
     std::string m_capKind = "standard_1020";

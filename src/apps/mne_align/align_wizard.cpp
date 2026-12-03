@@ -11,22 +11,17 @@
  */
 
 #include "align_wizard.h"
+#include "align_session.h"
 #include "qt_conversions.h"
 
 #include <array>
 #include <format>
 #include <string>
 #include <string_view>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/dig_point.h>
-#include <mne/core/dig_point_set.h>
 
 #include <mne/channels/dig_montage.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_dig_io.h>
 
 #include <QComboBox>
-#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -97,12 +92,10 @@ QString systemLabel(std::string_view kind)
 
 //=============================================================================================================
 
-AlignWizard::AlignWizard(AlignPoints* acquired,
-                         Digitizer* digitizer,
+AlignWizard::AlignWizard(mne::DigitizedPointSet* acquired,
                          QWidget* parent)
 : QStackedWidget(parent)
 , m_pPoints(acquired)
-, m_pDigitizer(digitizer)
 {
     Q_ASSERT(m_pPoints);
 
@@ -113,15 +106,6 @@ AlignWizard::AlignWizard(AlignPoints* acquired,
     addWidget(buildVerifyPage());
     addWidget(buildSavePage());
     addWidget(buildDonePage());
-
-    if (m_pDigitizer) {
-        connect(m_pDigitizer, &Digitizer::pointReceived,
-                this, &AlignWizard::onLivePoint);
-        connect(m_pDigitizer, &Digitizer::penButtonPressed,
-                this, &AlignWizard::onPenButtonPressed);
-    }
-    connect(m_pPoints, &AlignPoints::pointsChanged,
-            this, &AlignWizard::onAcquiredChanged);
 
     onAcquiredChanged();
     connect(this, &QStackedWidget::currentChanged, this,
@@ -980,66 +964,15 @@ void AlignWizard::onLoadDigiFiff()
     if (path.isEmpty())
         return;
 
-    mne::DigPointSet set;
-    try {
-        set = read_dig_fif(path.toStdU16String()).value();
-    } catch (const std::exception& e) {
-        QMessageBox::warning(this, QStringLiteral("Load digitisation"),
-                             QStringLiteral("Failed to read %1:\n%2").arg(path, QString::fromUtf8(e.what())));
-        return;
-    }
-    if (set.empty()) {
-        QMessageBox::warning(this, QStringLiteral("Load digitisation"),
-                             QStringLiteral("No digitisation points found in:\n%1").arg(path));
+    auto points = loadDigitisation(path.toStdU16String());
+    if (!points) {
+        QMessageBox::warning(this, QStringLiteral("Load digitisation"), QString::fromStdString(points.error()));
         return;
     }
 
     // Replace current capture with the imported set.
     m_pPoints->clear();
-    int hspIdent = 1;
-    int eegIdent = 1;
-    for (qint32 i = 0; i < std::ssize(set); ++i) {
-        const mne::DigPoint& dp = set[i];
-        DigitizedPoint p;
-        p.position = {dp.r[0], dp.r[1], dp.r[2]};
-        switch (dp.kind) {
-            case FIFFV_POINT_CARDINAL: {
-                p.kind = DigitizedPointKind::Fiducial;
-                // FIFF cardinal idents: 1=LPA, 2=Nasion, 3=RPA (mne-python convention).
-                FiducialId id = FiducialId::NAS;
-                switch (dp.ident) {
-                    case 1:
-                        id = FiducialId::LPA;
-                        break;
-                    case 2:
-                        id = FiducialId::NAS;
-                        break;
-                    case 3:
-                        id = FiducialId::RPA;
-                        break;
-                    default:
-                        continue;
-                }
-                p.ident_number = static_cast<int>(id);
-                p.label = (id == FiducialId::LPA) ? "LPA"
-                    : (id == FiducialId::NAS)     ? "NAS"
-                                                  : "RPA";
-                break;
-            }
-            case FIFFV_POINT_EEG:
-                p.kind = DigitizedPointKind::Eeg;
-                p.ident_number = eegIdent++;
-                p.label = std::format("EEG-{}", p.ident_number);
-                break;
-            case FIFFV_POINT_EXTRA:
-                p.kind = DigitizedPointKind::HeadShape;
-                p.ident_number = hspIdent++;
-                p.label = std::format("HSP-{}", p.ident_number);
-                break;
-            default:
-                // Skip HPI / ECG / unknown for now.
-                continue;
-        }
+    for (const DigitizedPoint& p : *points) {
         m_pPoints->append(p);
     }
 

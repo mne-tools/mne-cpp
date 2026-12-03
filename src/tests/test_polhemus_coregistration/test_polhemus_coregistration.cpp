@@ -27,7 +27,10 @@
 #include <mne/acq/eigen_adapters.h>
 #include <mne/base/json.h>
 
+#include <align_session.h>
 #include <digitizer.h>
+#include <mne/fwd/bem/bem_surface.h>
+#include <mne/io/fiff/fiff_trans_io.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -35,7 +38,6 @@
 
 #include <QCoreApplication>
 #include <QMatrix4x4>
-#include <QSignalSpy>
 #include <QtMath>
 #include <QQuaternion>
 #include <QTemporaryDir>
@@ -219,6 +221,9 @@ private slots:
     void opticalSession_roundTripAndRestoreReplacesFiducials();
     void digitizer_feedsTheSimulatedStylusAndTracker();
     void digitizer_reportsAMissingPort();
+    void alignSession_transformsFromFiducials();
+    void alignSession_digitisationAndTransRoundTrip();
+    void alignSession_icpNeedsAllFiducials();
 
 private:
     static void feed(PolhemusCoregistration& coreg, int station, const QVector3D& pos, const QQuaternion& ori);
@@ -971,34 +976,49 @@ void TestPolhemusCoregistration::digitizer_feedsTheSimulatedStylusAndTracker()
 {
     MNEALIGN::Digitizer digitizer;
     PolhemusCoregistration coreg;
-    connect(&digitizer, &MNEALIGN::Digitizer::pointReceived, &digitizer, [&coreg](int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation) {
+    std::vector<bool> connected;
+    std::vector<int> stations;
+    MNEALIGN::Digitizer::Listener listener;
+    listener.pointReceived = [&coreg, &stations](int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation) {
         coreg.on_pose(station, position, orientation);
-    });
-    QSignalSpy connectedSpy(&digitizer, &MNEALIGN::Digitizer::connectedChanged);
-    QSignalSpy pointSpy(&digitizer, &MNEALIGN::Digitizer::pointReceived);
+        stations.push_back(station);
+    };
+    listener.connectedChanged = [&connected](bool isConnected) {
+        connected.push_back(isConnected);
+    };
+    digitizer.setListener(std::move(listener));
     Events events(coreg);
 
-    QVERIFY(digitizer.open(QString()));
+    QVERIFY(digitizer.open(std::string()));
     QVERIFY(digitizer.isConnected());
-    QVERIFY(digitizer.description().contains("simulated"));
-    QVERIFY(digitizer.open(QString())); // already open
-    QCOMPARE(connectedSpy.count(), 1);
+    QVERIFY(digitizer.description().find("simulated") != std::string::npos);
+    QVERIFY(digitizer.open(std::string())); // already open
+    QCOMPARE(connected, std::vector<bool>{true});
 
-    QVERIFY(QTest::qWaitFor([&] { return coreg.have_live_pen_position() && events.device_poses > 0; }, 5000));
+    QVERIFY(QTest::qWaitFor([&] {
+        digitizer.poll();
+        return coreg.have_live_pen_position() && events.device_poses > 0;
+    },
+                            5000));
     // The simulated stylus sweeps a head of 10 cm radius
     QVERIFY(std::abs(mne::toEigen(coreg.pen_position()).head<2>().norm() - 0.10f) < 1e-3f);
-    QVERIFY(QTest::qWaitFor([&] { return pointSpy.count() >= 20; }, 5000));
-    for (const QList<QVariant>& point : pointSpy) {
-        QVERIFY(point.at(0).toInt() == 1 || point.at(0).toInt() == 2);
+    QVERIFY(QTest::qWaitFor([&] {
+        digitizer.poll();
+        return stations.size() >= 20;
+    },
+                            5000));
+    for (int station : stations) {
+        QVERIFY(station == 1 || station == 2);
     }
 
     digitizer.close();
     QVERIFY(!digitizer.isConnected());
-    QCOMPARE(connectedSpy.count(), 2);
-    QVERIFY(digitizer.description().isEmpty());
-    const qsizetype points = pointSpy.count();
+    QCOMPARE(connected, (std::vector<bool>{true, false}));
+    QVERIFY(digitizer.description().empty());
+    const std::size_t points = stations.size();
     QTest::qWait(100);
-    QCOMPARE(pointSpy.count(), points);
+    digitizer.poll(); // closed: nothing more
+    QCOMPARE(stations.size(), points);
 }
 
 //=============================================================================================================
@@ -1006,11 +1026,110 @@ void TestPolhemusCoregistration::digitizer_feedsTheSimulatedStylusAndTracker()
 void TestPolhemusCoregistration::digitizer_reportsAMissingPort()
 {
     MNEALIGN::Digitizer digitizer;
-    QSignalSpy errorSpy(&digitizer, &MNEALIGN::Digitizer::errorOccurred);
-    QVERIFY(!digitizer.open(QStringLiteral("/no/such/port")));
+    std::vector<std::string> errors;
+    MNEALIGN::Digitizer::Listener listener;
+    listener.errorOccurred = [&errors](const std::string& message) {
+        errors.push_back(message);
+    };
+    digitizer.setListener(std::move(listener));
+    QVERIFY(!digitizer.open("/no/such/port"));
     QVERIFY(!digitizer.isConnected());
-    QCOMPARE(errorSpy.count(), 1);
-    QVERIFY(errorSpy.first().first().toString().contains("/no/such/port"));
+    QCOMPARE(errors.size(), std::size_t(1));
+    QVERIFY(errors.front().find("/no/such/port") != std::string::npos);
+}
+
+//=============================================================================================================
+
+void TestPolhemusCoregistration::alignSession_transformsFromFiducials()
+{
+    // Fiducials in the tracker frame; the Neuromag head frame has its origin between LPA and RPA, x towards RPA, y towards the nasion
+    DigitizedPointSet points;
+    MNEALIGN::AlignTransforms none = MNEALIGN::computeAlignment(points);
+    QVERIFY(none.deviceToHead.isIdentity());
+    QVERIFY(none.headToMri.isIdentity());
+
+    const std::array<float, 3> lpa{0.10f, -0.07f, 0.02f};
+    const std::array<float, 3> rpa{0.10f, 0.09f, 0.02f};
+    const std::array<float, 3> nas{0.19f, 0.01f, 0.02f};
+    points.append({DigitizedPointKind::Fiducial, "LPA", static_cast<int>(FiducialId::LPA), lpa});
+
+    // One matched pair: a translation of the captured fiducial (no head frame yet) onto its twin
+    points.set_twin_fiducial(FiducialId::LPA, {0.0f, 0.08f, 0.0f});
+    MNEALIGN::AlignTransforms one = MNEALIGN::computeAlignment(points);
+    QVERIFY(one.deviceToHead.isIdentity());
+    const Eigen::Vector3f shift = one.headToMri.block(0, 3, 3, 1);
+    QVERIFY((shift - Eigen::Vector3f(-0.10f, 0.15f, -0.02f)).norm() < 1e-6f);
+
+    points.append({DigitizedPointKind::Fiducial, "NAS", static_cast<int>(FiducialId::NAS), nas});
+    points.append({DigitizedPointKind::Fiducial, "RPA", static_cast<int>(FiducialId::RPA), rpa});
+    // Twins at the head-frame positions turned 90 degrees about z: head -> MRI must be that rotation
+    const Eigen::Matrix3f turn = Eigen::AngleAxisf(0.5f * static_cast<float>(EIGEN_PI), Eigen::Vector3f::UnitZ()).toRotationMatrix();
+    MNEALIGN::AlignTransforms frame = MNEALIGN::computeAlignment(points);
+    const auto head = [&frame](const std::array<float, 3>& p) {
+        return Eigen::Vector3f((frame.deviceToHead * Eigen::Vector4f(p[0], p[1], p[2], 1.0f)).head<3>());
+    };
+    QVERIFY((head(lpa) - Eigen::Vector3f(-0.08f, 0.0f, 0.0f)).norm() < 1e-5f);
+    QVERIFY((head(nas) - Eigen::Vector3f(0.0f, 0.09f, 0.0f)).norm() < 1e-5f);
+    for (const auto& [id, p] : {std::pair{FiducialId::LPA, lpa}, std::pair{FiducialId::NAS, nas}, std::pair{FiducialId::RPA, rpa}}) {
+        points.set_twin_fiducial(id, mne::toArray(Eigen::Vector3f(turn * head(p))));
+    }
+    MNEALIGN::AlignTransforms aligned = MNEALIGN::computeAlignment(points);
+    const Eigen::Matrix3f rotation = aligned.headToMri.block(0, 0, 3, 3);
+    const Eigen::Vector3f translation = aligned.headToMri.block(0, 3, 3, 1);
+    QVERIFY((rotation - turn).norm() < 1e-4f);
+    QVERIFY(translation.norm() < 1e-5f);
+}
+
+//=============================================================================================================
+
+void TestPolhemusCoregistration::alignSession_digitisationAndTransRoundTrip()
+{
+    QTemporaryDir dir;
+    const std::vector<DigitizedPoint> points{
+        {DigitizedPointKind::Fiducial, "NAS", static_cast<int>(FiducialId::NAS), {0.0f, 0.09f, 0.0f}},
+        {DigitizedPointKind::Eeg, "Cz", 7, {0.0f, 0.0f, 0.1f}},
+        {DigitizedPointKind::HeadShape, "HSP-4", 4, {0.05f, 0.05f, 0.05f}},
+        {DigitizedPointKind::HeadShape, "HSP-9", 9, {-0.05f, 0.05f, 0.05f}},
+    };
+    const std::string file = dir.filePath("dig.fif").toStdString();
+    QVERIFY(MNEALIGN::saveDigitisation(file, points));
+    const auto loaded = MNEALIGN::loadDigitisation(file);
+    QVERIFY(loaded);
+    QCOMPARE(loaded->size(), points.size());
+    QCOMPARE(loaded->at(0).label, std::string("NAS"));
+    QCOMPARE(loaded->at(0).ident_number, static_cast<int>(FiducialId::NAS));
+    // EEG and head-shape points are numbered from 1 in their order
+    QCOMPARE(loaded->at(1).label, std::string("EEG-1"));
+    QCOMPARE(loaded->at(3).label, std::string("HSP-2"));
+    QCOMPARE(loaded->at(3).position, points[3].position);
+
+    QVERIFY(!MNEALIGN::loadDigitisation(dir.filePath("missing.fif").toStdString()));
+    QVERIFY(!MNEALIGN::saveDigitisation(dir.filePath("no/such/dir/dig.fif").toStdString(), points));
+
+    Eigen::Matrix4f headToMri = Eigen::Matrix4f::Identity();
+    headToMri.topRightCorner<3, 1>() = Eigen::Vector3f(0.01f, -0.02f, 0.03f);
+    const std::string trans = dir.filePath("sub-trans.fif").toStdString();
+    QVERIFY(MNEALIGN::saveTrans(trans, headToMri));
+    const auto read = mne::read_trans(trans);
+    QVERIFY(read);
+    QVERIFY((Eigen::Matrix4f(read->trans) - headToMri).norm() < 1e-7f);
+}
+
+//=============================================================================================================
+
+void TestPolhemusCoregistration::alignSession_icpNeedsAllFiducials()
+{
+    DigitizedPointSet points;
+    const mne::BEMSurface surface;
+    const auto noTwins = MNEALIGN::refineByIcp(surface, points, Eigen::Matrix4f::Identity(), Eigen::Matrix4f::Identity(), 20);
+    QVERIFY(!noTwins);
+    QVERIFY(noTwins.error().starts_with("Twin fiducials incomplete"));
+    for (FiducialId id : {FiducialId::NAS, FiducialId::LPA, FiducialId::RPA}) {
+        points.set_twin_fiducial(id, {0.0f, 0.0f, 0.0f});
+    }
+    const auto noCaptured = MNEALIGN::refineByIcp(surface, points, Eigen::Matrix4f::Identity(), Eigen::Matrix4f::Identity(), 20);
+    QVERIFY(!noCaptured);
+    QVERIFY(noCaptured.error().starts_with("Captured fiducials incomplete"));
 }
 
 //=============================================================================================================

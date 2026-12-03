@@ -19,8 +19,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "align_points.h"
 #include "digitizer.h"
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -28,6 +28,7 @@
 
 #include <QMainWindow>
 #include <QPointer>
+#include <QTimer>
 
 //=============================================================================================================
 // FORWARD DECLARATIONS
@@ -88,16 +89,16 @@ public:
     /** @return The 3-D view widget (never null after construction). */
     Align3DView* view3d() const;
 
-    /** @return The shared digitised-point store (never null after construction). */
-    AlignPoints* points() const
+    /** @return The shared digitised-point store. */
+    mne::DigitizedPointSet* points()
     {
-        return m_pPoints;
+        return &m_points;
     }
 
-    /** @return The Polhemus digitizer connection (never null after construction; not opened). */
-    Digitizer* digitizer() const
+    /** @return The Polhemus digitizer connection (not opened). */
+    Digitizer* digitizer()
     {
-        return m_pDigitizer;
+        return &m_digitizer;
     }
 
 protected:
@@ -121,9 +122,11 @@ private:
     void buildMenus();
     void loadSettings();
     void saveSettings();
+    void onPointsChanged();
 
-    AlignPoints* m_pPoints = nullptr;
-    Digitizer* m_pDigitizer = nullptr;
+    mne::DigitizedPointSet m_points; /**< The digitised points; their changes reach the wizard and the view. */
+    Digitizer m_digitizer;           /**< The Polhemus digitizer. */
+    QTimer m_digitizerTimer;         /**< Polls the digitizer while it is connected. */
 
     QPointer<QSplitter> m_pSplitter;
     QPointer<AlignWizard> m_pWizard;

@@ -12,6 +12,7 @@
 
 #include "align_3d_view.h"
 
+#include "align_session.h"
 #include "qt_conversions.h"
 
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
@@ -20,10 +21,8 @@
 #include <mne/viz/backends/qt/qtconversions.h>
 
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/transform.h>
 #include <mne/core/dig_point.h>
 #include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/surface/coregistration.h>
 
 #include <QVBoxLayout>
 
@@ -44,7 +43,7 @@ constexpr FiducialId kFiducialOrder[] = {FiducialId::NAS, FiducialId::LPA, Fiduc
 
 //=============================================================================================================
 
-Align3DView::Align3DView(AlignPoints* acquired, QWidget* parent)
+Align3DView::Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent)
 : QWidget(parent)
 , m_pPoints(acquired)
 , m_pScene(std::make_unique<MultimodalScene>())
@@ -74,11 +73,6 @@ Align3DView::Align3DView(AlignPoints* acquired, QWidget* parent)
 
     rebuildBemSurfaces();
     rebuildDigitizerLayer();
-
-    if (m_pPoints) {
-        connect(m_pPoints, &AlignPoints::pointsChanged,
-                this, &Align3DView::onPointsChanged);
-    }
 }
 
 Align3DView::~Align3DView() = default;
@@ -457,81 +451,10 @@ void Align3DView::recomputeAlignment()
     if (!m_pPoints)
         return;
 
-    // ── 1. Device → Head (runtime offset, NOT stored in trans.fif) ─────
-    //
-    // Once we have all 3 captured fiducials in device/tracker space, we
-    // can define the Neuromag HEAD coordinate system using
-    // mne::Transform::from_cardinal_points.  With fewer points we fall
-    // back to a progressive translation/rotation.
-
-    const bool hasCapNas = m_pPoints->has_fiducial(FiducialId::NAS);
-    const bool hasCapLpa = m_pPoints->has_fiducial(FiducialId::LPA);
-    const bool hasCapRpa = m_pPoints->has_fiducial(FiducialId::RPA);
-
-    if (hasCapNas && hasCapLpa && hasCapRpa) {
-        // All 3 captured → proper Neuromag HEAD frame definition
-        const QVector3D cN = toQt(m_pPoints->fiducial(FiducialId::NAS));
-        const QVector3D cL = toQt(m_pPoints->fiducial(FiducialId::LPA));
-        const QVector3D cR = toQt(m_pPoints->fiducial(FiducialId::RPA));
-        const float rL[3] = {cL.x(), cL.y(), cL.z()};
-        const float rN[3] = {cN.x(), cN.y(), cN.z()};
-        const float rR[3] = {cR.x(), cR.y(), cR.z()};
-        auto fct = mne::Transform::from_cardinal_points(
-            FIFFV_COORD_DEVICE, FIFFV_COORD_HEAD, rL, rN, rR);
-        // Copy the 4×4 inverse (device→head = invtrans of the "from device, to head" result)
-        // fromCardinalPoints stores the axes in `trans` columns with origin in move(),
-        // but its `invtrans` maps device→head.
-        for (int r = 0; r < 4; ++r)
-            for (int c = 0; c < 4; ++c)
-                m_deviceToHead(r, c) = fct.invtrans(r, c);
-    }
-    // With < 3 captured fiducials, deviceToHead stays identity — points
-    // are shown in raw device coords until we can define the HEAD frame.
-
-    // ── 2. Head → MRI (coregistration, stored in trans.fif) ────────────
-    //
-    // Match captured fiducials (in HEAD space) with twin fiducials (MRI
-    // space) using Procrustes.  With fewer than 3 matched pairs we use
-    // progressive approximation; with all 3 we get a proper rigid body.
-
-    QVector<QVector3D> headPts; // fiducials in HEAD space
-    QVector<QVector3D> mriPts;  // twin fiducials in MRI space
-
-    for (FiducialId id : kFiducialOrder) {
-        const bool hasCap = m_pPoints->has_fiducial(id);
-        const bool hasTwin = m_pPoints->has_twin_fiducial(id);
-        if (hasCap && hasTwin) {
-            // Transform captured fiducial into HEAD space
-            const QVector3D capDev = toQt(m_pPoints->fiducial(id));
-            const QVector3D capHead = m_deviceToHead.map(capDev);
-            headPts.append(capHead);
-            mriPts.append(toQt(m_pPoints->twin_fiducial(id)));
-        }
-    }
-
-    if (headPts.size() == 1) {
-        // Pure translation in head→MRI space
-        const QVector3D delta = mriPts[0] - headPts[0];
-        m_headToMri.translate(delta);
-    } else if (headPts.size() >= 2) {
-        // SVD-based rigid body alignment (Procrustes)
-        Eigen::MatrixXf src(headPts.size(), 3);
-        Eigen::MatrixXf dst(mriPts.size(), 3);
-        for (int i = 0; i < headPts.size(); ++i) {
-            src(i, 0) = headPts[i].x();
-            src(i, 1) = headPts[i].y();
-            src(i, 2) = headPts[i].z();
-            dst(i, 0) = mriPts[i].x();
-            dst(i, 1) = mriPts[i].y();
-            dst(i, 2) = mriPts[i].z();
-        }
-        Eigen::Matrix4f matTrans;
-        if (mne::Coregistration::fitMatchedPoints(src, dst, matTrans)) {
-            for (int r = 0; r < 4; ++r)
-                for (int c = 0; c < 4; ++c)
-                    m_headToMri(r, c) = matTrans(r, c);
-        }
-    }
+    // Device -> head from the captured fiducials, head -> MRI from them and the twin fiducials
+    const AlignTransforms transforms = computeAlignment(*m_pPoints);
+    m_deviceToHead = toQMatrix(transforms.deviceToHead);
+    m_headToMri = toQMatrix(transforms.headToMri);
 }
 
 void Align3DView::applyViewConfiguration()

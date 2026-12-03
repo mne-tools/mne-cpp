@@ -468,22 +468,22 @@
     },
     "ceilings": {
       "mne_align": {
-        "tokens": 693,
-        "non_ui_tokens": 39,
-        "non_ui_files": 3,
+        "tokens": 626,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
         "modules": [
           "Core",
           "Gui",
           "Widgets"
         ],
         "by_category": {
-          "containers": 11,
-          "files": 17,
-          "global": 19,
-          "gui": 108,
-          "objects_signals": 87,
-          "other": 168,
-          "strings": 279,
+          "containers": 9,
+          "files": 15,
+          "global": 18,
+          "gui": 92,
+          "objects_signals": 66,
+          "other": 165,
+          "strings": 257,
           "time": 4
         }
       },

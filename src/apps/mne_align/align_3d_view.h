@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "align_points.h"
+#include <mne/acq/devices/polhemus/digitized_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -37,12 +37,6 @@
 #include <QQuaternion>
 #include <QTimer>
 #include <QWidget>
-
-//=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Geometry>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -103,10 +97,10 @@ public:
     /**
      * @brief Constructs the 3-D viewer.
      *
-     * @param[in] acquired   Shared digitised-point store (not owned).
+     * @param[in] acquired   Shared digitised-point store (not owned); the owner calls onPointsChanged() on its changes.
      * @param[in] parent     Parent widget.
      */
-    explicit Align3DView(AlignPoints* acquired, QWidget* parent = nullptr);
+    explicit Align3DView(mne::DigitizedPointSet* acquired, QWidget* parent = nullptr);
 
     //=========================================================================================================
     /**
@@ -230,6 +224,9 @@ public:
         return m_haveHeadToMriOverride;
     }
 
+    /** Recomputes the alignment and redraws the points after a change of the digitised points. */
+    void onPointsChanged();
+
 signals:
     /** @brief Emitted when the viewport count changes. */
     void viewCountChanged(int count);
@@ -244,7 +241,6 @@ signals:
     void surfacePointDoubleClicked(const QVector3D& worldPos);
 
 private slots:
-    void onPointsChanged();
     void onLiveUpdateTick();
 
 private:
@@ -255,7 +251,7 @@ private:
     void recomputeAlignment();
     void applyViewConfiguration();
 
-    AlignPoints* m_pPoints = nullptr;
+    mne::DigitizedPointSet* m_pPoints = nullptr;
     std::unique_ptr<mne::viz::qt::MultimodalScene> m_pScene;
     std::shared_ptr<mne::BEMSurfaceSet> m_pBem;
     int m_cameraPreset = 1;
