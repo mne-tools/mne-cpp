@@ -16,6 +16,12 @@
 #define TMSIMANUALANNOTATIONWIDGET_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "../tmsi_global.h"
+
+//=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
@@ -51,7 +57,7 @@ class TMSI;
  *
  * @brief The TMSIManualAnnotationWidget class provides a widget/window for manually annotating the trigger, which the subject pressed during the session.
  */
-class TMSIManualAnnotationWidget : public QWidget
+class TMSISHARED_EXPORT TMSIManualAnnotationWidget : public QWidget
 {
     Q_OBJECT
 

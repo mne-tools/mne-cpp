@@ -34,6 +34,7 @@
 #include <noisereduction/noisereduction.h>
 #include <rtclustmne/rtclustmne.h>
 #include <rtfwd/rtfwd.h>
+#include <tmsi/FormFiles/tmsimanualannotationwidget.h>
 #include <tmsi/tmsi.h>
 #include <tmsi/tmsielectrodeitem.h>
 #include <mainwindow.h>
@@ -1084,7 +1085,12 @@ void TestMneScanPlugins::tmsiStreamsTheSimulatedAmplifier()
         QMutexLocker locker(&mutex);
         blocks.append(pMeasurement.dynamicCast<RealTimeMultiSampleArray>()->getMultiSampleArray()); }, Qt::DirectConnection);
     QVERIFY(plugin.start());
-    plugin.setKeyboardTriggerType(253);
+    // The subject's key press in the annotation window becomes the trigger code; other keys set none
+    TMSIPLUGIN::TMSIManualAnnotationWidget annotation(&plugin);
+    QTest::keyClick(&annotation, Qt::Key_Up);
+    QTest::keyClick(&annotation, Qt::Key_Down);
+    QTest::keyClick(&annotation, Qt::Key_A);
+    QTest::keyClick(&annotation, Qt::Key_Control);
     QVERIFY(QTest::qWaitFor([&]() { QMutexLocker locker(&mutex); return blocks.size() >= 4; }, 10000));
     QVERIFY(plugin.stop());
     QVERIFY(plugin.wait(5000));
