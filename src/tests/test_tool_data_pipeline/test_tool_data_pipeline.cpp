@@ -1886,6 +1886,12 @@ private slots:
         QCOMPARE(cmne.tstep, dspm.tstep);
         QVERIFY(dspm.data.allFinite());
         QVERIFY(cmne.data.allFinite());
+
+        // A named model that does not exist stops the run before any estimate is written
+        const QString missingModel = m_tempDir.filePath("missing-cmne.onnx");
+        QCOMPARE(runToolExitCode("mne_compute_cmne", {"--mode", "compute", "--fwd", fwdFile, "--cov", covFile, "--evoked", evokedFile, "--setno", "0", "--method", "eLORETA", "--onnx", missingModel, "--out", m_tempDir.filePath("no_model")}, 180000),
+                 1);
+        QVERIFY(!QFile::exists(m_tempDir.filePath("no_model-dspm-lh.stc")));
     }
 
     //=========================================================================================================
