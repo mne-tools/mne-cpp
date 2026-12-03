@@ -19,6 +19,7 @@
 #include <mne/inv/dipole_fit/dipole_fit_settings.h>
 #include <mne/inv/dipole_fit/dipole_fit.h>
 #include <mne/base/log.h>
+#include <mne/base/string_utils.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
@@ -31,16 +32,15 @@
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QFile>
-#include <QFileInfo>
 #include <QApplication>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <iostream>
+#include <fstream>
 #include <memory>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -75,21 +75,19 @@ int main(int argc, char* argv[])
     // Q_INIT_RESOURCE(mne_disp3d);
     // #endif
 
+    // Qt only for the viewer: the application object exists when --gui is given
     bool guiRequested = false;
     for (int index = 1; index < argc; ++index) {
-        if (qstrcmp(argv[index], "--gui") == 0) {
+        if (std::string_view(argv[index]) == "--gui") {
             guiRequested = true;
             break;
         }
     }
-    std::unique_ptr<QCoreApplication> app;
-    if (guiRequested) {
-        app = std::make_unique<QApplication>(argc, argv);
-    } else {
-        app = std::make_unique<QCoreApplication>(argc, argv);
+    auto app = guiRequested ? std::make_unique<QApplication>(argc, argv) : nullptr;
+    if (app) {
+        app->setApplicationName("mne_dipole_fit");
+        app->setApplicationVersion(PROGRAM_VERSION);
     }
-    QCoreApplication::setApplicationName("mne_dipole_fit");
-    QCoreApplication::setApplicationVersion(PROGRAM_VERSION);
 
     DipoleFitSettings settings(&argc, argv);
     if (settings.measname.empty() || (!settings.include_meg && !settings.include_eeg)) {
@@ -99,7 +97,7 @@ int main(int argc, char* argv[])
         Log::critical("Output file name missing. Please use the --dip or --bdip options to do this.");
         return 1;
     }
-    if (!QFileInfo(QString::fromStdString(settings.measname)).isReadable()) {
+    if (!std::ifstream(mne::path_from_utf8(settings.measname)).is_open()) {
         Log::critical("Measurement data file is not readable: {}", settings.measname);
         return 1;
     }
@@ -114,7 +112,7 @@ int main(int argc, char* argv[])
     // The model outlives the view that shows it
     std::unique_ptr<BrainTreeModel> pModel;
     std::unique_ptr<BrainView> pViewer;
-    if (settings.gui) {
+    if (settings.gui && app) {
         pModel = std::make_unique<BrainTreeModel>();
         pViewer = std::make_unique<BrainView>();
         pModel->addDipoles(set);
@@ -144,5 +142,5 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    return settings.gui ? app->exec() : 0;
+    return pViewer ? app->exec() : 0;
 }
