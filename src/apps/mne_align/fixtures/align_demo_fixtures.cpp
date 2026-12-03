@@ -15,6 +15,7 @@
 #include "align_demo_fixtures.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <format>
 #include <iterator>
@@ -36,21 +37,21 @@ std::vector<DigitizedPoint> demoFiducials()
     nas.kind = DigitizedPointKind::Fiducial;
     nas.label = "NAS";
     nas.ident_number = static_cast<int>(FiducialId::NAS);
-    nas.position = Eigen::Vector3f(0.000f, 0.095f, 0.005f);
+    nas.position = std::array<float, 3>{0.000f, 0.095f, 0.005f};
     out.push_back(nas);
 
     DigitizedPoint lpa;
     lpa.kind = DigitizedPointKind::Fiducial;
     lpa.label = "LPA";
     lpa.ident_number = static_cast<int>(FiducialId::LPA);
-    lpa.position = Eigen::Vector3f(-0.080f, 0.000f, 0.000f);
+    lpa.position = std::array<float, 3>{-0.080f, 0.000f, 0.000f};
     out.push_back(lpa);
 
     DigitizedPoint rpa;
     rpa.kind = DigitizedPointKind::Fiducial;
     rpa.label = "RPA";
     rpa.ident_number = static_cast<int>(FiducialId::RPA);
-    rpa.position = Eigen::Vector3f(0.080f, 0.000f, 0.000f);
+    rpa.position = std::array<float, 3>{0.080f, 0.000f, 0.000f};
     out.push_back(rpa);
 
     return out;
@@ -64,17 +65,17 @@ std::vector<DigitizedPoint> demoEegCap(int count)
     struct Entry
     {
         const char* label;
-        Eigen::Vector3f pos;
+        std::array<float, 3> pos;
     };
     static const Entry kEntries[] = {
-        {"Fz", Eigen::Vector3f(0.000f, 0.070f, 0.060f)},
-        {"Cz", Eigen::Vector3f(0.000f, 0.000f, 0.095f)},
-        {"Pz", Eigen::Vector3f(0.000f, -0.070f, 0.060f)},
-        {"Oz", Eigen::Vector3f(0.000f, -0.095f, 0.005f)},
-        {"T7", Eigen::Vector3f(-0.075f, 0.000f, 0.040f)},
-        {"T8", Eigen::Vector3f(0.075f, 0.000f, 0.040f)},
-        {"O1", Eigen::Vector3f(-0.035f, -0.085f, 0.025f)},
-        {"O2", Eigen::Vector3f(0.035f, -0.085f, 0.025f)},
+        {"Fz", std::array<float, 3>{0.000f, 0.070f, 0.060f}},
+        {"Cz", std::array<float, 3>{0.000f, 0.000f, 0.095f}},
+        {"Pz", std::array<float, 3>{0.000f, -0.070f, 0.060f}},
+        {"Oz", std::array<float, 3>{0.000f, -0.095f, 0.005f}},
+        {"T7", std::array<float, 3>{-0.075f, 0.000f, 0.040f}},
+        {"T8", std::array<float, 3>{0.075f, 0.000f, 0.040f}},
+        {"O1", std::array<float, 3>{-0.035f, -0.085f, 0.025f}},
+        {"O2", std::array<float, 3>{0.035f, -0.085f, 0.025f}},
     };
 
     const int n = std::clamp(count, 0, static_cast<int>(std::size(kEntries)));
@@ -109,10 +110,9 @@ std::vector<DigitizedPoint> demoHeadShape(int count)
         p.kind = DigitizedPointKind::HeadShape;
         p.label = std::format("HSP-{}", i + 1);
         p.ident_number = i + 1;
-        p.position = Eigen::Vector3f(
-            kRadius * std::sin(phi) * std::cos(th),
-            kRadius * std::sin(phi) * std::sin(th),
-            kRadius * std::cos(phi));
+        p.position = {kRadius * std::sin(phi) * std::cos(th),
+                      kRadius * std::sin(phi) * std::sin(th),
+                      kRadius * std::cos(phi)};
         out.push_back(p);
     }
     return out;

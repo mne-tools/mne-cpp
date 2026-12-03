@@ -200,7 +200,7 @@ void AlignWizard::setPenStation(int station)
 // Live cursor
 //=============================================================================================================
 
-void AlignWizard::onLivePoint(int station, const Eigen::Vector3f& pos, const Eigen::Quaternionf& /*ori*/)
+void AlignWizard::onLivePoint(int station, const std::array<float, 3>& pos, const std::array<float, 4>& /*ori*/)
 {
     // Only track the pen station for capture
     if (station != m_penStation)
@@ -230,7 +230,7 @@ void AlignWizard::onLivePoint(int station, const Eigen::Vector3f& pos, const Eig
         m_pHspLiveLabel->setText(liveStr);
 }
 
-void AlignWizard::onPenButtonPressed(int station, const Eigen::Vector3f& pos, const Eigen::Quaternionf& /*ori*/)
+void AlignWizard::onPenButtonPressed(int station, const std::array<float, 3>& pos, const std::array<float, 4>& /*ori*/)
 {
     if (station != m_penStation)
         return;
@@ -371,7 +371,7 @@ void AlignWizard::onSurfaceDoubleClicked(const QVector3D& worldPos)
         return;
 
     // Place the currently selected twin fiducial
-    m_pPoints->set_twin_fiducial(m_selectedTwinFid, toEigen(worldPos));
+    m_pPoints->set_twin_fiducial(m_selectedTwinFid, toArray(worldPos));
     refreshSetupTwinUi();
 
     // Auto-advance to next unset fiducial
@@ -543,7 +543,7 @@ void AlignWizard::onCaptureFiducial()
     p.kind = DigitizedPointKind::Fiducial;
     p.label = fiducialName(target).toStdString();
     p.ident_number = static_cast<int>(target);
-    p.position = toEigen(m_lastLivePos);
+    p.position = toArray(m_lastLivePos);
     m_pPoints->append(p);
 
     // Auto-advance to next uncaptured fiducial
@@ -669,7 +669,7 @@ void AlignWizard::onCaptureEeg()
     p.kind = DigitizedPointKind::Eeg;
     p.label = name.toStdString();
     p.ident_number = ident;
-    p.position = toEigen(m_lastLivePos);
+    p.position = toArray(m_lastLivePos);
     m_pPoints->append(p);
 }
 
@@ -735,7 +735,7 @@ void AlignWizard::onCaptureHsp()
     p.kind = DigitizedPointKind::HeadShape;
     p.label = std::format("HSP-{}", n + 1);
     p.ident_number = n + 1;
-    p.position = toEigen(m_lastLivePos);
+    p.position = toArray(m_lastLivePos);
     m_pPoints->append(p);
 }
 
@@ -1001,7 +1001,7 @@ void AlignWizard::onLoadDigiFiff()
     for (qint32 i = 0; i < std::ssize(set); ++i) {
         const mne::DigPoint& dp = set[i];
         DigitizedPoint p;
-        p.position = Eigen::Vector3f(dp.r[0], dp.r[1], dp.r[2]);
+        p.position = {dp.r[0], dp.r[1], dp.r[2]};
         switch (dp.kind) {
             case FIFFV_POINT_CARDINAL: {
                 p.kind = DigitizedPointKind::Fiducial;

@@ -17,6 +17,7 @@
 #include <mne/viz/backends/qt/3d/model/braintreemodel.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include <mne/viz/backends/qt/3d/view/brainview.h>
+#include <mne/viz/backends/qt/qtconversions.h>
 
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/transform.h>
@@ -165,8 +166,8 @@ void Align3DView::setDigitizerConnected(bool connected)
 }
 
 void Align3DView::setLiveDigitizerPose(int station,
-                                       const Eigen::Vector3f& position,
-                                       const Eigen::Quaternionf& orientation)
+                                       const std::array<float, 3>& position,
+                                       const std::array<float, 4>& orientation)
 {
     m_digitizerConnected = true;
     m_stationPoses[station] = {toQt(position), toQt(orientation)};
@@ -550,7 +551,7 @@ void Align3DView::applyViewConfiguration()
     static constexpr int kFallbackMultiViewPresets[4] = {1, 2, 3, 0};
 
     m_pBrainView->resetSingleViewCameraState();
-    m_pBrainView->setInitialCameraRotation(toQt(multiViewPresetOffset(m_cameraPreset)));
+    m_pBrainView->setInitialCameraRotation(toQQuaternion(multiViewPresetOffset(m_cameraPreset)));
 
     if (viewCount > 1) {
         for (int i = 0; i < viewCount; ++i) {

@@ -416,9 +416,9 @@ void MneAlign::onWizardSaveDigitisation(const QString& outPath)
     for (const auto& p : m_pPoints->points()) {
         DigPoint dig;
         dig.coord_frame = FIFFV_COORD_HEAD;
-        dig.r[0] = p.position.x();
-        dig.r[1] = p.position.y();
-        dig.r[2] = p.position.z();
+        dig.r[0] = p.position[0];
+        dig.r[1] = p.position[1];
+        dig.r[2] = p.position[2];
         switch (p.kind) {
             case DigitizedPointKind::Fiducial:
                 dig.kind = FIFFV_POINT_CARDINAL;
@@ -530,9 +530,9 @@ void MneAlign::onIcpFit()
 
     Eigen::MatrixXf cloud(static_cast<Eigen::Index>(pts.size()), 3);
     for (int i = 0; i < static_cast<int>(pts.size()); ++i) {
-        cloud(i, 0) = pts[i].position.x();
-        cloud(i, 1) = pts[i].position.y();
-        cloud(i, 2) = pts[i].position.z();
+        cloud(i, 0) = pts[i].position[0];
+        cloud(i, 1) = pts[i].position[1];
+        cloud(i, 2) = pts[i].position[2];
     }
 
     // Run ICP refinement

@@ -29,16 +29,10 @@
 #include <QTimer>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-#include <Eigen/Geometry>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <vector>
 
 //=============================================================================================================
@@ -82,11 +76,11 @@ public:
     static QStringList availablePorts();
 
 signals:
-    /** The pose of a station in metres in the transmitter frame. */
-    void pointReceived(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation);
+    /** The pose of a station: position x, y, z in metres in the transmitter frame, orientation w, x, y, z. */
+    void pointReceived(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation);
 
     /** The stylus button was pressed while the stations were at these poses (sent for every station). */
-    void penButtonPressed(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation);
+    void penButtonPressed(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation);
 
     void connectedChanged(bool isConnected);
 

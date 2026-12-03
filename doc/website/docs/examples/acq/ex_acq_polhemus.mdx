@@ -88,6 +88,7 @@ The documented classes this example uses most:
 #include <mne/acq/devices/device_schemes.h>
 #include <mne/acq/devices/polhemus/digitized_point_set.h>
 #include <mne/acq/devices/polhemus/polhemus_coregistration.h>
+#include <mne/acq/eigen_adapters.h>
 #include <mne/viz/figures/canvas.h>
 #include <mne/viz/figures/display_list.h>
 #include <mne/viz/figures/figure_writer.h>
@@ -345,15 +346,15 @@ int main()
             const float* f = &frames[i * kWidth];
             for (int station : {1, 2}) {
                 const float* p = f + (station - 1) * 7;
-                coreg.on_pose(station, Eigen::Vector3f(p[0], p[1], p[2]), Eigen::Quaternionf(p[3], p[4], p[5], p[6]));
+                coreg.on_pose(station, {p[0], p[1], p[2]}, {p[3], p[4], p[5], p[6]}); // x, y, z and w, x, y, z
             }
             penTrack.emplace_back(1000.0 * static_cast<double>(f[0]), 1000.0 * static_cast<double>(f[1]));
             for (std::size_t e = 0; e < block.events().size(); ++e) {
                 if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
                     const FiducialId id = fiducials[penAt.size()];
                     coreg.capture_current_pen_position_as_fiducial(id);
-                    penAt.push_back(coreg.pen_position());
-                    coreg.set_model_fiducial(id, truth * coreg.pen_position());
+                    penAt.push_back(toEigen(coreg.pen_position())); // eigen_adapters.h
+                    coreg.set_model_fiducial(id, toArray(Eigen::Vector3f(truth * penAt.back())));
                 }
             }
         }
@@ -361,7 +362,7 @@ int main()
     device->close();
     const bool registered = penAt.size() == 3 && coreg.compute_registration();
     //! [polhemus_coregistration_usage]
-    const Eigen::Vector3f mapped = registered ? Eigen::Vector3f((coreg.world_to_model() * penAt[1].homogeneous()).head<3>()) : Eigen::Vector3f::Zero();
+    const Eigen::Vector3f mapped = registered ? Eigen::Vector3f((toEigen(coreg.world_to_model()) * penAt[1].homogeneous()).head<3>()) : Eigen::Vector3f::Zero();
     ok &= expect(registered && coreg.acquired_points().has_all_fiducials() && coreg.acquired_points().count_of(DigitizedPointKind::Fiducial) == 3 &&
                      (mapped - truth * penAt[1]).norm() < 1e-5f,
                  "PolhemusCoregistration maps the LPA captured at a stylus button press onto its model position");
@@ -382,7 +383,7 @@ int main()
         for (const Eigen::Vector3f& pen : penAt) {
             captured.points.push_back(topView(pen));
             model.points.push_back(topView(truth * pen));
-            mappedPoints.points.push_back(topView(Eigen::Vector3f((coreg.world_to_model() * pen.homogeneous()).head<3>())));
+            mappedPoints.points.push_back(topView(Eigen::Vector3f((toEigen(coreg.world_to_model()) * pen.homogeneous()).head<3>())));
         }
         viz::DisplayList figure;
         place(figure,
@@ -402,12 +403,12 @@ int main()
     DigitizedPointSet points;
     int changes = 0;
     points.set_on_changed([&changes] { ++changes; }); // a Qt application emits a signal here
-    points.append({DigitizedPointKind::HeadShape, "HSP-1", 1, Eigen::Vector3f(0.0f, 0.08f, 0.05f)});
-    points.append({DigitizedPointKind::Eeg, "Cz", 1, Eigen::Vector3f(0.0f, 0.0f, 0.09f)});
+    points.append({DigitizedPointKind::HeadShape, "HSP-1", 1, {0.0f, 0.08f, 0.05f}});
+    points.append({DigitizedPointKind::Eeg, "Cz", 1, {0.0f, 0.0f, 0.09f}});
     points.undo_last(DigitizedPointKind::HeadShape);
-    const DigitizedPoint& kept = points.points().front(); // kind, label, FIFF ident, position (m)
+    const DigitizedPoint& kept = points.points().front(); // kind, label, FIFF ident, position x, y, z (m)
     //! [digitized_point_set_usage]
-    ok &= expect(points.points().size() == 1 && kept.label == "Cz" && kept.position.z() == 0.09f && points.count_of(DigitizedPointKind::Eeg) == 1 && !points.has_all_fiducials() && changes == 3,
+    ok &= expect(points.points().size() == 1 && kept.label == "Cz" && kept.position[2] == 0.09f && points.count_of(DigitizedPointKind::Eeg) == 1 && !points.has_all_fiducials() && changes == 3,
                  "DigitizedPointSet keeps Cz after undoing the head-shape point");
 
     std::printf("%s\n", ok ? "All Polhemus checks passed." : "Polhemus checks FAILED.");

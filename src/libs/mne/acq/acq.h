@@ -42,8 +42,9 @@
  * the views form the data path, which after start() performs no heap allocation and takes no lock, in
  * both directions. Backend authors implement DeviceBackend. The device sources and their simulators are in
  * devices/ (register_device_schemes()), with the SerialPort they use. The library builds without Qt and
- * keeps Eigen out of its public headers apart from the optional eigen_adapters.h and the Polhemus coregistration
- * (devices/polhemus); FIFF users include fiff/stream_info_conversion.h and link mne_acq_fiff.
+ * keeps Eigen out of its public headers apart from the optional eigen_adapters.h (D9): the Polhemus
+ * coregistration (devices/polhemus) takes and returns std::array positions, quaternions and transforms;
+ * FIFF users include fiff/stream_info_conversion.h and link mne_acq_fiff.
  */
 
 #ifndef ACQ_H

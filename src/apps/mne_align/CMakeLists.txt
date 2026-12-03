@@ -90,11 +90,7 @@ target_include_directories(mne_align_demo_fixtures PUBLIC
 )
 
 target_link_libraries(mne_align_demo_fixtures PUBLIC
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Gui
     mne_acq
-    mne_io
-    Eigen3::Eigen
 )
 
 set_target_properties(mne_align_demo_fixtures PROPERTIES

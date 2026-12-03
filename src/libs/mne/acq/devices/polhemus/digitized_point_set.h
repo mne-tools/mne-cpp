@@ -12,8 +12,10 @@
  *           Plain model object passed by reference between the wizard,
  *           the 3-D view, and the FIFF exporter. Points are stored in
  *           head/sensor frame metres exactly as received from the
- *           Polhemus Fastrak. A change callback tells the owner when the
- *           points change; a Qt application turns it into a signal.
+ *           Polhemus Fastrak, as x, y, z in a std::array (standard C++
+ *           only; eigen_adapters.h converts them). A change callback
+ *           tells the owner when the points change; a Qt application turns
+ *           it into a signal.
  */
 
 #ifndef ACQ_DIGITIZED_POINT_SET_H
@@ -26,16 +28,12 @@
 #include <mne/acq/acq_global.h>
 
 //=============================================================================================================
-// EIGEN INCLUDES
-//=============================================================================================================
-
-#include <Eigen/Core>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <string>
 #include <utility>
@@ -87,9 +85,9 @@ enum class FiducialId
 struct ACQSHARED_EXPORT DigitizedPoint
 {
     DigitizedPointKind kind = DigitizedPointKind::HeadShape;
-    std::string label;                                  ///< Human label ("NAS", "Cz", "HSP-42", …).
-    int ident_number = 0;                               ///< 1-based id used by FIFF on export.
-    Eigen::Vector3f position = Eigen::Vector3f::Zero(); ///< Position in metres, sensor frame.
+    std::string label;               ///< Human label ("NAS", "Cz", "HSP-42", …).
+    int ident_number = 0;            ///< 1-based id used by FIFF on export.
+    std::array<float, 3> position{}; ///< Position x, y, z in metres, sensor frame.
 };
 
 //=============================================================================================================
@@ -163,14 +161,14 @@ public:
      *
      * @return Captured fiducial position, or a zero vector if not yet captured.
      */
-    Eigen::Vector3f fiducial(FiducialId id) const
+    std::array<float, 3> fiducial(FiducialId id) const
     {
         for (const auto& p : m_points) {
             if (p.kind == DigitizedPointKind::Fiducial && p.ident_number == static_cast<int>(id)) {
                 return p.position;
             }
         }
-        return Eigen::Vector3f::Zero();
+        return {};
     }
 
     /**
@@ -224,9 +222,9 @@ public:
      * Moves a point without reporting it; call notify_changed() after a batch of moves.
      *
      * @param[in] index   Index of the point in points().
-     * @param[in] pos     New position in metres.
+     * @param[in] pos     New position x, y, z in metres.
      */
-    void set_position(int index, const Eigen::Vector3f& pos)
+    void set_position(int index, const std::array<float, 3>& pos)
     {
         if (index >= 0 && index < static_cast<int>(m_points.size()))
             m_points[static_cast<std::size_t>(index)].position = pos;
@@ -241,7 +239,7 @@ public:
 
     // ── Twin (BEM-space) fiducials — clicked on digital twin surface ──
 
-    void set_twin_fiducial(FiducialId id, const Eigen::Vector3f& pos)
+    void set_twin_fiducial(FiducialId id, const std::array<float, 3>& pos)
     {
         m_twin_fiducials[static_cast<int>(id)] = pos;
         notify_changed();
@@ -258,10 +256,10 @@ public:
         return m_twin_fiducials.contains(static_cast<int>(id));
     }
 
-    Eigen::Vector3f twin_fiducial(FiducialId id) const
+    std::array<float, 3> twin_fiducial(FiducialId id) const
     {
         const auto it = m_twin_fiducials.find(static_cast<int>(id));
-        return it == m_twin_fiducials.end() ? Eigen::Vector3f::Zero() : it->second;
+        return it == m_twin_fiducials.end() ? std::array<float, 3>{} : it->second;
     }
 
     bool has_all_twin_fiducials() const
@@ -271,7 +269,7 @@ public:
 
 private:
     std::vector<DigitizedPoint> m_points;
-    std::map<int, Eigen::Vector3f> m_twin_fiducials; ///< BEM-space fiducials keyed by FiducialId
+    std::map<int, std::array<float, 3>> m_twin_fiducials; ///< BEM-space fiducials keyed by FiducialId
     std::function<void()> m_on_changed;
 };
 

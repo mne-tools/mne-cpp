@@ -24,7 +24,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -151,12 +154,12 @@ void Digitizer::poll()
     }
     const auto pose = [&](std::size_t frame, std::size_t station) {
         const float* p = &m_frames[frame * kWidth + station * 7];
-        return std::pair(Eigen::Vector3f(p[0], p[1], p[2]), Eigen::Quaternionf(p[3], p[4], p[5], p[6]));
+        return std::pair(std::array<float, 3>{p[0], p[1], p[2]}, std::array<float, 4>{p[3], p[4], p[5], p[6]});
     };
     for (std::size_t i = 0; i < frames; ++i) {
         for (std::size_t s = 0; s < kStations; ++s) {
             const auto [position, orientation] = pose(i, s);
-            if (position.allFinite()) {
+            if (std::ranges::all_of(position, [](float v) { return std::isfinite(v); })) {
                 emit pointReceived(static_cast<int>(s + 1), position, orientation);
             }
         }
@@ -165,7 +168,7 @@ void Digitizer::poll()
         const std::size_t frame = static_cast<std::size_t>(block.events()[e].sample - block.firstSample());
         for (std::size_t s = 0; s < kStations && frame < frames; ++s) {
             const auto [position, orientation] = pose(frame, s);
-            if (position.allFinite()) {
+            if (std::ranges::all_of(position, [](float v) { return std::isfinite(v); })) {
                 emit penButtonPressed(static_cast<int>(s + 1), position, orientation);
             }
         }

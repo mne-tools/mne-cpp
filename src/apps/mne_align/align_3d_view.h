@@ -210,7 +210,7 @@ public:
      * @param[in] position     Position in metres, sensor frame.
      * @param[in] orientation  Sensor orientation quaternion.
      */
-    void setLiveDigitizerPose(int station, const Eigen::Vector3f& position, const Eigen::Quaternionf& orientation);
+    void setLiveDigitizerPose(int station, const std::array<float, 3>& position, const std::array<float, 4>& orientation);
 
     /**
      * @brief Override the head→MRI transform with an externally refined fit

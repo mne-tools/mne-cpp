@@ -7,7 +7,8 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Optional header-only Eigen adapters for mne_acq: zero-copy maps, read() and write() with Eigen matrices.
+ * @brief    Optional header-only Eigen adapters for mne_acq: zero-copy maps, read() and write() with Eigen matrices,
+ *           and the Eigen types of the std::array positions, orientations and transforms of the Polhemus API.
  *
  * mne_acq itself depends only on the C++20 standard library. Code that uses Eigen includes this header
  * (and provides Eigen's include path); nothing here is compiled into the library.
@@ -27,11 +28,13 @@
 //=============================================================================================================
 
 #include <Eigen/Core>
+#include <Eigen/Geometry>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <array>
 #include <cassert>
 #include <chrono>
 #include <complex>
@@ -150,6 +153,81 @@ template<typename T>
     auto result = encode(ref(in), *view, options);
     writer.commit(result ? view->sampleCount() : 0);
     return result;
+}
+
+//=============================================================================================================
+/**
+ * @param[in] v   Position or direction x, y, z, as DigitizedPoint and PolhemusCoregistration use them.
+ *
+ * @return The vector as Eigen type.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline Eigen::Vector3f toEigen(const std::array<float, 3>& v) noexcept
+{
+    return {v[0], v[1], v[2]};
+}
+
+/**
+ * @param[in] q   Unit quaternion w, x, y, z, as PolhemusCoregistration and polhemus:// streams use it.
+ *
+ * @return The quaternion as Eigen type.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline Eigen::Quaternionf toEigenQuaternion(const std::array<float, 4>& q) noexcept
+{
+    return {q[0], q[1], q[2], q[3]};
+}
+
+/**
+ * @param[in] m   Homogeneous 4x4 transform, column-major, as PolhemusCoregistration returns it.
+ *
+ * @return The matrix as Eigen type.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline Eigen::Matrix4f toEigen(const std::array<float, 16>& m) noexcept
+{
+    return Eigen::Map<const Eigen::Matrix4f>(m.data());
+}
+
+/**
+ * @param[in] v   An Eigen vector.
+ *
+ * @return Its x, y, z.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline std::array<float, 3> toArray(const Eigen::Vector3f& v) noexcept
+{
+    return {v.x(), v.y(), v.z()};
+}
+
+/**
+ * @param[in] q   An Eigen quaternion.
+ *
+ * @return Its w, x, y, z.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline std::array<float, 4> toArray(const Eigen::Quaternionf& q) noexcept
+{
+    return {q.w(), q.x(), q.y(), q.z()};
+}
+
+/**
+ * @param[in] m   An Eigen 4x4 matrix.
+ *
+ * @return Its elements, column-major.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline std::array<float, 16> toArray(const Eigen::Matrix4f& m) noexcept
+{
+    std::array<float, 16> out{};
+    Eigen::Map<Eigen::Matrix4f>(out.data()) = m;
+    return out;
 }
 
 } // namespace mne
