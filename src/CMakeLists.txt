@@ -44,7 +44,7 @@ option(NO_IPC "Build project with no interprocess communication features (shared
 
 option(WASM "Setup build for wasm" OFF)
 
-option(USE_ONNXRUNTIME "Enable ONNX Runtime backend for the ml library" ON)
+option(USE_ONNXRUNTIME "Build mne_ml_onnx, the ONNX Runtime backend of the ml library" ON)
 
 # Keep the build warning-free. Enabling this treats compiler warnings on
 # MNE-CPP's own sources as errors so regressions cannot land. Third-party/
@@ -412,7 +412,7 @@ if(USE_ONNXRUNTIME)
             "[MNE-CPP] USE_ONNXRUNTIME=ON but ONNX Runtime was not found.\n"
             "Run ./src/3rdparty/init.sh --onnxruntime-version ${MNE_CPP_ONNXRUNTIME_VERSION}\n"
             "or download the ONNX Runtime release into ${MNE_CPP_PREBUILT_ONNXRUNTIME_DIR}.\n"
-            "The ml library will be built without ONNX Runtime support."
+            "mne_ml_onnx, the ONNX Runtime backend of the ml library, will not be built."
         )
     endif()
 endif()

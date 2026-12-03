@@ -7,16 +7,19 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for ML library (ONNXModel).
+ * @brief    Tests for the ML library: InferenceTensor, InferenceBackendRegistry and the ONNX backend (ONNXModel).
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_model.h>
-#include <mne/ml/backends/onnx/onnx_model.h>
 #include <mne/ml/inference_tensor.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/ml_onnx.h>
+#endif
 
 //=============================================================================================================
 // QT INCLUDES
@@ -24,6 +27,18 @@
 
 #include <QtTest>
 #include <QObject>
+#include <QFile>
+#include <QTemporaryDir>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -34,19 +49,102 @@ using namespace Eigen;
 
 //=============================================================================================================
 
+namespace
+{
+
+// A backend that loads files named good.* and predicts its input.
+class FakeModel : public InferenceModel
+{
+public:
+    InferenceTensor predict(const InferenceTensor& input) const override
+    {
+        return input;
+    }
+    bool save(const std::string& /*path*/) const override
+    {
+        return false;
+    }
+    bool load(const std::string& path) override
+    {
+        return std::filesystem::path(path).stem() == "good";
+    }
+    std::string modelType() const override
+    {
+        return "fake";
+    }
+    ModelTask taskType() const override
+    {
+        return ModelTask::Regression;
+    }
+};
+
+} // namespace
+
+//=============================================================================================================
+
 class TestMlModels : public QObject
 {
     Q_OBJECT
 
 private slots:
+    void testBackendRegistry();
+#ifdef MNE_USE_ONNXRUNTIME
     void testOnnxModelConstruction();
     void testOnnxModelNotLoaded();
     void testOnnxModelLoadNonexistent();
+    void testOnnxBackendRegistration();
+#endif
     void testTensor();
 };
 
 //=============================================================================================================
 
+void TestMlModels::testBackendRegistry()
+{
+    InferenceBackendRegistry& registry = InferenceBackendRegistry::instance();
+    QVERIFY(registry.add("fake", {".FAKE"}, [] { return std::make_unique<FakeModel>(); }));
+    QVERIFY(!registry.add("fake", {".other"}, [] { return std::make_unique<FakeModel>(); }));
+    QVERIFY(!registry.add("", {".x"}, [] { return std::make_unique<FakeModel>(); }));
+    QVERIFY(!registry.add("empty", {".x"}, {}));
+    QVERIFY(registry.contains("fake"));
+    QVERIFY(!registry.contains("empty"));
+    const std::vector<std::string> names = registry.names();
+    QVERIFY(std::ranges::find(names, "fake") != names.end());
+    QCOMPARE(registry.create("fake")->modelType(), std::string("fake"));
+    QVERIFY(registry.create("none") == nullptr);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    for (const char* name : {"good.Fake", "bad.fake", "model.unknown"}) {
+        QFile file(dir.filePath(name));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    auto path = [&dir](const char* name) {
+        return dir.filePath(name).toStdString();
+    };
+
+    // A file no registered backend loads, a missing file and one the backend refuses are errors, not exceptions
+    const auto unsupported = registry.load(path("model.unknown"));
+    QVERIFY(!unsupported);
+    QVERIFY(unsupported.error().code == ErrorCode::Unsupported);
+    QVERIFY(std::string(unsupported.error().what()).find("'.unknown'") != std::string::npos);
+    const auto missing = registry.load(path("missing.fake"));
+    QVERIFY(!missing);
+    QVERIFY(missing.error().code == ErrorCode::Io);
+    const auto refused = registry.load(path("bad.fake"));
+    QVERIFY(!refused);
+    QVERIFY(refused.error().code == ErrorCode::Format);
+
+    // Extensions compare case-insensitively; a backend without metadata returns none
+    const auto loaded = registry.load(path("good.Fake"));
+    QVERIFY(loaded.has_value());
+    QCOMPARE((*loaded)->modelType(), std::string("fake"));
+    QVERIFY((*loaded)->metadata("classes").empty());
+}
+
+//=============================================================================================================
+
+#ifdef MNE_USE_ONNXRUNTIME
 void TestMlModels::testOnnxModelConstruction()
 {
     ONNXModel model;
@@ -73,6 +171,21 @@ void TestMlModels::testOnnxModelLoadNonexistent()
     QVERIFY(!model.load("/nonexistent/model.onnx"));
     QVERIFY(!model.isLoaded());
 }
+
+//=============================================================================================================
+
+void TestMlModels::testOnnxBackendRegistration()
+{
+    // Before registration no backend loads .onnx files; registering twice keeps the first registration
+    const bool registeredBefore = InferenceBackendRegistry::instance().contains("onnx");
+    QVERIFY(!registeredBefore);
+    QVERIFY(InferenceBackendRegistry::instance().load("/nonexistent/model.onnx").error().code == ErrorCode::Unsupported);
+    QVERIFY(register_onnx_backend());
+    QVERIFY(register_onnx_backend());
+    QCOMPARE(InferenceBackendRegistry::instance().create("onnx")->modelType(), std::string("onnx"));
+    QVERIFY(InferenceBackendRegistry::instance().load("/nonexistent/model.onnx").error().code == ErrorCode::Io);
+}
+#endif
 
 //=============================================================================================================
 

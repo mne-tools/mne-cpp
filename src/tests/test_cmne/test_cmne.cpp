@@ -21,6 +21,9 @@
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/inv/minimum_norm/cmne_settings.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/onnx_backend.h>
+#endif
 
 //=============================================================================================================
 // QT INCLUDES
@@ -96,6 +99,10 @@ private:
 
 void TestCMNE::initTestCase()
 {
+#ifdef MNE_USE_ONNXRUNTIME
+    // CMNE loads its model through the InferenceModel interface; the program registers the ONNX backend.
+    QVERIFY(mne::register_onnx_backend());
+#endif
 }
 
 //=============================================================================================================

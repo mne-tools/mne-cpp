@@ -10,8 +10,9 @@
  * @brief    Implementation of the CMNE solver (dSPM kernel, z-score rectification, LSTM inference, optional training driver).
  *
  * Implements the dSPM kernel assembly, the per-source z-score
- * rectification, the sliding-window LSTM inference via ONNX Runtime
- * and (outside WebAssembly builds) the @ref mne::PythonRunner-based
+ * rectification, the sliding-window LSTM inference through the
+ * @ref mne::InferenceModel interface (the backend, ONNX Runtime in
+ * mne_ml_onnx, is registered by the program) and (outside WebAssembly builds) the @ref mne::PythonRunner-based
  * training driver that invokes the upstream
  * @c train_cmne_lstm.py script. The training driver is a thin process
  * wrapper — the actual PyTorch model + ONNX export lives in Python and
@@ -27,7 +28,7 @@
 #include <mne/base/log.h>
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
-#include <mne/ml/backends/onnx/onnx_model.h>
+#include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_tensor.h>
 #ifndef WASMBUILD
 #include <mne/ml/model_trainer.h>
@@ -47,6 +48,7 @@
 #include <filesystem>
 #include <format>
 #include <limits>
+#include <memory>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -193,11 +195,12 @@ bool CMNE::applyCmne(const MatrixXd& matDspmData,
                      MatrixXd& prediction,
                      MatrixXd& cmne)
 {
-    mne::ONNXModel model;
-    if (!model.load(onnxModelPath)) {
-        mne::Log::warning("[CMNE] Cannot load CMNE model {}", onnxModelPath);
+    const mne::Expected<std::unique_ptr<mne::InferenceModel>> loaded = mne::InferenceBackendRegistry::instance().load(onnxModelPath);
+    if (!loaded) {
+        mne::Log::warning("[CMNE] Cannot load CMNE model {}: {}", onnxModelPath, loaded.error().what());
         return false;
     }
+    const mne::InferenceModel& model = **loaded;
     const mne::JSONDocument metadata = mne::JSONDocument::from_json(model.metadata("cmne_config"));
     const mne::JSONObject& config = metadata.object();
     const int k = config.value("look_back").to_int();

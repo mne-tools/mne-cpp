@@ -35,6 +35,9 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/inv/minimum_norm/cmne.h>
 #include <mne/inv/minimum_norm/cmne_settings.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/onnx_backend.h>
+#endif
 #include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/inv/sparse/gamma_map.h>
 #include <mne/inv/sparse/mxne.h>
@@ -1478,6 +1481,9 @@ bool CorticalSurface::runComputeSourceEstimate(const QString& fwdPath,
         stc = res.stc;
         ok = !stc.empty();
     } else if (m == QStringLiteral("CMNE")) {
+#ifdef MNE_USE_ONNXRUNTIME
+        mne::register_onnx_backend(); // CMNE runs its model through InferenceModel; its user registers the backend
+#endif
         CMNESettings settings;
         settings.onnxModelPath = opts.onnxPath.toStdString();
         settings.lambda2 = 1.0 / (opts.snr * opts.snr);

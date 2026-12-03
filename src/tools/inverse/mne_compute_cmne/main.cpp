@@ -32,6 +32,9 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/inv/minimum_norm/cmne.h>
 #include <mne/inv/minimum_norm/cmne_settings.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/onnx_backend.h>
+#endif
 
 #include <mne/ml/model_trainer.h>
 #include <mne/pybridge/python_runner.h>
@@ -218,7 +221,13 @@ static int doCompute(const CommandLineParser& parser)
             std::print(stderr, "Error: ONNX model not found: {}\n", onnxPath);
             return 1;
         }
+#ifdef MNE_USE_ONNXRUNTIME
+        mne::register_onnx_backend(); // CMNE runs the model through InferenceModel; this program provides the backend
         std::print("ONNX model: {}\n", onnxPath);
+#else
+        std::print(stderr, "Error: this build has no ONNX backend (mne_ml_onnx needs ONNX Runtime) to run {}\n", onnxPath);
+        return 1;
+#endif
     } else {
         std::print("\n"
                    "NOTE: No ONNX model specified (--onnx).\n"

@@ -6,12 +6,12 @@ sidebar_label: Library Architecture
 # Library Architecture (3.0 Design)
 
 :::info Status
-Design for MNE-CPP 3.0, partly implemented: steps 1 to 4 of the work plan are done
+Design for MNE-CPP 3.0, partly implemented: steps 1 to 5 of the work plan are done
 (`network`, `stats`, `ml/decoding`, `channels/ieeg`, `acq` with its devices, `core`,
-`io`, and `mne` dissolved into `fwd`, `inv`, `channels` and `io`), `report` is
-`viz/report`, `engine` holds the MNA execution and the stream nodes (`mna` keeps the
-project document), and names by meaning are applied library by library; `ml_onnx` is
-not split yet. It describes how the libraries are organised so that programmers find
+`io`, `mne` dissolved into `fwd`, `inv`, `channels` and `io`, and `ml_onnx` split from
+`ml`), `report` is `viz/report`, `engine` holds the MNA execution and the stream nodes
+(`mna` keeps the project document), and names by meaning are applied library by
+library. It describes how the libraries are organised so that programmers find
 things where they expect them, without pulling in dependencies they do not need, and
 where the [engine](automation-architecture.mdx) fits in.
 :::
@@ -255,10 +255,12 @@ Smaller fixes that make the libraries read as one:
   buffered raw reader of the dipole fit with its overlap-add filter, which has no
   data-model counterpart in the libraries below `dsp`; its settings are the public
   `DipoleFitFilterSettings` of `DipoleFitSettings`.
-- **Models through the interface.** Libraries use models through `InferenceModel`; a program
-  that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
-  minimum norm in `inv`, which uses `ONNXModel` directly today, moves to the
-  interface, so `inv` no longer pulls in ONNX Runtime.
+- **Models through the interface.** Libraries use models through `InferenceModel` and load
+  them with `InferenceBackendRegistry` of `ml`; a program that runs ONNX models links
+  `ml_onnx` and registers its backend explicitly (`mne::register_onnx_backend()`). The
+  contextual minimum norm in `inv` uses only the interface, so `inv` does not pull in
+  ONNX Runtime; without a registered backend it reports the missing backend as an
+  error value.
 - **A module page per library** in the documentation, with its purpose, its access
   header, its classes and an example, as Qt has for each module.
 

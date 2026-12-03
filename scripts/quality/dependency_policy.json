@@ -39,11 +39,12 @@
     },
     {
       "name": "model",
-      "description": "Domain models and format bridges assembled from the I/O layer.",
+      "description": "Domain models and format bridges assembled from the I/O layer, and mne_ml_onnx, the ONNX Runtime backend of mne_ml (the only library that links ONNX Runtime).",
       "libraries": [
         "mne_mri",
         "mne_stats",
-        "mne_bids"
+        "mne_bids",
+        "mne_ml_onnx"
       ]
     },
     {
@@ -160,7 +161,7 @@
       {"name": "mna", "level": 3, "from": ["mne_mna"], "change": "MNA execution moved to engine"},
       {
         "name": "ml", "level": 3, "from": ["mne_ml"],
-        "change": "decoding becomes ml/decoding; ONNX Runtime moves to ml_onnx"
+        "change": "decoding becomes ml/decoding; ONNX Runtime moved to ml_onnx (T13.5), backends register with InferenceBackendRegistry"
       },
       {
         "name": "channels", "level": 3, "from": ["mne_channels"],
@@ -174,9 +175,8 @@
       },
       {"name": "stats", "level": 4, "from": ["mne_stats"], "change": "renamed from sts"},
       {
-        "name": "ml_onnx", "level": 4, "from": [],
-        "parts": [{"from": "mne_ml", "what": "ONNX Runtime backend (ONNXModel), ml/backends/onnx"}],
-        "change": "split from ml"
+        "name": "ml_onnx", "level": 4, "from": ["mne_ml_onnx"],
+        "change": "split from ml (T13.5): ONNXModel and register_onnx_backend(), ml/backends/onnx"
       },
       {"name": "acq_fiff", "level": 5, "from": ["mne_acq_fiff"]},
       {

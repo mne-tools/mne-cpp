@@ -26,6 +26,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+# The ONNX backend that CMNE runs its model with, when ONNX Runtime is available (defines MNE_USE_ONNXRUNTIME)
+if(TARGET mne_ml_onnx)
+  target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml_onnx)
+endif()
+
 if(NOT BUILD_SHARED_LIBS)
     target_compile_definitions(${PROJECT_NAME} PRIVATE STATICBUILD)
 endif()

@@ -89,6 +89,7 @@ LIBRARIES = {
     "viz": "Visualization", "engine": "Engine", "dsp": "Signal Processing", "bids": "BIDS",
     "lsl": "Lab Streaming Layer", "network": "Network", "mna": "MNA Pipelines", "mri": "MRI", "fs": "FreeSurfer",
     "io": "File I/O", "core": "Data Model", "math": "Math", "channels": "Channels", "pybridge": "Python Bridge", "base": "Base",
+    "ml_onnx": "Machine Learning (ONNX)",
 }
 DATASETS = {
     "MNE-sample-data": "the [MNE sample dataset](../../manual/sample-dataset.mdx) in "
@@ -96,7 +97,7 @@ DATASETS = {
     "mne-cpp-test-data": "the [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data) repository "
                          "cloned to `resources/data/mne-cpp-test-data`",
 }
-INCLUDE = re.compile(r"^#include\s*<mne/((?:viz/backends/)?\w+)/", re.M)
+INCLUDE = re.compile(r"^#include\s*<mne/((?:viz/backends/|ml/backends/)?\w+)/", re.M)
 BRIEF = re.compile(r"@brief\s+(.+?)\s*(?:\*/)?$", re.M)
 NOT_CODE = re.compile(r"^\s*(#|using\b|//|\*|/\*)")
 SNIPPET_MARKER = re.compile(r"^\s*//! \[\w+\]\s*$")
@@ -162,8 +163,8 @@ def example_info(src: Path) -> tuple[list[str], str, dict[str, list[str]]]:
     """(libraries most specific first, brief, {file name: lines}) of one example directory."""
     texts = {p.name: p.read_text(encoding="utf-8") for p in sorted(src.iterdir()) if p.suffix in {".cpp", ".h"}}
     brief = _header_text(texts["main.cpp"])[0].rstrip(".") or src.name
-    # A backend under viz/backends/<name> is filed as viz_<name>
-    used = {m.replace("viz/backends/", "viz_") for text in texts.values() for m in INCLUDE.findall(text)}
+    # A backend under <lib>/backends/<name> is filed as <lib>_<name>
+    used = {m.replace("/backends/", "_") for text in texts.values() for m in INCLUDE.findall(text)}
     return [lib for lib in LIBRARIES if lib in used], brief, {n: t.splitlines() for n, t in texts.items()}
 
 

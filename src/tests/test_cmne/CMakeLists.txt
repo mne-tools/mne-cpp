@@ -41,6 +41,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+# The ONNX backend that CMNE runs its model with, when ONNX Runtime is available (defines MNE_USE_ONNXRUNTIME)
+if(TARGET mne_ml_onnx)
+  target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml_onnx)
+endif()
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
   MACOSX_BUNDLE FALSE

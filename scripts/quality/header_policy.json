@@ -19,6 +19,7 @@
     "mne_lsl",
     "mne_math",
     "mne_ml",
+    "mne_ml_onnx",
     "mne_mna",
     "mne_mri",
     "mne_network",

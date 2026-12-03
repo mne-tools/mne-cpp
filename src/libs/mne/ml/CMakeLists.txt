@@ -7,7 +7,7 @@ project(mne_ml LANGUAGES CXX)
 
 set(SOURCES
   inference_tensor.cpp
-  backends/onnx/onnx_model.cpp
+  inference_backend_registry.cpp
   model_trainer.cpp
   decoding/csp.cpp
   decoding/spoc.cpp
@@ -21,7 +21,7 @@ set(HEADERS
   ml_types.h
   inference_tensor.h
   inference_model.h
-  backends/onnx/onnx_model.h
+  inference_backend_registry.h
   model_trainer.h
   decoding/csp.h
   decoding/spoc.h
@@ -46,47 +46,8 @@ if(NOT WASM)
     target_link_libraries(${PROJECT_NAME} PUBLIC mne_pybridge)
 endif()
 
-# ONNX Runtime (optional — enabled when USE_ONNXRUNTIME=ON and the package was found)
-if(TARGET onnxruntime::onnxruntime)
-    target_link_libraries(${PROJECT_NAME} PRIVATE onnxruntime::onnxruntime)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC MNE_USE_ONNXRUNTIME)
-    message(STATUS "[mne_ml] ONNX Runtime enabled")
-
-    # Copy the ONNX Runtime shared library next to mne_ml, in the build and in the installed SDK, so the runtime
-    # linker can find it (via RPATH on macOS/Linux, or same-directory on Windows).
-    get_target_property(_ort_loc onnxruntime::onnxruntime IMPORTED_LOCATION)
-    if(NOT _ort_loc)
-        get_target_property(_ort_loc onnxruntime::onnxruntime IMPORTED_LOCATION_RELEASE)
-    endif()
-    if(_ort_loc)
-        get_filename_component(_ort_dir "${_ort_loc}" DIRECTORY)
-        if(WIN32)
-            file(GLOB _ort_dlls "${_ort_dir}/*.dll")
-            foreach(_dll ${_ort_dlls})
-                add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_dll}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
-                    COMMENT "Copying ORT DLL: ${_dll}")
-            endforeach()
-            install(FILES ${_ort_dlls} DESTINATION bin COMPONENT runtime)
-        elseif(APPLE)
-            file(GLOB _ort_dylibs "${_ort_dir}/libonnxruntime*.dylib")
-            foreach(_dylib ${_ort_dylibs})
-                add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_dylib}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
-                    COMMENT "Copying ORT dylib: ${_dylib}")
-            endforeach()
-            install(FILES ${_ort_dylibs} DESTINATION lib COMPONENT runtime)
-        else()
-            file(GLOB _ort_sos "${_ort_dir}/libonnxruntime*.so*")
-            foreach(_so ${_ort_sos})
-                add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${_so}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
-                    COMMENT "Copying ORT so: ${_so}")
-            endforeach()
-            install(FILES ${_ort_sos} DESTINATION lib COMPONENT runtime)
-        endif()
-    endif()
-endif()
+# Inference backends are libraries of their own that register with InferenceBackendRegistry (ONNX Runtime:
+# mne_ml_onnx in backends/onnx), so mne_ml and its users link no inference runtime.
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ML_LIBRARY)
 

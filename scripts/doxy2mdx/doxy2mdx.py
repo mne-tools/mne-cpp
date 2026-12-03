@@ -1380,6 +1380,7 @@ _LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
     "connectivity": "connectivity.mdx",
     "channels": "channels.mdx",
     "ml": "ml.mdx",
+    "ml_onnx": "ml_onnx.mdx",
     "stats": "stats.mdx",
     "mna": "mna.mdx",
     "engine": "engine.mdx",

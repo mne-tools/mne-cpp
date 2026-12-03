@@ -15,9 +15,12 @@
  * implementation, the @c cmne Python package (0.2.1). The static @c compute
  * method combines a closed-form dSPM kernel with the contextual re-weighting
  * of Eqs. 9-13: the dSPM estimate is rectified and z-scored (q), and for
- * t >= k an LSTM, run in ONNX Runtime, predicts the next estimate from the
+ * t >= k an LSTM, run through the InferenceModel interface of mne_ml, predicts the next estimate from the
  * previous k contextual estimates b; q_t is weighted by the max-normalised
  * |prediction|. Without a model the paper's control estimate is returned. The
+ * model is loaded with InferenceBackendRegistry, so mne_inv links no inference
+ * runtime: a program that runs CMNE with an ONNX model links mne_ml_onnx and
+ * calls @c mne::register_onnx_backend() first. The
  * @c train_lstm helper drives the Python training pipeline
  * (@c scripts/ml/training/train_cmne_lstm.py) through
  * @ref mne::PythonRunner so the full train-and-deploy cycle is
@@ -114,7 +117,11 @@ public:
      * @param[out] prediction    LSTM prediction (q_t for the first k samples).
      * @param[out] cmne          Contextual estimate b_t.
      *
-     * @return False if the model cannot be loaded, does not fit the data, or there are no more than k samples.
+     * The model is loaded with InferenceBackendRegistry; for an ONNX model the program registers the backend of
+     * mne_ml_onnx first (@c mne::register_onnx_backend()). Without it, the model cannot be loaded.
+     *
+     * @return False if the model cannot be loaded (no registered backend, missing or invalid file), does not
+     *         fit the data, or there are no more than k samples.
      */
     static bool applyCmne(const Eigen::MatrixXd& matDspmData,
                           const std::string& onnxModelPath,

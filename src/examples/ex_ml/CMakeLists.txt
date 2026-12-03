@@ -24,6 +24,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   Eigen3::Eigen
 )
 
+# The ONNX backend of mne_ml, when ONNX Runtime is available (defines MNE_USE_ONNXRUNTIME)
+if(TARGET mne_ml_onnx)
+  target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml_onnx)
+endif()
+
 # Small ONNX fixture (data/make_fixture.py), read from the source tree
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_EX_ML_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 

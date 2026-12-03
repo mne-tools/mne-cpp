@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Export macro of mne_ml — Tensors, model abstraction, ONNX Runtime inference and Python training drivers used across mne-cpp.
+ * @brief    Export macro of mne_ml — Tensors, the inference model interface and its backend registry, and Python training drivers used across mne-cpp.
  *
  * @c MLSHARED_EXPORT marks the public symbols: exported when building the shared library, imported by
  * its clients, and empty in a static build (@c STATICBUILD).

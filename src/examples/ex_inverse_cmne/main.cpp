@@ -23,6 +23,9 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/inv/minimum_norm/cmne.h>
 #include <mne/inv/minimum_norm/cmne_settings.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/onnx_backend.h>
+#endif
 #include <mne/fwd/forward.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
@@ -94,6 +97,9 @@ std::string describePeak(const SourceEstimate& stc, int from, int to)
 int main(int argc, char* argv[])
 {
     QApplication app(argc, argv);
+#ifdef MNE_USE_ONNXRUNTIME
+    mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
+#endif
     QCommandLineParser parser;
     parser.setApplicationDescription("Contextual minimum-norm estimate (CMNE) example");
     parser.addHelpOption();

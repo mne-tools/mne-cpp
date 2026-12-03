@@ -189,6 +189,12 @@
       "untested": [],
       "missing_tests": []
     },
+    "ml_onnx": {
+      "classes": 1,
+      "tested": 1,
+      "untested": [],
+      "missing_tests": []
+    },
     "mna": {
       "classes": 16,
       "tested": 16,

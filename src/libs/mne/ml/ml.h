@@ -10,8 +10,9 @@
  * @brief    Access header of mne_ml, the model interface, tensors, training and decoding, in a single include.
  *
  * mne_ml runs and trains models behind the InferenceModel interface on InferenceTensor data, and decodes brain
- * signals, as mne.decoding does (ml/decoding: CSP, SPoC, SSD, ICA labelling). The ONNX Runtime backend
- * (ml/backends/onnx) is not part of this header.
+ * signals, as mne.decoding does (ml/decoding: CSP, SPoC, SSD, ICA labelling). Inference backends register with
+ * InferenceBackendRegistry; the ONNX Runtime backend is the library mne_ml_onnx (<mne/ml/backends/onnx/ml_onnx.h>),
+ * so mne_ml links no inference runtime.
  */
 
 #ifndef ML_ML_H
@@ -21,6 +22,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "inference_backend_registry.h"
 #include "inference_model.h"
 #include "inference_tensor.h"
 #include "ml_global.h"

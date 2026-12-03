@@ -33,6 +33,9 @@
 #include <mne/engine/nodes/source_estimate_stream.h>
 #include <mne/inv/minimum_norm/cmne.h>
 #include <mne/inv/minimum_norm/cmne_settings.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/onnx_backend.h>
+#endif
 #include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimemultisamplearray.h>
@@ -666,6 +669,10 @@ SourceEstimate RtClustMne::computeCmneInverse(const Evoked& evoked,
         return stcEmpty;
     }
 
+#ifdef MNE_USE_ONNXRUNTIME
+    // CMNE runs its model through the InferenceModel interface; the ONNX backend is registered by its user
+    mne::register_onnx_backend();
+#endif
     CMNESettings cmneSettings;
     cmneSettings.onnxModelPath = sModelCheckpoint.toStdString();
     cmneSettings.lambda2 = static_cast<double>(fLambda2);

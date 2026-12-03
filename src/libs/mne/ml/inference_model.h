@@ -12,10 +12,14 @@
  * @ref mne::InferenceModel is the polymorphic seam between mne-cpp
  * application code and the underlying runtime that actually executes a
  * graph (ONNX Runtime today, potentially LibTorch or a native kernel
- * tomorrow). The interface intentionally exposes only four operations
- * - @c predict, @c save, @c load and the @c modelType / @c taskType
- * descriptors - so any backend can be slotted in without leaking
+ * tomorrow). The interface intentionally exposes only a few operations
+ * - @c predict, @c save, @c load, the @c modelType / @c taskType
+ * descriptors and the exporter's @c metadata - so any backend can be slotted in without leaking
  * runtime-specific types into the public API.
+ *
+ * Backends are registered explicitly with @ref mne::InferenceBackendRegistry
+ * (mne_ml_onnx: @c register_onnx_backend()), so libraries such as mne_inv
+ * load models through this interface without linking a runtime.
  *
  * Inputs and outputs flow through @ref mne::InferenceTensor, the shared
  * N-dimensional float32 carrier, which gives ONNX Runtime a zero-copy
@@ -104,6 +108,20 @@ public:
      * @return The task type this model is configured for.
      */
     virtual ModelTask taskType() const = 0;
+
+    //=========================================================================================================
+    /**
+     * A value stored with the model by the program that exported it (ONNX custom metadata, for example).
+     *
+     * @param[in] key   Metadata key.
+     * @return The value stored under @p key, or an empty string if the model has none.
+     * @since 3.0.0
+     */
+    virtual std::string metadata(const std::string& key) const
+    {
+        static_cast<void>(key);
+        return {};
+    }
 };
 
 } // namespace mne

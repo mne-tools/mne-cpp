@@ -9,19 +9,22 @@
  * @date     October 2026
  * @brief    ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
  *
- * Runs a bundled two-class softmax(x W + b) ONNX model (written by
- * data/make_fixture.py) on two rows and compares the probabilities with the
- * NumPy closed form, then runs a short Python script through ModelTrainer. Exits
- * non-zero on any mismatch.
+ * Registers the ONNX backend of mne_ml_onnx, loads a bundled two-class softmax(x W + b) ONNX model (written by
+ * data/make_fixture.py) through InferenceBackendRegistry, runs it on two rows and compares the probabilities with
+ * the NumPy closed form, then runs a short Python script through ModelTrainer. Without ONNX Runtime, loading the
+ * model is an Unsupported error. Exits non-zero on any mismatch.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_model.h>
-#include <mne/ml/backends/onnx/onnx_model.h>
 #include <mne/ml/inference_tensor.h>
+#ifdef MNE_USE_ONNXRUNTIME
+#include <mne/ml/backends/onnx/ml_onnx.h>
+#endif
 #include <mne/ml/model_trainer.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
@@ -90,11 +93,18 @@ int main(int argc, char* argv[])
                  "InferenceTensor: {2, 3} from Eigen, reshape shares data, matrix() maps it back");
 
 #ifdef MNE_USE_ONNXRUNTIME
+    //! [inference_backend_usage]
+    register_onnx_backend(); // mne_ml_onnx: once per program, before the first model is loaded
+    const Expected<std::unique_ptr<InferenceModel>> found = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
+    //! [inference_backend_usage]
+    ok &= expect(found && (*found)->modelType() == "onnx" && (*found)->metadata("classes") == "rest,task",
+                 "InferenceBackendRegistry: after register_onnx_backend(), .onnx files load as InferenceModel");
+
     //! [onnx_model_usage]
     std::unique_ptr<InferenceModel> model = std::make_unique<ONNXModel>();
     const bool loaded = model->load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
     const InferenceTensor probabilities = model->predict(batch); // shape {2, 2}, one row per sample
-    const std::string classes = static_cast<ONNXModel&>(*model).metadata("classes");
+    const std::string classes = model->metadata("classes");
     //! [onnx_model_usage]
     // NumPy: softmax(x @ W + b) = [[0.6681878, 0.33181223], [0.00235232, 0.9976477]]
     Matrix2f expected;
@@ -148,6 +158,9 @@ int main(int argc, char* argv[])
     }
     //! [ml_onnx_figure]
 #else
+    const Expected<std::unique_ptr<InferenceModel>> missing = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
+    ok &= expect(!missing && missing.error().code == ErrorCode::Unsupported,
+                 "InferenceBackendRegistry: without mne_ml_onnx no backend loads .onnx files (Unsupported)");
     std::println("  skip  ONNXModel (built without ONNX Runtime)");
 #endif
 

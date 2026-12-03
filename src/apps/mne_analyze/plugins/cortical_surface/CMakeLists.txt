@@ -59,6 +59,11 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     anShared
 )
 
+# The ONNX backend that CMNE runs its model with, when ONNX Runtime is available (defines MNE_USE_ONNXRUNTIME)
+if(TARGET mne_ml_onnx)
+  target_link_libraries(${PROJECT_NAME} PRIVATE mne_ml_onnx)
+endif()
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     ANALYZE_CORTICAL_SURFACE_PLUGIN)
 

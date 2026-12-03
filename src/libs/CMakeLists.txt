@@ -86,6 +86,7 @@ add_subdirectory(mne/acq/lsl)
 
 add_subdirectory(mne/mna)
 add_subdirectory(mne/ml)
+add_subdirectory(mne/ml/backends/onnx) # the ONNX Runtime backend of mne_ml; needs ONNX Runtime
 add_subdirectory(mne/stats)
 add_subdirectory(mne/engine)
 

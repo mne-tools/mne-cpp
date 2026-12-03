@@ -9,9 +9,8 @@
  * @date     April 2026
  * @brief    Implementation of @ref mne::ONNXModel including session creation, IO-binding cache and zero-copy predict.
  *
- * The translation unit isolates every direct dependency on the ONNX
- * Runtime C++ API behind @c \#ifdef @c MNE_USE_ONNXRUNTIME, so the
- * library object is buildable even when ORT is absent. The single
+ * The translation unit holds every direct dependency on the ONNX
+ * Runtime C++ API; mne_ml_onnx is built only when ORT is found. The single
  * static @c Ort::Env returned by @ref mne::ONNXModel::ortEnv is
  * shared by all sessions in the process; per-instance @c Ort::Session
  * and @c Ort::MemoryInfo are held in @c std::unique_ptr so the
@@ -35,9 +34,7 @@
 
 #include "onnx_model.h"
 
-#ifdef MNE_USE_ONNXRUNTIME
 #include <onnxruntime_cxx_api.h>
-#endif
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 
@@ -58,13 +55,11 @@ using namespace mne;
 // STATIC HELPERS
 //=============================================================================================================
 
-#ifdef MNE_USE_ONNXRUNTIME
 Ort::Env& ONNXModel::ortEnv()
 {
     static Ort::Env env(ORT_LOGGING_LEVEL_WARNING, "mne-cpp");
     return env;
 }
-#endif
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -85,7 +80,6 @@ ONNXModel::~ONNXModel()
 
 InferenceTensor ONNXModel::predict(const InferenceTensor& input) const
 {
-#ifdef MNE_USE_ONNXRUNTIME
     if (!m_session) {
         throw std::runtime_error("ONNXModel::predict – No ONNX model loaded. Call load() first.");
     }
@@ -127,10 +121,6 @@ InferenceTensor ONNXModel::predict(const InferenceTensor& input) const
     const float* outputData = outputTensors[0].GetTensorData<float>();
 
     return InferenceTensor(outputData, std::move(outputShape));
-#else
-    static_cast<void>(input);
-    throw std::runtime_error("ONNX Runtime not available. Build with -DUSE_ONNXRUNTIME=ON");
-#endif
 }
 
 //=============================================================================================================
@@ -145,7 +135,6 @@ bool ONNXModel::save(const std::string& /*path*/) const
 
 bool ONNXModel::load(const std::string& path)
 {
-#ifdef MNE_USE_ONNXRUNTIME
     m_modelPath = path;
 
     const std::filesystem::path file = mne::path_from_utf8(path);
@@ -205,38 +194,24 @@ bool ONNXModel::load(const std::string& path)
         m_session.reset();
         return false;
     }
-#else
-    m_modelPath = path;
-    mne::Log::warning("ONNXModel::load – Path stored but no ONNX Runtime session created (build with -DUSE_ONNXRUNTIME=ON).");
-    return false;
-#endif
 }
 
 //=============================================================================================================
 
 bool ONNXModel::isLoaded() const
 {
-#ifdef MNE_USE_ONNXRUNTIME
     return m_session != nullptr;
-#else
-    return false;
-#endif
 }
 
 //=============================================================================================================
 
 std::string ONNXModel::metadata(const std::string& key) const
 {
-#ifdef MNE_USE_ONNXRUNTIME
     if (!m_session)
         return {};
     Ort::AllocatorWithDefaultOptions allocator;
     auto value = m_session->GetModelMetadata().LookupCustomMetadataMapAllocated(key.c_str(), allocator);
     return value ? std::string(value.get()) : std::string();
-#else
-    static_cast<void>(key);
-    return {};
-#endif
 }
 
 //=============================================================================================================
