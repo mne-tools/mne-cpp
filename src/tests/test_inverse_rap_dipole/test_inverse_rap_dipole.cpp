@@ -19,8 +19,6 @@
 #include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/inv/hpi/hpi_model_parameters.h>
 #include <mne/inv/hpi/hpi_sensor_set.h>
-#include <mne/inv/inv_meas_data.h>
-#include <mne/inv/inv_meas_data_set.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/fwd/forward.h>
 #include <mne/inv/source_estimate.h>
@@ -377,24 +375,6 @@ private slots:
         for (int i = 0; i < vec.size(); ++i) {
             QVERIFY2(vec(i) >= 0, qPrintable(QString("vec(%1) = %2").arg(i).arg(vec(i))));
         }
-    }
-
-    //=========================================================================
-    // InvMeasData / InvMeasDataSet (C-style inverse)
-    //=========================================================================
-    void mneMeasData_defaultCtor()
-    {
-        InvMeasData data;
-        QCOMPARE(data.nchan, 0);
-        QVERIFY(data.filename.empty());
-    }
-
-    void mneMeasDataSet_defaultCtor()
-    {
-        InvMeasDataSet set;
-        QCOMPARE(set.np, 0);
-        // Default nave is 1 (at least 1 average)
-        QCOMPARE(set.nave, 1);
     }
 
     //=========================================================================

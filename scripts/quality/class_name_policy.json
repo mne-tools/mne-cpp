@@ -39,14 +39,6 @@
       "header": "src/libs/mne/inv/inv_filter_def.h"
     },
     {
-      "name": "InvMeasData",
-      "header": "src/libs/mne/inv/inv_meas_data.h"
-    },
-    {
-      "name": "InvMeasDataSet",
-      "header": "src/libs/mne/inv/inv_meas_data_set.h"
-    },
-    {
       "name": "InvProjOp",
       "header": "src/libs/mne/inv/inv_proj_op.h"
     },

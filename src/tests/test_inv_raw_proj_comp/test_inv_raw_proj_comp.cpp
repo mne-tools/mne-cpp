@@ -7,7 +7,7 @@
 //
 // Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
 //         InvFilterDef,
-//         InvMeasData, InvMeasDataSet
+//         the measured values of the dipole fit (detail::EvokedValues)
 //
 // These tests exercise the complete raw-data pipeline from file opening through
 // buffer loading, projection, compensation, filtering, and data extraction.
@@ -44,8 +44,8 @@
 #include <mne/inv/sss_info.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
-#include <mne/inv/inv_meas_data.h>
-#include <mne/inv/inv_meas_data_set.h>
+#include <mne/inv/dipole_fit/detail/evoked_values.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/named_matrix.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -249,15 +249,11 @@ private slots:
     void rawData_pickData();
     void rawData_setupFilterBufs();
 
-    // ── InvMeasDataSet ──
-    void measDataSet_defaultConstruction();
-    void measDataSet_getValuesAtTime();
-    void measDataSet_getValuesFromChannelData();
-
-    // ── InvMeasData ──
-    void measData_defaultConstruction();
-    void measData_readFromFile();
-    void measData_adjustBaselines();
+    // ── detail::EvokedValues ──
+    void evokedValues_valuesAtTime();
+    void evokedValues_valuesFromChannelData();
+    void evokedValues_pick();
+    void evokedValues_adjustBaseline();
 };
 
 //=============================================================================================================
@@ -875,26 +871,16 @@ void TestMneRawProjComp::rawData_setupFilterBufs()
 }
 
 //=============================================================================================================
-// InvMeasDataSet tests
+// detail::EvokedValues tests
 //=============================================================================================================
 
-void TestMneRawProjComp::measDataSet_defaultConstruction()
+void TestMneRawProjComp::evokedValues_valuesAtTime()
 {
-    InvMeasDataSet ds;
-    QCOMPARE(ds.np, 0);
-    QCOMPARE(ds.nave, 1);
-    QCOMPARE(ds.first, 0);
-    QVERIFY(ds.comment.empty());
-}
-
-void TestMneRawProjComp::measDataSet_getValuesAtTime()
-{
-    InvMeasDataSet ds;
+    detail::EvokedValues ds;
     ds.np = 100;
     ds.nave = 1;
     ds.tmin = 0.0f;
     ds.tstep = 0.01f; // 100 Hz
-    ds.first = 0;
 
     int nch = 3;
     ds.data.resize(ds.np, nch);
@@ -907,7 +893,7 @@ void TestMneRawProjComp::measDataSet_getValuesAtTime()
 
     Eigen::VectorXf values(nch);
     // Get values at time = 0.5s (sample index 50)
-    int result = ds.getValuesAtTime(0.5f, 0.0f, false, values);
+    int result = ds.values_at_time(0.5f, 0.0f, false, values);
     QCOMPARE(result, 0);
 
     // At t=0.5: ch0=0, ch1=0.5, ch2=1.0
@@ -916,7 +902,7 @@ void TestMneRawProjComp::measDataSet_getValuesAtTime()
     QVERIFY(qAbs(values[2] - 1.0f) < 0.01f);
 }
 
-void TestMneRawProjComp::measDataSet_getValuesFromChannelData()
+void TestMneRawProjComp::evokedValues_valuesFromChannelData()
 {
     int nch = 2;
     int nsamp = 200;
@@ -929,54 +915,48 @@ void TestMneRawProjComp::measDataSet_getValuesFromChannelData()
     data.row(1).setConstant(200.0f);
 
     Eigen::VectorXf values(nch);
-    QCOMPARE(InvMeasDataSet::getValuesFromChannelData(0.0f, 0.0f, data, tmin, sfreq, false, values), 0);
+    QCOMPARE(detail::EvokedValues::values_from_channel_data(0.0f, 0.0f, data, tmin, sfreq, false, values), 0);
     QVERIFY(qAbs(values[0] - 100.0f) < 1.0f);
     QVERIFY(qAbs(values[1] - 200.0f) < 1.0f);
 }
 
-//=============================================================================================================
-// InvMeasData tests
-//=============================================================================================================
-
-void TestMneRawProjComp::measData_defaultConstruction()
+void TestMneRawProjComp::evokedValues_pick()
 {
-    InvMeasData md;
-    QCOMPARE(md.nchan, 0);
-    QVERIFY(qFuzzyIsNull(md.sfreq));
-    QCOMPARE(md.nset, 0);
-    QVERIFY(md.filename.empty());
-    QVERIFY(md.current == nullptr);
+    const Evoked evoked = read_evoked(avePath().toStdU16String(), 0, {}, false).value();
+
+    // Without names, all MEG and EEG channels in file order, as floats
+    const auto all = detail::EvokedValues::pick(evoked, {});
+    QVERIFY(all);
+    QCOMPARE(all->np, evoked.last - evoked.first + 1);
+    QCOMPARE(all->nave, evoked.nave);
+    QCOMPARE(all->tmin, static_cast<float>(evoked.first) / static_cast<float>(evoked.info.sfreq));
+    QCOMPARE(all->data.col(0), evoked.data.row(0).transpose().cast<float>());
+
+    // Named channels in the order asked for; a missing one is refused
+    const StringList names{evoked.info.ch_names[2], evoked.info.ch_names[0]};
+    const auto two = detail::EvokedValues::pick(evoked, names);
+    QVERIFY(two);
+    QCOMPARE(two->data.cols(), Index(2));
+    QCOMPARE(two->data.col(0), evoked.data.row(2).transpose().cast<float>());
+    ScopedLogCapture capture;
+    QVERIFY(!detail::EvokedValues::pick(evoked, StringList{"MISSING"}));
+    QVERIFY(capture.contains(Log::Level::Critical, "first missing: MISSING"));
 }
 
-void TestMneRawProjComp::measData_readFromFile()
+void TestMneRawProjComp::evokedValues_adjustBaseline()
 {
-    // Read evoked data from the ave file
-    std::unique_ptr<InvMeasData> md(
-        InvMeasData::mne_read_meas_data(avePath().toStdU16String(), 0, nullptr, nullptr,
-                                        {}, 0));
-    if (md) {
-        QVERIFY(md->nchan > 0);
-        QVERIFY(md->sfreq > 0);
-        QVERIFY(md->nset > 0);
-        QVERIFY(md->current != nullptr);
-    }
-}
+    Evoked evoked = read_evoked(avePath().toStdU16String(), 0, {}, false).value();
+    const MatrixXd before = evoked.data;
+    detail::adjust_baseline(evoked, -0.2f, 0.0f);
 
-void TestMneRawProjComp::measData_adjustBaselines()
-{
-    std::unique_ptr<InvMeasData> md(
-        InvMeasData::mne_read_meas_data(avePath().toStdU16String(), 0, nullptr, nullptr,
-                                        {}, 0));
-    if (md && md->current) {
-        // Store original data
-        MatrixXf origData = md->current->data;
-
-        // Adjust baselines for time range -0.2 to 0.0
-        md->adjust_baselines(-0.2f, 0.0f);
-
-        // Data should have been modified (baselines subtracted)
-        // The change may be subtle for already-baselined data
-        QVERIFY(md->current->baselines.size() > 0 || md->current->data.rows() > 0);
+    // The pre-stimulus mean is gone; each channel moved by a constant; the data are floats
+    const int b2 = -evoked.first; // the samples before 0 s
+    QVERIFY(b2 > 1);
+    for (const Index c : {Index(0), Index(100), evoked.data.rows() - 1}) {
+        QVERIFY(std::abs(evoked.data.row(c).head(b2).mean()) <= 1e-5 * before.row(c).cwiseAbs().maxCoeff());
+        const ArrayXd shift = (before.row(c) - evoked.data.row(c)).array();
+        QVERIFY((shift - shift(0)).abs().maxCoeff() <= 1e-6 * before.row(c).cwiseAbs().maxCoeff());
+        QVERIFY((evoked.data.row(c).cast<float>().cast<double>().array() == evoked.data.row(c).array()).all());
     }
 }
 

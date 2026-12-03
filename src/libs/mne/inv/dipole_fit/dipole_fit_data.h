@@ -61,7 +61,7 @@ class Transform;
 }
 namespace mne
 {
-class InvMeasData;
+class Evoked;
 }
 
 constexpr int COLUMN_NORM_NONE = 0; /**< No column normalization requested. */
@@ -214,14 +214,14 @@ public:
      *
      * @param[in,out] f     Dipole fit data whose noise_orig is used to
      *                       build the weighted noise member.
-     * @param[in]     meas  Measurement data with channel info (may be nullptr).
-     * @param[in]     nave  Number of averages override (< 0 to use meas->current->nave).
-     * @param[in]     sels  Per-channel selection flags (size >= meas->nchan, may be nullptr).
+     * @param[in]     meas  The evoked response with its channels (may be nullptr).
+     * @param[in]     nave  Number of averages override (< 0 to use meas->nave).
+     * @param[in]     sels  Per-channel selection flags, one per channel of @p meas (may be nullptr).
      *
      * @return OK on success, FAIL on error.
      */
     static int select_dipole_fit_noise_cov(DipoleFitData* f,
-                                           mne::InvMeasData* meas,
+                                           const mne::Evoked* meas,
                                            int nave,
                                            const int* sels);
 
@@ -324,7 +324,7 @@ public:
      * @param[in]  time   Time point (s).
      * @param[in]  integ  Integration window (s).
      * @param[in]  fit    Dipole fit workspace.
-     * @param[in]  data   Measurement data read for the fit channels.
+     * @param[in]  data   The evoked response holding the fit channels (picked by name).
      * @param[out] out    Stream the table is written to.
      *
      * @return true on success, false if the time cannot be picked or the channels do not match.
@@ -334,7 +334,7 @@ public:
                              float time,
                              float integ,
                              DipoleFitData& fit,
-                             const mne::InvMeasData& data,
+                             const mne::Evoked& data,
                              std::ostream& out);
 
     //=========================================================================================================

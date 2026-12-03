@@ -20,13 +20,14 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/core/channel_name.h>
+#include <mne/core/evoked.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_filter_def.h>
-#include <mne/inv/inv_meas_data.h>
-#include <mne/inv/inv_meas_data_set.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_raw_info.h>
@@ -382,14 +383,15 @@ void TestFiffRawFormatsPython::mneRawDataNormalisesChannels()
 void TestFiffRawFormatsPython::measDataKeepsTrigger()
 {
     // data/trigger-ave.fif (make_trigger_evoked_fixture.py): STI 014 with cal 2 next to two EEG channels.
-    std::unique_ptr<InvMeasData> meas(InvMeasData::mne_read_meas_data(QStringLiteral(MNE_RAW_FORMATS_DATA_DIR "/trigger-ave.fif").toStdU16String(), 1, nullptr, nullptr, {}, 0));
-    QVERIFY(meas);
-    QCOMPARE(meas->nchan, 2);
-    QCOMPARE(meas->sets.size(), std::size_t(1));
-    VectorXf codes(8);
+    // The trigger channel divided by its calibration gives the codes, as MNE-C's stim14 of the measurement data.
+    const Evoked meas = read_evoked(QStringLiteral(MNE_RAW_FORMATS_DATA_DIR "/trigger-ave.fif").toStdU16String(), 0, {}, false).value();
+    const int sti = mne::channel_index(meas.info.ch_names, "STI 014");
+    QVERIFY(sti >= 0);
+    QCOMPARE(meas.info.chs[sti].cal, 2.0f);
+    VectorXd codes(8);
     codes << 0, 6, 6, 0, 0, 10, 10, 0;
-    QCOMPARE(meas->sets[0]->stim14.size(), 8);
-    QVERIFY((meas->sets[0]->stim14 - codes / 2.0f).cwiseAbs().maxCoeff() < 1e-6f);
+    QCOMPARE(meas.data.cols(), Index(8));
+    QVERIFY((meas.data.row(sti).transpose() / meas.info.chs[sti].cal - codes / 2.0).cwiseAbs().maxCoeff() < 1e-6);
 }
 
 //=============================================================================================================

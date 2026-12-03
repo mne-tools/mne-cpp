@@ -29,6 +29,7 @@ set(SOURCES
     hpi/hpi_signal_model.cpp
     beamformer/beamformer.cpp
     beamformer/detail/beamformer_compute.cpp
+    dipole_fit/detail/evoked_values.cpp
     beamformer/lcmv.cpp
     beamformer/dics.cpp
     sparse/mxne.cpp
@@ -42,8 +43,6 @@ set(SOURCES
     label_time_course.cpp
     vector_source_estimate.cpp
     vol_source_estimate.cpp
-    inv_meas_data.cpp
-    inv_meas_data_set.cpp
     inverse_operator.cpp
     minimum_norm/snr_estimate.cpp
     inv_raw_data.cpp
@@ -82,6 +81,7 @@ set(HEADERS
     hpi/hpi_signal_model.h
     beamformer/beamformer.h
     beamformer/detail/beamformer_compute.h
+    dipole_fit/detail/evoked_values.h
     beamformer/beamformer_settings.h
     beamformer/lcmv.h
     beamformer/dics.h
@@ -96,8 +96,6 @@ set(HEADERS
     label_time_course.h
     vector_source_estimate.h
     vol_source_estimate.h
-    inv_meas_data.h
-    inv_meas_data_set.h
     inverse_operator.h
     minimum_norm/snr_estimate.h
     inv_raw_data.h

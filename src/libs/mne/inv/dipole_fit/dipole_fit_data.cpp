@@ -34,8 +34,8 @@
 #include "ecd.h"
 #include <mne/fwd/fwd_types.h>
 #include <mne/base/log.h>
-#include <mne/inv/inv_meas_data.h>
-#include <mne/inv/inv_meas_data_set.h>
+#include <mne/core/evoked.h>
+#include <mne/inv/dipole_fit/detail/evoked_values.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
@@ -431,7 +431,7 @@ int DipoleFitData::scale_dipole_fit_noise_cov(DipoleFitData* f, int nave)
  * Refactored: select_dipole_fit_noise_cov (dipole_fit_setup.c, SVN MNE)
  */
 int DipoleFitData::select_dipole_fit_noise_cov(DipoleFitData* f,
-                                               InvMeasData* meas,
+                                               const Evoked* meas,
                                                int nave_in,
                                                const int* sels)
 {
@@ -445,7 +445,7 @@ int DipoleFitData::select_dipole_fit_noise_cov(DipoleFitData* f,
         nave = 1;
     else {
         if (nave_in < 0)
-            nave = meas->current->nave;
+            nave = meas->nave;
         else
             nave = nave_in;
     }
@@ -466,8 +466,8 @@ int DipoleFitData::select_dipole_fit_noise_cov(DipoleFitData* f,
                 nmeg++;
             /* Check whether this channel is selected in the measurement */
             bool selected = false;
-            for (int c = 0; c < meas->nchan; c++) {
-                if (mne::iequals(f->noise_orig->names[k], meas->chs[c].ch_name)) {
+            for (int c = 0; c < std::ssize(meas->info.chs); c++) {
+                if (mne::iequals(f->noise_orig->names[k], meas->info.chs[c].ch_name)) {
                     selected = sels[c] != 0;
                     break;
                 }
@@ -836,16 +836,17 @@ bool DipoleFitData::print_fields(const Eigen::Vector3f& rd,
                                  float time,
                                  float integ,
                                  DipoleFitData& fit,
-                                 const InvMeasData& data,
+                                 const Evoked& data,
                                  std::ostream& out)
 {
     const int nch = fit.nmeg + fit.neeg;
-    if (data.nchan != nch || !data.current) {
+    const auto values = detail::EvokedValues::pick(data, std::span(fit.ch_names).first(static_cast<std::size_t>(nch)));
+    if (!values) {
         mne::Log::warning("print_fields: the data do not hold the {} fit channels", nch);
         return false;
     }
     Eigen::VectorXf measured(nch);
-    if (data.current->getValuesAtTime(time, integ, false, measured) == FAIL) {
+    if (values->values_at_time(time, integ, false, measured) == FAIL) {
         mne::Log::warning("Cannot pick time: {:7.1f} ms", 1000 * time);
         return false;
     }

@@ -45,9 +45,7 @@
 #include <mne/channels/channel_derivation.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/channels/layout.h>
-#include <mne/inv/inv_meas_data.h>
 #include <mne/fwd/surface/morph_map.h>
-#include <mne/inv/inv_meas_data_set.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_raw_buf_def.h>
@@ -556,21 +554,6 @@ int main(int argc, char* argv[])
     const int eeg001 = mne::index_of(noiseCov.names, "EEG 001");
     ok &= expect(noiseCov.nfree == 365 && near(noiseCov.data(eeg001, eeg001), 8.784207369943824e-18, 1e-6),
                  std::format("CovDescription: pre-stimulus windows with EEG rejection give nfree {} like mne.compute_covariance", noiseCov.nfree));
-
-    //! [mne_meas_data_usage]
-    // MNE-C measurement container: data set 1 of the evoked file, MEG and EEG channels, time-major
-    std::unique_ptr<InvMeasData> meas(InvMeasData::mne_read_meas_data(aveFile.fileName().toStdU16String(), 1, nullptr, nullptr, {}, 0));
-    const InvMeasDataSet& left = *meas->current;
-    const float meg0113 = left.data(180, 0); // t = 99.9 ms
-    meas->adjust_baselines(-0.2f, 0.0f);
-    VectorXf at100ms(meas->nchan);
-    const bool picked = left.getValuesAtTime(0.1f, 0.0f, false, at100ms) == 0; // linear interpolation between samples
-    //! [mne_meas_data_usage]
-    // mne.read_evokeds(condition=0, baseline=None, proj=False): 366 MEG/EEG channels, 421 samples from -199.8 ms, nave 55;
-    // MEG 0113 at sample 180 -4.74022e-12. MNE-C's baseline window stops before the sample at 0 s (120 samples, not mne's 121):
-    // EEG 001 baseline -9.38499e-06, at 100 ms (interpolated) -1.45063e-06
-    ok &= expect(picked && meas->nchan == 366 && meas->badlist.size() == 2 && left.np == 421 && left.nave == 55 && left.comment == "Left Auditory" && near(left.tmin, -0.19979521315838786, 1e-6) && near(meg0113, -4.740224134628893e-12, 1e-5) && near(at100ms(306), -1.4506279631761285e-06, 1e-4) && near(left.baselines(306), -9.384992481327106e-06, 1e-5),
-                 "InvMeasData/InvMeasDataSet: evoked set, baseline and interpolated values match mne");
 
     //! [mne_sss_data_usage]
     auto sss = SSSInfo::read(sssPath.toStdU16String()); // the SSS block written by mne.preprocessing.maxwell_filter

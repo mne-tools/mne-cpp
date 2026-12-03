@@ -50,8 +50,6 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/inv/inv_meas_data.h>
-#include <mne/inv/inv_meas_data_set.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -355,11 +353,9 @@ void TestDipoleFitPython::bemForwardMatches()
 
     // print_fields lists the prediction in fT for MEG and in uV for EEG, after the same projection
     if (dipole == 0) {
-        std::unique_ptr<InvMeasData> ave(InvMeasData::mne_read_meas_data(m_sampleAve.toStdU16String(), 1, nullptr, nullptr, fitData->ch_names,
-                                                                         fitData->nmeg + fitData->neeg));
-        QVERIFY(ave);
+        const Evoked ave = read_evoked(m_sampleAve.toStdU16String(), 0, {}, false).value();
         std::ostringstream out;
-        QVERIFY(DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.1f, 0.0f, *fitData, *ave, out));
+        QVERIFY(DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.1f, 0.0f, *fitData, ave, out));
         const QStringList lines = QString::fromStdString(out.str()).split('\n', Qt::SkipEmptyParts);
         QCOMPARE(lines.size(), 364);
         VectorXf projected = g * truthMoment(0);
@@ -687,11 +683,9 @@ void TestDipoleFitPython::fitsOneTimePoint()
 void TestDipoleFitPython::printsFields()
 {
     // Sample 0 of the synthetic data is exactly the field of truth dipole 1.
-    std::unique_ptr<InvMeasData> data(InvMeasData::mne_read_meas_data(m_synthAve.toStdU16String(), 1, nullptr, nullptr, m_fitData->ch_names,
-                                                                      m_fitData->nmeg + m_fitData->neeg));
-    QVERIFY(data);
+    const Evoked data = read_evoked(m_synthAve.toStdU16String(), 0, {}, false).value();
     std::ostringstream out;
-    QVERIFY(DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.0f, 0.0f, *m_fitData, *data, out));
+    QVERIFY(DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.0f, 0.0f, *m_fitData, data, out));
     const QStringList lines = QString::fromStdString(out.str()).split('\n', Qt::SkipEmptyParts);
     QCOMPARE(lines.size(), 305);
     double worst = 0.0;
@@ -705,15 +699,14 @@ void TestDipoleFitPython::printsFields()
     QVERIFY2(worst < 1e-2 * 1e15 * m_fields.col(0).cwiseAbs().maxCoeff(), qPrintable(QString::number(worst)));
 
     ScopedLogCapture capture;
-    QVERIFY(!DipoleFitData::print_fields(truthPos(0), truthMoment(0), 10.0f, 0.0f, *m_fitData, *data, out));
+    QVERIFY(!DipoleFitData::print_fields(truthPos(0), truthMoment(0), 10.0f, 0.0f, *m_fitData, data, out));
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "Cannot pick time"), capture.dump().c_str());
 
-    // Data read for a different channel set cannot be compared channel by channel
-    std::unique_ptr<InvMeasData> fewer(InvMeasData::mne_read_meas_data(m_synthAve.toStdU16String(), 1, nullptr, nullptr, m_fitData->ch_names, 10));
-    QVERIFY(fewer);
+    // Data without all fit channels cannot be compared channel by channel
+    const Evoked fewer = data.pick_channels(StringList(m_fitData->ch_names.begin(), m_fitData->ch_names.begin() + 10));
     const std::string before = out.str();
     capture.clear();
-    QVERIFY(!DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.0f, 0.0f, *m_fitData, *fewer, out));
+    QVERIFY(!DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.0f, 0.0f, *m_fitData, fewer, out));
     QVERIFY2(capture.contains(mne::Log::Level::Warning, "do not hold the 305 fit channels"), capture.dump().c_str());
     QCOMPARE(out.str(), before);
 }
@@ -933,18 +926,15 @@ void TestDipoleFitPython::selectsNoiseCov()
 
     constexpr int kN = 25;
     StringList names;
-    InvMeasData meas;
+    Evoked meas;
     for (int k = 0; k < kN; ++k) {
         names.push_back(QStringLiteral("MEG%1").arg(k, 4, 10, QChar(u'0')).toStdString());
         ChannelInfo ch;
         ch.ch_name = names.back();
-        meas.chs.push_back(ch);
+        meas.info.chs.push_back(ch);
     }
-    meas.nchan = kN;
-    meas.sets.push_back(std::make_unique<InvMeasDataSet>());
-    meas.sets.back()->nave = nave;
-    meas.nset = 1;
-    meas.current = meas.sets.back().get();
+    meas.info.nchan = kN;
+    meas.nave = nave;
 
     VectorXd diag = VectorXd::LinSpaced(kN, 1.0, 2.0);
     DipoleFitData fit;

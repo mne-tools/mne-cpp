@@ -11,7 +11,7 @@
  * @brief    Implementation of the sequential ECD-fit driver.
  *
  * Implements the time-bin loop that calls into the Nelder-Mead /
- * guess-grid optimiser, reads averaged or raw data through its InvMeasData and InvRawData
+ * guess-grid optimiser, reads averaged data (Evoked) or raw data (InvRawData)
  * and assembles the per-time-point @ref ECD records into the output
  * @ref Dipole. Refactored from @c fit_dipoles.c / @c fit_dipoles_raw
  * in the MNE-C reference implementation.
@@ -27,7 +27,9 @@
 #include <mne/base/log.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/base/string_utils.h>
-#include <mne/inv/inv_meas_data_set.h>
+#include <mne/core/evoked.h>
+#include <mne/inv/dipole_fit/detail/evoked_values.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -97,7 +99,7 @@ Dipole DipoleFit::calculateFit() const
     fit_data->fit_mag_dipoles = settings->fit_mag_dipoles;
 
     std::unique_ptr<InvRawData> raw;
-    std::unique_ptr<InvMeasData> data;
+    Evoked data;
     ChannelSelection sel;
 
     if (settings->is_raw) {
@@ -132,29 +134,31 @@ Dipole DipoleFit::calculateFit() const
         mne::Log::info("\tOpened raw data file {} : {} MEG and {} EEG", settings->measname, fit_data->nmeg, fit_data->neeg);
     } else {
         mne::Log::info("\n---- Reading data...\n");
-        data = InvMeasData::mne_read_meas_data(mne::path_from_utf8(settings->measname),
-                                               settings->setno,
-                                               nullptr,
-                                               nullptr,
-                                               fit_data->ch_names,
-                                               fit_data->nmeg + fit_data->neeg);
-        if (!data)
+        auto read = read_evoked(mne::path_from_utf8(settings->measname), settings->setno - 1, {}, false);
+        if (!read) {
+            mne::Log::critical("{}", read.error().what());
             return set;
+        }
+        data = std::move(*read);
+        const auto picked = detail::EvokedValues::pick(data, std::span(fit_data->ch_names).first(static_cast<std::size_t>(fit_data->nmeg) + static_cast<std::size_t>(fit_data->neeg)));
+        if (!picked)
+            return set;
+        mne::Log::info("\tData time range: {:8.1f} ... {:8.1f} ms\n", 1000 * picked->tmin, 1000 * (picked->tmin + (picked->np - 1) / static_cast<float>(data.info.sfreq)));
         if (settings->do_baseline)
-            data->adjust_baselines(settings->bmin, settings->bmax);
+            detail::adjust_baseline(data, settings->bmin, settings->bmax);
         else
             mne::Log::info("\tNo baseline setting in effect.");
-        if (settings->tmin < data->current->tmin + settings->integ / 2.0f)
-            settings->tmin = data->current->tmin + settings->integ / 2.0f;
-        if (settings->tmax > data->current->tmin + (data->current->np - 1) * data->current->tstep - settings->integ / 2.0f)
-            settings->tmax = data->current->tmin + (data->current->np - 1) * data->current->tstep - settings->integ / 2.0f;
+        if (settings->tmin < picked->tmin + settings->integ / 2.0f)
+            settings->tmin = picked->tmin + settings->integ / 2.0f;
+        if (settings->tmax > picked->tmin + (picked->np - 1) * picked->tstep - settings->integ / 2.0f)
+            settings->tmax = picked->tmin + (picked->np - 1) * picked->tstep - settings->integ / 2.0f;
         if (settings->tstep < 0)
-            settings->tstep = data->current->tstep;
+            settings->tstep = picked->tstep;
 
         mne::Log::info("\tRead data set {} from {} : {} MEG and {} EEG", settings->setno, settings->measname, fit_data->nmeg, fit_data->neeg);
         if (!settings->noisename.empty()) {
             mne::Log::info("Scaling the noise covariance...");
-            if (DipoleFitData::scale_noise_cov(fit_data.get(), data->current->nave) < 0)
+            if (DipoleFitData::scale_noise_cov(fit_data.get(), picked->nave) < 0)
                 return set;
         }
     }
@@ -177,7 +181,7 @@ Dipole DipoleFit::calculateFit() const
         if (!fit_dipoles_raw(settings->measname, raw.get(), sel, fit_data.get(), guess.get(), settings->tmin, settings->tmax, settings->tstep, settings->integ, settings->verbose, set))
             return set;
     } else {
-        if (!fit_dipoles(settings->measname, data.get(), fit_data.get(), guess.get(), settings->tmin, settings->tmax, settings->tstep, settings->integ, settings->verbose, set))
+        if (!fit_dipoles(settings->measname, data, fit_data.get(), guess.get(), settings->tmin, settings->tmax, settings->tstep, settings->integ, settings->verbose, set))
             return set;
     }
     mne::Log::info("{} dipoles fitted", set.size());
@@ -187,9 +191,12 @@ Dipole DipoleFit::calculateFit() const
 
 //=============================================================================================================
 
-bool DipoleFit::fit_dipoles(const std::string& dataname, InvMeasData* data, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set)
+bool DipoleFit::fit_dipoles(const std::string& dataname, const Evoked& data, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set)
 {
-    Eigen::VectorXf one(data->nchan);
+    const auto values = detail::EvokedValues::pick(data, std::span(fit->ch_names).first(static_cast<std::size_t>(fit->nmeg) + static_cast<std::size_t>(fit->neeg)));
+    if (!values)
+        return false;
+    Eigen::VectorXf one(values->data.cols());
     Dipole set;
     ECD dip;
     constexpr int report_interval = 10;
@@ -200,7 +207,7 @@ bool DipoleFit::fit_dipoles(const std::string& dataname, InvMeasData* data, Dipo
         mne::Log::info("Fitting...");
     for (int s = 0; tmin + s * tstep < tmax; s++) {
         float time = tmin + s * tstep;
-        if (data->current->getValuesAtTime(time, integ, false, one) < 0) {
+        if (values->values_at_time(time, integ, false, one) < 0) {
             mne::Log::warning("Cannot pick time: {:7.1f} ms", 1000.0f * time);
             continue;
         }
@@ -264,7 +271,7 @@ bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, co
             picks = time * sfreq - start;
             stime = start / sfreq;
         }
-        if (InvMeasDataSet::getValuesFromChannelData(time, integ, segment, stime, sfreq, false, one) < 0) {
+        if (detail::EvokedValues::values_from_channel_data(time, integ, segment, stime, sfreq, false, one) < 0) {
             mne::Log::warning("Cannot pick time: {:8.3f} s", time);
             continue;
         }
