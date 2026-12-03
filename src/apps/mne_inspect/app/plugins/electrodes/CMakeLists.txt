@@ -23,10 +23,12 @@ endif()
 
 set(SOURCES
     electrodes.cpp
+    electrode_tables.cpp
 )
 
 set(HEADERS
     electrodes.h
+    electrode_tables.h
 )
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES} ${HEADERS})

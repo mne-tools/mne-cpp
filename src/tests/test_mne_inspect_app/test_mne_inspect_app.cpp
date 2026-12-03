@@ -14,6 +14,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <inspect_project.h>
 #include <mainwindow.h>
 #include <mne/mna/mna_file.h>
 #include <mne/mna/mna_project.h>
@@ -53,6 +54,7 @@ private slots:
     void initTestCase();
     void loadsSubjectDataLikeTheCommandLine();
     void exportsAndReopensProjects();
+    void projectFilesWithoutWindow();
     void loadsFilesThroughTheFileMenu();
 
 private:
@@ -226,6 +228,58 @@ void TestMneInspectApp::exportsAndReopensProjects()
         chooseFile(dir.filePath(name));
         openProject->trigger();
         QCOMPARE(loadedFiles(reopened), expected);
+    }
+}
+
+//=============================================================================================================
+
+void TestMneInspectApp::projectFilesWithoutWindow()
+{
+    QCOMPARE(MNEINSPECT::surfaceKindOf("rh.inflated").hemi, std::string("rh"));
+    QCOMPARE(MNEINSPECT::surfaceKindOf("rh.inflated").type, std::string("inflated"));
+    QCOMPARE(MNEINSPECT::surfaceKindOf("lh.pial").type, std::string("pial"));
+    QCOMPARE(MNEINSPECT::bidsRelativePath("01", "a", mne::MnaFileRole::Bem, "/data/sample-bem.fif"), std::string("sub-01/ses-a/bem/sample-bem.fif"));
+    mne::MnaProject named;
+    named.name = "My Project #2";
+    QCOMPARE(MNEINSPECT::extractionRoot(named), std::filesystem::path("/tmp/mna_my_project_2"));
+
+    // A referenced and an embedded export of two files, opened again
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    QDir dir(tempDir.path());
+    QVERIFY(dir.mkdir("data") && dir.mkdir("projects"));
+    std::vector<MNEINSPECT::LoadedFile> files;
+    for (const auto& [name, role] : {std::pair{"lh.white", mne::MnaFileRole::Surface}, std::pair{"all-trans.fif", mne::MnaFileRole::Transform}}) {
+        QFile file(dir.filePath(QStringLiteral("data/") + name));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(name);
+        files.push_back({file.fileName().toStdString(), role});
+    }
+    for (const bool embed : {false, true}) {
+        const std::filesystem::path projectFile = mne::path_from_utf8(dir.filePath(embed ? "projects/p.mnx" : "projects/p.mna").toStdString());
+        const mne::MnaProject project = MNEINSPECT::buildExportProject(mne::MnaProject(), files, projectFile, embed);
+        const auto& refs = project.subjects.front().sessions.front().recordings.front().files;
+        QCOMPARE(refs.size(), std::size_t(2));
+        QCOMPARE(refs[0].format, std::string("white"));
+        QCOMPARE(refs[0].path, embed ? std::string("sub-User/ses-session-01/anat/lh.white") : std::string("../data/lh.white"));
+        QVERIFY(mne::MnaFile::write(project, projectFile));
+
+        mne::MnaProject reopened = mne::MnaFile::read(projectFile).value();
+        const std::vector<MNEINSPECT::ProjectFile> resolved =
+            MNEINSPECT::resolveProjectFiles(reopened, projectFile, mne::path_from_utf8(dir.filePath("extracted").toStdString()));
+        QCOMPARE(resolved.size(), std::size_t(2));
+        QCOMPARE(resolved[1].role, mne::MnaFileRole::Transform);
+        QCOMPARE(resolved[1].subjectId, std::string("User"));
+        QFile loaded(QString::fromStdString(resolved[1].path));
+        QVERIFY(loaded.open(QIODevice::ReadOnly));
+        QCOMPARE(loaded.readAll(), QByteArray("all-trans.fif"));
+        if (embed) {
+            QVERIFY(resolved[1].path.starts_with(QFileInfo(dir.filePath("extracted")).absoluteFilePath().toStdString()));
+        } else {
+            QCOMPARE(QString::fromStdString(resolved[1].path), QFileInfo(dir.filePath("data/all-trans.fif")).absoluteFilePath());
+            // The opened project references its files absolutely, so it can be written elsewhere
+            QVERIFY(std::filesystem::path(reopened.subjects.front().sessions.front().recordings.front().files[1].path).is_absolute());
+        }
     }
 }
 

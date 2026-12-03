@@ -20,8 +20,6 @@
 #include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/mri/mri_volume.h>
 
-#include <QVector>
-
 #include <memory>
 
 namespace MNEINSPECT

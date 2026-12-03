@@ -18,6 +18,7 @@
 
 #include <mne/base/log.h>
 #include "electrodes.h"
+#include "electrode_tables.h"
 
 #include <mne/bids/bids_implantation.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
@@ -33,12 +34,7 @@
 // QT INCLUDES
 //=============================================================================================================
 
-#include <QByteArray>
-#include <QFile>
 #include <QFileInfo>
-#include <QHash>
-#include <QStringList>
-#include <QTextStream>
 #include <QVector3D>
 
 //=============================================================================================================
@@ -64,20 +60,6 @@ using namespace mne::viz;
 using namespace mne::viz::qt;
 using namespace mne;
 
-namespace
-{
-
-mne::IEEGLeadType parseLeadType(const QString& raw)
-{
-    const QString s = raw.trimmed().toLower();
-    if (s == QLatin1String("strip"))
-        return mne::IEEGLeadType::Strip;
-    if (s == QLatin1String("grid"))
-        return mne::IEEGLeadType::Grid;
-    return mne::IEEGLeadType::Depth;
-}
-
-} // anonymous namespace
 
 //=============================================================================================================
 
@@ -202,73 +184,12 @@ bool ElectrodesPlugin::loadFiff(const QString& path)
 
 bool ElectrodesPlugin::loadCsv(const QString& path)
 {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        Log::warning("ElectrodesPlugin::loadCsv: cannot open {}", path.toStdString());
+    auto implantation = readElectrodeCsv(path.toStdU16String());
+    if (!implantation) {
+        Log::warning("ElectrodesPlugin::loadCsv: {}", implantation.error());
         return false;
     }
-
-    QTextStream in(&file);
-    const QString fallbackLabel = QFileInfo(path).baseName();
-
-    std::vector<mne::IEEGContact> contacts;
-    QHash<QString, mne::IEEGLeadType> declared;
-    QHash<QString, int> leadSize;
-
-    while (!in.atEnd()) {
-        const QString rawLine = in.readLine().trimmed();
-        if (rawLine.isEmpty() || rawLine.startsWith(QLatin1Char('#'))) {
-            continue;
-        }
-
-        const QStringList parts = rawLine.split(QLatin1Char(','), Qt::KeepEmptyParts);
-        if (parts.size() < 4) {
-            continue;
-        }
-
-        // Skip header row if first numeric field is not parseable.
-        bool ok = false;
-        const float x = parts[1].trimmed().toFloat(&ok);
-        if (!ok) {
-            continue;
-        }
-        const float y = parts[2].trimmed().toFloat(&ok);
-        if (!ok) {
-            continue;
-        }
-        const float z = parts[3].trimmed().toFloat(&ok);
-        if (!ok) {
-            continue;
-        }
-
-        const QString name = parts[0].trimmed();
-        const QString lead = (parts.size() >= 5 && !parts[4].trimmed().isEmpty())
-            ? parts[4].trimmed()
-            : fallbackLabel;
-        // The first non-depth declaration for a lead wins
-        if (parts.size() >= 6) {
-            const mne::IEEGLeadType type = parseLeadType(parts[5]);
-            if (!declared.contains(lead) || declared.value(lead) == mne::IEEGLeadType::Depth)
-                declared.insert(lead, type);
-        }
-
-        mne::IEEGContact contact;
-        contact.name = (name.isEmpty() ? QStringLiteral("%1_%2").arg(lead).arg(leadSize.value(lead)) : name).toStdString();
-        contact.position = Eigen::Vector3f(x, y, z);
-        contact.lead = lead.toStdString();
-        contacts.push_back(contact);
-        leadSize[lead] += 1;
-    }
-
-    if (contacts.empty()) {
-        Log::warning("ElectrodesPlugin::loadCsv: no contact rows parsed from {}", path.toStdString());
-        return false;
-    }
-
-    mne::IEEGImplantation implantation(contacts);
-    for (auto it = declared.cbegin(); it != declared.cend(); ++it)
-        implantation.setLeadType(it.key().toStdString(), it.value());
-    rebuild(implantation);
+    rebuild(*implantation);
     m_source = ElectrodeSource::Csv;
     m_sourcePath = path;
     return true;
@@ -349,36 +270,14 @@ void ElectrodesPlugin::handlePick(const PickResult& pick)
 bool ElectrodesPlugin::loadValues(const QString& path)
 {
     m_lastError.clear();
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        m_lastError = QStringLiteral("Cannot open %1").arg(path);
+    const auto read = readContactValues(path.toStdU16String());
+    if (!read) {
+        m_lastError = QString::fromStdString(read.error());
         return false;
     }
-
     QMap<QString, float> values;
-    QTextStream in(&file);
-    bool firstRow = true;
-    int lineNumber = 0;
-    while (!in.atEnd()) {
-        const QString line = in.readLine().trimmed();
-        ++lineNumber;
-        if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
-            continue;
-        }
-        const QStringList parts = line.split(line.contains(QLatin1Char('\t')) ? QLatin1Char('\t') : QLatin1Char(','));
-        bool ok = false;
-        const float value = parts.size() >= 2 ? parts[1].trimmed().toFloat(&ok) : 0.0f;
-        const QString name = parts[0].trimmed();
-        if (!ok || name.isEmpty() || !std::isfinite(value)) {
-            if (firstRow && parts.size() >= 2) {
-                firstRow = false;
-                continue;
-            }
-            m_lastError = QStringLiteral("Line %1 is not 'name, value': %2").arg(lineNumber).arg(line);
-            return false;
-        }
-        firstRow = false;
-        values.insert(name, value);
+    for (const auto& [name, value] : *read) {
+        values.insert(QString::fromStdString(name), value);
     }
 
     QMap<QString, float> matched;

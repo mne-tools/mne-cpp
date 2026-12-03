@@ -17,9 +17,9 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/mri/mri_types.h>
 
-#include <QString>
-
 #include <cmath>
+#include <format>
+#include <string>
 
 using mne::IEEGContact;
 using mne::IEEGImplantation;
@@ -33,20 +33,20 @@ namespace MNEINSPECT
 namespace
 {
 
-IEEGContact makeContact(const QString& name, const QString& lead, const Eigen::Vector3f& position)
+IEEGContact makeContact(const std::string& name, const std::string& lead, const Eigen::Vector3f& position)
 {
     IEEGContact c;
-    c.name = name.toStdString();
-    c.lead = lead.toStdString();
+    c.name = name;
+    c.lead = lead;
     c.position = position;
     return c;
 }
 
-void addLine(std::vector<IEEGContact>& contacts, const QString& lead, const Eigen::Vector3f& origin,
+void addLine(std::vector<IEEGContact>& contacts, const std::string& lead, const Eigen::Vector3f& origin,
              const Eigen::Vector3f& step, int nContacts, int firstNumber)
 {
     for (int i = 0; i < nContacts; ++i)
-        contacts.push_back(makeContact(QStringLiteral("%1%2").arg(lead).arg(i + firstNumber), lead, origin + float(i) * step));
+        contacts.push_back(makeContact(std::format("{}{}", lead, i + firstNumber), lead, origin + float(i) * step));
 }
 
 } // namespace
@@ -54,7 +54,7 @@ void addLine(std::vector<IEEGContact>& contacts, const QString& lead, const Eige
 IEEGImplantation demoOneDepthStrip()
 {
     std::vector<IEEGContact> contacts;
-    addLine(contacts, QStringLiteral("LA"), Eigen::Vector3f::Zero(), Eigen::Vector3f(0.0f, 0.0f, 0.01f), 4, 0);
+    addLine(contacts, "LA", Eigen::Vector3f::Zero(), Eigen::Vector3f(0.0f, 0.0f, 0.01f), 4, 0);
     IEEGImplantation implantation(contacts);
     implantation.setLeadType("LA", IEEGLeadType::Depth);
     return implantation;
@@ -63,12 +63,12 @@ IEEGImplantation demoOneDepthStrip()
 IEEGImplantation demoFourArrayMontage()
 {
     std::vector<IEEGContact> contacts;
-    addLine(contacts, QStringLiteral("LA"), Eigen::Vector3f(-0.035f, 0.010f, 0.0f), Eigen::Vector3f(0.0f, 0.0f, 0.005f), 6, 0);
-    addLine(contacts, QStringLiteral("RA"), Eigen::Vector3f(0.035f, 0.010f, 0.0f), Eigen::Vector3f(0.0f, 0.0f, 0.005f), 6, 0);
-    addLine(contacts, QStringLiteral("LG"), Eigen::Vector3f(-0.020f, -0.020f, 0.030f), Eigen::Vector3f(0.008f, 0.0f, 0.0f), 6, 1);
+    addLine(contacts, "LA", Eigen::Vector3f(-0.035f, 0.010f, 0.0f), Eigen::Vector3f(0.0f, 0.0f, 0.005f), 6, 0);
+    addLine(contacts, "RA", Eigen::Vector3f(0.035f, 0.010f, 0.0f), Eigen::Vector3f(0.0f, 0.0f, 0.005f), 6, 0);
+    addLine(contacts, "LG", Eigen::Vector3f(-0.020f, -0.020f, 0.030f), Eigen::Vector3f(0.008f, 0.0f, 0.0f), 6, 1);
     for (int r = 0; r < 4; ++r) {
         for (int c = 0; c < 4; ++c)
-            contacts.push_back(makeContact(QStringLiteral("RG%1").arg(r * 4 + c + 1), QStringLiteral("RG"),
+            contacts.push_back(makeContact(std::format("RG{}", r * 4 + c + 1), "RG",
                                            Eigen::Vector3f(0.010f + 0.006f * float(c), -0.020f + 0.006f * float(r), 0.030f)));
     }
     IEEGImplantation implantation(contacts);
@@ -129,7 +129,7 @@ std::unique_ptr<MRIVolume> demoMriSlab(int dim)
         slice.dimx = vol->xsize * 1e-3f; // metres per pixel
         slice.dimy = vol->ysize * 1e-3f;
         slice.scale = 1.0f;
-        slice.pixelsFloat.resize(static_cast<qsizetype>(dim) * dim);
+        slice.pixelsFloat.resize(static_cast<std::size_t>(dim) * static_cast<std::size_t>(dim));
 
         for (int j = 0; j < dim; ++j) {
             for (int i = 0; i < dim; ++i) {

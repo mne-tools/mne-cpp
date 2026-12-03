@@ -22,6 +22,7 @@
 #include "pickreadoutmodel.h"
 #include <mne/mna/mna_types.h>
 #include <mne/mna/mna_project.h>
+#include "inspect_project.h"
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 
 //=============================================================================================================
@@ -175,6 +176,11 @@ private:
      * Track a loaded file path and its role for later export.
      */
     void trackLoadedFile(const QString& path, int role);
+
+    /**
+     * @return The loaded files with their roles, for the project export.
+     */
+    std::vector<MNEINSPECT::LoadedFile> loadedFiles() const;
 
     /**
      * Unload data of the given role from the 3D scene.

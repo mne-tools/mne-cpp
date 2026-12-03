@@ -63,7 +63,6 @@
 #include <QFile>
 #include <QDir>
 #include <QFileInfo>
-#include <QRegularExpression>
 #include <QScrollArea>
 #include <QProgressBar>
 #include <QGridLayout>
@@ -109,6 +108,7 @@
 using namespace mne;
 using namespace mne::viz;
 using namespace mne::viz::qt;
+using namespace MNEINSPECT;
 
 //=============================================================================================================
 // OVERLAY COLOR BAR
@@ -192,44 +192,6 @@ private:
     float m_fmax = 1.0f;
     Colormap m_cmap = Colormap::Sequential;
 };
-
-//=============================================================================================================
-// BIDS HELPERS
-//=============================================================================================================
-
-/**
- * Map an MnaFileRole to a BIDS-like subdirectory.
- */
-static QString bidsSubdirForRole(MnaFileRole role)
-{
-    switch (role) {
-        case MnaFileRole::Surface:
-        case MnaFileRole::Annotation:
-            return QStringLiteral("anat");
-        case MnaFileRole::Bem:
-        case MnaFileRole::SourceSpace:
-            return QStringLiteral("bem");
-        case MnaFileRole::Digitizer:
-        case MnaFileRole::Transform:
-        case MnaFileRole::Evoked:
-            return QStringLiteral("meg");
-        case MnaFileRole::SourceEstimate:
-            return QStringLiteral("source");
-        default:
-            return QStringLiteral("other");
-    }
-}
-
-/**
- * Build a BIDS-like relative path: sub-<subj>/ses-<sess>/<modality>/<filename>
- */
-static std::string bidsBuildRelPath(const std::string& subjId, const std::string& sessId,
-                                    MnaFileRole role, const QString& fileName)
-{
-    return QStringLiteral("sub-%1/ses-%2/%3/%4")
-        .arg(QString::fromStdString(subjId), QString::fromStdString(sessId), bidsSubdirForRole(role), QFileInfo(fileName).fileName())
-        .toStdString();
-}
 
 /** @return @p path as a std::filesystem path. */
 static std::filesystem::path fsPath(const QString& path)
@@ -1004,32 +966,8 @@ void MainWindow::setupConnections()
     connect(m_actExportProject, &QAction::triggered, [this]() {
 #ifdef WASMBUILD
         // WASM always exports as .mnx with embedded data
-        MnaProject proj;
-        proj.name = "MNE Inspect Export";
+        MnaProject proj = buildExportProject(MnaProject(), loadedFiles(), std::filesystem::path(), true);
         proj.description = "Exported from MNE Inspect (WASM)";
-
-        MnaSubject subj;
-        subj.id = "User";
-        MnaSession session;
-        session.id = "session-01";
-        MnaRecording rec;
-        rec.id = "recording-01";
-
-        for (const auto& entry : m_loadedFiles) {
-            MnaFileRef ref;
-            ref.role = static_cast<MnaFileRole>(entry.second);
-            ref.path = bidsBuildRelPath(subj.id, session.id, ref.role, entry.first);
-            ref.format = QFileInfo(entry.first).suffix().toStdString();
-            if (const Expected<void> embedded = ref.embed(fsPath(entry.first)); !embedded) {
-                Log::warning("Cannot embed {} {}", entry.first.toStdString(), embedded.error().what());
-                continue;
-            }
-            rec.files.push_back(std::move(ref));
-        }
-
-        session.recordings.push_back(std::move(rec));
-        subj.sessions.push_back(std::move(session));
-        proj.subjects.push_back(std::move(subj));
 
         const std::vector<std::byte> out = MnaFile::to_mnx(proj);
         QFileDialog::saveFileContent(QByteArray(reinterpret_cast<const char*>(out.data()), static_cast<qsizetype>(out.size())), "project.mnx");
@@ -2501,6 +2439,18 @@ void MainWindow::updateViewportCheckboxes(int count)
 
 //=============================================================================================================
 
+std::vector<LoadedFile> MainWindow::loadedFiles() const
+{
+    std::vector<LoadedFile> files;
+    files.reserve(static_cast<std::size_t>(m_loadedFiles.size()));
+    for (const auto& entry : m_loadedFiles) {
+        files.push_back({entry.first.toStdString(), static_cast<MnaFileRole>(entry.second)});
+    }
+    return files;
+}
+
+//=============================================================================================================
+
 void MainWindow::trackLoadedFile(const QString& path, int role)
 {
     if (path.isEmpty())
@@ -2572,138 +2522,90 @@ void MainWindow::importMnaProject(const QString& path)
         return;
     }
     MnaProject& proj = *read;
-    const QString projectName = QString::fromStdString(proj.name);
+    Log::info("Importing MNA project: {}", proj.name);
 
-    Log::info("Importing MNA project: {}", projectName.toStdString());
-    const QString projectDir = QFileInfo(path).absolutePath();
+    // Embedded files are extracted, external ones resolved against the project's directory
+    for (const ProjectFile& file : resolveProjectFiles(proj, fsPath(path), extractionRoot(proj))) {
+        const QString filePath = QString::fromStdString(file.path);
+        const QString refPath = QString::fromStdString(file.refPath);
+        const QString subjectId = QString::fromStdString(file.subjectId);
+        trackLoadedFile(filePath, static_cast<int>(file.role));
 
-    // Create a unique extraction root under /tmp using the project name
-    const QString extractRoot = QStringLiteral("/tmp/mna_") +
-        projectName.toLower().replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("_"));
-
-    // Collect all file refs from all subjects/sessions/recordings
-    for (const MnaSubject& subj : proj.subjects) {
-        for (const MnaSession& sess : subj.sessions) {
-            for (const MnaRecording& rec : sess.recordings) {
-                for (const MnaFileRef& ref : rec.files) {
-                    const QString refPath = QString::fromStdString(ref.path);
-                    // Resolve the file: embedded → extract to BIDS tree, external → resolve relative path
-                    QString filePath;
-                    if (ref.embedded && !ref.data.empty()) {
-                        // Preserve BIDS directory structure: <extractRoot>/<ref.path>
-                        filePath = extractRoot + QStringLiteral("/") + refPath;
-                        QDir().mkpath(QFileInfo(filePath).absolutePath());
-                        if (!write_file_bytes(fsPath(filePath), ref.data)) {
-                            Log::warning("Failed to extract embedded file: {}", refPath.toStdString());
-                            continue;
-                        }
-                    } else {
-                        // Resolve relative path against the project file directory
-                        // Resolve ".." lexically, as written; the OS would follow symlinks out of the project folder
-                        filePath = QDir::cleanPath(QDir(projectDir).filePath(refPath));
-                        if (!QFile::exists(filePath)) {
-                            Log::warning("Referenced file not found: {}", filePath.toStdString());
-                            continue;
-                        }
-                    }
-
-                    trackLoadedFile(filePath, static_cast<int>(ref.role));
-
-                    // Dispatch to the appropriate loader based on role
-                    switch (ref.role) {
-                        case MnaFileRole::Surface: {
-                            QString fn = QFileInfo(filePath).fileName();
-                            QString hemi = fn.contains("lh.") ? "lh" : (fn.contains("rh.") ? "rh" : "lh");
-                            QString type = "pial";
-                            if (fn.contains("inflated"))
-                                type = "inflated";
-                            else if (fn.contains("white"))
-                                type = "white";
-                            else if (fn.contains("orig"))
-                                type = "orig";
-                            FreeSurferSurface surf(filePath.toStdU16String());
-                            if (!surf.empty()) {
-                                m_model->addSurface(QString::fromStdString(subj.id), hemi, type, surf);
-                                m_surfGroup->setEnabled(true);
-                                Log::info("Imported surface: {}", fn.toStdString());
-                            }
-                            break;
-                        }
-                        case MnaFileRole::Annotation: {
-                            QString fn = QFileInfo(filePath).fileName();
-                            QString hemi = fn.contains("lh.") ? "lh" : (fn.contains("rh.") ? "rh" : "lh");
-                            FreeSurferAnnotation annot(filePath.toStdU16String());
-                            if (!annot.empty()) {
-                                m_model->addAnnotation(QString::fromStdString(subj.id), hemi, annot);
-                                Log::info("Imported annotation: {}", fn.toStdString());
-                            }
-                            break;
-                        }
-                        case MnaFileRole::Bem:
-                            loadBem(QString::fromStdString(subj.id), filePath);
-                            Log::info("Imported BEM: {}", refPath.toStdString());
-                            break;
-                        case MnaFileRole::Digitizer:
-                            if (m_brainView->loadSensors(filePath.toStdU16String())) {
-                                m_sensorGroup->setEnabled(true);
-                                m_showMegCheck->setEnabled(true);
-                                m_showEegCheck->setEnabled(true);
-                                m_showDigCheck->setEnabled(true);
-                                m_showHelmetCheck->setEnabled(true);
-                                m_helmetShapeCombo->setEnabled(true);
-                                Log::info("Imported digitizer: {}", refPath.toStdString());
-                            }
-                            break;
-                        case MnaFileRole::Transform:
-                            m_brainView->loadTransformation(filePath.toStdU16String());
-                            Log::info("Imported transformation: {}", refPath.toStdString());
-                            break;
-                        case MnaFileRole::SourceSpace:
-                            if (m_brainView->loadSourceSpace(filePath.toStdU16String())) {
-                                m_srcSpaceGroup->setEnabled(true);
-                                m_showSrcSpaceCheck->setEnabled(true);
-                                m_showSrcSpaceCheck->setChecked(false);
-                                m_brainView->setSourceSpaceVisible(false);
-                                Log::info("Imported source space: {}", refPath.toStdString());
-                            }
-                            break;
-                        case MnaFileRole::SourceEstimate:
-                            addStcEntry(filePath, m_stcCombo->count() == 0);
-                            Log::info("Imported STC: {}", refPath.toStdString());
-                            break;
-                        case MnaFileRole::Evoked: {
-                            const std::vector<std::string> sets = BrainView::probeEvokedSets(filePath.toStdU16String());
-                            m_evokedSetCombo->blockSignals(true);
-                            m_evokedSetCombo->clear();
-                            if (!sets.empty()) {
-                                for (const std::string& set : sets)
-                                    m_evokedSetCombo->addItem(QString::fromStdString(set));
-                                m_evokedSetCombo->setEnabled(sets.size() > 1);
-                                m_evokedSetCombo->setCurrentIndex(0);
-                            }
-                            m_evokedSetCombo->blockSignals(false);
-                            m_evokedSetCombo->setProperty("evokedPath", filePath);
-                            m_brainView->loadSensorField(filePath.toStdU16String(), 0);
-                            Log::info("Imported evoked: {}", refPath.toStdString());
-                            break;
-                        }
-                        default:
-                            Log::info("Preserving foreign file with role: {} {}", QString::fromUtf8(to_string(ref.role)).toStdString(), refPath.toStdString());
-                            break;
-                    }
+        // Dispatch to the appropriate loader based on role
+        switch (file.role) {
+            case MnaFileRole::Surface: {
+                const std::string fn = utf8_from_path(path_from_utf8(file.path).filename());
+                const SurfaceKind kind = surfaceKindOf(fn);
+                FreeSurferSurface surf(filePath.toStdU16String());
+                if (!surf.empty()) {
+                    m_model->addSurface(subjectId, QString::fromStdString(kind.hemi), QString::fromStdString(kind.type), surf);
+                    m_surfGroup->setEnabled(true);
+                    Log::info("Imported surface: {}", fn);
                 }
+                break;
             }
+            case MnaFileRole::Annotation: {
+                const std::string fn = utf8_from_path(path_from_utf8(file.path).filename());
+                FreeSurferAnnotation annot(filePath.toStdU16String());
+                if (!annot.empty()) {
+                    m_model->addAnnotation(subjectId, QString::fromStdString(surfaceKindOf(fn).hemi), annot);
+                    Log::info("Imported annotation: {}", fn);
+                }
+                break;
+            }
+            case MnaFileRole::Bem:
+                loadBem(subjectId, filePath);
+                Log::info("Imported BEM: {}", refPath.toStdString());
+                break;
+            case MnaFileRole::Digitizer:
+                if (m_brainView->loadSensors(filePath.toStdU16String())) {
+                    m_sensorGroup->setEnabled(true);
+                    m_showMegCheck->setEnabled(true);
+                    m_showEegCheck->setEnabled(true);
+                    m_showDigCheck->setEnabled(true);
+                    m_showHelmetCheck->setEnabled(true);
+                    m_helmetShapeCombo->setEnabled(true);
+                    Log::info("Imported digitizer: {}", refPath.toStdString());
+                }
+                break;
+            case MnaFileRole::Transform:
+                m_brainView->loadTransformation(filePath.toStdU16String());
+                Log::info("Imported transformation: {}", refPath.toStdString());
+                break;
+            case MnaFileRole::SourceSpace:
+                if (m_brainView->loadSourceSpace(filePath.toStdU16String())) {
+                    m_srcSpaceGroup->setEnabled(true);
+                    m_showSrcSpaceCheck->setEnabled(true);
+                    m_showSrcSpaceCheck->setChecked(false);
+                    m_brainView->setSourceSpaceVisible(false);
+                    Log::info("Imported source space: {}", refPath.toStdString());
+                }
+                break;
+            case MnaFileRole::SourceEstimate:
+                addStcEntry(filePath, m_stcCombo->count() == 0);
+                Log::info("Imported STC: {}", refPath.toStdString());
+                break;
+            case MnaFileRole::Evoked: {
+                const std::vector<std::string> sets = BrainView::probeEvokedSets(filePath.toStdU16String());
+                m_evokedSetCombo->blockSignals(true);
+                m_evokedSetCombo->clear();
+                if (!sets.empty()) {
+                    for (const std::string& set : sets)
+                        m_evokedSetCombo->addItem(QString::fromStdString(set));
+                    m_evokedSetCombo->setEnabled(sets.size() > 1);
+                    m_evokedSetCombo->setCurrentIndex(0);
+                }
+                m_evokedSetCombo->blockSignals(false);
+                m_evokedSetCombo->setProperty("evokedPath", filePath);
+                m_brainView->loadSensorField(filePath.toStdU16String(), 0);
+                Log::info("Imported evoked: {}", refPath.toStdString());
+                break;
+            }
+            default:
+                Log::info("Preserving foreign file with role: {} {}", to_string(file.role), file.refPath);
+                break;
         }
     }
-
-    // Resolve all non-embedded file ref paths to absolute before storing,
-    // so we can re-relativize correctly when saving to a different location.
-    for (auto& s : proj.subjects)
-        for (auto& se : s.sessions)
-            for (auto& r : se.recordings)
-                for (auto& f : r.files)
-                    if (!f.embedded)
-                        f.path = QDir(projectDir).absoluteFilePath(QString::fromStdString(f.path)).toStdString();
 
     m_loadedMnaProject = std::move(proj);
 
@@ -2715,90 +2617,8 @@ void MainWindow::importMnaProject(const QString& path)
 
 void MainWindow::exportMnaProject(const QString& path, bool embedData)
 {
-    // ── Enriching mode: start from loaded project to preserve foreign data ──
-    // Roles that mne_inspect owns and will replace with current state
-    static const std::set<MnaFileRole> ownedRoles = {
-        MnaFileRole::Surface,
-        MnaFileRole::Annotation,
-        MnaFileRole::Bem,
-        MnaFileRole::Digitizer,
-        MnaFileRole::Transform,
-        MnaFileRole::SourceSpace,
-        MnaFileRole::SourceEstimate,
-        MnaFileRole::Evoked};
-
-    MnaProject proj;
-    const bool hasBase = !m_loadedMnaProject.subjects.empty();
-    const QString projectDir = QFileInfo(path).absolutePath();
-
-    if (hasBase) {
-        // Preserve all metadata, pipeline, and subject structure from the loaded project
-        proj = m_loadedMnaProject;
-        proj.modified = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now());
-
-        // Strip only our owned roles from the first recording; keep everything else
-        if (!proj.subjects.empty() && !proj.subjects[0].sessions.empty() && !proj.subjects[0].sessions[0].recordings.empty()) {
-            auto& files = proj.subjects[0].sessions[0].recordings[0].files;
-            std::erase_if(files, [](const MnaFileRef& r) { return ownedRoles.contains(r.role); });
-
-            // Re-serialize foreign refs for the target format
-            for (auto& ref : files) {
-                const QString refPath = QString::fromStdString(ref.path);
-                if (embedData) {
-                    if (!ref.embedded && !ref.path.empty() && ref.embed(fsPath(refPath))) {
-                        ref.path = proj.subjects[0].id + "/" + proj.subjects[0].sessions[0].id + "/passthrough/" + QFileInfo(refPath).fileName().toStdString();
-                    }
-                } else {
-                    if (ref.embedded && !ref.data.empty()) {
-                        const QString outPath = projectDir + QDir::separator() + QFileInfo(refPath).fileName();
-                        if (ref.extract(fsPath(outPath))) {
-                            ref.path = QDir(projectDir).relativeFilePath(outPath).toStdString();
-                        }
-                    } else if (!ref.embedded) {
-                        ref.path = QDir(projectDir).relativeFilePath(refPath).toStdString();
-                    }
-                }
-            }
-        }
-    } else {
-        // Brand-new project — create minimal structure
-        proj.name = "MNE Inspect Export";
-        proj.description = "Exported from MNE Inspect";
-
-        MnaSubject subj;
-        subj.id = "User";
-        MnaSession session;
-        session.id = "session-01";
-        session.recordings.emplace_back().id = "recording-01";
-        subj.sessions.push_back(std::move(session));
-        proj.subjects.push_back(std::move(subj));
-    }
-
-    // Reference to the first recording where we add our files
-    auto& rec = proj.subjects[0].sessions[0].recordings[0];
-
-    // Add current owned file refs
-    for (const auto& entry : m_loadedFiles) {
-        MnaFileRef ref;
-        ref.role = static_cast<MnaFileRole>(entry.second);
-        ref.format = QFileInfo(entry.first).suffix().toStdString();
-
-        if (embedData) {
-            ref.path = bidsBuildRelPath(proj.subjects[0].id,
-                                        proj.subjects[0].sessions[0].id,
-                                        ref.role, entry.first);
-            if (const Expected<void> embedded = ref.embed(fsPath(entry.first)); !embedded) {
-                Log::warning("Cannot embed {} {}", entry.first.toStdString(), embedded.error().what());
-                continue;
-            }
-        } else {
-            ref.path = QDir(projectDir).relativeFilePath(entry.first).toStdString();
-            ref.embedded = false;
-            ref.size_bytes = QFileInfo(entry.first).size();
-        }
-
-        rec.files.push_back(std::move(ref));
-    }
+    // Enriching mode: an opened project keeps its foreign data, the loaded files replace the roles MNE Inspect owns
+    MnaProject proj = buildExportProject(m_loadedMnaProject, loadedFiles(), fsPath(path), embedData);
 
     if (const Expected<void> written = MnaFile::write(proj, fsPath(path)); written) {
         m_loadedMnaProject = std::move(proj);

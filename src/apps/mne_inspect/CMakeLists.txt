@@ -51,11 +51,13 @@ endif()
 #---------------------------------------------------------------------------
 set(MNE_INSPECT_CORE_SOURCES
     app/mainwindow.cpp
+    app/inspect_project.cpp
     app/pickreadoutmodel.cpp
 )
 
 set(MNE_INSPECT_CORE_HEADERS
     app/mainwindow.h
+    app/inspect_project.h
     app/pickreadoutmodel.h
 )
 
@@ -99,9 +101,6 @@ target_include_directories(mne_inspect_demo_fixtures PUBLIC
 )
 
 target_link_libraries(mne_inspect_demo_fixtures PUBLIC
-    Qt${QT_VERSION_MAJOR}::Core
-    Qt${QT_VERSION_MAJOR}::Gui
-    mne_viz_qt
     mne_channels
     mne_mri
     mne_io

@@ -585,23 +585,22 @@
         }
       },
       "mne_inspect": {
-        "tokens": 1264,
-        "non_ui_tokens": 11,
-        "non_ui_files": 2,
+        "tokens": 1173,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
         "modules": [
           "Core",
           "Gui",
           "Widgets"
         ],
         "by_category": {
-          "containers": 11,
-          "files": 106,
-          "global": 48,
+          "containers": 9,
+          "files": 77,
+          "global": 46,
           "gui": 49,
           "objects_signals": 49,
           "other": 571,
-          "regex": 1,
-          "strings": 424,
+          "strings": 367,
           "time": 5
         }
       },

@@ -16,6 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <electrode_tables.h>
 #include <electrodes.h>
 
 #include <mne/viz/brain/electrodeobject.h>
@@ -31,6 +32,7 @@
 //=============================================================================================================
 
 #include <QDataStream>
+#include <QFile>
 #include <QObject>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -83,6 +85,7 @@ private slots:
     void emptyOnConstruction();
     void setImplantationReplacesGeometry();
     void csvLoadGroupsByArrayLabel();
+    void csvTableWithoutWindow();
     void bidsLoadGroupsLeadsByName();
     void loadValuesMatchesContacts();
     void bidsLoadConvertsScannerRas();
@@ -157,6 +160,42 @@ void TestElectrodesPlugin::csvLoadGroupsByArrayLabel()
     QCOMPARE(leads[1].name, std::string("GRID"));
     QCOMPARE(leads[1].type, IEEGLeadType::Grid);
     QCOMPARE(leads[1].contacts.size(), 3);
+}
+
+//=============================================================================================================
+
+void TestElectrodesPlugin::csvTableWithoutWindow()
+{
+    // Rows without lead go to the file's lead, unnamed contacts are numbered in their lead, a strip declaration
+    // wins over an earlier depth one, and rows without numbers (headers) are skipped
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("implant.v2.csv"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Text));
+    file.write("name,x,y,z,lead,type\n"
+               " A1 , 0.001 , 0 , 0 \r\n"
+               ",0.002,0,0\n"
+               "S1,0,0.01,0,STRIP,depth\n"
+               "S2,0,0.02,0,STRIP,strip\n"
+               "S3,0,0.03,0,STRIP,grid\n"
+               "bad,x,0,0\n");
+    file.close();
+
+    const auto implantation = ELECTRODESPLUGIN::readElectrodeCsv(path.toStdU16String());
+    QVERIFY(implantation);
+    const std::vector<IEEGLead>& leads = implantation->leads();
+    QCOMPARE(leads.size(), std::size_t(2));
+    QCOMPARE(leads[0].name, std::string("implant"));
+    QCOMPARE(leads[0].contacts.size(), std::size_t(2));
+    QCOMPARE(implantation->contacts()[0].name, std::string("A1"));
+    QCOMPARE(implantation->contacts()[1].name, std::string("implant_1"));
+    QCOMPARE(leads[1].type, IEEGLeadType::Strip);
+
+    QVERIFY(!ELECTRODESPLUGIN::readElectrodeCsv(dir.filePath(QStringLiteral("missing.csv")).toStdU16String()));
+    const auto values = ELECTRODESPLUGIN::readContactValues(path.toStdU16String());
+    QVERIFY(!values);
+    QVERIFY(values.error().starts_with("Line 3")); // the unnamed row
 }
 
 //=============================================================================================================
