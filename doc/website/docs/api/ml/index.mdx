@@ -8,13 +8,18 @@ sidebar_position: 0
 # Machine Learning Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/ml`
+
 The `mne_ml` library (namespace `mne`) provides machine learning infrastructure for MNE-CPP: the `InferenceModel` interface for pre-trained networks with a registry of inference backends, tensor data structures, a launcher for Python training scripts and, in `ml/decoding`, the spatial decoders of `mne.decoding` (CSP, SPoC, SSD) and ICA component labelling. Classical estimators live in the libraries that use them, such as the covariance shrinkage in `mne_stats` and the Local Outlier Factor in `mne_dsp`. The primary use case is [CMNE](/docs/manual/glossary#general-concepts) (Contextual Minimum-Norm Estimate) inference, where an LSTM network trained in Python is deployed via ONNX Runtime in C++.
 
 `mne_ml` runs no model itself and links no inference runtime. ONNX Runtime is the backend library [`mne_ml_onnx`](../ml-onnx/index.mdx) (`ml/backends/onnx`), which a program links and registers explicitly; code that uses models only through `InferenceModel`, such as the contextual minimum norm of `mne_inv`, needs neither.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_ml)
-target_link_libraries(my_app PRIVATE mne_ml_onnx) # to run ONNX models
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS ml)
+target_link_libraries(my_app PRIVATE MNE-CPP::ml)
+```
+
+```cpp
+#include <mne/ml/ml.h>   // the whole library
 ```
 
 Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Eigen3. No Qt and no ONNX Runtime.

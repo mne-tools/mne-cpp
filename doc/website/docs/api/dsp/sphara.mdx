@@ -23,23 +23,23 @@ SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2016-2026 MNE-CPP Authors.
 
 SPHARA represents a discrete EEG / MEG sensor montage as a triangulated manifold and decomposes its spatial degrees of freedom into the eigen- functions of the discrete Laplace–Beltrami operator on that mesh. Truncating the expansion at the lowest `iNBaseFct` harmonics suppresses high spatial frequencies that are dominated by sensor noise and reference artefacts, giving a denoising / smoothing projector that is the spatial-domain analogue of a low-pass filter.
 
-`makeSpharaProjector` assembles the dense (iOperatorDim × iOperatorDim) projection matrix from a stack of pre-computed basis functions. The `vecIndices` argument maps the rows of the basis-function matrix back to channel indices in the full data matrix, and `iSkip` lets a single basis set be reused for interleaved sensor triplets such as the Neuromag / MEGIN VectorView gradiometer pairs.
+`make_sphara_projector` assembles the dense (iOperatorDim × iOperatorDim) projection matrix from a stack of pre-computed basis functions. The `vecIndices` argument maps the rows of the basis-function matrix back to channel indices in the full data matrix, and `iSkip` lets a single basis set be reused for interleaved sensor triplets such as the Neuromag / MEGIN VectorView gradiometer pairs.
 
 Reference: Graichen U. et al., NeuroImage 86 (2014) 467–478.
 
 ```cpp title="src/examples/ex_dsp_analysis/main.cpp"
-const VectorXi channels = (VectorXi(3) << 1, 3, 5).finished();         // rows the basis belongs to
-const MatrixXd projector = makeSpharaProjector(basis, channels, 6, 1); // keep the first basis function
+const VectorXi channels = (VectorXi(3) << 1, 3, 5).finished();           // rows the basis belongs to
+const MatrixXd projector = make_sphara_projector(basis, channels, 6, 1); // keep the first basis function
 ```
 
 ---
 
 ## Functions
 
-### makeSpharaProjector(matBaseFct, vecIndices, iOperatorDim, iNBaseFct, iSkip)
+### make_sphara_projector(matBaseFct, vecIndices, iOperatorDim, iNBaseFct, iSkip)
 
 ```cpp
-Eigen::MatrixXd makeSpharaProjector(const Eigen::MatrixXd & matBaseFct, const Eigen::VectorXi & vecIndices, int iOperatorDim, int iNBaseFct, int iSkip);
+Eigen::MatrixXd make_sphara_projector(const Eigen::MatrixXd & matBaseFct, const Eigen::VectorXi & vecIndices, int iOperatorDim, int iNBaseFct, int iSkip);
 ```
 
 Constructs a SPHARA operator.

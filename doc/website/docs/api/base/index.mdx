@@ -8,6 +8,82 @@ sidebar_position: 0
 # Base Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/base`
-_This library landing page is generated automatically._
 
-Use the sidebar to browse every public class in **Base Library** (`mne`).  A high-level architectural description for this library has not been written yet; contributions are welcome under [`doc/website/docs/development/`](https://github.com/mne-tools/mne-cpp/tree/staging/doc/website/docs/development).
+`mne_base` (namespace `mne`, `src/libs/mne/base`) is the foundation every other library builds on: logging, the
+`Error`/`Expected` result type of readers and writers, byte streams with big-endian I/O, a thread pool, command-line
+parsing, JSON, CBOR and XML, string and path helpers, processes, SHA-256 and a small RGB raster image with PNG output.
+All of it is standard C++, the counterpart of what the libraries took from Qt before 3.0 (`QJsonDocument`,
+`QCommandLineParser`, `QProcess`, `QDataStream`, ...). It depends on no other MNE-CPP library and needs neither Qt nor
+Eigen.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS base)
+target_link_libraries(my_app PRIVATE MNE-CPP::base)
+```
+
+```cpp
+#include <mne/base/base.h>   // the whole library
+```
+
+Dependencies: the C++ standard library, threads, and zlib (private; built from source where the system has none).
+
+## Class Inventory
+
+| Class | Header | Description | Qt counterpart |
+|---|---|---|---|
+| `Log`, `LogCapture` | `base/log.h` | Logging with `std::format` messages, a replaceable sink, a console and file writer, and a sink that records the messages in tests | `qDebug()`, `qWarning()` |
+| `Error`, `Expected` | `base/error.h` | Why a reader or writer failed (`Io`, `Format`, `Value`, ...), as a value or as an exception (`value()` throws) | — |
+| `ByteStream`, `MemoryByteStream`, `FileByteStream` | `base/byte_stream.h` | Seekable byte streams over memory and files with big-endian value I/O | `QDataStream`, `QBuffer`, `QFile` |
+| `ThreadPool` | `base/thread_pool.h` | Fixed-size worker pool with futures and blocking parallel loops (`parallel_map`) | `QThreadPool`, `QtConcurrent` |
+| `CircularBuffer` | `base/circular_buffer.h` | Bounded blocking queue that hands data from one thread to another | — |
+| `CommandLineParser`, `CommandLineOption` | `base/command_line.h` | Options, positional arguments, `--help` and `--version` of the command-line tools | `QCommandLineParser` |
+| `JSONDocument`, `JSONValue`, `JSONArray`, `JSONObject`, `JSONParseError` | `base/json.h` | JSON documents, values, arrays and objects | `QJsonDocument`, `QJsonValue`, ... |
+| `JSONStreamParser`, `JSONHandler` | `base/json_stream_parser.h` | Push parser for JSON arriving in pieces (NDJSON, documents from a socket) | — |
+| `CBORValue`, `CBORArray`, `CBORMap`, `CBORParseError` | `base/cbor.h` | CBOR (RFC 8949) values, arrays and maps | `QCborValue`, `QCborArray`, `QCborMap` |
+| `XMLElement` | `base/xml.h` | XML documents as an element tree (`parse_xml()`, `read_xml_file()`) | `QXmlStreamReader` |
+| `ProcessOptions`, `ProcessResult` | `base/process.h` | Runs external programs (`run_process()`) and describes the host (`host_name()`, `os_pretty_name()`) | `QProcess`, `QSysInfo` |
+| `SHA256` | `base/sha256.h` | SHA-256 (FIPS 180-4) | `QCryptographicHash::Sha256` |
+| `RasterImage`, `RGB`, `PointF`, `PNGText` | `base/raster_image.h` | RGB image in memory with anti-aliased polygons, bitmap text and PNG output | `QImage`, `QPainter` |
+
+### Free Functions
+
+| Function | Header | Description |
+|---|---|---|
+| `trimmed()`, `split()`, `join()`, `to_lower()`, `iequals()`, `to_double()`, `to_int()` | `base/string_utils.h` | Locale-independent string helpers |
+| `path_from_utf8()`, `utf8_from_path()`, `executable_dir()`, `resource_path()` | `base/string_utils.h` | Paths from and to UTF-8, and the directories of the program and its resources |
+| `format_iso8601()`, `parse_iso8601()`, `to_hex()`, `to_base64()`, `from_base64()` | `base/string_utils.h` | Dates and encodings |
+| `read_file_bytes()`, `read_text_file()`, `write_file_bytes()`, `write_text_file()` | `base/byte_stream.h` | A whole file at once |
+| `to_big_endian()`, `from_big_endian()`, `byte_swap()` | `base/endian.h` | Byte order of single values |
+| `build_date_time()`, `build_hash()` | `base/base_global.h` | Build information of the library |
+
+## Usage Example
+
+```cpp
+#include <mne/base/base.h>
+
+using namespace mne;
+
+// Log with std::format, and parse, edit and write a JSON configuration
+Log::info("{} channels at {} Hz", 306, 1000);
+
+JSONParseError parseError;
+JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
+const int rate = cfg.value("sfreq").to_int(1000); // a fallback for a missing key or a wrong type
+cfg["channels"] = JSONArray{"MEG 0113", "EEG 001"};
+const std::string json = JSONDocument(cfg).to_json(JSONDocument::Compact);
+
+// Run work on the shared thread pool; the results come back in order
+const std::vector<int> channels = {0, 1, 2, 3};
+const std::vector<double> power = ThreadPool::global().parallel_map(channels, [](int ch) { return 0.5 * ch; });
+
+// Split a line of a text file, locale independent
+const StringList fields = split(trimmed(" MEG 0113, 1.5e-13 \n"), ',');
+const std::optional<double> scale = to_double(fields[1]);
+```
+
+The example `ex_base` (`src/examples/ex_base`) shows every class of the library.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Math Library](/docs/api/math/) — The numerical foundation next to `mne_base`

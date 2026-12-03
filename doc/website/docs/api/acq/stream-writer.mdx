@@ -50,7 +50,7 @@ input.commit(kBlock);
 ```cpp title="src/examples/ex_acq_performance/main.cpp"
 // The output sample whose instant is kStimDelay clock ticks after input sample s.
 bool scheduled = false;
-if (auto at = mapSampleExact(inClock, outClock, s, kStimDelayTicks)) {
+if (auto at = map_sample_exact(inClock, outClock, s, kStimDelayTicks)) {
     if (auto pulse = stimulator.beginWriteAt(*at, kStimWidth, 0ns)) {
         // encode() handles a pulse that crosses the end of the ring (two parts).
         SampleConvertOptions raw;

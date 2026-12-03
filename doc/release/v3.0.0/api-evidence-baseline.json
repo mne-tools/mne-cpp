@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 482,
-    "exported_free_functions": 282,
+    "exported_free_functions": 278,
     "registered_classes": 641,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
@@ -363,12 +363,12 @@
       "library": "acq"
     },
     {
-      "name": "fromInfo",
+      "name": "from_info",
       "header": "acq/fiff/stream_info_conversion.h",
       "library": "acq"
     },
     {
-      "name": "toInfo",
+      "name": "to_info",
       "header": "acq/fiff/stream_info_conversion.h",
       "library": "acq"
     },
@@ -408,22 +408,22 @@
       "library": "acq"
     },
     {
-      "name": "decodeBits",
+      "name": "decode_bits",
       "header": "acq/sample_convert.h",
       "library": "acq"
     },
     {
-      "name": "encodeBits",
+      "name": "encode_bits",
       "header": "acq/sample_convert.h",
       "library": "acq"
     },
     {
-      "name": "decodePart",
+      "name": "decode_part",
       "header": "acq/sample_convert.h",
       "library": "acq"
     },
     {
-      "name": "acqErrorInfo",
+      "name": "stream_error_info",
       "header": "acq/stream_error.h",
       "library": "acq"
     },
@@ -948,132 +948,132 @@
       "library": "core"
     },
     {
-      "name": "annotateMusclZscore",
+      "name": "annotate_muscle_zscore",
       "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp"
     },
     {
-      "name": "annotateAmplitude",
+      "name": "annotate_amplitude",
       "header": "dsp/artifacts/annotate_artifact.h",
       "library": "dsp"
     },
     {
-      "name": "findBadChannelsLof",
+      "name": "find_bad_channels_lof",
       "header": "dsp/artifacts/bad_channels_lof.h",
       "library": "dsp"
     },
     {
-      "name": "computeLofScores",
+      "name": "compute_lof_scores",
       "header": "dsp/artifacts/bad_channels_lof.h",
       "library": "dsp"
     },
     {
-      "name": "computeElectricalDistance",
+      "name": "compute_electrical_distance",
       "header": "dsp/artifacts/bridged_electrodes.h",
       "library": "dsp"
     },
     {
-      "name": "computeBridgedElectrodes",
+      "name": "compute_bridged_electrodes",
       "header": "dsp/artifacts/bridged_electrodes.h",
       "library": "dsp"
     },
     {
-      "name": "fixStimArtifact",
+      "name": "fix_stim_artifact",
       "header": "dsp/artifacts/stim_artifact.h",
       "library": "dsp"
     },
     {
-      "name": "setEegReference",
+      "name": "set_eeg_reference",
       "header": "dsp/eeg_reference.h",
       "library": "dsp"
     },
     {
-      "name": "addReferenceChannels",
+      "name": "add_reference_channels",
       "header": "dsp/eeg_reference.h",
       "library": "dsp"
     },
     {
-      "name": "setBipolarReference",
+      "name": "set_bipolar_reference",
       "header": "dsp/eeg_reference.h",
       "library": "dsp"
     },
     {
-      "name": "filterChpi",
+      "name": "filter_chpi",
       "header": "dsp/filter/filter_chpi.h",
       "library": "dsp"
     },
     {
-      "name": "filterChpi",
+      "name": "filter_chpi",
       "header": "dsp/filter/filter_chpi.h",
       "library": "dsp"
     },
     {
-      "name": "filterFile",
+      "name": "filter_file",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
-      "name": "filterFile",
+      "name": "filter_file",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
-      "name": "filterData",
+      "name": "filter_data",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
-      "name": "filterData",
+      "name": "filter_data",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
-      "name": "filterDataBlock",
+      "name": "filter_data_block",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
-      "name": "computeFilteredAverage",
+      "name": "compute_filtered_average",
       "header": "dsp/filter/overlap_add_filter.h",
       "library": "dsp"
     },
     {
-      "name": "peakFinder",
+      "name": "peak_finder",
       "header": "dsp/peak_finder.h",
       "library": "dsp"
     },
     {
-      "name": "peakProminences",
+      "name": "peak_prominences",
       "header": "dsp/peak_finder.h",
       "library": "dsp"
     },
     {
-      "name": "peakFinderMne",
+      "name": "peak_finder_mne",
       "header": "dsp/peak_finder.h",
       "library": "dsp"
     },
     {
-      "name": "simulateStc",
+      "name": "simulate_stc",
       "header": "dsp/simulate.h",
       "library": "dsp"
     },
     {
-      "name": "simulateStcFromWaveforms",
+      "name": "simulate_stc_from_waveforms",
       "header": "dsp/simulate.h",
       "library": "dsp"
     },
     {
-      "name": "simulateEvoked",
+      "name": "simulate_evoked",
       "header": "dsp/simulate.h",
       "library": "dsp"
     },
     {
-      "name": "simulateEvokedNoiseless",
+      "name": "simulate_evoked_noiseless",
       "header": "dsp/simulate.h",
       "library": "dsp"
     },
     {
-      "name": "makeSpharaProjector",
+      "name": "make_sphara_projector",
       "header": "dsp/sphara.h",
       "library": "dsp"
     },
@@ -1193,7 +1193,7 @@
       "library": "inv"
     },
     {
-      "name": "fromTokens",
+      "name": "from_tokens",
       "header": "inv/source_token.h",
       "library": "inv"
     },
@@ -1308,107 +1308,87 @@
       "library": "pybridge"
     },
     {
-      "name": "themeStyleSheet",
+      "name": "theme_style_sheet",
       "header": "viz/backends/qt/kit/qttheme.h",
       "library": "viz"
     },
     {
-      "name": "applyTheme",
+      "name": "apply_theme",
       "header": "viz/backends/qt/kit/qttheme.h",
       "library": "viz"
     },
     {
-      "name": "sceneTimestampMs",
+      "name": "scene_timestamp_ms",
       "header": "viz/backends/qt/plots/helpers/sceneinput.h",
       "library": "viz"
     },
     {
-      "name": "toScenePointerEvent",
+      "name": "to_scene_pointer_event",
       "header": "viz/backends/qt/plots/helpers/sceneinput.h",
       "library": "viz"
     },
     {
-      "name": "toSceneWheelEvent",
+      "name": "to_scene_wheel_event",
       "header": "viz/backends/qt/plots/helpers/sceneinput.h",
       "library": "viz"
     },
     {
-      "name": "toSceneKeyEvent",
+      "name": "to_scene_key_event",
       "header": "viz/backends/qt/plots/helpers/sceneinput.h",
       "library": "viz"
     },
     {
-      "name": "paintScene",
+      "name": "paint_scene",
       "header": "viz/backends/qt/plots/helpers/scenepainter.h",
       "library": "viz"
     },
     {
-      "name": "toQFont",
+      "name": "to_qfont",
       "header": "viz/backends/qt/plots/helpers/scenepainter.h",
       "library": "viz"
     },
     {
-      "name": "toSceneFont",
+      "name": "to_scene_font",
       "header": "viz/backends/qt/plots/helpers/scenepainter.h",
       "library": "viz"
     },
     {
-      "name": "toSceneColor",
+      "name": "to_scene_color",
       "header": "viz/backends/qt/plots/helpers/scenepainter.h",
       "library": "viz"
     },
     {
-      "name": "toSceneLineStyle",
+      "name": "to_scene_line_style",
       "header": "viz/backends/qt/plots/helpers/scenepainter.h",
       "library": "viz"
     },
     {
-      "name": "perspectivePresetRotation",
+      "name": "normalized_visualization_target",
       "header": "viz/brain/viewstate.h",
       "library": "viz"
     },
     {
-      "name": "multiViewPresetName",
+      "name": "shader_mode_from_name",
       "header": "viz/brain/viewstate.h",
       "library": "viz"
     },
     {
-      "name": "multiViewPresetOffset",
+      "name": "shader_mode_name",
       "header": "viz/brain/viewstate.h",
       "library": "viz"
     },
     {
-      "name": "multiViewPresetIsPerspective",
+      "name": "visualization_mode_from_name",
       "header": "viz/brain/viewstate.h",
       "library": "viz"
     },
     {
-      "name": "normalizedVisualizationTarget",
+      "name": "visualization_mode_name",
       "header": "viz/brain/viewstate.h",
       "library": "viz"
     },
     {
-      "name": "shaderModeFromName",
-      "header": "viz/brain/viewstate.h",
-      "library": "viz"
-    },
-    {
-      "name": "shaderModeName",
-      "header": "viz/brain/viewstate.h",
-      "library": "viz"
-    },
-    {
-      "name": "visualizationModeFromName",
-      "header": "viz/brain/viewstate.h",
-      "library": "viz"
-    },
-    {
-      "name": "visualizationModeName",
-      "header": "viz/brain/viewstate.h",
-      "library": "viz"
-    },
-    {
-      "name": "mneAnalyzeColor",
+      "name": "mne_analyze_color",
       "header": "viz/brain/viewstate.h",
       "library": "viz"
     },
@@ -2662,7 +2642,7 @@
       "api_page": "doc/website/docs/api/acq/sample-bit-field.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Bit-field descriptor of StreamInfo, consumed by decodeBits() and encodeBits()."
+      "exempt_reason": "registry: Bit-field descriptor of StreamInfo, consumed by decode_bits() and encode_bits()."
     },
     {
       "name": "StreamChannelInfo",
@@ -14696,7 +14676,7 @@
       "api_page": "doc/website/docs/api/viz/brain-view-overlay.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Head-up display of the 3-D brain view; painted by viz::qt::BrainViewCore with paintScene() and exercised by test_viz_brain_view with a golden SVG."
+      "exempt_reason": "registry: Head-up display of the 3-D brain view; painted by viz::qt::BrainViewCore with paint_scene() and exercised by test_viz_brain_view with a golden SVG."
     },
     {
       "name": "CameraMatrices",

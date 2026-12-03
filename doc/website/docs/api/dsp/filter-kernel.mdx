@@ -285,16 +285,16 @@ Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filt
 
 ````cpp title="src/examples/ex_filtering/main.cpp, line 197"
 printf("Filtering...");
-if (mne::filterFile(parser.value(outputOption).toStdU16String(),
-                    pRaw,
-                    FilterKernel::filter_type_index("BPF"),
-                    10,
-                    10,
-                    0.1,
-                    pRaw->info.sfreq,
-                    1024,
-                    mne::FilterKernel::design_method_index("Cosine"),
-                    picks)) {
+if (mne::filter_file(parser.value(outputOption).toStdU16String(),
+                     pRaw,
+                     FilterKernel::filter_type_index("BPF"),
+                     10,
+                     10,
+                     0.1,
+                     pRaw->info.sfreq,
+                     1024,
+                     mne::FilterKernel::design_method_index("Cosine"),
+                     picks)) {
     printf("[done]\n");
 } else {
     printf("[failed]\n");

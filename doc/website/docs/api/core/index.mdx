@@ -8,6 +8,7 @@ sidebar_position: 0
 # Core Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/core`
+
 The Core library is the **data model** of MNE-CPP, independent of file formats: the measurement vocabulary
 (channel kinds, coil types, units, coordinate frames) and the data structures that describe and carry a recording.
 It plays the part of `mne.Info`, `mne.io.Raw`, `mne.Epochs`, `mne.Evoked`, `mne.Covariance`, `mne.Annotations` and
@@ -16,8 +17,8 @@ on it; `mne_core` itself depends only on `mne_base`, `mne_math` and Eigen, so co
 file format.
 
 ```cmake
-find_package(MNE-CPP REQUIRED COMPONENTS core)
-target_link_libraries(my_app PRIVATE MNE-CPP::mne_core)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS core)
+target_link_libraries(my_app PRIVATE MNE-CPP::core)
 ```
 
 ```cpp

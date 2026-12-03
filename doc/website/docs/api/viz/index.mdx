@@ -8,6 +8,7 @@ sidebar_position: 0
 # Visualization Library
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Source:** `src/libs/mne/viz`
+
 `mne_viz` (namespace `mne::viz`, `src/libs/mne/viz`) describes what the MNE-CPP viewers show and how they behave, without a GUI toolkit or a GPU. Backends under `src/libs/mne/viz/backends/` render and host it; [`mne_viz_qt`](../viz-qt/index.mdx) is the Qt backend.
 
 | Folder | Contents |
@@ -27,5 +28,46 @@ flowchart LR
 A backend depends on `mne_viz` only, never on another backend, and `mne_viz` never includes from `backends/`; the dependency audit enforces both. Only the Qt backend uses Qt.
 
 ```cmake
-target_link_libraries(my_tool PRIVATE mne_viz)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS viz)
+target_link_libraries(my_app PRIVATE MNE-CPP::viz)
 ```
+
+```cpp
+#include <mne/viz/viz.h>   // the whole library
+```
+
+## Usage Example
+
+```cpp
+#include <mne/viz/viz.h>
+
+#include <cmath>
+#include <numbers>
+#include <vector>
+
+using namespace mne::viz;
+
+// A 5 Hz sine as a line chart, rendered to SVG without a GUI toolkit
+std::vector<double> x;
+std::vector<double> y;
+for (int i = 0; i < 100; ++i) {
+    x.push_back(i * 0.01);
+    y.push_back(std::sin(2.0 * std::numbers::pi * 5.0 * x.back()));
+}
+LineChart plot;
+plot.set_title("5 Hz sine");
+plot.set_x_label("time (s)");
+plot.add_series(x, y, "signal");
+const ApproximateTextMetrics metrics;
+const DisplayList chart = plot.render(480, 320, metrics, Font{"", 0.0, 13.0});
+const mne::Expected<void> written = write_svg(chart, "sine.svg");
+```
+
+The example `ex_scene` (`src/examples/ex_scene`) draws figures with the canvas and renders them to SVG and PNG; the
+examples of the [Qt backend](/docs/api/viz-qt/) show the interactive views.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Visualization: Qt Backend](/docs/api/viz-qt/) — The Qt host of the views
+- [Visualization: SDL Backend](/docs/api/viz-sdl/) — The SDL3 host of the views

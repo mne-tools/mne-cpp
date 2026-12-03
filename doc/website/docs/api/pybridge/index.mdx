@@ -8,6 +8,60 @@ sidebar_position: 0
 # Python Bridge Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/pybridge`
-_This library landing page is generated automatically._
 
-Use the sidebar to browse every public class in **Python Bridge Library** (`mne`).  A high-level architectural description for this library has not been written yet; contributions are welcome under [`doc/website/docs/development/`](https://github.com/mne-tools/mne-cpp/tree/staging/doc/website/docs/development).
+`mne_pybridge` (namespace `mne`, `src/libs/mne/pybridge`) runs Python — MNE-Python, a training script, any user
+script — as a child process and streams its output back, without embedding an interpreter. `PythonRunner` finds the
+interpreter (or creates and fills a virtual environment), passes arguments, reports each line of standard output and
+error, and parses `[progress] 42.5% message` lines into progress callbacks. `mne_ml` trains its models through it
+(`ModelTrainer`), and the contextual minimum norm of `mne_inv` trains its LSTM with it. The library is not built for
+WebAssembly, which cannot start processes.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS pybridge)
+target_link_libraries(my_app PRIVATE MNE-CPP::pybridge)
+```
+
+```cpp
+#include <mne/pybridge/pybridge.h>   // the whole library
+```
+
+Dependencies: `mne_base`, `mne_math` (private), Eigen3.
+
+## Class Inventory
+
+| Class | Header | Description |
+|---|---|---|
+| `PythonRunner` | `pybridge/python_runner.h` | Runs a script file or a code string with arguments, optionally in a virtual environment it creates and fills from a `pyproject.toml` or `requirements.txt`; line and progress callbacks |
+| `PythonRunnerConfig` | `pybridge/python_runner.h` | Interpreter, working directory, environment, timeout, virtual environment and packages |
+| `PythonRunnerResult` | `pybridge/python_runner.h` | Exit code, captured standard output and error, timeout flag and last progress |
+| `PythonChannel` | `pybridge/python_runner.h` | Which stream a line came from (standard output or error) |
+| `parse_progress_line()` | `pybridge/python_runner.h` | The percentage and message of a `[progress]` line |
+
+## Usage Example
+
+```cpp
+#include <mne/base/base.h>
+#include <mne/pybridge/pybridge.h>
+
+#include <format>
+#include <string>
+#include <vector>
+
+using namespace mne;
+
+PythonRunner python; // python3 from PATH; PythonRunnerConfig sets an interpreter, a timeout or a venv
+std::vector<std::string> progress;
+python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });
+
+const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50% half')\nprint(sum(map(int, sys.argv[1:])))", {"2", "3"});
+if (run.success) {
+    Log::info("Python printed {}", run.std_out); // "[progress] 50% half\n5"
+}
+```
+
+The example `ex_pybridge` (`src/examples/ex_pybridge`) runs MNE-Python and reads its results back.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Machine Learning Library](/docs/api/ml/) — Trains models through `PythonRunner`

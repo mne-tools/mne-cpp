@@ -45,7 +45,7 @@ SourceTokenizeOptions options; // at most 5 sources and 10 samples; values trave
 options.maxSources = 5;
 options.maxTimePoints = 10;
 const std::vector<SourceToken> tokens = tokenize(layered, options);
-const SourceEstimate fromTokenStream = fromTokens(tokens);
+const SourceEstimate fromTokenStream = from_tokens(tokens);
 ```
 
 ---
@@ -70,9 +70,9 @@ SourceTokenizeOptions options; // at most 5 sources and 10 samples; values trave
 options.maxSources = 5;
 options.maxTimePoints = 10;
 const std::vector<SourceToken> tokens = tokenize(layered, options);
-const SourceEstimate fromTokenStream = fromTokens(tokens);
+const SourceEstimate fromTokenStream = from_tokens(tokens);
 ok &= expect(tokens.front().id == SourceTokenId::Bos && tokens.back().id == SourceTokenId::Eos && fromTokenStream.data.rows() == 5 && fromTokenStream.data.cols() == 10 && fromTokenStream.focalDipoles.size() == 1 && std::fabs(fromTokenStream.focalDipoles[0].moment.z() - 20e-9f) < 1e-15f && fromTokenStream.couplings.size() == 1 && std::fabs(fromTokenStream.couplings[0].correlations(0, 1) - 0.8) < 1e-7 && fromTokenStream.connectivity.size() == 1 && fromTokenStream.connectivity[0].fmax == 12.0f,
-             std::format("tokenize/fromTokens: {} tokens carry 5 x 10 samples and the dipole, coupling and connectivity layers", tokens.size()));
+             std::format("tokenize/from_tokens: {} tokens carry 5 x 10 samples and the dipole, coupling and connectivity layers", tokens.size()));
 ````
 
 ## Authors of this file

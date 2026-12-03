@@ -29,9 +29,9 @@ Equivalence claims without static cross-validation: none
 
 | Evidence | classes (`python_equiv`) | parity records (implemented/partial) | Total |
 |---|---:|---:|---:|
-| cross-validated-static | 37 | 151 | 188 |
+| cross-validated-static | 37 | 152 | 189 |
 | cross-validated-live | 0 | 1 | 1 |
-| tested | 68 | 111 | 179 |
+| tested | 68 | 110 | 178 |
 | unverified | 2 | 0 | 2 |
 | **all claims** | 107 | 263 | 370 |
 
@@ -67,7 +67,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.Forward` | `Forward` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.Label` | `Label (mne)` | equivalent | `test_fs_annotation_labels` | 1e-06 |
 | `mne.VectorSourceEstimate` | `VectorSourceEstimate` | equivalent | `test_source_estimate_types` | 1e-15 to 1e-07 |
-| `mne.add_reference_channels` | `mne::addReferenceChannels` | equivalent | `test_dsp_eeg_reference` | exact |
+| `mne.add_reference_channels` | `mne::add_reference_channels` | equivalent | `test_dsp_eeg_reference` | exact |
 | `mne.apply_forward` | `mne::apply_forward` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.beamformer.apply_dics` | `DICS::applyDICS` | equivalent | `test_lcmv_python` | 1e-06 |
 | `mne.beamformer.apply_dics_csd` | `DICS::applyDICSCsd` | equivalent | `test_lcmv_python` | 1e-06 |
@@ -141,8 +141,8 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.pick_info` | `Info::pick_info` | equivalent | `test_core_info` | 1e-10 |
 | `mne.pick_types_forward` | `Forward::pick_types` | equivalent | `test_mne_forward_ops` | 1e-12 to 0.001 |
 | `mne.preprocessing.EOGRegression` | `EOGRegression` | equivalent | `test_dsp_eog_regression` | 1e-15 to 0.3 |
-| `mne.preprocessing.annotate_amplitude` | `mne::annotateAmplitude` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
-| `mne.preprocessing.annotate_muscle_zscore` | `mne::annotateMusclZscore` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
+| `mne.preprocessing.annotate_amplitude` | `mne::annotate_amplitude` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
+| `mne.preprocessing.annotate_muscle_zscore` | `mne::annotate_muscle_zscore` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
 | `mne.preprocessing.annotate_muscle_zscore / annotate_amplitude` | `AnnotateArtifact` | equivalent | `test_dsp_annotate_artifact` | 1e-14 to 1e-06 |
 | `mne.preprocessing.compute_current_source_density` | `SurfaceLaplacian` | equivalent | `test_surface_laplacian` | 1e-06 |
 | `mne.preprocessing.compute_current_source_density` | `mne::SurfaceLaplacian::compute` | equivalent | `test_surface_laplacian` | 1e-06 |
@@ -151,7 +151,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.preprocessing.compute_proj_eog` | `ArtifactDetector::computeProjEog` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
 | `mne.preprocessing.find_ecg_events` | `ArtifactDetector::detectEcg` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
 | `mne.preprocessing.find_eog_events` | `ArtifactDetector::detectEog` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
-| `mne.preprocessing.peak_finder` | `mne::peakFinderMne` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
+| `mne.preprocessing.peak_finder` | `mne::peak_finder_mne` | equivalent | `test_dsp_artifact_detector` | 1e-05 |
 | `mne.read_bem_surfaces` | `mne_list_bem (CLI) / mne` | equivalent | `test_fwd_source_space_ops_python` | 1e-06 to 1e-05 |
 | `mne.read_cov` | `read_cov` | equivalent | `test_core_covariance_python` | 1e-09 |
 | `mne.read_evokeds` | `read_evoked, read_evokeds` | equivalent | `test_core_evoked_python` | 1e-12 to 1e-06 |
@@ -162,9 +162,9 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.read_proj` | `Projection::read` | equivalent | `test_fiff_stream_python` | 1e-07 to 1e-05 |
 | `mne.read_source_spaces` | `SourceSpace::read` | equivalent | `test_fwd_source_space_python` | 0.001 |
 | `mne.read_trans` | `read_trans` | equivalent | `test_fiff_fs_library` | 1e-10 to 0.5 |
-| `mne.set_bipolar_reference` | `mne::setBipolarReference` | equivalent | `test_dsp_eeg_reference` | exact |
+| `mne.set_bipolar_reference` | `mne::set_bipolar_reference` | equivalent | `test_dsp_eeg_reference` | exact |
 | `mne.set_eeg_reference` | `EegReference` | equivalent | `test_dsp_eeg_reference` | exact |
-| `mne.set_eeg_reference` | `mne::setEegReference` | equivalent | `test_dsp_eeg_reference` | exact |
+| `mne.set_eeg_reference` | `mne::set_eeg_reference` | equivalent | `test_dsp_eeg_reference` | exact |
 | `mne.setup_volume_source_space` | `mne_volume_source_space (CLI)` | equivalent | `test_fwd_source_space_ops_python` | 1e-06 to 1e-05 |
 | `mne.simulation.simulate_stc / simulate_evoked` | `Simulate` | equivalent | `test_dsp_simulate` | 1e-15 to 1e-10 |
 | `mne.source_space.read_source_spaces` | `SourceSpace::read` | equivalent | `test_fwd_source_space_python` | 0.001 |

@@ -332,9 +332,9 @@ Every parity figure exposes its denominator (in-scope = implemented + partial + 
 
 | Python API | Status | MNE-CPP | Notes |
 |---|---|---|---|
-| `mne.simulation.simulate_evoked` | partial | mne::simulateEvoked | no iir_filter; STC rows must equal forward columns |
-| `mne.simulation.simulate_sparse_stc` | partial | mne::simulateStc | caller picks vertices; fixed Gaussian envelopes |
-| `mne.simulation.simulate_stc` | partial | mne::simulateStcFromWaveforms | vertex list + waveforms; no labels/src/value_fun |
+| `mne.simulation.simulate_evoked` | partial | mne::simulate_evoked | no iir_filter; STC rows must equal forward columns |
+| `mne.simulation.simulate_sparse_stc` | partial | mne::simulate_stc | caller picks vertices; fixed Gaussian envelopes |
+| `mne.simulation.simulate_stc` | partial | mne::simulate_stc_from_waveforms | vertex list + waveforms; no labels/src/value_fun |
 | `mne.simulation.SourceSimulator` | missing | — | source simulator not ported |
 | `mne.simulation.add_chpi` | missing | — | cHPI injection not ported |
 | `mne.simulation.add_ecg` | missing | — | ECG injection not ported |

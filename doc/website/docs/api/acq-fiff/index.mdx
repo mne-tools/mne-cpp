@@ -1,0 +1,81 @@
+---
+id: index
+title: "Acquisition: FIFF Bridge"
+sidebar_label: Overview
+sidebar_position: 0
+---
+
+# Acquisition: FIFF Bridge
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/acq/fiff`
+
+`mne_acq_fiff` (namespace `mne`, `src/libs/mne/acq/fiff`) connects the live streams of
+[`mne_acq`](/docs/api/acq/) with the files of [`mne_io`](/docs/api/io/), so that `mne_acq` itself stays free of file
+formats. `FIFFRecorder` records any stream to a raw FIFF file — or to a BIDS dataset through
+[`mne_bids`](/docs/api/bids/) — while it is acquired, in the stream's native sample format and with its events as
+annotations and a stim channel; it reads through its own lossless reader, so a slow disk never slows the device. The
+`fiff://` scheme replays a raw FIFF file as a device, with the changes of its trigger channel as events.
+`from_info()` and `to_info()` convert between the `StreamInfo` of a stream and the measurement `Info` without loss.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS acq_fiff)
+target_link_libraries(my_app PRIVATE MNE-CPP::acq_fiff)
+```
+
+```cpp
+#include <mne/acq/fiff/acq_fiff.h>   // the whole library
+```
+
+Dependencies: `mne_acq`, `mne_io`, `mne_bids`, `mne_base` (public), Eigen3 (private).
+
+## Class Inventory
+
+| Class / Function | Header | Description |
+|---|---|---|
+| `FIFFRecorder` | `acq/fiff/fiff_recorder.h` | Records a stream to a FIFF file or a BIDS dataset while it is acquired; lost samples are written as zeros under a `BAD_ACQ_SKIP` annotation |
+| `FIFFRecorderOptions` | `acq/fiff/fiff_recorder.h` | Device description, buffer size, split size, direct I/O, thread placement and the BIDS dataset name of a recording |
+| `FIFFRecorderStats` | `acq/fiff/fiff_recorder.h` | Samples, lost samples, events, buffers and bytes written |
+| `register_fiff_scheme()` | `acq/fiff/fiff_replay_backend.h` | The `fiff://` source that replays a raw FIFF file (`loop`, `realtime`, `speed`, `start`); registered when the library loads, the call keeps a static link from dropping it |
+| `from_info()`, `to_info()` | `acq/fiff/stream_info_conversion.h` | Lossless conversion between `StreamInfo` and `Info` |
+
+## Usage Example
+
+```cpp
+#include <mne/acq/acq.h>
+#include <mne/acq/fiff/acq_fiff.h>
+
+#include <chrono>
+#include <thread>
+
+using namespace mne;
+
+// Record ten seconds of a synthetic session to FIFF
+auto device = AcquisitionDevice::open("synthetic://?eeg=8&meg=2&sfreq=1000&duration=10&realtime=0&seed=7");
+if (!device) {
+    return 1;
+}
+FIFFRecorderOptions options;
+options.device = device->description(); // device and URI go into the measurement info
+auto recorder = FIFFRecorder::start(device->stream(), "session_raw.fif", options);
+if (!recorder || !device->start().ok()) {
+    return 1;
+}
+while (recorder->isRecording()) { // the end of the session ends the recording
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+device->close();
+const StreamError error = recorder->stop();
+const FIFFRecorderStats stats = recorder->stats(); // samples, lost, events, bytes
+
+// Replay the file as a device, as fast as possible
+register_fiff_scheme();
+auto replay = AcquisitionDevice::open(DeviceURI{"fiff", "session_raw.fif", {{"realtime", "0"}}}.toString());
+```
+
+The example `ex_acq_record` (`src/examples/ex_acq_record`) records to FIFF and BIDS, reads the file back and replays it.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Acquisition Library](/docs/api/acq/) — Devices and streams
+- [IO Library](/docs/api/io/) — Reading the recorded files

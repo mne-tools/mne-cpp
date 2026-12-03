@@ -8,6 +8,85 @@ sidebar_position: 0
 # Math Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/math`
-_This library landing page is generated automatically._
 
-Use the sidebar to browse every public class in **Math Library** (`mne`).  A high-level architectural description for this library has not been written yet; contributions are welcome under [`doc/website/docs/development/`](https://github.com/mne-tools/mne-cpp/tree/staging/doc/website/docs/development).
+`mne_math` (namespace `mne`, `src/libs/mne/math`) holds the numerical building blocks the other libraries share, on
+top of Eigen: linear algebra helpers (pseudo-inverse, condition number, block-diagonal assembly), multitaper spectral
+estimation, sphere fitting, the Nelder–Mead simplex, k-means clustering, thin-plate-spline warps, and dense matrices
+to and from text and MATLAB files. It plays the part of `numpy.linalg`, `scipy.linalg`, `scipy.optimize.fmin` and
+`scipy.io.savemat` for MNE-CPP and depends only on `mne_base` and Eigen.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS math)
+target_link_libraries(my_app PRIVATE MNE-CPP::math)
+```
+
+```cpp
+#include <mne/math/math.h>   // the whole library
+```
+
+Dependencies: `mne_base`, Eigen3.
+
+## Class Inventory
+
+| Class | Header | Description | Python |
+|---|---|---|---|
+| `Linalg` | `math/linalg.h` | Pseudo-inverse, SVD-based conditioning, block-diagonal assembly, sorted index pairs | `numpy.linalg`, `scipy.linalg` |
+| `Numerics` | `math/numerics.h` | GCD, log2, histogram binning, baseline rescaling, sparsity tests | `mne.baseline.rescale` |
+| `Multitaper` | `math/multitaper.h` | Tapered FFT, power and cross-spectral density, DPSS weighting | `mne.time_frequency.psd_array_multitaper` |
+| `Sphere` | `math/sphere.h` | Best-fit sphere of a point cloud, closed form and Nelder–Mead | `mne.bem.fit_sphere_to_headshape` |
+| `SimplexAlgorithm` | `math/simplex_algorithm.h` | Header-only Nelder–Mead simplex minimiser with pluggable cost | `scipy.optimize.fmin` |
+| `KMeans` | `math/kmeans.h` | K-means clustering with several distances, initialisations and empty-cluster policies | `sklearn.cluster.KMeans` |
+| `Warp` | `math/warp.h` | Thin-plate-spline 3-D warp from landmark correspondences | — |
+| `MATVariable` | `math/mat_file.h` | A named matrix of a MATLAB Level 5 MAT-file | — |
+
+### Free Functions
+
+| Function | Header | Description | Python |
+|---|---|---|---|
+| `write_matrix()`, `read_matrix()` | `math/matrix_io.h` | Dense matrices to and from whitespace-separated text | `numpy.savetxt`, `numpy.loadtxt` |
+| `write_mat_file()` | `math/mat_file.h` | Dense double matrices to a MATLAB Level 5 MAT-file | `scipy.io.savemat` |
+
+## Usage Example
+
+```cpp
+#include <mne/math/math.h>
+
+#include <Eigen/Core>
+
+using namespace mne;
+using namespace Eigen;
+
+// Pseudo-inverse and condition number
+MatrixXd tall(3, 2);
+tall << 1, 2, 3, 4, 5, 6;
+const MatrixXd tallPinv = Linalg::pinv(tall); // numpy.linalg.pinv
+MatrixXd square(2, 2);
+square << 4, 1, 2, 3;
+VectorXd singular;
+const double condition = Linalg::getConditionNumber(square, singular);
+
+// Fit a sphere to six points of a head shape
+MatrixX3f points(6, 3);
+points << 0.09f, 0.0f, 0.04f, -0.09f, 0.0f, 0.04f, 0.0f, 0.09f, 0.04f, 0.0f, -0.09f, 0.04f, 0.0f, 0.0f, 0.13f, 0.0f,
+    0.0f, -0.05f;
+const Sphere sphere = Sphere::fit_sphere(points);
+
+// Two groups of points, best of five k-means runs
+MatrixXd X(6, 2);
+X << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 5.0, 5.0, 5.1, 5.0, 5.0, 5.1;
+KMeans kmeans(KMeansDistance::SquaredEuclidean, KMeansStart::Sample, 5);
+VectorXi idx;
+MatrixXd centroids, distances;
+VectorXd sumD;
+kmeans.calculate(X, 2, idx, centroids, sumD, distances);
+
+// The matrix as text that numpy.loadtxt reads
+write_matrix(tallPinv, "pinv.txt", "pseudo-inverse");
+```
+
+The example `ex_math` (`src/examples/ex_math`) shows every class of the library against NumPy and SciPy.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Base Library](/docs/api/base/) — Logging, I/O and threading below `mne_math`

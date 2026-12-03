@@ -37,18 +37,18 @@ The API mirrors `scipy.signal.find_peaks` closely so MEG/EEG analysis pipelines 
 PeakFinderParams params;
 params.dMinHeight = 0.5; // like scipy.signal.find_peaks(height=0.5, distance=30)
 params.iMinDistance = 30;
-const std::vector<std::pair<int, double>> peaks = peakFinder(wave, params); // (sample, value), sorted by sample
-const VectorXd prominence = peakProminences(wave, {2, 9, 15});
+const std::vector<std::pair<int, double>> peaks = peak_finder(wave, params); // (sample, value), sorted by sample
+const VectorXd prominence = peak_prominences(wave, {2, 9, 15});
 ```
 
 ---
 
 ## Functions
 
-### peakFinder(data, params)
+### peak_finder(data, params)
 
 ```cpp
-std::vector< std::pair< int, double > > peakFinder(const Eigen::VectorXd & data, const [PeakFinderParams](/docs/api/dsp/peak-finder-params) & params);
+std::vector< std::pair< int, double > > peak_finder(const Eigen::VectorXd & data, const [PeakFinderParams](/docs/api/dsp/peak-finder-params) & params);
 ```
 
 Find peaks in a 1D signal.
@@ -69,10 +69,10 @@ A peak is a sample that is strictly greater than both its neighbours. Additional
 
 ---
 
-### peakProminences(data, peakIndices)
+### peak_prominences(data, peakIndices)
 
 ```cpp
-Eigen::VectorXd peakProminences(const Eigen::VectorXd & data, const std::vector< int > & peakIndices);
+Eigen::VectorXd peak_prominences(const Eigen::VectorXd & data, const std::vector< int > & peakIndices);
 ```
 
 Compute prominence of each peak.
@@ -93,10 +93,10 @@ Prominence is the vertical distance from a peak to the highest valley on either 
 
 ---
 
-### peakFinderMne(data, thresh, extrema)
+### peak_finder_mne(data, thresh, extrema)
 
 ```cpp
-std::vector< std::pair< int, double > > peakFinderMne(const Eigen::VectorXd & data, double thresh, int extrema);
+std::vector< std::pair< int, double > > peak_finder_mne(const Eigen::VectorXd & data, double thresh, int extrema);
 ```
 
 Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.

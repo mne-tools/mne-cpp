@@ -26,7 +26,7 @@ patchVertices << 0.0f, 0.0f, 0.0f, 0.02f, 0.0f, 0.0f, 0.02f, 0.02f, 0.0f, 0.0f, 
 MatrixX3i patchTriangles(2, 3);
 patchTriangles << 0, 1, 2, 0, 2, 3;
 BrainSurface patch;
-patch.createFromData(patchVertices, patchTriangles, toColor(QColor(Qt::gray)));
+patch.createFromData(patchVertices, patchTriangles, to_color(QColor(Qt::gray)));
 patch.setHemi(0);
 float hitDistance = 0.0f;
 int hitVertex = -1;

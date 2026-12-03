@@ -35,17 +35,17 @@ for (int t = 0; t < chpi.cols(); ++t) {
 }
 const std::vector<double> coilFreqs{83.0};
 FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
-filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
+filter_chpi(chpi, info, sFreq, coilFreqs, chpiParams);
 ```
 
 ---
 
 ## Functions
 
-### filterChpi(data, info, sfreq, hpiFreqs, params)
+### filter_chpi(data, info, sfreq, hpiFreqs, params)
 
 ```cpp
-void filterChpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const std::vector< double > & hpiFreqs, const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) & params);
+void filter_chpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const std::vector< double > & hpiFreqs, const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) & params);
 ```
 
 Remove cHPI excitation signals from MEG data by notch filtering.
@@ -71,10 +71,10 @@ Applies a zero-phase Butterworth band-stop (notch) filter at each specified cHPI
 
 ---
 
-### filterChpi(data, info, sfreq, params)
+### filter_chpi(data, info, sfreq, params)
 
 ```cpp
-void filterChpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) & params);
+void filter_chpi(Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [FilterCHPIParams](/docs/api/dsp/filter-chpi-params) & params);
 ```
 
 Removes the excitation frequencies of the HPI coils in the measurement info.

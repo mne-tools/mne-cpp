@@ -27,9 +27,9 @@
   "summary": {
     "claims": 370,
     "by_evidence": {
-      "cross-validated-static": 188,
+      "cross-validated-static": 189,
       "cross-validated-live": 1,
-      "tested": 179,
+      "tested": 178,
       "unverified": 2
     },
     "by_claim": {
@@ -47,9 +47,9 @@
         "unverified": 2
       },
       "parity": {
-        "cross-validated-static": 151,
+        "cross-validated-static": 152,
         "cross-validated-live": 1,
-        "tested": 111,
+        "tested": 110,
         "unverified": 0
       }
     },
@@ -1232,7 +1232,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::addReferenceChannels",
+      "mne_cpp": "mne::add_reference_channels",
       "python": "mne.add_reference_channels",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2636,7 +2636,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::annotateAmplitude",
+      "mne_cpp": "mne::annotate_amplitude",
       "python": "mne.preprocessing.annotate_amplitude",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2646,7 +2646,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::annotateMusclZscore",
+      "mne_cpp": "mne::annotate_muscle_zscore",
       "python": "mne.preprocessing.annotate_muscle_zscore",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -2791,7 +2791,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::peakFinderMne",
+      "mne_cpp": "mne::peak_finder_mne",
       "python": "mne.preprocessing.peak_finder",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3027,7 +3027,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::setBipolarReference",
+      "mne_cpp": "mne::set_bipolar_reference",
       "python": "mne.set_bipolar_reference",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3037,7 +3037,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::setEegReference",
+      "mne_cpp": "mne::set_eeg_reference",
       "python": "mne.set_eeg_reference",
       "claimed": "implemented",
       "equivalence": "equivalent",
@@ -3066,7 +3066,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::simulateEvoked",
+      "mne_cpp": "mne::simulate_evoked",
       "python": "mne.simulation.simulate_evoked",
       "claimed": "partial",
       "equivalence": null,
@@ -3076,7 +3076,7 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::simulateStc",
+      "mne_cpp": "mne::simulate_stc",
       "python": "mne.simulation.simulate_sparse_stc",
       "claimed": "partial",
       "equivalence": null,
@@ -3085,12 +3085,13 @@
     },
     {
       "source": "parity",
-      "mne_cpp": "mne::simulateStcFromWaveforms",
+      "mne_cpp": "mne::simulate_stc_from_waveforms",
       "python": "mne.simulation.simulate_stc",
       "claimed": "partial",
       "equivalence": null,
       "test": "test_dsp_simulate",
-      "evidence": "tested"
+      "evidence": "cross-validated-static",
+      "tolerance": "1e-15 to 1e-10"
     },
     {
       "source": "parity",

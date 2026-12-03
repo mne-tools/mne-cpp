@@ -8,7 +8,17 @@ sidebar_position: 0
 # DSP Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/dsp`
+
 The DSP library provides the signal processing algorithms of MNE-CPP for MEG/EEG data, as MNE-Python's `mne.filter`, `mne.time_frequency` and `mne.preprocessing`. All classes are in the namespace `mne` and use the standard library and Eigen only. The main algorithms are at the root of `<mne/dsp/...>`; their parts are in the subfolders `filter/`, `artifacts/`, `ica/`, `tfr/` and `sss/`. An algorithm that is fitted holds its result, as `mne.preprocessing.ICA` does: `ICA`, `Xdawn`, `SurfaceLaplacian`, `DPSS`; results that are data are MNE-Python's data classes `Spectrum`, `AverageTFR` and `CrossSpectralDensity`. The computations on live data (`EvokedStream`, `CovarianceStream`, ...) are nodes of [`mne_engine`](/docs/api/engine/).
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS dsp)
+target_link_libraries(my_app PRIVATE MNE-CPP::dsp)
+```
+
+```cpp
+#include <mne/dsp/dsp.h>   // the whole library
+```
 
 <Connections topic="spectral-analysis" context="manual" />
 
@@ -29,7 +39,7 @@ The tables below list every algorithm implemented in MNE-CPP's DSP library, with
 | `FilterKernelFile` | Read/write filter coefficients to text files | — | — |
 | `OverlapAddFilter` | FIR filtering via FFT overlap-add convolution, also block by block | `mne.io.Raw.filter` | `mne_process_raw` |
 | `Resample` | Polyphase anti-aliased rational resampling | `mne.filter.resample` | — |
-| `filterChpi()` | Removes the cHPI coil frequencies and line noise | `mne.chpi.filter_chpi` | — |
+| `filter_chpi()` | Removes the cHPI coil frequencies and line noise | `mne.chpi.filter_chpi` | — |
 
 ### Time-Frequency Analysis (`dsp/tfr`)
 
@@ -51,7 +61,7 @@ The tables below list every algorithm implemented in MNE-CPP's DSP library, with
 | `MovementCompensation` | SSS with the head positions of a recording (`HeadPosition`) | `mne.preprocessing.maxwell_filter(head_pos=)` | — |
 | `FineCalibration` | Reads and applies a fine-calibration file | `mne.preprocessing.read_fine_calibration` | — |
 | `SurfaceLaplacian` | Current source density by spherical splines | `mne.preprocessing.compute_current_source_density` | — |
-| `makeSpharaProjector()` | SPHARA (Surface Partial Harmonic Analysis) spatial projector | — | — |
+| `make_sphara_projector()` | SPHARA (Surface Partial Harmonic Analysis) spatial projector | — | — |
 
 ### Artifact & Bad-Channel Detection (`dsp/artifacts`, `dsp/sss`)
 
@@ -59,12 +69,12 @@ The tables below list every algorithm implemented in MNE-CPP's DSP library, with
 |---|---|---|---|
 | `BadChannelDetector` | Automated bad channel detection (flat, variance, correlation) | — | — |
 | `BadChannelsMaxwell` | Bad MEG channels from SSS reconstruction residuals | `mne.preprocessing.find_bad_channels_maxwell` | — |
-| `findBadChannelsLof()` | Bad channels by the local outlier factor | `mne.preprocessing.find_bad_channels_lof` | — |
+| `find_bad_channels_lof()` | Bad channels by the local outlier factor | `mne.preprocessing.find_bad_channels_lof` | — |
 | `ArtifactDetector` | ECG R-peak and EOG blink/saccade event detection (`ECGEventParams`, `EOGEventParams`) and their SSP projectors | `mne.preprocessing.find_ecg_events`, `find_eog_events`, `compute_proj_ecg` | — |
 | `EOGRegression` | EOG artifact removal by linear regression | `mne.preprocessing.EOGRegression` | — |
-| `annotateMusclZscore()`, `annotateAmplitude()` | Annotations of muscle activity and of flat or saturated segments | `mne.preprocessing.annotate_muscle_zscore`, `annotate_amplitude` | — |
-| `computeBridgedElectrodes()` | Pairs of bridged EEG electrodes | `mne.preprocessing.compute_bridged_electrodes` | — |
-| `fixStimArtifact()` | Removes the stimulation artifact around events | `mne.preprocessing.fix_stim_artifact` | — |
+| `annotate_muscle_zscore()`, `annotate_amplitude()` | Annotations of muscle activity and of flat or saturated segments | `mne.preprocessing.annotate_muscle_zscore`, `annotate_amplitude` | — |
+| `compute_bridged_electrodes()` | Pairs of bridged EEG electrodes | `mne.preprocessing.compute_bridged_electrodes` | — |
+| `fix_stim_artifact()` | Removes the stimulation artifact around events | `mne.preprocessing.fix_stim_artifact` | — |
 
 ### Events
 

@@ -8,7 +8,17 @@ sidebar_position: 0
 # Connectivity Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/connectivity`
+
 The Connectivity library (`mne_connectivity`) computes functional connectivity metrics, stores the resulting networks, and provides graph-theoretic utilities. It is implemented in pure C++ with real-time capability in mind and imposes no modality-specific constraints — the same API works for MEG, EEG, and source-level data.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS connectivity)
+target_link_libraries(my_app PRIVATE MNE-CPP::connectivity)
+```
+
+```cpp
+#include <mne/connectivity/connectivity.h>   // the whole library
+```
 
 <Connections topic="connectivity" context="manual" />
 
@@ -48,7 +58,7 @@ Connectivity is computed **across trials**, not across time. This design targets
 Time-resolved (sample-by-sample) connectivity is not currently supported. Use the trial-based approach for spontaneous data.
 :::
 
-## Usage
+## Usage Example
 
 The example below computes all-to-all Phase Lag Index (PLI) and Imaginary Coherence from MEG gradiometer epochs:
 

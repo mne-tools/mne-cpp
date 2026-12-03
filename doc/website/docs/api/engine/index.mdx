@@ -8,14 +8,16 @@ sidebar_position: 0
 # Engine Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/engine`
+
 The `mne_engine` library (namespace `mne`) runs what the other libraries describe and compute. It executes the analysis pipelines of an [MNA project](/docs/manual/mna-format) — a `PipelineGraph` of [`mne_mna`](/docs/api/mna/) — against a registry of operation schemas, and it holds the stream nodes that apply the algorithms of `mne_dsp`, `mne_inv` and `mne_connectivity` to live data block by block. A computation on live data is named for what flows: `EvokedStream`, `CovarianceStream`, `HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`; a store for viewers is a buffer, `RawDisplayBuffer`. Algorithms that also run block by block keep their algorithm names and stay in `mne_dsp` (`OverlapAddFilter`, `TriggerEdge`, `IIRStreamFilter`).
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_engine)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS engine)
+target_link_libraries(my_app PRIVATE MNE-CPP::engine)
 ```
 
 ```cpp
-#include <mne/engine/engine.h>
+#include <mne/engine/engine.h>   // the whole library
 ```
 
 Dependencies: `mne_base`, `mne_math`, `mne_core`, `mne_io`, `mne_mna`, `mne_fwd`, `mne_inv`, `mne_connectivity`, `mne_dsp`, Eigen3. The library and its headers use no Qt.

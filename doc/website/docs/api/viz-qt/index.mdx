@@ -8,6 +8,7 @@ sidebar_position: 0
 # Visualization: Qt Backend
 
 **Namespace:** `mne::viz::qt` &nbsp;·&nbsp; **Source:** `src/libs/mne/viz/backends/qt`
+
 `mne_viz_qt` (namespace `mne::viz::qt`, `src/libs/mne/viz/backends/qt`) is the Qt backend of [`mne_viz`](../viz/index.mdx). `mne_viz` describes what a viewer shows and how it behaves without a GUI toolkit; this library renders and hosts it with Qt:
 
 | Folder | Contents |
@@ -19,7 +20,12 @@ sidebar_position: 0
 It is the only library that uses Qt (Qt Gui, which includes QRhi, and Qt Widgets). Further backends of `mne_viz` go next to it under `src/libs/mne/viz/backends/`.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_viz_qt)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS viz_qt)
+target_link_libraries(my_app PRIVATE MNE-CPP::viz_qt)
+```
+
+```cpp
+#include <mne/viz/backends/qt/viz_qt.h>   // the whole library
 ```
 
 ## 3-D Brain View (`3d/`)
@@ -164,7 +170,7 @@ struct VertexData {
 };
 ```
 
-Colors are stored as packed `uint32_t` values (`packABGR()`) rather than `QVector4D` floats, halving the per-vertex color footprint — a meaningful saving for high-resolution cortical meshes with 160 000+ vertices.
+Colors are stored as packed `uint32_t` values (`pack_abgr()`) rather than `QVector4D` floats, halving the per-vertex color footprint — a meaningful saving for high-resolution cortical meshes with 160 000+ vertices.
 
 #### Data Model
 
@@ -185,7 +191,7 @@ Crucially, tree items in the RHI design are **not** renderables. In the old Qt3D
 
 The core module provides shared types and state that every other module depends on, without pulling in heavy Qt or QRhi headers.
 
-- **`RenderTypes`** — A lightweight header-only file defining `ShaderMode` and `VisualizationMode` enums and the `packABGR()` utility. It deliberately avoids any QRhi includes, so public API headers can use these enums without leaking GPU implementation details to downstream consumers.
+- **`RenderTypes`** — A lightweight header-only file defining `ShaderMode` and `VisualizationMode` enums and the `pack_abgr()` utility. It deliberately avoids any QRhi includes, so public API headers can use these enums without leaking GPU implementation details to downstream consumers.
 - **`ViewState`** — Captures all per-viewport settings: camera orientation, lighting parameters, and a `ViewVisibilityProfile` struct with independent boolean toggles for each data layer (LH, RH, BEM head, BEM outer skull, BEM inner skull, MEG sensors, etc.). Each viewport in a multi-view layout carries its own `ViewState`, enabling pane-specific views of the same dataset.
 - **`BrainDataLoader`** — Centralized utilities for loading FreeSurfer surfaces, annotations, and BEM data into the model and creating the corresponding renderables.
 

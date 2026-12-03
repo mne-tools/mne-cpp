@@ -583,9 +583,9 @@
       },
       "claims": 370,
       "claims_by_evidence": {
-        "cross-validated-static": 188,
+        "cross-validated-static": 189,
         "cross-validated-live": 1,
-        "tested": 179,
+        "tested": 178,
         "unverified": 2
       },
       "claims_by_status": {

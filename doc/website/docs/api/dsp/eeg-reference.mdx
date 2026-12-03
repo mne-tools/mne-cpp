@@ -31,22 +31,22 @@ Re-referencing is implemented as a single matrix multiplication so that channel 
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 MatrixXd averageRef = data;
-setEegReference(averageRef, info); // average of the EEG channels; EOG/ECG rows untouched
+set_eeg_reference(averageRef, info); // average of the EEG channels; EOG/ECG rows untouched
 ```
 
 ---
 
 ## Functions
 
-### setEegReference(data, info, refChannels, projection)
+### set_eeg_reference(data, info, refChannels, projection)
 
 ```cpp
-void setEegReference(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & refChannels, bool projection);
+void set_eeg_reference(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & refChannels, bool projection);
 ```
 
 Re-reference EEG channels to average, specific channel(s), or REST.
 
-Only modifies rows of good EEG channels (kind == FIFFV_EEG_CH, not in info.bads), as mne.set_eeg_reference does. Bad and non-EEG channels are left untouched.
+Only modifies rows of good EEG channels (kind == FIFFV_EEG_CH, not in info.bads), as `mne.set_eeg_reference` does. Bad and non-EEG channels are left untouched.
 
 **Parameters:**
 
@@ -64,10 +64,10 @@ Only modifies rows of good EEG channels (kind == FIFFV_EEG_CH, not in info.bads)
 
 ---
 
-### addReferenceChannels(data, info, chNames)
+### add_reference_channels(data, info, chNames)
 
 ```cpp
-void addReferenceChannels(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & chNames);
+void add_reference_channels(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & chNames);
 ```
 
 Add reference channel(s) back as zero-filled rows.
@@ -87,10 +87,10 @@ When EEG data was recorded with a physical reference electrode, that channel is 
 
 ---
 
-### setBipolarReference(data, info, anodes, cathodes, dropOriginals)
+### set_bipolar_reference(data, info, anodes, cathodes, dropOriginals)
 
 ```cpp
-void setBipolarReference(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & anodes, const mne::StringList & cathodes, bool dropOriginals);
+void set_bipolar_reference(Eigen::MatrixXd & data, [Info](/docs/api/core/info) & info, const mne::StringList & anodes, const mne::StringList & cathodes, bool dropOriginals);
 ```
 
 Create bipolar derivations from EEG channels.

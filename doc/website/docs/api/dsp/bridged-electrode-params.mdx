@@ -21,7 +21,7 @@ Parameters for bridged electrode detection.
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 BridgedElectrodeParams bridging; // electrical distance below 0.3 flags a pair
-const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, info, bridging);
+const std::vector<std::pair<int, int>> bridged = compute_bridged_electrodes(data, info, bridging);
 ```
 
 ---
@@ -40,7 +40,7 @@ Artifact detection and repair with the dsp library on a recording with planted d
 
 ````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 261"
 BridgedElectrodeParams bridging; // electrical distance below 0.3 flags a pair
-const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, info, bridging);
+const std::vector<std::pair<int, int>> bridged = compute_bridged_electrodes(data, info, bridging);
 ok &= expect(bridged.size() == 1 && bridged[0] == std::make_pair(6, 7),
              std::format("bridged electrodes: {} pair(s), first {}-{} (6-7)", bridged.size(), bridged.empty() ? -1 : bridged[0].first, bridged.empty() ? -1 : bridged[0].second));
 ````

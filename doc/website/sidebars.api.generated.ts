@@ -875,7 +875,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/device-control-event',
         'api/acq/serial-port'
       ],
-    }
+    },
+    {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"},
+    {type: 'doc', id: 'api/acq-lsl/index', label: "Acquisition: LSL Backend"}
 ];
 
 export default apiSidebar;

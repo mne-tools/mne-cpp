@@ -52,7 +52,7 @@ Recover the P300 from a streaming oddball session by trigger-locked averaging.
 StreamReaderOptions fromStart;
 fromStart.startAtOldest = true; // the device is already running
 auto otherReader = other.reader(StreamReader::ReadMode::Lossless, fromStart);
-if (ecog.channels.empty() || !otherReader || !mapRangeExact(eegClock, other.timebase(), 0, 0)) {
+if (ecog.channels.empty() || !otherReader || !map_range_exact(eegClock, other.timebase(), 0, 0)) {
     continue; // no ECoG, or not on the clock of the EEG
 }
 ecog.name = otherInfo->name;

@@ -25,7 +25,7 @@ Minimal include: `#include <mne/dsp/artifacts/annotate_artifact.h>`
 
 SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
-The detectors in this header scan continuous MEG / EEG data and emit [`Annotation`](/docs/api/core/annotation) intervals marking time segments that should be excluded from downstream averaging, [ICA](/docs/api/dsp/ica) fitting or PSD estimation. `annotateMusclZscore` band-pass filters the signal in the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope of every channel, combines and smooths the scores and marks samples above a threshold as BAD_muscle. `annotateAmplitude` marks spans where consecutive samples jump by more than a "peak" threshold or change by less than a "flat" one, and returns channels for which that holds too often as bad.
+The detectors in this header scan continuous MEG / EEG data and emit [`Annotation`](/docs/api/core/annotation) intervals marking time segments that should be excluded from downstream averaging, [ICA](/docs/api/dsp/ica) fitting or PSD estimation. `annotate_muscle_zscore` band-pass filters the signal in the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope of every channel, combines and smooths the scores and marks samples above a threshold as BAD_muscle. `annotate_amplitude` marks spans where consecutive samples jump by more than a "peak" threshold or change by less than a "flat" one, and returns channels for which that holds too often as bad.
 
 Both routines reproduce their MNE-Python counterparts `mne.preprocessing.annotate_muscle_zscore` and `mne.preprocessing.annotate_amplitude` onset for onset.
 
@@ -33,22 +33,22 @@ Both routines reproduce their MNE-Python counterparts `mne.preprocessing.annotat
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;
-const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+const Annotations flatSpans = annotate_amplitude(loose, info, kSFreq, amplitude, &flatChannels);
 ```
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 AnnotateMuscleZscoreParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
-const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
+const Annotations emgBad = annotate_muscle_zscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
 ```
 
 ---
 
 ## Functions
 
-### annotateMusclZscore(data, info, sfreq, params, scores)
+### annotate_muscle_zscore(data, info, sfreq, params, scores)
 
 ```cpp
-[Annotations](/docs/api/core/annotations) annotateMusclZscore(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateMuscleZscoreParams](/docs/api/dsp/annotate-muscle-zscore-params) & params, Eigen::RowVectorXd * scores);
+[Annotations](/docs/api/core/annotations) annotate_muscle_zscore(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateMuscleZscoreParams](/docs/api/dsp/annotate-muscle-zscore-params) & params, Eigen::RowVectorXd * scores);
 ```
 
 Detect muscle artifacts via high-frequency z-score and annotate bad segments.
@@ -94,10 +94,10 @@ Mark samples above the threshold; good stretches shorter than dMinLengthGood bec
 
 ---
 
-### annotateAmplitude(data, info, sfreq, params, bads)
+### annotate_amplitude(data, info, sfreq, params, bads)
 
 ```cpp
-[Annotations](/docs/api/core/annotations) annotateAmplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
+[Annotations](/docs/api/core/annotations) annotate_amplitude(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, double sfreq, const [AnnotateAmplitudeParams](/docs/api/dsp/annotate-amplitude-params) & params, mne::StringList * bads);
 ```
 
 Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.

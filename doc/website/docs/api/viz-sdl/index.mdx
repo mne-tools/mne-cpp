@@ -8,6 +8,76 @@ sidebar_position: 0
 # Visualization: SDL Backend
 
 **Namespace:** `mne::viz::sdl` &nbsp;·&nbsp; **Source:** `src/libs/mne/viz/backends/sdl`
-_This library landing page is generated automatically._
 
-Use the sidebar to browse every public class in **Visualization: SDL Backend** (`mne::viz::sdl`).  A high-level architectural description for this library has not been written yet; contributions are welcome under [`doc/website/docs/development/`](https://github.com/mne-tools/mne-cpp/tree/staging/doc/website/docs/development).
+`mne_viz_sdl` (namespace `mne::viz::sdl`, `src/libs/mne/viz/backends/sdl`) shows the views of
+[`mne_viz`](/docs/api/viz/) in an [SDL3](https://libsdl.org) window, without Qt: the trace view, figures and the
+settings panels draw into the window, and its mouse, wheel and key events reach them. It is the second host of
+`mne_viz` next to the Qt backend [`mne_viz_qt`](/docs/api/viz-qt/) and proves that the views need no GUI toolkit.
+SDL stays private behind forward declarations, so its headers are not needed to include the library's. It is built
+with `-DBUILD_VIZ_SDL=ON` when SDL3 is found and is not yet part of the exported SDK targets (`MNE-CPPConfig.cmake`
+does not look for SDL3); link it in the build tree:
+
+```cmake
+target_link_libraries(my_app PRIVATE MNE-CPP::viz_sdl) # build tree only
+```
+
+```cpp
+#include <mne/viz/backends/sdl/viz_sdl.h>   // the whole library
+```
+
+Dependencies: `mne_viz` (public), SDL3 (private).
+
+## Class Inventory
+
+| Class | Header | Description |
+|---|---|---|
+| `SDLHost` | `viz/backends/sdl/sdl_host.h` | An SDL3 window that hosts a `RenderSurfaceClient` (a `FigureView`, a `FormView`, the `TraceViewClient` of the trace view) and runs its event loop |
+
+## Usage Example
+
+```cpp
+#include <mne/core/core.h>
+#include <mne/viz/backends/sdl/viz_sdl.h>
+#include <mne/viz/viz.h>
+
+#include <memory>
+
+using namespace mne;
+using namespace mne::viz;
+
+sdl::SDLHost::Options options;
+options.title = "Spectrum";
+sdl::SDLHost host(options);
+if (!host.is_open()) {
+    return 1; // host.error() tells why
+}
+
+// The spectra of two channels in the spectrum panel of mne_viz
+auto info = std::make_shared<Info>();
+info->sfreq = 250.0;
+for (const char* name : {"EEG 001", "EEG 002"}) {
+    ChannelInfo channel;
+    channel.ch_name = name;
+    info->chs.push_back(channel);
+    info->ch_names.push_back(channel.ch_name);
+}
+info->nchan = 2;
+SpectrumPanel panel;
+panel.init(info, SpectrumTable::Scale::Linear);
+panel.add_data(Eigen::MatrixXd::Random(2, 128));
+
+// Measured with the fonts the host draws with; run() returns when the window closes
+const FontTextMetrics metrics(options.fonts);
+FigureView view(*panel.figure());
+view.set_text_metrics(&metrics);
+return host.run(view);
+```
+
+The example `ex_scene_sdl` (`src/examples/ex_scene_sdl`) shows the trace view, a raw-data browser and the settings
+panels in an SDL3 window.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Visualization Library](/docs/api/viz/) — The views the host shows
+- [Visualization: Qt Backend](/docs/api/viz-qt/) — The Qt host

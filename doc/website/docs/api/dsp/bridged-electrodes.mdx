@@ -31,17 +31,17 @@ The implementation operates on the raw broadband signal; no rereferencing or fil
 
 ```cpp title="src/examples/ex_dsp_artifacts/main.cpp"
 BridgedElectrodeParams bridging; // electrical distance below 0.3 flags a pair
-const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, info, bridging);
+const std::vector<std::pair<int, int>> bridged = compute_bridged_electrodes(data, info, bridging);
 ```
 
 ---
 
 ## Functions
 
-### computeElectricalDistance(data, info)
+### compute_electrical_distance(data, info)
 
 ```cpp
-Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info);
+Eigen::MatrixXd compute_electrical_distance(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info);
 ```
 
 Compute electrical distance matrix between EEG channels.
@@ -62,10 +62,10 @@ Electrical distance is defined as the standard deviation of the difference signa
 
 ---
 
-### computeBridgedElectrodes(data, info, params)
+### compute_bridged_electrodes(data, info, params)
 
 ```cpp
-std::vector< std::pair< int, int > > computeBridgedElectrodes(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, const [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) & params);
+std::vector< std::pair< int, int > > compute_bridged_electrodes(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, const [BridgedElectrodeParams](/docs/api/dsp/bridged-electrode-params) & params);
 ```
 
 Detect bridged EEG electrodes.

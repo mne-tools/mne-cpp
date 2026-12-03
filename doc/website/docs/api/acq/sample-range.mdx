@@ -19,12 +19,12 @@ struct mne::SampleRange
 
 Half-open range of sample indices [first, end), e.g.
 
-the samples `mapRangeExact()` finds in another stream.
+the samples `map_range_exact()` finds in another stream.
 
 ```cpp title="src/examples/ex_acq_oddball/main.cpp"
 // The ECoG samples in the time span of an EEG epoch, exact in integer arithmetic
 const auto ecogWindow = [&eegClock, pre, post](const EcogStream& ecog, std::uint64_t stimulus) {
-    return mapRangeExact(eegClock, ecog.clock, stimulus - pre, stimulus + post);
+    return map_range_exact(eegClock, ecog.clock, stimulus - pre, stimulus + post);
 };
 ```
 

@@ -33,21 +33,21 @@ The detector follows MNE-Python's `mne.preprocessing.find_bad_channels_lof` so M
 BadChannelsLOFParams lofParams;
 lofParams.iNNeighbors = 4;
 lofParams.bEegOnly = true;
-const StringList lofBad = findBadChannelsLof(data, info, lofParams); // features: std, kurtosis, max |x|
+const StringList lofBad = find_bad_channels_lof(data, info, lofParams); // features: std, kurtosis, max |x|
 
 MatrixXd features(6, 2); // the generic LOF score on a 2-D point cloud: one far point
 features << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 0.1, 0.1, 0.05, 0.05, 3.0, 3.0;
-const VectorXd lofScores = computeLofScores(features, 3);
+const VectorXd lofScores = compute_lof_scores(features, 3);
 ```
 
 ---
 
 ## Functions
 
-### findBadChannelsLof(data, info, params)
+### find_bad_channels_lof(data, info, params)
 
 ```cpp
-mne::StringList findBadChannelsLof(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, const [BadChannelsLOFParams](/docs/api/dsp/bad-channels-lof-params) & params);
+mne::StringList find_bad_channels_lof(const Eigen::MatrixXd & data, const [Info](/docs/api/core/info) & info, const [BadChannelsLOFParams](/docs/api/dsp/bad-channels-lof-params) & params);
 ```
 
 Detect bad channels using Local Outlier Factor (LOF).
@@ -95,10 +95,10 @@ Breunig et al. (2000): the ratio of the neighbours' mean local reachability dens
 
 ---
 
-### computeLofScores(features, k)
+### compute_lof_scores(features, k)
 
 ```cpp
-Eigen::VectorXd computeLofScores(const Eigen::MatrixXd & features, int k);
+Eigen::VectorXd compute_lof_scores(const Eigen::MatrixXd & features, int k);
 ```
 
 Compute LOF scores for a feature matrix.

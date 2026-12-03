@@ -12,20 +12,14 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash_long** `[fn]` in [mne](/docs/api/core/)
-- **acqApplyThreadPolicy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
-- **acqClockDomainId** `[fn]` in [mne](/docs/api/core/)
-- **acqCurrentCpu** `[fn]` in [mne](/docs/api/core/)
-- **acqErrorInfo** `[fn]` in [mne](/docs/api/core/)
-- **acqNumaNodeCpus** `[fn]` in [mne](/docs/api/core/)
-- **acqPinThisThread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
-- **acqSetThisThreadPriority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.
-- **addReferenceChannels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
-- **annotateAmplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
-- **annotateMusclZscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
+- **add_reference_channels** `[fn]` in [mne](/docs/api/core/) — Add reference channel(s) back as zero-filled rows.
+- **annotate_amplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
+- **annotate_muscle_zscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
 - **annotations_from_events** `[fn]` in [mne](/docs/api/core/) — Converts events to annotations, like `mne.annotations_from_events`.
 - **apply_forward** `[fn]` in [mne](/docs/api/core/) — [`Project`](/docs/api/mna/project) a source estimate to the sensors, as `mne.apply_forward`.
 - **apply_inverse_epochs** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to each epoch in a list.
 - **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
+- **apply_thread_policy** `[fn]` in [mne](/docs/api/core/) — Applies `policy` to the calling thread: CPUs first, then priority.
 - **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
 - **BeamformerPickOri** `[enum]` in [mne](/docs/api/core/) — Orientation picking mode for beamformer filters.
 - **BeamformerWeightNorm** `[enum]` in [mne](/docs/api/core/) — Weight normalization strategy for beamformer spatial filters.
@@ -55,21 +49,22 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **build_hash_long** `[fn]` in [mne](/docs/api/core/) — Returns full build git hash.
 - **byte_swap** `[fn]` in [mne](/docs/api/core/)
 - **byte_swap_in_place** `[fn]` in [mne](/docs/api/core/) — Reverses the bytes of every element of `data`.
-- **bytesPerSample** `[fn]` in [mne](/docs/api/core/)
+- **bytes_per_sample** `[fn]` in [mne](/docs/api/core/)
 - **CborByteArray** `[type]` in [mne](/docs/api/core/) — A CBOR byte string.
 - **channel_index** `[fn]` in [mne](/docs/api/core/)
+- **clock_domain_id** `[fn]` in [mne](/docs/api/core/)
 - **ClockLockState** `[enum]` in [mne](/docs/api/core/) — How far a stream's timebase is known relative to its domain.
 - **ClockSource** `[enum]` in [mne](/docs/api/core/) — What the anchor of the clock model is derived from.
 - **CoilAccuracy** `[enum]` in [mne](/docs/api/core/)
 - **Compression** `[enum]` in [mne](/docs/api/core/) — How the bytes of a file are stored.
+- **compute_bridged_electrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
 - **compute_connectivity** `[fn]` in [mne](/docs/api/core/) — Computes every connectivity method the settings ask for, as mne_connectivity.spectral_connectivity_epochs does for its spectral methods.
+- **compute_electrical_distance** `[fn]` in [mne](/docs/api/core/) — Compute electrical distance matrix between EEG channels.
+- **compute_filtered_average** `[fn]` in [mne](/docs/api/core/) — Computes the filtered average for given fiff raw data.
+- **compute_lof_scores** `[fn]` in [mne](/docs/api/core/) — Compute LOF scores for a feature matrix.
 - **compute_source_band_power** `[fn]` in [mne](/docs/api/core/) — Compute band power for source estimate.
 - **compute_source_psd** `[fn]` in [mne](/docs/api/core/) — Compute PSD for a source estimate using Welch's method.
 - **compute_whitener** `[fn]` in [mne](/docs/api/core/) — Compute whitening matrix from a noise covariance.
-- **computeBridgedElectrodes** `[fn]` in [mne](/docs/api/core/) — Detect bridged EEG electrodes.
-- **computeElectricalDistance** `[fn]` in [mne](/docs/api/core/) — Compute electrical distance matrix between EEG channels.
-- **computeFilteredAverage** `[fn]` in [mne](/docs/api/core/) — Computes the filtered average for given fiff raw data.
-- **computeLofScores** `[fn]` in [mne](/docs/api/core/) — Compute LOF scores for a feature matrix.
 - **ControlSeverity** `[enum]` in [mne](/docs/api/core/) — Severity of an alert.
 - **ControlValue** `[type]` in [mne](/docs/api/core/) — A control's value: nothing, a flag, an integer, a number or a text (enum values are texts).
 - **ControlValueType** `[enum]` in [mne](/docs/api/core/) — Type of a control's value, or of a command's result and arguments.
@@ -80,14 +75,15 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **COR_WIDTH** `[var]` in [mne](/docs/api/core/) — Width of each COR slice in pixels.
 - **count_annotations** `[fn]` in [mne](/docs/api/core/) — Counts annotations by description, like `mne.count_annotations`.
 - **cpu_architecture** `[fn]` in [mne](/docs/api/core/)
+- **current_cpu** `[fn]` in [mne](/docs/api/core/)
 - **data_kind_from_string** `[fn]` in [mne](/docs/api/core/)
 - **data_kind_key** `[fn]` in [mne](/docs/api/core/)
 - **DATA_TYPE** `[var]` in [mne](/docs/api/core/) — DATA_TYPE encoding 0000ffff.
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.
 - **decode** `[fn]` in [mne](/docs/api/core/) — Decodes all samples of `view` into `out`.    Real formats yield a zero imaginary part.
-- **decodeBits** `[fn]` in [mne](/docs/api/core/) — Extracts the `StreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
-- **decodePart** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through a [`StreamReader`](/docs/api/acq/stream-reader).
+- **decode_bits** `[fn]` in [mne](/docs/api/core/) — Extracts the `StreamInfo::bitFields` of `view`; row f of `out` holds field f for every sample.
+- **decode_part** `[fn]` in [mne](/docs/api/core/) — Decodes one raw run, for adopted device buffers that are not read through a [`StreamReader`](/docs/api/acq/stream-reader).
 - **defaultConstMatrixXd** `[fn]` in [mne](/docs/api/core/)
 - **defaultCov** `[var]` in [mne](/docs/api/core/)
 - **defaultD** `[var]` in [mne](/docs/api/core/)
@@ -113,7 +109,7 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).    For real formats the imaginary part must be 0, otherwise the element counts as clipped.
-- **encodeBits** `[fn]` in [mne](/docs/api/core/) — Writes bit fields into the reserved samples of `view`, leaving the analog bits untouched; call before or after `encode()` of the same view.
+- **encode_bits** `[fn]` in [mne](/docs/api/core/) — Writes bit fields into the reserved samples of `view`, leaving the analog bits untouched; call before or after `encode()` of the same view.
 - **ErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing the message.
 - **estimate_snr** `[fn]` in [mne](/docs/api/core/) — Estimate the SNR of evoked data as a function of time.
 - **events_from_annotations** `[fn]` in [mne](/docs/api/core/) — Converts annotations to events, like `mne.events_from_annotations`.
@@ -144,22 +140,22 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **fiff_ulong_t** `[type]` in [mne](/docs/api/core/)
 - **fiff_ushort_t** `[type]` in [mne](/docs/api/core/)
 - **file_role_from_string** `[fn]` in [mne](/docs/api/core/)
-- **filterChpi** `[fn]` in [mne](/docs/api/core/) — Remove cHPI excitation signals from MEG data by notch filtering.
-- **filterChpi** `[fn]` in [mne](/docs/api/core/) — Removes the excitation frequencies of the HPI coils in the measurement info.
-- **filterData** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel and filters the raw input data.
-- **filterData** `[fn]` in [mne](/docs/api/core/) — Calculates the filtered version of the raw input data based on a given list filters.
-- **filterDataBlock** `[fn]` in [mne](/docs/api/core/) — Calculates the filtered version of the raw input data block.
-- **filterFile** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
-- **filterFile** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
-- **findBadChannelsLof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
-- **fixStimArtifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
+- **filter_chpi** `[fn]` in [mne](/docs/api/core/) — Remove cHPI excitation signals from MEG data by notch filtering.
+- **filter_chpi** `[fn]` in [mne](/docs/api/core/) — Removes the excitation frequencies of the HPI coils in the measurement info.
+- **filter_data** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel and filters the raw input data.
+- **filter_data** `[fn]` in [mne](/docs/api/core/) — Calculates the filtered version of the raw input data based on a given list filters.
+- **filter_data_block** `[fn]` in [mne](/docs/api/core/) — Calculates the filtered version of the raw input data block.
+- **filter_file** `[fn]` in [mne](/docs/api/core/) — Creates a user designed filter kernel, filters data from an input file and writes the filtered data to a file.
+- **filter_file** `[fn]` in [mne](/docs/api/core/) — Filters data from an input file based on an existing filter kernel and writes the filtered data to a file.
+- **find_bad_channels_lof** `[fn]` in [mne](/docs/api/core/) — Detect bad channels using Local Outlier Factor (LOF).
+- **fix_stim_artifact** `[fn]` in [mne](/docs/api/core/) — Repair stimulus artifacts by interpolating or zeroing data around events.
 - **format_iso8601** `[fn]` in [mne](/docs/api/core/)
 - **format_number** `[fn]` in [mne](/docs/api/core/)
 - **from_base64** `[fn]` in [mne](/docs/api/core/)
 - **from_big_endian** `[fn]` in [mne](/docs/api/core/)
+- **from_info** `[fn]` in [mne](/docs/api/core/) — Describes a FIFF measurement as a stream.
 - **from_little_endian** `[fn]` in [mne](/docs/api/core/)
-- **fromInfo** `[fn]` in [mne](/docs/api/core/) — Describes a FIFF measurement as a stream.
-- **fromTokens** `[fn]` in [mne](/docs/api/core/) — Reconstruct an [`SourceEstimate`](/docs/api/inv/source-estimate) from a token sequence.
+- **from_tokens** `[fn]` in [mne](/docs/api/core/) — Reconstruct an [`SourceEstimate`](/docs/api/inv/source-estimate) from a token sequence.
 - **FWD_BEM_CONSTANT_COLL** `[var]` in [mne](/docs/api/core/)
 - **FWD_BEM_IP_APPROACH_LIMIT** `[var]` in [mne](/docs/api/core/)
 - **FWD_BEM_LIN_FIELD_FERGUSON** `[var]` in [mne](/docs/api/core/)
@@ -177,7 +173,6 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **FWD_COILC_MAG** `[var]` in [mne](/docs/api/core/)
 - **FWD_COILC_PLANAR_GRAD** `[var]` in [mne](/docs/api/core/)
 - **FWD_COILC_UNKNOWN** `[var]` in [mne](/docs/api/core/)
-- **FWD_IS_MEG_COIL** `[fn]` in [mne](/docs/api/core/)
 - **hardware_addresses** `[fn]` in [mne](/docs/api/core/) — Lists the hardware addresses of the network interfaces that are up and running and are neither loopback nor point-to-point, in interface order, as the operating system lists them.
 - **HardwareAddress** `[type]` in [mne](/docs/api/core/) — A 48-bit hardware (MAC) address, most significant byte first.
 - **has_channel** `[fn]` in [mne](/docs/api/core/)
@@ -188,10 +183,11 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **iequals** `[fn]` in [mne](/docs/api/core/)
 - **index_of** `[fn]` in [mne](/docs/api/core/)
 - **InverseMethod** `[enum]` in [mne](/docs/api/core/) — Enumerates the inverse estimation method that produced a source estimate.
+- **is_complex** `[fn]` in [mne](/docs/api/core/)
 - **IS_MATRIX** `[var]` in [mne](/docs/api/core/) — Is Matrix encoding.
+- **is_meg_coil** `[fn]` in [mne](/docs/api/core/)
 - **IS_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines IS_TRANSPOSED.
 - **is_utf8** `[fn]` in [mne](/docs/api/core/)
-- **isComplex** `[fn]` in [mne](/docs/api/core/)
 - **join** `[fn]` in [mne](/docs/api/core/)
 - **KMeansDistance** `[enum]` in [mne](/docs/api/core/) — Distance metric for K-Means clustering.
 - **KMeansEmptyAction** `[enum]` in [mne](/docs/api/core/) — Action to take when a K-Means cluster becomes empty.
@@ -203,12 +199,12 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **local_outlier_factor** `[fn]` in [mne](/docs/api/core/) — Local Outlier Factor of every sample, as scikit-learn's `LocalOutlierFactor` computes it.
 - **LSLChannelFormat** `[enum]` in [mne](/docs/api/core/) — Data format of a channel (mirroring the values used in the original LSL protocol).
 - **make_dig_montage** `[fn]` in [mne](/docs/api/core/) — Makes a montage of named EEG electrodes, as mne.channels.make_dig_montage(ch_pos=..., nasion=..., lpa=..., rpa=..., coord_frame="unknown") does.
+- **make_sphara_projector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **make_standard_montage** `[fn]` in [mne](/docs/api/core/) — Makes a standard EEG montage of MNE-Python's standard_1005 positions, as mne.channels.make_standard_montage does.
-- **makeSpharaProjector** `[fn]` in [mne](/docs/api/core/) — Constructs a SPHARA operator.
 - **map** `[fn]` in [mne](/docs/api/core/) — Maps part `i` of `view` as a channels x samples matrix of the native type, without copy.
-- **mapRangeExact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
-- **mapSample** `[fn]` in [mne](/docs/api/core/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
-- **mapSampleExact** `[fn]` in [mne](/docs/api/core/) — Maps `sample` of stream `from`, shifted by `offsetTicks`, to the stream `to` of the same domain.
+- **map_range_exact** `[fn]` in [mne](/docs/api/core/) — The samples of `to` whose instants lie in the time span of samples [`first`, `end`) of `from`, e.g.
+- **map_sample** `[fn]` in [mne](/docs/api/core/) — Maps a sample of one stream to the sample of another stream at the same physical time through host time, so the result carries both clocks' uncertainty.
+- **map_sample_exact** `[fn]` in [mne](/docs/api/core/) — Maps `sample` of stream `from`, shifted by `offsetTicks`, to the stream `to` of the same domain.
 - **MATRIX_CODING_CCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_CCS encoding.
 - **MATRIX_CODING_DENSE** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_DENSE encoding.
 - **MATRIX_CODING_RCS** `[var]` in [mne](/docs/api/core/) — MATRIX_CODING_RCS encoding.
@@ -249,6 +245,7 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
 - **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines NOT_TRANSPOSED.
+- **numa_node_cpus** `[fn]` in [mne](/docs/api/core/)
 - **oas_covariance** `[fn]` in [mne](/docs/api/core/) — Oracle Approximating Shrinkage of Chen, Wiesel, Eldar & Hero (2010), with scikit-learn's correction of the coefficient, as scikit-learn's `OAS`(assume_centered=True) computes it.
 - **open_raw** `[fn]` in [mne](/docs/api/core/) — Opens a file with a reader and returns its raw data, read lazily through a [`RawReaderSource`](/docs/api/io/raw-reader-source).
 - **OperationAttributeType** `[enum]` in [mne](/docs/api/core/) — Value type of an operation attribute, as named in op registries.
@@ -274,9 +271,10 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **parse_progress_line** `[fn]` in [mne](/docs/api/core/) — Parses a progress line of the form `"[progress] 42.5%"` or `"[progress] 42.5% message"` (case-insensitive tag, surrounding whitespace ignored).
 - **parse_xml** `[fn]` in [mne](/docs/api/core/) — Parses an XML document.
 - **path_from_utf8** `[fn]` in [mne](/docs/api/core/)
-- **peakFinder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
-- **peakFinderMne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
-- **peakProminences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
+- **peak_finder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
+- **peak_finder_mne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
+- **peak_prominences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
+- **pin_this_thread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
 - **PortDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
 - **PortDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
 - **PortValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
@@ -350,19 +348,20 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **RingMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
 - **run_process** `[fn]` in [mne](/docs/api/core/) — Runs a program and waits for it.
 - **same_channel** `[fn]` in [mne](/docs/api/core/)
+- **sample_format_name** `[fn]` in [mne](/docs/api/core/)
 - **SampleBlockReadPart** `[type]` in [mne](/docs/api/core/) — Read-only run.
 - **SampleBlockWritePart** `[type]` in [mne](/docs/api/core/) — Writable run.
 - **SampleFormat** `[enum]` in [mne](/docs/api/core/) — Native sample format of a stream.
-- **sampleFormatName** `[fn]` in [mne](/docs/api/core/)
 - **SampleLayout** `[enum]` in [mne](/docs/api/core/) — Memory layout of a ring.
-- **SampleRounding** `[enum]` in [mne](/docs/api/core/) — What `mapSampleExact()` does with an instant that is not on the target's schedulable grid.
+- **SampleRounding** `[enum]` in [mne](/docs/api/core/) — What `map_sample_exact()` does with an instant that is not on the target's schedulable grid.
 - **SampleScaling** `[enum]` in [mne](/docs/api/core/) — Whether converters apply the per-channel scale and offset.
-- **setBipolarReference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
-- **setEegReference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
-- **simulateEvoked** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data from a source estimate and forward model.
-- **simulateEvokedNoiseless** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data without noise.
-- **simulateStc** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course.
-- **simulateStcFromWaveforms** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course from custom waveforms.
+- **set_bipolar_reference** `[fn]` in [mne](/docs/api/core/) — Create bipolar derivations from EEG channels.
+- **set_eeg_reference** `[fn]` in [mne](/docs/api/core/) — Re-reference EEG channels to average, specific channel(s), or REST.
+- **set_this_thread_priority** `[fn]` in [mne](/docs/api/core/) — Sets the scheduling class of the calling thread.
+- **simulate_evoked** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data from a source estimate and forward model.
+- **simulate_evoked_noiseless** `[fn]` in [mne](/docs/api/core/) — Simulate evoked data without noise.
+- **simulate_stc** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course.
+- **simulate_stc_from_waveforms** `[fn]` in [mne](/docs/api/core/) — Create a synthetic source time course from custom waveforms.
 - **SliceOrientation** `[enum]` in [mne](/docs/api/core/) — Slice orientation for orthogonal MRI volume slicing; the values are the slice slots of a three-slice view.
 - **SourceOrientation** `[enum]` in [mne](/docs/api/core/) — Enumerates the orientation constraint used during source estimation.
 - **SourceSpaceType** `[enum]` in [mne](/docs/api/core/) — Enumerates the kind of a source space, as src['type'] in MNE-Python; a source estimate carries the kind of the source space it lives on.
@@ -371,6 +370,7 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **split_whitespace** `[fn]` in [mne](/docs/api/core/)
 - **start_thread** `[fn]` in [mne](/docs/api/core/) — Starts a thread that applies `policy` and then runs `body`, e.g.
 - **StimArtifactMode** `[enum]` in [mne](/docs/api/core/) — Mode for stimulus artifact repair.
+- **stream_error_info** `[fn]` in [mne](/docs/api/core/)
 - **StreamChannelKind** `[enum]` in [mne](/docs/api/core/) — Signal kind of a channel.
 - **StreamDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a stream as seen from the host.
 - **StreamErrorCode** `[enum]` in [mne](/docs/api/core/) — Stable error codes.
@@ -391,27 +391,27 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **TestTail** `[enum]` in [mne](/docs/api/core/) — Tail type for statistical tests.
 - **ThreadPriority** `[enum]` in [mne](/docs/api/core/) — Scheduling class of an acquisition thread.
 - **tie_away_from_zero** `[fn]` in [mne](/docs/api/core/) — Moves a decimal tie to the neighbouring double away from zero.
+- **to_array** `[fn]` in [mne](/docs/api/core/)
+- **to_array** `[fn]` in [mne](/docs/api/core/)
+- **to_array** `[fn]` in [mne](/docs/api/core/)
 - **to_base64** `[fn]` in [mne](/docs/api/core/)
 - **to_big_endian** `[fn]` in [mne](/docs/api/core/)
+- **to_dlpack** `[fn]` in [mne](/docs/api/core/) — Exports one part of `view` as a read-only DLPack tensor of shape channels x samples, without a copy.
 - **to_double** `[fn]` in [mne](/docs/api/core/)
+- **to_eigen** `[fn]` in [mne](/docs/api/core/)
+- **to_eigen** `[fn]` in [mne](/docs/api/core/)
+- **to_eigen_quaternion** `[fn]` in [mne](/docs/api/core/)
 - **to_event_matrix** `[fn]` in [mne](/docs/api/core/)
 - **to_hex** `[fn]` in [mne](/docs/api/core/)
+- **to_info** `[fn]` in [mne](/docs/api/core/) — Builds FIFF measurement info for a stream, e.g.
 - **to_int** `[fn]` in [mne](/docs/api/core/)
 - **to_little_endian** `[fn]` in [mne](/docs/api/core/)
 - **to_lower** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
-- **toArray** `[fn]` in [mne](/docs/api/core/)
-- **toArray** `[fn]` in [mne](/docs/api/core/)
-- **toArray** `[fn]` in [mne](/docs/api/core/)
-- **toDLPack** `[fn]` in [mne](/docs/api/core/) — Exports one part of `view` as a read-only DLPack tensor of shape channels x samples, without a copy.
-- **toEigen** `[fn]` in [mne](/docs/api/core/)
-- **toEigen** `[fn]` in [mne](/docs/api/core/)
-- **toEigenQuaternion** `[fn]` in [mne](/docs/api/core/)
-- **toInfo** `[fn]` in [mne](/docs/api/core/) — Builds FIFF measurement info for a stream, e.g.
-- **tokenIds** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
+- **token_ids** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
+- **token_values** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **tokenize** `[fn]` in [mne](/docs/api/core/) — Serialise an [`SourceEstimate`](/docs/api/inv/source-estimate) into a flat token sequence.
-- **tokenValues** `[fn]` in [mne](/docs/api/core/) — Extract just the continuous values from a token sequence (discarding IDs).
 - **TriggerEdgeDirection** `[enum]` in [mne](/docs/api/core/) — Which flanks the gradient detector finds.
 - **trimmed** `[fn]` in [mne](/docs/api/core/)
 - **UnderrunFill** `[enum]` in [mne](/docs/api/core/) — What an output device emits when the writer has not committed the sample it has to play.

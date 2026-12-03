@@ -28,7 +28,7 @@ patchVertices << 0.0f, 0.0f, 0.0f, 0.02f, 0.0f, 0.0f, 0.02f, 0.02f, 0.0f, 0.0f, 
 MatrixX3i patchTriangles(2, 3);
 patchTriangles << 0, 1, 2, 0, 2, 3;
 BrainSurface patch;
-patch.createFromData(patchVertices, patchTriangles, toColor(QColor(Qt::gray)));
+patch.createFromData(patchVertices, patchTriangles, to_color(QColor(Qt::gray)));
 patch.setHemi(0);
 float hitDistance = 0.0f;
 int hitVertex = -1;
@@ -573,7 +573,7 @@ grid->createFromData(vertices * kUnit, triangles, Color{180, 180, 180});
 grid->setHemi(0);
 std::vector<std::uint32_t> colors(static_cast<std::size_t>(values.size()));
 for (Index v = 0; v < values.size(); ++v) {
-    colors[static_cast<std::size_t>(v)] = packABGR(colorOf(values(v)).r, colorOf(values(v)).g, colorOf(values(v)).b);
+    colors[static_cast<std::size_t>(v)] = pack_abgr(colorOf(values(v)).r, colorOf(values(v)).g, colorOf(values(v)).b);
 }
 grid->applySourceEstimateColors(colors);
 ````

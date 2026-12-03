@@ -34,17 +34,17 @@ events << 500, 0, 1, 1500, 0, 1;
 for (int r = 0; r < events.rows(); ++r) {
     stim.block(0, events(r, 0), kEeg, 2).array() += 1e-3; // 8 ms stimulus artefact
 }
-fixStimArtifact(stim, events, kSFreq, 1, -0.004, 0.008); // interpolate between the clean samples at -4 and +8 ms
+fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008); // interpolate between the clean samples at -4 and +8 ms
 ```
 
 ---
 
 ## Functions
 
-### fixStimArtifact(data, events, sfreq, eventId, tmin, tmax, mode)
+### fix_stim_artifact(data, events, sfreq, eventId, tmin, tmax, mode)
 
 ```cpp
-void fixStimArtifact(Eigen::MatrixXd & data, const Eigen::MatrixXi & events, double sfreq, int eventId, double tmin, double tmax, StimArtifactMode mode);
+void fix_stim_artifact(Eigen::MatrixXd & data, const Eigen::MatrixXi & events, double sfreq, int eventId, double tmin, double tmax, StimArtifactMode mode);
 ```
 
 Repair stimulus artifacts by interpolating or zeroing data around events.

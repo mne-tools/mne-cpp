@@ -54,8 +54,8 @@ while (penAt.size() < 3) {
             if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
                 const FiducialId id = fiducials[penAt.size()];
                 coreg.capture_current_pen_position_as_fiducial(id);
-                penAt.push_back(toEigen(coreg.pen_position())); // eigen_adapters.h
-                coreg.set_model_fiducial(id, toArray(Eigen::Vector3f(truth * penAt.back())));
+                penAt.push_back(to_eigen(coreg.pen_position())); // eigen_adapters.h
+                coreg.set_model_fiducial(id, to_array(Eigen::Vector3f(truth * penAt.back())));
             }
         }
     }

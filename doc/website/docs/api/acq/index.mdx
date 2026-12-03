@@ -8,6 +8,99 @@ sidebar_position: 0
 # Acquisition Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/acq`
-_This library landing page is generated automatically._
 
-Use the sidebar to browse every public class in **Acquisition Library** (`mne`).  A high-level architectural description for this library has not been written yet; contributions are welcome under [`doc/website/docs/development/`](https://github.com/mne-tools/mne-cpp/tree/staging/doc/website/docs/development).
+`mne_acq` (namespace `mne`, `src/libs/mne/acq`) acquires live data from devices, files and the network, and sends
+data to outputs, in the native sample format of the device. A device is opened by URI
+(`synthetic://?eeg=8&sfreq=1000`, `brainamp://?channels=32`, `neuromag://host`) through the `DeviceRegistry` of URI
+schemes; it publishes its data as `SampleStream`s, lock-free rings with one writer and any number of
+`StreamReader`s, each with its own position, read mode (lossless or latest) and exact loss count. Reads are
+zero-copy views (`SampleBlock`) that `decode()` turns into matrices in physical units; `ClockModel` and
+`StreamTimebase` relate samples to host time and streams of one hardware clock to each other; `ThreadPolicy` pins and
+prioritises the acquisition threads. `acq/devices` holds the vendor backends (BrainAmp, TMSi, g.USBamp, eego,
+Neuromag, Polhemus, FieldTrip buffer, MNE real-time server, Natus, BabyMEG, BrainFlow), each with a simulator of its
+wire format. The library is standard C++20 and Eigen-free; `acq/eigen_adapters.h` and `acq/dlpack_export.h` are
+optional header-only bridges to Eigen and DLPack. FIFF recording and replay are
+[`mne_acq_fiff`](/docs/api/acq-fiff/), LSL streams [`mne_acq_lsl`](/docs/api/acq-lsl/).
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS acq)
+target_link_libraries(my_app PRIVATE MNE-CPP::acq)
+```
+
+```cpp
+#include <mne/acq/acq.h>              // the whole library
+#include <mne/acq/eigen_adapters.h>   // optional: decode into Eigen matrices
+```
+
+Dependencies: `mne_base` (public), `mne_network` and Eigen3 (private), threads.
+
+## Class Inventory
+
+### Streams (data path)
+
+| Class | Header | Description |
+|---|---|---|
+| `SampleStream`, `StreamWriter` | `acq/sample_stream.h` | A ring of samples shared by its single writer and its readers |
+| `SampleStreamOptions`, `SampleStreamStats`, `ExternalRingBuffer` | `acq/sample_stream.h` | Ring capacity and memory, statistics, rings in memory the caller owns |
+| `StreamReader`, `StreamReaderOptions`, `StreamReaderStats`, `StreamReadResult`, `SampleBlockLease` | `acq/stream_reader.h` | One consumer of a stream: lossless or latest, gating, exact loss count |
+| `SampleBlock`, `SampleBlockWriter`, `SampleBlockBase`, `SampleBlockPart`, `SpanPair`, `StreamEvent`, `SegmentHeader` | `acq/sample_block.h` | Zero-copy views into a ring for reading and writing, with the events of the block |
+| `StreamInfo`, `StreamChannelInfo`, `StreamSegmentation`, `SampleBitField` | `acq/stream_info.h` | Direction, format, layout, rate and channels of a stream |
+| `Int24`, `ComplexInt16` | `acq/sample_format.h` | Native sample formats beyond the built-in types (`bytes_per_sample()`, `sample_format_name()`) |
+| `StridedMatrixRef`, `SampleConvertOptions`, `SampleEncodeResult`, `ChannelRange` | `acq/sample_convert.h` | `decode()` of native samples into caller-owned matrices in physical units and `encode()` back |
+| `StreamError`, `StreamExpected`, `StreamErrorInfo` | `acq/stream_error.h` | Catalogued error codes (`stream_error_info()`) and a value-or-error result |
+| `ClockModel` | `acq/clock_model.h` | Relation between the sample index of a stream and host time (`map_sample()`) |
+| `StreamTimebase`, `SyncMarker`, `SampleRange` | `acq/stream_timebase.h` | Sample-exact relation between streams of one hardware clock (`clock_domain_id()`, `map_sample_exact()`, `map_range_exact()`) |
+| `RingMemoryLocation` | `acq/ring_memory_location.h` | Where the samples of a ring live: host, pinned host, GPU, managed |
+
+### Devices (control path)
+
+| Class | Header | Description |
+|---|---|---|
+| `AcquisitionDevice`, `DeviceStats` | `acq/acquisition_device.h` | An opened device, file or network endpoint with its input and output streams |
+| `DeviceRegistry`, `DeviceURI`, `DeviceSchemeInfo`, `DeviceParameterInfo`, `DiscoveredDevice` | `acq/device_registry.h` | URI schemes and their backend factories; discovery of devices |
+| `DeviceBackend`, `DeviceDescription`, `ElectrodeImpedance` | `acq/device_backend.h` | The interface a backend implements behind an `AcquisitionDevice` |
+| `DeviceControlInfo`, `DeviceControlEvent` | `acq/device_control.h` | Parameters, commands and status values a device publishes, and their events |
+| `ThreadPolicy` | `acq/thread_policy.h` | CPUs and priority of an acquisition thread (`apply_thread_policy()`, `pin_this_thread()`, `numa_node_cpus()`) |
+| `SerialPort` | `acq/devices/serial_port.h` | A raw 8N1 serial port for RS-232 and USB-serial devices (`list_serial_ports()`) |
+| `PolhemusCoregistration`, `DigitizedPointSet`, `DigitizedPoint` | `acq/devices/polhemus/...` | Head–device coregistration and digitisation with the Polhemus Fastrak |
+| `register_device_schemes()`, `register_brainamp_scheme()`, `register_tmsi_scheme()`, ... | `acq/devices/device_schemes.h` | Registration of the vendor schemes, needed only where static linking drops the library's initialiser |
+
+## Usage Example
+
+```cpp
+#include <mne/acq/acq.h>
+#include <mne/acq/eigen_adapters.h>
+
+#include <chrono>
+
+using namespace mne;
+using namespace std::chrono_literals;
+
+// One second of a seeded synthetic session: 4 EEG channels and a trigger channel at 250 Hz
+auto device = AcquisitionDevice::open("synthetic://?eeg=4&sfreq=250&duration=1&realtime=0&seed=3");
+if (!device) {
+    return 1; // device.error().text() tells why
+}
+auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
+if (!reader || !device->start().ok()) {
+    return 1;
+}
+const auto info = reader->stream().info();
+Eigen::MatrixXd data(static_cast<Eigen::Index>(info->channels.size()), 250);
+auto view = reader->acquire(250, 5s, 250);                // 250 samples, waiting up to 5 s
+if (view && decode(*view, ref(data)).ok()) {              // physical units, one row per channel
+    static_cast<void>(reader->release(*view));
+}
+device->close();
+```
+
+The examples `ex_acq_devices`, `ex_acq_performance`, `ex_acq_scope`, `ex_acq_oddball` and `ex_acq_polhemus`
+(`src/examples/ex_acq_*`) show the devices, the throughput and latency, a live scope with stimulation, a closed-loop
+oddball session and the Polhemus digitiser.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [Acquisition: FIFF Bridge](/docs/api/acq-fiff/) — Recording to FIFF and BIDS, replaying FIFF files
+- [Acquisition: LSL Backend](/docs/api/acq-lsl/) — LSL streams as devices
+- [Real-time Engine](/docs/api/engine/) — Processing the streams

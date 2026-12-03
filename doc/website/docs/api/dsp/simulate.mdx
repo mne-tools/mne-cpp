@@ -27,30 +27,30 @@ SPDX-License-Identifier: BSD-3-Clause Copyright (c) 2026 MNE-CPP Authors.
 
 Provides functions equivalent to MNE-Python's mne.simulation module:
 
-- simulateStc(): create synthetic source time courses
-- simulateEvoked(): generate synthetic evoked data from forward model
+- simulate_stc(): create synthetic source time courses
+- simulate_evoked(): generate synthetic evoked data from forward model
 
 ```cpp title="src/examples/ex_dsp_analysis/main.cpp"
 const VectorXi vertices = VectorXi::LinSpaced(5, 100, 104);
 MatrixXd waveforms(2, 4);
 waveforms << 1.0, 2.0, 3.0, 4.0,
     -1.0, 0.0, 1.0, 0.0;
-const mne::SourceEstimate stc = simulateStcFromWaveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
+const mne::SourceEstimate stc = simulate_stc_from_waveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
 
 SimulateSTCParams gaussians; // one Gaussian bump per active vertex, seeded
 gaussians.sfreq = 200.0f;
 gaussians.duration = 0.5f;
-const mne::SourceEstimate random = simulateStc((VectorXi(1) << 102).finished(), vertices, gaussians);
+const mne::SourceEstimate random = simulate_stc((VectorXi(1) << 102).finished(), vertices, gaussians);
 ```
 
 ---
 
 ## Functions
 
-### simulateStc(activeVertices, allVertices, params)
+### simulate_stc(activeVertices, allVertices, params)
 
 ```cpp
-[SourceEstimate](/docs/api/inv/source-estimate) simulateStc(const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, const [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) & params);
+[SourceEstimate](/docs/api/inv/source-estimate) simulate_stc(const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, const [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) & params);
 ```
 
 Create a synthetic source time course.
@@ -74,10 +74,10 @@ Generates an [`SourceEstimate`](/docs/api/inv/source-estimate) with Gaussian-env
 
 ---
 
-### simulateStcFromWaveforms(waveforms, activeVertices, allVertices, tmin, tstep)
+### simulate_stc_from_waveforms(waveforms, activeVertices, allVertices, tmin, tstep)
 
 ```cpp
-[SourceEstimate](/docs/api/inv/source-estimate) simulateStcFromWaveforms(const Eigen::MatrixXd & waveforms, const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, float tmin, float tstep);
+[SourceEstimate](/docs/api/inv/source-estimate) simulate_stc_from_waveforms(const Eigen::MatrixXd & waveforms, const Eigen::VectorXi & activeVertices, const Eigen::VectorXi & allVertices, float tmin, float tstep);
 ```
 
 Create a synthetic source time course from custom waveforms.
@@ -105,10 +105,10 @@ Create a synthetic source time course from custom waveforms.
 
 ---
 
-### simulateEvoked(fwd, stc, info, noiseCov, nave, seed)
+### simulate_evoked(fwd, stc, info, noiseCov, nave, seed)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) simulateEvoked(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
+[Evoked](/docs/api/core/evoked) simulate_evoked(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info, const [Covariance](/docs/api/core/covariance) & noiseCov, int nave, int seed);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data from a source estimate and forward model.
@@ -143,10 +143,10 @@ Equivalent to MNE-Python's mne.simulation.simulate_evoked().
 
 ---
 
-### simulateEvokedNoiseless(fwd, stc, info)
+### simulate_evoked_noiseless(fwd, stc, info)
 
 ```cpp
-[Evoked](/docs/api/core/evoked) simulateEvokedNoiseless(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info);
+[Evoked](/docs/api/core/evoked) simulate_evoked_noiseless(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
 [Simulate](/docs/api/dsp/simulate) evoked data without noise.

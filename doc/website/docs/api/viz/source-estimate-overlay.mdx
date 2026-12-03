@@ -316,9 +316,9 @@ SourceEstimateOverlay sourceOverlay;
 sourceOverlay.setStcData(SourceEstimate(activity, (VectorXi(2) << 0, 2).finished(), 0.0f, 0.001f), 0);
 sourceOverlay.setThresholds(0.2f, 0.5f, 1.0f);
 sourceOverlay.applyToSurface(&patch, 0); // no interpolation matrix: values land on their own vertices
-const uint32_t grey = packABGR(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu;
+const uint32_t grey = pack_abgr(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu;
 const uint32_t peak = patch.colorsRef().at(0) & 0x00FFFFFFu;
-ok &= expect(sourceOverlay.numTimePoints() == 1 && peak == (packABGR(255, 255, 255) & 0x00FFFFFFu) && (patch.colorsRef().at(2) & 0x00FFFFFFu) == grey &&
+ok &= expect(sourceOverlay.numTimePoints() == 1 && peak == (pack_abgr(255, 255, 255) & 0x00FFFFFFu) && (patch.colorsRef().at(2) & 0x00FFFFFFu) == grey &&
                  (patch.colorsRef().at(1) & 0x00FFFFFFu) == grey,
              "SourceEstimateOverlay: the peak is white on Hot, sub-threshold vertices keep the cortex grey");
 ````

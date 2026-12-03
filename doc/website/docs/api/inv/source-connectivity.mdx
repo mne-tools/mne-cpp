@@ -47,7 +47,7 @@ SourceTokenizeOptions options; // at most 5 sources and 10 samples; values trave
 options.maxSources = 5;
 options.maxTimePoints = 10;
 const std::vector<SourceToken> tokens = tokenize(layered, options);
-const SourceEstimate fromTokenStream = fromTokens(tokens);
+const SourceEstimate fromTokenStream = from_tokens(tokens);
 ```
 
 ---
@@ -84,7 +84,7 @@ SourceTokenizeOptions options; // at most 5 sources and 10 samples; values trave
 options.maxSources = 5;
 options.maxTimePoints = 10;
 const std::vector<SourceToken> tokens = tokenize(layered, options);
-const SourceEstimate fromTokenStream = fromTokens(tokens);
+const SourceEstimate fromTokenStream = from_tokens(tokens);
 ````
 
 ## Authors of this file

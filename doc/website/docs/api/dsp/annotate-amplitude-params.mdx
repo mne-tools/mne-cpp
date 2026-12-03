@@ -23,7 +23,7 @@ Parameters for amplitude-based annotation.
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;
-const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+const Annotations flatSpans = annotate_amplitude(loose, info, kSFreq, amplitude, &flatChannels);
 ```
 
 ---
@@ -46,9 +46,9 @@ loose.row(3).segment(250, 50).setConstant(loose(3, 250));
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;
-const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+const Annotations flatSpans = annotate_amplitude(loose, info, kSFreq, amplitude, &flatChannels);
 ok &= expect(flatSpans.size() == 1 && flatSpans[0].description == "BAD_flat" && std::abs(flatSpans[0].onset - 1.0) < 1e-12 && flatChannels == StringList{"EEG2"},
-             std::format("annotateAmplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
+             std::format("annotate_amplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
 ````
 
 ## Authors of this file
