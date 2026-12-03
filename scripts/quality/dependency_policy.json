@@ -27,22 +27,21 @@
     },
     {
       "name": "io",
-      "description": "File formats, machine learning back-ends and self-contained toolkits built directly on the primitives.",
+      "description": "File formats and datasets (FIFF, EDF, BrainVision, BIDS), machine learning back-ends and self-contained toolkits built directly on the primitives.",
       "libraries": [
         "mne_io",
         "mne_fs",
         "mne_ml",
-        "mne_mna",
-        "mne_channels"
+        "mne_mna"
       ]
     },
     {
       "name": "model",
-      "description": "Domain models and format bridges assembled from the I/O layer, and mne_ml_onnx, the ONNX Runtime backend of mne_ml (the only library that links ONNX Runtime).",
+      "description": "Domain models assembled from the I/O layer (channel layouts, montages and iEEG implantations, read from BIDS iEEG electrodes, MRI volumes, statistics), and mne_ml_onnx, the ONNX Runtime backend of mne_ml (the only library that links ONNX Runtime).",
       "libraries": [
+        "mne_channels",
         "mne_mri",
         "mne_stats",
-        "mne_bids",
         "mne_ml_onnx"
       ]
     },
@@ -130,7 +129,7 @@
   "ignored_variables": [
     "CMAKE_DL_LIBS"
   ],
-  "$layout_3_0_comment": "The 24 libraries of the 3.0 layout (T13.1, D20; doc/website/docs/development/library-architecture.mdx) with their levels and the 2.x libraries they are made of. 'from' names the 2.x library the 3.0 library continues (renamed or unchanged; empty for a new library), 'merges' the 2.x libraries merged into it as a whole. A merge may add only the dependencies in its 'allowed' list, and those only from the foundation; a dependency that leaves with a part moving elsewhere is listed in 'drops' with its reason. 'parts' records partial moves (a part of a 2.x library that goes to another 3.0 library); their dependencies are checked once the part is code of its own (T13.2-T13.5). A new library without a 2.x predecessor may state its designed 'dependencies', which a merge into it is checked against. Every 2.x library maps to exactly one 3.0 library, and every edge, mapped to 3.0 names, must point to a lower level; edges that do not yet are listed in 'level_exceptions' with their reason.",
+  "$layout_3_0_comment": "The 23 libraries of the 3.0 layout (T13.1, D20; doc/website/docs/development/library-architecture.mdx) with their levels and the 2.x libraries they are made of. 'from' names the 2.x library the 3.0 library continues (renamed or unchanged; empty for a new library), 'merges' the 2.x libraries merged into it as a whole. A merge may add only the dependencies in its 'allowed' list, and those only from the foundation; a dependency that leaves with a part moving elsewhere is listed in 'drops' with its reason. 'parts' records partial moves (a part of a 2.x library that goes to another 3.0 library); their dependencies are checked once the part is code of its own (T13.2-T13.5). A new library without a 2.x predecessor may state its designed 'dependencies', which a merge into it is checked against. Every 2.x library maps to exactly one 3.0 library, and every edge, mapped to 3.0 names, must point to a lower level; edges that do not yet are listed in 'level_exceptions' with their reason.",
   "layout_3_0": {
     "foundation": ["base", "math", "network", "pybridge"],
     "libraries": [
@@ -151,8 +150,7 @@
       },
       {
         "name": "io", "level": 3, "from": ["mne_io"],
-        "parts": [{"from": "mne_bids", "what": "EDF and BrainVision readers (bids/readers)"}],
-        "change": "renamed from fiff (mne_fiff), whose data structures moved to core; the FIFF format is io/fiff"
+        "change": "renamed from fiff (mne_fiff), whose data structures moved to core; the FIFF format is io/fiff; took the EDF and BrainVision readers of bids, then bids (mne_bids) as io/bids (D35)"
       },
       {"name": "fs", "level": 3, "from": ["mne_fs"]},
       {"name": "mna", "level": 3, "from": ["mne_mna"], "change": "MNA execution moved to engine"},
@@ -161,20 +159,16 @@
         "change": "decoding becomes ml/decoding; ONNX Runtime moved to ml_onnx (T13.5), backends register with InferenceBackendRegistry"
       },
       {
-        "name": "channels", "level": 3, "from": ["mne_channels"],
-        "change": "ieeg becomes channels/ieeg"
+        "name": "channels", "level": 4, "from": ["mne_channels"],
+        "change": "ieeg becomes channels/ieeg; took the reading of BIDS iEEG electrodes into an implantation from bids (D35), so it links io"
       },
       {"name": "mri", "level": 4, "from": ["mne_mri"]},
-      {
-        "name": "bids", "level": 4, "from": ["mne_bids"],
-        "change": "takes the BIDS reader of ieeg; its format readers move to io"
-      },
       {"name": "stats", "level": 4, "from": ["mne_stats"], "change": "renamed from sts"},
       {
         "name": "ml_onnx", "level": 4, "from": ["mne_ml_onnx"],
         "change": "split from ml (T13.5): ONNXModel and register_onnx_backend(), ml/backends/onnx"
       },
-      {"name": "acq_fiff", "level": 5, "from": ["mne_acq_fiff"]},
+      {"name": "acq_fiff", "level": 4, "from": ["mne_acq_fiff"], "change": "level 4 since bids is io/bids (D35)"},
       {
         "name": "fwd", "level": 5, "from": ["mne_fwd"],
         "change": "takes forward solutions, source spaces, BEM, surfaces and morph maps from mne"

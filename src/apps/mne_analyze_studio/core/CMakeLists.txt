@@ -75,7 +75,6 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_analyze_studio_sdk
     mne_io
     mne_base
-    mne_bids
     mne_network
     mne_fs
     Eigen3::Eigen

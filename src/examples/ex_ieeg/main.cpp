@@ -250,7 +250,7 @@ int main(int argc, char* argv[])
     }
     const IEEGImplantation implantation(contacts, "ACPC");
     const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
-    // read_implantation_bids("sub-01_electrodes.tsv") (mne_bids) reads the same from BIDS iEEG
+    // read_implantation_bids("sub-01_electrodes.tsv") reads the same from BIDS iEEG
     //! [ieeg_implantation_usage]
     ok &= expect(implantation.leads().size() == 1 && lead.name == "LA" && lead.type == IEEGLeadType::Depth && lead.contacts == std::vector<int>({1, 2, 0}),
                  "IEEGImplantation: one depth lead LA, ordered by contact number");

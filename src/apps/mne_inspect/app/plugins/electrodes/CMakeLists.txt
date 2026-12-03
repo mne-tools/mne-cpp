@@ -43,7 +43,6 @@ list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 set(MNE_LIBS_REQUIRED
     mne_viz_qt
     mne_channels
-    mne_bids
     mne_mri
     mne_io
     mne_base

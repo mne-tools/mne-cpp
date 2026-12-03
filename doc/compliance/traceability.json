@@ -14,19 +14,6 @@
       "untested": [],
       "missing_tests": []
     },
-    "bids": {
-      "classes": 8,
-      "tested": 2,
-      "untested": [
-        "BIDSChannel",
-        "BIDSCoordinateSystem",
-        "BIDSDatasetDescription",
-        "BIDSElectrode",
-        "BIDSEvent",
-        "BIDSTSVFile"
-      ],
-      "missing_tests": []
-    },
     "channels": {
       "classes": 14,
       "tested": 13,
@@ -153,9 +140,15 @@
       "missing_tests": []
     },
     "io": {
-      "classes": 20,
-      "tested": 8,
+      "classes": 28,
+      "tested": 10,
       "untested": [
+        "BIDSChannel",
+        "BIDSCoordinateSystem",
+        "BIDSDatasetDescription",
+        "BIDSElectrode",
+        "BIDSEvent",
+        "BIDSTSVFile",
         "BrainVisionChannelInfo",
         "BrainVisionMarker",
         "FIFFDataRef",

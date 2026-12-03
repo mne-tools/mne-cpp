@@ -14,8 +14,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/bids/bids_implantation.h>
 #include <mne/channels/channel_derivation.h>
+#include <mne/channels/ieeg/bids_implantation.h>
 #include <mne/channels/ieeg/ieeg_implantation.h>
 #include <mne/channels/ieeg/ieeg_surface_map.h>
 #include <mne/dsp/eeg_reference.h>

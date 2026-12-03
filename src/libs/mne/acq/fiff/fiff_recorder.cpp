@@ -27,10 +27,10 @@
 #include "../stream_reader.h"
 #include "../stream_timebase.h"
 #include <mne/base/string_utils.h>
-#include <mne/bids/bids_channel.h>
-#include <mne/bids/bids_event.h>
-#include <mne/bids/bids_path.h>
-#include <mne/bids/bids_raw_data.h>
+#include <mne/io/bids/bids_channel.h>
+#include <mne/io/bids/bids_event.h>
+#include <mne/io/bids/bids_path.h>
+#include <mne/io/bids/bids_raw_data.h>
 #include <mne/core/annotations.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/io/fiff/fiff_stream.h>

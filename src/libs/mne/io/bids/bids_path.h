@@ -33,14 +33,14 @@
  * Spec: https://bids-specification.readthedocs.io/en/stable/common-principles.html#file-name-structure
  */
 
-#ifndef BIDS_PATH_H
-#define BIDS_PATH_H
+#ifndef IO_BIDS_PATH_H
+#define IO_BIDS_PATH_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -70,7 +70,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_path_usage
  */
-class BIDSSHARED_EXPORT BIDSPath
+class IOSHARED_EXPORT BIDSPath
 {
 public:
     //=========================================================================================================
@@ -378,4 +378,4 @@ private:
 
 } // namespace mne
 
-#endif // BIDS_PATH_H
+#endif // IO_BIDS_PATH_H

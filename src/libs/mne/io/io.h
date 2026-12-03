@@ -14,9 +14,11 @@
  * @date     August 2012
  * @brief    Access header of mne_io, the file formats of the data model, in a single include.
  *
- * mne_io reads and writes the data model of mne_core in file formats, as mne.io does. io/fiff holds the
- * Neuromag FIFF format: the tag stream and directory, and the measurement info, raw data, evoked responses,
- * covariances, coordinate transformations, digitization, events and annotations stored in it.
+ * mne_io holds the data model of mne_core at rest: it reads and writes it in file formats and datasets, as mne.io
+ * does. io/fiff holds the Neuromag FIFF format: the tag stream and directory, and the measurement info, raw data,
+ * evoked responses, covariances, coordinate transformations, digitization, events and annotations stored in it;
+ * io/edf and io/brainvision read EDF/BDF and BrainVision recordings; io/bids reads and writes BIDS datasets
+ * (paths, sidecars, channels, events, electrodes and coordinate systems), as MNE-BIDS does.
  */
 
 #ifndef IO_IO_H
@@ -28,6 +30,16 @@
 
 #include "io_global.h"
 #include "raw_reader.h"
+
+#include "bids/bids_channel.h"
+#include "bids/bids_const.h"
+#include "bids/bids_coordinate_system.h"
+#include "bids/bids_dataset_description.h"
+#include "bids/bids_electrode.h"
+#include "bids/bids_event.h"
+#include "bids/bids_path.h"
+#include "bids/bids_raw_data.h"
+#include "bids/bids_tsv_file.h"
 
 #include "brainvision/brainvision_reader.h"
 

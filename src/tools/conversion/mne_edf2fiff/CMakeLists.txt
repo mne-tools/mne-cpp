@@ -8,7 +8,6 @@ project(mne_edf2fiff LANGUAGES CXX)
 add_executable(${PROJECT_NAME} main.cpp)
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    mne_bids
     mne_io
     mne_base
     Eigen3::Eigen

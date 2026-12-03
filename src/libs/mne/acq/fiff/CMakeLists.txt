@@ -31,10 +31,9 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../../..> $<INSTALL_INTERFACE:include>)
 
-# Info appears in stream_info_conversion.h, so its clients need mne_io too.
-target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq mne_io mne_bids mne_base)
-target_link_libraries(${PROJECT_NAME} PRIVATE
-  Eigen3::Eigen)
+# Info appears in stream_info_conversion.h, so its clients need mne_io too, and Eigen, which the headers of Info use
+# (mne_core and mne_io link it privately).
+target_link_libraries(${PROJECT_NAME} PUBLIC mne_acq mne_io mne_base Eigen3::Eigen)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_FIFF_LIBRARY)
 # Physical values are raw * scale + offset exactly as decode() computes them: no FMA contraction.

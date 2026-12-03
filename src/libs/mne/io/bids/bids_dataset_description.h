@@ -26,14 +26,14 @@
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files.html#dataset-description
  */
 
-#ifndef BIDS_DATASET_DESCRIPTION_H
-#define BIDS_DATASET_DESCRIPTION_H
+#ifndef IO_BIDS_DATASET_DESCRIPTION_H
+#define IO_BIDS_DATASET_DESCRIPTION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -58,7 +58,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BIDSDatasetDescription
+struct IOSHARED_EXPORT BIDSDatasetDescription
 {
     std::string name;        /**< Human-readable dataset name (REQUIRED). */
     std::string bidsVersion; /**< BIDS specification version, e.g. "1.9.0" (REQUIRED). */
@@ -84,4 +84,4 @@ struct BIDSSHARED_EXPORT BIDSDatasetDescription
 
 } // namespace mne
 
-#endif // BIDS_DATASET_DESCRIPTION_H
+#endif // IO_BIDS_DATASET_DESCRIPTION_H

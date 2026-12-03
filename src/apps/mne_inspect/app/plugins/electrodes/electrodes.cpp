@@ -17,7 +17,6 @@
 //=============================================================================================================
 
 #include <mne/base/base.h>
-#include <mne/bids/bids.h>
 #include <mne/channels/channels.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>

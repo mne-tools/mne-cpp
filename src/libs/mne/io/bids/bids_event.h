@@ -23,14 +23,14 @@
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files.html#tasks
  */
 
-#ifndef BIDS_EVENT_H
-#define BIDS_EVENT_H
+#ifndef IO_BIDS_EVENT_H
+#define IO_BIDS_EVENT_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -57,7 +57,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BIDSEvent
+struct IOSHARED_EXPORT BIDSEvent
 {
     float onset{0.0f};     /**< Onset in seconds from the start of the recording. */
     float duration{0.0f};  /**< Duration of the event in seconds. */
@@ -89,4 +89,4 @@ struct BIDSSHARED_EXPORT BIDSEvent
 
 } // namespace mne
 
-#endif // BIDS_EVENT_H
+#endif // IO_BIDS_EVENT_H

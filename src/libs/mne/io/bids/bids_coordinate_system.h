@@ -29,14 +29,14 @@
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-specific-files/electrophysiology.html#coordinate-system-json
  */
 
-#ifndef BIDS_COORDINATE_SYSTEM_H
-#define BIDS_COORDINATE_SYSTEM_H
+#ifndef IO_BIDS_COORDINATE_SYSTEM_H
+#define IO_BIDS_COORDINATE_SYSTEM_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 #include <mne/core/constants.h>
 
 #include <mne/core/transform.h>
@@ -70,7 +70,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BIDSCoordinateSystem
+struct IOSHARED_EXPORT BIDSCoordinateSystem
 {
     std::string system;                /**< e.g. "ACPC", "MNI305", "Other" (REQUIRED for iEEG). */
     std::string units;                 /**< "m", "mm", or "cm" (REQUIRED for iEEG). */
@@ -109,4 +109,4 @@ struct BIDSSHARED_EXPORT BIDSCoordinateSystem
 
 } // namespace mne
 
-#endif // BIDS_COORDINATE_SYSTEM_H
+#endif // IO_BIDS_COORDINATE_SYSTEM_H

@@ -11,7 +11,7 @@
  *
  * mne_channels describes where channels are and which belong together, as mne.channels does: sensor layouts and
  * their files, montages (DigMontage), channel selections and derivations; channels/ieeg covers sEEG and ECoG
- * implantations and their surface maps.
+ * implantations, their surface maps and reading them from BIDS iEEG electrodes (read_implantation_bids()).
  */
 
 #ifndef CHANNELS_CHANNELS_H
@@ -31,6 +31,7 @@
 #include "layout_maker.h"
 #include "layout_port.h"
 
+#include "ieeg/bids_implantation.h"
 #include "ieeg/ieeg_implantation.h"
 #include "ieeg/ieeg_surface_map.h"
 

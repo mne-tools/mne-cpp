@@ -5,7 +5,6 @@
     "mne_acq",
     "mne_acq_fiff",
     "mne_base",
-    "mne_bids",
     "mne_channels",
     "mne_connectivity",
     "mne_core",

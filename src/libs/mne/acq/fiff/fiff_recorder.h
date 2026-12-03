@@ -56,7 +56,7 @@
 #include "../stream_error.h"
 #include "../sample_stream.h"
 #include "../thread_policy.h"
-#include <mne/bids/bids_path.h>
+#include <mne/io/bids/bids_path.h>
 
 //=============================================================================================================
 // STL INCLUDES

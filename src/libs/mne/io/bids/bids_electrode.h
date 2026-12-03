@@ -28,14 +28,14 @@
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-specific-files/electrophysiology.html#electrodes-description
  */
 
-#ifndef BIDS_ELECTRODE_H
-#define BIDS_ELECTRODE_H
+#ifndef IO_BIDS_ELECTRODE_H
+#define IO_BIDS_ELECTRODE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 #include <mne/core/dig_point.h>
 #include <mne/core/dig_point_set.h>
 #include <mne/core/transform.h>
@@ -62,7 +62,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BIDSElectrode
+struct IOSHARED_EXPORT BIDSElectrode
 {
     std::string name;      /**< Electrode name (REQUIRED). */
     std::string x;         /**< X coordinate or "n/a" (REQUIRED). */
@@ -114,4 +114,4 @@ struct BIDSSHARED_EXPORT BIDSElectrode
 
 } // namespace mne
 
-#endif // BIDS_ELECTRODE_H
+#endif // IO_BIDS_ELECTRODE_H

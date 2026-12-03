@@ -17,7 +17,6 @@
   "floors": {
     "acq": 59,
     "base": 30,
-    "bids": 2,
     "channels": 13,
     "connectivity": 6,
     "core": 12,
@@ -26,7 +25,7 @@
     "fs": 4,
     "fwd": 7,
     "inv": 30,
-    "io": 8,
+    "io": 10,
     "math": 10,
     "ml": 8,
     "ml_onnx": 1,

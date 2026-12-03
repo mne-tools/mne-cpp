@@ -23,7 +23,7 @@ find_package(Qt6 REQUIRED COMPONENTS Core Test)
 get_filename_component(MNE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
 find_package(Eigen3 REQUIRED NO_MODULE PATHS "${MNE_ROOT}/src/3rdparty/eigen")
 add_subdirectory("${MNE_ROOT}/src/libs/mne/acq" acq)
-foreach(_lib base math channels core io bids acq/fiff network)
+foreach(_lib base math channels core io acq/fiff network)
     add_subdirectory("${MNE_ROOT}/src/libs/mne/${_lib}" "lib_${_lib}")
 endforeach()
 

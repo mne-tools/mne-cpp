@@ -65,10 +65,6 @@ component_management:
       name: libs/mne/acq
       paths:
         - src/libs/mne/acq/**
-    - component_id: libs_bids
-      name: libs/mne/bids
-      paths:
-        - src/libs/mne/bids/**
     - component_id: libs_network
       name: libs/mne/network
       paths:

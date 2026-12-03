@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Centralised BIDS vocabulary: datatype / suffix / extension whitelists, FIFF↔BIDS channel-type and coordinate-frame maps, and entity ordering.
  *
- * Every other translation unit in mne_bids derives its allowed values from
+ * Every other translation unit of io/bids derives its allowed values from
  * the constants defined here, so a future BIDS specification bump
  * (currently 1.9.x) only requires touching this header. The file groups
  * five orthogonal concerns: BIDS datatype strings (@c meg, @c eeg,
@@ -24,8 +24,8 @@
  * lookups need no allocation.
  */
 
-#ifndef BIDS_CONST_H
-#define BIDS_CONST_H
+#ifndef IO_BIDS_CONST_H
+#define IO_BIDS_CONST_H
 
 //=============================================================================================================
 // INCLUDES
@@ -181,4 +181,4 @@ constexpr auto bids_lookup(const Table& table, const Key& key) -> std::optional<
 
 } // namespace mne
 
-#endif // BIDS_CONST_H
+#endif // IO_BIDS_CONST_H

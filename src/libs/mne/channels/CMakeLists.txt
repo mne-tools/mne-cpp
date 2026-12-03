@@ -15,6 +15,7 @@ set(SOURCES
   layout.cpp
   layout_maker.cpp
   ieeg/ieeg_implantation.cpp
+  ieeg/bids_implantation.cpp
   ieeg/ieeg_surface_map.cpp
 )
 
@@ -30,6 +31,7 @@ set(HEADERS
   layout_maker.h
   layout_port.h
   ieeg/ieeg_implantation.h
+  ieeg/bids_implantation.h
   ieeg/ieeg_surface_map.h
 )
 
@@ -52,7 +54,8 @@ target_link_libraries(${PROJECT_NAME}
     mne_core
     Eigen3::Eigen
   PRIVATE
-    mne_math)
+    mne_math
+    mne_io) # read_implantation_bids() reads the electrodes and coordinate system of io/bids
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_CHANNELS_LIBRARY)
 

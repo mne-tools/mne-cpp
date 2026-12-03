@@ -28,6 +28,14 @@ set(SOURCES
     edf/edf_reader.cpp
     raw_reader.cpp
     brainvision/brainvision_reader.cpp
+    bids/bids_path.cpp
+    bids/bids_tsv_file.cpp
+    bids/bids_channel.cpp
+    bids/bids_electrode.cpp
+    bids/bids_coordinate_system.cpp
+    bids/bids_event.cpp
+    bids/bids_dataset_description.cpp
+    bids/bids_raw_data.cpp
 )
 
 set(HEADERS
@@ -59,6 +67,15 @@ set(HEADERS
     raw_reader.h
     edf/edf_reader.h
     brainvision/brainvision_reader.h
+    bids/bids_const.h
+    bids/bids_event.h
+    bids/bids_channel.h
+    bids/bids_electrode.h
+    bids/bids_coordinate_system.h
+    bids/bids_path.h
+    bids/bids_tsv_file.h
+    bids/bids_dataset_description.h
+    bids/bids_raw_data.h
 )
 
 # MNE-C's tag, block, unit and channel-kind names, behind FIFFExplain, compiled in as bytes

@@ -3,12 +3,13 @@
   "line_floor_percent": 82.0,
   "max_regression_points": 0.1,
   "library_floors": {
-    "$comment": "Line coverage floors of the libraries on the safety-relevant signal path (doc/website/docs/development/medical-device.mdx), so a weak library cannot hide behind the global figure. Keys are path prefixes of the filtered report; each floor is a ratchet about one point below the coverage CI measured (staging 123363ccd7: acq 91.74, dsp 95.55, fiff 91.44, fwd 92.58, inv 93.44, mne 91.59) and may only rise. A part that joins a library keeps the unit floor of the library it was as a floor of its own (D35): acq/lsl the 88 of src/libs/mne/lsl/.",
+    "$comment": "Line coverage floors of the libraries on the safety-relevant signal path (doc/website/docs/development/medical-device.mdx), so a weak library cannot hide behind the global figure. Keys are path prefixes of the filtered report; each floor is a ratchet about one point below the coverage CI measured (staging 123363ccd7: acq 91.74, dsp 95.55, fiff 91.44, fwd 92.58, inv 93.44, mne 91.59) and may only rise. A part that joins a library keeps the unit floor of the library it was as a floor of its own (D35): acq/lsl the 88 of src/libs/mne/lsl/, io/bids the 91 of src/libs/mne/bids/.",
     "src/libs/mne/acq/": 90.5,
     "src/libs/mne/acq/lsl/": 88.0,
     "src/libs/mne/core/": 90.5,
     "src/libs/mne/dsp/": 94.5,
     "src/libs/mne/io/": 90.5,
+    "src/libs/mne/io/bids/": 91.0,
     "src/libs/mne/fwd/": 91.5,
     "src/libs/mne/inv/": 92.5
   },
@@ -66,7 +67,6 @@
     "src/apps/mne_scan/plugins/writetofile/": 48.0,
     "src/libs/mne/acq/": 91.0,
     "src/libs/mne/base/": 94.0,
-    "src/libs/mne/bids/": 91.0,
     "src/libs/mne/channels/": 96.0,
     "src/libs/mne/connectivity/": 91.0,
     "src/libs/mne/core/": 91.0,

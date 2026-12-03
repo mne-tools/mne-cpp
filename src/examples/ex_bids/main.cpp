@@ -19,7 +19,6 @@
 //=============================================================================================================
 
 #include <mne/base/base.h>
-#include <mne/bids/bids.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
 

@@ -24,14 +24,14 @@
  * Spec: https://bids-specification.readthedocs.io/en/stable/modality-specific-files/electrophysiology.html
  */
 
-#ifndef BIDS_CHANNEL_H
-#define BIDS_CHANNEL_H
+#ifndef IO_BIDS_CHANNEL_H
+#define IO_BIDS_CHANNEL_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -55,7 +55,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_sidecar_records
  */
-struct BIDSSHARED_EXPORT BIDSChannel
+struct IOSHARED_EXPORT BIDSChannel
 {
     std::string name;         /**< Channel name (REQUIRED). */
     std::string type;         /**< BIDS channel type: EEG, ECOG, SEEG, DBS, TRIG, etc. (REQUIRED). */
@@ -86,4 +86,4 @@ struct BIDSSHARED_EXPORT BIDSChannel
 
 } // namespace mne
 
-#endif // BIDS_CHANNEL_H
+#endif // IO_BIDS_CHANNEL_H

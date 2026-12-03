@@ -735,16 +735,16 @@
     "src/libs/mne/base/circular_buffer.h": {
       "clang-analyzer-core.uninitialized.Assign": 1
     },
-    "src/libs/mne/bids/bids_channel.cpp": {
+    "src/libs/mne/io/bids/bids_channel.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
-    "src/libs/mne/bids/bids_const.h": {
+    "src/libs/mne/io/bids/bids_const.h": {
       "bugprone-throwing-static-initialization": 8
     },
-    "src/libs/mne/bids/bids_electrode.cpp": {
+    "src/libs/mne/io/bids/bids_electrode.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
-    "src/libs/mne/bids/bids_tsv_file.cpp": {
+    "src/libs/mne/io/bids/bids_tsv_file.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
     "src/libs/mne/io/brainvision/brainvision_reader.cpp": {

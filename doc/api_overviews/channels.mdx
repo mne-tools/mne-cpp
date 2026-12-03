@@ -16,7 +16,7 @@ target_link_libraries(my_app PRIVATE MNE-CPP::channels)
 #include <mne/channels/channels.h>   // the whole library
 ```
 
-Dependencies: `mne_base`, `mne_math`, `mne_core`, Eigen3. Reading an implantation from a BIDS iEEG dataset is `read_implantation_bids()` in `mne_bids` (`<mne/bids/bids_implantation.h>`). Rendering lives in the 3-D view of `mne_viz_qt` (`ElectrodeObject`), which takes the leads as shown in `mne_inspect`.
+Dependencies: `mne_base`, `mne_core`, Eigen3 (public), `mne_math` and `mne_io` (private); `read_implantation_bids()` reads the electrodes and the coordinate system of a BIDS iEEG dataset with the `io/bids` classes of [`mne_io`](/docs/api/io/). Rendering lives in the 3-D view of `mne_viz_qt` (`ElectrodeObject`), which takes the leads as shown in `mne_inspect`.
 
 ## Class Inventory
 
@@ -35,6 +35,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_core`, Eigen3. Reading an implantatio
 | `IEEGContact` | `channels/ieeg/ieeg_implantation.h` | One contact: name, position (m), lead |
 | `IEEGLead` | `channels/ieeg/ieeg_implantation.h` | One depth lead, strip or grid: contacts in order along it, grid shape |
 | `IEEGSurfaceMap` | `channels/ieeg/ieeg_surface_map.h` | Vertices x contacts weights painting contact values onto a surface |
+| `read_implantation_bids()` | `channels/ieeg/bids_implantation.h` | The `IEEGImplantation` of an iEEG recording from its `_electrodes.tsv` and `_coordsystem.json` |
 
 ## Usage Example
 
@@ -64,12 +65,12 @@ implantation.
 - **Units and frame.** Positions are in metres. `IEEGImplantation::coordinateSystem()` names their frame (e.g. `ACPC`); the library does not transform between frames.
 - **Leads from names.** Without a BIDS `group`, a contact belongs to the lead named like the contact without its trailing number (`LA1`, `LA10` → `LA`), ordered by that number. `A'` (the prime marks the other hemisphere) never merges with `A`.
 - **Lead type.** BIDS `type` or a `dimension` of more than one row and column decides; otherwise contacts closer than 6 mm make a depth lead, others a strip.
-- **No guessing of units.** `read_implantation_bids()` (`mne_bids`) refuses an `*_electrodes.tsv` without a matching `*_coordsystem.json` or with units other than `m`, `cm` or `mm`. MNE-BIDS infers `n/a` units from the coordinate magnitudes instead; for intracranial contacts a wrong guess moves them by a factor of ten.
+- **No guessing of units.** `read_implantation_bids()` refuses an `*_electrodes.tsv` without a matching `*_coordsystem.json` or with units other than `m`, `cm` or `mm`. MNE-BIDS infers `n/a` units from the coordinate magnitudes instead; for intracranial contacts a wrong guess moves them by a factor of ten.
 
 ## MNE-Python Cross-Reference
 
 | MNE-CPP (mne_channels) | MNE-Python Equivalent |
 |---|---|
-| `read_implantation_bids()` (`mne_bids`) | `mne_bids.read_raw_bids` (montage from `*_electrodes.tsv`; lead grouping is not part of MNE-BIDS) |
+| `read_implantation_bids()` | `mne_bids.read_raw_bids` (montage from `*_electrodes.tsv`; lead grouping is not part of MNE-BIDS) |
 | `ChannelDerivation::buildBipolar(implantation)` + `ChannelDerivation::apply` | `mne.set_bipolar_reference` |
 | `IEEGSurfaceMap::weights` | `mne.stc_near_sensors` (surface source estimates; modes `sum`, `single`, `nearest`, `weighted`) |

@@ -15,10 +15,10 @@
 //=============================================================================================================
 
 #include "bids_implantation.h"
-#include "bids_coordinate_system.h"
-#include "bids_electrode.h"
 
 #include <mne/base/string_utils.h>
+#include <mne/io/bids/bids_coordinate_system.h>
+#include <mne/io/bids/bids_electrode.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

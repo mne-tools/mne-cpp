@@ -21,14 +21,14 @@
  * ordering for round-trip-stable writes.
  */
 
-#ifndef BIDS_TSV_FILE_H
-#define BIDS_TSV_FILE_H
+#ifndef IO_BIDS_TSV_FILE_H
+#define IO_BIDS_TSV_FILE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -71,7 +71,7 @@ using BIDSTSVRow = std::map<std::string, std::string, std::less<>>;
  *
  * @snippet ex_bids/main.cpp bids_tsv_file_read
  */
-class BIDSSHARED_EXPORT BIDSTSVFile
+class IOSHARED_EXPORT BIDSTSVFile
 {
 public:
     /**
@@ -107,4 +107,4 @@ public:
 
 } // namespace mne
 
-#endif // BIDS_TSV_FILE_H
+#endif // IO_BIDS_TSV_FILE_H

@@ -17,18 +17,18 @@
 #include <mne/base/base_global.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
-#include <mne/bids/bids_path.h>
+#include <mne/io/bids/bids_path.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
-#include <mne/bids/bids_channel.h>
-#include <mne/bids/bids_electrode.h>
-#include <mne/bids/bids_event.h>
-#include <mne/bids/bids_coordinate_system.h>
-#include <mne/bids/bids_dataset_description.h>
-#include <mne/bids/bids_raw_data.h>
-#include <mne/bids/bids_tsv_file.h>
-#include <mne/bids/bids_global.h>
+#include <mne/io/bids/bids_channel.h>
+#include <mne/io/bids/bids_electrode.h>
+#include <mne/io/bids/bids_event.h>
+#include <mne/io/bids/bids_coordinate_system.h>
+#include <mne/io/bids/bids_dataset_description.h>
+#include <mne/io/bids/bids_raw_data.h>
+#include <mne/io/bids/bids_tsv_file.h>
+#include <mne/io/io_global.h>
 #include <mne/io/brainvision/brainvision_reader.h>
 #include <mne/io/edf/edf_reader.h>
 

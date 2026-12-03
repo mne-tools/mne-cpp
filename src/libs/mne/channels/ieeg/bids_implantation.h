@@ -10,16 +10,16 @@
  * @brief    Reads an sEEG / ECoG implantation from a BIDS iEEG dataset.
  */
 
-#ifndef BIDS_IMPLANTATION_H
-#define BIDS_IMPLANTATION_H
+#ifndef CHANNELS_IEEG_BIDS_IMPLANTATION_H
+#define CHANNELS_IEEG_BIDS_IMPLANTATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include "ieeg_implantation.h"
 
-#include <mne/channels/ieeg/ieeg_implantation.h>
+#include <mne/channels/channels_global.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -50,8 +50,8 @@ namespace mne
  *
  * @since 3.0.0
  */
-BIDSSHARED_EXPORT IEEGImplantation read_implantation_bids(const std::string& electrodesTsv, std::string* error = nullptr);
+CHANNELSSHARED_EXPORT IEEGImplantation read_implantation_bids(const std::string& electrodesTsv, std::string* error = nullptr);
 
 } // namespace mne
 
-#endif // BIDS_IMPLANTATION_H
+#endif // CHANNELS_IEEG_BIDS_IMPLANTATION_H

@@ -66,7 +66,6 @@ endif()
 
 add_subdirectory(mne/core)
 add_subdirectory(mne/io)
-add_subdirectory(mne/bids)
 add_subdirectory(mne/viz)
 if(BUILD_VIZ_SDL) # the SDL3 backend of mne_viz; needs SDL3
   add_subdirectory(mne/viz/backends/sdl)

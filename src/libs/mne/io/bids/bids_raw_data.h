@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Central container for a BIDS raw recording — the BIDS-side analogue of @c mne::Raw, bundling raw signal I/O with every electrophysiology sidecar.
  *
- * @ref mne::BIDSRawData is the top-level object exposed by mne_bids: a single
+ * @ref mne::BIDSRawData is the top-level object of io/bids: a single
  * @ref mne::BIDSRawData::read "BIDSRawData::read" call walks a @ref mne::BIDSPath, picks the right
  * format reader via @ref mne::BIDSRawData::create_reader "BIDSRawData::create_reader", parses the raw data
  * into a fully-populated @c mne::Raw, and then merges every
@@ -32,14 +32,14 @@
  * handle of the raw recording.
  */
 
-#ifndef BIDS_RAW_DATA_H
-#define BIDS_RAW_DATA_H
+#ifndef IO_BIDS_RAW_DATA_H
+#define IO_BIDS_RAW_DATA_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "bids_global.h"
+#include <mne/io/io_global.h>
 #include "bids_event.h"
 #include "bids_electrode.h"
 #include "bids_coordinate_system.h"
@@ -70,7 +70,7 @@ namespace mne
  * @brief Central container for a BIDS raw dataset, bundling electrophysiological
  *        data with all associated sidecar metadata.
  *
- * BIDSRawData is the primary data object of the BIDS library, analogous to
+ * BIDSRawData is the primary data object of io/bids, analogous to
  * Raw for the FIFF library.  It owns both the data and the I/O logic:
  *
  * - **read()** — static factory that loads a BIDS dataset from disk.
@@ -85,7 +85,7 @@ namespace mne
  *
  * @snippet ex_bids/main.cpp bids_raw_data_write
  */
-class BIDSSHARED_EXPORT BIDSRawData
+class IOSHARED_EXPORT BIDSRawData
 {
 public:
     //=========================================================================================================
@@ -253,4 +253,4 @@ private:
 
 } // namespace mne
 
-#endif // BIDS_RAW_DATA_H
+#endif // IO_BIDS_RAW_DATA_H
