@@ -674,6 +674,50 @@ Removed (no value of their own):
 | `SourceDataController` (`<mne/viz/backends/qt/3d/workers/source_data_controller.h>`) | `viz::SourceStream` with its callbacks, or `SourceEstimateManager` for Qt signals |
 | `ScaleControl` (`<mne/viz/backends/qt/viewers/helpers/scalecontrol.h>`, `scalecontrol.ui`) | a `SettingField` with `Style::Slider` in a panel, shown by `SettingsPanel` |
 
+### Breaking changes — MNE-C operators converge onto the data model (T13.11)
+
+The MNE-C ports (dipole fit, forward solution, raw inverse/dipole tools) now use the data model
+instead of their private duplicates. Removed classes and their replacements:
+
+| Removed (3.0) | Replacement |
+|---|---|
+| `mne::InvEvent`, `mne::InvEventList` (`mne/inv/inv_event*.h`) | `mne::Events` + `read_events` / `write_events` (`mne/core`, `mne/io`) |
+| `mne::InvMneData` (`mne/inv/inv_mne_data.h`) | `mne::SNREstimate` (`mne/inv/minimum_norm/snr_estimate.h`) |
+| `MinimumNorm::mneData(evoked[, snr])` | `MinimumNorm::estimateSNR(evoked[, snr])` |
+| `mne::InvNamedVector` | none (internal helper of the SSP projector) |
+| `mne::InvChSelection` (`mne/inv/inv_ch_selection.h`) | `mne::ChannelSelection` (`mne/channels`) |
+| `mne::InvDeriv`, `mne::InvDerivSet`, `mne::InvSparseNamedMatrix` | `mne::DerivationRule`, `mne::ChannelDerivation` (`mne/channels`) |
+| `mne::FwdCTFCompData`, `mne::FwdCTFCompDataSet`, `mne::FwdNamedMatrix` (`mne/fwd/fwd_*.h`) | `mne::Compensation` (`Info::comps`) and `mne::NamedMatrix` (`mne/core`) |
+| `mne::InvMeasData`, `mne::InvMeasDataSet` | `mne::Evoked` (`mne/core`) |
+| `mne::InvRawInfo` | `mne::Info` (`InvRawData::info`, plus `raw_dir`, `buf_size`, `maxshield_data`) |
+| `mne::InvRawBufDef` | `mne::InvRawData::Buffer` (nested) |
+
+Moved headers (classes kept, still prefix offenders, see below):
+`mne/inv/inv_cov_matrix.h`, `inv_proj_op.h`, `inv_raw_data.h`, `inv_filter_def.h` →
+`mne/inv/dipole_fit/inv_cov_matrix.h`, `inv_proj_op.h`, `inv_raw_data.h`, `inv_filter_def.h`.
+
+Changed signatures:
+
+- `DipoleFit::fit_dipoles(dataname, const Evoked& data, …)` (was `InvMeasData*`);
+  `DipoleFit::fit_dipoles_raw(…, InvRawData* raw, const ChannelSelection& sel, …)` (was `InvChSelection*`).
+- `DipoleFitData::print_fields(…, const Evoked& data, …)`, `DipoleFitData::select_dipole_fit_noise_cov(…, const Evoked* meas, …)`,
+  `DipoleFitData::setup_forward_model(d, const std::vector<Compensation>& comps, SensorCoilSet* comp_coils)`.
+- `ConductorModel::compute_forward_meg(…, const std::vector<Compensation>& comps, …)` (was `FwdCTFCompDataSet*`).
+- `ForwardCompensator::make_compensation` / `fwd_make_comp_data` take `const std::vector<Compensation>&`;
+  `ForwardCompensator` holds `comp_matrix`, `comp_sel` and `comp_kind`. The `MNE_CTFV_*` compensation constants
+  moved from `fwd_ctf_comp_data_set.h` to `mne/fwd/compute/forward_compensator.h`.
+  `ForwardSolver` takes the compensation matrices from the measurement `Info` (`comps`).
+- `InvRawData`: `open_file_comp` removed (use `open_file`; compensation switching of raw buffers is gone,
+  apply `Compensation` on the data model when needed); derived channels (`attachDerivations`, `deriv`, `deriv_matched`) removed;
+  `info` is an `mne::Info`; channel selections are matched with the static
+  `InvRawData::match_channels(const ChannelSelection&, std::span<const ChannelInfo>)`, and
+  `pick_data`, `pick_data_proj`, `pick_data_filt` take `const Eigen::VectorXi* picks` (nullptr = all channels).
+- `InvProjOp::add_item(const FwdNamedMatrix&, …)` overload removed (use the `NamedMatrix` overload).
+- `mne_make_derivations` writes the FIFF derivation block itself.
+
+Kept with prefix (no data-model equivalent without changing numerics; `InvCovMatrix`, `InvProjOp`,
+`InvRawData`, `InvFilterDef` are the single-precision MNE-C dipole-fit machinery and now live in `mne/inv/dipole_fit/`).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
