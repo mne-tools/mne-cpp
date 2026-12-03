@@ -23,6 +23,15 @@ Clicking the name label of a multi-view pane emits `viewportPresetMenuRequested(
 
 Widgets-free QWindow host of the 3-D brain view with its own QRhi, swap chain and input forwarding.
 
+```cpp title="src/examples/ex_fs_surface/main.cpp"
+// The brain view in a plain QWindow: no Qt Widgets, its own QRhi and swap chain
+BrainTreeModel model;
+BrainWindow window;
+window.core()->setModel(&model);
+window.setTitle(QString("FreeSurfer surfaces of %1").arg(subject));
+window.resize(1024, 768);
+```
+
 ### Inheritance
 
 ```mermaid
@@ -120,7 +129,9 @@ Render a frame now and read the back buffer back, including the 2-D overlay.
 
 ## Example
 
-No example of its own: Native QWindow that needs an exposed platform surface; covered by the Null-backend test.
+- Start here: [ex_fs_surface](../../examples/fs/ex_fs_surface.mdx) — Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
+- Full source: [`src/examples/ex_fs_surface/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fs_surface/main.cpp)
+- Build target: `ex_fs_surface` (runs under CTest)
 
 ## Authors of this file
 

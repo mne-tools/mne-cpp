@@ -10075,7 +10075,6 @@
       },
       "registry_classes": [
         "PeriodicTask",
-        "SensorDataController",
         "SensorDataWorker",
         "SensorStream"
       ]
@@ -10279,7 +10278,6 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": [
-        "SourceDataController",
         "SourceStream"
       ]
     },
@@ -11783,17 +11781,16 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
+        "AbstractTreeItem",
         "BEMTreeItem",
-        "BrainRenderer",
         "BrainTreeModel",
         "BrainView",
-        "CameraController",
-        "CameraResult",
         "DigitizerSetTreeItem",
         "DigitizerTreeItem",
         "DipoleObject",
         "DipoleTreeItem",
         "InstancedStreams",
+        "LiveMarker",
         "MultiViewLayout",
         "NetworkObject",
         "NetworkTreeItem",
@@ -12039,6 +12036,7 @@
       "registry_classes": [
         "BIDSViewModel",
         "ChannelDataModel",
+        "ChannelDisplayInfo",
         "ChannelInfoModel",
         "EvokedSetModel",
         "FilterPlot",
@@ -12081,6 +12079,8 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
+        "TimeRulerEventMark",
+        "TimeRulerReferenceMark",
         "TimeRulerWidget"
       ]
     },

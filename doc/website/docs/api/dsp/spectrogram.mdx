@@ -73,12 +73,15 @@ ok &= expect(spectrogram.cols() == n && spectrogram.rows() > 0 && spectrogram.al
 
 ### [ex_tf_plot](../../examples/viz_qt/ex_tf_plot.mdx)
 
-Spectrogram of one evoked channel shown as a time-frequency plot.
+Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 78"
-//tf plot
-VectorXd dataCol = p_Evoked.data.row(83).transpose();
-MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, p_Evoked.info.sfreq * 0.1);
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 137"
+    const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
+    const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
+    auto plot = std::make_unique<TimeFrequencyPlot>(power, sfreq, 1, 50, ColorMaps::Jet, kTmin);
+    plot->setTitle(QString("%1, trial %2 of %3").arg(QString::fromStdString(raw->info.ch_names[picks(row)])).arg(trial + 1).arg(static_cast<int>(trials.size())));
+    return plot;
+};
 ````
 
 ## Authors of this file

@@ -15,13 +15,36 @@ sidebar_position: 45
 struct mne::SampleRange
 ```
 
-Half-open range of sample indices [first, end).
+Half-open range of sample indices [first, end), e.g.
+
+the samples `mapRangeExact()` finds in another stream.
+
+```cpp title="src/examples/ex_acq_oddball/main.cpp"
+// The ECoG samples in the time span of an EEG epoch, exact in integer arithmetic
+const auto ecogWindow = [&eegClock, pre, post](const EcogStream& ecog, std::uint64_t stimulus) {
+    return mapRangeExact(eegClock, ecog.clock, stimulus - pre, stimulus + post);
+};
+```
 
 ---
 
 ## Example
 
-No example of its own: Plain result type of mapRangeExact(), which maps an epoch of one stream to the samples of another stream.
+- Start here: [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
+- Full source: [`src/examples/ex_acq_oddball/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_oddball/main.cpp)
+- Build target: `ex_acq_oddball` (runs under CTest)
+
+## Used in examples
+
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 161"
+    std::int32_t code = 0;
+    SampleRange samples;
+};
+````
 
 ## Authors of this file
 

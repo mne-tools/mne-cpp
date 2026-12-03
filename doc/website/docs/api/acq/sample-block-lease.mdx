@@ -44,6 +44,18 @@ while (average[kTarget].count < kEnoughTargets) {
         const StreamEvent& event = samples.events()[e];
         if ((event.code == kStandard || event.code == kTarget) && event.sample >= pre) {
             pending.push_back(event);
+            for (EcogStream& ecog : ecogStreams) {
+                const auto window = ecogWindow(ecog, event.sample);
+                if (!window || window->end == window->first) {
+                    continue;
+                }
+                if (ecog.length == 0) {
+                    ecog.length = static_cast<std::size_t>(window->end - window->first);
+                    ecog.average[kStandard].reset(ecog.channels.size(), ecog.length);
+                    ecog.average[kTarget].reset(ecog.channels.size(), ecog.length);
+                }
+                ecog.pending.push_back({event.code, *window});
+            }
         }
     }
     received = s;
@@ -60,6 +72,9 @@ while (average[kTarget].count < kEnoughTargets) {
         }
     }
     pending.erase(std::remove_if(pending.begin(), pending.end(), complete), pending.end());
+    for (EcogStream& ecog : ecogStreams) {
+        drainEcog(ecog);
+    }
 }
 ```
 

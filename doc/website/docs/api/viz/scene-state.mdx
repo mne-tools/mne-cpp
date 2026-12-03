@@ -24,7 +24,7 @@ Responsibilities:
 - Maintain a shared timeline (current time index) that data overlays across modalities consume; reports changes to `setTimeSampleChangedCallback()`.
 - Maintain the most recent [`PickResult`](/docs/api/viz/pick-result) and report it to `setPickedCallback()` when a layer producer reports a hit; consumers (Pick dock, status bar, MRI ortho viewer) subscribe to that signal.
 
-It is a pure data/dispatch hub with no rendering logic; [`MultimodalScene`](/docs/api/viz-qt/multimodal-scene) adds Qt signals on top. The renderer (`BrainRenderer` or a future `MultimodalRenderer`) reads layers via `layers()` and per-kind downcasts the payload pointer.
+It is a pure data/dispatch hub with no rendering logic; [`MultimodalScene`](/docs/api/viz-qt/multimodal-scene) adds Qt signals on top. A renderer reads layers via `layers()` and per-kind downcasts the payload pointer.
 
 ```cpp title="src/examples/ex_disp3d_scene/main.cpp"
 MultimodalScene scene;

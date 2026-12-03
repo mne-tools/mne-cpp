@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 504,
+    "exported_classes": 499,
     "exported_free_functions": 271,
-    "registered_classes": 663,
+    "registered_classes": 657,
     "exported_not_registered": 3,
     "registered_function_modules": 13,
-    "registered_header_only": 149,
+    "registered_header_only": 148,
     "registered_stale": 0,
     "registered_with_test": 531,
     "registered_test_unresolved": 0,
-    "registered_with_example": 448,
+    "registered_with_example": 451,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 481,
-    "public_api_units": 666,
-    "example_eligible": 450,
-    "example_exempt": 216,
-    "eligible_backed_by_registry_example": 447,
-    "eligible_used_by_some_example": 379,
+    "with_snippet": 483,
+    "public_api_units": 660,
+    "example_eligible": 453,
+    "example_exempt": 207,
+    "eligible_backed_by_registry_example": 450,
+    "eligible_used_by_some_example": 381,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -30,8 +30,8 @@
       "public": 57,
       "registered": 55,
       "with_test": 55,
-      "eligible": 39,
-      "eligible_with_registry_example": 37,
+      "eligible": 40,
+      "eligible_with_registry_example": 38,
       "eligible_used_by_example": 10,
       "with_snippet": 51
     },
@@ -207,13 +207,13 @@
       "with_snippet": 8
     },
     "viz": {
-      "public": 259,
-      "registered": 259,
+      "public": 253,
+      "registered": 253,
       "with_test": 240,
-      "eligible": 77,
-      "eligible_with_registry_example": 77,
-      "eligible_used_by_example": 65,
-      "with_snippet": 93
+      "eligible": 79,
+      "eligible_with_registry_example": 79,
+      "eligible_used_by_example": 67,
+      "with_snippet": 95
     }
   },
   "exported_free_functions": [
@@ -2828,17 +2828,19 @@
       "registry_status": "documented",
       "test": "test_acq_stream_timebase",
       "test_resolves": true,
-      "example": null,
-      "example_state": "none",
+      "example": "ex_acq_oddball",
+      "example_state": "built",
       "including_examples": [],
       "snippets": [
         "ex_acq_performance/main.cpp#acq_timebase_setup",
-        "ex_acq_performance/main.cpp#acq_writer_schedule"
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_oddball/main.cpp#acq_map_range",
+        "ex_acq_oddball/main.cpp#acq_map_range"
       ],
       "api_page": "doc/website/docs/api/acq/sample-range.mdx",
       "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Plain result type of mapRangeExact(), which maps an epoch of one stream to the samples of another stream."
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "StreamTimebase",
@@ -2855,7 +2857,9 @@
       "including_examples": [],
       "snippets": [
         "ex_acq_performance/main.cpp#acq_timebase_setup",
-        "ex_acq_performance/main.cpp#acq_writer_schedule"
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_oddball/main.cpp#acq_map_range",
+        "ex_acq_oddball/main.cpp#acq_map_range"
       ],
       "api_page": "doc/website/docs/api/acq/stream-timebase.mdx",
       "python_equiv": null,
@@ -2877,7 +2881,9 @@
       "including_examples": [],
       "snippets": [
         "ex_acq_performance/main.cpp#acq_timebase_setup",
-        "ex_acq_performance/main.cpp#acq_writer_schedule"
+        "ex_acq_performance/main.cpp#acq_writer_schedule",
+        "ex_acq_oddball/main.cpp#acq_map_range",
+        "ex_acq_oddball/main.cpp#acq_map_range"
       ],
       "api_page": "doc/website/docs/api/acq/sync-marker.mdx",
       "python_equiv": null,
@@ -5145,7 +5151,8 @@
         "ex_inverse_mne_raw",
         "ex_mne_api",
         "ex_read_epochs",
-        "ex_st_clustered_inverse_pwl_rap_music"
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_tf_plot"
       ],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
@@ -5184,7 +5191,8 @@
         "ex_inverse_mne_raw",
         "ex_mne_api",
         "ex_read_epochs",
-        "ex_st_clustered_inverse_pwl_rap_music"
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_tf_plot"
       ],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
@@ -9952,7 +9960,8 @@
         "ex_read_raw",
         "ex_read_write_raw",
         "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
+        "ex_st_clustered_inverse_pwl_rap_music",
+        "ex_tf_plot"
       ],
       "snippets": [],
       "api_page": "doc/website/docs/api/io/fiff-raw-source.mdx",
@@ -11536,44 +11545,6 @@
       "exempt_reason": null
     },
     {
-      "name": "CameraController",
-      "header": "viz/backends/qt/3d/input/cameracontroller.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_brainview",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/camera-controller.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/backends/qt/3d/input/': Interaction handler of an interactive view; evidenced by GUI tests."
-    },
-    {
-      "name": "CameraResult",
-      "header": "viz/backends/qt/3d/input/cameracontroller.h",
-      "library": "viz",
-      "kind": "header-only",
-      "exported": false,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_brainview",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/camera-result.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/backends/qt/3d/input/': Interaction handler of an interactive view; evidenced by GUI tests."
-    },
-    {
       "name": "RayHit",
       "header": "viz/backends/qt/3d/input/raypicker.h",
       "library": "viz",
@@ -11654,8 +11625,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_qt_brainview",
+      "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [],
@@ -11934,25 +11905,6 @@
       "exempt_reason": "registry: Source-estimate loading and playback state owned privately by BrainView; exercised through BrainView (test_viz_qt_brainview)."
     },
     {
-      "name": "BrainRenderer",
-      "header": "viz/backends/qt/3d/view/brainrenderer.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_viz_qt_brainview",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/brain-renderer.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: QRhi draw backend owned privately by BrainViewCore; it needs a live GPU device and is driven only through BrainViewCore."
-    },
-    {
       "name": "BrainView",
       "header": "viz/backends/qt/3d/view/brainview.h",
       "library": "viz",
@@ -11974,7 +11926,6 @@
         "ex_coreg",
         "ex_disp3d_scene",
         "ex_disp_3D",
-        "ex_fs_surface",
         "ex_inverse_mne_raw",
         "ex_inverse_pwl_rap_music",
         "ex_inverse_rap_music",
@@ -12040,8 +11991,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_qt_brainview",
+      "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
       "including_examples": [],
@@ -12063,14 +12014,18 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brain_window",
       "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
+      "example": "ex_fs_surface",
+      "example_state": "built",
+      "including_examples": [
+        "ex_fs_surface"
+      ],
+      "snippets": [
+        "ex_fs_surface/main.cpp#brain_window_usage"
+      ],
       "api_page": "doc/website/docs/api/viz-qt/brain-window.mdx",
       "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Native QWindow that needs an exposed platform surface; covered by the Null-backend test."
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "MultiViewLayout",
@@ -12094,44 +12049,6 @@
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
-    },
-    {
-      "name": "SensorDataController",
-      "header": "viz/backends/qt/3d/workers/sensor_data_controller.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_sensor_streaming",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/sensor-data-controller.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/backends/qt/3d/workers/': Real-time controller owned by a view; its behaviour is exercised through the owning view."
-    },
-    {
-      "name": "SourceDataController",
-      "header": "viz/backends/qt/3d/workers/source_data_controller.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_source_streaming",
-      "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/source-data-controller.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/backends/qt/3d/workers/': Real-time controller owned by a view; its behaviour is exercised through the owning view."
     },
     {
       "name": "ItemListView",
@@ -12185,7 +12102,8 @@
       "example_state": "none",
       "including_examples": [
         "ex_connectivity",
-        "ex_connectivity_comparison"
+        "ex_connectivity_comparison",
+        "ex_tf_plot"
       ],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/panel-widget.mdx",
@@ -12619,8 +12537,8 @@
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_qt_viewers2",
+      "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [
@@ -12690,25 +12608,6 @@
       "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
     },
     {
-      "name": "ScaleControl",
-      "header": "viz/backends/qt/viewers/helpers/scalecontrol.h",
-      "library": "viz",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/viz-qt/scale-control.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "header prefix 'viz/backends/qt/viewers/': Qt widget or view; evidenced by a screenshot scenario and GUI test (G4), not by a compiled console example."
-    },
-    {
       "name": "SelectionItem",
       "header": "viz/backends/qt/viewers/helpers/selectionitem.h",
       "library": "viz",
@@ -12735,8 +12634,8 @@
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_qt_viewers3",
+      "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [],
@@ -12754,8 +12653,8 @@
       "exported": false,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_viz_qt_viewers3",
+      "test_resolves": true,
       "example": null,
       "example_state": "none",
       "including_examples": [],
@@ -16821,14 +16720,18 @@
       "registry_status": "documented",
       "test": "test_viz_settings_form",
       "test_resolves": true,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
+      "example": "ex_tf_plot",
+      "example_state": "built",
+      "including_examples": [
+        "ex_tf_plot"
+      ],
+      "snippets": [
+        "ex_tf_plot/main.cpp#time_frequency_panel_usage"
+      ],
       "api_page": "doc/website/docs/api/viz/time-frequency-panel.mdx",
       "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Tool panel of an MNE Scan plugin, shown by the backends' panel hosts; works like CompensatorPanel, whose example shows the pattern."
+      "example_eligible": true,
+      "exempt_reason": null
     },
     {
       "name": "TriggerDetectionPanel",
@@ -16946,7 +16849,7 @@
       "api_page": "doc/website/docs/api/viz/orbit-camera.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Projection, view and orbit maths of the 3-D brain view; used by viz::qt::BrainViewCore and viz::qt::CameraController and exercised by test_viz_brain_view."
+      "exempt_reason": "registry: Projection, view and orbit maths of the 3-D brain view; used by viz::qt::BrainViewCore and exercised by test_viz_brain_view."
     },
     {
       "name": "PaneCamera",

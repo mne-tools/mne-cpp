@@ -368,7 +368,7 @@ while (recorder->isRecording()) { // a session of fixed duration ends the stream
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 206"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 243"
 auto device = AcquisitionDevice::open(uri);
 if (!device) {
     std::fprintf(stderr, "Cannot open %s: %s\n", uri.c_str(), device.error().text().c_str());

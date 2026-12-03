@@ -532,12 +532,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 666,
+      "public_api_units": 660,
       "exported_not_registered": 3,
-      "example_eligible": 450,
-      "eligible_backed_percent": 99.33,
-      "snippets": 481,
-      "registered_test_percent": 80.09
+      "example_eligible": 453,
+      "eligible_backed_percent": 99.34,
+      "snippets": 483,
+      "registered_test_percent": 80.82
     },
     "G4_screenshots": {
       "referenced_images": 19,
@@ -591,7 +591,7 @@
         "qt_by_design": [
           "viz/backends/qt"
         ],
-        "tokens_by_design": 3046,
+        "tokens_by_design": 2450,
         "with_qt_outside_design": []
       },
       "tools": {

@@ -112,21 +112,21 @@ classDiagram
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 323"
-// Native samples to volts in one pass, whatever the device's format and layout.
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 389"
 const SampleBlock& samples = **view;
 const std::size_t n = samples.sampleCount();
-if (const StreamError error = decode(samples, StridedMatrixRef<float>::columnMajor(block.data(), frame, n));
-    !error.ok()) {
-    std::fprintf(stderr, "Cannot decode %s: %s\n", uri.c_str(), error.text().c_str());
-    break; // the lease returns the view
+if (n == 0 || !decode(samples, StridedMatrixRef<float>::columnMajor(ecog.block.data(), ecog.frame, n)).ok()) {
+    break;
+}
+if (!ecog.started) {
+    ecog.oldest = samples.firstSample();
+    ecog.started = true;
 }
 std::uint64_t s = samples.firstSample();
 for (std::size_t i = 0; i < n; ++i, ++s) {
-    std::memcpy(&history[(s & (capacity - 1)) * frame], &block[i * frame], frame * sizeof(float));
+    std::memcpy(&ecog.history[(s & (ecog.capacity - 1)) * ecog.frame], &ecog.block[i * ecog.frame], ecog.frame * sizeof(float));
 }
-for (std::size_t e = 0; e < samples.events().size(); ++e) {
-    const StreamEvent& event = samples.events()[e];
+ecog.received = s;
 ````
 
 ### [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx)

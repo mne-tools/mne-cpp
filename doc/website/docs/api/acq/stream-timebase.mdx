@@ -93,6 +93,27 @@ while (true) {
     st.wakeLatency.add(nowNs() - st.commitNs[lastBlock % kCommitSlots].load(std::memory_order_relaxed));
 ````
 
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 168"
+std::string name;
+double sfreq = 0.0;
+StreamTimebase clock;
+StreamReader reader;
+std::vector<std::size_t> channels; // the ECoG channels
+std::vector<std::string> names;    // their names
+std::size_t frame = 0;             // channels per sample
+std::size_t capacity = 0;          // samples of the history, a power of two
+std::size_t pre = 0;               // baseline samples
+std::size_t length = 0;            // samples per epoch, from the first mapped epoch
+std::vector<float> history;
+std::vector<float> block;
+std::uint64_t oldest = 0; // first sample read
+std::uint64_t received = 0;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

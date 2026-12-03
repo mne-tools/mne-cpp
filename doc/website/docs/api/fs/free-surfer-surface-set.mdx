@@ -259,7 +259,7 @@ Reads different surface files and assembles them to a [`FreeSurferSurfaceSet`](/
 
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
 
-````cpp title="src/examples/ex_fs_surface/main.cpp, line 77"
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 80"
 BrainSnapshot snapshot;
 FreeSurferSurfaceSet surfaces(subject, 2, type, subjectPath);
 for (const auto& [hemi, surface] : surfaces.data()) {

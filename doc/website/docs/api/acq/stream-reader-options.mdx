@@ -42,6 +42,27 @@ auto controller = input->stream().reader(StreamReader::ReadMode::LowLatency);
 
 ## Used in examples
 
+### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
+
+Recover the P300 from a streaming oddball session by trigger-locked averaging.
+
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 338"
+StreamReaderOptions fromStart;
+fromStart.startAtOldest = true; // the device is already running
+auto otherReader = other.reader(StreamReader::ReadMode::Lossless, fromStart);
+if (ecog.channels.empty() || !otherReader || !mapRangeExact(eegClock, other.timebase(), 0, 0)) {
+    continue; // no ECoG, or not on the clock of the EEG
+}
+ecog.name = otherInfo->name;
+ecog.sfreq = otherInfo->sfreq;
+ecog.clock = other.timebase();
+ecog.reader = std::move(*otherReader);
+ecog.frame = otherInfo->channelCount();
+ecog.pre = static_cast<std::size_t>(std::llround(kPreSeconds * ecog.sfreq));
+ecog.capacity = std::bit_ceil(static_cast<std::size_t>(std::llround((kPreSeconds + kPostSeconds + 2.0) * ecog.sfreq)));
+ecog.history.resize(ecog.capacity * ecog.frame);
+````
+
 ### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
@@ -76,25 +97,7 @@ while (auto view = reader->acquire(1, std::chrono::seconds(5))) {
     triggers += view->events().size();
 ````
 
-### [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx)
-
-Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
-
-````cpp title="src/examples/ex_acq_scope/main.cpp, line 826"
-StreamReaderOptions gating;
-gating.gating = true; // the emulated DAC: it consumes what was written or plays fill
-auto dac = stimulator->stream().reader(StreamReader::ReadMode::Lossless, gating);
-auto input = device->stream().reader(StreamReader::ReadMode::Lossless);
-Shared shared;
-shared.traces.emplace_back(*info, 1);
-// Every further real-valued stream at its own rate: fNIRS, ECoG, ERG, ...
-std::vector<StreamReader> others;
-for (std::size_t i = 1; i < device->streams().size(); ++i) {
-    const SampleStream stream = device->stream(i);
-    const auto streamInfo = stream.info();
-    if (streamInfo->direction != StreamDirection::Input || isComplex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
-        continue;
-````
+Also used in [ex_acq_scope](../../examples/acq/ex_acq_scope.mdx).
 
 ## Authors of this file
 
