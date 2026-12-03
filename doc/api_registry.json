@@ -215,6 +215,24 @@
       "sidebar_position": 21,
       "namespace": "mne"
     },
+    "acq_fiff": {
+      "dir": "src/libs/mne/acq/fiff",
+      "sidebar_label": "Acquisition: FIFF Bridge",
+      "origin": "custom",
+      "include": "acq/fiff",
+      "dir_slug": "acq-fiff",
+      "sidebar_position": 21,
+      "namespace": "mne"
+    },
+    "acq_lsl": {
+      "dir": "src/libs/mne/acq/lsl",
+      "sidebar_label": "Acquisition: LSL Backend",
+      "origin": "custom",
+      "include": "acq/lsl",
+      "dir_slug": "acq-lsl",
+      "sidebar_position": 21,
+      "namespace": "mne"
+    },
     "viz": {
       "dir": "src/libs/mne/viz",
       "sidebar_label": "Visualization Library",

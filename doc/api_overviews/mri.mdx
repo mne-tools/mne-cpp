@@ -1,0 +1,64 @@
+---
+title: "MRI Library"
+sidebar_label: "MRI Library"
+---
+
+# MRI Library (`mne_mri`)
+
+`mne_mri` (namespace `mne`, `src/libs/mne/mri`) reads MRI volumes — FreeSurfer MGH and MGZ, NIfTI-1 (`.nii`,
+`.nii.gz`) and the legacy FreeSurfer COR slice sets — into one format-independent `MRIVolume` with its voxel-to-RAS
+transform, cuts orthogonal slices through it for the slice views, and writes the `COR.fif` representation that the
+MNE-C tools read. It plays the part of `nibabel` for MNE-CPP; the slice view of `mne_viz_qt` shows the volumes and
+`mne_inspect` uses them to localise electrodes.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS mri)
+target_link_libraries(my_app PRIVATE MNE-CPP::mri)
+```
+
+```cpp
+#include <mne/mri/mri.h>   // the whole library
+```
+
+Dependencies: `mne_base`, `mne_math`, `mne_io`, Eigen3 (all private).
+
+## Class Inventory
+
+| Class | Header | Description | Python |
+|---|---|---|---|
+| `MRIVolume` | `mri/mri_volume.h` | A 3-D volume: dimensions, voxel sizes, vox2ras transform, voxels; `read()` picks the reader from the suffix | `nibabel.load()` |
+| `MRISlice` | `mri/mri_volume.h` | One slice of a volume with its pixels and transform | — |
+| `MGHReader` | `mri/mgh_reader.h` | FreeSurfer MGH and MGZ files: header, voxels and the transforms of the footer | `nibabel.freesurfer.mghformat` |
+| `NIfTIReader` | `mri/nifti_reader.h` | NIfTI-1 single files, gzipped or not | `nibabel.nifti1` |
+| `FreeSurferCORReader` | `mri/freesurfer_cor_reader.h` | The 256 `COR-nnn` slices of a legacy FreeSurfer volume | — |
+| `CORFIFFWriter` | `mri/cor_fiff_writer.h` | A volume as `COR.fif`, as MNE-C's `mne_make_cor_set` writes it | — |
+| `MRISlicer`, `MRISliceImage` | `mri/mri_slicer.h` | Axial, coronal and sagittal planes through a RAS position; conversion between RAS and voxels | — |
+
+## Usage Example
+
+```cpp
+#include <mne/mri/mri.h>
+
+#include <vector>
+
+using namespace mne;
+using namespace Eigen;
+
+// Any supported volume; the suffix selects the reader
+MRIVolume t1;
+t1.read("/data/subjects/sample/mri/T1.mgz");
+const Matrix4f vox2ras = t1.computeVox2Ras();           // scanner RAS, metres
+const std::vector<float> voxels = t1.voxelDataAsFloat(); // x fastest
+
+// The voxel at a RAS position and the three planes through it
+const Vector3f ras(0.0f, 0.01f, 0.02f);
+const Vector3i voxel = MRISlicer::rasToVoxel(vox2ras, ras);
+const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, t1.dims(), vox2ras, ras);
+```
+
+The example `ex_mri` (`src/examples/ex_mri`) reads MGZ, NIfTI and COR volumes and checks them against nibabel.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [FreeSurfer Library](/docs/api/fs/) — Surfaces and parcellations of the reconstructed anatomy

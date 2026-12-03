@@ -8,10 +8,15 @@ sidebar_label: "Statistics"
 The `mne_stats` library (`mne_stats` namespace) provides statistical testing and evaluation tools for MEG/EEG analysis: parametric tests (t-tests, F-tests), non-parametric cluster permutation testing, multiple comparison correction, covariance estimation with shrinkage methods, spatial adjacency construction, and source-level evaluation metrics.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_stats)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS stats)
+target_link_libraries(my_app PRIVATE MNE-CPP::stats)
 ```
 
-Dependencies: `mne_base`, `mne_math`, `mne_io`, Qt6::Core, Eigen3.
+```cpp
+#include <mne/stats/stats.h>   // the whole library
+```
+
+Dependencies: `mne_base`, `mne_math`, `mne_io`, Eigen3. The library and its headers use no Qt.
 
 ## Class Inventory
 

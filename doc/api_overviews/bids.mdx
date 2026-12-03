@@ -1,0 +1,69 @@
+---
+title: "BIDS Library"
+sidebar_label: "BIDS Library"
+---
+
+# BIDS Library (`mne_bids`)
+
+`mne_bids` (namespace `mne`, `src/libs/mne/bids`) reads and writes datasets in the
+[Brain Imaging Data Structure](https://bids.neuroimaging.io) for MEG, EEG and iEEG, as
+[MNE-BIDS](https://mne.tools/mne-bids) does for MNE-Python: `BIDSPath` builds and matches the entity file names
+(`sub-01_ses-01_task-rest_ieeg.vhdr`) and the paths of their sidecars, the sidecar classes read and write
+`dataset_description.json`, `_channels.tsv`, `_events.tsv`, `_electrodes.tsv` and `_coordsystem.json`, and
+`BIDSRawData` opens a recording with all of them applied — bad channels, events, electrode positions — through the
+readers of [`mne_io`](/docs/api/io/) (FIFF, EDF, BDF, BrainVision). `read_implantation_bids()` builds the iEEG
+implantation of [`mne_channels`](/docs/api/channels/) from the electrodes of a recording.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS bids)
+target_link_libraries(my_app PRIVATE MNE-CPP::bids)
+```
+
+```cpp
+#include <mne/bids/bids.h>   // the whole library
+```
+
+Dependencies: `mne_io` and `mne_channels` (public), `mne_base`, Eigen3.
+
+## Class Inventory
+
+| Class | Header | Description | MNE-BIDS |
+|---|---|---|---|
+| `BIDSPath` | `bids/bids_path.h` | Entities (subject, session, task, run, ...), datatype, suffix and extension of a file; its sidecars; matching existing files | `mne_bids.BIDSPath` |
+| `BIDSRawData` | `bids/bids_raw_data.h` | A recording with its sidecars: read with bad channels, events and electrodes applied, written as a BIDS dataset | `mne_bids.read_raw_bids()`, `write_raw_bids()` |
+| `BIDSDatasetDescription` | `bids/bids_dataset_description.h` | `dataset_description.json`, required at the root of every dataset | `mne_bids.make_dataset_description()` |
+| `BIDSChannel` | `bids/bids_channel.h` | One row of `_channels.tsv`: name, type, units, status | — |
+| `BIDSEvent` | `bids/bids_event.h` | One row of `_events.tsv`: onset, duration, sample, value, trial type | — |
+| `BIDSElectrode` | `bids/bids_electrode.h` | One row of `_electrodes.tsv`, and the bridge to digitizer points | — |
+| `BIDSCoordinateSystem` | `bids/bids_coordinate_system.h` | `_coordsystem.json`: the frame and units of the electrode positions | — |
+| `BIDSTSVFile` | `bids/bids_tsv_file.h` | Tab-separated sidecars in general (UTF-8, `n/a` for missing values) | — |
+| `read_implantation_bids()` | `bids/bids_implantation.h` | The `IEEGImplantation` of an iEEG recording from its `_electrodes.tsv` and `_coordsystem.json` | — |
+
+## Usage Example
+
+```cpp
+#include <mne/base/base.h>
+#include <mne/bids/bids.h>
+
+using namespace mne;
+
+// sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr below the dataset root
+const BIDSPath path("/data/my_dataset", "01", "01", "rest", "ieeg", "ieeg", ".vhdr");
+
+// The raw data with channels.tsv, events.tsv, electrodes.tsv and the sidecar JSON applied
+const BIDSRawData data = BIDSRawData::read(path);
+if (data.is_valid()) {
+    Log::info("{} channels, bad: {}, {} events", data.raw.info.nchan, join(data.raw.info.bads, ", "), data.events.size());
+}
+
+// One sidecar on its own
+const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(path.channels_tsv_path().file_path());
+```
+
+The example `ex_bids` (`src/examples/ex_bids`) reads a BIDS dataset, checks it against MNE-Python and writes it back.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [IO Library](/docs/api/io/) — The readers of the recordings
+- [Channels Library](/docs/api/channels/) — iEEG implantations

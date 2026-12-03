@@ -5,7 +5,16 @@ sidebar_label: Forward Library
 
 # Forward Library (`mne_fwd`)
 
-The Forward library computes MEG and EEG forward solutions — the mapping from source currents in the brain to sensor measurements. It supports BEM (Boundary Element Method) models with constant or linear collocation, multi-layer concentric-sphere EEG head models, and arbitrary coil/electrode configurations. The library also provides sensor-to-surface field mapping for topographic interpolation. All classes reside in the `mne_fwd` namespace.
+The Forward library computes MEG and EEG forward solutions — the mapping from source currents in the brain to sensor measurements. It supports BEM (Boundary Element Method) models with constant or linear collocation, multi-layer concentric-sphere EEG head models, and arbitrary coil/electrode configurations. The library also provides sensor-to-surface field mapping for topographic interpolation. All classes are in the namespace `mne`.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS fwd)
+target_link_libraries(my_app PRIVATE MNE-CPP::fwd)
+```
+
+```cpp
+#include <mne/fwd/fwd.h>   // the whole library
+```
 
 ## Architecture
 
@@ -169,22 +178,19 @@ flowchart TD
 using namespace mne;
 
 // Option A: Read an existing forward solution
-Forward fwd("sample_audvis-meg-eeg-oct-6-fwd.fif");
+const Forward fwd = Forward::read("sample_audvis-meg-eeg-oct-6-fwd.fif").value();
 
 // Option B: Compute from scratch
-ForwardSolverSettings settings;
-settings.srcname   = "sample-oct-6-src.fif";
-settings.bemname   = "sample-5120-5120-5120-bem-sol.fif";
-settings.measname  = "sample_audvis_raw.fif";
-settings.eeg       = true;
-settings.meg       = true;
+auto settings = std::make_shared<ForwardSolverSettings>();
+settings->srcname = "sample-oct-6-src.fif";
+settings->bemname = "sample-5120-5120-5120-bem-sol.fif";
+settings->measname = "sample_audvis_raw.fif";
+settings->transname = "sample_audvis_raw-trans.fif";
+settings->include_meg = true;
+settings->include_eeg = true;
 
-ForwardSolver compute(&settings);
-compute.calculateFwd();  // result stored in compute.fwdSolution
-
-// Option C: Sensor-to-surface field mapping
-Eigen::MatrixXd megMapping =
-    FieldMap::computeMegMapping(info, trans, surface, sphereModel);
+ForwardSolver solver(settings);
+const std::unique_ptr<Forward> computed = solver.calculateFwd();
 ```
 
 ## Doxygen Reference

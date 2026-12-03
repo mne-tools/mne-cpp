@@ -1401,38 +1401,21 @@ def _short_module_label(mod: dict, fallback: str) -> str:
     return mod.get("sidebar_label", fallback)
 
 
-# Mapping from module key -> source file under doc/api_overviews/ that
-# documents that library at a conceptual level (architecture diagram,
-# class inventory, MNE-Python / MNE-C cross-reference table).  When present,
-# the contents of that file are embedded as the library's API landing page
+# Every library documents itself at a conceptual level (purpose, access header, class inventory, example) in
+# ``doc/api_overviews/<module key>.mdx``. Its contents become the library's API landing page
 # (``docs/api/<module>/index.mdx``) and the sidebar category links to it.
-_LIBRARY_OVERVIEW_DEV_FILES: Dict[str, str] = {
-    "core": "core.mdx",
-    "io": "io.mdx",
-    "fwd": "fwd.mdx",
-    "inv": "inverse.mdx",
-    "dsp": "dsp.mdx",
-    "connectivity": "connectivity.mdx",
-    "channels": "channels.mdx",
-    "ml": "ml.mdx",
-    "ml_onnx": "ml_onnx.mdx",
-    "stats": "stats.mdx",
-    "mna": "mna.mdx",
-    "engine": "engine.mdx",
-    "viz": "viz.mdx",
-    "viz_qt": "viz_qt.mdx",
-}
+def library_overview_source(module_key: str, repo_root: Path) -> Path:
+    """The hand-written overview of library *module_key*."""
+    return repo_root / "doc" / "api_overviews" / f"{module_key}.mdx"
 
 
 def generate_library_overview(module_key: str,
                               mod: dict,
                               out_dir: Path,
-                              repo_root: Path) -> Optional[Path]:
-    """Write ``docs/api/<module>/index.mdx`` for *module_key* by
-    embedding the matching ``doc/api_overviews/<lib>.mdx`` source when
-    available.  Returns the written path, or ``None`` when no overview
-    source exists for this library."""
-    dev_name = _LIBRARY_OVERVIEW_DEV_FILES.get(module_key)
+                              repo_root: Path) -> Path:
+    """Write ``docs/api/<module>/index.mdx`` for *module_key* by embedding
+    ``doc/api_overviews/<module_key>.mdx``, which every library has.
+    Returns the written path."""
     label = mod.get("sidebar_label", module_key)
     namespace = mod.get("namespace") or "mne"
     dir_slug = mod.get("dir_slug", module_key)
@@ -1455,34 +1438,20 @@ def generate_library_overview(module_key: str,
         "",
     ]
 
-    body: str = ""
-    if dev_name:
-        dev_path = repo_root / "doc" / "api_overviews" / dev_name
-        if dev_path.exists():
-            raw = dev_path.read_text(encoding="utf-8")
-            # Strip any leading frontmatter and the leading H1 (we
-            # render our own title above).
-            if raw.startswith("---\n"):
-                end = raw.find("\n---", 4)
-                if end != -1:
-                    raw = raw[end + 4:].lstrip("\n")
-            raw = re.sub(r"^#\s+[^\n]+\n+", "", raw, count=1)
-            body = raw.rstrip() + "\n"
-        else:
-            LOG.warning("library overview source missing: %s", dev_path)
+    dev_path = library_overview_source(module_key, repo_root)
+    if not dev_path.exists():
+        raise SystemExit(f"ERROR: library '{module_key}' has no overview page {dev_path.relative_to(repo_root)} "
+                         "(purpose, access header, class inventory, example)")
+    raw = dev_path.read_text(encoding="utf-8")
+    # Strip any leading frontmatter and the leading H1 (we render our own title above).
+    if raw.startswith("---\n"):
+        end = raw.find("\n---", 4)
+        if end != -1:
+            raw = raw[end + 4:].lstrip("\n")
+    raw = re.sub(r"^#\s+[^\n]+\n+", "", raw, count=1)
+    body = raw.rstrip() + "\n"
 
-    if not body:
-        body = (
-            f"_This library landing page is generated automatically._\n\n"
-            f"Use the sidebar to browse every public class in **{label}** "
-            f"(`{namespace}`).  A high-level architectural description for "
-            f"this library has not been written yet; contributions are "
-            f"welcome under "
-            f"[`doc/website/docs/development/`]"
-            f"(https://github.com/mne-tools/mne-cpp/tree/staging/doc/website/docs/development).\n"
-        )
-
-    out_file.write_text("\n".join(front) + body, encoding="utf-8")
+    out_file.write_text("\n".join(front) + "\n" + body, encoding="utf-8")
     LOG.info("generated library overview %s", out_file)
     return out_file
 
@@ -1977,11 +1946,9 @@ def generate_sidebar_fragment(sidebar_out: Path,
     for ents in groups.values():
         ents.sort(key=lambda e: (e.get("sidebar_position", 999), e["name"]))
 
-    # Module order from JSON insertion order
-    mod_items = sorted(
-        ((k, v) for k, v in _MODULES.items() if k in groups),
-        key=lambda kv: kv[1].get("sidebar_position", 999),
-    )
+    # Every library, ordered by sidebar position; one without documented classes (a backend that only registers
+    # itself, such as acq_lsl) is its overview page alone.
+    mod_items = sorted(_MODULES.items(), key=lambda kv: kv[1].get("sidebar_position", 999))
 
     categories: List[str] = []
     missing_mdx: List[str] = []
@@ -1990,8 +1957,8 @@ def generate_sidebar_fragment(sidebar_out: Path,
         dir_slug = mod.get('dir_slug', mod_name)
         # Generate the per-library landing page first so it can be
         # added as the first item / category link.
-        overview_path = generate_library_overview(mod_name, mod, out_dir, repo_root)
-        for entry in groups[mod_name]:
+        generate_library_overview(mod_name, mod, out_dir, repo_root)
+        for entry in groups.get(mod_name, []):
             # Facade classes whose bare slug matches the library folder
             # (e.g. ``mne::Fiff`` under ``fiff``) are disambiguated
             # with a ``-class`` suffix so they get their own route and
@@ -2002,24 +1969,20 @@ def generate_sidebar_fragment(sidebar_out: Path,
                 missing_mdx.append(f"{entry['name']} (expected {mdx_path})")
                 continue
             items.append(f"        'api/{dir_slug}/{slug}'")
-        if not items:
-            continue
         label_json = json.dumps(_short_module_label(mod, mod_name),
                                 ensure_ascii=False)
-        overview_id = (
-            f"api/{dir_slug}/index" if overview_path is not None else None
-        )
+        overview_id = f"api/{dir_slug}/index"
+        if not items:
+            categories.append(f"    {{type: 'doc', id: '{overview_id}', label: {label_json}}}")
+            continue
         category_lines = [
             "    {",
             "      type: 'category',",
             f"      label: {label_json},",
             "      collapsible: true,",
             "      collapsed: true,",
+            f"      link: {{type: 'doc', id: '{overview_id}'}},",
         ]
-        if overview_id:
-            category_lines.append(
-                f"      link: {{type: 'doc', id: '{overview_id}'}},"
-            )
         category_lines.append("      items: [")
         category_lines.append(",\n".join(items))
         category_lines.append("      ],")

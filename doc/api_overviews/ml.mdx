@@ -10,8 +10,12 @@ The `mne_ml` library (namespace `mne`) provides machine learning infrastructure 
 `mne_ml` runs no model itself and links no inference runtime. ONNX Runtime is the backend library [`mne_ml_onnx`](../ml-onnx/index.mdx) (`ml/backends/onnx`), which a program links and registers explicitly; code that uses models only through `InferenceModel`, such as the contextual minimum norm of `mne_inv`, needs neither.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_ml)
-target_link_libraries(my_app PRIVATE mne_ml_onnx) # to run ONNX models
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS ml)
+target_link_libraries(my_app PRIVATE MNE-CPP::ml)
+```
+
+```cpp
+#include <mne/ml/ml.h>   // the whole library
 ```
 
 Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Eigen3. No Qt and no ONNX Runtime.

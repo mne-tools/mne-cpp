@@ -14,13 +14,12 @@ implement the format-independent `RawReader` interface of `raw_reader.h`. `mne_i
 foundation libraries and Eigen.
 
 ```cmake
-find_package(MNE-CPP REQUIRED COMPONENTS io)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS io)
 target_link_libraries(my_app PRIVATE MNE-CPP::io)
 ```
 
 ```cpp
-#include <mne/io/io.h>                 // the whole library
-#include <mne/io/fiff/fiff_raw_io.h>   // or one header
+#include <mne/io/io.h>   // the whole library
 ```
 
 ## Architecture
@@ -140,7 +139,7 @@ using namespace mne;
 
 // Open a raw FIFF file; segments are read from it on demand. read_raw() opens .edf, .bdf and .vhdr files
 // the same way.
-const Raw raw = read_raw("sample_audvis_raw.fif").value();
+Raw raw = read_raw("sample_audvis_raw.fif").value();
 
 // Query measurement info
 std::println("Sample rate: {}", raw.info.sfreq);
@@ -154,8 +153,7 @@ raw.read_raw_segment_times(data, times, 0.0f, 10.0f);
 // Apply SSP projectors
 Projection::activate_projs(raw.info.projs);
 Eigen::MatrixXd proj;
-int nproj;
-Projection::make_projector(raw.info.projs, raw.info.ch_names, proj, nproj);
+const int nproj = Projection::make_projector(raw.info.projs, raw.info.ch_names, proj, raw.info.bads);
 data = proj * data;
 
 // Read one condition of evoked data, baseline-corrected over -200 to 0 ms

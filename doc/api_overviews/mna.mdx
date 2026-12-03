@@ -8,7 +8,12 @@ sidebar_label: "MNA"
 The `mne_mna` library (namespace `mne`) holds the MNA project document — projects, subjects, sessions, recordings, the files they reference and the analysis pipeline as a directed acyclic graph (DAG) of nodes — and reads and writes it as the [MNA project format](/docs/manual/mna-format). `Mna` is the name of the format and stays only on `MnaFile`, which reads and writes it; the document classes are named for what they are (`Project`, `Subject`, `PipelineGraph`, `PipelineNode`, `ParameterTree`). Running a graph is the job of [`mne_engine`](/docs/api/engine/) (`GraphExecutor`, `OperationRegistry`, `OperationSchema`), so tools that only read and write projects link no engine.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_mna)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS mna)
+target_link_libraries(my_app PRIVATE MNE-CPP::mna)
+```
+
+```cpp
+#include <mne/mna/mna.h>   // the whole library
 ```
 
 Dependencies: `mne_base` only. The library and its headers use no Qt.

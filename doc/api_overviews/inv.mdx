@@ -5,7 +5,16 @@ sidebar_label: Inverse Library
 
 # Inverse Library (`mne_inv`)
 
-The Inverse library provides source localization algorithms for MEG/EEG data. All classes reside in the `mne_inv` namespace.
+The Inverse library provides source localization algorithms for MEG/EEG data. All classes are in the namespace `mne`.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS inv)
+target_link_libraries(my_app PRIVATE MNE-CPP::inv)
+```
+
+```cpp
+#include <mne/inv/inv.h>   // the whole library
+```
 
 ## Algorithm Inventory
 
@@ -103,6 +112,28 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 | `SNREstimate` | SNR and lambda2 per time point, eigenfield projections and predicted data of a minimum-norm estimate | `mne.minimum_norm.estimate_snr()` | `mneMneData` |
 | `DipoleFitFilterSettings` | Band-pass filter of the raw data of a dipole fit (highpass, lowpass, transition widths, FFT length) | `raw.filter()` before `mne.fit_dipole` | `mneFilterDef` |
 | `SSSInfo` | Maxwell filtering (SSS) data for gradiometer/magnetometer reduction | SSS via `maxwell_filter()` | `mneSssData` |
+
+## Usage Example
+
+```cpp
+#include <mne/core/core.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+
+using namespace mne;
+
+// The evoked response of one condition and the inverse operator of the sample data set
+const Evoked evoked = read_evoked("sample_audvis-ave.fif", "Left Auditory", {{-0.2f, 0.0f}}).value();
+const InverseOperator inverse = InverseOperator::read("sample_audvis-meg-oct-6-meg-inv.fif").value();
+
+// dSPM with an SNR of 3 (lambda2 = 1 / SNR^2), as mne.minimum_norm.apply_inverse
+const float snr = 3.0f;
+MinimumNorm dspm(inverse, 1.0f / (snr * snr), "dSPM");
+const SourceEstimate stc = dspm.calculateInverse(evoked);
+```
+
+The example `ex_inverse_mne` (`src/examples/ex_inverse_mne`) computes and shows the estimate; `ex_inv_api` covers
+the other methods.
 
 ## Doxygen Reference
 

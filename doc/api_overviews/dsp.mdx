@@ -7,6 +7,15 @@ sidebar_label: DSP Library
 
 The DSP library provides the signal processing algorithms of MNE-CPP for MEG/EEG data, as MNE-Python's `mne.filter`, `mne.time_frequency` and `mne.preprocessing`. All classes are in the namespace `mne` and use the standard library and Eigen only. The main algorithms are at the root of `<mne/dsp/...>`; their parts are in the subfolders `filter/`, `artifacts/`, `ica/`, `tfr/` and `sss/`. An algorithm that is fitted holds its result, as `mne.preprocessing.ICA` does: `ICA`, `Xdawn`, `SurfaceLaplacian`, `DPSS`; results that are data are MNE-Python's data classes `Spectrum`, `AverageTFR` and `CrossSpectralDensity`. The computations on live data (`EvokedStream`, `CovarianceStream`, ...) are nodes of [`mne_engine`](/docs/api/engine/).
 
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS dsp)
+target_link_libraries(my_app PRIVATE MNE-CPP::dsp)
+```
+
+```cpp
+#include <mne/dsp/dsp.h>   // the whole library
+```
+
 <Connections topic="spectral-analysis" context="manual" />
 
 ## Algorithm Inventory

@@ -1,0 +1,76 @@
+---
+title: "FreeSurfer Library"
+sidebar_label: "FreeSurfer Library"
+---
+
+# FreeSurfer Library (`mne_fs`)
+
+`mne_fs` (namespace `mne`, `src/libs/mne/fs`) reads the anatomy that [FreeSurfer](https://surfer.nmr.mgh.harvard.edu)
+reconstructs from an MRI: triangulated cortical surfaces (`lh.white`, `rh.pial`, `lh.inflated`) with their
+curvature, parcellations (`lh.aparc.annot`) with their colour tables, surface labels (`.label`), and the region at a
+position of a volumetric parcellation (`aparc+aseg.mgz`). Surfaces and annotations come per hemisphere or as a pair
+of both. `mne_fwd` builds source spaces and BEM surfaces from them, and the 3-D views of `mne_viz` show them. It
+corresponds to `mne.read_surface()`, `mne.read_annot()`, `mne.read_label()` and the label functions of MNE-Python,
+and to `nibabel.freesurfer`.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS fs)
+target_link_libraries(my_app PRIVATE MNE-CPP::fs)
+```
+
+```cpp
+#include <mne/fs/fs.h>   // the whole library
+```
+
+Dependencies: `mne_base`, `mne_math`, Eigen3 (all private).
+
+## Class Inventory
+
+| Class | Header | Description | MNE-Python |
+|---|---|---|---|
+| `FreeSurferSurface` | `fs/freesurfer_surface.h` | One triangulated surface of one hemisphere: vertices (m), triangles, normals, curvature | `mne.read_surface()` |
+| `FreeSurferSurfaceSet` | `fs/freesurfer_surface_set.h` | The surfaces of both hemispheres as one object | — |
+| `FreeSurferAnnotation` | `fs/freesurfer_annotation.h` | A per-vertex parcellation of one hemisphere and its labels | `mne.read_labels_from_annot()` |
+| `FreeSurferAnnotationSet` | `fs/freesurfer_annotation_set.h` | The parcellation of both hemispheres | — |
+| `FreeSurferColorTable` | `fs/freesurfer_color_table.h` | Names and colours of the regions (`FreeSurferColorLUT.txt` or the table embedded in an `.annot`) | — |
+| `Label` | `fs/label.h` | A surface label: vertices, positions, values, hemisphere | `mne.Label`, `mne.read_label()` |
+| `LabelUtils` | `fs/label_utils.h` | Growing and splitting labels on the mesh, labels from source estimates | `mne.grow_labels()`, `mne.split_label()`, `mne.stc_to_label()` |
+| `AtlasLookup` | `fs/atlas_lookup.h` | The region names at RAS positions in a volumetric parcellation | — |
+
+## Usage Example
+
+```cpp
+#include <mne/fs/fs.h>
+
+#include <string>
+#include <vector>
+
+using namespace mne;
+using namespace Eigen;
+
+const std::string subjectsDir = "/data/subjects";
+
+// The white matter surface of the left hemisphere (0 = lh, 1 = rh), with its curvature
+FreeSurferSurface white("sample", 0, "white", subjectsDir);
+const MatrixX3f& rr = white.rr(); // vertices in metres
+
+// The Desikan-Killiany parcellation as labels with their colours
+FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir);
+std::vector<Label> regions;
+std::vector<RowVector4i> colors;
+aparc.toLabels(white, regions, colors);
+
+// A label file, grown by one ring of neighbours
+Label v1;
+Label::read(subjectsDir + "/sample/label/lh.V1.label", v1);
+const Label grown = LabelUtils::growLabel(v1, white, 1);
+```
+
+The example `ex_fs` (`src/examples/ex_fs`) reads the surfaces, parcellations and labels of the sample subject and
+checks them against nibabel and MNE-Python.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [MRI Library](/docs/api/mri/) — The volumes FreeSurfer starts from
+- [Forward Library](/docs/api/fwd/) — Source spaces and BEM surfaces from the anatomy

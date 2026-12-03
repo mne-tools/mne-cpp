@@ -1,0 +1,74 @@
+---
+title: "Network Library"
+sidebar_label: "Network Library"
+---
+
+# Network Library (`mne_network`)
+
+`mne_network` (namespace `mne`, `src/libs/mne/network`) holds the sockets the acquisition backends and `mne_lsl`
+talk to devices and servers with: a blocking TCP client with timeouts, a listening TCP server, and UDP sockets bound
+to a port or a multicast group. Every call takes a timeout and returns `std::expected` with a `std::error_code` of the
+system's reason (`timed_out`, `connection_refused`, `host_unreachable`), in standard C++ on BSD sockets and Winsock,
+without Qt's event loop.
+
+```cmake
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS network)
+target_link_libraries(my_app PRIVATE MNE-CPP::network)
+```
+
+```cpp
+#include <mne/network/network.h>   // the whole library
+```
+
+Dependencies: none among the MNE-CPP libraries; Winsock on Windows.
+
+## Class Inventory
+
+| Class | Header | Description | Qt counterpart |
+|---|---|---|---|
+| `TCPSocket` | `network/tcp_socket.h` | A TCP client connection: connect, write, read exactly or what has arrived, each with a timeout | `QTcpSocket` |
+| `TCPServer` | `network/tcp_server.h` | A listening socket that accepts connections with a timeout | `QTcpServer` |
+| `UDPSocket` | `network/udp_socket.h` | A UDP socket bound to a local port or joined to a multicast group; send to and receive from addresses | `QUdpSocket` |
+| `UDPDatagram` | `network/udp_socket.h` | Size, address and port of a received datagram | `QNetworkDatagram` |
+
+The serial ports of devices are `SerialPort` in [`mne_acq`](/docs/api/acq/) (`acq/devices/serial_port.h`).
+
+## Usage Example
+
+```cpp
+#include <mne/network/network.h>
+
+#include <array>
+#include <chrono>
+#include <cstddef>
+#include <span>
+#include <string_view>
+
+using namespace mne;
+using namespace std::chrono_literals;
+
+// A server on a port the system chooses, and a client that connects to it
+auto server = TCPServer::listen("127.0.0.1", 0);
+if (!server) {
+    return 1; // server.error().message() tells why
+}
+auto client = TCPSocket::connect("127.0.0.1", server->port(), 500ms);
+auto connection = server->accept(500ms);
+if (client && connection && !client->write(std::as_bytes(std::span(std::string_view("hello"))))) {
+    std::array<std::byte, 64> buffer{};
+    const auto got = connection->read_some(buffer, 500ms); // what has arrived, at most 64 bytes
+}
+
+// A device that sends datagrams to a local port
+auto udp = UDPSocket::bind("127.0.0.1", 0);
+std::array<std::byte, 1500> datagram{};
+const auto size = udp ? udp->receive(datagram, 1s) : std::unexpected(udp.error()); // timed_out without data
+```
+
+The example `ex_network` (`src/examples/ex_network`) serves and reads TCP and UDP over the loopback interface.
+
+## See Also
+
+- [Library API Overview](/docs/api) — All MNE-CPP libraries
+- [LSL Library](/docs/api/lsl/) — The Lab Streaming Layer on these sockets
+- [Acquisition Library](/docs/api/acq/) — Device backends that use them

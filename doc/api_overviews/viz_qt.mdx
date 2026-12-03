@@ -16,7 +16,12 @@ sidebar_label: "Visualization: Qt Backend"
 It is the only library that uses Qt (Qt Gui, which includes QRhi, and Qt Widgets). Further backends of `mne_viz` go next to it under `src/libs/mne/viz/backends/`.
 
 ```cmake
-target_link_libraries(my_app PRIVATE mne_viz_qt)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS viz_qt)
+target_link_libraries(my_app PRIVATE MNE-CPP::viz_qt)
+```
+
+```cpp
+#include <mne/viz/backends/qt/viz_qt.h>   // the whole library
 ```
 
 ## 3-D Brain View (`3d/`)
