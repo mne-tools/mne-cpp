@@ -35,6 +35,57 @@ Destroys the [`Forward`](/docs/api/fwd/forward) [`Compensation`](/docs/api/core/
 
 ---
 
+### make_compensation(comps, coils, comp_coils)
+
+Sets up the CTF compensation of the coils as MNE-C `mne_make_ctf_comp:` the compensation matrix whose kind is the grade in the coil types of the MEG coils, restricted to those coils and to the compensation coils.
+
+Coils without a grade stay uncompensated.
+
+**Parameters:**
+
+- **comps** : *const std::vector&lt; [Compensation](/docs/api/core/compensation) &gt; &*
+  The compensation matrices of the measurement info (calibrated); empty for none.
+
+- **coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
+  Main coil set.
+
+- **comp_coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
+  [`Compensation`](/docs/api/core/compensation) coils.
+
+**Returns:**
+
+- *int* — OK on success (also when no compensation is needed), FAIL when the grade is not uniform, its matrix is missing or names a channel that is not among the coils.
+
+---
+
+### apply_compensation(res, comp_res)
+
+Subtracts the compensation from fields of the main coils, as MNE-C `mne_apply_ctf_comp`.
+
+**Parameters:**
+
+- **res** : *Eigen::Ref&lt; Eigen::VectorXf &gt;*
+  Fields of the main coils.
+
+- **comp_res** : *Eigen::VectorXf*
+  Fields of the compensation coils.
+
+**Returns:**
+
+- *int* — OK on success, FAIL if the dimensions do not match the compensation.
+
+---
+
+### is_compensated()
+
+Whether a compensation is set up.
+
+**Returns:**
+
+- *bool* — True if the fields are compensated.
+
+---
+
 ## Static Methods
 
 ### fwd_comp_field(rd, Q, coils, res, client)
@@ -64,35 +115,14 @@ Calculate the compensated field for one dipole component.
 
 ---
 
-### fwd_make_ctf_comp_coils(set, coils, comp_coils)
-
-Set up CTF compensation coils for field computations.
-
-**Parameters:**
-
-- **set** : *[FwdCTFCompDataSet](/docs/api/fwd/fwd-ctf-comp-data-set) **
-  Available compensation data.
-
-- **coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
-  Main coil set.
-
-- **comp_coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
-  [`Compensation`](/docs/api/core/compensation) coils.
-
-**Returns:**
-
-- *int* — OK on success, FAIL on error.
-
----
-
-### fwd_make_comp_data(set, coils, comp_coils, field, vec_field, field_grad, client)
+### fwd_make_comp_data(comps, coils, comp_coils, field, vec_field, field_grad, client)
 
 Compose a compensation data set.
 
 **Parameters:**
 
-- **set** : *[FwdCTFCompDataSet](/docs/api/fwd/fwd-ctf-comp-data-set) **
-  CTF compensation data read from file.
+- **comps** : *const std::vector&lt; [Compensation](/docs/api/core/compensation) &gt; &*
+  The compensation matrices of the measurement info (calibrated); empty for none.
 
 - **coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
   Principal coil set.

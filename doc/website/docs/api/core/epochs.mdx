@@ -449,7 +449,7 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 411"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 400"
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection

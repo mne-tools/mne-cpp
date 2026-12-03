@@ -104,7 +104,7 @@
       "missing_tests": []
     },
     "fwd": {
-      "classes": 29,
+      "classes": 26,
       "tested": 7,
       "untested": [
         "BEMCoilSolution",
@@ -115,9 +115,6 @@
         "ForwardClusterInfo",
         "ForwardCompensator",
         "ForwardSolverSettings",
-        "FwdCTFCompData",
-        "FwdCTFCompDataSet",
-        "FwdNamedMatrix",
         "MeshSurface",
         "MeshTriangle",
         "MorphMap",
@@ -133,7 +130,7 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 60,
+      "classes": 49,
       "tested": 30,
       "untested": [
         "DipoleFitSettings",
@@ -145,20 +142,9 @@
         "HPIDipoleFitter",
         "HPISensorSetCreator",
         "HPISignalModel",
-        "InvChSelection",
         "InvCovMatrix",
-        "InvDeriv",
-        "InvDerivSet",
-        "InvEvent",
-        "InvEventList",
         "InvFilterDef",
-        "InvMeasData",
-        "InvMeasDataSet",
-        "InvNamedVector",
-        "InvRawBufDef",
         "InvRawData",
-        "InvRawInfo",
-        "InvSparseNamedMatrix",
         "MUSICDipole",
         "MUSICDipolePair",
         "PowellRAPMUSIC",

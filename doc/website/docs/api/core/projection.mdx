@@ -243,8 +243,8 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 469"
-std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+````cpp title="src/examples/ex_mne_api/main.cpp, line 453"
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chs).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];
@@ -254,9 +254,9 @@ const double eegProj = segment(1, 0);
 // mne.io.read_raw_fif: first_samp 12900, 6007 samples, 376 channels, 2 bads; EEG 001 at offset 2990 -1.01223e-09
 // numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
 ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
-             "InvRawData/InvRawInfo/InvRawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
-ok &= expect(sel.pick.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
-             "InvChSelection/InvFilterDef: plain, projected and filtered reads match mne");
+             "InvRawData: buffer directory of the sample recording like mne.io.read_raw_fif");
+ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
+             "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
 ````
 
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)

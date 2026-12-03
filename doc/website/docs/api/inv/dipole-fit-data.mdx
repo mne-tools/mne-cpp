@@ -57,7 +57,7 @@ Destructs the [`Dipole`](/docs/api/inv/dipole) Fit Data Refactored: free_dipole_
 
 ## Static Methods
 
-### setup_forward_model(d, comp_data, comp_coils)
+### setup_forward_model(d, comps, comp_coils)
 
 Set up the sphere-model and (optionally) BEM forward functions.
 
@@ -70,8 +70,8 @@ Refactored: setup_forward_model (dipole_fit_setup.c)
 - **d** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
   [`Dipole`](/docs/api/inv/dipole) fit data to populate.
 
-- **comp_data** : *[FwdCTFCompDataSet](/docs/api/fwd/fwd-ctf-comp-data-set) **
-  CTF compensation data (may be nullptr).
+- **comps** : *const std::vector&lt; [Compensation](/docs/api/core/compensation) &gt; &*
+  CTF compensation matrices of the measurement info (empty for none).
 
 - **comp_coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
   [`Compensation`](/docs/api/core/compensation) coil set (may be nullptr).
@@ -172,14 +172,14 @@ Refactored: select_dipole_fit_noise_cov (dipole_fit_setup.c)
 - **f** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
   [`Dipole`](/docs/api/inv/dipole) fit data whose noise_orig is used to build the weighted noise member.
 
-- **meas** : *[InvMeasData](/docs/api/inv/inv-meas-data) **
-  Measurement data with channel info (may be nullptr).
+- **meas** : *const [Evoked](/docs/api/core/evoked) **
+  The evoked response with its channels (may be nullptr).
 
 - **nave** : *int*
-  Number of averages override (&lt; 0 to use meas-&gt;current-&gt;nave).
+  Number of averages override (&lt; 0 to use meas-&gt;nave).
 
 - **sels** : *const int **
-  Per-channel selection flags (size &gt;= meas-&gt;nchan, may be nullptr).
+  Per-channel selection flags, one per channel of `meas` (may be nullptr).
 
 **Returns:**
 
@@ -342,8 +342,8 @@ Refactored: print_fields (fit_dipoles.c), which printed only CTF reference gradi
 - **fit** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) &*
   [`Dipole`](/docs/api/inv/dipole) fit workspace.
 
-- **data** : *const [InvMeasData](/docs/api/inv/inv-meas-data) &*
-  Measurement data read for the fit channels.
+- **data** : *const [Evoked](/docs/api/core/evoked) &*
+  The evoked response holding the fit channels (picked by name).
 
 - **out** : *std::ostream &*
   Stream the table is written to.

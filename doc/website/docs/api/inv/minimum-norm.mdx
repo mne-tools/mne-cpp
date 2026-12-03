@@ -114,9 +114,9 @@ Computes a L2-norm inverse solution Actual code using these principles might be 
 
 ---
 
-### mneData(p_fiffEvoked, snr)
+### estimateSNR(p_fiffEvoked, snr)
 
-Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections, SNR and lambda2 per time point and the predicted data (MNE-C `mne_analyze`; see `mne::InvMneData::compute`).
+Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections, SNR and lambda2 per time point and the predicted data (MNE-C `mne_analyze`; see `mne::SNREstimate::compute`).
 
 **Parameters:**
 
@@ -128,7 +128,7 @@ Sets the inverse up for the evoked data and computes their MNE data: eigenfield 
 
 **Returns:**
 
-- *[InvMneData](/docs/api/inv/inv-mne-data)* — The MNE data; empty if the channels do not match the inverse operator.
+- *[SNREstimate](/docs/api/inv/snr-estimate)* — The MNE data; empty if the channels do not match the inverse operator.
 
 ---
 

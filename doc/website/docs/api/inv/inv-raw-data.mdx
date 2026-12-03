@@ -7,7 +7,7 @@ sidebar_position: 68
 
 # InvRawData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_raw_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/inv_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_raw_data.h)
 
 `#include <mne/inv/inv_raw_data.h>`
 
@@ -28,26 +28,21 @@ filter.taper_size = 2048;
 filter.lowpass = filter.eog_lowpass = 40.0f;
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
 std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
-const InvRawInfo& rawInfo = *mneRaw->info;
-const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
+const Info& rawInfo = mneRaw->info;
+const InvRawData::Buffer& firstBuffer = mneRaw->bufs.front();
 
-InvChSelection sel; // channel names are stored without spaces
-sel.chspick = sel.chspick_nospace = {"MEG 0113", "EEG 001", "EOG 061"};
-sel.pick_deriv = VectorXi::Constant(sel.nchan(), -1);
-sel.pick.resize(sel.nchan());
-for (int c = 0; c < sel.nchan(); ++c) {
-    sel.pick[c] = static_cast<int>(mne::index_of(mneRaw->ch_names, sel.chspick[c]));
-}
+// The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
+const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chs);
 
 const int ns = 25;
-InvRawData::RowMajorMatrixXf segment(sel.nchan(), ns);
+InvRawData::RowMajorMatrixXf segment(sel.size(), ns);
 mneRaw->pick_data(&sel, mneRaw->first_samp + 2990, segment); // calibrated, across a buffer boundary
 const double eegRaw = segment(1, 0);
 mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
 const double eegFilt = segment(1, 0);
 
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chs).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];
@@ -112,7 +107,7 @@ Read a single raw data buffer from the FIFF file into memory, allocating from th
 
 **Parameters:**
 
-- **buf** : *[InvRawBufDef](/docs/api/inv/inv-raw-buf-def) **
+- **buf** : *Buffer **
   The buffer definition to load.
 
 **Returns:**
@@ -121,29 +116,14 @@ Read a single raw data buffer from the FIFF file into memory, allocating from th
 
 ---
 
-### compensate_buffer(buf)
+### pick_data(picks, firsts, picked)
 
-Apply CTF compensation to a loaded raw data buffer if its compensation status differs from the desired one.
-
-**Parameters:**
-
-- **buf** : *[InvRawBufDef](/docs/api/inv/inv-raw-buf-def) **
-  The buffer to compensate.
-
-**Returns:**
-
-- *int* — OK on success, FAIL on error.
-
----
-
-### pick_data(sel, firsts, picked)
-
-Extract raw data samples for selected channels (including derived channels) with compensation applied, zero-padding or edge-extending as needed at boundaries.
+Extract raw data samples for selected channels, at the compensation grade of the file, zero-padding or edge-extending as needed at boundaries.
 
 **Parameters:**
 
-- **sel** : *[InvChSelection](/docs/api/inv/inv-ch-selection) **
-  Channel selection descriptor.
+- **picks** : *const Eigen::VectorXi **
+  Channel indices from `match_channels()` (rows of channels not found stay untouched), or nullptr for all channels.
 
 - **firsts** : *int*
   First sample index (absolute).
@@ -157,14 +137,14 @@ Extract raw data samples for selected channels (including derived channels) with
 
 ---
 
-### pick_data_proj(sel, firsts, picked)
+### pick_data_proj(picks, firsts, picked)
 
 Extract raw data with SSP projection applied to each time sample before channel selection.
 
 **Parameters:**
 
-- **sel** : *[InvChSelection](/docs/api/inv/inv-ch-selection) **
-  Channel selection descriptor.
+- **picks** : *const Eigen::VectorXi **
+  Channel indices from `match_channels()`, or nullptr for all channels.
 
 - **firsts** : *int*
   First sample index (absolute).
@@ -184,7 +164,7 @@ Load a single filter-sized buffer by picking projected unfiltered data with tape
 
 **Parameters:**
 
-- **buf** : *[InvRawBufDef](/docs/api/inv/inv-raw-buf-def) **
+- **buf** : *Buffer **
   The filter buffer definition to load.
 
 **Returns:**
@@ -193,14 +173,14 @@ Load a single filter-sized buffer by picking projected unfiltered data with tape
 
 ---
 
-### pick_data_filt(sel, firsts, picked)
+### pick_data_filt(picks, firsts, picked)
 
 Pick filtered data for a channel selection by loading filter buffers, applying the frequency-domain filter per channel (skipping stimulus channels), and accumulating overlapping results.
 
 **Parameters:**
 
-- **sel** : *[InvChSelection](/docs/api/inv/inv-ch-selection) **
-  Channel selection descriptor.
+- **picks** : *const Eigen::VectorXi **
+  Channel indices from `match_channels()`, or nullptr for all channels.
 
 - **firsts** : *int*
   First sample index (absolute).
@@ -214,60 +194,13 @@ Pick filtered data for a channel selection by loading filter buffers, applying t
 
 ---
 
-### attachDerivations(derivations, keepPrevious)
-
-Attaches channel derivations (MNE-C `mne_raw_attach_derivations`): merges them into deriv, matches the merged set to the channels of the file into deriv_matched and validates it against the channel info.
-
-**Parameters:**
-
-- **derivations** : *const [InvDerivSet](/docs/api/inv/inv-deriv-set) &*
-  The derivations to add.
-
-- **keepPrevious** : *bool*
-  Keep the derivations attached before instead of replacing them.
-
-**Returns:**
-
-- *int* — The number of derived channels that are valid for these data.
-
----
-
 ## Static Methods
-
-### open_file_comp(name, omit_skip, allow_maxshield, filter, comp_set)
-
-Open a raw FIFF file with explicit compensation grade.
-
-Reads channel info, compensation data, SSS data, sets up data/filter buffers and bad channels, and returns a fully initialized raw data object.
-
-**Parameters:**
-
-- **name** : *const std::filesystem::path &*
-  Path to the raw FIFF file.
-
-- **omit_skip** : *int*
-  If non-zero, discard initial skip samples.
-
-- **allow_maxshield** : *int*
-  If non-zero, allow MaxShield data.
-
-- **filter** : *const [InvFilterDef](/docs/api/inv/inv-filter-def) &*
-  Filter definition to apply.
-
-- **comp_set** : *int*
-  Desired compensation grade (-1 for file native).
-
-**Returns:**
-
-- *[InvRawData](/docs/api/inv/inv-raw-data) ** — A new raw data object, or NULL on failure. Caller takes ownership.
-
----
 
 ### open_file(name, omit_skip, allow_maxshield, filter)
 
-Open a raw FIFF file using the file's native compensation grade.
+Open a raw FIFF file; the data are read at the compensation grade of the file.
 
-Convenience wrapper for `open_file_comp()` with comp_set = -1.
+Reads channel info, SSS data, sets up data/filter buffers and bad channels, and returns a fully initialized raw data object.
 
 **Parameters:**
 
@@ -286,6 +219,24 @@ Convenience wrapper for `open_file_comp()` with comp_set = -1.
 **Returns:**
 
 - *[InvRawData](/docs/api/inv/inv-raw-data) ** — A new raw data object, or NULL on failure. Caller takes ownership.
+
+---
+
+### match_channels(sel, chs)
+
+Finds the channels of a selection in the channel list as MNE-C `mne_ch_selection_assign_chs:` names match case-insensitively, also without spaces, and finally a channel name matches up to its first dash.
+
+**Parameters:**
+
+- **sel** : *const [ChannelSelection](/docs/api/channels/channel-selection) &*
+  The channel selection.
+
+- **chs** : *std::span&lt; const [ChannelInfo](/docs/api/core/channel-info) &gt;*
+  The channels of the data.
+
+**Returns:**
+
+- *Eigen::VectorXi* — For each channel of the selection its index in `chs`, -1 if it is not there.
 
 ---
 
@@ -302,13 +253,13 @@ Convenience wrapper for `open_file_comp()` with comp_set = -1.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 446"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 435"
 filter.taper_size = 2048;
 filter.lowpass = filter.eog_lowpass = 40.0f;
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
 std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
-const InvRawInfo& rawInfo = *mneRaw->info;
-const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
+const Info& rawInfo = mneRaw->info;
+const InvRawData::Buffer& firstBuffer = mneRaw->bufs.front();
 ````
 
 ## Authors of this file

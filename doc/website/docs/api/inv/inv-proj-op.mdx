@@ -7,7 +7,7 @@ sidebar_position: 75
 
 # InvProjOp
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_proj_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_proj_op.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/inv_proj_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_proj_op.h)
 
 `#include <mne/inv/inv_proj_op.h>`
 
@@ -28,26 +28,21 @@ filter.taper_size = 2048;
 filter.lowpass = filter.eog_lowpass = 40.0f;
 filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
 std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
-const InvRawInfo& rawInfo = *mneRaw->info;
-const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
+const Info& rawInfo = mneRaw->info;
+const InvRawData::Buffer& firstBuffer = mneRaw->bufs.front();
 
-InvChSelection sel; // channel names are stored without spaces
-sel.chspick = sel.chspick_nospace = {"MEG 0113", "EEG 001", "EOG 061"};
-sel.pick_deriv = VectorXi::Constant(sel.nchan(), -1);
-sel.pick.resize(sel.nchan());
-for (int c = 0; c < sel.nchan(); ++c) {
-    sel.pick[c] = static_cast<int>(mne::index_of(mneRaw->ch_names, sel.chspick[c]));
-}
+// The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
+const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chs);
 
 const int ns = 25;
-InvRawData::RowMajorMatrixXf segment(sel.nchan(), ns);
+InvRawData::RowMajorMatrixXf segment(sel.size(), ns);
 mneRaw->pick_data(&sel, mneRaw->first_samp + 2990, segment); // calibrated, across a buffer boundary
 const double eegRaw = segment(1, 0);
 mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
 const double eegFilt = segment(1, 0);
 
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chs).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];
@@ -90,28 +85,6 @@ Append all projection items from another operator.
 
 - **from** : *const [InvProjOp](/docs/api/inv/inv-proj-op) &*
   Source operator whose items are copied.
-
----
-
-### add_item(vecs, kind, desc, is_active)
-
-Add a projection item.
-
-The projection kind (MEG/EEG) is auto-detected from channel names.
-
-**Parameters:**
-
-- **vecs** : *const [FwdNamedMatrix](/docs/api/fwd/fwd-named-matrix) &*
-  Named matrix holding the projection vectors.
-
-- **kind** : *int*
-  [`Projection`](/docs/api/core/projection) kind constant.
-
-- **desc** : *const std::string &*
-  Human-readable description of the projection.
-
-- **is_active** : *bool*
-  Whether the item is active.
 
 ---
 
@@ -383,9 +356,9 @@ Refactored: make_projection (dipole_fit_setup.c)
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 468"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 452"
 // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chs).value();
 proj->assign_channels(mneRaw->ch_names);
 const bool compiled = proj->make_proj();
 const Projection& firstItem = proj->items[0];
@@ -395,8 +368,8 @@ const double eegProj = segment(1, 0);
 // mne.io.read_raw_fif: first_samp 12900, 6007 samples, 376 channels, 2 bads; EEG 001 at offset 2990 -1.01223e-09
 // numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
 ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
-             "InvRawData/InvRawInfo/InvRawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
-ok &= expect(sel.pick.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
+             "InvRawData: buffer directory of the sample recording like mne.io.read_raw_fif");
+ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
 ````
 
 ## Authors of this file

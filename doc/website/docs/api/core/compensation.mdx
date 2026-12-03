@@ -102,6 +102,25 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 ## Used in examples
 
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 501"
+// Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
+Raw ctfRaw = read_raw_fif(ctfPath.toStdString()).value();
+const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds
+const auto third = std::ranges::find_if(ctfComps, [](const Compensation& c) { return c.kind == 3; });
+const int storedGrade = ctfRaw.info.get_current_comp();
+ctfRaw.activate_projections();
+const bool switched = ctfRaw.apply_gradient_compensation(0).has_value();
+MatrixXd ctf, ctfTimes;
+const bool readCtf = ctfRaw.read_raw_segment(ctf, ctfTimes);
+// raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)
+ok &= expect(ctfComps.size() == 5 && storedGrade == 3 && switched && readCtf && third != ctfComps.end() && third->data.data.rows() == 7 && near(ctf.topRows(7).cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
+             "Compensation: grade 3 -> 0 like raw.apply_gradient_compensation");
+````
+
 ### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.

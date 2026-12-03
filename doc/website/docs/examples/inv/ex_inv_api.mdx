@@ -65,12 +65,12 @@ The documented classes this example uses most:
 - [FocalDipole](../../api/inv/focal-dipole.mdx)
 - [GammaMAP](../../api/inv/gamma-map.mdx)
 - [InvConvenience](../../api/inv/inv-convenience.mdx)
-- [InvMneData](../../api/inv/inv-mne-data.mdx)
 - [InverseOperator](../../api/inv/inverse-operator.mdx)
 - [LabelTimeCourse](../../api/inv/label-time-course.mdx)
 - [MinimumNorm](../../api/inv/minimum-norm.mdx)
 - [MxNE](../../api/inv/mx-ne.mdx)
 - [ResolutionMatrix](../../api/inv/resolution-matrix.mdx)
+- [SNREstimate](../../api/inv/snr-estimate.mdx)
 - [SourceConnectivity](../../api/inv/source-connectivity.mdx)
 - [SourceCoupling](../../api/inv/source-coupling.mdx)
 - [SourceEstimate](../../api/inv/source-estimate.mdx)
@@ -472,16 +472,16 @@ int main(int argc, char* argv[])
     ok &= expect(stc.data.rows() == 70 && stc.data.cols() == 421 && near(stc.data.cwiseAbs().sum(), 372483.6177246599, 1e-4) && near(stc.data(0, 0), 5.0092691144321755, 1e-4) && near(stc.tmin, -0.19979521, 1e-6),
                  "MinimumNorm/SourceEstimate: dSPM on 70 V1 sources matches mne.minimum_norm.apply_inverse");
 
-    //! [inv_mne_data_usage]
-    const InvMneData perTime = dspm.mneData(evoked);       // lambda2 estimated per time point (MNE-C mne_analyze)
-    const InvMneData atSnr3 = dspm.mneData(evoked, 9.0);   // power SNR 9: lambda2 = mean(sing^2) / 9
-    const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt(); // == mne.minimum_norm.estimate_snr's snr
+    //! [snr_estimate_usage]
+    const SNREstimate perTime = dspm.estimateSNR(evoked);     // lambda2 estimated per time point (MNE-C mne_analyze)
+    const SNREstimate atSnr3 = dspm.estimateSNR(evoked, 9.0); // power SNR 9: lambda2 = mean(sing^2) / 9
+    const VectorXd amplitudeSnr = perTime.SNR.cwiseSqrt();    // == mne.minimum_norm.estimate_snr's snr
     const MatrixXd residual = evoked.pick_channels(inverse.noise_cov.names).data - atSnr3.predicted;
-    //! [inv_mne_data_usage]
+    //! [snr_estimate_usage]
     // SNR = sum(whitened^2) / rank, the lambda2 search = MNE-C noise_regularization (both in numpy);
     // predicted = data - apply_inverse(evoked, inv, mean(sing**2) / 9, "MNE", return_residual=True)[1]
     ok &= expect(near(perTime.SNR.sum(), 146652.3428555677, 1e-6) && near(amplitudeSnr(100), std::sqrt(354.67510619465145), 1e-6) && near(perTime.lambda2.sum(), 3.26430206181887e-11, 1e-6) && near(atSnr3.lambda2(0), 0.19047619047619055, 1e-9) && near(atSnr3.predicted.cwiseAbs().sum(), 0.047335931752795365, 1e-6) && residual.rows() == 364,
-                 "InvMneData: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
+                 "SNREstimate: SNR, lambda2 and predicted data match mne.minimum_norm.estimate_snr / apply_inverse");
 
     //! [inv_resolution_matrix_usage]
     MinimumNorm mne(inverse, lambda2, "MNE");

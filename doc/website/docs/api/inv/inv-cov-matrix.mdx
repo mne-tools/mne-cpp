@@ -7,7 +7,7 @@ sidebar_position: 73
 
 # InvCovMatrix
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/inv_cov_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_cov_matrix.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/inv_cov_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_cov_matrix.h)
 
 `#include <mne/inv/inv_cov_matrix.h>`
 
@@ -385,7 +385,7 @@ Compute the linear index into a symmetric lower-triangular packed storage array 
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 503"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 487"
 auto noise = InvCovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
 const int ncovFile = noise->ncov;
 auto noiseMeg = noise->pick_chs_omit(megNames, false, ave.info.chs);

@@ -240,7 +240,13 @@ Smaller fixes that make the libraries read as one:
   `Projection`, `Compensation` and `Raw` in MNE-C's single precision; the dipole fit,
   the forward computation and the raw inverse move to the data model one operator at
   a time, against their MNE-C oracle tests, and the MNE-C class is deleted. Until then
-  a class with one user lives in that user's subfolder.
+  a class with one user lives in that user's subfolder. Done so far: the forward
+  computation and the dipole fit take the `Compensation` matrices of `Info`; the dipole
+  fit reads `Evoked`, picks a `ChannelSelection`, and its raw reader holds `Info`;
+  derivations are `DerivationRule`. MNE-C's single-precision arithmetic stays inside the
+  operators (`ForwardCompensator`, `inv/dipole_fit/detail`). Left, in `inv/dipole_fit`:
+  the noise whitener `InvCovMatrix`, the compiled projector `InvProjOp`, and the raw
+  reader `InvRawData` with its overlap-add filter `InvFilterDef`.
 - **Models through the interface.** Libraries use models through `InferenceModel`; a program
   that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
   minimum norm in `inv`, which uses `ONNXModel` directly today, moves to the

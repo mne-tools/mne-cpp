@@ -40,6 +40,15 @@ const auto reread = ChannelSelectionFile::read_sel(dir / "groups.sel");
 
 ## Used in examples
 
+### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
+
+MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+
+````cpp title="src/examples/ex_mne_api/main.cpp, line 442"
+// The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
+const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chs);
+````
+
 ### [ex_channels](../../examples/channels/ex_channels.mdx)
 
 Channels library: montages, layouts and selections.

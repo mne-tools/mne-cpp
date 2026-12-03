@@ -452,7 +452,7 @@ Compute the gradient of BEM magnetic fields with respect to dipole position (lin
 
 ---
 
-### compute_forward_meg(spaces, coils, comp_coils, comp_data, fixed_ori, r0, use_threads, resp, resp_grad, bDoGRad)
+### compute_forward_meg(spaces, coils, comp_coils, comps, fixed_ori, r0, use_threads, resp, resp_grad, bDoGRad)
 
 Compute the MEG forward solution for one or more source spaces.
 
@@ -467,8 +467,8 @@ Compute the MEG forward solution for one or more source spaces.
 - **comp_coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
   Compensator coil set (may be nullptr).
 
-- **comp_data** : *[FwdCTFCompDataSet](/docs/api/fwd/fwd-ctf-comp-data-set) **
-  CTF compensation data (may be nullptr).
+- **comps** : *const std::vector&lt; [Compensation](/docs/api/core/compensation) &gt; &*
+  The CTF compensation matrices of the measurement info (empty for none).
 
 - **fixed_ori** : *bool*
   If true, use fixed-orientation dipoles.

@@ -87,8 +87,8 @@ Refactored: fit_dipoles (fit_dipoles.c)
 - **dataname** : *const std::string &*
   Data file name.
 
-- **data** : *[InvMeasData](/docs/api/inv/inv-meas-data) **
-  The measured data.
+- **data** : *const [Evoked](/docs/api/core/evoked) &*
+  The averaged data; the fit channels are picked by name and read in single precision.
 
 - **fit** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
   Precomputed fitting data.
@@ -136,8 +136,8 @@ Refactored: fit_dipoles_raw (fit_dipoles.c)
 - **raw** : *[InvRawData](/docs/api/inv/inv-raw-data) **
   The raw data description.
 
-- **sel** : *[InvChSelection](/docs/api/inv/inv-ch-selection) **
-  Channel selection to use.
+- **sel** : *const [ChannelSelection](/docs/api/channels/channel-selection) &*
+  The channels to fit, matched to the raw data with `InvRawData::match_channels()`.
 
 - **fit** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
   Precomputed fitting data.
@@ -183,8 +183,8 @@ Refactored: fit_dipoles_raw (fit_dipoles.c)
 - **raw** : *[InvRawData](/docs/api/inv/inv-raw-data) **
   The raw data description.
 
-- **sel** : *[InvChSelection](/docs/api/inv/inv-ch-selection) **
-  Channel selection to use.
+- **sel** : *const [ChannelSelection](/docs/api/channels/channel-selection) &*
+  The channels to fit, matched to the raw data with `InvRawData::match_channels()`.
 
 - **fit** : *[DipoleFitData](/docs/api/inv/dipole-fit-data) **
   Precomputed fitting data.
