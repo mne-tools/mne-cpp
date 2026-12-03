@@ -20,14 +20,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivity_data.h>
-#include <mne/connectivity/network/connectivity_network.h>
-#include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
-#include <mne/viz/backends/qt/plots/heatmap_plot.h>
-#include <mne/dsp/tfr/spectrogram.h>
-#include <mne/core/epochs.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

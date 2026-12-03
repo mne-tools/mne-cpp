@@ -18,20 +18,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/channels/channel_derivation.h>
-#include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/channels/ieeg/ieeg_surface_map.h>
-#include <mne/base/string_utils.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/electrodeobject.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/base/base.h>
+#include <mne/channels/channels.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

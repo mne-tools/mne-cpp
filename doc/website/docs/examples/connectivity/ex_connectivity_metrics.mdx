@@ -97,28 +97,8 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivity_data.h>
-#include <mne/connectivity/metrics/connectivity_metric.h>
-#include <mne/connectivity/metrics/coherence.h>
-#include <mne/connectivity/metrics/coherency.h>
-#include <mne/connectivity/metrics/correlation.h>
-#include <mne/connectivity/metrics/cross_correlation.h>
-#include <mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h>
-#include <mne/connectivity/metrics/directed_transfer_function.h>
-#include <mne/connectivity/metrics/granger_causality.h>
-#include <mne/connectivity/metrics/imag_coherence.h>
-#include <mne/connectivity/metrics/mvar_model.h>
-#include <mne/connectivity/metrics/partial_directed_coherence.h>
-#include <mne/connectivity/metrics/phase_lag_index.h>
-#include <mne/connectivity/metrics/phase_locking_value.h>
-#include <mne/connectivity/metrics/unbiased_squared_phase_lag_index.h>
-#include <mne/connectivity/metrics/weighted_phase_lag_index.h>
-#include <mne/connectivity/network/connectivity_network.h>
-
-#include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/heatmap_plot.h>
-#include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

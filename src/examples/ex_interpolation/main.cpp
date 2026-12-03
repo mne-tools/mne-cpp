@@ -24,22 +24,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/source_estimate.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/viz/brain/geometryinfo.h>
-#include <mne/viz/brain/mesh_interpolation.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/base/log.h>
-#include <mne/io/fiff/fiff_trans_io.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

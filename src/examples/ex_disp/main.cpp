@@ -16,19 +16,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/heatmap_plot.h>
-#include <mne/viz/backends/qt/plots/plot.h>
-#include <mne/viz/backends/qt/plots/time_frequency_plot.h>
-
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
 #include <mne/io/io.h>
-
+#include <mne/viz/backends/qt/viz_qt.h>
 
 #include <math.h>
-
-#include <mne/dsp/tfr/spectrogram.h>
-#include <mne/base/log.h>
-#include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
 // Eigen

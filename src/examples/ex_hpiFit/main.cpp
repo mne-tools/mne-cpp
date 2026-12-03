@@ -16,21 +16,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/core/info.h>
-#include <mne/core/dig_point_set.h>
-#include <mne/inv/hpi/hpi_fit.h>
-#include <mne/inv/hpi/hpi_data_updater.h>
-#include <mne/math/matrix_io.h>
-#include <mne/base/log.h>
-#include <mne/fwd/compute/sensor_coil_set.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/math/math.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

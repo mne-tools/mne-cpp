@@ -19,48 +19,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/base/string_utils.h>
-#include <mne/core/transform.h>
-#include <mne/core/covariance.h>
-#include <mne/core/events.h>
-#include <mne/io/fiff/fiff_events_io.h>
-#include <mne/core/projection.h>
-#include <mne/core/evoked.h>
-#include <mne/core/evoked_set.h>
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fwd/source_space/source_patch.h>
-#include <mne/mri/mri_volume.h>
-#include <mne/fwd/surface/surface_or_volume.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/bem/bem_surface.h>
-#include <mne/core/covariance_description.h>
-#include <mne/core/epochs.h>
-#include <mne/fwd/source_space/source_space_hemisphere.h>
-#include <mne/fwd/surface/coregistration.h>
-#include <mne/channels/channel_derivation.h>
-#include <mne/channels/layout.h>
-#include <mne/fwd/surface/morph_map.h>
-#include <mne/fwd/surface/surface_projector.h>
-#include <mne/fwd/source_space/source_space.h>
-#include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/sss_info.h>
-#include <mne/fwd/surface/mesh_surface.h>
-#include <mne/base/log.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/io/fiff/fiff_trans_io.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/base.h>
+#include <mne/channels/channels.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/mri/mri.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

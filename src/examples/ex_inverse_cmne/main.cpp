@@ -20,23 +20,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/source_estimate.h>
-#include <mne/inv/minimum_norm/cmne.h>
-#include <mne/inv/minimum_norm/cmne_settings.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #ifdef MNE_USE_ONNXRUNTIME
-#include <mne/ml/backends/onnx/onnx_backend.h>
+#include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
-#include <mne/fwd/forward.h>
-#include <mne/core/covariance.h>
-#include <mne/io/fiff/fiff_cov_io.h>
-#include <mne/core/evoked.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fs/label.h>
-#include <mne/fs/freesurfer_surface_set.h>
-
-#include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -20,43 +20,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/channels/channels.h>
+#include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/core/annotation_event_utils.h>
-#include <mne/core/annotations.h>
-#include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/transform.h>
-#include <mne/core/transform_set.h>
-#include <mne/core/covariance.h>
-#include <mne/io/fiff/fiff_cov_io.h>
-#include <mne/channels/dig_montage.h>
-#include <mne/core/dig_point_set.h>
-#include <mne/core/digitizer_data.h>
-#include <mne/io/fiff/fiff_dir_node.h>
-#include <mne/core/events.h>
-#include <mne/io/fiff/fiff_events_io.h>
-#include <mne/io/fiff/fiff_explain.h>
-#include <mne/core/evoked_set.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/io/fiff/fiff_id.h>
-#include <mne/core/info.h>
-#include <mne/io/fiff/fiff_file.h>
-#include <mne/core/named_matrix.h>
-#include <mne/core/projection.h>
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_sparse_matrix.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_tag.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/io/fiff/fiff_trans_io.h>
-#include <mne/io/fiff/fiff_annotations_io.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

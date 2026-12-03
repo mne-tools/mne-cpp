@@ -19,22 +19,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/math/kmeans.h>
-#include <mne/math/linalg.h>
-#include <mne/math/mat_file.h>
-#include <mne/math/matrix_io.h>
-#include <mne/math/numerics.h>
-#include <mne/math/simplex_algorithm.h>
-#include <mne/math/multitaper.h>
-#include <mne/math/sphere.h>
-#include <mne/math/warp.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/viz/figures/ticks.h>
+#include <mne/math/math.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

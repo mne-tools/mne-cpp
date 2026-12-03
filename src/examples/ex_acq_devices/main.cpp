@@ -27,26 +27,12 @@
 
 #include <mne/acq/acq.h>
 #include <mne/acq/eigen_adapters.h>
-#include <mne/acq/devices/device_schemes.h>
-#include <mne/acq/fiff/stream_info_conversion.h>
-#include <mne/acq/fiff/fiff_replay_backend.h>
-#include <mne/acq/fiff/fiff_recorder.h>
-#include <mne/acq/lsl/lsl_backend.h>
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/ticks.h>
-#include <mne/viz/host/trace_browser_client.h>
-#include <mne/viz/views/trace_buffer.h>
-#include <mne/viz/views/trace_geometry.h>
-#include <mne/viz/views/trace_markers.h>
-#include <mne/viz/views/trace_view.h>
+#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/acq/lsl/acq_lsl.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

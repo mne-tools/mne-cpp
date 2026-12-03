@@ -21,38 +21,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/brain/geometryinfo.h>
-#include <mne/viz/brain/mesh_interpolation.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/brain_data_loader.h>
-#include <mne/base/string_utils.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/brain/rendertypes.h>
-#include <mne/viz/brain/viewstate.h>
-#include <mne/viz/host/settings_store.h>
-#include <mne/viz/brain/dipoleobject.h>
-#include <mne/viz/brain/electrodeobject.h>
-#include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/viz/brain/networkobject.h>
-#include <mne/viz/brain/polylineobject.h>
-#include <mne/viz/backends/qt/3d/renderable/sliceobject.h>
-#include <mne/viz/brain/sourceestimateoverlay.h>
-#include <mne/viz/backends/qt/3d/renderable/videooverlay.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/viz/brain/sensorfieldmapper.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/view/multiviewlayout.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-
-#include <mne/connectivity/network/connectivity_network.h>
-#include <mne/inv/dipole_fit/dipole.h>
-#include <mne/inv/source_estimate.h>
+#include <mne/base/base.h>
+#include <mne/channels/channels.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/inv/inv.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

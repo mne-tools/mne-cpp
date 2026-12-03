@@ -32,11 +32,7 @@
 //=============================================================================================================
 
 #include <mne/acq/acq.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/viz.h>
 #if defined(_WIN32)
 #define NOMINMAX
 #include <io.h>

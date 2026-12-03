@@ -22,13 +22,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
-#include <mne/math/warp.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/ticks.h>
+#include <mne/base/base.h>
+#include <mne/math/math.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

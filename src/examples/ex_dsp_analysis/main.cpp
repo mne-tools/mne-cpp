@@ -19,21 +19,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/connectivity/metrics/amplitude_envelope_correlation.h>
-#include <mne/dsp/filter/filter_kernel.h>
-#include <mne/dsp/filter/fir_filter.h>
-#include <mne/dsp/peak_finder.h>
-#include <mne/dsp/simulate.h>
-#include <mne/dsp/sphara.h>
-#include <mne/dsp/tfr/spectrum.h>
-
-#include <mne/inv/source_estimate.h>
-
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/image_plot.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/dsp/dsp.h>
+#include <mne/inv/inv.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

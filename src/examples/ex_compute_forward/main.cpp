@@ -16,25 +16,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
-#include <mne/core/info.h>
-#include <mne/fwd/compute/forward_solver_settings.h>
-#include <mne/fwd/compute/forward_solver.h>
-#include <mne/fwd/forward.h>
-#include <mne/fwd/source_space/source_space_hemisphere.h>
-#include <mne/fwd/source_space/source_space.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/sensorfieldmapper.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/topo_map_figure.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

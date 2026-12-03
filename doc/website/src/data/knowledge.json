@@ -539,6 +539,7 @@
         "viz_qt",
         "viz",
         "io",
+        "core",
         "base"
       ],
       "tasks": [

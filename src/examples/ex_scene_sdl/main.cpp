@@ -34,21 +34,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/sdl/sdl_host.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/host/trace_browser_client.h>
-#include <mne/viz/host/trace_view_client.h>
-#include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/info.h>
-#include <mne/viz/panels/average_layout_panel.h>
-#include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/panels/compensator_panel.h>
-#include <mne/viz/panels/figure_view.h>
-#include <mne/viz/panels/form_view.h>
-#include <mne/viz/panels/projectors_panel.h>
-#include <mne/viz/panels/spectrum_panel.h>
-#include <mne/viz/views/trace_buffer.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/sdl/viz_sdl.h>
+#include <mne/viz/viz.h>
 
 #include <SDL3/SDL_version.h>
 

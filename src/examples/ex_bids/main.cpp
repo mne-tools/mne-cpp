@@ -18,23 +18,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/string_utils.h>
-#include <mne/bids/bids_channel.h>
-#include <mne/bids/bids_coordinate_system.h>
-#include <mne/bids/bids_dataset_description.h>
-#include <mne/bids/bids_electrode.h>
-#include <mne/bids/bids_event.h>
-#include <mne/bids/bids_path.h>
-#include <mne/bids/bids_raw_data.h>
-#include <mne/bids/bids_tsv_file.h>
-#include <mne/io/raw_reader.h>
-#include <mne/io/brainvision/brainvision_reader.h>
-#include <mne/io/edf/edf_reader.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/base/base.h>
+#include <mne/bids/bids.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

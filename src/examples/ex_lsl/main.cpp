@@ -21,14 +21,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/lsl/lsl_stream_discovery.h>
-#include <mne/lsl/lsl_stream_info.h>
-#include <mne/lsl/lsl_stream_inlet.h>
-#include <mne/lsl/lsl_stream_outlet.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/lsl/lsl.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

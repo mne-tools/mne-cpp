@@ -18,17 +18,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/stats/adjacency.h>
-#include <mne/stats/cluster_permutation_test.h>
-#include <mne/stats/multiple_comparison_correction.h>
-#include <mne/stats/covariance_estimator.h>
-#include <mne/stats/f_test.h>
-#include <mne/stats/t_test.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/image_plot.h>
+#include <mne/stats/stats.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -17,13 +17,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/viz/figures/svg_renderer.h>
-#include <mne/viz/report/report.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

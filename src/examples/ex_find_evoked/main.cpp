@@ -19,14 +19,9 @@
 //=============================================================================================================
 
 #include <math.h>
+#include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/base/log.h>
-#include <mne/viz/figures/butterfly_plot.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

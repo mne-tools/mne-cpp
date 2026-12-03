@@ -21,22 +21,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/freesurfer_annotation.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fs/atlas_lookup.h>
-#include <mne/fs/freesurfer_color_table.h>
-#include <mne/fs/label.h>
-#include <mne/fs/label_utils.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/base/string_utils.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/figures/bar_chart.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

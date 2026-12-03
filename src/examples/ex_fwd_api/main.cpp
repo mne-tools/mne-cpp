@@ -19,24 +19,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
 #include <mne/fwd/fwd.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/transform.h>
-#include <mne/core/raw.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/forward.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/brain/sensorfieldmapper.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/topo_map_figure.h>
-#include <mne/io/fiff/fiff_trans_io.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

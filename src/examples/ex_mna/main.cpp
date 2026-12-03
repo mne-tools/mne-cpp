@@ -19,19 +19,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/pipeline_graph.h>
-#include <mne/engine/graph_executor.h>
-#include <mne/mna/mna_file.h>
-#include <mne/engine/operation_registry.h>
-#include <mne/engine/operation_schema.h>
-#include <mne/mna/parameter_tree.h>
-#include <mne/mna/project.h>
-#include <mne/engine/registry_loader.h>
-#include <mne/mna/project_verification.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/engine/engine.h>
+#include <mne/mna/mna.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES

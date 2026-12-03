@@ -19,17 +19,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/ml/inference_backend_registry.h>
-#include <mne/ml/inference_model.h>
-#include <mne/ml/inference_tensor.h>
+#include <mne/ml/ml.h>
+#include <mne/viz/viz.h>
 #ifdef MNE_USE_ONNXRUNTIME
 #include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
-#include <mne/ml/model_trainer.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -20,15 +20,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/filter/cosine_filter.h>
-#include <mne/dsp/filter/filter_kernel_file.h>
-#include <mne/dsp/filter/filter_kernel.h>
-#include <mne/dsp/filter/parks_mcclellan.h>
-#include <mne/dsp/trigger_edge.h>
-#include <mne/dsp/filter/overlap_add_filter.h>
-
-#include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/lineplot.h>
+#include <mne/dsp/dsp.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

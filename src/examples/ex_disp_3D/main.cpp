@@ -25,33 +25,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
-
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-
-#include <mne/inv/source_estimate.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-
-#include <mne/core/dig_point_set.h>
-
-#include <mne/inv/minimum_norm/minimum_norm.h>
-
-#include <mne/base/log.h>
-#include <mne/io/fiff/fiff_dig_io.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

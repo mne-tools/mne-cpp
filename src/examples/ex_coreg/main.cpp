@@ -19,28 +19,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mne/core/dig_point_set.h"
-#include "mne/core/dig_point.h"
-#include "mne/core/transform.h"
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/bem/bem_surface.h>
-#include <mne/fwd/surface/surface_projector.h>
-#include <mne/fwd/surface/coregistration.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/meshfactory.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_trans_io.h>
-#include <mne/io/fiff/fiff_dig_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

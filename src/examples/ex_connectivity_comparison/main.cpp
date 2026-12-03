@@ -21,39 +21,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
-#include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivity_data.h>
-#include <mne/connectivity/network/connectivity_network.h>
-#include <mne/connectivity/metrics/connectivity_metric.h>
-#include <mne/core/raw.h>
-#include <mne/fs/label.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/core/epochs.h>
-#include <mne/fwd/forward.h>
-#include <mne/inv/minimum_norm/snr_estimate.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/base/log.h>
-#include <mne/core/events.h>
-#include <mne/io/fiff/fiff_events_io.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/connectivity_panel.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/networkobject.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/image_plot.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/base/base.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

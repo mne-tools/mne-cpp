@@ -17,12 +17,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/math/matrix_io.h>
-#include <mne/pybridge/python_runner.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/math/math.h>
+#include <mne/pybridge/pybridge.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

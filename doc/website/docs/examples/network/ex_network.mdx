@@ -76,15 +76,9 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/acq/devices/serial_port.h>
-#include <mne/network/tcp_server.h>
-#include <mne/network/tcp_socket.h>
-#include <mne/network/udp_socket.h>
-#include <mne/viz/figures/display_list.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
+#include <mne/acq/acq.h>
+#include <mne/network/network.h>
+#include <mne/viz/viz.h>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX // keep std::min/std::max usable

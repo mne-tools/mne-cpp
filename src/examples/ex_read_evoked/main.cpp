@@ -16,13 +16,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/string_utils.h>
-#include <math.h>
+#include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/base/log.h>
-#include <mne/viz/backends/qt/plots/helpers/figureexporter.h>
-#include <mne/viz/backends/qt/plots/lineplot.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <math.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -22,31 +22,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/dsp/artifacts/annotate_artifact.h>
-#include <mne/base/string_utils.h>
-#include <mne/dsp/artifacts/artifact_detector.h>
-#include <mne/dsp/artifacts/bad_channel_detector.h>
-#include <mne/dsp/artifacts/bad_channels_lof.h>
-#include <mne/dsp/artifacts/bridged_electrodes.h>
-#include <mne/dsp/eeg_reference.h>
-#include <mne/dsp/artifacts/eog_regression.h>
-#include <mne/dsp/artifacts/stim_artifact.h>
-
-#include <mne/core/annotations.h>
-#include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/info.h>
-
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/viz/figures/ticks.h>
-#include <mne/viz/views/trace_buffer.h>
-#include <mne/viz/views/trace_geometry.h>
-#include <mne/viz/views/trace_markers.h>
-#include <mne/viz/views/trace_view.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

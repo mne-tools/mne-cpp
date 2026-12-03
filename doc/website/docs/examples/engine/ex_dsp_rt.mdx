@@ -97,28 +97,14 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/engine/nodes/evoked_stream.h>
-#include <mne/base/string_utils.h>
-#include <mne/engine/nodes/connectivity_stream.h>
-#include <mne/engine/nodes/covariance_stream.h>
-#include <mne/engine/nodes/head_position_stream.h>
-#include <mne/engine/nodes/source_estimate_stream.h>
-#include <mne/engine/nodes/noise_psd_stream.h>
-#include <mne/connectivity/compute_connectivity.h>
-#include <mne/connectivity/connectivity_data.h>
-#include <mne/connectivity/network/connectivity_network.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/covariance.h>
-#include <mne/core/evoked_set.h>
-#include <mne/core/raw.h>
-#include <mne/fwd/forward.h>
-#include <mne/inv/inverse_operator.h>
-
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/base.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/core/core.h>
+#include <mne/engine/engine.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

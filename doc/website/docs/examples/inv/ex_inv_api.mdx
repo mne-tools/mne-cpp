@@ -110,38 +110,13 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
-#include <mne/inv/inv_convenience.h>
-#include <mne/inv/label_time_course.h>
-#include <mne/inv/resolution_matrix.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/inv/source_token.h>
-#include <mne/inv/vector_source_estimate.h>
-#include <mne/inv/vol_source_estimate.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/inv/morph/source_morph.h>
-#include <mne/inv/sparse/gamma_map.h>
-#include <mne/inv/sparse/mxne.h>
-#include <mne/inv/sparse/tf_mxne.h>
-#include <mne/fwd/forward_cluster_info.h>
-#include <mne/fwd/source_space/source_space_hemisphere.h>
-#include <mne/fwd/forward.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/core/covariance.h>
-#include <mne/io/fiff/fiff_cov_io.h>
-#include <mne/core/evoked.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fs/label.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/figures/figure_writer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/line_chart.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES
