@@ -8,20 +8,23 @@ sidebar_position: 0
 # Machine Learning Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/ml`
-The `mne_ml` library (`mne_ml` namespace) provides machine learning infrastructure for MNE-CPP: ONNX Runtime inference for pre-trained neural networks, tensor data structures, a launcher for Python training scripts and, in `ml/decoding`, the spatial decoders of `mne.decoding` (CSP, SPoC, SSD) and ICA component labelling. Classical estimators live in the libraries that use them, such as the covariance shrinkage in `mne_stats` and the Local Outlier Factor in `mne_dsp`. The primary use case is [CMNE](/docs/manual/glossary#general-concepts) (Contextual Minimum-Norm Estimate) inference, where an LSTM network trained in Python is deployed via ONNX Runtime in C++.
+The `mne_ml` library (namespace `mne`) provides machine learning infrastructure for MNE-CPP: the `InferenceModel` interface for pre-trained networks with a registry of inference backends, tensor data structures, a launcher for Python training scripts and, in `ml/decoding`, the spatial decoders of `mne.decoding` (CSP, SPoC, SSD) and ICA component labelling. Classical estimators live in the libraries that use them, such as the covariance shrinkage in `mne_stats` and the Local Outlier Factor in `mne_dsp`. The primary use case is [CMNE](/docs/manual/glossary#general-concepts) (Contextual Minimum-Norm Estimate) inference, where an LSTM network trained in Python is deployed via ONNX Runtime in C++.
+
+`mne_ml` runs no model itself and links no inference runtime. ONNX Runtime is the backend library [`mne_ml_onnx`](../ml-onnx/index.mdx) (`ml/backends/onnx`), which a program links and registers explicitly; code that uses models only through `InferenceModel`, such as the contextual minimum norm of `mne_inv`, needs neither.
 
 ```cmake
 target_link_libraries(my_app PRIVATE mne_ml)
+target_link_libraries(my_app PRIVATE mne_ml_onnx) # to run ONNX models
 ```
 
-Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Qt6::Core, Eigen3. Optional: ONNX Runtime (enabled via `USE_ONNXRUNTIME=ON`).
+Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Eigen3. No Qt and no ONNX Runtime.
 
 ## Class Inventory
 
 | Class / Struct | Header | Description |
 |---|---|---|
 | `InferenceModel` | `ml/inference_model.h` | Abstract base class for all ML models |
-| `ONNXModel` | `ml/backends/onnx/onnx_model.h` | ONNX Runtime backed model for neural network inference |
+| `InferenceBackendRegistry` | `ml/inference_backend_registry.h` | The inference backends a program has registered; loads a model file as `InferenceModel` |
 | `InferenceTensor` | `ml/inference_tensor.h` | N-dimensional row-major float32 tensor with zero-copy semantics |
 | `ModelTrainer` | `ml/model_trainer.h` | Python training script launcher (not available in WASM builds) |
 | `CSP` | `ml/decoding/csp.h` | Common Spatial Patterns (`mne.decoding.CSP`) |
@@ -46,13 +49,14 @@ All ML models implement this interface:
 
 class InferenceModel {
 public:
-    typedef QSharedPointer<InferenceModel> SPtr;
+    virtual ~InferenceModel() = default;
 
     virtual InferenceTensor predict(const InferenceTensor& input) const = 0;
-    virtual bool save(const QString& path) const = 0;
-    virtual bool load(const QString& path) = 0;
-    virtual QString modelType() const = 0;
+    virtual bool save(const std::string& path) const = 0;
+    virtual bool load(const std::string& path) = 0;
+    virtual std::string modelType() const = 0;
     virtual ModelTask taskType() const = 0;
+    virtual std::string metadata(const std::string& key) const; // none by default
 };
 ```
 
@@ -63,42 +67,34 @@ public:
 | `load(path)` | Load model from file |
 | `modelType()` | Return model type string (e.g., `"onnx"`) |
 | `taskType()` | Return the task type (Classification, Regression, FeatureExtraction) |
+| `metadata(key)` | A value the exporter stored with the model (ONNX custom metadata), or an empty string |
 
 ---
 
-## ONNXModel
+## InferenceBackendRegistry
 
-ONNX Runtime backed model for deploying pre-trained neural networks (e.g., CMNE LSTM):
+Backends register a factory under a name and the file extensions they load; registration is explicit, so a static build keeps every backend the program registers. `load(path)` picks the backend by extension and returns `Expected<std::unique_ptr<InferenceModel>>`: the model, or an `Error` with `ErrorCode::Unsupported` when no registered backend loads the file, `ErrorCode::Io` when it does not exist, `ErrorCode::Format` when the backend cannot load it.
 
 ```cpp
-#include <mne/ml/backends/onnx/onnx_model.h>
+#include <mne/ml/inference_backend_registry.h>
+#include <mne/ml/backends/onnx/onnx_backend.h> // mne_ml_onnx
 
-mne::ONNXModel model;
-if (model.load("cmne_lstm.onnx")) {
-    qDebug() << "Model loaded, type:" << model.modelType();
-
-    // Prepare input tensor: [batch, sequence_length, features]
-    std::vector<float> data(1 * 20 * 204, 0.0f);
-    mne::InferenceTensor input(std::move(data), {1, 20, 204});
-
-    // Run inference
-    mne::InferenceTensor output = model.predict(input);
-    qDebug() << "Output shape:" << output.shape();
+mne::register_onnx_backend(); // once per program, before the first model is loaded
+auto model = mne::InferenceBackendRegistry::instance().load("cmne_lstm.onnx");
+if (model) {
+    mne::InferenceTensor output = (*model)->predict(input);
+} else {
+    mne::Log::warning("{}", model.error().what());
 }
 ```
 
 | Method | Description |
 |---|---|
-| `predict(input)` | Run ONNX Runtime inference on the input tensor |
-| `load(path)` | Load an `.onnx` model file and create an inference session |
-| `save(path)` | Copy the model file to a new path |
-| `isLoaded()` | Check if a session is loaded and ready |
-| `modelType()` | Returns `"onnx"` |
-| `taskType()` | Returns the configured task type |
-
-:::note
-When built without `USE_ONNXRUNTIME`, all methods throw `std::runtime_error`. The ONNX Runtime shared library is automatically copied alongside `mne_ml` during the build for runtime discovery.
-:::
+| `instance()` | The registry of the process |
+| `add(name, extensions, factory)` | Register a backend; false if the name is taken |
+| `contains(name)`, `names()` | The registered backends |
+| `create(name)` | An empty model of a backend, or nullptr |
+| `load(path)` | Load a model with the backend for its extension, or the error why not |
 
 ---
 
@@ -176,18 +172,19 @@ if (trainer.check_prerequisites({"torch", "mne", "numpy"}).empty()) {
 
 ## CMNE Workflow
 
-CMNE is implemented by `mne::CMNE` in the inverse library: it z-scores the dSPM estimate and re-weights each time point with the prediction of an LSTM run in ONNX Runtime from the previous contextual estimates (Dinh et al. 2021); see the [Inverse Estimation API](/docs/api/inv/). Use `ONNXModel` directly for other ONNX networks.
+CMNE is implemented by `mne::CMNE` in the inverse library: it z-scores the dSPM estimate and re-weights each time point with the prediction of an LSTM from the previous contextual estimates (Dinh et al. 2021); see the [Inverse Estimation API](/docs/api/inv/). It loads the model through `InferenceBackendRegistry`, so `mne_inv` links no ONNX Runtime: a program that runs CMNE with an ONNX model links `mne_ml_onnx` and calls `mne::register_onnx_backend()`. Without it, CMNE reports that no backend loads `.onnx` files and returns the dSPM estimate only.
 
 ## MNE-Python Cross-Reference
 
 | MNE-CPP (mne_ml) | Python Equivalent |
 |---|---|
-| `ONNXModel` | `onnxruntime.InferenceSession` |
+| `InferenceModel` (with `mne_ml_onnx`) | `onnxruntime.InferenceSession` |
 | `InferenceTensor` | `numpy.ndarray` / `torch.Tensor` |
 | `ModelTrainer` | Direct Python execution (no equivalent needed) |
 
 ## See Also
 
+- [ONNX Backend](../ml-onnx/index.mdx) — `mne_ml_onnx`, the ONNX Runtime backend
 - [Inverse Estimation API](/docs/api/inv/) — MNE, dSPM, sLORETA, CMNE inverse methods
 - [Library API](/docs/api) — Overview of all MNE-CPP libraries
 - [Glossary](/docs/manual/glossary) — CMNE, ONNX, and related terms

@@ -78,6 +78,8 @@ Contextual estimate of Eqs.
 
 The model must be exported by cmne.export_onnx: look-back, source count and rectification are read from its `cmne_config` metadata.
 
+[`InferenceBackendRegistry`](/docs/api/ml/inference-backend-registry); for an ONNX model the program registers the backend of mne_ml_onnx first (``mne::register_onnx_backend()``). Without it, the model cannot be loaded.
+
 **Parameters:**
 
 - **matDspmData** : *const Eigen::MatrixXd &*
@@ -97,7 +99,7 @@ The model must be exported by cmne.export_onnx: look-back, source count and rect
 
 **Returns:**
 
-- *bool* — False if the model cannot be loaded, does not fit the data, or there are no more than k samples.
+- *bool* — False if the model cannot be loaded (no registered backend, missing or invalid file), does not fit the data, or there are no more than k samples.
 
 ---
 
@@ -202,21 +204,21 @@ This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py
 
 Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
 
-````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 96"
-QApplication app(argc, argv);
-QCommandLineParser parser;
-parser.setApplicationDescription("Contextual minimum-norm estimate (CMNE) example");
-parser.addHelpOption();
-QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
-                              QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
-QCommandLineOption onnxOption("onnx", "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model");
-QCommandLineOption lookBackOption("lookBack", "Number of past <samples> forming the context.", "samples", "20");
-QCommandLineOption stcOption("stcOut", "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix");
-parser.addOption(dataOption);
-parser.addOption(onnxOption);
-parser.addOption(lookBackOption);
-parser.addOption(stcOption);
-parser.process(app);
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 99"
+    QApplication app(argc, argv);
+#ifdef MNE_USE_ONNXRUNTIME
+    mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend
+#endif
+    QCommandLineParser parser;
+    parser.setApplicationDescription("Contextual minimum-norm estimate (CMNE) example");
+    parser.addHelpOption();
+    QCommandLineOption dataOption("data", "MNE-CPP test data <dir>.", "dir",
+                                  QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data");
+    QCommandLineOption onnxOption("onnx", "CMNE LSTM <model> exported by cmne.export_onnx for these sources.", "model");
+    QCommandLineOption lookBackOption("lookBack", "Number of past <samples> forming the context.", "samples", "20");
+    QCommandLineOption stcOption("stcOut", "Write <prefix>-dspm-{lh,rh}.stc and <prefix>-cmne-{lh,rh}.stc.", "prefix");
+    parser.addOption(dataOption);
+    parser.addOption(onnxOption);
 ````
 
 ## Authors of this file

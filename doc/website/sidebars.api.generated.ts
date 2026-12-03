@@ -279,12 +279,22 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
       items: [
         'api/ml/inference-tensor',
         'api/ml/inference-model',
-        'api/ml/onnx-model',
         'api/ml/model-trainer',
+        'api/ml/inference-backend-registry',
         'api/ml/csp',
         'api/ml/s-po-c',
         'api/ml/ssd',
         'api/ml/ica-label'
+      ],
+    },
+    {
+      type: 'category',
+      label: "Machine Learning: ONNX Backend",
+      collapsible: true,
+      collapsed: true,
+      link: {type: 'doc', id: 'api/ml-onnx/index'},
+      items: [
+        'api/ml-onnx/onnx-model'
       ],
     },
     {

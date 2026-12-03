@@ -51,7 +51,8 @@
     "math": "Math",
     "channels": "Channels",
     "pybridge": "Python Bridge",
-    "base": "Base"
+    "base": "Base",
+    "ml_onnx": "Machine Learning (ONNX)"
   },
   "examples": [
     {
@@ -1268,7 +1269,8 @@
         "viz_qt",
         "fs",
         "io",
-        "core"
+        "core",
+        "ml_onnx"
       ],
       "tasks": [
         "source-estimation"
@@ -1487,7 +1489,8 @@
       "library": "ml",
       "libraries": [
         "ml",
-        "viz"
+        "viz",
+        "ml_onnx"
       ],
       "tasks": [
         "statistics-ml"

@@ -106,7 +106,7 @@ Check that the required Python packages are importable.
 
 ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
-````cpp title="src/examples/ex_ml/main.cpp, line 156"
+````cpp title="src/examples/ex_ml/main.cpp, line 169"
 QFile script(dir.filePath("train.py"));
 const bool written = script.open(QIODevice::WriteOnly) && script.write("import sys\nprint('trained on', sys.argv[1], 'epochs')\n") > 0;
 script.close();

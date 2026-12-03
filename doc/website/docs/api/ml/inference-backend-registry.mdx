@@ -1,0 +1,141 @@
+---
+id: inference-backend-registry
+title: "mne::InferenceBackendRegistry"
+sidebar_label: InferenceBackendRegistry
+sidebar_position: 5
+---
+
+# InferenceBackendRegistry
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/inference_backend_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/inference_backend_registry.h)
+
+`#include <mne/ml/inference_backend_registry.h>`
+
+```cpp
+class mne::InferenceBackendRegistry
+```
+
+The inference backends of the program: each creates [`InferenceModel`](/docs/api/ml/inference-model) objects and claims file extensions.
+
+Thread-safe. Backends are added once and never removed; the first backend that claims an extension handles files with it.
+
+```cpp title="src/examples/ex_ml/main.cpp"
+register_onnx_backend(); // mne_ml_onnx: once per program, before the first model is loaded
+const Expected<std::unique_ptr<InferenceModel>> found = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
+```
+
+---
+
+## Public Methods
+
+### InferenceBackendRegistry()
+
+---
+
+### operator=()
+
+---
+
+### add(name, extensions, factory)
+
+Registers a backend.
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Name of the backend, as `InferenceModel::modelType()` returns it (e.g. "onnx").
+
+- **extensions** : *const std::vector&lt; std::string &gt; &*
+  File extensions it loads, with the dot (e.g. ".onnx"); compared case-insensitively.
+
+- **factory** : *Factory*
+  Creates an empty model of the backend.
+
+**Returns:**
+
+- *bool* — False if the name is empty, already registered, or the factory is empty.
+
+---
+
+### contains(name)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Name of a backend.
+
+**Returns:**
+
+- *bool* — True if a backend of this name is registered.
+
+---
+
+### names()
+
+**Returns:**
+
+- *std::vector&lt; std::string &gt;* — The names of the registered backends, in the order they were registered.
+
+---
+
+### create(name)
+
+**Parameters:**
+
+- **name** : *const std::string &*
+  Name of a backend.
+
+**Returns:**
+
+- *std::unique_ptr&lt; [InferenceModel](/docs/api/ml/inference-model) &gt;* — An empty model of the backend, or nullptr if no backend of this name is registered.
+
+---
+
+### load(path)
+
+Loads a model with the backend registered for the extension of `path`.
+
+**Parameters:**
+
+- **path** : *const std::string &*
+  Model file (UTF-8).
+
+**Returns:**
+
+- *[Expected](/docs/api/base/expected)&lt; std::unique_ptr&lt; [InferenceModel](/docs/api/ml/inference-model) &gt; &gt;* — The loaded model, or the [`Error`](/docs/api/base/error): `ErrorCode::Unsupported` if no registered backend loads files with this extension, `ErrorCode::Io` if the file does not exist, `ErrorCode::Format` if the backend cannot load it.
+
+---
+
+## Static Methods
+
+### instance()
+
+**Returns:**
+
+- *InferenceBackendRegistry &* — The registry of the process.
+
+---
+
+## Example
+
+- Start here: [ex_ml](../../examples/ml/ex_ml.mdx) — ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
+- Full source: [`src/examples/ex_ml/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ml/main.cpp)
+- Build target: `ex_ml` (runs under CTest)
+
+## Used in examples
+
+### [ex_ml](../../examples/ml/ex_ml.mdx)
+
+ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
+
+````cpp title="src/examples/ex_ml/main.cpp, line 95"
+#ifdef MNE_USE_ONNXRUNTIME
+    register_onnx_backend(); // mne_ml_onnx: once per program, before the first model is loaded
+    const Expected<std::unique_ptr<InferenceModel>> found = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");
+    ok &= expect(found && (*found)->modelType() == "onnx" && (*found)->metadata("classes") == "rest,task",
+                 "InferenceBackendRegistry: after register_onnx_backend(), .onnx files load as InferenceModel");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,80 @@
+---
+id: index
+title: "Machine Learning: ONNX Backend"
+sidebar_label: Overview
+sidebar_position: 0
+---
+
+# Machine Learning: ONNX Backend
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/ml/backends/onnx`
+`mne_ml_onnx` (namespace `mne`, `src/libs/mne/ml/backends/onnx`) is the ONNX Runtime backend of [`mne_ml`](../ml/index.mdx). It runs models exported to the ONNX format (from PyTorch, scikit-learn via `skl2onnx`, TensorFlow) behind the `InferenceModel` interface of `mne_ml` and is the only library that links ONNX Runtime. It is built only when ONNX Runtime is found (`USE_ONNXRUNTIME=ON`, the default) and defines `MNE_USE_ONNXRUNTIME` for the code that links it.
+
+```cmake
+target_link_libraries(my_app PRIVATE mne_ml_onnx)
+```
+
+```cmake
+find_package(MNE-CPP REQUIRED COMPONENTS ml_onnx)
+target_link_libraries(my_app PRIVATE MNE-CPP::mne_ml_onnx)
+```
+
+Dependencies: `mne_ml`, `mne_base`, ONNX Runtime (private; its shared library is copied next to `mne_ml_onnx` and installed with it).
+
+## Class Inventory
+
+| Class / Function | Header | Description |
+|---|---|---|
+| `ONNXModel` | `ml/backends/onnx/onnx_model.h` | `InferenceModel` that runs `.onnx` graphs through ONNX Runtime with a cached CPU session |
+| `register_onnx_backend` | `ml/backends/onnx/onnx_backend.h` | Registers `ONNXModel` as the backend `"onnx"` for `.onnx` files with `InferenceBackendRegistry` |
+
+## Registration
+
+A program that runs ONNX models calls `register_onnx_backend()` once before it loads a model. Registration is explicit, not a static initialiser, so a static build keeps the backend. Libraries that use models only through `InferenceModel`, such as the contextual minimum norm (`mne::CMNE`) of `mne_inv`, then load `.onnx` files through `InferenceBackendRegistry`; they do not link `mne_ml_onnx` or ONNX Runtime themselves.
+
+```cpp
+#include <mne/ml/backends/onnx/onnx_backend.h>
+#include <mne/ml/inference_backend_registry.h>
+
+mne::register_onnx_backend();
+auto model = mne::InferenceBackendRegistry::instance().load("cmne_lstm.onnx");
+if (model) {
+    std::vector<float> data(1 * 20 * 204, 0.0f);
+    mne::InferenceTensor output = (*model)->predict(mne::InferenceTensor(std::move(data), {1, 20, 204}));
+    const std::string config = (*model)->metadata("cmne_config");
+}
+```
+
+## ONNXModel
+
+`ONNXModel` can also be used directly:
+
+```cpp
+#include <mne/ml/backends/onnx/onnx_model.h>
+
+mne::ONNXModel model;
+if (model.load("cmne_lstm.onnx")) {
+    mne::InferenceTensor output = model.predict(input);
+}
+```
+
+| Method | Description |
+|---|---|
+| `load(path)` | Load an `.onnx` file and create an inference session (all graph optimisations, one intra-op thread) |
+| `predict(input)` | Run the session on the input tensor (zero-copy input, owning output); throws `std::runtime_error` if no model is loaded |
+| `save(path)` | Not supported: ONNX graphs are written by their training framework; returns false |
+| `isLoaded()` | True once a session is ready |
+| `metadata(key)` | Custom metadata stored in the model file |
+| `modelType()` | Returns `"onnx"` |
+| `taskType()` | Returns the configured task type |
+
+## MNE-Python Cross-Reference
+
+| MNE-CPP (mne_ml_onnx) | Python Equivalent |
+|---|---|
+| `ONNXModel` | `onnxruntime.InferenceSession` |
+
+## See Also
+
+- [Machine Learning Library](../ml/index.mdx) — `InferenceModel`, `InferenceBackendRegistry`, `InferenceTensor`
+- [Inverse Estimation API](/docs/api/inv/) — CMNE, which runs its LSTM through this backend
