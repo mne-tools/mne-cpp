@@ -86,7 +86,7 @@ from the file name; `read_raw_fif()`, `read_raw_edf()`, `read_raw_bdf()` and
 
 | Before | Now |
 |---|---|
-| `mne_fiff`, `MNE-CPP::mne_fiff`, `COMPONENTS fiff` | `mne_io`, `MNE-CPP::mne_io`, `COMPONENTS io` |
+| `mne_fiff`, `MNE-CPP::mne_fiff`, `COMPONENTS fiff` | `mne_io`, `MNE-CPP::io`, `COMPONENTS io` |
 | `<mne/fiff/X.h>`, `<mne/fiff/fiff.h>`, `FIFFSHARED_EXPORT` | `<mne/io/fiff/X.h>`, `<mne/io/io.h>`, `IOSHARED_EXPORT` |
 | `<mne/bids/readers/bids_abstract_format_reader.h>`, `AbstractFormatReader` | `<mne/io/raw_reader.h>`, `RawReader` |
 | `<mne/bids/readers/bids_edf_reader.h>`, `EDFReader`, `EDFChannelInfo` | `<mne/io/edf/edf_reader.h>`, `EdfReader`, `EdfChannelInfo` |
@@ -366,7 +366,7 @@ classes keep it and the engine's classes drop it. `MnaGraph::validate()` now che
 source nodes, cycles, data kinds across edges); `GraphExecutor::validate(graph)` adds the check of every node against
 its operation schema (unregistered op types, schema violations, unconnected required inputs), which
 `OperationRegistry::validate(graph)` provides. `GraphExecutor::start_stream()` validates as before. Link
-`mne_engine` (`MNE-CPP::mne_engine`) to run graphs or use the stream nodes.
+`mne_engine` (`MNE-CPP::engine`) to run graphs or use the stream nodes.
 
 | Before | Now |
 |---|---|
@@ -851,7 +851,7 @@ The test `test_mna_graph_execution` is now `test_pipeline_graph_execution`.
 ### ONNX Runtime backend as a library of its own (T13.5)
 
 The ONNX Runtime backend of `mne_ml` is the library `mne_ml_onnx` (`src/libs/mne/ml/backends/onnx`, SDK component
-`ml_onnx`, imported target `MNE-CPP::mne_ml_onnx`, access header `<mne/ml/backends/onnx/ml_onnx.h>`); the include paths
+`ml_onnx`, imported target `MNE-CPP::ml_onnx`, access header `<mne/ml/backends/onnx/ml_onnx.h>`); the include paths
 of `ONNXModel` are unchanged. It is the only library that links ONNX Runtime, is built only when ONNX Runtime is found
 (`USE_ONNXRUNTIME`), and defines `MNE_USE_ONNXRUNTIME` for the code that links it. `mne_ml` no longer links ONNX
 Runtime or defines `MNE_USE_ONNXRUNTIME`, so `find_package(MNE-CPP COMPONENTS ml)` and every library above it build and
@@ -966,6 +966,145 @@ checks that the program loads no MNE-CPP library, writes its size to the step su
 ceiling). Statically linked, it is 847 KiB as built and 679 KiB stripped on macOS (arm64, Apple clang), against
 1.9 MiB stripped without dead-code elimination; the code of the backends it does not register (`tmsi://`,
 `gusbamp://`, `eego://`, `lsl://`, ...) is not in the program.
+
+### Consistency: imported targets, free functions, a page per library (T13.6)
+
+**Breaking changes**
+
+Every library is the imported target `MNE-CPP::<name>`, without the repeated `mne_` prefix, like `Qt6::Network`:
+`MNE-CPP::inv` instead of `MNE-CPP::mne_inv`, `MNE-CPP::viz_qt`, `MNE-CPP::ml_onnx`, `MNE-CPP::acq_fiff`. The same name
+is the `find_package` component (`find_package(MNE-CPP 3.0 REQUIRED COMPONENTS core io inv)`); components with the
+`mne_` prefix are no longer accepted. In the build tree the targets keep their names (`mne_inv`) and have the alias
+`MNE-CPP::inv`, so a project that adds MNE-CPP with `add_subdirectory` or `FetchContent` links the same names as one
+that uses the SDK. There are no aliases for the old imported names (D28). The legacy variable `MNE_CPP_LIBRARIES`
+still lists the library file names (`mne_io`, ...). The package config now also hands each library's MNE-CPP
+dependencies to its users, as it did for Qt and Eigen: public headers include them (an `InverseOperator` holds the
+`SourceSpaces` of `fwd`), so `target_link_libraries(app PRIVATE MNE-CPP::inv)` links. `viz_sdl`, which is not part of
+the exported SDK yet, is no longer reported as a found component.
+
+| Before | Now |
+|---|---|
+| `target_link_libraries(app PRIVATE MNE-CPP::mne_io MNE-CPP::mne_inv)` | `target_link_libraries(app PRIVATE MNE-CPP::io MNE-CPP::inv)` |
+| `find_package(MNE-CPP COMPONENTS mne_io)` | `find_package(MNE-CPP COMPONENTS io)` |
+
+Free functions are named in snake case in every library, as in `base` and MNE-Python (D19); member functions keep
+their style. `scripts/quality/check_free_functions.py` fails CI on a free function at namespace scope of an installed
+header whose name is not in snake case (functions in `detail` namespaces, operators and `qHash` excepted); there is
+no allowlist. Library abbreviations are dropped where a name carried one (`acqPinThisThread()` is
+`pin_this_thread()`, `acqErrorInfo()` is `stream_error_info()`), and `annotateMusclZscore()` takes MNE-Python's name
+`annotate_muscle_zscore()`. The camera-preset wrappers of `<mne/viz/brain/viewstate.h>` duplicated the functions of
+`<mne/viz/views/camera.h>` and are removed. The registration functions keep their behaviour and only change their
+names (`register_brainamp_scheme()`, `register_tmsi_scheme()`, `register_fiff_scheme()`, `register_lsl_scheme()`).
+
+| Before | Now | Library |
+|---|---|---|
+| `acqApplyThreadPolicy()` | `apply_thread_policy()` | acq |
+| `acqClockDomainId()` | `clock_domain_id()` | acq |
+| `acqCurrentCpu()` | `current_cpu()` | acq |
+| `acqErrorInfo()` | `stream_error_info()` | acq |
+| `acqNumaNodeCpus()` | `numa_node_cpus()` | acq |
+| `acqPinThisThread()` | `pin_this_thread()` | acq |
+| `acqSetThisThreadPriority()` | `set_this_thread_priority()` | acq |
+| `bytesPerSample()` | `bytes_per_sample()` | acq |
+| `decodeBits()` | `decode_bits()` | acq |
+| `decodePart()` | `decode_part()` | acq |
+| `encodeBits()` | `encode_bits()` | acq |
+| `isComplex()` | `is_complex()` | acq |
+| `mapRangeExact()` | `map_range_exact()` | acq |
+| `mapSample()` | `map_sample()` | acq |
+| `mapSampleExact()` | `map_sample_exact()` | acq |
+| `registerBrainAmpScheme()` | `register_brainamp_scheme()` | acq |
+| `registerTmsiScheme()` | `register_tmsi_scheme()` | acq |
+| `sampleFormatName()` | `sample_format_name()` | acq |
+| `toArray()` | `to_array()` | acq |
+| `toDLPack()` | `to_dlpack()` | acq |
+| `toEigen()` | `to_eigen()` | acq, viz_qt |
+| `toEigenQuaternion()` | `to_eigen_quaternion()` | acq |
+| `fromInfo()` | `from_info()` | acq_fiff |
+| `registerFiffScheme()` | `register_fiff_scheme()` | acq_fiff |
+| `toInfo()` | `to_info()` | acq_fiff |
+| `registerLslScheme()` | `register_lsl_scheme()` | acq_lsl |
+| `addReferenceChannels()` | `add_reference_channels()` | dsp |
+| `annotateAmplitude()` | `annotate_amplitude()` | dsp |
+| `annotateMusclZscore()` | `annotate_muscle_zscore()` | dsp |
+| `computeBridgedElectrodes()` | `compute_bridged_electrodes()` | dsp |
+| `computeElectricalDistance()` | `compute_electrical_distance()` | dsp |
+| `computeFilteredAverage()` | `compute_filtered_average()` | dsp |
+| `computeLofScores()` | `compute_lof_scores()` | dsp |
+| `filterChpi()` | `filter_chpi()` | dsp |
+| `filterData()` | `filter_data()` | dsp |
+| `filterDataBlock()` | `filter_data_block()` | dsp |
+| `filterFile()` | `filter_file()` | dsp |
+| `findBadChannelsLof()` | `find_bad_channels_lof()` | dsp |
+| `fixStimArtifact()` | `fix_stim_artifact()` | dsp |
+| `makeSpharaProjector()` | `make_sphara_projector()` | dsp |
+| `peakFinder()` | `peak_finder()` | dsp |
+| `peakFinderMne()` | `peak_finder_mne()` | dsp |
+| `peakProminences()` | `peak_prominences()` | dsp |
+| `setBipolarReference()` | `set_bipolar_reference()` | dsp |
+| `setEegReference()` | `set_eeg_reference()` | dsp |
+| `simulateEvoked()` | `simulate_evoked()` | dsp |
+| `simulateEvokedNoiseless()` | `simulate_evoked_noiseless()` | dsp |
+| `simulateStc()` | `simulate_stc()` | dsp |
+| `simulateStcFromWaveforms()` | `simulate_stc_from_waveforms()` | dsp |
+| `FWD_IS_MEG_COIL()` | `is_meg_coil()` | fwd |
+| `fromTokens()` | `from_tokens()` | inv |
+| `tokenIds()` | `token_ids()` | inv |
+| `tokenValues()` | `token_values()` | inv |
+| `isHit()` | `is_hit()` | viz |
+| `mneAnalyzeColor()` | `mne_analyze_color()` | viz |
+| `modelMatrix()` | `model_matrix()` | viz |
+| `normalizedVisualizationTarget()` | `normalized_visualization_target()` | viz |
+| `packABGR()` | `pack_abgr()` | viz |
+| `rotationTo()` | `rotation_to()` | viz |
+| `segmentMatrix()` | `segment_matrix()` | viz |
+| `sensorParentToKeyPrefix()` | `sensor_parent_to_key_prefix()` | viz |
+| `sensorTypeToObjectKey()` | `sensor_type_to_object_key()` | viz |
+| `shaderModeFromName()` | `shader_mode_from_name()` | viz |
+| `shaderModeName()` | `shader_mode_name()` | viz |
+| `storeColor()` | `store_color()` | viz |
+| `storeMatrix()` | `store_matrix()` | viz |
+| `toByteBuffer()` | `to_byte_buffer()` | viz |
+| `visualizationModeFromName()` | `visualization_mode_from_name()` | viz |
+| `visualizationModeName()` | `visualization_mode_name()` | viz |
+| `applyTheme()` | `apply_theme()` | viz_qt |
+| `paintScene()` | `paint_scene()` | viz_qt |
+| `queuedDispatcher()` | `queued_dispatcher()` | viz_qt |
+| `sceneTimestampMs()` | `scene_timestamp_ms()` | viz_qt |
+| `themeStyleSheet()` | `theme_style_sheet()` | viz_qt |
+| `toColor()` | `to_color()` | viz_qt |
+| `toColors()` | `to_colors()` | viz_qt |
+| `toQColor()` | `to_qcolor()` | viz_qt |
+| `toQColors()` | `to_qcolors()` | viz_qt |
+| `toQFont()` | `to_qfont()` | viz_qt |
+| `toQMatrix()` | `to_qmatrix()` | viz_qt |
+| `toQQuaternion()` | `to_qquaternion()` | viz_qt |
+| `toQVector2D()` | `to_qvector2d()` | viz_qt |
+| `toQVector3D()` | `to_qvector3d()` | viz_qt |
+| `toSceneColor()` | `to_scene_color()` | viz_qt |
+| `toSceneFont()` | `to_scene_font()` | viz_qt |
+| `toSceneKeyEvent()` | `to_scene_key_event()` | viz_qt |
+| `toSceneLineStyle()` | `to_scene_line_style()` | viz_qt |
+| `toScenePointerEvent()` | `to_scene_pointer_event()` | viz_qt |
+| `toSceneWheelEvent()` | `to_scene_wheel_event()` | viz_qt |
+| `perspectivePresetRotation()` | `perspective_preset_rotation()` (`<mne/viz/views/camera.h>`) | viz |
+| `multiViewPresetName()` | `view_preset_name()` (`<mne/viz/views/camera.h>`, returns `std::string_view`) | viz |
+| `multiViewPresetOffset()` | `view_preset_rotation()` (`<mne/viz/views/camera.h>`) | viz |
+| `multiViewPresetIsPerspective()` | `view_preset_is_perspective()` (`<mne/viz/views/camera.h>`) | viz |
+
+Log messages that named the old functions name the new ones (`set_eeg_reference: no EEG channels found in info.`).
+
+### Documentation
+
+Every library has a module page, as Qt has per module: purpose, imported target and component, access header,
+dependencies, class inventory and an example, in `doc/api_overviews/<library>.mdx`, which becomes the library's API
+landing page (`/docs/api/<library>/`). New pages for `base`, `math`, `pybridge`, `lsl`, `bids`, `fs`, `mri`,
+`network`, `acq`, `acq_fiff`, `acq_lsl` and `viz_sdl`; the existing pages use `find_package` and `MNE-CPP::<name>`, and
+their examples compile (`io`, `fwd` fixed). `acq_fiff` and `acq_lsl` are modules of `doc/api_registry.json`; a library
+without documented classes (`acq_lsl`) is its overview page in the API sidebar. `scripts/doxy2mdx/doxy2mdx.py` takes
+the page of each library from `doc/api_overviews/<module>.mdx` and fails when one is missing;
+`test_api_overviews.py` checks that every library under `src/libs/mne` has a registry module and a page with its
+imported target, access header and an example.
 
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
