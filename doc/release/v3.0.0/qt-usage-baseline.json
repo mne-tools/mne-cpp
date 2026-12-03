@@ -1197,7 +1197,7 @@
         "mne_scan/plugins/tmsi",
         "mne_scan/plugins/writetofile"
       ],
-      "tokens": 21844,
+      "tokens": 21842,
       "non_ui_tokens": 3069,
       "ui_replaceable_tokens": 3273,
       "ui_files": 282,
@@ -1253,11 +1253,11 @@
         ]
       },
       "mne_analyze_studio": {
-        "tokens": 9073,
+        "tokens": 9071,
         "by_category": {
           "containers": 251,
           "files": 302,
-          "global": 438,
+          "global": 436,
           "gui": 327,
           "json": 2026,
           "objects_signals": 339,

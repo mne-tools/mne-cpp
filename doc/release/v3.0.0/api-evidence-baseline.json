@@ -283,12 +283,12 @@
       "library": "acq"
     },
     {
-      "name": "registerBrainAmpScheme",
+      "name": "register_brainamp_scheme",
       "header": "acq/devices/device_schemes.h",
       "library": "acq"
     },
     {
-      "name": "registerTmsiScheme",
+      "name": "register_tmsi_scheme",
       "header": "acq/devices/device_schemes.h",
       "library": "acq"
     },
@@ -358,7 +358,7 @@
       "library": "acq"
     },
     {
-      "name": "registerFiffScheme",
+      "name": "register_fiff_scheme",
       "header": "acq/fiff/fiff_replay_backend.h",
       "library": "acq"
     },
@@ -373,7 +373,7 @@
       "library": "acq"
     },
     {
-      "name": "registerLslScheme",
+      "name": "register_lsl_scheme",
       "header": "acq/lsl/lsl_backend.h",
       "library": "acq"
     },

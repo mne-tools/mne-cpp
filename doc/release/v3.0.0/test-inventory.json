@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 314,
+    "directories": 315,
     "registration": {
-      "unconditional": 301,
+      "unconditional": 302,
       "conditional": 10,
       "unregistered": 3
     },
@@ -35,6 +35,7 @@
           "test_acq_acquisition_device",
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
+          "test_acq_minimal_program",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
@@ -245,6 +246,7 @@
           "test_acq_acquisition_device",
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
+          "test_acq_minimal_program",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
@@ -455,6 +457,7 @@
           "test_acq_acquisition_device",
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
+          "test_acq_minimal_program",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
@@ -665,6 +668,7 @@
           "test_acq_acquisition_device",
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
+          "test_acq_minimal_program",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
@@ -875,6 +879,7 @@
           "test_acq_acquisition_device",
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
+          "test_acq_minimal_program",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
@@ -1085,6 +1090,7 @@
           "test_acq_acquisition_device",
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
+          "test_acq_minimal_program",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
@@ -1506,6 +1512,38 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_acq_minimal_program",
+      "cmake": "src/tests/test_acq_minimal_program/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_minimal_program"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
