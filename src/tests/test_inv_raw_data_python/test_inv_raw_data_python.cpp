@@ -30,7 +30,8 @@
 #include <mne/inv/dipole_fit/inv_raw_data.h>
 #include <mne/base/string_utils.h>
 #include <mne/channels/channel_selection.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
+#include <mne/inv/dipole_fit/detail/fit_projections.h>
+#include <mne/core/projection.h>
 #include <mne/inv/dipole_fit/inv_filter_def.h>
 
 //=============================================================================================================
@@ -109,6 +110,7 @@ private slots:
 
 private:
     VectorXi makeSelection() const;
+    Eigen::MatrixXd fileProjector(const StringList& bads = {}, int* nvec = nullptr) const;
 
     QString m_rawPath;
     std::unique_ptr<InvRawData> m_raw;
@@ -130,6 +132,19 @@ VectorXi TestMneRawDataPython::makeSelection() const
 {
     const ChannelSelection sel{"picks", {"MEG 0113", "MEG 0112", "MEG 0111", "EEG 001", "STI 014", "EOG 061"}};
     return InvRawData::match_channels(sel, m_raw->info.chs);
+}
+
+//=============================================================================================================
+
+Eigen::MatrixXd TestMneRawDataPython::fileProjector(const StringList& bads, int* nvec) const
+{
+    // The SSP of the file, switched on as the dipole fit reads them, over all channels
+    const auto projs = detail::read_fit_projections({m_rawPath.toStdU16String()}, m_raw->info.chs);
+    Eigen::MatrixXd proj;
+    const int count = projs ? Projection::make_projector(*projs, m_raw->ch_names, proj, bads) : -1;
+    if (nvec)
+        *nvec = count;
+    return proj;
 }
 
 //=============================================================================================================
@@ -236,12 +251,7 @@ void TestMneRawDataPython::padsOutsideData()
     }
 
     // Projected reads pad the same way
-    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs);
-    QVERIFY(made && *made);
-    std::unique_ptr<InvProjOp> proj = std::move(*made);
-    proj->assign_channels(m_raw->ch_names);
-    QVERIFY(proj->make_proj());
-    m_raw->proj = std::move(proj);
+    m_raw->proj = fileProjector();
     for (const VectorXi* picks : {&sel, static_cast<const VectorXi*>(nullptr)}) {
         const int nchan = picks ? static_cast<int>(sel.size()) : m_raw->info.nchan;
         PickBuffer projected(nchan, 10);
@@ -253,7 +263,7 @@ void TestMneRawDataPython::padsOutsideData()
         QCOMPARE(m_raw->pick_data_proj(picks, m_raw->first_samp + 7000, projectedBeyond.values), 0);
         QVERIFY((projectedBeyond.values.array() == 0.0f).all());
     }
-    m_raw->proj.reset();
+    m_raw->proj.resize(0, 0);
 
     // A trigger channel is read uncalibrated: the first event (sample 13988) has code 2.
     PickBuffer stim(static_cast<int>(sel.size()), 3);
@@ -274,19 +284,16 @@ void TestMneRawDataPython::projectsSegment()
     QCOMPARE(m_raw->pick_data_proj(&sel, m_raw->first_samp + 2990, plain.values), 0);
     QVERIFY(closeTo(plain.values.cast<double>().cwiseAbs().sum(), 1.8063671136130195e-07, 1e-5));
 
-    // The file stores its projectors as inactive; make_projection switches them on, as MNE-C does.
-    std::unique_ptr<InvProjOp> idle = InvProjOp::read(m_rawPath.toStdU16String());
-    QVERIFY(idle);
-    QCOMPARE(idle->items.size(), std::size_t{4});
-    QCOMPARE(idle->items[0].active, false);
-    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs);
-    QVERIFY(made && *made);
-    std::unique_ptr<InvProjOp> proj = std::move(*made);
-    QCOMPARE(proj->items.size(), std::size_t{4});
-    proj->assign_channels(m_raw->ch_names);
-    QVERIFY(proj->make_proj());
-    QCOMPARE(proj->nvec, 4);
-    m_raw->proj = std::move(proj);
+    // The file stores its projectors as inactive; the dipole fit switches them on, as MNE-C does.
+    QCOMPARE(m_raw->info.projs.size(), std::size_t{4});
+    QCOMPARE(m_raw->info.projs[0].active, false);
+    auto made = detail::read_fit_projections({m_rawPath.toStdU16String()}, m_raw->info.chs);
+    QVERIFY(made);
+    QCOMPARE(made->size(), std::size_t{4});
+    QVERIFY(std::ranges::all_of(*made, [](const Projection& p) { return p.active; }));
+    int nvec = 0;
+    m_raw->proj = fileProjector({}, &nvec);
+    QCOMPARE(nvec, 4);
 
     PickBuffer buf(static_cast<int>(sel.size()), 25);
     QCOMPARE(m_raw->pick_data_proj(&sel, m_raw->first_samp + 2990, buf.values), 0);
@@ -300,7 +307,7 @@ void TestMneRawDataPython::projectsSegment()
     QCOMPARE(m_raw->pick_data_proj(nullptr, m_raw->first_samp + 2990, all.values), 0);
     QVERIFY2(closeTo(all.values.cast<double>().cwiseAbs().sum(), 4.027555929286992e-06, 1e-4),
              qPrintable(QStringLiteral("all projected %1").arg(all.values.cast<double>().cwiseAbs().sum(), 0, 'g', 12)));
-    m_raw->proj.reset();
+    m_raw->proj.resize(0, 0);
 
     // Without projection files EEG channels still get MNE-C's average reference; MEG alone needs nothing
     std::vector<ChannelInfo> eeg, meg, stim;
@@ -309,43 +316,36 @@ void TestMneRawDataPython::projectsSegment()
                                                                  : stim)
             .push_back(ch);
     }
-    made = InvProjOp::make_projection({}, eeg);
-    QVERIFY(made && *made);
-    proj = std::move(*made);
-    QCOMPARE(proj->items.size(), std::size_t{1});
-    QCOMPARE(proj->items[0].kind, FIFFV_MNE_PROJ_ITEM_EEG_AVREF);
-    QCOMPARE(proj->items[0].data.data.cols(), static_cast<Eigen::Index>(eeg.size()));
-    QVERIFY(std::fabs(proj->items[0].data.data(0, 0) - 1.0 / std::sqrt(static_cast<double>(eeg.size()))) < 1e-7);
-    std::ostringstream out;
-    proj->report_data(out, "#", true, {eeg[1].ch_name});
-    const QString listing = QString::fromStdString(out.str());
+    made = detail::read_fit_projections({}, eeg);
+    QVERIFY(made);
+    QCOMPARE(made->size(), std::size_t{1});
+    const Projection& avref = made->front();
+    QCOMPARE(avref.kind, FIFFV_MNE_PROJ_ITEM_EEG_AVREF);
+    QCOMPARE(avref.data.data.cols(), static_cast<Eigen::Index>(eeg.size()));
+    QVERIFY(std::fabs(avref.data.data(0, 0) - 1.0 / std::sqrt(static_cast<double>(eeg.size()))) < 1e-7);
+    const QString listing = QString::fromStdString(detail::report_projections(*made, "#", true, {eeg[1].ch_name}));
     QVERIFY2(listing.startsWith(QStringLiteral("#\n## 1 : Average EEG reference : 1 vecs : %1 chs EEG active\n#\n").arg(eeg.size())), qPrintable(listing));
     // MNE-C mne_proj_op_report_data: names "%-10s", weights "%10.5g "; the excluded channel's weight is zero
     QVERIFY(listing.contains(QString::fromStdString(std::format("{:<10} {:<10} ", eeg[0].ch_name, eeg[1].ch_name))));
     const std::string weight = std::format("{:10.5g}  ", 1.0 / std::sqrt(static_cast<double>(eeg.size())));
     QVERIFY2(listing.contains(QString::fromStdString(weight + "         0  " + weight)), qPrintable(listing));
-    made = InvProjOp::make_projection({}, meg);
-    QVERIFY(made && !*made);
+    made = detail::read_fit_projections({}, meg);
+    QVERIFY(made && made->empty());
     // Projectors that touch none of the channels are dropped, and an unreadable file fails
-    made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, stim);
-    QVERIFY(made && !*made);
-    made = InvProjOp::make_projection({(m_rawPath + QStringLiteral(".missing")).toStdU16String()}, meg);
+    made = detail::read_fit_projections({m_rawPath.toStdU16String()}, stim);
+    QVERIFY(made && made->empty());
+    made = detail::read_fit_projections({(m_rawPath + QStringLiteral(".missing")).toStdU16String()}, meg);
     QVERIFY(!made);
     QCOMPARE(made.error().code, mne::ErrorCode::Io);
 
     // Bad channels are left out of the vectors before orthogonalisation (mne make_projector(projs, ch_names, bads)):
     // the average EEG reference then spans 59 channels, and with every EEG channel bad it disappears
-    const auto projector = [&](const StringList& bads, int& nvec) {
-        std::unique_ptr<InvProjOp> op = std::move(InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs).value());
-        op->assign_channels(m_raw->ch_names);
-        nvec = op->make_proj(bads) ? op->nvec : -1;
-        const Eigen::MatrixXd u = op->proj_data.cast<double>();
-        return Eigen::MatrixXd(Eigen::MatrixXd::Identity(u.cols(), u.cols()) - u.transpose() * u);
+    const auto projector = [&](const StringList& bads, int& count) {
+        return fileProjector(bads, &count);
     };
     const int eeg1 = mne::index_of(m_raw->ch_names, "EEG 001");
     const int meg2443 = mne::index_of(m_raw->ch_names, "MEG 2443");
     QVERIFY(eeg1 >= 0 && meg2443 >= 0);
-    int nvec = 0;
     Eigen::MatrixXd p = projector({}, nvec);
     QCOMPARE(nvec, 4);
     QVERIFY(std::fabs(p(eeg1, eeg1) - 0.9833333333333333) < 1e-6);
@@ -475,17 +475,12 @@ void TestMneRawDataPython::padsBeforeDataWhenProjected()
 {
     // A projected read that starts before the data is zero there and continues with projected data.
     const VectorXi sel = makeSelection();
-    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs);
-    QVERIFY(made && *made);
-    std::unique_ptr<InvProjOp> proj = std::move(*made);
-    proj->assign_channels(m_raw->ch_names);
-    QVERIFY(proj->make_proj());
-    m_raw->proj = std::move(proj);
+    m_raw->proj = fileProjector();
     PickBuffer padded(static_cast<int>(sel.size()), 28);
     QCOMPARE(m_raw->pick_data_proj(&sel, m_raw->first_samp - 3, padded.values), 0);
     PickBuffer unpadded(static_cast<int>(sel.size()), 25);
     QCOMPARE(m_raw->pick_data_proj(&sel, m_raw->first_samp, unpadded.values), 0);
-    m_raw->proj.reset();
+    m_raw->proj.resize(0, 0);
     QVERIFY((padded.values.leftCols(3).array() == 0.0f).all());
     QVERIFY(padded.values.col(3).head(3).cwiseAbs().minCoeff() > 0.0f);
     QCOMPARE(padded.values.rightCols(25), unpadded.values);

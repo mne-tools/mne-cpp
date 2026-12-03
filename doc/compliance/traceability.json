@@ -130,12 +130,11 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 48,
+      "classes": 47,
       "tested": 30,
       "untested": [
         "DipoleFitSettings",
         "DipoleForward",
-        "DipoleGuessGrid",
         "ECD",
         "FocalDipole",
         "HPICoilFit",

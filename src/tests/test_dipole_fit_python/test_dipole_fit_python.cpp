@@ -358,9 +358,8 @@ void TestDipoleFitPython::bemForwardMatches()
         QVERIFY(DipoleFitData::print_fields(truthPos(0), truthMoment(0), 0.1f, 0.0f, *fitData, ave, out));
         const QStringList lines = QString::fromStdString(out.str()).split('\n', Qt::SkipEmptyParts);
         QCOMPARE(lines.size(), 364);
-        VectorXf projected = g * truthMoment(0);
-        QVERIFY(fitData->proj);
-        QVERIFY(fitData->proj->project_vector(projected, true));
+        QCOMPARE(fitData->proj.rows(), 364);
+        const VectorXf projected = (fitData->proj * (g * truthMoment(0)).cast<double>()).cast<float>();
         for (const int k : {0, 304, 305, 363}) {
             const QStringList cols = lines[k].split('\t');
             QCOMPARE(cols[0], fitData->ch_names[k]);

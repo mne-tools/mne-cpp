@@ -18,7 +18,6 @@
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/core/named_matrix.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/inv/inverse_operator.h>
 
 #include <mne/io/io.h>
@@ -392,49 +391,6 @@ private slots:
         for (int i = 0; i < std::ssize(list); ++i) {
             QCOMPARE(list[i]->data.rows(), (Eigen::Index)2);
         }
-    }
-
-    //=========================================================================
-    // InvProjOp
-    //=========================================================================
-    void projOp_defaultCtor()
-    {
-        InvProjOp op;
-        QVERIFY(op.items.empty());
-    }
-
-    void projOp_addItem()
-    {
-        InvProjOp op;
-        StringList rows{"R1"};
-        StringList cols{"CH1", "CH2", "CH3"};
-        MatrixXf data(1, 3);
-        data << 1.0f, 0.0f, 0.0f;
-
-        op.add_item(NamedMatrix(1, 3, rows, cols, data.cast<double>()), 1, "test proj");
-        QCOMPARE(op.items.size(), std::size_t{1});
-    }
-
-    void projOp_dup()
-    {
-        InvProjOp op;
-        StringList rows{"R1"};
-        StringList cols{"CH1", "CH2"};
-        MatrixXf data(1, 2);
-        data << 1.0f, 0.0f;
-
-        op.add_item(NamedMatrix(1, 2, rows, cols, data.cast<double>()), 1, "test");
-
-        auto dup = op.dup();
-        QVERIFY(dup != nullptr);
-        QCOMPARE(dup->items.size(), std::size_t{1});
-    }
-
-    void projOp_freeProj()
-    {
-        InvProjOp op;
-        op.free_proj();
-        QVERIFY(op.items.empty());
     }
 
     //=========================================================================

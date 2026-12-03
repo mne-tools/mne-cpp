@@ -1008,11 +1008,6 @@
     "src/libs/mne/fwd/surface/coregistration.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/inv/dipole_fit/inv_proj_op.cpp": {
-      "bugprone-assignment-in-if-condition": 1,
-      "bugprone-redundant-branch-condition": 1,
-      "clang-analyzer-deadcode.DeadStores": 1
-    },
     "src/libs/mne/inv/dipole_fit/inv_raw_data.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-reserved-identifier": 1,

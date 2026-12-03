@@ -31,6 +31,7 @@ set(SOURCES
     beamformer/detail/beamformer_compute.cpp
     dipole_fit/detail/evoked_values.cpp
     dipole_fit/detail/noise_covariance.cpp
+    dipole_fit/detail/fit_projections.cpp
     beamformer/lcmv.cpp
     beamformer/dics.cpp
     sparse/mxne.cpp
@@ -47,7 +48,6 @@ set(SOURCES
     inverse_operator.cpp
     minimum_norm/snr_estimate.cpp
     dipole_fit/inv_raw_data.cpp
-    dipole_fit/inv_proj_op.cpp
     sss_info.cpp
 )
 
@@ -81,6 +81,7 @@ set(HEADERS
     beamformer/detail/beamformer_compute.h
     dipole_fit/detail/evoked_values.h
     dipole_fit/detail/noise_covariance.h
+    dipole_fit/detail/fit_projections.h
     beamformer/beamformer_settings.h
     beamformer/lcmv.h
     beamformer/dics.h
@@ -99,7 +100,6 @@ set(HEADERS
     minimum_norm/snr_estimate.h
     dipole_fit/inv_raw_data.h
     dipole_fit/inv_filter_def.h
-    dipole_fit/inv_proj_op.h
     sss_info.h
 )
 

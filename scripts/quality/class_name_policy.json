@@ -35,10 +35,6 @@
       "header": "src/libs/mne/inv/dipole_fit/inv_filter_def.h"
     },
     {
-      "name": "InvProjOp",
-      "header": "src/libs/mne/inv/dipole_fit/inv_proj_op.h"
-    },
-    {
       "name": "InvRawData",
       "header": "src/libs/mne/inv/dipole_fit/inv_raw_data.h"
     }

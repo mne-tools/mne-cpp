@@ -34,7 +34,8 @@
 
 #include <mne/inv/dipole_fit/detail/noise_covariance.h>
 #include <mne/base/string_utils.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
+#include <mne/inv/dipole_fit/detail/fit_projections.h>
+#include <mne/core/projection.h>
 #include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/core/evoked.h>
@@ -112,7 +113,6 @@ private:
     StringList m_names;
     VectorXf m_raw;
     VectorXf m_projected;
-    std::unique_ptr<InvProjOp> m_proj;
     MatrixXd m_projector;
 };
 
@@ -136,18 +136,11 @@ void TestMneCovPython::initTestCase()
     QVERIFY(std::abs(m_evoked.times[200] - 0.1331968087722586) < 1e-6);
     m_raw = m_evoked.data.col(200).cast<float>();
 
-    auto made = InvProjOp::make_projection({aveFile.fileName().toStdU16String()}, std::span(m_evoked.info.chs).first(m_names.size()));
-    QVERIFY(made && *made);
-    m_proj = std::move(*made);
-    QVERIFY(m_proj);
-    m_proj->assign_channels(m_names);
-    QVERIFY(m_proj->make_proj());
-    QCOMPARE(m_proj->nvec, 3);
-    m_projected = m_raw;
-    QVERIFY(m_proj->project_vector(m_projected, true));
+    auto projs = detail::read_fit_projections({aveFile.fileName().toStdU16String()}, std::span(m_evoked.info.chs).first(m_names.size()));
+    QVERIFY(projs && !projs->empty());
+    QCOMPARE(Projection::make_projector(*projs, m_names, m_projector), 3);
+    m_projected = (m_projector * m_raw.cast<double>()).cast<float>();
     QVERIFY(std::abs(m_projected.cast<double>().norm() - 8.34902414341237e-11) < 1e-6 * 8.34902414341237e-11);
-    const MatrixXd u = m_proj->proj_data.cast<double>();
-    m_projector = MatrixXd::Identity(u.cols(), u.cols()) - u.transpose() * u;
 }
 
 //=============================================================================================================

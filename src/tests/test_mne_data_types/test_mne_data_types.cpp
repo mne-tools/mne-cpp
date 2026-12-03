@@ -26,7 +26,6 @@
 #include <mne/core/epochs.h>
 #include <mne/fwd/forward_cluster_info.h>
 #include <mne/fwd/source_space/source_space.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/surface_projector.h>
@@ -959,122 +958,6 @@ private slots:
         // Off-diagonal blocks should be zero
         QCOMPARE(S.coeff(0, 2), 0.0);
         QCOMPARE(S.coeff(2, 0), 0.0);
-    }
-
-    //=========================================================================
-    // InvProjOp additional coverage
-    //=========================================================================
-
-    void projOp_constructAndFree()
-    {
-        InvProjOp projOp;
-        // Initially empty
-        QVERIFY(projOp.items.empty());
-        projOp.free_proj();
-        QVERIFY(projOp.items.empty());
-    }
-
-    void projOp_addItemAndDup()
-    {
-        InvProjOp projOp;
-
-        // Create a named matrix for projection vectors
-        StringList rowlist{"vec1"};
-        StringList collist{"MEG 001", "MEG 002", "MEG 003"};
-        MatrixXf data(1, 3);
-        data << 0.577f, 0.577f, 0.577f;
-        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
-
-        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Test projection");
-        QCOMPARE(projOp.items.size(), std::size_t{1});
-
-        // dup creates a deep copy
-        auto dup = projOp.dup();
-        QVERIFY(dup != nullptr);
-        QCOMPARE(dup->items.size(), std::size_t{1});
-    }
-
-    void projOp_addItemActive()
-    {
-        InvProjOp projOp;
-        StringList rowlist{"v1"};
-        StringList collist{"ch1", "ch2"};
-        MatrixXf data(1, 2);
-        data << 0.707f, 0.707f;
-        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
-
-        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Active proj", 0);
-        QCOMPARE(projOp.items.size(), std::size_t{1});
-    }
-
-    void projOp_combine()
-    {
-        InvProjOp projOp1;
-        StringList rowlist{"v1"};
-        StringList collist{"ch1", "ch2"};
-        MatrixXf data(1, 2);
-        data << 1.0f, 0.0f;
-        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
-        projOp1.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Proj1");
-
-        InvProjOp projOp2;
-        MatrixXf data2(1, 2);
-        data2 << 0.0f, 1.0f;
-        const NamedMatrix vecs2(static_cast<int>(data2.rows()), static_cast<int>(data2.cols()), rowlist, collist, data2.cast<double>());
-        projOp2.add_item(vecs2, FIFFV_PROJ_ITEM_FIELD, "Proj2");
-
-        projOp1.combine(projOp2);
-        QCOMPARE(projOp1.items.size(), std::size_t{2});
-    }
-
-    void projOp_assignAndMakeProj()
-    {
-        InvProjOp projOp;
-        StringList rowlist{"v1"};
-        StringList collist{"ch1", "ch2", "ch3"};
-        MatrixXf data(1, 3);
-        data << 0.577f, 0.577f, 0.577f;
-        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
-        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Test proj");
-
-        // assign_channels
-        StringList chanNames{"ch1", "ch2", "ch3"};
-        projOp.assign_channels(chanNames);
-        QCOMPARE(projOp.names, chanNames);
-
-        // make_proj builds the projection data
-        QVERIFY(projOp.make_proj());
-    }
-
-    void projOp_affect()
-    {
-        InvProjOp projOp;
-        StringList rowlist{"v1"};
-        StringList collist{"ch1", "ch2"};
-        MatrixXf data(1, 2);
-        data << 1.0f, 0.0f;
-        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
-        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Test");
-
-        QCOMPARE(projOp.affect(StringList{"ch1", "ch2", "ch3"}), 1);
-        // A channel whose weights are all zero is not affected
-        QCOMPARE(projOp.affect(StringList{"ch2", "ch3"}), 0);
-    }
-
-    void projOp_report()
-    {
-        InvProjOp projOp;
-        StringList rowlist{"v1"};
-        StringList collist{"ch1", "ch2"};
-        MatrixXf data(1, 2);
-        data << 1.0f, 0.0f;
-        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
-        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "ReportTest");
-
-        std::ostringstream out;
-        projOp.report(out, "test_proj");
-        // MNE-C mne_proj_op_add_item: items are active, and one naming no EEG/MEG channel counts as MEG
-        QCOMPARE(out.str(), std::string("test_proj# 1 : ReportTest : 1 vecs : 2 chs MEG active\n"));
     }
 
     //=========================================================================

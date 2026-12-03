@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
-// Covers: InvRawData (and its buffers), InvProjOp, SSSInfo,
+// Covers: InvRawData (and its buffers), the projection items of the dipole fit, SSSInfo,
 //         InvFilterDef,
 //         the measured values of the dipole fit (detail::EvokedValues)
 //
@@ -37,7 +37,8 @@
 
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/dipole_fit/inv_raw_data.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
+#include <mne/inv/dipole_fit/detail/fit_projections.h>
+#include <mne/core/projection.h>
 #include <mne/inv/sss_info.h>
 #include <mne/inv/dipole_fit/inv_filter_def.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
@@ -215,16 +216,9 @@ private slots:
     void sssData_printOutput();
 
 
-    // ── InvProjOp ──
-    void projOp_defaultConstruction();
-    void projOp_addItemAndDuplicate();
-    void projOp_readFromFile();
-    void projOp_assignChannelsAndMake();
-    void projOp_affectChannels();
-    void projOp_createAvgEegRef();
-    void projOp_projectVector();
-    void projOp_report();
-    void projOp_combine();
+    // ── Projection items of the dipole fit ──
+    void fitProjections_readFromFile();
+    void fitProjections_averageReference();
 
     // ── InvRawData on hand-made files ──
     void rawData_openWrittenFiles();
@@ -395,178 +389,40 @@ void TestMneRawProjComp::sssData_printOutput()
 }
 
 //=============================================================================================================
-// InvProjOp tests
+// Projection items of the dipole fit
 //=============================================================================================================
 
-void TestMneRawProjComp::projOp_defaultConstruction()
+void TestMneRawProjComp::fitProjections_readFromFile()
 {
-    InvProjOp proj;
-    QVERIFY(proj.items.empty());
-    QVERIFY(proj.names.empty());
-    QCOMPARE(proj.nvec, 0);
-}
-
-void TestMneRawProjComp::projOp_addItemAndDuplicate()
-{
-    InvProjOp proj;
-
-    // Create a simple projection vector
-    const NamedMatrix vecs(1, 3, {"proj1"}, {"ch1", "ch2", "ch3"}, MatrixXd::Constant(1, 3, 1.0 / std::sqrt(3.0)));
-
-    proj.add_item(vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "Test EEG avg ref");
-    QCOMPARE(proj.items.size(), std::size_t{1});
-
-    // Duplicate
-    auto dup = proj.dup();
-    QVERIFY(dup != nullptr);
-    QCOMPARE(dup->items.size(), std::size_t{1});
-}
-
-void TestMneRawProjComp::projOp_readFromFile()
-{
-    auto proj = InvProjOp::read(rawPath().toStdU16String());
-    QVERIFY(proj != nullptr);
-    QVERIFY(!proj->items.empty()); // Neuromag data should have SSP projectors
-
-    // Hand-written projection blocks, read as MNE-C mne_read_proj_op: an item takes the global channel
-    // count unless it has its own, its description is the name plus the first description line, and
-    // a missing or inconsistent tag rejects the whole operator
-    QTemporaryDir dir;
-    const auto projFile = [&dir](const QString& name, fiff_int_t skip, fiff_int_t itemNchan, bool block = true, fiff_int_t nvec = 1) {
-        QFile file(dir.filePath(name));
-        if (!file.open(QIODevice::WriteOnly))
-            return QString();
-        auto stream = FIFFStream::start_file(dir.filePath(name).toStdU16String());
-        if (block) {
-            stream->start_block(FIFFB_PROJ);
-            const fiff_int_t two = 2;
-            stream->write_int(FIFF_NCHAN, &two);
-            stream->start_block(FIFFB_PROJ_ITEM);
-            const fiff_int_t kind = FIFFV_PROJ_ITEM_FIELD;
-            const fiff_int_t one = 1;
-            const QList<std::pair<fiff_int_t, std::function<void()>>> tags{
-                {FIFF_NAME, [&] { stream->write_string(FIFF_NAME, "PCA"); }},
-                {FIFF_DESCRIPTION, [&] { stream->write_string(FIFF_DESCRIPTION, "v1\nmore"); }},
-                {FIFF_NCHAN, [&] { if (itemNchan >= 0) stream->write_int(FIFF_NCHAN, &itemNchan); }},
-                {FIFF_PROJ_ITEM_CH_NAME_LIST, [&] { stream->write_name_list(FIFF_PROJ_ITEM_CH_NAME_LIST, {"A", "B"}); }},
-                {FIFF_PROJ_ITEM_KIND, [&] { stream->write_int(FIFF_PROJ_ITEM_KIND, &kind); }},
-                {FIFF_PROJ_ITEM_NVEC, [&] { stream->write_int(FIFF_PROJ_ITEM_NVEC, &nvec); }},
-                {FIFF_PROJ_ITEM_VECTORS, [&] { stream->write_float_matrix(FIFF_PROJ_ITEM_VECTORS, Eigen::RowVector2f(0.6f, 0.8f)); }},
-                {FIFF_MNE_PROJ_ITEM_ACTIVE, [&] { stream->write_int(FIFF_MNE_PROJ_ITEM_ACTIVE, &one); }}};
-            for (const auto& [tag, write] : tags) {
-                if (tag != skip)
-                    write();
-            }
-            stream->end_block(FIFFB_PROJ_ITEM);
-            stream->end_block(FIFFB_PROJ);
-        }
-        stream->end_file();
-        return file.fileName();
-    };
-    const auto empty = InvProjOp::read(projFile("none.fif", 0, -1, false).toStdU16String());
-    QVERIFY(empty && empty->items.empty());
-    const auto item = InvProjOp::read(projFile("item.fif", 0, -1).toStdU16String());
-    QVERIFY(item && item->items.size() == 1);
-    QCOMPARE(item->items[0].desc, QStringLiteral("PCA v1"));
-    QVERIFY(item->items[0].active);
-    const auto described = InvProjOp::read(projFile("described.fif", FIFF_NAME, 2).toStdU16String());
-    QVERIFY(described && described->items[0].desc == QStringLiteral("v1"));
-    const auto inactive = InvProjOp::read(projFile("inactive.fif", FIFF_MNE_PROJ_ITEM_ACTIVE, -1).toStdU16String());
-    QVERIFY(inactive && !inactive->items[0].active);
-    QVERIFY(!InvProjOp::read(projFile("nchan0.fif", 0, 0).toStdU16String()));
-    QVERIFY(!InvProjOp::read(projFile("nchan3.fif", 0, 3).toStdU16String()));
-    // A vector count that disagrees with the stored vectors marks a damaged file
-    QVERIFY(!InvProjOp::read(projFile("nvec2.fif", 0, -1, true, 2).toStdU16String()));
-    for (const fiff_int_t tag : {FIFF_PROJ_ITEM_CH_NAME_LIST, FIFF_PROJ_ITEM_KIND, FIFF_PROJ_ITEM_NVEC, FIFF_PROJ_ITEM_VECTORS})
-        QVERIFY2(!InvProjOp::read(projFile(QStringLiteral("skip%1.fif").arg(tag), tag, -1).toStdU16String()), qPrintable(QString::number(tag)));
-}
-
-void TestMneRawProjComp::projOp_assignChannelsAndMake()
-{
-    auto proj = InvProjOp::read(rawPath().toStdU16String());
-    QVERIFY(proj != nullptr);
-
-    // Read channel names from the raw file
     Raw rawData = read_raw_fif(rawPath().toStdString()).value();
 
-    StringList chNames;
-    for (const auto& ch : rawData.info.chs) {
-        chNames.push_back(ch.ch_name);
+    // The Neuromag recording holds SSP projectors; the dipole fit switches them on
+    auto projs = detail::read_fit_projections({rawPath().toStdU16String()}, rawData.info.chs);
+    QVERIFY(projs);
+    QVERIFY(!projs->empty());
+    QVERIFY(std::ranges::all_of(*projs, [](const Projection& p) { return p.active; }));
+    QVERIFY(detail::report_projections(*projs, "Test").starts_with("Test# 1 : "));
+
+    Eigen::MatrixXd proj;
+    QVERIFY(Projection::make_projector(*projs, rawData.info.ch_names, proj) > 0);
+}
+
+void TestMneRawProjComp::fitProjections_averageReference()
+{
+    std::vector<ChannelInfo> chs(3);
+    for (int k = 0; k < 3; ++k) {
+        chs[k].ch_name = "EEG 00" + std::to_string(k + 1);
+        chs[k].kind = FIFFV_EEG_CH;
     }
+    const auto avref = detail::average_eeg_reference(chs);
+    QVERIFY(avref);
 
-    proj->assign_channels(chNames);
-    QCOMPARE(proj->names, chNames);
-
-    QVERIFY(proj->make_proj());
-}
-
-void TestMneRawProjComp::projOp_affectChannels()
-{
-    auto proj = InvProjOp::read(rawPath().toStdU16String());
-    QVERIFY(proj != nullptr);
-
-    Raw rawData = read_raw_fif(rawPath().toStdString()).value();
-
-    int affecting = proj->affect_chs(rawData.info.chs);
-    QVERIFY(affecting >= 0);
-}
-
-void TestMneRawProjComp::projOp_createAvgEegRef()
-{
-    Raw rawData = read_raw_fif(rawPath().toStdString()).value();
-
-    auto eegRef =
-        InvProjOp::create_average_eeg_ref(rawData.info.chs);
-    QVERIFY(eegRef != nullptr);
-    QVERIFY(!eegRef->items.empty());
-}
-
-void TestMneRawProjComp::projOp_projectVector()
-{
-    InvProjOp proj;
-
-    // Create a simple avg reference projector for 3 channels
-    const NamedMatrix vecs(1, 3, {"avg"}, {"ch0", "ch1", "ch2"}, MatrixXd::Constant(1, 3, 1.0 / std::sqrt(3.0)));
-
-    proj.add_item(vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "avg ref");
-
-    StringList names;
-    names.push_back("ch0");
-    names.push_back("ch1");
-    names.push_back("ch2");
-    proj.assign_channels(names);
-    QVERIFY(proj.make_proj());
-
-    // Apply projection to a test vector [3, 6, 9] -> removes mean
-    VectorXd testVec(3);
-    testVec << 3.0, 6.0, 9.0;
-    QVERIFY(proj.project_dvector(testVec, true));
+    Eigen::MatrixXd proj;
+    QCOMPARE(Projection::make_projector({*avref}, {"EEG 001", "EEG 002", "EEG 003"}, proj), 1);
 
     // After average reference projection the mean should be ~0
-    double mean = testVec.mean();
-    QVERIFY2(qAbs(mean) < 1e-5, qPrintable(QString("Mean after projection: %1").arg(mean)));
-}
-
-void TestMneRawProjComp::projOp_report()
-{
-    auto proj = InvProjOp::read(rawPath().toStdU16String());
-    QVERIFY(proj != nullptr);
-
-    std::ostringstream out;
-    proj->report(out, "Test");
-    QVERIFY(out.str().starts_with("Test# 1 : "));
-}
-
-void TestMneRawProjComp::projOp_combine()
-{
-    InvProjOp proj1, proj2;
-
-    proj1.add_item(NamedMatrix(1, 2, {"p1"}, {"ch0", "ch1"}, MatrixXd::Ones(1, 2) / std::sqrt(2.0)), 1, "proj1");
-    proj2.add_item(NamedMatrix(1, 2, {"p2"}, {"ch0", "ch1"}, (MatrixXd(1, 2) << 1.0, -1.0).finished() / std::sqrt(2.0)), 2, "proj2");
-
-    proj1.combine(proj2);
-    QCOMPARE(proj1.items.size(), std::size_t{2});
-    QCOMPARE(proj1.items[1].desc, std::string("proj2"));
+    const VectorXd projected = proj * Eigen::Vector3d(3.0, 6.0, 9.0);
+    QVERIFY2(qAbs(projected.mean()) < 1e-5, qPrintable(QString("Mean after projection: %1").arg(projected.mean())));
 }
 
 void TestMneRawProjComp::rawData_openWrittenFiles()
@@ -677,7 +533,7 @@ void TestMneRawProjComp::rawData_defaultConstruction()
     QVERIFY(raw.badlist.empty());
     QVERIFY(raw.filename.empty());
     QVERIFY(raw.info.chs.empty());
-    QVERIFY(!raw.proj);
+    QCOMPARE(raw.proj.size(), Eigen::Index{0});
     QVERIFY(!raw.filter);
     QVERIFY(raw.bufs.empty());
 }

@@ -509,7 +509,6 @@ InvRawData::InvRawData()
 , first_samp_old(0)
 , omit_samp_old(0)
 , nsamp(0)
-, proj(nullptr)
 , sss(nullptr)
 , dig_trigger_mask(0)
 {
@@ -691,14 +690,16 @@ Eigen::VectorXi InvRawData::match_channels(const ChannelSelection& sel, std::spa
 
 //=============================================================================================================
 
-StringList InvRawData::picked_names(const Eigen::VectorXi& picks) const
+bool InvRawData::projects_picked(const Eigen::VectorXi& picks) const
 {
-    StringList names;
-    names.reserve(static_cast<std::size_t>(picks.size()));
-    for (const int pick : picks)
-        if (pick >= 0)
-            names.push_back(ch_names[static_cast<std::size_t>(pick)]);
-    return names;
+    for (const int pick : picks) {
+        if (pick < 0)
+            continue;
+        for (Eigen::Index j = 0; j < proj.cols(); ++j)
+            if (proj(pick, j) != (j == pick ? 1.0 : 0.0))
+                return true;
+    }
+    return false;
 }
 
 //=============================================================================================================
@@ -834,7 +835,13 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
     Buffer* this_buf;
     RowMajorMatrixXf* values;
 
-    if (!proj || (picks && !proj->affect(picked_names(*picks))))
+    if (proj.size() == 0)
+        return pick_data(picks, firsts, picked);
+    if (proj.rows() != info.nchan || proj.cols() != info.nchan) {
+        mne::Log::critical("Data vector size does not match projection operator");
+        return FAIL;
+    }
+    if (picks && !projects_picked(*picks))
         return pick_data(picks, firsts, picked);
 
     if (firsts < first_samp) {
@@ -880,8 +887,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
                 for (p = start; p < this_buf->ns && ns > 0; p++, ns--, s++) {
                     for (c = 0; c < info.nchan; c++)
                         pvalues[c] = (*values)(c, p);
-                    if (!proj->project_vector(pvalues, true))
-                        mne::Log::warning("Error");
+                    pvalues = (proj * pvalues.cast<double>()).cast<float>();
                     if (picks) {
                         for (c = 0; c < nrow; c++) {
                             if ((*picks)[c] >= 0)
@@ -995,9 +1001,11 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
        */
     if (first_sample_val.size() > 0) {
         dc = first_sample_val;
-        if (proj)
-            if (!proj->project_vector(dc, true))
+        if (proj.size() > 0) {
+            if (proj.cols() != dc.size())
                 return FAIL;
+            dc = (proj * dc.cast<double>()).cast<float>();
+        }
     }
     filter_was = filter->filter_on;
     /*

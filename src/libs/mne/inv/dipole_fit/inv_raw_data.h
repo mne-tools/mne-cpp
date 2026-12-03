@@ -29,7 +29,6 @@
 #include <mne/inv/inv_global.h>
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_dir_entry.h>
-#include "inv_proj_op.h"
 #include <mne/inv/sss_info.h>
 #include "inv_filter_def.h"
 #include <mne/io/fiff/fiff_dir_node.h>
@@ -247,13 +246,14 @@ public:
 private:
     //=========================================================================================================
     /**
-     * The names of the picked channels.
+     * Whether the projector changes one of the picked channels (MNE-C @c mne_proj_op_affect): a
+     * channel no projection vector touches keeps its row of the identity.
      *
      * @param[in] picks   Channel indices, -1 for channels that are not there.
      *
-     * @return The names of the channels with an index.
+     * @return True if a picked channel is projected.
      */
-    StringList picked_names(const Eigen::VectorXi& picks) const;
+    bool projects_picked(const Eigen::VectorXi& picks) const;
 
 public:
     std::string filename;                       /**< Path to the raw FIFF file. */
@@ -273,7 +273,7 @@ public:
     int omit_samp_old;                          /**< Omitted samples (old-version compatible value). */
     int nsamp;                                  /**< Total number of samples in the file. */
     Eigen::VectorXf first_sample_val;           /**< Values at the first sample (for DC offset correction before filtering). */
-    std::unique_ptr<mne::InvProjOp> proj;       /**< SSP projection operator. */
+    Eigen::MatrixXd proj;                       /**< SSP projector over all channels (as the proj of Raw); empty if none. */
     std::unique_ptr<mne::SSSInfo> sss;          /**< SSS data found in this file. */
     std::unique_ptr<InvFilterDef> filter;       /**< Filter definition (highpass/lowpass). */
     std::unique_ptr<InvFilterData> filter_data; /**< Pre-computed frequency-domain filter state. */

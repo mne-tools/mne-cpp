@@ -5578,30 +5578,6 @@
       ]
     },
     {
-      "name": "InvProjOp",
-      "module": "inv",
-      "header": "inv/dipole_fit/inv_proj_op.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": "test_mne_projections",
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 75,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "SurfaceProjector",
       "module": "fwd",
       "header": "fwd/surface/surface_projector.h",
@@ -7390,7 +7366,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": null,
+      "test": "test_dipole_fit_python",
       "example": "ex_inv_dipole_fit",
       "example_snippet": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"

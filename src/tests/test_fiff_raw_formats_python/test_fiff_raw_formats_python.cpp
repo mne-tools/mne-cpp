@@ -28,7 +28,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/inv/dipole_fit/inv_filter_def.h>
 #include <mne/inv/dipole_fit/inv_raw_data.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
+#include <mne/inv/dipole_fit/detail/fit_projections.h>
 #include <mne/inv/sss_info.h>
 #include <mne/io/fiff/fiff_annotations_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -278,10 +278,9 @@ void TestFiffRawFormatsPython::projectsAcrossSkip()
     // The average reference over the two EEG channels leaves them unchanged (their mean is 0).
     std::unique_ptr<InvRawData> mne(InvRawData::open_file(fixture("skip").toStdU16String(), false, false, InvFilterDef()));
     QVERIFY(mne);
-    mne->proj = InvProjOp::create_average_eeg_ref(mne->info.chs);
-    QVERIFY(mne->proj);
-    mne->proj->assign_channels(mne->ch_names);
-    QVERIFY(mne->proj->make_proj());
+    const auto avref = detail::average_eeg_reference(mne->info.chs);
+    QVERIFY(avref);
+    QCOMPARE(Projection::make_projector({*avref}, mne->ch_names, mne->proj), 1);
 
     // From 2 samples before the data to 3 past its end, across the skip.
     const int first = mne->first_samp - 2;

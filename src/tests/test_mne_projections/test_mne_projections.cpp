@@ -5,31 +5,28 @@
  *
  * @file     test_mne_projections.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Unit tests for InvProjOp and its Projection items.
+ * @brief       Unit tests for the SSP projection items of the dipole fit and their projector.
  */
 //=============================================================================================================
 
 #include <QtTest/QtTest>
 #include <mne/base/log.h>
 #include <QCoreApplication>
-#include <QDir>
 #include <QFile>
-#include <QTextStream>
-#include <QTemporaryDir>
 
 #include <Eigen/Core>
 
-#include <sstream>
+#include <cmath>
+#include <vector>
 
 #include <mne/io/io.h>
 #include <mne/core/channel_info.h>
-#include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_types.h>
 
-#include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
+#include <mne/inv/dipole_fit/detail/fit_projections.h>
 #include <mne/inv/dipole_fit/detail/noise_covariance.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -38,10 +35,20 @@ using namespace mne;
 namespace
 {
 
-/** A named matrix holding single-precision projection vectors. */
-NamedMatrix namedMatrix(const StringList& rows, const StringList& cols, const Eigen::MatrixXf& data)
+/** An active projection item over named channels. */
+Projection projectionItem(const StringList& cols, const Eigen::MatrixXd& data, int kind = FIFFV_PROJ_ITEM_FIELD, bool active = true)
 {
-    return NamedMatrix(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rows, cols, data.cast<double>());
+    NamedMatrix vectors(static_cast<int>(data.rows()), static_cast<int>(data.cols()), StringList(), cols, data);
+    return Projection(kind, active, "SSP", vectors);
+}
+
+/** A channel of a kind. */
+ChannelInfo channel(const std::string& name, int kind)
+{
+    ChannelInfo ch;
+    ch.ch_name = name;
+    ch.kind = kind;
+    return ch;
 }
 
 } // namespace
@@ -64,321 +71,90 @@ private slots:
         m_sRawFile = m_sDataPath + "/MEG/sample/sample_audvis_trunc_raw.fif";
     }
 
-    // ── Projection items of InvProjOp ──────────────────────────────────────
+    // ── Report of the projection items ──────────────────────────────────────
 
-    void testProjItemStored()
+    void testReportNamesChannelGroups()
     {
-        // add_item keeps the vectors as a Projection; float vectors are held exactly in double precision
-        InvProjOp op;
-        StringList colNames = {"ch1", "ch2", "ch3"};
-        StringList rowNames = {"vec1"};
-        Eigen::MatrixXf data(1, 3);
-        data << 0.1f, 2.0f, 3.3f;
-        op.add_item(namedMatrix(rowNames, colNames, data), 10, "test projection", false);
+        // Like MNE-C, only names starting with MEG / EEG select a channel group; anything else counts as MEG
+        const std::vector<Projection> projs = {projectionItem({"MEG 0111", "REF_EEG"}, Eigen::MatrixXd::Ones(1, 2)),
+                                               projectionItem({"REF_EEG 1", "REF_EEG 2"}, Eigen::MatrixXd::Ones(1, 2)),
+                                               projectionItem({"EEG 001", "EEG 002"}, Eigen::MatrixXd::Ones(1, 2), FIFFV_PROJ_ITEM_FIELD, false)};
+        const std::string report = detail::report_projections(projs, "\t");
+        QCOMPARE(report, std::string("\t# 1 : SSP : 1 vecs : 2 chs MEG active\n"
+                                     "\t# 2 : SSP : 1 vecs : 2 chs MEG active\n"
+                                     "\t# 3 : SSP : 1 vecs : 2 chs EEG idle\n"));
+        QCOMPARE(detail::report_projections({}, ""), std::string("Empty operator\n"));
 
-        QCOMPARE(op.items.size(), std::size_t{1});
-        const Projection& item = op.items[0];
-        QCOMPARE(item.desc, std::string("test projection"));
-        QCOMPARE(item.kind, 10);
-        QCOMPARE(item.active, false);
-        QCOMPARE(item.data.row_names, rowNames);
-        QCOMPARE(item.data.col_names, colNames);
-        QCOMPARE(item.data.nrow, 1);
-        QCOMPARE(item.data.ncol, 3);
-        QCOMPARE(item.data.data.cast<float>().eval(), data);
-
-        std::unique_ptr<InvProjOp> copy = op.dup();
-        QCOMPARE(copy->items.size(), std::size_t{1});
-        QCOMPARE(copy->items[0].data.data, item.data.data);
-        QCOMPARE(copy->items[0].active, false);
+        // With the vectors, excluded channels show as zero
+        const std::string listed = detail::report_projections({projs[0]}, "", true, {"REF_EEG"});
+        QVERIFY(listed.find("MEG 0111") != std::string::npos);
+        QVERIFY(listed.find("         1") != std::string::npos);
+        QVERIFY(listed.find("         0") != std::string::npos);
     }
 
-    void testProjItemAffect()
-    {
-        // MNE-C mne_proj_item_affect: an active item affects the channels it has a non-zero entry for
-        InvProjOp op;
-        StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
-        StringList rowNames = {"vec1"};
-        Eigen::MatrixXf data(1, 3);
-        data << 1.0f, 1.0f, 0.0f;
-        op.add_item(namedMatrix(rowNames, colNames, data), 1, "SSP");
+    // ── Average EEG reference ───────────────────────────────────────────────
 
-        QCOMPARE(op.affect(StringList{"MEG 0111", "MEG 0112", "MEG 0113"}), 1);
-        QCOMPARE(op.affect(StringList{"MEG 0113"}), 0);
-        QCOMPARE(op.affect(StringList{"EEG 001", "EEG 002"}), 0);
+    void testAverageEegReference()
+    {
+        std::vector<ChannelInfo> chs = {channel("MEG 0111", FIFFV_MEG_CH)};
+        QVERIFY(!detail::average_eeg_reference(chs));
+        for (int i = 0; i < 5; ++i)
+            chs.push_back(channel(QString("EEG%1").arg(i + 1, 3, 10, QChar('0')).toStdString(), FIFFV_EEG_CH));
+
+        const auto avref = detail::average_eeg_reference(chs);
+        QVERIFY(avref);
+        QCOMPARE(avref->kind, FIFFV_MNE_PROJ_ITEM_EEG_AVREF);
+        QVERIFY(avref->active);
+        QCOMPARE(avref->data.data.rows(), Eigen::Index{1});
+        QCOMPARE(avref->data.col_names.size(), std::size_t{5});
+        // MNE-C's single-precision weight
+        QCOMPARE(avref->data.data(0, 4), static_cast<double>(static_cast<float>(1.0 / std::sqrt(5.0))));
+        QVERIFY(detail::report_projections({*avref}, "").find(" chs EEG active") != std::string::npos);
     }
 
-    // ── InvProjOp ───────────────────────────────────────────────────────────
+    // ── Projection items of a dipole fit ────────────────────────────────────
 
-    void testProjOpDefault()
+    void testReadFitProjections()
     {
-        InvProjOp op;
-        QVERIFY(op.items.empty());
-        QVERIFY(op.names.empty());
-        QCOMPARE(op.nvec, 0);
-    }
+        const std::vector<ChannelInfo> meg = {channel("MEG 0113", FIFFV_MEG_CH)};
+        const std::vector<ChannelInfo> eeg = {channel("EEG 001", FIFFV_EEG_CH), channel("EEG 002", FIFFV_EEG_CH)};
 
-    void testProjOpAddItem()
-    {
-        InvProjOp op;
+        // Without files: nothing for MEG, the average reference for EEG
+        auto none = detail::read_fit_projections({}, meg);
+        QVERIFY(none && none->empty());
+        auto avref = detail::read_fit_projections({}, eeg);
+        QVERIFY(avref);
+        QCOMPARE(avref->size(), std::size_t{1});
+        QCOMPARE((*avref)[0].kind, FIFFV_MNE_PROJ_ITEM_EEG_AVREF);
 
-        StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
-        StringList rowNames = {"vec1"};
-        Eigen::MatrixXf data(1, 3);
-        data << 0.577f, 0.577f, 0.577f;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
+        QVERIFY(!detail::read_fit_projections({std::filesystem::path(m_sDataPath.toStdU16String()) / "missing-proj.fif"}, meg));
 
-        op.add_item(nm, 1, "Test SSP vector");
-        QCOMPARE(op.items.size(), std::size_t{1});
-        QVERIFY(!op.items.empty());
-        QCOMPARE(op.items[0].desc, QString("Test SSP vector"));
-    }
-
-    void testProjOpAddItemActive()
-    {
-        InvProjOp op;
-
-        StringList colNames = {"ch1", "ch2"};
-        StringList rowNames = {"v1"};
-        Eigen::MatrixXf data(1, 2);
-        data << 0.707f, 0.707f;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-
-        op.add_item(nm, 1, "Active SSP", 1);
-        QCOMPARE(op.items.size(), std::size_t{1});
-        QCOMPARE(op.items[0].active, 1);
-
-        op.add_item(nm, 1, "Inactive SSP", 0);
-        QCOMPARE(op.items.size(), std::size_t{2});
-        QCOMPARE(op.items[1].active, 0);
-    }
-
-    void testProjOpDup()
-    {
-        InvProjOp op;
-        StringList colNames = {"ch1", "ch2", "ch3"};
-        StringList rowNames = {"v1", "v2"};
-        Eigen::MatrixXf data(2, 3);
-        data << 1, 0, 0,
-            0, 1, 0;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "Vec set");
-
-        auto dup = op.dup();
-        QVERIFY(dup != nullptr);
-        QCOMPARE(dup->items.size(), std::size_t{1});
-        QCOMPARE(dup->items[0].desc, QString("Vec set"));
-    }
-
-    void testProjOpCombine()
-    {
-        InvProjOp op1;
-        StringList colNames = {"ch1", "ch2"};
-        StringList rowNames = {"v1"};
-        Eigen::MatrixXf data(1, 2);
-        data << 1, 0;
-        const NamedMatrix nm1 = namedMatrix(rowNames, colNames, data);
-        op1.add_item(nm1, 1, "First");
-
-        InvProjOp op2;
-        Eigen::MatrixXf data2(1, 2);
-        data2 << 0, 1;
-        const NamedMatrix nm2 = namedMatrix(rowNames, colNames, data2);
-        op2.add_item(nm2, 1, "Second");
-
-        op1.combine(op2);
-        QCOMPARE(op1.items.size(), std::size_t{2});
-    }
-
-    void testProjOpFreeProj()
-    {
-        InvProjOp op;
-        StringList colNames = {"ch1", "ch2"};
-        StringList rowNames = {"v1"};
-        Eigen::MatrixXf data(1, 2);
-        data << 1, 0;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "Test");
-
-        op.free_proj();
-        QVERIFY(op.names.empty());
-        QCOMPARE(op.nvec, 0);
-        // Items should still be there
-        QCOMPARE(op.items.size(), std::size_t{1});
-    }
-
-    void testProjOpAssignChannels()
-    {
-        InvProjOp op;
-        StringList colNames = {"MEG 0111", "MEG 0112", "MEG 0113"};
-        StringList rowNames = {"v1"};
-        Eigen::MatrixXf data(1, 3);
-        data << 0.577f, 0.577f, 0.577f;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "SSP");
-
-        StringList chList = {"MEG 0111", "MEG 0112", "MEG 0113", "MEG 0121"};
-        op.assign_channels(chList);
-        QCOMPARE(op.names, chList);
-    }
-
-    void testProjOpMakeProj()
-    {
-        InvProjOp op;
-        StringList colNames = {"ch1", "ch2", "ch3"};
-        StringList rowNames = {"v1"};
-        Eigen::MatrixXf data(1, 3);
-        data << 0.577f, 0.577f, 0.577f;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "SSP");
-
-        StringList chList = {"ch1", "ch2", "ch3"};
-        op.assign_channels(chList);
-        QVERIFY(op.make_proj());
-        QCOMPARE(op.nvec, 1);
-    }
-
-    void testProjOpChannelGroupsMatchNamePrefixes()
-    {
-        // Like MNE-C, only names starting with MEG / EEG / STI select a channel group
-        const StringList names = {"MEG 0111", "MEG 0112", "REF_EEG", "TRIG_STI"};
-        Eigen::MatrixXf data(1, 4);
-        data << 0.5f, 0.5f, 0.5f, 0.5f;
-        const NamedMatrix meg = namedMatrix({"v1"}, names, data);
-        InvProjOp op;
-        op.add_item(meg, FIFFV_PROJ_ITEM_FIELD, "SSP");
-        // The item counts as MEG (report() names its group)
-        std::ostringstream megReport;
-        op.report(megReport, "");
-        QVERIFY(megReport.str().find(" chs MEG ") != std::string::npos);
-        op.assign_channels(names);
-        QVERIFY(op.make_proj());
-        QCOMPARE(op.nvec, 1);
-        QVERIFY((op.proj_data.row(0).array().abs() > 0.4f).all());
-
-        const StringList others = {"REF_EEG 1", "REF_EEG 2"};
-        const NamedMatrix ref = namedMatrix({"v1"}, others, Eigen::MatrixXf::Ones(1, 2));
-        InvProjOp unnamed;
-        unnamed.add_item(ref, FIFFV_PROJ_ITEM_FIELD, "SSP");
-        std::ostringstream unnamedReport;
-        unnamed.report(unnamedReport, "");
-        QVERIFY(unnamedReport.str().find(" chs MEG ") != std::string::npos);
-    }
-
-    void testProjOpProjectVector()
-    {
-        InvProjOp op;
-
-        // Create an orthonormal projection vector
-        StringList colNames = {"ch1", "ch2", "ch3"};
-        StringList rowNames = {"v1"};
-        float invSqrt3 = 1.0f / std::sqrt(3.0f);
-        Eigen::MatrixXf data(1, 3);
-        data << invSqrt3, invSqrt3, invSqrt3;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "SSP");
-
-        StringList chList = {"ch1", "ch2", "ch3"};
-        op.assign_channels(chList);
-        QVERIFY(op.make_proj());
-
-        // Project a vector
-        Eigen::VectorXf vec(3);
-        vec << 1.0f, 2.0f, 3.0f;
-        float origNorm2 = vec.squaredNorm();
-        QVERIFY(op.project_vector(vec, false));
-        // Projecting (1, 2, 3) onto (1, 1, 1) / sqrt(3) gives its mean in every channel
-        QVERIFY((vec.array() - 2.0f).abs().maxCoeff() < 1e-5f);
-        QVERIFY(vec.squaredNorm() <= origNorm2);
-        Eigen::VectorXf shorter(2);
-        QVERIFY(!op.project_vector(shorter, false));
-    }
-
-    void testProjOpProjectDvector()
-    {
-        InvProjOp op;
-
-        StringList colNames = {"ch1", "ch2"};
-        StringList rowNames = {"v1"};
-        float invSqrt2 = 1.0f / std::sqrt(2.0f);
-        Eigen::MatrixXf data(1, 2);
-        data << invSqrt2, invSqrt2;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "SSP");
-
-        StringList chList = {"ch1", "ch2"};
-        op.assign_channels(chList);
-        QVERIFY(op.make_proj());
-
-        Eigen::VectorXd dvec(2);
-        dvec << 1.0, 2.0;
-        double origNorm = dvec.norm();
-        QVERIFY(op.project_dvector(dvec, false));
-        QVERIFY(dvec.norm() <= origNorm + 1e-5);
-    }
-
-    void testProjOpAffect()
-    {
-        InvProjOp op;
-        StringList colNames = {"MEG 0111", "MEG 0112"};
-        StringList rowNames = {"v1"};
-        Eigen::MatrixXf data(1, 2);
-        data << 1, 0;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "SSP");
-
-        StringList testChs = {"MEG 0111", "MEG 0112"};
-        int n = op.affect(testChs);
-        QVERIFY(n >= 0);
-
-        StringList noMatch = {"EEG 001"};
-        int n2 = op.affect(noMatch);
-        QCOMPARE(n2, 0);
-    }
-
-    void testProjOpCreateAverageEegRef()
-    {
-        // Create mock EEG channel info
-        std::vector<ChannelInfo> chs;
-        for (int i = 0; i < 5; ++i) {
-            ChannelInfo ch;
-            ch.ch_name = (QString("EEG%1").arg(i + 1, 3, 10, QChar('0'))).toStdString();
-            ch.kind = FIFFV_EEG_CH;
-            ch.chpos.coil_type = FIFFV_COIL_EEG;
-            chs.push_back(ch);
-        }
-
-        auto projOp = InvProjOp::create_average_eeg_ref(chs);
-        QVERIFY(projOp != nullptr);
-        QVERIFY(!projOp->items.empty());
-    }
-
-    void testProjOpReadFromFiff()
-    {
         if (!QFile::exists(m_sRawFile))
             QSKIP("Raw file not found");
-
+        const std::filesystem::path rawPath = m_sRawFile.toStdU16String();
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        // The raw file should have projection operators
-        int nProj = static_cast<int>(raw.info.projs.size());
-        QVERIFY(nProj >= 0); // Even 0 is valid; exercises the code path
+        // The file's 3 MEG vectors and its average reference, switched on; no second average reference
+        auto projs = detail::read_fit_projections({rawPath}, raw.info.chs);
+        QVERIFY(projs);
+        QCOMPARE(projs->size(), raw.info.projs.size());
+        QVERIFY(std::ranges::all_of(*projs, [](const Projection& p) { return p.active; }));
+        Eigen::MatrixXd proj;
+        QCOMPARE(Projection::make_projector(*projs, raw.info.ch_names, proj), 4);
+        QVERIFY((proj * proj - proj).cwiseAbs().maxCoeff() < 1e-12);
+
+        // Projections that do not affect the channels are omitted
+        auto unaffected = detail::read_fit_projections({rawPath}, std::vector<ChannelInfo>{channel("STI 014", FIFFV_STIM_CH)});
+        QVERIFY(unaffected && unaffected->empty());
     }
 
     void testProjOpApplyCov()
     {
-        InvProjOp op;
-        StringList colNames = {"ch1", "ch2", "ch3"};
-        StringList rowNames = {"v1"};
-        float invSqrt3 = 1.0f / std::sqrt(3.0f);
-        Eigen::MatrixXf data(1, 3);
-        data << invSqrt3, invSqrt3, invSqrt3;
-        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
-        op.add_item(nm, 1, "SSP");
-
-        StringList chList = {"ch1", "ch2", "ch3"};
-        op.assign_channels(chList);
-        QVERIFY(op.make_proj());
+        const float invSqrt3 = 1.0f / std::sqrt(3.0f);
+        const StringList colNames = {"ch1", "ch2", "ch3"};
+        const std::vector<Projection> projs = {projectionItem(colNames, Eigen::MatrixXd::Constant(1, 3, invSqrt3))};
+        Eigen::MatrixXd proj;
+        QCOMPARE(Projection::make_projector(projs, colNames, proj), 1);
 
         // A unit diagonal covariance over the same channels
         Covariance cov;
@@ -389,12 +165,9 @@ private slots:
         cov.data = Eigen::VectorXd::Ones(3);
 
         // (I - u u^T) I (I - u u^T) with u = (1, 1, 1) / sqrt(3) keeps 2/3 on the diagonal
-        const Eigen::MatrixXd u = op.proj_data.cast<double>();
-        const Eigen::MatrixXd proj = Eigen::MatrixXd::Identity(3, 3) - u.transpose() * u;
         QVERIFY(detail::project_noise_cov(cov, proj));
         QVERIFY(cov.diag);
         QVERIFY((cov.data.array() - 2.0 / 3.0).abs().maxCoeff() < 1e-6);
-        QCOMPARE(op.nvec, 1);
 
         Covariance other = cov;
         other.dim = 4;
@@ -409,5 +182,3 @@ private slots:
 
 QTEST_GUILESS_MAIN(TestMneProjections)
 #include "test_mne_projections.moc"
-
-#include <vector>

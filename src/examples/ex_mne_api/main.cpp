@@ -45,7 +45,6 @@
 #include <mne/channels/channel_selection.h>
 #include <mne/channels/layout.h>
 #include <mne/fwd/surface/morph_map.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/dipole_fit/inv_raw_data.h>
 #include <mne/fwd/source_space/source_space.h>
@@ -448,12 +447,10 @@ int main(int argc, char* argv[])
     mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
     const double eegFilt = segment(1, 0);
 
-    // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-    std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chs).value();
-    proj->assign_channels(mneRaw->ch_names);
-    const bool compiled = proj->make_proj();
-    const Projection& firstItem = proj->items[0];
-    mneRaw->proj = std::move(proj);
+    // The file stores its 4 SSP projectors as inactive; switch them on and make the projector
+    std::vector<Projection> rawProjs = rawInfo.projs;
+    Projection::activate_projs(rawProjs);
+    const int nproj = Projection::make_projector(rawProjs, mneRaw->ch_names, mneRaw->proj);
     mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
     const double eegProj = segment(1, 0);
     //! [mne_raw_data_usage]
@@ -463,8 +460,8 @@ int main(int argc, char* argv[])
                  "InvRawData: buffer directory of the sample recording like mne.io.read_raw_fif");
     ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
                  "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
-    ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,
-                 "InvProjOp/Projection: 4 active SSP vectors like raw.info['projs']");
+    ok &= expect(rawProjs.size() == 4 && nproj == 4 && rawProjs[0].active && rawProjs[0].data.data.rows() == 1,
+                 "Projection: 4 active SSP vectors like raw.info['projs']");
 
     //! [ctf_compensation_usage]
     // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
@@ -568,7 +565,7 @@ int main(int argc, char* argv[])
     const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
     const VectorXi inputs = InvRawData::match_channels(ChannelSelection{"inputs", {"EEG 001", "EEG 002"}}, rawInfo.chs);
     InvRawData::RowMajorMatrixXf inputData(inputs.size(), ns);
-    mneRaw->proj.reset();
+    mneRaw->proj.resize(0, 0);
     mneRaw->pick_data(&inputs, mneRaw->first_samp + 2990, inputData);
     const auto [derived, derivedNames] = ChannelDerivation::apply(inputData.cast<double>(), {"EEG 001", "EEG 002"}, derivations);
     //! [mne_derivation_usage]

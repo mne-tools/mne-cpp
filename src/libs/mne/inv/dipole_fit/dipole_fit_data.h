@@ -35,7 +35,7 @@
 #include "dipole_forward.h"
 #include <mne/io/fiff/fiff_types.h>
 #include <mne/core/covariance.h>
-#include "inv_proj_op.h"
+#include <mne/core/projection.h>
 #include <mne/fwd/fwd_types.h>
 #include <mne/fwd/bem/eeg_sphere_model.h>
 #include <mne/fwd/bem/conductor_model.h>
@@ -386,7 +386,9 @@ public:
     std::optional<mne::Covariance> noise;      /**< Noise covariance over the fit channels: picked, projected, regularised and decomposed. */
     Eigen::MatrixXd whitener;                  /**< Whitener of @ref noise (one row per component, one column per fit channel); since 3.0.0. */
     int nave;                                  /**< How many averages does this correspond to? */
-    std::unique_ptr<mne::InvProjOp> proj;      /**< The projection operator to use. */
+    std::vector<mne::Projection> projs;        /**< The SSP projection items of the fit, all active; since 3.0.0. */
+    Eigen::MatrixXd proj;                      /**< The SSP projector over the fit channels, made by Projection::make_projector as the proj of Raw; empty if none. */
+    int nproj = 0;                             /**< Number of projection vectors in @ref proj; since 3.0.0. */
     int column_norm;                           /**< What kind of column normalization to apply to the forward solution. */
     int fit_mag_dipoles;                       /**< Fit magnetic dipoles? */
     FitDipUserRec* user;                       /**< Non-owning pointer to dipole fit workspace (set during fit_one). */

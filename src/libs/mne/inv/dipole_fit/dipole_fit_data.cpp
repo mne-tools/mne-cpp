@@ -37,6 +37,7 @@
 #include <mne/core/evoked.h>
 #include "detail/evoked_values.h"
 #include "detail/noise_covariance.h"
+#include "detail/fit_projections.h"
 #include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
@@ -63,7 +64,6 @@
 #include <algorithm>
 #include <memory>
 #include <vector>
-#include <sstream>
 #include <cassert>
 #include <cmath>
 
@@ -113,6 +113,20 @@ constexpr int OK = 0;
 
 namespace
 {
+
+/** Applies an SSP projector to the columns of single-precision data; an empty projector leaves them as they are. */
+bool apply_projector(const Eigen::MatrixXd& proj, Eigen::Ref<Eigen::MatrixXf> data)
+{
+    if (proj.size() == 0)
+        return true;
+    if (proj.cols() != data.rows()) {
+        mne::Log::critical("Data vector size does not match projection operator");
+        return false;
+    }
+    const Eigen::MatrixXf projected = (proj * data.cast<double>()).cast<float>();
+    data = projected;
+    return true;
+}
 
 /** A copy of a noise covariance without its eigen decomposition, to be decomposed again (MNE-C mne_dup_cov). */
 Covariance undecomposed(const Covariance& cov)
@@ -722,23 +736,19 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
     projPaths.reserve(projnames.size());
     for (const std::string& projname : projnames)
         projPaths.emplace_back(mne::path_from_utf8(projname));
-    auto projection = InvProjOp::make_projection(projPaths, std::span(res->chs).first(static_cast<std::size_t>(res->nmeg) + static_cast<std::size_t>(res->neeg)));
+    auto projection = detail::read_fit_projections(projPaths, std::span(res->chs).first(static_cast<std::size_t>(res->nmeg) + static_cast<std::size_t>(res->neeg)));
     if (!projection) {
         mne::Log::critical("{}", projection.error().what());
         return nullptr;
     }
-    res->proj = std::move(*projection);
-    if (res->proj && !res->proj->items.empty()) {
+    res->projs = std::move(*projection);
+    if (!res->projs.empty()) {
         mne::Log::info("Final projection operator is:");
-        {
-            std::ostringstream report;
-            res->proj->report(report, "\t");
-            mne::Log::info("{}", report.str());
-        }
+        mne::Log::info("{}", detail::report_projections(res->projs, "\t"));
 
-        res->proj->assign_channels(res->ch_names);
-        if (!res->proj->make_proj())
-            return nullptr;
+        res->nproj = Projection::make_projector(res->projs, res->ch_names, res->proj);
+        if (res->nproj == 0)
+            res->proj.resize(0, 0);
     } else
         mne::Log::info("No projection will be applied to the data.");
 
@@ -776,9 +786,8 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
     /*
        * Apply the projection operator to the noise-covariance matrix
        */
-    if (res->proj && !res->proj->items.empty() && res->proj->nvec > 0) {
-        const Eigen::MatrixXd u = res->proj->proj_data.cast<double>();
-        if (!detail::project_noise_cov(noise, Eigen::MatrixXd::Identity(u.cols(), u.cols()) - u.transpose() * u))
+    if (res->nproj > 0) {
+        if (!detail::project_noise_cov(noise, res->proj))
             return nullptr;
         mne::Log::info("Projection applied to the covariance matrix.");
     }
@@ -865,7 +874,7 @@ bool DipoleFitData::print_fields(const Eigen::Vector3f& rd,
         mne::Log::warning("Cannot pick time: {:7.1f} ms", 1000 * time);
         return false;
     }
-    if (fit.proj && !fit.proj->project_vector(measured, true))
+    if (!apply_projector(fit.proj, measured))
         return false;
 
     Eigen::MatrixXf fwd(nch, 3);
@@ -1171,7 +1180,7 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
     nchan = fit->nmeg + fit->neeg;
     user.fwd = nullptr;
 
-    if (fit->proj && !fit->proj->project_vector(B, true))
+    if (!apply_projector(fit->proj, B))
         return false;
 
     if (fit->whitener.cols() != nchan) {
@@ -1257,10 +1266,7 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
         if (fit_fail)
             res.good = -res.good;
         res.khi2 = final_val;
-        if (fit->proj)
-            res.nfree = nchan - 3 - ncomp - fit->proj->nvec;
-        else
-            res.nfree = nchan - 3 - ncomp;
+        res.nfree = nchan - 3 - ncomp - fit->nproj;
         res.neval = neval_tot;
     } else {
         return false;
@@ -1282,7 +1288,6 @@ int DipoleFitData::compute_dipole_field(DipoleFitData& d, const Eigen::Vector3f&
     static const Eigen::Vector3f Qy(0.0f, 1.0f, 0.0f);
     static const Eigen::Vector3f Qz(0.0f, 0.0f, 1.0f);
     int nch = d.nmeg + d.neeg;
-    int k;
     /*
    * Compute the fields
    */
@@ -1337,9 +1342,8 @@ int DipoleFitData::compute_dipole_field(DipoleFitData& d, const Eigen::Vector3f&
     /*
    * Apply projection
    */
-    for (k = 0; k < 3; k++)
-        if (d.proj && !d.proj->project_vector(fwd.col(k), true))
-            return FAIL;
+    if (!apply_projector(d.proj, fwd))
+        return FAIL;
 
     /*
    * Whiten

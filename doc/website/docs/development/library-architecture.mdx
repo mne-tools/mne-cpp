@@ -244,10 +244,10 @@ Smaller fixes that make the libraries read as one:
   computation and the dipole fit take the `Compensation` matrices of `Info`; the dipole
   fit reads `Evoked`, picks a `ChannelSelection`, and its raw reader holds `Info`;
   derivations are `DerivationRule`; the noise covariance of the dipole fit is a
-  `Covariance`, whitened in double precision. MNE-C's single-precision arithmetic stays
+  `Covariance`, whitened in double precision, and its SSP are `Projection` items whose
+  projector `Projection::make_projector` makes. MNE-C's single-precision arithmetic stays
   inside the operators (`ForwardCompensator`, `inv/dipole_fit/detail`). Left, in
-  `inv/dipole_fit`: the compiled projector `InvProjOp`, and the raw reader `InvRawData`
-  with its overlap-add filter `InvFilterDef`.
+  `inv/dipole_fit`: the raw reader `InvRawData` with its overlap-add filter `InvFilterDef`.
 - **Models through the interface.** Libraries use models through `InferenceModel`; a program
   that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
   minimum norm in `inv`, which uses `ONNXModel` directly today, moves to the
