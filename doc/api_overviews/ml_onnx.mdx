@@ -13,7 +13,7 @@ target_link_libraries(my_app PRIVATE mne_ml_onnx)
 
 ```cmake
 find_package(MNE-CPP REQUIRED COMPONENTS ml_onnx)
-target_link_libraries(my_app PRIVATE MNE-CPP::mne_ml_onnx)
+target_link_libraries(my_app PRIVATE MNE-CPP::ml_onnx)
 ```
 
 Dependencies: `mne_ml`, `mne_base`, ONNX Runtime (private; its shared library is copied next to `mne_ml_onnx` and installed with it).

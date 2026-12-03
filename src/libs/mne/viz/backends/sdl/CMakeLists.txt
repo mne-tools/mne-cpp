@@ -39,6 +39,7 @@ if(NOT BUILD_SHARED_LIBS)
 endif()
 
 # Not part of the exported SDK targets yet: MNE-CPPConfig.cmake does not look for SDL3
+set_target_properties(${PROJECT_NAME} PROPERTIES MNE_NOT_EXPORTED TRUE)
 install(TARGETS ${PROJECT_NAME}
     RUNTIME DESTINATION bin COMPONENT runtime
     LIBRARY DESTINATION lib COMPONENT runtime

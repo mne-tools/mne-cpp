@@ -54,9 +54,9 @@ cmake --install build/developer-dynamic --prefix "$HOME/mne-cpp-sdk"
 
 The prefix now contains `include/<library>/…`, the shared libraries, and
 `lib/cmake/MNE-CPP/MNE-CPPConfig.cmake`, which defines one imported target per library —
-`MNE-CPP::mne_io`, `MNE-CPP::mne_dsp`, `MNE-CPP::mne_inv` and so on. Every library is also a component:
+`MNE-CPP::io`, `MNE-CPP::dsp`, `MNE-CPP::inv` and so on. Every library is also a component of that name:
 `find_package(MNE-CPP REQUIRED COMPONENTS io dsp acq)` makes those libraries and the ones they use
-available. Only `mne_viz_qt`, the Qt backend of `mne_viz`, uses Qt; every other component is found and linked
+available. Only `viz_qt`, the Qt backend of `viz`, uses Qt; every other component is found and linked
 without Qt, so your program does not need Qt unless it shows MNE-CPP's widgets. Without `COMPONENTS`,
 every library is available.
 
@@ -83,7 +83,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(MNE-CPP 3.0 REQUIRED COMPONENTS io)
 
 add_executable(raw_summary main.cpp)
-target_link_libraries(raw_summary PRIVATE MNE-CPP::mne_io)
+target_link_libraries(raw_summary PRIVATE MNE-CPP::io)
 ```
 
 ```cpp title="raw_summary/main.cpp"

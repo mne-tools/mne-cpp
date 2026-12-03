@@ -13,22 +13,22 @@ project(mne_cpp_sdk_consumer LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(MNE-CPP REQUIRED COMPONENTS io dsp acq)
+find_package(MNE-CPP 3.0 REQUIRED COMPONENTS core io dsp acq)
 
 # Qt-free components must not pull in Qt.
 foreach(_qt Qt6::Core Qt5::Core)
     if(TARGET ${_qt})
-        message(FATAL_ERROR "find_package(MNE-CPP COMPONENTS io dsp acq) found ${_qt}")
+        message(FATAL_ERROR "find_package(MNE-CPP COMPONENTS core io dsp acq) found ${_qt}")
     endif()
 endforeach()
 
 add_executable(sdk_consumer main.cpp)
-target_link_libraries(sdk_consumer PRIVATE MNE-CPP::mne_io MNE-CPP::mne_dsp MNE-CPP::mne_acq)
+target_link_libraries(sdk_consumer PRIVATE MNE-CPP::core MNE-CPP::io MNE-CPP::dsp MNE-CPP::acq)
 
 enable_testing()
 add_test(NAME sdk_consumer COMMAND sdk_consumer)
 if(WIN32)
     # Windows has no RPATH: the SDK's DLLs must be on the PATH.
     set_tests_properties(sdk_consumer PROPERTIES ENVIRONMENT
-        "PATH=$<TARGET_FILE_DIR:MNE-CPP::mne_io>\\;$ENV{PATH}")
+        "PATH=$<TARGET_FILE_DIR:MNE-CPP::io>\\;$ENV{PATH}")
 endif()

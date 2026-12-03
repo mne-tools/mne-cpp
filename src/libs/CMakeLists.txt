@@ -99,6 +99,24 @@ if(MNE_BUILD_QT)
   add_subdirectory(mne/viz/backends/qt)
 endif()
 
+# Every library is MNE-CPP::<name>, without the mne_ prefix of its target, in the SDK (EXPORT_NAME) and in the
+# build tree (ALIAS): mne_inv is MNE-CPP::inv, like Qt6::Network.
+get_property(_mne_lib_dirs DIRECTORY PROPERTY SUBDIRECTORIES)
+foreach(_dir IN LISTS _mne_lib_dirs)
+  get_property(_targets DIRECTORY "${_dir}" PROPERTY BUILDSYSTEM_TARGETS)
+  foreach(_target IN LISTS _targets)
+    get_target_property(_type ${_target} TYPE)
+    if(NOT _type MATCHES "^(STATIC|SHARED|MODULE)_LIBRARY$")
+      continue()
+    endif()
+    if(_target MATCHES "^mne_(.+)$")
+      set_target_properties(${_target} PROPERTIES EXPORT_NAME ${CMAKE_MATCH_1})
+      add_library(MNE-CPP::${CMAKE_MATCH_1} ALIAS ${_target})
+    endif()
+  endforeach()
+endforeach()
+unset(_mne_lib_dirs)
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/MnePrecompiledHeaders.cmake)
 mne_precompile_headers(${CMAKE_CURRENT_SOURCE_DIR})
 
