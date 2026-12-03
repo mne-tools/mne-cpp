@@ -816,6 +816,38 @@ with Qt any more, and their Qt usage dropped (ceilings lowered in `qt_usage_poli
   tables is standard C++ (`AverageSets`, `EpochReview`); their Qt item models are thin adapters in the windows that
   show them. Item roles that nothing read are deleted.
 
+`Mna` names the `.mna` project format and stays only on the class that reads and writes it, `MnaFile` (D34 rule 4,
+amended 3 Dec 2026); the classes of the project document in `mne_mna` are named for what they are, like those of every
+other library (T13.8). Their headers are the class names in snake case; `<mne/mna/mna.h>`, `<mne/mna/mna_file.h>`,
+`<mne/mna/mna_global.h>` and `<mne/mna/mna_types.h>` keep their names, and the private JSON/CBOR array helpers of
+`<mne/mna/mna_codec.h>` (namespace `mne::detail`) move to `<mne/mna/detail/struct_codec.h>` and out of the access
+header. The format on disk is unchanged: keys, schema names, enum spellings and the `.mna`/`.mnx` extensions stay.
+The test `test_mna_graph_execution` is now `test_pipeline_graph_execution`.
+
+| Before | Now |
+|---|---|
+| `<mne/mna/mna_project.h>`, `MnaProject` | `<mne/mna/project.h>`, `Project` |
+| `<mne/mna/mna_subject.h>`, `MnaSubject` | `<mne/mna/subject.h>`, `Subject` |
+| `<mne/mna/mna_session.h>`, `MnaSession` | `<mne/mna/session.h>`, `Session` |
+| `<mne/mna/mna_recording.h>`, `MnaRecording` | `<mne/mna/recording.h>`, `Recording` |
+| `<mne/mna/mna_file_ref.h>`, `MnaFileRef` | `<mne/mna/project_file_ref.h>`, `ProjectFileRef` |
+| `<mne/mna/mna_graph.h>`, `MnaGraph` | `<mne/mna/pipeline_graph.h>`, `PipelineGraph` |
+| `<mne/mna/mna_node.h>`, `MnaNode` | `<mne/mna/pipeline_node.h>`, `PipelineNode` |
+| `<mne/mna/mna_port.h>`, `MnaPort` | `<mne/mna/pipeline_port.h>`, `PipelinePort` |
+| `<mne/mna/mna_param_tree.h>`, `MnaParamTree` | `<mne/mna/parameter_tree.h>`, `ParameterTree` |
+| `<mne/mna/mna_param_binding.h>`, `MnaParamBinding` | `<mne/mna/parameter_binding.h>`, `ParameterBinding` |
+| `<mne/mna/mna_script.h>`, `MnaScript` | `<mne/mna/pipeline_script.h>`, `PipelineScript` |
+| `<mne/mna/mna_verification.h>`, `MnaVerification` | `<mne/mna/project_verification.h>`, `ProjectVerification` |
+| `MnaVerificationCheck` (`<mne/mna/mna_verification.h>`) | `ProjectVerificationCheck` (`<mne/mna/project_verification.h>`) |
+| `MnaVerificationResult` (`<mne/mna/mna_verification.h>`) | `ProjectVerificationResult` (`<mne/mna/project_verification.h>`) |
+| `MnaProvenance` (`<mne/mna/mna_verification.h>`) | `Provenance` (`<mne/mna/project_verification.h>`) |
+| `MnaFileRole` (`<mne/mna/mna_types.h>`) | `ProjectFileRole` |
+| `MnaDataKind` (`<mne/mna/mna_types.h>`) | `PortDataKind` |
+| `MnaPortDirection` (`<mne/mna/mna_types.h>`) | `PortDirection` |
+| `MnaNodeExecMode` (`<mne/mna/mna_types.h>`) | `ExecutionMode` |
+| `MnaValues` (`<mne/mna/mna_types.h>`) | `PortValues` |
+| `<mne/mna/mna_codec.h>` (`mne::detail`, private) | `<mne/mna/detail/struct_codec.h>`, not in `<mne/mna/mna.h>` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
