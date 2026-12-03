@@ -577,7 +577,6 @@
         "non_ui_tokens": 0,
         "non_ui_files": 0,
         "modules": [
-          "Core",
           "Widgets"
         ],
         "by_category": {
