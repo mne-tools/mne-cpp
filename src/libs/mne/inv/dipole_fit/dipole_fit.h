@@ -46,6 +46,8 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
+struct ChannelSelection;
+
 //=============================================================================================================
 /**
  * @brief High-level driver for sequential dipole fitting.
@@ -117,7 +119,7 @@ public:
      *
      * @param[in] dataname   Data file name.
      * @param[in] raw        The raw data description.
-     * @param[in] sel        Channel selection to use.
+     * @param[in] sel        The channels to fit, matched to the raw data with InvRawData::match_channels().
      * @param[in] fit        Precomputed fitting data.
      * @param[in] guess      The initial guesses.
      * @param[in] tmin       Fit start time (s).
@@ -129,7 +131,7 @@ public:
      *
      * @return true when successful.
      */
-    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, mne::InvChSelection* sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set);
+    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, const mne::ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set);
 
     //=========================================================================================================
     /**
@@ -139,7 +141,7 @@ public:
      *
      * @param[in] dataname   Data file name.
      * @param[in] raw        The raw data description.
-     * @param[in] sel        Channel selection to use.
+     * @param[in] sel        The channels to fit, matched to the raw data with InvRawData::match_channels().
      * @param[in] fit        Precomputed fitting data.
      * @param[in] guess      The initial guesses.
      * @param[in] tmin       Fit start time (s).
@@ -150,7 +152,7 @@ public:
      *
      * @return true when successful.
      */
-    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, mne::InvChSelection* sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose);
+    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, const mne::ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose);
 
 private:
     DipoleFitSettings* settings; /**< Non-owning pointer to the dipole fit settings. */

@@ -25,6 +25,7 @@
 
 #include "dipole_guess_grid.h"
 #include <mne/base/log.h>
+#include <mne/channels/channel_selection.h>
 #include <mne/base/string_utils.h>
 #include <mne/inv/inv_meas_data_set.h>
 
@@ -97,7 +98,7 @@ Dipole DipoleFit::calculateFit() const
 
     std::unique_ptr<InvRawData> raw;
     std::unique_ptr<InvMeasData> data;
-    std::unique_ptr<InvChSelection> sel;
+    ChannelSelection sel;
 
     if (settings->is_raw) {
         mne::Log::info("\n---- Opening a raw data file...\n");
@@ -107,11 +108,11 @@ Dipole DipoleFit::calculateFit() const
         /*
      * Set up a channel selection to pick data from the raw file
      */
-        sel = std::make_unique<InvChSelection>(InvChSelection::these(
-            "fit", std::span(fit_data->ch_names).first(static_cast<std::size_t>(fit_data->nmeg) + static_cast<std::size_t>(fit_data->neeg))));
-        sel->assign_channels(raw->info->chInfo, raw->deriv_matched.get());
-        for (int c = 0; c < sel->nchan(); c++)
-            if (sel->pick[c] < 0) {
+        const auto fitChannels = std::span(fit_data->ch_names).first(static_cast<std::size_t>(fit_data->nmeg) + static_cast<std::size_t>(fit_data->neeg));
+        sel = ChannelSelection{"fit", StringList(fitChannels.begin(), fitChannels.end())};
+        const Eigen::VectorXi picks = InvRawData::match_channels(sel, raw->info->chInfo);
+        for (int c = 0; c < picks.size(); c++)
+            if (picks[c] < 0) {
                 mne::Log::critical("All desired channels were not available");
                 return set;
             }
@@ -173,7 +174,7 @@ Dipole DipoleFit::calculateFit() const
     mne::Log::info("\n---- Fitting : {:7.1f} ... {:7.1f} ms (step: {:6.1f} ms integ: {:6.1f} ms)\n", 1000 * settings->tmin, 1000 * settings->tmax, 1000 * settings->tstep, 1000 * settings->integ);
 
     if (raw) {
-        if (!fit_dipoles_raw(settings->measname, raw.get(), sel.get(), fit_data.get(), guess.get(), settings->tmin, settings->tmax, settings->tstep, settings->integ, settings->verbose, set))
+        if (!fit_dipoles_raw(settings->measname, raw.get(), sel, fit_data.get(), guess.get(), settings->tmin, settings->tmax, settings->tstep, settings->integ, settings->verbose, set))
             return set;
     } else {
         if (!fit_dipoles(settings->measname, data.get(), fit_data.get(), guess.get(), settings->tmin, settings->tmax, settings->tstep, settings->integ, settings->verbose, set))
@@ -224,9 +225,10 @@ bool DipoleFit::fit_dipoles(const std::string& dataname, InvMeasData* data, Dipo
 
 //=============================================================================================================
 
-bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, InvChSelection* sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set)
+bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, const ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set)
 {
-    const int nchan = sel->nchan();
+    const Eigen::VectorXi picked = InvRawData::match_channels(sel, raw->info->chInfo);
+    const auto nchan = static_cast<int>(picked.size());
     const float sfreq = raw->info->sfreq;
     const float myinteg = integ > 0.0f ? 2 * integ : 0.1f;
     const int overlap = static_cast<int>(std::ceil(myinteg * sfreq));
@@ -248,7 +250,7 @@ bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, In
      * Load the initial data segment
      */
     float stime = start / sfreq;
-    if (raw->pick_data_filt(sel, start, segment) < 0)
+    if (raw->pick_data_filt(&picked, start, segment) < 0)
         return false;
     if (verbose)
         mne::Log::info("Fitting...");
@@ -257,7 +259,7 @@ bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, In
         int picks = time * sfreq - start;
         if (picks > stepo) {
             start = start + step;
-            if (raw->pick_data_filt(sel, start, segment) < 0)
+            if (raw->pick_data_filt(&picked, start, segment) < 0)
                 return false;
             picks = time * sfreq - start;
             stime = start / sfreq;
@@ -286,7 +288,7 @@ bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, In
 
 //=============================================================================================================
 
-bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, InvChSelection* sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose)
+bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, const ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose)
 {
     Dipole set;
     return fit_dipoles_raw(dataname, raw, sel, fit, guess, tmin, tmax, tstep, integ, verbose, set);

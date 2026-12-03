@@ -36,17 +36,16 @@
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
-#include <mne/inv/inv_ch_selection.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
-#include <mne/inv/inv_deriv.h>
-#include <mne/inv/inv_deriv_set.h>
 #include <mne/core/covariance_description.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/fwd/surface/coregistration.h>
+#include <mne/channels/channel_derivation.h>
+#include <mne/channels/channel_selection.h>
 #include <mne/channels/layout.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/fwd/surface/morph_map.h>
@@ -59,7 +58,6 @@
 #include <mne/inv/inv_raw_info.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/inv/sss_info.h>
 #include <mne/fwd/surface/mesh_surface.h>
 #include <mne/base/log.h>
@@ -448,16 +446,11 @@ int main(int argc, char* argv[])
     const InvRawInfo& rawInfo = *mneRaw->info;
     const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
 
-    InvChSelection sel; // channel names are stored without spaces
-    sel.chspick = sel.chspick_nospace = {"MEG 0113", "EEG 001", "EOG 061"};
-    sel.pick_deriv = VectorXi::Constant(sel.nchan(), -1);
-    sel.pick.resize(sel.nchan());
-    for (int c = 0; c < sel.nchan(); ++c) {
-        sel.pick[c] = static_cast<int>(mne::index_of(mneRaw->ch_names, sel.chspick[c]));
-    }
+    // The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
+    const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chInfo);
 
     const int ns = 25;
-    InvRawData::RowMajorMatrixXf segment(sel.nchan(), ns);
+    InvRawData::RowMajorMatrixXf segment(sel.size(), ns);
     mneRaw->pick_data(&sel, mneRaw->first_samp + 2990, segment); // calibrated, across a buffer boundary
     const double eegRaw = segment(1, 0);
     mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
@@ -476,8 +469,8 @@ int main(int argc, char* argv[])
     // numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
     ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
                  "InvRawData/InvRawInfo/InvRawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
-    ok &= expect(sel.pick.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
-                 "InvChSelection/InvFilterDef: plain, projected and filtered reads match mne");
+    ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
+                 "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
     ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,
                  "InvProjOp/Projection: 4 active SSP vectors like raw.info['projs']");
 
@@ -621,27 +614,23 @@ int main(int argc, char* argv[])
     ok &= expect(innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && innerSkull.np == 2562 && near(std::max(lowCorner.cwiseAbs().maxCoeff(), highCorner.cwiseAbs().maxCoeff()), 0.10576099902391434, 1e-6) && (lowCorner - Vector3f(-0.0667366f, -0.0880172f, -0.0445037f)).norm() < 1e-6f,
                  "BEMSurfaceSet/BEMSurface: the inner skull and its extent, like mne.read_bem_surfaces");
 
-    //! [mne_deriv_set_usage]
-    // A bipolar EOG-like montage in MNE-C's text syntax, saved as a derivation file and applied while reading raw data
+    //! [mne_derivation_usage]
+    // A bipolar EOG-like montage in MNE-C's text syntax, applied to channels read from the raw data
     const QString montage = tmp.filePath("montage.txt");
     QFile montageFile(montage);
     ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);
-    montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n\"FRONT\" = 0.5 * \"EEG 001\" + 0.5 * \"EEG 002\" - \"EEG 999\"\n");
+    montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
     montageFile.close();
-    const auto derivations = InvDerivSet::readText(montage.toStdU16String());
-    derivations->write(tmp.filePath("montage-deriv.fif").toStdU16String());
-    const auto fromFif = InvDerivSet::read(tmp.filePath("montage-deriv.fif").toStdU16String());
-    const int usable = mneRaw->attachDerivations(*fromFif); // FRONT needs EEG999 and is dropped
-    InvChSelection bipolar;
-    bipolar.chspick = bipolar.chspick_nospace = {"EEG 001-EEG 002", "EEG 001", "EEG 002"};
-    bipolar.pick = (VectorXi(3) << -1, mne::index_of(mneRaw->ch_names, "EEG 001"), mne::index_of(mneRaw->ch_names, "EEG 002")).finished();
-    bipolar.pick_deriv = (VectorXi(3) << 0, -1, -1).finished();
+    const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
+    const VectorXi inputs = InvRawData::match_channels(ChannelSelection{"inputs", {"EEG 001", "EEG 002"}}, rawInfo.chInfo);
+    InvRawData::RowMajorMatrixXf inputData(inputs.size(), ns);
     mneRaw->proj.reset();
-    mneRaw->pick_data(&bipolar, mneRaw->first_samp + 2990, segment);
-    //! [mne_deriv_set_usage]
-    // The derived channel is the difference of its inputs, read in one pass
-    ok &= expect(derivations->count() == 2 && fromFif->count() == 2 && usable == 1 && mneRaw->deriv_matched->deriv_data->nrow() == 1 && segment.row(0).isApprox(segment.row(1) - segment.row(2), 1e-6f),
-                 "InvDerivSet/InvDeriv/InvSparseNamedMatrix: MNE-C montage file, matched to the recording and read by InvRawData");
+    mneRaw->pick_data(&inputs, mneRaw->first_samp + 2990, inputData);
+    const auto [derived, derivedNames] = ChannelDerivation::apply(inputData.cast<double>(), {"EEG 001", "EEG 002"}, derivations);
+    //! [mne_derivation_usage]
+    // The derived channel is the difference of its inputs
+    ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 002"} && derived.row(0).isApprox((inputData.row(0) - inputData.row(1)).cast<double>(), 1e-6),
+                 "ChannelDerivation/DerivationRule: MNE-C montage file applied to channels read by InvRawData");
 
     //! [mne_layout_usage]
     // The Neuromag Vectorview layout: one viewport per channel

@@ -50,9 +50,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/inv_deriv.h>
-#include <mne/inv/inv_deriv_set.h>
-#include <mne/inv/inv_sparse_named_matrix.h>
+#include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -1408,13 +1406,24 @@ void TestToolPreprocHelpers::testMakeDerivationsMatchesMneC()
     // MNE-C interpret.c: channels in the order of their first use, repeated weights summed, empty derivations omitted
     const QString out = m_tmpDir.filePath("derivations.fif");
     QCOMPARE(runTool("mne_make_derivations", {"--in", dataPath("derivations.txt"), "--out", out}), 0);
-    const std::optional<InvDerivSet> set = InvDerivSet::read(out.toStdString());
-    QVERIFY(set && set->derivs.size() == 1);
-    const InvSparseNamedMatrix& matrix = *set->derivs.front()->deriv_data;
+    FIFFStream stream(out.toStdString());
+    QVERIFY(stream.open());
+    const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_MNE_DERIVATIONS);
+    QCOMPARE(blocks.size(), std::size_t(1));
+    const std::vector<std::shared_ptr<FIFFDirNode>> matrices = blocks.front()->dir_tree_find(FIFFB_MNE_NAMED_MATRIX);
+    QCOMPARE(matrices.size(), std::size_t(1));
+    const std::optional<FIFFTag> rows = matrices.front()->find_tag(stream, FIFF_MNE_ROW_NAMES);
+    const std::optional<FIFFTag> cols = matrices.front()->find_tag(stream, FIFF_MNE_COL_NAMES);
+    const std::optional<FIFFTag> values = matrices.front()->find_tag(stream, FIFF_MNE_DERIVATION_DATA);
+    QVERIFY(rows && cols && values);
     const QJsonObject oracle = m_oracle["derivations"].toObject();
-    QCOMPARE(matrix.rowlist, oracleStrings(oracle["names"]));
-    QCOMPARE(matrix.collist, oracleStrings(oracle["channels"]));
-    const MatrixXd dense = matrix.data.eigen().cast<double>().toDense();
+    QCOMPARE(FIFFStream::split_name_list(rows->to_string()), oracleStrings(oracle["names"]));
+    QCOMPARE(FIFFStream::split_name_list(cols->to_string()), oracleStrings(oracle["channels"]));
+    QCOMPARE(nodeInt(stream, matrices.front(), FIFF_MNE_NROW), static_cast<int>(oracleStrings(oracle["names"]).size()));
+    QCOMPARE(nodeInt(stream, matrices.front(), FIFF_MNE_NCOL), static_cast<int>(oracleStrings(oracle["channels"]).size()));
+    const std::unique_ptr<FIFFSparseMatrix> matrix = FIFFSparseMatrix::fiff_get_float_sparse_matrix(*values);
+    QVERIFY(matrix);
+    const MatrixXd dense = matrix->eigen().cast<double>().toDense();
     QVERIFY((dense - oracleMatrix(oracle["data"])).cwiseAbs().maxCoeff() < 1e-6);
 
     QCOMPARE(runTool("mne_make_derivations", {"--out", out}), 1);

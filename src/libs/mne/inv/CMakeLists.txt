@@ -49,10 +49,6 @@ set(SOURCES
     inv_raw_data.cpp
     inv_raw_info.cpp
     inv_raw_buf_def.cpp
-    inv_ch_selection.cpp
-    inv_deriv.cpp
-    inv_deriv_set.cpp
-    inv_sparse_named_matrix.cpp
     inv_cov_matrix.cpp
     inv_proj_op.cpp
     sss_info.cpp
@@ -107,11 +103,7 @@ set(HEADERS
     inv_raw_data.h
     inv_raw_info.h
     inv_raw_buf_def.h
-    inv_ch_selection.h
     inv_filter_def.h
-    inv_deriv.h
-    inv_deriv_set.h
-    inv_sparse_named_matrix.h
     inv_cov_matrix.h
     inv_proj_op.h
     sss_info.h

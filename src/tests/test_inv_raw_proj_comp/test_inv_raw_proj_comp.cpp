@@ -7,7 +7,7 @@
 //
 // Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
 //         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef,
-//         InvDeriv, InvDerivSet, InvMeasData, InvMeasDataSet
+//         InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
 // buffer loading, projection, compensation, filtering, and data extraction.
@@ -36,7 +36,7 @@
 #include <mne/core/channel_info.h>
 
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/inv/inv_ch_selection.h>
+#include <mne/channels/channel_selection.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
 #include <mne/inv/inv_raw_buf_def.h>
@@ -45,10 +45,7 @@
 #include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
-#include <mne/inv/inv_deriv.h>
-#include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
-#include <mne/inv/inv_deriv_set.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/fwd/fwd_named_matrix.h>
@@ -153,56 +150,6 @@ int loadRaw(const std::filesystem::path& path, int allowMaxshield, std::unique_p
     return InvRawInfo::load(path, allowMaxshield, info);
 }
 
-// Writes a FIFFB_MNE block with one sparse named matrix; the names and counts are as given
-std::filesystem::path writeSparseNamedMatrix(const QTemporaryDir& dir,
-                                             const QString& name,
-                                             int nrow,
-                                             int ncol,
-                                             const StringList& rows,
-                                             const StringList& cols,
-                                             bool dense = false)
-{
-    std::filesystem::path path = dir.filePath(name).toStdU16String();
-    auto stream = FIFFStream::start_file(path);
-    if (!stream) {
-        return {};
-    }
-    SparseMatrix<float> mat(2, 3);
-    mat.insert(0, 0) = 1.0f;
-    mat.insert(1, 2) = -2.5f;
-    mat.makeCompressed();
-    stream->start_block(FIFFB_MNE);
-    stream->start_block(FIFFB_MNE_NAMED_MATRIX);
-    stream->write_int(FIFF_MNE_NROW, &nrow);
-    stream->write_int(FIFF_MNE_NCOL, &ncol);
-    if (!rows.empty()) {
-        stream->write_name_list(FIFF_MNE_ROW_NAMES, rows);
-    }
-    if (!cols.empty()) {
-        stream->write_name_list(FIFF_MNE_COL_NAMES, cols);
-    }
-    if (dense) {
-        stream->write_float_matrix(FIFF_MNE_DERIVATION_DATA, MatrixXf(mat));
-    } else {
-        stream->write_float_sparse_rcs(FIFF_MNE_DERIVATION_DATA, mat);
-    }
-    stream->end_block(FIFFB_MNE_NAMED_MATRIX);
-    stream->end_block(FIFFB_MNE);
-    stream->end_file();
-    return path;
-}
-
-// Reads the sparse named matrix from the FIFFB_MNE block
-std::unique_ptr<InvSparseNamedMatrix> readSparseNamedMatrix(const std::filesystem::path& path, int kind = FIFF_MNE_DERIVATION_DATA)
-{
-    FIFFStream stream(path);
-    if (!stream.open()) {
-        return nullptr;
-    }
-    const auto nodes = stream.dirtree()->dir_tree_find(FIFFB_MNE);
-    return nodes.empty() ? nullptr : InvSparseNamedMatrix::read(stream, nodes[0], kind);
-}
-
 // Writes a FIFFB_SSS_INFO block for an inside expansion of order 2 and an outside one of order 1
 std::filesystem::path writeSss(const QTemporaryDir& dir, const QString& name, int ncomp)
 {
@@ -280,9 +227,6 @@ private slots:
     void ctfCompDataSet_readFromRawFile();
     void ctfCompDataSet_makeCompensator();
 
-    // ── InvDeriv / InvDerivSet ──
-    void deriv_defaultConstruction();
-    void derivSet_textFifAndValidation();
 
     // ── InvProjOp ──
     void projOp_defaultConstruction();
@@ -303,8 +247,7 @@ private slots:
     void rawInfo_loadWrittenFiles();
     void rawInfo_loadRejects();
 
-    // ── InvSparseNamedMatrix / SSSInfo from written files ──
-    void sparseNamedMatrix_readWritten();
+    // ── SSSInfo from written files ──
     void sssData_readWritten();
 
     // ── InvRawData ──
@@ -531,91 +474,6 @@ void TestMneRawProjComp::ctfCompDataSet_makeCompensator()
                                         rawData.info.chs, rawData.info.nchan);
         QVERIFY(result >= 0);
     }
-}
-
-//=============================================================================================================
-// InvDeriv / InvDerivSet tests
-//=============================================================================================================
-
-void TestMneRawProjComp::deriv_defaultConstruction()
-{
-    InvDeriv deriv;
-    QVERIFY(deriv.filename.empty());
-    QVERIFY(deriv.shortname.empty());
-    QVERIFY(!deriv.deriv_data);
-
-    // The sparse named matrix takes its dimensions from its data, and a copy owns its own data
-    Eigen::SparseMatrix<float> bipolar(1, 3);
-    bipolar.insert(0, 0) = 1.0f;
-    bipolar.insert(0, 1) = -1.0f;
-    InvSparseNamedMatrix named;
-    QCOMPARE(named.nrow(), 0);
-    named.data = FIFFSparseMatrix(std::move(bipolar));
-    QCOMPARE(named.nrow(), 1);
-    QCOMPARE(named.ncol(), 3);
-    deriv.deriv_data = std::make_unique<InvSparseNamedMatrix>(named);
-    const InvDeriv copy(deriv);
-    deriv.deriv_data->data.eigen().coeffRef(0, 0) = 2.0f;
-    QCOMPARE(copy.deriv_data->ncol(), 3);
-    QCOMPARE(copy.deriv_data->data.eigen().coeff(0, 0), 1.0f);
-}
-
-void TestMneRawProjComp::derivSet_textFifAndValidation()
-{
-    // MNE-C text syntax: quoted names with spaces, implicit weight 1, a leading minus, repeated inputs add up,
-    // a derivation whose weights cancel is dropped.
-    QTemporaryDir dir;
-    QFile text(dir.filePath("montage.txt"));
-    QVERIFY(text.open(QIODevice::WriteOnly | QIODevice::Text));
-    text.write("# bipolar and reference\n"
-               "\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n"
-               "avg = 0.5 * \"EEG 001\" + 0.5 * \"EEG 002\" - 0.25 * \"EEG 003\" - 0.25 * \"EEG 003\"\n"
-               "neg = - 2 * \"EEG 003\"\n"
-               "none = \"EEG 001\" - \"EEG 001\"\n");
-    text.close();
-    const auto set = InvDerivSet::readText(text.fileName().toStdU16String());
-    QVERIFY(set);
-    QCOMPARE(set->count(), 3);
-    const std::vector<InvDerivSet::Definition> defs = set->definitions();
-    QCOMPARE(defs[0].first, std::string("EEG 001-EEG 002"));
-    QCOMPARE(defs[0].second, (std::map<std::string, double>{{"EEG 001", 1.0}, {"EEG 002", -1.0}}));
-    QCOMPARE(defs[1].second.at("EEG 003"), -0.5);
-    QCOMPARE(defs[2].second, (std::map<std::string, double>{{"EEG 003", -2.0}}));
-
-    // FIFF round trip of the FIFFB_MNE_DERIVATIONS block; FIFF name lists carry no spaces.
-    InvDerivSet both = *set;
-    both.append(InvDerivSet::fromDefinitions({{"EOG", {{"EOG 061", 1.0}}}}, "eog"));
-    QVERIFY(both.write(dir.filePath("deriv.fif").toStdU16String()));
-    const auto back = InvDerivSet::read(dir.filePath("deriv.fif").toStdU16String());
-    QVERIFY(back);
-    QCOMPARE(static_cast<int>(back->derivs.size()), 2);
-    QCOMPARE(back->count(), 4);
-    QCOMPARE(back->definitions()[0].first, std::string("EEG 001-EEG 002"));
-    QCOMPARE(back->definitions()[1].second.at("EEG 003"), -0.5);
-    QCOMPARE(back->definitions()[3].second, (std::map<std::string, double>{{"EOG 061", 1.0}}));
-
-    // Validation: inputs must exist and share kind and unit.
-    std::vector<ChannelInfo> chs;
-    for (const auto& [name, kind] : QList<QPair<QString, int>>{{"EEG 001", FIFFV_EEG_CH}, {"EEG 002", FIFFV_EEG_CH}, {"EOG 061", FIFFV_EOG_CH}}) {
-        ChannelInfo ch;
-        ch.ch_name = name.toStdString();
-        ch.kind = kind;
-        ch.unit = FIFF_UNIT_V;
-        chs.push_back(ch);
-    }
-    InvDeriv first = *back->derivs[0];
-    QCOMPARE(first.validate(chs), 1);
-    QCOMPARE(first.valid, (Eigen::VectorXi(3) << 1, 0, 0).finished());
-    QCOMPARE(first.chs[0].ch_name, QString("EEG 001"));
-    chs[1].kind = FIFFV_MEG_CH;
-    QCOMPARE(first.validate(chs), 0);
-
-    QFile bad(dir.filePath("bad.txt"));
-    QVERIFY(bad.open(QIODevice::WriteOnly | QIODevice::Text));
-    bad.write("a = b + c\nd = e = f\n"); // an equal sign after inputs
-    bad.close();
-    QVERIFY(!InvDerivSet::readText(bad.fileName().toStdU16String()));
-    QVERIFY(!InvDerivSet().write(dir.filePath("none.fif").toStdU16String()));
 }
 
 //=============================================================================================================
@@ -973,39 +831,6 @@ void TestMneRawProjComp::rawInfo_loadRejects()
 
 //=============================================================================================================
 
-void TestMneRawProjComp::sparseNamedMatrix_readWritten()
-{
-    QTemporaryDir dir;
-    const StringList rows{"EEG-AVG", "Bipolar"};
-    const StringList cols{"EEG 001", "EEG 002", "EEG 003"};
-
-    // Found in the FIFFB_MNE block, with its values and names
-    const auto mat = readSparseNamedMatrix(writeSparseNamedMatrix(dir, "valid.fif", 2, 3, rows, cols));
-    QVERIFY(mat);
-    QCOMPARE(mat->nrow(), 2);
-    QCOMPARE(mat->ncol(), 3);
-    QCOMPARE(mat->data.eigen().nonZeros(), Index(2));
-    QCOMPARE(mat->data.eigen().coeff(0, 0), 1.0f);
-    QCOMPARE(mat->data.eigen().coeff(1, 2), -2.5f);
-    QCOMPARE(mat->rowlist, rows);
-    QCOMPARE(mat->collist, cols);
-
-    // A missing kind, dense data and counts or names that contradict the data are rejected
-    ScopedLogCapture capture;
-    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "kind.fif", 2, 3, rows, cols), FIFF_MNE_CTF_COMP_DATA));
-    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "dense.fif", 2, 3, rows, cols, true)));
-    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "nrow.fif", 4, 3, rows, cols)));
-    QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NROW conflicts with the matrix data."));
-    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "ncol.fif", 2, 4, rows, cols)));
-    QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NCOL conflicts with the matrix data."));
-    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "rows.fif", 2, 3, {"EEG-AVG"}, cols)));
-    QVERIFY(capture.contains(Log::Level::Critical, "Incorrect number of entries in the row name list."));
-    QVERIFY(!readSparseNamedMatrix(writeSparseNamedMatrix(dir, "cols.fif", 2, 3, rows, {"EEG 001"})));
-    QVERIFY(capture.contains(Log::Level::Critical, "Incorrect number of entries in the column name list."));
-}
-
-//=============================================================================================================
-
 void TestMneRawProjComp::sssData_readWritten()
 {
     QTemporaryDir dir;
@@ -1128,15 +953,11 @@ void TestMneRawProjComp::rawData_pickData()
         InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
 
-    // Create a simple channel selection for 3 MEG channels
-    InvChSelection sel;
-    sel.chspick = sel.chspick_nospace = {raw->ch_names[0], raw->ch_names[1], raw->ch_names[2]};
-    sel.pick.resize(3);
-    sel.pick << 0, 1, 2;
-    sel.pick_deriv.resize(3);
-    sel.pick_deriv << -1, -1, -1;
+    // The first 3 channels
+    const Eigen::VectorXi sel = InvRawData::match_channels(ChannelSelection{"first", {raw->ch_names[0], raw->ch_names[1], raw->ch_names[2]}}, raw->info->chInfo);
+    QCOMPARE(sel, Eigen::Vector3i(0, 1, 2));
 
-    InvRawData::RowMajorMatrixXf picked(sel.nchan(), 100);
+    InvRawData::RowMajorMatrixXf picked(sel.size(), 100);
     QCOMPARE(raw->pick_data(&sel, raw->first_samp, picked), 0);
     // Real data, not all zeros
     QVERIFY((picked.array() != 0.0f).any());

@@ -5486,30 +5486,6 @@
       "python_url": null
     },
     {
-      "name": "InvChSelection",
-      "module": "inv",
-      "header": "inv/inv_ch_selection.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 63,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "ForwardClusterInfo",
       "module": "fwd",
       "header": "fwd/forward_cluster_info.h",
@@ -5553,54 +5529,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 73,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvDeriv",
-      "module": "inv",
-      "header": "inv/inv_deriv.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 64,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvDerivSet",
-      "module": "inv",
-      "header": "inv/inv_deriv_set.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 65,
       "guide": null,
       "python_equiv": null,
       "python_url": null
@@ -5933,30 +5861,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 39,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvSparseNamedMatrix",
-      "module": "inv",
-      "header": "inv/inv_sparse_named_matrix.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 70,
       "guide": null,
       "python_equiv": null,
       "python_url": null

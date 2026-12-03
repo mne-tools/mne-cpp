@@ -12,11 +12,10 @@ set(SOURCES
 add_executable(${PROJECT_NAME} ${SOURCES})
 
 set(MNE_LIBS_REQUIRED
-    mne_fwd
-    mne_inv
+    mne_channels
     mne_io
+    mne_core
     mne_base
-    mne_math
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

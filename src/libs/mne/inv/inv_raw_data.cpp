@@ -29,7 +29,7 @@
 #include "inv_raw_data.h"
 #include <mne/fwd/fwd_ctf_comp_data.h>
 
-#include "inv_ch_selection.h"
+#include <mne/channels/channel_selection.h>
 #include "inv_filter_def.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -452,32 +452,6 @@ int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
     return OK;
 }
 
-int mne_sparse_vec_mult2(FIFFSparseMatrix* mat, /* The sparse matrix */
-                         float* vector,         /* Vector to be multiplied */
-                         float* res)            /* Result of the multiplication */
-/*
-      * Multiply a vector by a sparse matrix using Eigen.
-      */
-{
-    Eigen::Map<const Eigen::VectorXf> vecIn(vector, mat->cols());
-    Eigen::Map<Eigen::VectorXf> vecOut(res, mat->rows());
-    vecOut = mat->eigen() * vecIn;
-    return 0;
-}
-
-int mne_sparse_mat_mult2(FIFFSparseMatrix* mat,        /* The sparse matrix */
-                         const RowMajorMatrixXf& mult, /* Matrix to be multiplied */
-                         RowMajorMatrixXf& res)        /* Result of the multiplication */
-/*
-      * Multiply a dense matrix by a sparse matrix using Eigen.
-      */
-{
-    // mat->eigen() is column-major sparse, mult is row-major dense
-    // Result: res = sparse * mult  (rows: mat->rows(), cols: mult.cols())
-    res = mat->eigen() * mult;
-    return 0;
-}
-
 constexpr auto APPROX_RING_BUF_SIZE = (600 * 1024 * 1024);
 
 static int approx_ring_buf_size = APPROX_RING_BUF_SIZE;
@@ -499,8 +473,6 @@ InvRawData::InvRawData()
 , comp_file(MNE_CTFV_NOGRAD)
 , comp_now(MNE_CTFV_NOGRAD)
 , dig_trigger_mask(0)
-, deriv(nullptr)
-, deriv_matched(nullptr)
 {
 }
 
@@ -695,31 +667,73 @@ int InvRawData::compensate_buffer(InvRawBufDef* buf)
 
 //=============================================================================================================
 
-int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
+Eigen::VectorXi InvRawData::match_channels(const ChannelSelection& sel, std::span<const ChannelInfo> chs)
+{
+    const auto nchan = static_cast<Eigen::Index>(sel.channels.size());
+    Eigen::VectorXi picks = Eigen::VectorXi::Constant(nchan, -1);
+    const auto matches = [&sel](Eigen::Index c, std::string_view ch_name) {
+        std::string nospace = sel.channels[static_cast<std::size_t>(c)];
+        std::erase(nospace, ' ');
+        return mne::iequals(sel.channels[static_cast<std::size_t>(c)], ch_name) || mne::iequals(nospace, ch_name);
+    };
+    for (Eigen::Index c = 0; c < nchan; ++c) {
+        for (std::size_t rc = 0; rc < chs.size(); ++rc) {
+            if (matches(c, chs[rc].ch_name)) {
+                picks[c] = static_cast<int>(rc);
+                break;
+            }
+        }
+    }
+    // Try the channels again without the part after a dash
+    for (Eigen::Index c = 0; c < nchan; ++c) {
+        if (picks[c] != -1)
+            continue;
+        for (std::size_t rc = 0; rc < chs.size(); ++rc) {
+            const std::string_view ch_name = chs[rc].ch_name;
+            const auto dash = ch_name.find('-');
+            if (dash != std::string_view::npos && matches(c, ch_name.substr(0, dash))) {
+                picks[c] = static_cast<int>(rc);
+                break;
+            }
+        }
+    }
+    return picks;
+}
+
+//=============================================================================================================
+
+StringList InvRawData::picked_names(const Eigen::VectorXi& picks) const
+{
+    StringList names;
+    names.reserve(static_cast<std::size_t>(picks.size()));
+    for (const int pick : picks)
+        if (pick >= 0)
+            names.push_back(ch_names[static_cast<std::size_t>(pick)]);
+    return names;
+}
+
+//=============================================================================================================
+
+int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
 /*
      * Data from a selection of channels
      */
 {
-    const int nrow = sel ? sel->nchan() : info->nchan;
+    const int nrow = picks ? static_cast<int>(picks->size()) : info->nchan;
     if (picked.rows() != nrow) {
         mne::Log::warning("{}: the buffer has {} rows for {} channels", __func__, picked.rows(), nrow);
         return FAIL;
     }
-    const bool use_deriv = sel && deriv_matched && sel->nderiv() > 0;
     int ns = static_cast<int>(picked.cols());
     int k, s, p, start, c, fills;
     int ns2, s2;
     InvRawBufDef* this_buf;
     int need_some;
 
-    RowMajorMatrixXf deriv_vals;
-    int deriv_ns = 0;
-    int nderiv = 0;
-
     if (firsts < first_samp) {
         for (s = 0, p = firsts; p < first_samp; s++, p++) {
-            if (sel)
-                for (c = 0; c < sel->nchan(); c++)
+            if (picks)
+                for (c = 0; c < nrow; c++)
                     picked(c, s) = 0.0;
             else
                 for (c = 0; c < info->nchan; c++)
@@ -732,9 +746,9 @@ int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMa
     /*
        * There is possibly nothing to do
        */
-    if (sel) {
-        for (c = 0, need_some = false; c < sel->nchan(); c++) {
-            if (sel->pick[c] >= 0 || sel->pick_deriv[c] >= 0) {
+    if (picks) {
+        for (c = 0, need_some = false; c < nrow; c++) {
+            if ((*picks)[c] >= 0) {
                 need_some = true;
                 break;
             }
@@ -753,9 +767,9 @@ int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMa
                 start = 0;
             if (this_buf->is_skip) {
                 for (p = start; p < this_buf->ns && ns > 0; p++, ns--, s++) {
-                    if (sel) {
-                        for (c = 0; c < sel->nchan(); c++)
-                            if (sel->pick[c] >= 0)
+                    if (picks) {
+                        for (c = 0; c < nrow; c++)
+                            if ((*picks)[c] >= 0)
                                 picked(c, s) = 0.0;
                     } else {
                         for (c = 0; c < info->nchan; c++)
@@ -774,34 +788,11 @@ int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMa
                 if (compensate_buffer(this_buf) != OK)
                     return FAIL;
                 ns2 = s2 = 0;
-                if (sel) {
-                    /*
-               * Do we need the derived channels?
-               */
-                    if (use_deriv) {
-                        if (deriv_ns < this_buf->ns || nderiv != deriv_matched->deriv_data->nrow()) {
-                            deriv_vals.resize(deriv_matched->deriv_data->nrow(), this_buf->ns);
-                            nderiv = deriv_matched->deriv_data->nrow();
-                            deriv_ns = this_buf->ns;
-                        }
-                        if (mne_sparse_mat_mult2(&deriv_matched->deriv_data->data, this_buf->vals, deriv_vals) == FAIL) {
-                            return FAIL;
-                        }
-                    }
-                    for (c = 0; c < sel->nchan(); c++) {
-                        /*
-                 * First pick the ordinary channels...
-                 */
-                        if (sel->pick[c] >= 0) {
+                if (picks) {
+                    for (c = 0; c < nrow; c++) {
+                        if ((*picks)[c] >= 0) {
                             for (p = start, s2 = s, ns2 = ns; p < this_buf->ns && ns2 > 0; p++, ns2--, s2++)
-                                picked(c, s2) = this_buf->vals(sel->pick[c], p);
-                        }
-                        /*
-                 * ...then the derived ones
-                 */
-                        else if (sel->pick_deriv[c] >= 0 && deriv_matched) {
-                            for (p = start, s2 = s, ns2 = ns; p < this_buf->ns && ns2 > 0; p++, ns2--, s2++)
-                                picked(c, s2) = deriv_vals(sel->pick_deriv[c], p);
+                                picked(c, s2) = this_buf->vals((*picks)[c], p);
                         }
                     }
                 } else {
@@ -822,8 +813,8 @@ int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMa
     if (s > 0) {
         fills = s - 1;
         for (; ns > 0; ns--, s++) {
-            if (sel)
-                for (c = 0; c < sel->nchan(); c++)
+            if (picks)
+                for (c = 0; c < nrow; c++)
                     picked(c, s) = picked(c, fills);
             else
                 for (c = 0; c < info->nchan; c++)
@@ -831,8 +822,8 @@ int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMa
         }
     } else {
         for (; ns > 0; ns--, s++) {
-            if (sel)
-                for (c = 0; c < sel->nchan(); c++)
+            if (picks)
+                for (c = 0; c < nrow; c++)
                     picked(c, s) = 0;
             else
                 for (c = 0; c < info->nchan; c++)
@@ -844,30 +835,28 @@ int InvRawData::pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMa
 
 //=============================================================================================================
 
-int InvRawData::pick_data_proj(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
+int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
 /*
      * Data from a set of channels, apply projection
      */
 {
-    const int nrow = sel ? sel->nchan() : info->nchan;
+    const int nrow = picks ? static_cast<int>(picks->size()) : info->nchan;
     if (picked.rows() != nrow) {
         mne::Log::warning("{}: the buffer has {} rows for {} channels", __func__, picked.rows(), nrow);
         return FAIL;
     }
-    const bool use_deriv = sel && deriv_matched && sel->nderiv() > 0;
     int ns = static_cast<int>(picked.cols());
     int k, s, p, start, c, fills;
     InvRawBufDef* this_buf;
     RowMajorMatrixXf* values;
-    Eigen::VectorXf deriv_pvalues_vec;
 
-    if (!proj || (sel && !proj->affect(sel->chspick) && !proj->affect(sel->chspick_nospace)))
-        return pick_data(sel, firsts, picked);
+    if (!proj || (picks && !proj->affect(picked_names(*picks))))
+        return pick_data(picks, firsts, picked);
 
     if (firsts < first_samp) {
         for (s = 0, p = firsts; p < first_samp; s++, p++) {
-            if (sel)
-                for (c = 0; c < sel->nchan(); c++)
+            if (picks)
+                for (c = 0; c < nrow; c++)
                     picked(c, s) = 0.0;
             else
                 for (c = 0; c < info->nchan; c++)
@@ -885,9 +874,9 @@ int InvRawData::pick_data_proj(InvChSelection* sel, int firsts, Eigen::Ref<RowMa
                 start = 0;
             if (this_buf->is_skip) {
                 for (p = start; p < this_buf->ns && ns > 0; p++, ns--, s++) {
-                    if (sel) {
-                        for (c = 0; c < sel->nchan(); c++)
-                            if (sel->pick[c] >= 0)
+                    if (picks) {
+                        for (c = 0; c < nrow; c++)
+                            if ((*picks)[c] >= 0)
                                 picked(c, s) = 0.0;
                     } else {
                         for (c = 0; c < info->nchan; c++)
@@ -909,30 +898,15 @@ int InvRawData::pick_data_proj(InvChSelection* sel, int firsts, Eigen::Ref<RowMa
              * Apply projection
              */
                 values = &this_buf->vals;
-                if (use_deriv) {
-                    deriv_pvalues_vec.resize(deriv_matched->deriv_data->nrow());
-                }
                 for (p = start; p < this_buf->ns && ns > 0; p++, ns--, s++) {
                     for (c = 0; c < info->nchan; c++)
                         pvalues[c] = (*values)(c, p);
                     if (!proj->project_vector(pvalues, true))
                         mne::Log::warning("Error");
-                    if (sel) {
-                        if (use_deriv) {
-                            if (mne_sparse_vec_mult2(&deriv_matched->deriv_data->data, pvalues.data(), deriv_pvalues_vec.data()) == FAIL)
-                                return FAIL;
-                        }
-                        for (c = 0; c < sel->nchan(); c++) {
-                            /*
-                   * First try the ordinary channels...
-                   */
-                            if (sel->pick[c] >= 0)
-                                picked(c, s) = pvalues[sel->pick[c]];
-                            /*
-                   * ...then the derived ones
-                   */
-                            else if (sel->pick_deriv[c] >= 0 && deriv_matched)
-                                picked(c, s) = deriv_pvalues_vec[sel->pick_deriv[c]];
+                    if (picks) {
+                        for (c = 0; c < nrow; c++) {
+                            if ((*picks)[c] >= 0)
+                                picked(c, s) = pvalues[(*picks)[c]];
                         }
                     } else {
                         for (c = 0; c < info->nchan; c++) {
@@ -952,8 +926,8 @@ int InvRawData::pick_data_proj(InvChSelection* sel, int firsts, Eigen::Ref<RowMa
     if (s > 0) {
         fills = s - 1;
         for (; ns > 0; ns--, s++) {
-            if (sel)
-                for (c = 0; c < sel->nchan(); c++)
+            if (picks)
+                for (c = 0; c < nrow; c++)
                     picked(c, s) = picked(c, fills);
             else
                 for (c = 0; c < info->nchan; c++)
@@ -961,8 +935,8 @@ int InvRawData::pick_data_proj(InvChSelection* sel, int firsts, Eigen::Ref<RowMa
         }
     } else {
         for (; ns > 0; ns--, s++) {
-            if (sel)
-                for (c = 0; c < sel->nchan(); c++)
+            if (picks)
+                for (c = 0; c < nrow; c++)
                     picked(c, s) = 0;
             else
                 for (c = 0; c < info->nchan; c++)
@@ -1004,36 +978,32 @@ int InvRawData::load_one_filt_buf(InvRawBufDef* buf)
 
 //=============================================================================================================
 
-int InvRawData::pick_data_filt(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
+int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
 /*
      * Data for a selection (filtered and picked)
      */
 {
-    const int nrow = sel ? sel->nchan() : info->nchan;
+    const int nrow = picks ? static_cast<int>(picks->size()) : info->nchan;
     if (picked.rows() != nrow) {
         mne::Log::warning("{}: the buffer has {} rows for {} channels", __func__, picked.rows(), nrow);
         return FAIL;
     }
-    const bool use_deriv = sel && deriv_matched && sel->nderiv() > 0;
     int ns = static_cast<int>(picked.cols());
     int k, s, bs, c;
     int bs1, s1, s2, lasts;
     [[maybe_unused]] int bs2; // only reported in DEBUG builds
     InvRawBufDef* this_buf;
     float* values;
-    RowMajorMatrixXf deriv_vals;
     Eigen::VectorXf dc;
     float dc_offset;
-    int deriv_ns = 0;
-    int nderiv = 0;
     int filter_was;
 
     if (!filter->filter_on)
-        return pick_data_proj(sel, firsts, picked);
+        return pick_data_proj(picks, firsts, picked);
 
-    if (sel) {
+    if (picks) {
         for (s = 0; s < ns; s++)
-            for (c = 0; c < sel->nchan(); c++)
+            for (c = 0; c < nrow; c++)
                 picked(c, s) = 0.0;
     } else {
         for (s = 0; s < ns; s++)
@@ -1076,50 +1046,24 @@ int InvRawData::pick_data_filt(InvChSelection* sel, int firsts, Eigen::Ref<RowMa
         /*
          * Then filter all relevant channels (not stimuli)
          */
-        if (sel) {
-            for (c = 0; c < sel->nchan(); c++) {
-                if (sel->pick[c] >= 0) {
-                    if (!this_buf->ch_filtered[sel->pick[c]]) {
+        if (picks) {
+            for (c = 0; c < nrow; c++) {
+                if ((*picks)[c] >= 0) {
+                    if (!this_buf->ch_filtered[(*picks)[c]]) {
                         /*
                  * Do not filter stimulus channels
                  */
                         dc_offset = 0.0;
-                        if (info->chInfo[sel->pick[c]].kind == FIFFV_STIM_CH)
+                        if (info->chInfo[(*picks)[c]].kind == FIFFV_STIM_CH)
                             filter->filter_on = false;
                         else if (dc.size() > 0)
-                            dc_offset = dc[sel->pick[c]];
-                        if (mne_apply_filter(*filter, filter_data.get(), this_buf->vals.row(sel->pick[c]).data(), this_buf->ns, true,
-                                             dc_offset, info->chInfo[sel->pick[c]].kind) != OK) {
+                            dc_offset = dc[(*picks)[c]];
+                        if (mne_apply_filter(*filter, filter_data.get(), this_buf->vals.row((*picks)[c]).data(), this_buf->ns, true,
+                                             dc_offset, info->chInfo[(*picks)[c]].kind) != OK) {
                             filter->filter_on = filter_was;
                             return FAIL;
                         }
-                        this_buf->ch_filtered[sel->pick[c]] = true;
-                        filter->filter_on = filter_was;
-                    }
-                }
-            }
-            /*
-           * Also check channels included in derivations if they are used
-           */
-            if (use_deriv) {
-                InvDeriv* der = deriv_matched.get();
-                for (c = 0; c < der->deriv_data->ncol(); c++) {
-                    if (der->in_use[c] > 0 &&
-                        !this_buf->ch_filtered[c]) {
-                        /*
-                 * Do not filter stimulus channels
-                 */
-                        dc_offset = 0.0;
-                        if (info->chInfo[c].kind == FIFFV_STIM_CH)
-                            filter->filter_on = false;
-                        else if (dc.size() > 0)
-                            dc_offset = dc[c];
-                        if (mne_apply_filter(*filter, filter_data.get(), this_buf->vals.row(c).data(), this_buf->ns, true,
-                                             dc_offset, info->chInfo[c].kind) != OK) {
-                            filter->filter_on = filter_was;
-                            return FAIL;
-                        }
-                        this_buf->ch_filtered[c] = true;
+                        this_buf->ch_filtered[(*picks)[c]] = true;
                         filter->filter_on = filter_was;
                     }
                 }
@@ -1172,30 +1116,12 @@ int InvRawData::pick_data_filt(InvChSelection* sel, int firsts, Eigen::Ref<RowMa
         /*
          * Then pick data from all relevant channels
          */
-        if (sel) {
-            if (use_deriv) {
-                /*
-             * Compute derived data if we need it
-             */
-                if (deriv_ns < this_buf->ns || nderiv != deriv_matched->deriv_data->nrow()) {
-                    deriv_vals.resize(deriv_matched->deriv_data->nrow(), this_buf->ns);
-                    nderiv = deriv_matched->deriv_data->nrow();
-                    deriv_ns = this_buf->ns;
-                }
-                if (mne_sparse_mat_mult2(&deriv_matched->deriv_data->data, this_buf->vals, deriv_vals) == FAIL)
-                    return FAIL;
-            }
-            for (c = 0; c < sel->nchan(); c++) {
-                /*
-             * First the ordinary channels
-             */
-                if (sel->pick[c] >= 0) {
-                    values = this_buf->vals.row(sel->pick[c]).data();
+        if (picks) {
+            for (c = 0; c < nrow; c++) {
+                if ((*picks)[c] >= 0) {
+                    values = this_buf->vals.row((*picks)[c]).data();
                     for (s = s1, bs = bs1; s < s2; s++, bs++)
                         picked(c, s) += values[bs];
-                } else if (sel->pick_deriv[c] >= 0 && deriv_matched) {
-                    for (s = s1, bs = bs1; s < s2; s++, bs++)
-                        picked(c, s) += deriv_vals(sel->pick_deriv[c], bs);
                 }
             }
         } else {
@@ -1452,19 +1378,3 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name, int omit_sk
 }
 
 //=============================================================================================================
-
-int InvRawData::attachDerivations(const InvDerivSet& derivations, bool keepPrevious)
-{
-    if (!keepPrevious || !deriv) {
-        deriv = std::make_unique<InvDerivSet>();
-    }
-    deriv->append(derivations);
-    deriv_matched = deriv->match(ch_names);
-    if (!deriv_matched) {
-        mne::Log::info("No derivations are valid for these raw data.");
-        return 0;
-    }
-    const int nvalid = deriv_matched->validate(info->chInfo);
-    mne::Log::info("{} of {} of the matched derivations are valid for these raw data.", nvalid, deriv_matched->deriv_data->nrow());
-    return nvalid;
-}

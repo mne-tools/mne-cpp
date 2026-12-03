@@ -43,20 +43,8 @@
       "header": "src/libs/mne/fwd/fwd_named_matrix.h"
     },
     {
-      "name": "InvChSelection",
-      "header": "src/libs/mne/inv/inv_ch_selection.h"
-    },
-    {
       "name": "InvCovMatrix",
       "header": "src/libs/mne/inv/inv_cov_matrix.h"
-    },
-    {
-      "name": "InvDeriv",
-      "header": "src/libs/mne/inv/inv_deriv.h"
-    },
-    {
-      "name": "InvDerivSet",
-      "header": "src/libs/mne/inv/inv_deriv_set.h"
     },
     {
       "name": "InvFilterDef",
@@ -85,10 +73,6 @@
     {
       "name": "InvRawInfo",
       "header": "src/libs/mne/inv/inv_raw_info.h"
-    },
-    {
-      "name": "InvSparseNamedMatrix",
-      "header": "src/libs/mne/inv/inv_sparse_named_matrix.h"
     }
   ]
 }

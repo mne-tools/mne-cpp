@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     April, 2026
- * @brief    Tests for InvChSelection, InvFilterDef, and CovDescription data types.
+ * @brief    Tests for the channel matching of InvRawData, InvFilterDef, and CovDescription data types.
  */
 
 //=============================================================================================================
@@ -16,9 +16,8 @@
 
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/inv/inv_ch_selection.h>
-#include <mne/inv/inv_deriv.h>
-#include "../common/scoped_log_capture.h"
+#include <mne/channels/channel_selection.h>
+#include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/core/covariance_description.h>
 
@@ -41,74 +40,10 @@ class TestMNEChannelSelection : public QObject
 private slots:
 
     //=========================================================================================================
-    // InvChSelection tests
+    // InvRawData::match_channels tests
     //=========================================================================================================
 
-    void testChSelectionDefaults()
-    {
-        InvChSelection sel;
-        QCOMPARE(sel.name, QString());
-        QVERIFY(sel.chdef.empty());
-        QVERIFY(sel.chspick.empty());
-        QVERIFY(sel.chspick_nospace.empty());
-        QCOMPARE(sel.pick.size(), 0);
-        QCOMPARE(sel.pick_deriv.size(), 0);
-        QCOMPARE(sel.nderiv(), 0);
-        QCOMPARE(sel.ch_kind.size(), 0);
-        QCOMPARE(sel.nchan(), 0);
-        QCOMPARE(sel.kind, 0);
-    }
-
-    void testChSelectionAssignment()
-    {
-        InvChSelection sel;
-        sel.name = "Frontal";
-        sel.chdef.push_back("MEG 01*");
-        sel.chdef.push_back("MEG 02*");
-
-        sel.chspick.push_back("MEG 0111");
-        sel.chspick.push_back("MEG 0112");
-        sel.chspick.push_back("MEG 0211");
-        sel.chspick.push_back("MEG 0212");
-        sel.chspick_nospace.push_back("MEG 0111");
-        sel.chspick_nospace.push_back("MEG 0112");
-        sel.chspick_nospace.push_back("MEG 0211");
-        sel.chspick_nospace.push_back("MEG 0212");
-
-        sel.pick.resize(4);
-        sel.pick << 0, 1, 2, 3;
-
-        sel.ch_kind.resize(4);
-        sel.ch_kind.setConstant(1); // FIFFV_MEG_CH kind
-
-        QCOMPARE(sel.name, QString("Frontal"));
-        QCOMPARE(sel.chdef.size(), 2);
-        QCOMPARE(sel.nchan(), 4);
-        QCOMPARE(sel.chspick.size(), 4);
-        QCOMPARE(sel.ch_kind.size(), 4);
-        QCOMPARE(sel.ch_kind(0), 1);
-        QCOMPARE(sel.ch_kind(3), 1);
-    }
-
-    void testChSelectionCopy()
-    {
-        InvChSelection orig;
-        orig.name = "TestSelection";
-        orig.chdef.push_back("EEG*");
-        orig.chspick = {"EEG 001", "EEG 002", "EEG 003"};
-
-        InvChSelection copy = orig;
-        QCOMPARE(copy.name, QString("TestSelection"));
-        QCOMPARE(copy.nchan(), 3);
-        QCOMPARE(copy.chdef.size(), 1);
-        QCOMPARE(copy.chdef.at(0), QString("EEG*"));
-
-        // Modify copy, verify original unchanged
-        copy.name = "Modified";
-        QCOMPARE(orig.name, QString("TestSelection"));
-    }
-
-    void testChSelectionAssignChannels()
+    void testMatchChannels()
     {
         std::vector<mne::ChannelInfo> chs(4);
         chs[0].ch_name = "MEG0113";
@@ -120,59 +55,18 @@ private slots:
         chs[3].ch_name = "STI 014";
         chs[3].kind = FIFFV_STIM_CH;
 
-        // Like MNE-C, a definition matches ignoring case and its own spaces, and by the part of a name before a dash
-        auto sel = InvChSelection::these("fit", StringList{"MEG 0113", "EEG 001", "EOG", "MISSING"});
-        QCOMPARE(sel.kind, MNE_CH_SELECTION_USER);
-        QCOMPARE(sel.assign_channels(chs), 3);
-        QCOMPARE(sel.pick, Eigen::Vector4i(0, 1, 2, -1));
-        QCOMPARE(sel.ch_kind, Eigen::Vector4i(FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_EOG_CH, -1));
-        QCOMPARE(sel.pick_deriv, Eigen::Vector4i::Constant(-1));
-        QCOMPARE(sel.nderiv(), 0);
-
-        // The derived channels are those picked from the derivations
-        sel.pick_deriv << -1, -1, 0, 1;
-        QCOMPARE(sel.nderiv(), 2);
-        QCOMPARE(sel.chspick_nospace[0], std::string("MEG0113"));
+        // Like MNE-C, a channel matches ignoring case and its own spaces, and by the part of a name before a dash
+        const ChannelSelection sel{"fit", {"MEG 0113", "EEG 001", "EOG", "MISSING"}};
+        QCOMPARE(InvRawData::match_channels(sel, chs), Eigen::Vector4i(0, 1, 2, -1));
 
         // The spaces of the recorded name are kept, as in MNE-C
         chs[0].ch_name = "MEG 0113";
-        auto spaceless = InvChSelection::these("fit", StringList{"MEG0113"});
-        QCOMPARE(spaceless.assign_channels(chs), 0);
-    }
+        QCOMPARE(InvRawData::match_channels(ChannelSelection{"fit", {"MEG0113"}}, chs), Eigen::VectorXi::Constant(1, -1));
 
-    void testChSelectionAssignDerivations()
-    {
-        // Like MNE-C, a definition that names no recorded channel may name a valid derivation instead
-        std::vector<mne::ChannelInfo> chs(2);
-        chs[0].ch_name = "MEG 0113";
-        chs[0].kind = FIFFV_MEG_CH;
-        chs[1].ch_name = "EEG 001";
-        chs[1].kind = FIFFV_EEG_CH;
-
-        InvDeriv deriv;
-        deriv.deriv_data = std::make_unique<InvSparseNamedMatrix>();
-        deriv.deriv_data->rowlist = {"EEG-AVG", "Bipolar", "Broken"};
-        deriv.valid = Eigen::Vector3i(1, 1, 0);
-        deriv.chs.resize(3);
-        deriv.chs[0].kind = FIFFV_EEG_CH;
-        deriv.chs[1].kind = FIFFV_EOG_CH;
-        deriv.chs[2].kind = FIFFV_EEG_CH;
-
-        ScopedLogCapture capture;
-        auto sel = InvChSelection::these("deriv", StringList{"MEG 0113", "eeg-avg", "BIPOLAR", "Broken", "Nothing"});
-        QCOMPARE(sel.assign_channels(chs, &deriv), 1);
-        QCOMPARE(sel.pick, (Eigen::VectorXi(5) << 0, -1, -1, -1, -1).finished());
-        QCOMPARE(sel.pick_deriv, (Eigen::VectorXi(5) << -1, 0, 1, -1, -1).finished());
-        QCOMPARE(sel.ch_kind, (Eigen::VectorXi(5) << FIFFV_MEG_CH, FIFFV_EEG_CH, FIFFV_EOG_CH, -1, -1).finished());
-        QCOMPARE(sel.nderiv(), 2);
-        QVERIFY(capture.contains(mne::Log::Level::Info, "Selection \"deriv\" has 2 matched derived channels."));
-
-        // A recorded channel wins over a derivation of the same name
-        chs[1].ch_name = "Bipolar";
-        auto recorded = InvChSelection::these("deriv", StringList{"BIPOLAR"});
-        QCOMPARE(recorded.assign_channels(chs, &deriv), 1);
-        QCOMPARE(recorded.pick(0), 1);
-        QCOMPARE(recorded.pick_deriv(0), -1);
+        // An exact match wins over a match before a dash; an empty selection picks nothing
+        chs[2].ch_name = "EEG 001";
+        QCOMPARE(InvRawData::match_channels(ChannelSelection{"fit", {"eeg 001"}}, chs), Eigen::VectorXi::Constant(1, 2));
+        QCOMPARE(InvRawData::match_channels(ChannelSelection{}, chs).size(), 0);
     }
 
     //=========================================================================================================

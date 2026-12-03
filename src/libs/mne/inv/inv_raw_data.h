@@ -32,9 +32,6 @@
 #include "inv_proj_op.h"
 #include "sss_info.h"
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
-#include "inv_deriv.h"
-#include "inv_deriv_set.h"
-#include "inv_ch_selection.h"
 #include "inv_filter_def.h"
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -53,6 +50,7 @@
 #include <string>
 #include <string_view>
 #include <memory>
+#include <span>
 #include <vector>
 
 //=============================================================================================================
@@ -76,6 +74,7 @@ inline constexpr const char* MNE_ENV_TRIGGER_CH = "MNE_TRIGGER_CH_NAME";
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
+struct ChannelSelection;
 struct InvRingBuffer;
 struct InvFilterData;
 
@@ -154,31 +153,31 @@ public:
     int compensate_buffer(InvRawBufDef* buf);
 
     /**
-     * Extract raw data samples for selected channels (including derived
-     * channels) with compensation applied, zero-padding or edge-extending
-     * as needed at boundaries.
+     * Extract raw data samples for selected channels with compensation
+     * applied, zero-padding or edge-extending as needed at boundaries.
      *
-     * @param[in]  sel      Channel selection descriptor.
+     * @param[in]  picks    Channel indices from match_channels() (rows of channels not found stay
+     *                      untouched), or nullptr for all channels.
      * @param[in]  firsts   First sample index (absolute).
      * @param[out] picked   One row per selected channel (or per channel without a selection) and one
      *                      column per sample; a buffer with the wrong number of rows is refused.
      *
      * @return OK on success, FAIL on error.
      */
-    int pick_data(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
+    int pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
 
     /**
      * Extract raw data with SSP projection applied to each time sample
      * before channel selection.
      *
-     * @param[in]  sel      Channel selection descriptor.
+     * @param[in]  picks    Channel indices from match_channels(), or nullptr for all channels.
      * @param[in]  firsts   First sample index (absolute).
      * @param[out] picked   One row per selected channel (or per channel without a selection) and one
      *                      column per sample; a buffer with the wrong number of rows is refused.
      *
      * @return OK on success, FAIL on error.
      */
-    int pick_data_proj(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
+    int pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
 
     /**
      * Load a single filter-sized buffer by picking projected unfiltered data
@@ -195,14 +194,14 @@ public:
      * applying the frequency-domain filter per channel (skipping stimulus
      * channels), and accumulating overlapping results.
      *
-     * @param[in]  sel      Channel selection descriptor.
+     * @param[in]  picks    Channel indices from match_channels(), or nullptr for all channels.
      * @param[in]  firsts   First sample index (absolute).
      * @param[out] picked   One row per selected channel (or per channel without a selection) and one
      *                      column per sample; a buffer with the wrong number of rows is refused.
      *
      * @return OK on success, FAIL on error.
      */
-    int pick_data_filt(InvChSelection* sel, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
+    int pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
 
     /**
      * Open a raw FIFF file with explicit compensation grade.
@@ -235,16 +234,29 @@ public:
 
     //=========================================================================================================
     /**
-     * Attaches channel derivations (MNE-C @c mne_raw_attach_derivations): merges them into deriv,
-     * matches the merged set to the channels of the file into deriv_matched and validates it
-     * against the channel info.
+     * Finds the channels of a selection in the channel list as MNE-C @c mne_ch_selection_assign_chs:
+     * names match case-insensitively, also without spaces, and finally a channel name matches up to
+     * its first dash.
      *
-     * @param[in] derivations    The derivations to add.
-     * @param[in] keepPrevious   Keep the derivations attached before instead of replacing them.
+     * @param[in] sel   The channel selection.
+     * @param[in] chs   The channels of the data.
      *
-     * @return The number of derived channels that are valid for these data.
+     * @return For each channel of the selection its index in @p chs, -1 if it is not there.
+     *
+     * @since 3.0.0
      */
-    int attachDerivations(const InvDerivSet& derivations, bool keepPrevious = false);
+    static Eigen::VectorXi match_channels(const mne::ChannelSelection& sel, std::span<const mne::ChannelInfo> chs);
+
+private:
+    //=========================================================================================================
+    /**
+     * The names of the picked channels.
+     *
+     * @param[in] picks   Channel indices, -1 for channels that are not there.
+     *
+     * @return The names of the channels with an index.
+     */
+    StringList picked_names(const Eigen::VectorXi& picks) const;
 
 public:
     std::string filename;                         /**< Path to the raw FIFF file. */
@@ -273,8 +285,6 @@ public:
     Eigen::VectorXf offsets;                      /**< DC offset corrections for display. */
     std::unique_ptr<InvRingBuffer> ring;          /**< Ring buffer for raw data. */
     std::unique_ptr<InvRingBuffer> filt_ring;     /**< Ring buffer for filtered data. */
-    std::unique_ptr<mne::InvDerivSet> deriv;      /**< Derivation data definitions. */
-    std::unique_ptr<mne::InvDeriv> deriv_matched; /**< Derivation data matched to this raw data. */
 };
 
 //=============================================================================================================
