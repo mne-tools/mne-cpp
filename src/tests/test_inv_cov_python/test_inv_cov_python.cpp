@@ -7,10 +7,10 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Cross validates InvCovMatrix reading, projection, regularisation and whitening against mne-python.
+ * @brief    Cross validates the noise covariance of the dipole fit (projection, regularisation and whitening) against mne-python.
  *
- * InvCovMatrix is the noise model of the dipole fit and the MNE-C style
- * inverse code; whatever it gets wrong shows up in the whitened data. The
+ * The noise covariance is the noise model of the dipole fit; whatever its
+ * preparation gets wrong shows up in the whitened data. The
  * expected values are squared norms of whitened data, x^T C^+ x, from
  * mne-python / numpy on the same files:
  *
@@ -23,16 +23,16 @@
  *   sum(x ** 2 / diag(C))                                           # diagonal only
  *   sum(y ** 2 / diag(adhoc)), y = ev.data[:, 200]                  # grad 5e-13, mag 20e-15
  *
- * The precomputed-eigen and diagonal files are written by Covariance and read
- * back through InvCovMatrix::read, so the reader's handling of
- * FIFF_MNE_COV_EIGENVALUES/EIGENVECTORS and FIFF_MNE_COV_DIAG is exercised too.
+ * The precomputed-eigen and diagonal files are written by write_cov and read
+ * back through read_cov, so a decomposition read with the covariance and
+ * FIFF_MNE_COV_DIAG are exercised too.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/detail/noise_covariance.h>
 #include <mne/base/string_utils.h>
 #include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/core/covariance.h>
@@ -63,6 +63,8 @@
 #include <algorithm>
 #include <functional>
 #include <memory>
+#include <optional>
+#include <vector>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -84,7 +86,7 @@ constexpr double kMahalanobisAdHoc = 36555.704660402494;
 
 //=============================================================================================================
 /**
- * Cross validates InvCovMatrix against mne-python.
+ * Cross validates the noise covariance of the dipole fit against mne-python.
  */
 class TestMneCovPython : public QObject
 {
@@ -100,8 +102,9 @@ private slots:
     void rejectsBadInput();
 
 private:
-    std::unique_ptr<InvCovMatrix> projectedNoise() const;
-    double whitenedNorm2(const InvCovMatrix& cov, const VectorXf& data) const;
+    std::optional<Covariance> projectedNoise() const;
+    static double whitenedNorm2(const Covariance& cov, const VectorXf& data);
+    static int leadingZeros(const Covariance& cov);
 
     QString m_covPath;
     QTemporaryDir m_dir;
@@ -110,6 +113,7 @@ private:
     VectorXf m_raw;
     VectorXf m_projected;
     std::unique_ptr<InvProjOp> m_proj;
+    MatrixXd m_projector;
 };
 
 //=============================================================================================================
@@ -142,50 +146,56 @@ void TestMneCovPython::initTestCase()
     m_projected = m_raw;
     QVERIFY(m_proj->project_vector(m_projected, true));
     QVERIFY(std::abs(m_projected.cast<double>().norm() - 8.34902414341237e-11) < 1e-6 * 8.34902414341237e-11);
+    const MatrixXd u = m_proj->proj_data.cast<double>();
+    m_projector = MatrixXd::Identity(u.cols(), u.cols()) - u.transpose() * u;
 }
 
 //=============================================================================================================
 
-std::unique_ptr<InvCovMatrix> TestMneCovPython::projectedNoise() const
+std::optional<Covariance> TestMneCovPython::projectedNoise() const
 {
-    auto cov = InvCovMatrix::read(m_covPath.toStdU16String(), FIFFV_MNE_NOISE_COV);
+    auto cov = read_cov(m_covPath.toStdU16String());
     if (!cov)
-        return nullptr;
-    auto picked = cov->pick_chs_omit(m_names, false, m_evoked.info.chs);
-    if (!picked || !m_proj->apply_cov(*picked) || picked->classify_channels(m_evoked.info.chs, static_cast<int>(m_names.size())) != 0)
-        return nullptr;
+        return std::nullopt;
+    auto picked = detail::pick_noise_cov(*cov, m_names, false, m_evoked.info.chs);
+    if (!picked || !detail::project_noise_cov(*picked, m_projector) || !detail::classify_noise_channels(*picked, std::span(m_evoked.info.chs).first(m_names.size())))
+        return std::nullopt;
     return picked;
 }
 
-double TestMneCovPython::whitenedNorm2(const InvCovMatrix& cov, const VectorXf& data) const
+double TestMneCovPython::whitenedNorm2(const Covariance& cov, const VectorXf& data)
 {
-    VectorXf in = data;
-    VectorXf out(data.size());
-    if (cov.whiten_vector(in, out, static_cast<int>(data.size())) != 0)
+    const MatrixXd whitener = detail::noise_whitener(cov);
+    if (whitener.cols() != data.size())
         return -1.0;
-    return out.cast<double>().squaredNorm();
+    return (whitener * data.cast<double>()).squaredNorm();
+}
+
+int TestMneCovPython::leadingZeros(const Covariance& cov)
+{
+    int nzero = 0;
+    while (nzero < cov.eig.size() && cov.eig[nzero] <= 0.0)
+        ++nzero;
+    return nzero;
 }
 
 //=============================================================================================================
 
 void TestMneCovPython::readsHeader()
 {
-    auto cov = InvCovMatrix::read(m_covPath.toStdU16String(), FIFFV_MNE_NOISE_COV);
+    auto cov = read_cov(m_covPath.toStdU16String());
     QVERIFY(cov);
-    QCOMPARE(cov->ncov, 366);
+    QCOMPARE(cov->dim, 366);
     QCOMPARE(cov->nfree, 15972);
     // Name lists are read without spaces (see test_core_covariance_python).
     QCOMPARE(cov->bads, StringList({"MEG 2443", "EEG 053"}));
-    QVERIFY(!cov->is_diag());
-    QVERIFY(cov->proj);
-    QCOMPARE(cov->proj->items.size(), std::size_t{4});
+    QVERIFY(!cov->diag);
+    QCOMPARE(cov->projs.size(), std::size_t{4});
 
-    // np.tril(cov.data).sum(): the packed lower triangle.
-    QVERIFY(std::abs(cov->cov.sum() - 5.77960081287843e-10) < 1e-9 * 5.77960081287843e-10);
-    double trace = 0.0;
-    for (int k = 0; k < cov->ncov; ++k)
-        trace += cov->cov[InvCovMatrix::lt_packed_index(k, k)];
-    QVERIFY(std::abs(trace - 1.1556972519969712e-09) < 1e-9 * 1.1556972519969712e-09);
+    // np.tril(cov.data).sum(): the lower triangle, which the file stores.
+    const double lower = MatrixXd(cov->data.triangularView<Lower>()).sum();
+    QVERIFY(std::abs(lower - 5.77960081287843e-10) < 1e-9 * 5.77960081287843e-10);
+    QVERIFY(std::abs(cov->data.trace() - 1.1556972519969712e-09) < 1e-9 * 1.1556972519969712e-09);
 }
 
 //=============================================================================================================
@@ -211,12 +221,12 @@ void TestMneCovPython::whitensProjected()
     auto cov = projectedNoise();
     QVERIFY(cov);
     if (reg > 0.0)
-        cov->regularize(Vector3f(static_cast<float>(reg), static_cast<float>(reg), 0.0f));
+        detail::regularize_noise_cov(*cov, Vector3f(static_cast<float>(reg), static_cast<float>(reg), 0.0f));
     if (mode == "diag")
-        cov->revert_to_diag();
-    QCOMPARE(cov->decompose_eigen(), 0);
+        detail::revert_noise_cov_to_diag(*cov);
+    QVERIFY(detail::decompose_noise_cov(*cov));
     if (mode == "eigen" && reg == 0.0)
-        QCOMPARE(cov->nzero, 3);
+        QCOMPARE(leadingZeros(*cov), 3);
 
     const double norm2 = whitenedNorm2(*cov, m_projected);
     QVERIFY2(std::abs(norm2 - expected) < 1e-4 * expected,
@@ -235,12 +245,12 @@ void TestMneCovPython::readsPrecomputedEigen()
     const QString path = m_dir.filePath("eig-cov.fif");
     QVERIFY(write_cov(path.toStdString(), prepared));
 
-    auto read = InvCovMatrix::read(path.toStdU16String(), prepared.kind);
+    auto read = read_cov(path.toStdU16String());
     QVERIFY(read);
-    QCOMPARE(static_cast<int>(read->lambda.size()), 305);
-    QCOMPARE(static_cast<int>(read->eigen.rows()), 305);
-    QCOMPARE(read->nzero, 3);
-    QCOMPARE(read->decompose_eigen(), 0);
+    QCOMPARE(static_cast<int>(read->eig.size()), 305);
+    QCOMPARE(static_cast<int>(read->eigvec.rows()), 305);
+    QCOMPARE(leadingZeros(*read), 3);
+    QVERIFY(detail::decompose_noise_cov(*read)); // the decomposition read with the matrix is kept
 
     const double norm2 = whitenedNorm2(*read, m_projected);
     QVERIFY2(std::abs(norm2 - kMahalanobisPinv) < 1e-4 * kMahalanobisPinv,
@@ -270,110 +280,68 @@ void TestMneCovPython::readsDiagonal()
     const QString path = m_dir.filePath("diag-cov.fif");
     QVERIFY(write_cov(path.toStdString(), adHoc));
 
-    auto read = InvCovMatrix::read(path.toStdU16String(), FIFFV_MNE_NOISE_COV);
+    auto read = read_cov(path.toStdU16String());
     QVERIFY(read);
-    QVERIFY(read->is_diag());
-    QCOMPARE(read->ncov, 305);
-    QCOMPARE(read->decompose_eigen(), 0);
+    QVERIFY(read->diag);
+    QCOMPARE(read->dim, 305);
+    QVERIFY(detail::decompose_noise_cov(*read));
 
     const double norm2 = whitenedNorm2(*read, m_raw);
     QVERIFY2(std::abs(norm2 - kMahalanobisAdHoc) < 1e-4 * kMahalanobisAdHoc,
              qPrintable(QStringLiteral("x^T C^-1 x = %1").arg(norm2, 0, 'g', 12)));
 
-    auto dup = read->dup();
-    QVERIFY(dup->is_diag());
-    QCOMPARE(dup->decompose_eigen(), 0);
-    QVERIFY(std::abs(whitenedNorm2(*dup, m_raw) - norm2) < 1e-9 * norm2);
+    // Picking all channels keeps the diagonal form
+    const auto picked = detail::pick_noise_cov(*read, m_names, true);
+    QVERIFY(picked && picked->diag);
+    QVERIFY(std::abs(whitenedNorm2(*picked, m_raw) - norm2) < 1e-9 * norm2);
 }
 
 //=============================================================================================================
 
 void TestMneCovPython::rejectsBadInput()
 {
-    auto cov = InvCovMatrix::read(m_covPath.toStdU16String(), FIFFV_MNE_NOISE_COV);
+    auto cov = read_cov(m_covPath.toStdU16String());
     QVERIFY(cov);
-    QVERIFY(!cov->pick_chs_omit(StringList{"NOT A CHANNEL"}, false));
-    QVERIFY(!cov->pick_chs_omit(StringList{}, false));
+    QVERIFY(!detail::pick_noise_cov(*cov, StringList{"NOT A CHANNEL"}, false));
+    QVERIFY(!detail::pick_noise_cov(*cov, StringList{}, false));
     // The channel infos describe the picked names one by one; fewer of them are refused, not overrun
     const StringList two{m_names[0], m_names[1]};
-    QVERIFY(!cov->pick_chs_omit(two, true, std::span(m_evoked.info.chs).first(1)));
-    const auto picked = cov->pick_chs_omit(two, true, std::span(m_evoked.info.chs).first(2));
+    QVERIFY(!detail::pick_noise_cov(*cov, two, true, std::span(m_evoked.info.chs).first(1)));
+    const auto picked = detail::pick_noise_cov(*cov, two, true, std::span(m_evoked.info.chs).first(2));
     QVERIFY(picked);
     QCOMPARE(picked->names, two);
 
-    VectorXf data = VectorXf::Zero(10);
-    VectorXf out(10);
-    QVERIFY(cov->whiten_vector(data, out, 10) != 0);
-    QVERIFY(cov->add_inv() != 0);
-    QVERIFY(cov->condition(1e-6f, -1) != 0);
+    // A full covariance whitens only when decomposed, and decomposes only when classified
+    QCOMPARE(detail::noise_whitener(*cov).size(), Index{0});
+    QVERIFY(!detail::decompose_noise_cov(*cov));
+    QVERIFY(!read_cov(m_dir.filePath("missing-cov.fif").toStdU16String()));
 
-    QVERIFY(!InvCovMatrix::read(m_covPath.toStdU16String(), 99));
-    QVERIFY(!InvCovMatrix::read(m_dir.filePath("missing-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV));
-
-    // Hand-written covariance blocks, read as MNE-C mne_read_cov does: float data is accepted, all-zero
-    // double data, a data tag of another type, missing data, a wrong name count or eigenvalues without
-    // eigenvectors are not
-    const auto covFile = [this](const QString& name, const std::function<void(FIFFStream&)>& body, bool block = true) -> std::filesystem::path {
-        QFile file(m_dir.filePath(name));
-        if (!file.open(QIODevice::WriteOnly))
-            return {};
+    // Hand-written covariance blocks: float data is accepted
+    const auto covFile = [this](const QString& name, const std::function<void(FIFFStream&)>& body) -> std::filesystem::path {
         auto stream = FIFFStream::start_file(m_dir.filePath(name).toStdU16String());
-        if (block)
-            stream->start_block(FIFFB_MNE_COV);
+        stream->start_block(FIFFB_MNE_COV);
         const fiff_int_t kind = FIFFV_MNE_NOISE_COV;
         stream->write_int(FIFF_MNE_COV_KIND, &kind);
         body(*stream);
-        if (block)
-            stream->end_block(FIFFB_MNE_COV);
+        stream->end_block(FIFFB_MNE_COV);
         stream->end_file();
-        return file.fileName().toStdU16String();
+        return m_dir.filePath(name).toStdU16String();
     };
     const fiff_int_t three = 3;
     const float floats[6] = {1.0f, 0.0f, 2.0f, 0.0f, 0.0f, 3.0f};
-    const double zeros[6] = {};
-    const fiff_int_t ints[6] = {1, 0, 2, 0, 0, 3};
     const auto dim = [&](FIFFStream& s) {
         s.write_int(FIFF_MNE_COV_DIM, &three);
     };
-    QVERIFY(!InvCovMatrix::read(covFile("nocov.fif", dim, false), FIFFV_MNE_NOISE_COV));
-    QVERIFY(!InvCovMatrix::read(covFile("nodim.fif", [](FIFFStream&) {}), FIFFV_MNE_NOISE_COV));
-    QVERIFY(!InvCovMatrix::read(covFile("nodata.fif", dim), FIFFV_MNE_NOISE_COV));
-    QVERIFY(!InvCovMatrix::read(covFile("names.fif", [&](FIFFStream& s) {
-                                    dim(s);
-                                    s.write_name_list(FIFF_MNE_ROW_NAMES, {"A", "B"});
-                                }),
-                                FIFFV_MNE_NOISE_COV));
-    for (const fiff_int_t tag : {FIFF_MNE_COV_DIAG, FIFF_MNE_COV}) {
-        auto floatCov = InvCovMatrix::read(covFile("float.fif", [&](FIFFStream& s) {
-                                               dim(s);
-                                               s.write_float(tag, floats, tag == FIFF_MNE_COV ? 6 : 3);
-                                           }),
-                                           FIFFV_MNE_NOISE_COV);
-        QVERIFY(floatCov);
-        QCOMPARE(bool(floatCov->is_diag()), tag == FIFF_MNE_COV_DIAG);
-        QCOMPARE(floatCov->ncov, 3);
-        QVERIFY(!InvCovMatrix::read(covFile("zero.fif", [&](FIFFStream& s) {
-                                        dim(s);
-                                        s.write_double(tag, zeros, tag == FIFF_MNE_COV ? 6 : 3);
-                                    }),
-                                    FIFFV_MNE_NOISE_COV));
-        if (tag == FIFF_MNE_COV_DIAG) {
-            QVERIFY(!InvCovMatrix::read(covFile("int.fif", [&](FIFFStream& s) {
-                                            dim(s);
-                                            s.write_int(tag, ints, 3);
-                                        }),
-                                        FIFFV_MNE_NOISE_COV));
-        }
-    }
     // An EEG, a magnetometer and an unclassified channel; a user-selected rank of one keeps the largest component
-    auto named = InvCovMatrix::read(covFile("named.fif", [&](FIFFStream& s) {
-                                        dim(s);
-                                        s.write_name_list(FIFF_MNE_ROW_NAMES, {"E", "M", "X"});
-                                        s.write_float(FIFF_MNE_COV, floats, 6);
-                                    }),
-                                    FIFFV_MNE_NOISE_COV);
+    auto named = read_cov(covFile("named.fif", [&](FIFFStream& s) {
+        dim(s);
+        s.write_name_list(FIFF_MNE_ROW_NAMES, {"E", "M", "X"});
+        s.write_float(FIFF_MNE_COV, floats, 6);
+    }));
     QVERIFY(named);
-    QVERIFY(named->classify_channels({}, 0) != 0);
+    QVERIFY(!named->diag);
+    QCOMPARE(named->dim, 3);
+    QVERIFY(!detail::classify_noise_channels(*named, {}));
     std::vector<ChannelInfo> chs(3);
     chs[0].ch_name = "E";
     chs[0].kind = FIFFV_EEG_CH;
@@ -382,17 +350,9 @@ void TestMneCovPython::rejectsBadInput()
     chs[1].unit = FIFF_UNIT_T;
     chs[2].ch_name = "X";
     chs[2].kind = FIFFV_MISC_CH;
-    QCOMPARE(named->classify_channels(chs, 3), 0);
-    QCOMPARE(named->decompose_eigen_small(-1.0f, 1), 0);
-    QCOMPARE(named->nzero, 2);
-
-    const double lambda[3] = {0.0, 1.0, 2.0};
-    QVERIFY(!InvCovMatrix::read(covFile("noeigvec.fif", [&](FIFFStream& s) {
-                                    dim(s);
-                                    s.write_float(FIFF_MNE_COV, floats, 6);
-                                    s.write_double(FIFF_MNE_COV_EIGENVALUES, lambda, 3);
-                                }),
-                                FIFFV_MNE_NOISE_COV));
+    QVERIFY(detail::classify_noise_channels(*named, chs));
+    QVERIFY(detail::decompose_noise_cov(*named, 1));
+    QCOMPARE(leadingZeros(*named), 2);
 }
 
 //=============================================================================================================
@@ -401,5 +361,3 @@ void TestMneCovPython::rejectsBadInput()
 
 QTEST_GUILESS_MAIN(TestMneCovPython)
 #include "test_inv_cov_python.moc"
-
-#include <vector>

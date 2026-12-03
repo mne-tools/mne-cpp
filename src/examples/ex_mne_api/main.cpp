@@ -36,7 +36,6 @@
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/core/covariance_description.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/dipole_fit/inv_filter_def.h>
@@ -466,36 +465,6 @@ int main(int argc, char* argv[])
                  "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
     ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,
                  "InvProjOp/Projection: 4 active SSP vectors like raw.info['projs']");
-
-    //! [mne_cov_matrix_usage]
-    // Whiten one time point of the evoked response with the projected noise covariance
-    QFile aveFile(data + "/MEG/sample/sample_audvis-ave.fif");
-    Evoked ave = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").toStdU16String(), 0, {}, false).value();
-    StringList megNames; // the 305 good MEG channels
-    for (const std::string& name : ave.info.ch_names) {
-        if (name.starts_with("MEG") && !std::ranges::contains(ave.info.bads, name)) {
-            megNames.push_back(name);
-        }
-    }
-    ave = ave.pick_channels(megNames);
-    const int nMeg = static_cast<int>(megNames.size());
-    std::unique_ptr<InvProjOp> aveProj = InvProjOp::make_projection({aveFile.fileName().toStdU16String()}, ave.info.chs).value();
-    aveProj->assign_channels(megNames);
-    VectorXf x = ave.data.col(200).cast<float>(); // t = 133 ms
-    const bool projected = aveProj->make_proj() && aveProj->project_vector(x, true);
-
-    auto noise = InvCovMatrix::read((data + "/MEG/sample/sample_audvis-cov.fif").toStdU16String(), FIFFV_MNE_NOISE_COV);
-    const int ncovFile = noise->ncov;
-    auto noiseMeg = noise->pick_chs_omit(megNames, false, ave.info.chs);
-    const bool covProjected = aveProj->apply_cov(*noiseMeg);
-    noiseMeg->classify_channels(ave.info.chs, nMeg);
-    noiseMeg->decompose_eigen(); // the 3 projected directions become zero eigenvalues
-    VectorXf whitened(nMeg);
-    noiseMeg->whiten_vector(x, whitened, nMeg);
-    //! [mne_cov_matrix_usage]
-    // mne.read_cov: 366 channels, nfree 15972; x^T pinv(P C P) x with P the 3 SSP vectors: 1462.05
-    ok &= expect(projected && covProjected && ncovFile == 366 && noise->nfree == 15972 && !noise->is_diag() && noiseMeg->nzero == 3 && near(whitened.cast<double>().squaredNorm(), 1462.0502702959539, 1e-4),
-                 "InvCovMatrix: projected noise covariance whitens like mne's pseudo-inverse");
 
     //! [ctf_compensation_usage]
     // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)

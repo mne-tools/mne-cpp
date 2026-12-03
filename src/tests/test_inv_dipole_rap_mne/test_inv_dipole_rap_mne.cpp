@@ -757,8 +757,8 @@ void TestInvDipoleRapMne::dipoleFitData_adHocNoise()
     auto noise = DipoleFitData::ad_hoc_noise(nullptr, nullptr,
                                              grad_std, mag_std, eeg_std);
     // No sensors: an empty diagonal covariance
-    QVERIFY(noise);
-    QCOMPARE(noise->ncov, 0);
+    QVERIFY(noise.diag);
+    QCOMPARE(noise.dim, 0);
 }
 
 //=============================================================================================================

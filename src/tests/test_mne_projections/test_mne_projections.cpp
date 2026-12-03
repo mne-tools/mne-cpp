@@ -30,7 +30,7 @@
 #include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/detail/noise_covariance.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
@@ -380,18 +380,26 @@ private slots:
         op.assign_channels(chList);
         QVERIFY(op.make_proj());
 
-        // Create a covariance matrix
-        StringList covNames = colNames;
-        Eigen::VectorXd covDiag = Eigen::VectorXd::Ones(3);
-        InvCovMatrix cov(FIFFV_MNE_NOISE_COV, 3, covNames, covDiag, covDiag, nullptr);
+        // A unit diagonal covariance over the same channels
+        Covariance cov;
+        cov.kind = FIFFV_MNE_NOISE_COV;
+        cov.diag = true;
+        cov.dim = 3;
+        cov.names = colNames;
+        cov.data = Eigen::VectorXd::Ones(3);
 
         // (I - u u^T) I (I - u u^T) with u = (1, 1, 1) / sqrt(3) keeps 2/3 on the diagonal
-        QVERIFY(op.apply_cov(cov));
-        QVERIFY((cov.cov_diag.array() - 2.0 / 3.0).abs().maxCoeff() < 1e-6);
-        QCOMPARE(cov.nproj, 1);
+        const Eigen::MatrixXd u = op.proj_data.cast<double>();
+        const Eigen::MatrixXd proj = Eigen::MatrixXd::Identity(3, 3) - u.transpose() * u;
+        QVERIFY(detail::project_noise_cov(cov, proj));
+        QVERIFY(cov.diag);
+        QVERIFY((cov.data.array() - 2.0 / 3.0).abs().maxCoeff() < 1e-6);
+        QCOMPARE(op.nvec, 1);
 
-        InvCovMatrix other(FIFFV_MNE_NOISE_COV, 3, {"ch1", "ch2", "ch4"}, covDiag, covDiag, nullptr);
-        QVERIFY(!op.apply_cov(other));
+        Covariance other = cov;
+        other.dim = 4;
+        other.data = Eigen::VectorXd::Ones(4);
+        QVERIFY(!detail::project_noise_cov(other, proj));
     }
 
     void cleanupTestCase()

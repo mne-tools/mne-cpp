@@ -33,7 +33,7 @@
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/inv/minimum_norm/snr_estimate.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/detail/noise_covariance.h>
 #include <mne/fwd/forward.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/fwd/source_space/source_spaces.h>
@@ -514,20 +514,20 @@ private slots:
         mne.setRegularization(1.0f / 25.0f);
     }
 
-    // ── InvCovMatrix additional ─────────────────────────────────────────────
+    // ── Noise covariance of the dipole fit ──────────────────────────────────
 
     void testCovMatrixClassifyChannels()
     {
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data not found");
 
-        auto cov = InvCovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
-        QVERIFY(cov != nullptr);
+        auto cov = read_cov(m_sCovFile.toStdU16String());
+        QVERIFY(cov);
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        int result = cov->classify_channels(raw.info.chs, cov->ncov);
-        QCOMPARE(result, 0);
+        QVERIFY(detail::classify_noise_channels(*cov, raw.info.chs));
+        QCOMPARE(cov->chClass.size(), Eigen::Index{cov->dim});
     }
 
     void testCovMatrixRegularize()
@@ -535,29 +535,31 @@ private slots:
         if (!QFile::exists(m_sCovFile))
             QSKIP("Cov file not found");
 
-        auto cov = InvCovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
-        QVERIFY(cov != nullptr);
+        auto cov = read_cov(m_sCovFile.toStdU16String());
+        QVERIFY(cov);
 
         if (!QFile::exists(m_sRawFile))
             QSKIP("Raw file not found");
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
 
-        int rc = cov->classify_channels(raw.info.chs, cov->ncov);
-        QCOMPARE(rc, 0);
+        QVERIFY(detail::classify_noise_channels(*cov, raw.info.chs));
 
-        Eigen::Vector3f regs(0.1f, 0.1f, 0.1f);
-        cov->regularize(regs);
+        const Eigen::VectorXd before = cov->data.diagonal();
+        detail::regularize_noise_cov(*cov, Eigen::Vector3f(0.1f, 0.1f, 0.1f));
+        QVERIFY((cov->data.diagonal() - before).minCoeff() > 0.0);
     }
 
     void testCovMatrixAddInv()
     {
-        StringList names = {"ch1", "ch2", "ch3"};
-        Eigen::VectorXd diag(3);
-        diag << 1.0, 2.0, 3.0;
-        auto cov = InvCovMatrix::create_diag(FIFFV_MNE_NOISE_COV, 3, names, diag);
+        Covariance cov;
+        cov.kind = FIFFV_MNE_NOISE_COV;
+        cov.diag = true;
+        cov.dim = 3;
+        cov.names = {"ch1", "ch2", "ch3"};
+        cov.data = Eigen::Vector3d(1.0, 4.0, 0.0);
 
-        int rc = cov->add_inv();
-        QCOMPARE(rc, 0);
+        const Eigen::MatrixXd whitener = detail::noise_whitener(cov);
+        QCOMPARE(whitener.diagonal(), Eigen::Vector3d(1.0, 0.5, 0.0));
     }
 
     void testCovMatrixCondition()
@@ -565,14 +567,15 @@ private slots:
         if (!QFile::exists(m_sCovFile) || !QFile::exists(m_sRawFile))
             QSKIP("Data not found");
 
-        auto cov = InvCovMatrix::read(m_sCovFile.toStdU16String(), FIFFV_MNE_NOISE_COV);
-        QVERIFY(cov != nullptr);
+        auto cov = read_cov(m_sCovFile.toStdU16String());
+        QVERIFY(cov);
 
         Raw raw = read_raw_fif(m_sRawFile.toStdString()).value();
-        cov->classify_channels(raw.info.chs, cov->ncov);
+        QVERIFY(detail::classify_noise_channels(*cov, raw.info.chs));
 
-        int rank = cov->condition(1e-6f, -1);
-        QVERIFY(rank > 0);
+        QVERIFY(detail::decompose_noise_cov(*cov));
+        QCOMPARE(cov->eig.size(), Eigen::Index{cov->dim});
+        QVERIFY(cov->eig[cov->dim - 1] > 0.0);
     }
 
     void cleanupTestCase()

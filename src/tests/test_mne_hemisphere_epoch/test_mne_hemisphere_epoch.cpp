@@ -18,7 +18,6 @@
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/core/epochs.h>
 #include <mne/core/named_matrix.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/inv/inverse_operator.h>
 
@@ -393,47 +392,6 @@ private slots:
         for (int i = 0; i < std::ssize(list); ++i) {
             QCOMPARE(list[i]->data.rows(), (Eigen::Index)2);
         }
-    }
-
-    //=========================================================================
-    // InvCovMatrix
-    //=========================================================================
-    void covMatrix_createDense()
-    {
-        StringList names{"CH1", "CH2", "CH3"};
-        // Packed lower triangle for 3x3: elements [0,0], [1,0], [1,1], [2,0], [2,1], [2,2]
-        VectorXd cov(6);
-        cov << 1, 0, 1, 0, 0, 1; // identity
-
-        auto cm = InvCovMatrix::create_dense(1, 3, names, cov);
-        QVERIFY(cm != nullptr);
-        QCOMPARE(cm->ncov, 3);
-        QVERIFY(!cm->is_diag());
-    }
-
-    void covMatrix_createDiag()
-    {
-        StringList names{"CH1", "CH2"};
-        VectorXd diag(2);
-        diag << 4.0, 9.0;
-
-        auto cm = InvCovMatrix::create_diag(1, 2, names, diag);
-        QVERIFY(cm != nullptr);
-        QVERIFY(cm->is_diag());
-        QCOMPARE(cm->cov_diag.size(), (Eigen::Index)2);
-    }
-
-    void covMatrix_dup()
-    {
-        StringList names{"A", "B"};
-        VectorXd diag(2);
-        diag << 2.0, 3.0;
-
-        auto cm = InvCovMatrix::create_diag(1, 2, names, diag);
-        auto dup = cm->dup();
-        QVERIFY(dup != nullptr);
-        QCOMPARE(dup->ncov, 2);
-        QVERIFY(dup->is_diag());
     }
 
     //=========================================================================

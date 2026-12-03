@@ -31,10 +31,6 @@
   ],
   "prefix_offenders": [
     {
-      "name": "InvCovMatrix",
-      "header": "src/libs/mne/inv/dipole_fit/inv_cov_matrix.h"
-    },
-    {
       "name": "InvFilterDef",
       "header": "src/libs/mne/inv/dipole_fit/inv_filter_def.h"
     },

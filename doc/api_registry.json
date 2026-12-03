@@ -5462,30 +5462,6 @@
       "python_url": null
     },
     {
-      "name": "InvCovMatrix",
-      "module": "inv",
-      "header": "inv/dipole_fit/inv_cov_matrix.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_cov_matrix_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 73,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
       "name": "InvFilterDef",
       "module": "inv",
       "header": "inv/dipole_fit/inv_filter_def.h",

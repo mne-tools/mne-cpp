@@ -24,7 +24,6 @@
 
 #include "inv_proj_op.h"
 
-#include "inv_cov_matrix.h"
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -703,65 +702,4 @@ mne::Expected<std::unique_ptr<InvProjOp>> InvProjOp::make_projection(const std::
         all.reset();
     }
     return all;
-}
-
-//=============================================================================================================
-
-bool InvProjOp::apply_cov(InvCovMatrix& c) const
-{
-    using RowMatrixXd = Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
-
-    int j, k, p;
-    bool do_complement = true;
-
-    if (items.empty())
-        return true;
-
-    if (static_cast<int>(names.size()) != c.ncov || names != c.names) {
-        mne::Log::critical("Incompatible data in apply_cov");
-        return false;
-    }
-
-    RowMatrixXd dcovMat = RowMatrixXd::Zero(c.ncov, c.ncov);
-
-    if (c.cov_diag.size() > 0) {
-        for (j = 0, p = 0; j < c.ncov; j++)
-            for (k = 0; k < c.ncov; k++)
-                dcovMat(j, k) = (j == k) ? c.cov_diag[j] : 0;
-    } else {
-        for (j = 0, p = 0; j < c.ncov; j++)
-            for (k = 0; k <= j; k++)
-                dcovMat(j, k) = c.cov[p++];
-        for (j = 0; j < c.ncov; j++)
-            for (k = j + 1; k < c.ncov; k++)
-                dcovMat(j, k) = dcovMat(k, j);
-    }
-
-    for (k = 0; k < c.ncov; k++) {
-        Eigen::Map<Eigen::VectorXd> row_k(dcovMat.row(k).data(), c.ncov);
-        if (!project_dvector(row_k, do_complement))
-            return false;
-    }
-
-    dcovMat.transposeInPlace();
-
-    for (k = 0; k < c.ncov; k++) {
-        Eigen::Map<Eigen::VectorXd> row_k(dcovMat.row(k).data(), c.ncov);
-        if (!project_dvector(row_k, do_complement))
-            return false;
-    }
-
-    if (c.cov_diag.size() > 0) {
-        for (j = 0; j < c.ncov; j++) {
-            c.cov_diag[j] = dcovMat(j, j);
-        }
-        c.cov.resize(0);
-    } else {
-        for (j = 0, p = 0; j < c.ncov; j++)
-            for (k = 0; k <= j; k++)
-                c.cov[p++] = dcovMat(j, k);
-    }
-
-    c.nproj = affect(c.names);
-    return true;
 }

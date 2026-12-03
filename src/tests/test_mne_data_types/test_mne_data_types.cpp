@@ -30,7 +30,6 @@
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/surface_projector.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/inv/dipole_fit/detail/evoked_values.h>
 #include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/core/channel_name.h>

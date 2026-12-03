@@ -34,7 +34,7 @@
 #include "../inv_global.h"
 #include "dipole_forward.h"
 #include <mne/io/fiff/fiff_types.h>
-#include "inv_cov_matrix.h"
+#include <mne/core/covariance.h>
 #include "inv_proj_op.h"
 #include <mne/fwd/fwd_types.h>
 #include <mne/fwd/bem/eeg_sphere_model.h>
@@ -54,6 +54,7 @@
 #include <vector>
 #include <ostream>
 #include <memory>
+#include <optional>
 
 namespace mne
 {
@@ -62,6 +63,7 @@ class Transform;
 namespace mne
 {
 class Evoked;
+class FIFFSparseMatrix;
 }
 
 constexpr int COLUMN_NORM_NONE = 0; /**< No column normalization requested. */
@@ -162,13 +164,13 @@ public:
      * @param[in] mag_std   Standard deviation for magnetometers (T).
      * @param[in] eeg_std   Standard deviation for EEG channels (V).
      *
-     * @return The noise-covariance matrix, or nullptr on error.
+     * @return The diagonal noise covariance.
      */
-    static std::unique_ptr<mne::InvCovMatrix> ad_hoc_noise(mne::SensorCoilSet* meg,
-                                                           mne::SensorCoilSet* eeg,
-                                                           float grad_std,
-                                                           float mag_std,
-                                                           float eeg_std);
+    static mne::Covariance ad_hoc_noise(mne::SensorCoilSet* meg,
+                                        mne::SensorCoilSet* eeg,
+                                        float grad_std,
+                                        float mag_std,
+                                        float eeg_std);
 
     //=========================================================================================================
     /**
@@ -379,14 +381,15 @@ public:
     dipoleFitFuncsRec* funcs = nullptr;                  /**< Non-owning alias — points to one of the two above. */
     std::unique_ptr<dipoleFitFuncsRec> mag_dipole_funcs; /**< Functions to fit a magnetic dipole. */
 
-    int fixed_noise;                               /**< Were fixed noise values used rather than a noise-covariance matrix read from a file. */
-    std::unique_ptr<mne::InvCovMatrix> noise_orig; /**< Noise covariance matrix (original, currently unused). */
-    std::unique_ptr<mne::InvCovMatrix> noise;      /**< Noise covariance matrix (weighted to take the selection into account). */
-    int nave;                                      /**< How many averages does this correspond to? */
-    std::unique_ptr<mne::InvProjOp> proj;          /**< The projection operator to use. */
-    int column_norm;                               /**< What kind of column normalization to apply to the forward solution. */
-    int fit_mag_dipoles;                           /**< Fit magnetic dipoles? */
-    FitDipUserRec* user;                           /**< Non-owning pointer to dipole fit workspace (set during fit_one). */
+    int fixed_noise;                           /**< Were fixed noise values used rather than a noise-covariance matrix read from a file. */
+    std::optional<mne::Covariance> noise_orig; /**< Noise covariance (original, before a channel selection weights it). */
+    std::optional<mne::Covariance> noise;      /**< Noise covariance over the fit channels: picked, projected, regularised and decomposed. */
+    Eigen::MatrixXd whitener;                  /**< Whitener of @ref noise (one row per component, one column per fit channel); since 3.0.0. */
+    int nave;                                  /**< How many averages does this correspond to? */
+    std::unique_ptr<mne::InvProjOp> proj;      /**< The projection operator to use. */
+    int column_norm;                           /**< What kind of column normalization to apply to the forward solution. */
+    int fit_mag_dipoles;                       /**< Fit magnetic dipoles? */
+    FitDipUserRec* user;                       /**< Non-owning pointer to dipole fit workspace (set during fit_one). */
 };
 
 //=============================================================================================================

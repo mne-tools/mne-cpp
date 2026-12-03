@@ -57,8 +57,6 @@
 namespace mne
 {
 
-class InvCovMatrix;
-
 //=============================================================================================================
 /**
  * @brief Projection operator managing a set of linear projection items
@@ -264,16 +262,6 @@ public:
      */
     [[nodiscard]] bool project_dvector(Eigen::Ref<Eigen::VectorXd> vec, bool do_complement) const;
 
-    //=========================================================================================================
-    /**
-     * Apply this projection operator to a covariance matrix from both sides:
-     * C' = (I - P) C (I - P)^T (or P C P^T if do_complement is false).
-     *
-     * @param[in,out] c   The covariance matrix to project.
-     *
-     * @return false if @p c is not over the assigned channels.
-     */
-    [[nodiscard]] bool apply_cov(InvCovMatrix& c) const;
 
 public:
     std::vector<mne::Projection> items;                                              /**< The projection items. */

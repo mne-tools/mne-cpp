@@ -35,7 +35,6 @@
 #include <mne/core/info.h>
 #include <mne/core/channel_info.h>
 
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/dipole_fit/inv_raw_data.h>
 #include <mne/inv/dipole_fit/inv_proj_op.h>

@@ -36,7 +36,8 @@
 #include <mne/base/log.h>
 #include <mne/core/evoked.h>
 #include "detail/evoked_values.h"
-#include "inv_cov_matrix.h"
+#include "detail/noise_covariance.h"
+#include <mne/io/fiff/fiff_cov_io.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>
@@ -59,6 +60,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <memory>
 #include <vector>
 #include <sstream>
@@ -108,6 +110,20 @@ struct FitDipUserRec
 
 constexpr int FAIL = -1;
 constexpr int OK = 0;
+
+namespace
+{
+
+/** A copy of a noise covariance without its eigen decomposition, to be decomposed again (MNE-C mne_dup_cov). */
+Covariance undecomposed(const Covariance& cov)
+{
+    Covariance res = cov;
+    res.eig.resize(0);
+    res.eigvec.resize(0, 0);
+    return res;
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -294,11 +310,11 @@ int DipoleFitData::setup_forward_model(DipoleFitData* d, const std::vector<Compe
 /**
  * @brief Specify constant ad-hoc noise standard deviations for MEG and EEG channels.
  */
-std::unique_ptr<InvCovMatrix> DipoleFitData::ad_hoc_noise(SensorCoilSet* meg, SensorCoilSet* eeg, float grad_std, float mag_std, float eeg_std)
+Covariance DipoleFitData::ad_hoc_noise(SensorCoilSet* meg, SensorCoilSet* eeg, float grad_std, float mag_std, float eeg_std)
 {
     int nchan;
     Eigen::VectorXd stds;
-    StringList names, ch_names;
+    StringList ch_names;
     int k, n;
 
     mne::Log::info("Using standard noise values (MEG grad : {:6.1f} fT/cm MEG mag : {:6.1f} fT EEG : {:6.1f} uV)\n", 1e13 * grad_std, 1e15 * mag_std, 1e6 * eeg_std);
@@ -333,41 +349,40 @@ std::unique_ptr<InvCovMatrix> DipoleFitData::ad_hoc_noise(SensorCoilSet* meg, Se
             ch_names.push_back(eeg->coils[k]->chname);
         }
     }
-    names = ch_names;
-    return InvCovMatrix::create(FIFFV_MNE_NOISE_COV, nchan, names, Eigen::VectorXd(), stds);
+    Covariance cov;
+    cov.kind = FIFFV_MNE_NOISE_COV;
+    cov.diag = true;
+    cov.dim = nchan;
+    cov.names = ch_names;
+    cov.data = stds;
+    cov.nfree = 1;
+    return cov;
 }
 
 //=============================================================================================================
 
 int DipoleFitData::scale_noise_cov(DipoleFitData* f, int nave)
 {
-    float nave_ratio = static_cast<float>(f->nave) / static_cast<float>(nave);
-    int k;
+    const float nave_ratio = static_cast<float>(f->nave) / static_cast<float>(nave);
 
     if (!f->noise)
         return OK;
 
-    if (f->noise->cov.size() > 0) {
+    Covariance& noise = *f->noise;
+    if (!noise.diag) {
         mne::Log::info("Decomposing the sensor noise covariance matrix...");
-        if (f->noise->decompose_eigen() == FAIL)
+        if (!detail::decompose_noise_cov(noise))
             return FAIL;
-
-        for (k = 0; k < f->noise->ncov * (f->noise->ncov + 1) / 2; k++)
-            f->noise->cov[k] = nave_ratio * f->noise->cov[k];
-        for (k = 0; k < f->noise->ncov; k++) {
-            f->noise->lambda[k] = nave_ratio * f->noise->lambda[k];
-            if (f->noise->lambda[k] < 0.0)
-                f->noise->lambda[k] = 0.0;
-        }
-        if (f->noise->add_inv() == FAIL)
-            return FAIL;
+        noise.data *= static_cast<double>(nave_ratio);
+        for (Eigen::Index k = 0; k < noise.eig.size(); k++)
+            noise.eig[k] = std::max(nave_ratio * noise.eig[k], 0.0);
     } else {
-        for (k = 0; k < f->noise->ncov; k++)
-            f->noise->cov_diag[k] = nave_ratio * f->noise->cov_diag[k];
+        noise.data *= static_cast<double>(nave_ratio);
         mne::Log::info("Decomposition not needed for a diagonal noise covariance matrix.");
-        if (f->noise->add_inv() == FAIL)
-            return FAIL;
     }
+    f->whitener = detail::noise_whitener(noise);
+    if (f->whitener.size() == 0)
+        return FAIL;
     mne::Log::info("Effective nave is now {}", nave);
     f->nave = nave;
     return OK;
@@ -377,43 +392,30 @@ int DipoleFitData::scale_noise_cov(DipoleFitData* f, int nave)
 
 int DipoleFitData::scale_dipole_fit_noise_cov(DipoleFitData* f, int nave)
 {
-    float nave_ratio = static_cast<float>(f->nave) / static_cast<float>(nave);
-    int k;
-
     if (!f->noise)
         return OK;
     if (f->fixed_noise)
         return OK;
 
-    if (f->noise->cov.size() > 0) {
+    const float nave_ratio = static_cast<float>(f->nave) / static_cast<float>(nave);
+    Covariance& noise = *f->noise;
+    if (!noise.diag) {
         /*
          * Do the decomposition and check that the matrix is positive definite
          */
         mne::Log::info("Decomposing the noise covariance...");
-        if (f->noise->cov.size() > 0) {
-            if (f->noise->decompose_eigen() == FAIL)
-                return FAIL;
-            for (k = 0; k < f->noise->ncov; k++) {
-                if (f->noise->lambda[k] < 0.0)
-                    f->noise->lambda[k] = 0.0;
-            }
-        }
-        for (k = 0; k < f->noise->ncov * (f->noise->ncov + 1) / 2; k++)
-            f->noise->cov[k] = nave_ratio * f->noise->cov[k];
-        for (k = 0; k < f->noise->ncov; k++) {
-            f->noise->lambda[k] = nave_ratio * f->noise->lambda[k];
-            if (f->noise->lambda[k] < 0.0)
-                f->noise->lambda[k] = 0.0;
-        }
-        if (f->noise->add_inv() == FAIL)
+        if (!detail::decompose_noise_cov(noise))
             return FAIL;
+        noise.data *= static_cast<double>(nave_ratio);
+        for (Eigen::Index k = 0; k < noise.eig.size(); k++)
+            noise.eig[k] = std::max(nave_ratio * std::max(noise.eig[k], 0.0), 0.0);
     } else {
-        for (k = 0; k < f->noise->ncov; k++)
-            f->noise->cov_diag[k] = nave_ratio * f->noise->cov_diag[k];
+        noise.data *= static_cast<double>(nave_ratio);
         mne::Log::info("Decomposition not needed for a diagonal noise covariance matrix.");
-        if (f->noise->add_inv() == FAIL)
-            return FAIL;
     }
+    f->whitener = detail::noise_whitener(noise);
+    if (f->whitener.size() == 0)
+        return FAIL;
     mne::Log::info("Effective nave is now {}", nave);
     f->nave = nave;
     return OK;
@@ -453,21 +455,22 @@ int DipoleFitData::select_dipole_fit_noise_cov(DipoleFitData* f,
      * Channel selection
      */
     if (meas && sels) {
-        std::vector<float> wVec(f->noise_orig->ncov);
+        const Covariance& orig = *f->noise_orig;
+        std::vector<float> wVec(orig.dim);
         float* w = wVec.data();
         int nomit_meg, nomit_eeg, nmeg, neeg;
 
         nmeg = neeg = 0;
         nomit_meg = nomit_eeg = 0;
-        for (k = 0; k < f->noise_orig->ncov; k++) {
-            if (f->noise_orig->ch_class[k] == MNE_COV_CH_EEG)
+        for (k = 0; k < orig.dim; k++) {
+            if (orig.chClass[k] == FIFFV_MNE_COV_CH_EEG)
                 neeg++;
             else
                 nmeg++;
             /* Check whether this channel is selected in the measurement */
             bool selected = false;
             for (int c = 0; c < std::ssize(meas->info.chs); c++) {
-                if (mne::iequals(f->noise_orig->names[k], meas->info.chs[c].ch_name)) {
+                if (mne::iequals(orig.names[k], meas->info.chs[c].ch_name)) {
                     selected = sels[c] != 0;
                     break;
                 }
@@ -476,7 +479,7 @@ int DipoleFitData::select_dipole_fit_noise_cov(DipoleFitData* f,
                 w[k] = 1.0;
             else {
                 w[k] = nonsel_w;
-                if (f->noise_orig->ch_class[k] == MNE_COV_CH_EEG)
+                if (orig.chClass[k] == FIFFV_MNE_COV_CH_EEG)
                     nomit_eeg++;
                 else
                     nomit_meg++;
@@ -491,23 +494,25 @@ int DipoleFitData::select_dipole_fit_noise_cov(DipoleFitData* f,
             mne::Log::critical("Too few EEG channels remaining");
             return FAIL;
         }
-        f->noise = f->noise_orig->dup();
+        f->noise = undecomposed(orig);
         if (nomit_meg + nomit_eeg > 0) {
-            if (f->noise->cov.size() > 0) {
-                for (j = 0; j < f->noise->ncov; j++)
+            Covariance& noise = *f->noise;
+            if (!noise.diag) {
+                for (j = 0; j < noise.dim; j++)
                     for (k = 0; k <= j; k++) {
-                        f->noise->cov[InvCovMatrix::lt_packed_index(j, k)] *= static_cast<double>(w[j]) * w[k];
+                        noise.data(j, k) *= static_cast<double>(w[j]) * w[k];
+                        noise.data(k, j) = noise.data(j, k);
                     }
             } else {
-                for (j = 0; j < f->noise->ncov; j++) {
-                    f->noise->cov_diag[j] *= static_cast<double>(w[j]) * w[j];
+                for (j = 0; j < noise.dim; j++) {
+                    noise.data(j, 0) *= static_cast<double>(w[j]) * w[j];
                 }
             }
         }
     } else {
         if (f->noise && f->nave == nave)
             return OK;
-        f->noise = f->noise_orig->dup();
+        f->noise = undecomposed(*f->noise_orig);
     }
 
     return scale_dipole_fit_noise_cov(f, nave);
@@ -543,7 +548,7 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
     StringList file_bads;
     int file_nbad = 0;
     int coord_frame = FIFFV_COORD_HEAD;
-    std::unique_ptr<InvCovMatrix> cov;
+    std::optional<Covariance> cov;
     std::unique_ptr<SensorCoilSet> templates;
     std::vector<Compensation> comps;
     std::unique_ptr<SensorCoilSet> comp_coils;
@@ -741,26 +746,39 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
         * Noise covariance
         */
     if (!noisename.empty()) {
-        if ((cov = InvCovMatrix::read(mne::path_from_utf8(noisename), FIFFV_MNE_SENSOR_COV)) == nullptr)
+        auto read = mne::read_cov(mne::path_from_utf8(noisename));
+        if (!read) {
+            mne::Log::critical("{}", read.error().what());
             return nullptr;
-        mne::Log::info("Read a {} noise-covariance matrix from {}", cov->cov_diag.size() > 0 ? "diagonal" : "full", noisename);
+        }
+        cov = std::move(*read);
+        if (!cov->diag && cov->data.rows() != cov->dim) {
+            mne::Log::critical("The noise covariance in {} is not stored as a full or diagonal matrix", noisename);
+            return nullptr;
+        }
+        if (cov->data.sum() == 0.0) {
+            mne::Log::critical("Sum of covariance matrix elements is zero!");
+            return nullptr;
+        }
+        mne::Log::info("Read a {} noise-covariance matrix from {}", cov->diag ? "diagonal" : "full", noisename);
     } else {
-        if ((cov = ad_hoc_noise(res->meg_coils.get(), res->eeg_els.get(), grad_std, mag_std, eeg_std)) == nullptr)
-            return nullptr;
+        cov = ad_hoc_noise(res->meg_coils.get(), res->eeg_els.get(), grad_std, mag_std, eeg_std);
     }
-    res->noise = cov->pick_chs_omit(res->ch_names, true, res->chs);
+    res->noise = detail::pick_noise_cov(*cov, res->ch_names, true, res->chs);
     if (!res->noise) {
         return nullptr;
     }
 
     mne::Log::info("Picked appropriate channels from the noise-covariance matrix.");
     cov.reset();
+    Covariance& noise = *res->noise;
 
     /*
        * Apply the projection operator to the noise-covariance matrix
        */
     if (res->proj && !res->proj->items.empty() && res->proj->nvec > 0) {
-        if (!res->proj->apply_cov(*res->noise))
+        const Eigen::MatrixXd u = res->proj->proj_data.cast<double>();
+        if (!detail::project_noise_cov(noise, Eigen::MatrixXd::Identity(u.cols(), u.cols()) - u.transpose() * u))
             return nullptr;
         mne::Log::info("Projection applied to the covariance matrix.");
     }
@@ -769,40 +787,39 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
        * Force diagonal noise covariance?
        */
     if (diagnoise) {
-        res->noise->revert_to_diag();
+        detail::revert_noise_cov_to_diag(noise);
         mne::Log::info("Using only the main diagonal of the noise-covariance matrix.");
     }
 
     /*
        * Regularize the possibly deficient noise-covariance matrix
        */
-    if (res->noise->cov.size() > 0) {
+    if (!noise.diag) {
         Eigen::Vector3f regs;
         int do_it;
 
-        regs[MNE_COV_CH_MEG_MAG] = mag_reg;
-        regs[MNE_COV_CH_MEG_GRAD] = grad_reg;
-        regs[MNE_COV_CH_EEG] = eeg_reg;
+        regs[FIFFV_MNE_COV_CH_MEG_MAG] = mag_reg;
+        regs[FIFFV_MNE_COV_CH_MEG_GRAD] = grad_reg;
+        regs[FIFFV_MNE_COV_CH_EEG] = eeg_reg;
         /*
          * Classify the channels
          */
-        if (res->noise->classify_channels(res->chs,
-                                          res->nmeg + res->neeg) == FAIL)
+        if (!detail::classify_noise_channels(noise, std::span(res->chs).first(static_cast<std::size_t>(res->nmeg) + static_cast<std::size_t>(res->neeg))))
             return nullptr;
         /*
          * Do we need to do anything?
          */
         do_it = 0;
-        for (int k = 0; k < res->noise->ncov; k++) {
-            if (res->noise->ch_class[k] != MNE_COV_CH_UNKNOWN &&
-                regs[res->noise->ch_class[k]] > 0.0)
+        for (int k = 0; k < noise.dim; k++) {
+            if (noise.chClass[k] != FIFFV_MNE_COV_CH_UNKNOWN &&
+                regs[noise.chClass[k]] > 0.0)
                 do_it++;
         }
         /*
          * Apply regularization if necessary
          */
         if (do_it > 0)
-            res->noise->regularize(regs);
+            detail::regularize_noise_cov(noise, regs);
         else
             mne::Log::info("No regularization applied to the noise-covariance matrix");
     }
@@ -811,19 +828,17 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
        * Do the decomposition and check that the matrix is positive definite
        */
     mne::Log::info("Decomposing the noise covariance...");
-    if (res->noise->cov.size() > 0) {
-        if (res->noise->decompose_eigen() == FAIL)
+    if (!noise.diag) {
+        if (!detail::decompose_noise_cov(noise))
             return nullptr;
         mne::Log::info("Eigenvalue decomposition done.");
-        for (int k = 0; k < res->noise->ncov; k++) {
-            if (res->noise->lambda[k] < 0.0)
-                res->noise->lambda[k] = 0.0;
-        }
+        noise.eig = noise.eig.cwiseMax(0.0);
     } else {
         mne::Log::info("Decomposition not needed for a diagonal covariance matrix.");
-        if (res->noise->add_inv() == FAIL)
-            return nullptr;
     }
+    res->whitener = detail::noise_whitener(noise);
+    if (res->whitener.size() == 0)
+        return nullptr;
 
     badlist.clear();
     return res.release();
@@ -1159,8 +1174,12 @@ bool DipoleFitData::fit_one(DipoleFitData* fit,
     if (fit->proj && !fit->proj->project_vector(B, true))
         return false;
 
-    if (fit->noise->whiten_vector(B, B, nchan) == FAIL)
+    if (fit->whitener.cols() != nchan) {
+        mne::Log::warning("Incompatible covariance matrix. Cannot whiten the data.");
         return false;
+    }
+    const Eigen::VectorXf whitened = (fit->whitener * B.cast<double>()).cast<float>();
+    B = whitened;
     /*
    * Get the initial guess
    */
@@ -1326,11 +1345,12 @@ int DipoleFitData::compute_dipole_field(DipoleFitData& d, const Eigen::Vector3f&
    * Whiten
    */
     if (d.noise && whiten) {
-        for (k = 0; k < 3; k++) {
-            auto col_k = fwd.col(k);
-            if (d.noise->whiten_vector(col_k, col_k, nch) == FAIL)
-                return FAIL;
+        if (d.whitener.cols() != nch) {
+            mne::Log::warning("Incompatible covariance matrix. Cannot whiten the data.");
+            return FAIL;
         }
+        const Eigen::MatrixXf whitened = (d.whitener * fwd.cast<double>()).cast<float>();
+        fwd = whitened;
     }
 
     return OK;

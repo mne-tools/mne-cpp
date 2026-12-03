@@ -990,13 +990,6 @@
     "src/libs/mne/fwd/forward_cluster_info.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/inv/dipole_fit/inv_cov_matrix.cpp": {
-      "bugprone-assignment-in-if-condition": 1,
-      "clang-analyzer-deadcode.DeadStores": 1
-    },
-    "src/libs/mne/inv/dipole_fit/inv_cov_matrix.h": {
-      "bugprone-macro-parentheses": 1
-    },
     "src/tools/preprocessing/mne_process_raw/description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
     },

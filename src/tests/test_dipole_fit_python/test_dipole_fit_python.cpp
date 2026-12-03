@@ -49,7 +49,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
+#include <mne/core/covariance.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -341,7 +341,7 @@ void TestDipoleFitPython::bemForwardMatches()
     QCOMPARE(fitData->nmeg, 305);
     QCOMPARE(fitData->neeg, 59);
     QVERIFY(fitData->funcs == fitData->bem_funcs.get());
-    QVERIFY(fitData->noise->cov_diag.size() == 364);
+    QVERIFY(fitData->noise && fitData->noise->diag && fitData->noise->dim == 364);
 
     MatrixXf g(fitData->nmeg + fitData->neeg, 3);
     QCOMPARE(DipoleFitData::compute_dipole_field(*fitData, truthPos(dipole), false, g), 0);
@@ -442,18 +442,19 @@ void TestDipoleFitPython::readsNoiseCov()
         {}, m_sampleAve.toStdString(), {}, &r0, nullptr, false, {}, cov.toStdString(),
         5e-13f, 20e-15f, 0.2e-6f, reg, reg, reg, diagonal, projnames, true, false));
     QVERIFY(fitData);
-    const InvCovMatrix& noise = *fitData->noise;
-    QCOMPARE(noise.ncov, 305);
-    VectorXd diag(noise.ncov);
+    QVERIFY(fitData->noise);
+    const Covariance& noise = *fitData->noise;
+    QCOMPARE(noise.dim, 305);
+    VectorXd diag(noise.dim);
+    QCOMPARE(noise.diag, diagonal);
     if (diagonal) {
-        QCOMPARE(noise.cov.size(), 0);
-        diag = noise.cov_diag;
+        diag = noise.data.col(0);
     } else {
-        QCOMPARE(noise.cov.size(), 305 * 306 / 2);
-        QCOMPARE(noise.lambda.size(), 305);
-        for (int k = 0, p = 0; k < noise.ncov; p += k + 2, ++k)
-            diag[k] = noise.cov[p];
+        QCOMPARE(noise.data.rows(), 305);
+        QCOMPARE(noise.eig.size(), 305);
+        diag = noise.data.diagonal();
     }
+    QCOMPARE(fitData->whitener.cols(), 305);
     // mne-python: np.diag(P @ C @ P.T) for the 305 good MEG channels of sample_audvis-cov.fif,
     // with P = make_projector(ev.info['projs'], ch_names)[0]; checked by its sum, a
     // position-weighted sum and channels 0, 150 and 304.
@@ -939,18 +940,20 @@ void TestDipoleFitPython::selectsNoiseCov()
     VectorXd diag = VectorXd::LinSpaced(kN, 1.0, 2.0);
     DipoleFitData fit;
     fit.nave = 1;
+    Covariance noiseOrig;
+    noiseOrig.kind = FIFFV_MNE_NOISE_COV;
+    noiseOrig.dim = kN;
+    noiseOrig.names = names;
     if (dense) {
         MatrixXd full = 0.1 * MatrixXd::Ones(kN, kN);
         full.diagonal() += diag;
-        VectorXd packed(kN * (kN + 1) / 2);
-        for (int j = 0; j < kN; ++j)
-            for (int k = 0; k <= j; ++k)
-                packed[InvCovMatrix::lt_packed_index(j, k)] = full(j, k);
-        fit.noise_orig = InvCovMatrix::create_dense(FIFFV_MNE_NOISE_COV, kN, names, packed);
+        noiseOrig.data = full;
     } else {
-        fit.noise_orig = InvCovMatrix::create_diag(FIFFV_MNE_NOISE_COV, kN, names, diag);
+        noiseOrig.diag = true;
+        noiseOrig.data = diag;
     }
-    fit.noise_orig->ch_class = VectorXi::Constant(kN, MNE_COV_CH_MEG_GRAD);
+    noiseOrig.chClass = VectorXi::Constant(kN, FIFFV_MNE_COV_CH_MEG_GRAD);
+    fit.noise_orig = noiseOrig;
 
     std::vector<int> sels(kN, 1);
     for (int k = 0; k < nUnselected; ++k)
@@ -971,18 +974,19 @@ void TestDipoleFitPython::selectsNoiseCov()
             for (int k = 0; k <= j; ++k) {
                 const double expected = ratio * w[j] * w[k] * ((j == k ? diag[j] : 0.0) + 0.1);
                 // condition() rebuilds the matrix from its float eigen decomposition, as MNE-C does.
-                QVERIFY(std::abs(fit.noise->cov[InvCovMatrix::lt_packed_index(j, k)] - expected) < 1e-5 * expected);
+                QVERIFY(std::abs(fit.noise->data(j, k) - expected) < 1e-5 * expected);
+                QCOMPARE(fit.noise->data(k, j), fit.noise->data(j, k));
             }
-        QCOMPARE(fit.noise->lambda.size(), kN);
-        QVERIFY(fit.noise->lambda.minCoeff() > 0.0);
+        QCOMPARE(fit.noise->eig.size(), kN);
+        QVERIFY(fit.noise->eig.minCoeff() > 0.0);
     } else {
         const VectorXd expected = ratio * w.cwiseProduct(w).cwiseProduct(diag);
-        QVERIFY((fit.noise->cov_diag - expected).cwiseAbs().maxCoeff() < 1e-12);
-        QVERIFY((fit.noise->inv_lambda - expected.cwiseSqrt().cwiseInverse()).cwiseAbs().maxCoeff() < 1e-9);
+        QVERIFY((fit.noise->data.col(0) - expected).cwiseAbs().maxCoeff() < 1e-12);
+        QVERIFY((fit.whitener.diagonal() - expected.cwiseSqrt().cwiseInverse()).cwiseAbs().maxCoeff() < 1e-9);
     }
     // The original stays untouched for the next selection.
-    QCOMPARE(fit.noise_orig->ncov, kN);
-    QVERIFY(dense || (fit.noise_orig->cov_diag - diag).cwiseAbs().maxCoeff() == 0.0);
+    QCOMPARE(fit.noise_orig->dim, kN);
+    QVERIFY(dense || (fit.noise_orig->data.col(0) - diag).cwiseAbs().maxCoeff() == 0.0);
 
     // Without a selection, nave alone rescales the original.
     QCOMPARE(DipoleFitData::select_dipole_fit_noise_cov(&fit, &meas, 2 * nave, nullptr), 0);
