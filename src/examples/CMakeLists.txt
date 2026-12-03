@@ -117,3 +117,6 @@ if(TARGET mne_viz_qt)
     add_subdirectory(ex_roi_clustered_inverse_pwl_rap_music)
     add_subdirectory(ex_st_clustered_inverse_pwl_rap_music)
 endif()
+
+# One access header per library each file uses (T11.4); multi-file targets precompile them
+mne_precompile_consumer_headers(${CMAKE_CURRENT_SOURCE_DIR})

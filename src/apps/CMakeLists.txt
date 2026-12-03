@@ -68,3 +68,6 @@ if(NOT WASM)
     add_subdirectory(mne_anonymize_gui)
   endif()
 endif()
+
+# One access header per library each file uses (T11.4); multi-file targets precompile them
+mne_precompile_consumer_headers(${CMAKE_CURRENT_SOURCE_DIR})

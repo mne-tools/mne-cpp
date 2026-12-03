@@ -453,3 +453,6 @@ endfunction()
 
 set_property(GLOBAL PROPERTY MNE_CLI_TOOL_TARGETS "")
 mne_collect_tool_executables("${CMAKE_CURRENT_SOURCE_DIR}")
+
+# One access header per library each file uses (T11.4); multi-file targets precompile them
+mne_precompile_consumer_headers(${CMAKE_CURRENT_SOURCE_DIR})
