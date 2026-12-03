@@ -28,7 +28,6 @@
 #include <mne/acq/acq.h>
 #include <mne/acq/eigen_adapters.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/acq/lsl/acq_lsl.h>
 #include <mne/core/core.h>
 #include <mne/io/io.h>
 #include <mne/viz/backends/qt/viz_qt.h>

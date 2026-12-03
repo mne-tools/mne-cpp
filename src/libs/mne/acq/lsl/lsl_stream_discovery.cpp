@@ -19,7 +19,7 @@
 //=============================================================================================================
 
 #include "lsl_stream_discovery.h"
-#include "lsl_protocol.h"
+#include "detail/lsl_protocol.h"
 
 #include <mne/network/udp_socket.h>
 

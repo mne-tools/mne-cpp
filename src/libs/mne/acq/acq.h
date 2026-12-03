@@ -41,7 +41,9 @@
  * Layers: AcquisitionDevice and DeviceRegistry form the control path; SampleStream, StreamReader, StreamWriter and
  * the views form the data path, which after start() performs no heap allocation and takes no lock, in
  * both directions. Backend authors implement DeviceBackend. The device sources and their simulators are in
- * devices/ (register_device_schemes()), with the SerialPort they use. The library builds without Qt and
+ * devices/ (register_device_schemes()), with the SerialPort they use. The Lab Streaming Layer is in lsl/: outlets,
+ * inlets and discovery of LSL streams in both directions (LSLStreamOutlet, LSLStreamInlet, resolve_streams()), and
+ * the lsl:// source, which a program registers with register_lsl_scheme(). The library builds without Qt and
  * keeps Eigen out of its public headers apart from the optional eigen_adapters.h (D9): the Polhemus
  * coregistration (devices/polhemus) takes and returns std::array positions, quaternions and transforms;
  * FIFF users include fiff/stream_info_conversion.h and link mne_acq_fiff.
@@ -73,5 +75,11 @@
 
 #include "devices/device_schemes.h"
 #include "devices/serial_port.h"
+
+#include "lsl/lsl_backend.h"
+#include "lsl/lsl_stream_discovery.h"
+#include "lsl/lsl_stream_info.h"
+#include "lsl/lsl_stream_inlet.h"
+#include "lsl/lsl_stream_outlet.h"
 
 #endif // ACQ_H

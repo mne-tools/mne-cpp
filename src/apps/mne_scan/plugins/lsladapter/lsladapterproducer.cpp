@@ -64,11 +64,9 @@ void LSLAdapterProducer::readStream()
     }
 
     // start to stream: build a stream inlet
-    try {
-        m_StreamInlet = std::make_unique<mne::LSLStreamInlet>(m_StreamInfo);
-        m_StreamInlet->open_stream();
-    } catch (std::exception& e) {
-        mne::Log::debug("[LSLAdapterProducer::readStream] Something went wrong when trying to open LSL stream inlet: {}", e.what());
+    m_StreamInlet = std::make_unique<mne::LSLStreamInlet>(m_StreamInfo);
+    if (const mne::StreamError opened = m_StreamInlet->open_stream(); !opened.ok()) {
+        mne::Log::debug("[LSLAdapterProducer::readStream] Something went wrong when trying to open LSL stream inlet: {}", opened.text());
     }
 
     m_bIsRunning = true;

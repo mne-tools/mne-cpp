@@ -5,8 +5,8 @@ sidebar_label: "Acquisition Library"
 
 # Acquisition Library (`mne_acq`)
 
-`mne_acq` (namespace `mne`, `src/libs/mne/acq`) acquires live data from devices, files and the network, and sends
-data to outputs, in the native sample format of the device. A device is opened by URI
+`mne_acq` (namespace `mne`, `src/libs/mne/acq`) holds the measurement data in motion: it acquires live data from
+devices, files and the network, and sends data to outputs, in the native sample format of the device. A device is opened by URI
 (`synthetic://?eeg=8&sfreq=1000`, `brainamp://?channels=32`, `neuromag://host`) through the `DeviceRegistry` of URI
 schemes; it publishes its data as `SampleStream`s, lock-free rings with one writer and any number of
 `StreamReader`s, each with its own position, read mode (lossless or latest) and exact loss count. Reads are
@@ -14,9 +14,13 @@ zero-copy views (`SampleBlock`) that `decode()` turns into matrices in physical 
 `StreamTimebase` relate samples to host time and streams of one hardware clock to each other; `ThreadPolicy` pins and
 prioritises the acquisition threads. `acq/devices` holds the vendor backends (BrainAmp, TMSi, g.USBamp, eego,
 Neuromag, Polhemus, FieldTrip buffer, MNE real-time server, Natus, BabyMEG, BrainFlow), each with a simulator of its
-wire format. The library is standard C++20 and Eigen-free; `acq/eigen_adapters.h` and `acq/dlpack_export.h` are
+wire format. `acq/lsl` speaks the [Lab Streaming Layer](https://labstreaminglayer.org) protocol itself, without
+liblsl, in both directions: multicast discovery of the streams on the network, outlets that publish samples over
+TCP, inlets that pull them, the full stream info with channel labels and units, and LSL's monotonic clock; it talks
+to any LSL application, liblsl's included, and opens LSL streams as the `lsl://` device. The library is standard
+C++ without exceptions and Eigen-free in its public headers; `acq/eigen_adapters.h` and `acq/dlpack_export.h` are
 optional header-only bridges to Eigen and DLPack. FIFF recording and replay are
-[`mne_acq_fiff`](/docs/api/acq-fiff/), LSL streams [`mne_acq_lsl`](/docs/api/acq-lsl/).
+[`mne_acq_fiff`](/docs/api/acq-fiff/).
 
 ```cmake
 find_package(MNE-CPP 3.0 REQUIRED COMPONENTS acq)
@@ -59,7 +63,24 @@ Dependencies: `mne_base` (public), `mne_network` and Eigen3 (private), threads.
 | `ThreadPolicy` | `acq/thread_policy.h` | CPUs and priority of an acquisition thread (`apply_thread_policy()`, `pin_this_thread()`, `numa_node_cpus()`) |
 | `SerialPort` | `acq/devices/serial_port.h` | A raw 8N1 serial port for RS-232 and USB-serial devices (`list_serial_ports()`) |
 | `PolhemusCoregistration`, `DigitizedPointSet`, `DigitizedPoint` | `acq/devices/polhemus/...` | Head–device coregistration and digitisation with the Polhemus Fastrak |
-| `register_device_schemes()`, `register_brainamp_scheme()`, `register_tmsi_scheme()`, ... | `acq/devices/device_schemes.h` | Registration of the vendor schemes, needed only where static linking drops the library's initialiser |
+| `register_device_schemes()`, `register_brainamp_scheme()`, `register_tmsi_scheme()`, ... | `acq/devices/device_schemes.h` | Registration of the vendor schemes; a program calls it once before it opens their URIs |
+
+### Lab Streaming Layer (`acq/lsl`)
+
+The classes are named in CamelCase like the rest of MNE-CPP (`LSLStreamInlet` for liblsl's `stream_inlet`); the
+member functions keep liblsl's names. Where liblsl throws, they return error values (`StreamError`,
+`StreamExpected`), as everything in `mne_acq` does.
+
+| Class | Header | Description | liblsl |
+|---|---|---|---|
+| `LSLStreamInfo` | `acq/lsl/lsl_stream_info.h` | Name, type, channel count, nominal rate, format and source id of a stream; the host and port it is served on | `stream_info` |
+| `LSLChannelDescription` | `acq/lsl/lsl_stream_info.h` | Label, type and unit of one channel, sent with the full info | `desc/channels/channel` |
+| `LSLChannelFormat` | `acq/lsl/lsl_stream_info.h` | Sample format: `Float32`, `Double64`, `Int32`, `Int16`, `Int8`, `Int64`, `String` | `channel_format_t` |
+| `LSLStreamOutlet` | `acq/lsl/lsl_stream_outlet.h` | Publishes samples over TCP and answers discovery queries | `stream_outlet` |
+| `LSLStreamInlet` | `acq/lsl/lsl_stream_inlet.h` | Connects to an outlet and pulls multichannel chunks | `stream_inlet` |
+| `resolve_streams()`, `resolve_stream()` | `acq/lsl/lsl_stream_discovery.h` | The streams visible on the network, all or those with a property value | `resolve_streams()`, `resolve_stream()` |
+| `local_clock()` | `acq/lsl/lsl_stream_info.h` | Seconds of the clock LSL timestamps refer to | `local_clock()` |
+| `register_lsl_scheme()` | `acq/lsl/lsl_backend.h` | The `lsl://` source: an LSL stream (`lsl://NAME`, `lsl://?type=EEG`, `lsl://?source_id=...`) as a device with one input stream in the stream's own format, channel names, kinds and units from the stream description, and a clock model on the LSL timestamps plus the time correction. Irregular-rate and string (marker) streams are not supported yet | – |
 
 ## Usage Example
 
@@ -90,13 +111,48 @@ if (view && decode(*view, ref(data)).ok()) {              // physical units, one
 device->close();
 ```
 
+An LSL stream, published and read in one program, and opened as an acquisition device:
+
+```cpp
+#include <mne/acq/acq.h>
+
+#include <chrono>
+#include <vector>
+
+using namespace mne;
+using namespace std::chrono_literals;
+
+// Publish three EEG channels at 250 Hz ...
+LSLStreamInfo info("my_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "my_device");
+info.set_channels({{"Fz", "EEG", "microvolts"}, {"Cz", "EEG", "microvolts"}, {"Pz", "EEG", "microvolts"}});
+LSLStreamOutlet outlet(info);
+
+// ... find the stream by name and read from it
+const std::vector<LSLStreamInfo> found = resolve_stream("name", "my_eeg", 1.5);
+if (!found.empty()) {
+    LSLStreamInlet inlet(found.front());
+    if (inlet.open_stream().ok()) {
+        outlet.push_sample({1.0f, 2.0f, 3.0f});
+        for (const std::vector<float>& sample : inlet.pull_chunk<float>()) { // one vector per sample
+            // ...
+        }
+        inlet.close_stream();
+    }
+}
+
+// ... or open it as a device
+register_lsl_scheme(); // once, before the first lsl:// URI
+auto device = AcquisitionDevice::open("lsl://my_eeg?timeout=5");
+```
+
 The examples `ex_acq_devices`, `ex_acq_performance`, `ex_acq_scope`, `ex_acq_oddball` and `ex_acq_polhemus`
 (`src/examples/ex_acq_*`) show the devices, the throughput and latency, a live scope with stimulation, a closed-loop
-oddball session and the Polhemus digitiser.
+oddball session and the Polhemus digitiser; `ex_lsl` (`src/examples/ex_lsl`) streams between an LSL outlet and an
+inlet in one program.
 
 ## See Also
 
 - [Library API Overview](/docs/api) — All MNE-CPP libraries
 - [Acquisition: FIFF Bridge](/docs/api/acq-fiff/) — Recording to FIFF and BIDS, replaying FIFF files
-- [Acquisition: LSL Backend](/docs/api/acq-lsl/) — LSL streams as devices
+- [Network Library](/docs/api/network/) — The sockets below `acq/lsl`
 - [Real-time Engine](/docs/api/engine/) — Processing the streams

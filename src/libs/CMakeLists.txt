@@ -63,7 +63,6 @@ add_subdirectory(mne/channels)
 if(NOT WASM) # WebAssembly cannot start processes
   add_subdirectory(mne/pybridge)
 endif()
-add_subdirectory(mne/lsl)
 
 add_subdirectory(mne/core)
 add_subdirectory(mne/io)
@@ -82,7 +81,6 @@ add_subdirectory(mne/connectivity)
 add_subdirectory(mne/dsp)
 add_subdirectory(mne/acq)
 add_subdirectory(mne/acq/fiff)
-add_subdirectory(mne/acq/lsl)
 
 add_subdirectory(mne/mna)
 add_subdirectory(mne/ml)

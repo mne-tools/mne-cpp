@@ -72,7 +72,7 @@ jobs:
         git -C resources/data/mne-cpp-test-data sparse-checkout set MEG/sample
         echo "SOAK_ARGS=--fiff $GITHUB_WORKSPACE/resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif" >> "$GITHUB_ENV"
 
-    # The Qt-free configuration has every library mne_acq_bench needs (mne_acq_fiff, mne_acq_lsl, mne_lsl).
+    # The Qt-free configuration has every library mne_acq_bench needs (mne_acq with its LSL, mne_acq_fiff).
     - name: Build mne_acq_bench
       id: build
       run: |

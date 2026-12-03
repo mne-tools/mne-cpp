@@ -19,7 +19,7 @@
 //=============================================================================================================
 
 #include "lsl_stream_info.h"
-#include "lsl_protocol.h"
+#include "detail/lsl_protocol.h"
 
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>

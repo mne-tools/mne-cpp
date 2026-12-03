@@ -28,10 +28,6 @@
 #if defined(MNE_ACQ_BENCH_RECORDING) // the FIFF bridge brings fiff://
 #include <mne/acq/fiff/acq_fiff.h>
 #endif
-#if defined(MNE_ACQ_BENCH_LSL)
-#include <mne/acq/lsl/acq_lsl.h>
-#include <mne/lsl/lsl.h>
-#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -408,7 +404,6 @@ private:
     std::uint64_t m_position = 0;
 };
 
-#if defined(MNE_ACQ_BENCH_LSL)
 /**
  * An in-tree LSL outlet that pushes the payload index at a fixed rate, from when an inlet streams from it. It never
  * has more than kInFlight samples in flight to lsl:// (pushed, not committed): the in-tree outlet drops an inlet that
@@ -550,7 +545,6 @@ private:
     std::atomic<std::uint64_t> m_hold{kNoLimit};
     double m_seconds = 0.0;
 };
-#endif
 
 /** How one source is opened and checked. */
 struct SourcePlan
@@ -910,7 +904,6 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
         plan.holdStep = plan.block;
         SoakRun(result, plan, settings).run({}, oracle);
     } else {
-#if defined(MNE_ACQ_BENCH_LSL)
         const std::size_t channels = gap ? 4 : 8;
         plan.rate = 1000.0;
         plan.block = static_cast<std::size_t>(std::max(1.0, std::round(plan.rate / 100.0))); // the lsl:// pull size
@@ -941,7 +934,6 @@ SoakResult runSource(const std::string& source, const SoakSettings& settings)
         };
         hooks.hold = &feed;
         run.run(hooks, oracle);
-#endif
     }
     return result;
 }
@@ -965,11 +957,7 @@ std::string soakUnavailable(std::string_view source)
 #endif
     }
     if (source == "lsl") {
-#if defined(MNE_ACQ_BENCH_LSL)
         return {};
-#else
-        return "lsl:// is not part of this build (no mne_acq_lsl)";
-#endif
     }
     return "unknown source '" + std::string(source) + "'; known: synthetic, fiff, lsl";
 }
@@ -981,9 +969,7 @@ std::vector<SoakResult> runSoak(const SoakSettings& settings)
 #if defined(MNE_ACQ_BENCH_RECORDING)
     static_cast<void>(register_fiff_scheme()); // the backends register only when a program asks
 #endif
-#if defined(MNE_ACQ_BENCH_LSL)
     static_cast<void>(register_lsl_scheme());
-#endif
     std::vector<SoakResult> results;
     results.reserve(settings.sources.size());
     for (const std::string& source : settings.sources) {

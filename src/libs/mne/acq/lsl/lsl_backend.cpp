@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    The lsl:// backend on the in-tree mne_lsl: native sample formats, channels from the stream description.
+ * @brief    The lsl:// backend on the in-tree LSL implementation: native sample formats, channels from the stream description.
  */
 
 //=============================================================================================================
@@ -22,10 +22,10 @@
 #include "../device_registry.h"
 #include "../thread_policy.h"
 #include "../detail/device_uri_params.h"
-#include <mne/lsl/lsl_stream_discovery.h>
-#include <mne/lsl/lsl_stream_inlet.h>
-#include <mne/lsl/lsl_stream_info.h>
-#include <mne/lsl/lsl_stream_outlet.h>
+#include "lsl_stream_discovery.h"
+#include "lsl_stream_inlet.h"
+#include "lsl_stream_info.h"
+#include "lsl_stream_outlet.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -226,10 +226,8 @@ public:
     /** @return Success, or DeviceIo naming why the outlet refused the stream. */
     StreamError open()
     {
-        try {
-            m_inlet.open_stream();
-        } catch (const std::exception& e) {
-            return {StreamErrorCode::DeviceIo, e.what()};
+        if (const StreamError opened = m_inlet.open_stream(); !opened.ok()) {
+            return {StreamErrorCode::DeviceIo, std::string(opened.context())};
         }
         return {};
     }
@@ -536,13 +534,12 @@ private:
         if (resolved.nominal_srate() <= 0.0) {
             return {StreamErrorCode::UnsupportedFormat, "irregular-rate LSL streams are not supported yet"};
         }
-        mne::LSLStreamInfo info;
-        try {
-            mne::LSLStreamInlet inlet(resolved);
-            info = inlet.info(std::max(m_config.timeout, 1.0));
-        } catch (const std::exception& e) {
-            return {StreamErrorCode::DeviceIo, std::string("cannot read the LSL stream description: ") + e.what()};
+        mne::LSLStreamInlet inlet(resolved);
+        StreamExpected<mne::LSLStreamInfo> fullInfo = inlet.info(std::max(m_config.timeout, 1.0));
+        if (!fullInfo) {
+            return {StreamErrorCode::DeviceIo, "cannot read the LSL stream description: " + std::string(fullInfo.error().context())};
         }
+        const mne::LSLStreamInfo& info = *fullInfo;
         stream.name = info.name();
         stream.sourceId = info.source_id();
         stream.sfreq = info.nominal_srate();

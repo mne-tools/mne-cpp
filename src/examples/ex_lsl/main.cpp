@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    LSL library: publish a stream, discover it and receive its samples over loopback.
+ * @brief    LSL in acq: publish a stream, discover it and receive its samples over loopback.
  *
  * An outlet publishes a 3-channel stream; an inlet connected to it on
  * 127.0.0.1 must receive every pushed sample in order. Discovery by name is
@@ -21,7 +21,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/lsl/lsl.h>
+#include <mne/acq/acq.h>
 #include <mne/viz/viz.h>
 
 //=============================================================================================================
@@ -88,8 +88,8 @@ int main(int argc, char* argv[])
     LSLStreamInfo labelledSource = labelled.info();
     labelledSource.set_data_host("127.0.0.1");
     LSLStreamInlet labelledInlet(labelledSource);
-    const LSLStreamInfo full = labelledInlet.info(); // the full info, fetched from the outlet once
-    ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",
+    const StreamExpected<LSLStreamInfo> full = labelledInlet.info(); // the full info, fetched from the outlet once
+    ok &= expect(full && full->channels().size() == 2 && full->channels()[0].label == "Fz" && full->channels()[1].unit == "microvolts",
                  "LSLChannelDescription: labels and units travel with the stream's full info");
     ok &= expect(outlet.info().name() == "ex_lsl_eeg" && outlet.info().channel_count() == 3 && outlet.info().nominal_srate() == 250.0 && outlet.info().data_port() > 0 && !outlet.info().uid().empty(),
                  std::format("LSLStreamInfo: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));
@@ -98,7 +98,7 @@ int main(int argc, char* argv[])
     LSLStreamInfo source = outlet.info(); // normally an entry of resolve_stream("name", "ex_lsl_eeg")
     source.set_data_host("127.0.0.1");
     LSLStreamInlet inlet(source);
-    inlet.open_stream();
+    ok &= expect(inlet.open_stream().ok(), "LSLStreamInlet connects to the outlet"); // an error value, as everywhere in acq
     QElapsedTimer clock;
     clock.start();
     while (!outlet.have_consumers() && clock.elapsed() < 5000) { // samples pushed before the outlet accepts the inlet are not delivered
@@ -139,7 +139,7 @@ int main(int argc, char* argv[])
     LSLStreamInfo signalSource = signalOutlet.info();
     signalSource.set_data_host("127.0.0.1");
     LSLStreamInlet signalInlet(signalSource);
-    signalInlet.open_stream();
+    ok &= expect(signalInlet.open_stream().ok(), "LSLStreamInlet connects to the signal outlet");
     clock.restart();
     while (!signalOutlet.have_consumers() && clock.elapsed() < 5000) {
         QThread::msleep(5);

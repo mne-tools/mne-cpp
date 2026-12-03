@@ -23,7 +23,7 @@
 #include "lsladapter_global.h"
 #include <scMeas/realtimemultisamplearray.h>
 #include <scShared/Management/pluginoutputdata.h>
-#include <mne/lsl/lsl.h>
+#include <mne/acq/acq.h>
 
 //=============================================================================================================
 // QT INCLUDES

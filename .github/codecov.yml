@@ -109,10 +109,6 @@ component_management:
       name: libs/mne/inv
       paths:
         - src/libs/mne/inv/**
-    - component_id: libs_lsl
-      name: libs/mne/lsl
-      paths:
-        - src/libs/mne/lsl/**
     - component_id: libs_math
       name: libs/mne/math
       paths:

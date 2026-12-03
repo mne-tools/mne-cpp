@@ -2543,7 +2543,6 @@ PREDEFINED             = COMMUNICATIONSHARED_EXPORT= \
                          FSSHARED_EXPORT= \
                          FWDSHARED_EXPORT= \
                          INVERSESHARED_EXPORT= \
-                         LSLSHARED_EXPORT= \
                          MNESHARED_EXPORT= \
                          MRISHARED_EXPORT= \
                          RTPROCESINGSHARED_EXPORT= \

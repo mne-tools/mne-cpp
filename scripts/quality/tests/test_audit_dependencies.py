@@ -561,7 +561,7 @@ class TestShippedArchitecture(unittest.TestCase):
                     documented[name] = int(cells[0])
         policy = json.loads(audit.POLICY_FILE.read_text(encoding="utf-8"))
         levels = {e["name"]: e["level"] for e in policy["layout_3_0"]["libraries"]}
-        self.assertEqual(26, len(levels))
+        self.assertEqual(24, len(levels))
         self.assertEqual(documented, levels)
 
     def test_every_layer_states_what_it_is_for(self) -> None:

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Wire format of the Lab Streaming Layer as liblsl 1.10+ speaks it (internal to mne_lsl).
+ * @brief    Wire format of the Lab Streaming Layer as liblsl 1.10+ speaks it (internal to the LSL part of mne_acq).
  *
  * Discovery: a resolver sends "LSL:shortinfo\r\n<predicate>\r\n<return port> <query id>\r\n" by UDP to port 16571
  * (multicast, broadcast and localhost); every matching outlet answers "<query id>\r\n<shortinfo XML>" to the
@@ -18,15 +18,15 @@
  * channel values in the outlet's byte order; strings carry a length-size byte, the length and the bytes.
  */
 
-#ifndef LSL_PROTOCOL_H
-#define LSL_PROTOCOL_H
+#ifndef ACQ_LSL_PROTOCOL_H
+#define ACQ_LSL_PROTOCOL_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "lsl_global.h"
-#include "lsl_stream_info.h"
+#include "../../acq_global.h"
+#include "../lsl_stream_info.h"
 #include <mne/network/udp_socket.h>
 
 //=============================================================================================================
@@ -59,7 +59,7 @@ inline constexpr const char* kLoopback = "127.0.0.1";  /**< IPv4 address of the 
 std::vector<std::string> discoveryTargets();
 
 /** @return The multicast groups an outlet joins to hear queries. */
-LSLSHARED_EXPORT std::vector<std::string> discoveryGroups();
+ACQSHARED_EXPORT std::vector<std::string> discoveryGroups();
 
 /**
  * Joins the discovery groups on the default and the loopback interface; outlets on one host share the port.
@@ -165,8 +165,8 @@ bool matchesQuery(const LSLStreamInfo& info, const std::string& predicate);
  *
  * @return The socket, or why it could not be bound.
  */
-LSLSHARED_EXPORT std::expected<UDPSocket, std::error_code> bindQuerySocket(std::uint16_t port);
+ACQSHARED_EXPORT std::expected<UDPSocket, std::error_code> bindQuerySocket(std::uint16_t port);
 
 } // namespace mne::detail
 
-#endif // LSL_PROTOCOL_H
+#endif // ACQ_LSL_PROTOCOL_H

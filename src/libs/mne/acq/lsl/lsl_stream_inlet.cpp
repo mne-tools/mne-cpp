@@ -20,7 +20,7 @@
 
 #include "lsl_stream_inlet.h"
 #include <mne/base/log.h>
-#include "lsl_protocol.h"
+#include "detail/lsl_protocol.h"
 
 #include <mne/base/process.h>
 #include <mne/base/string_utils.h>
@@ -40,7 +40,6 @@
 #include <string>
 #include <string_view>
 #include <limits>
-#include <stdexcept>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -68,11 +67,6 @@ std::chrono::milliseconds left(Clock::time_point deadline)
     return std::max(std::chrono::ceil<std::chrono::milliseconds>(deadline - Clock::now()), std::chrono::milliseconds(0));
 }
 
-std::runtime_error failure(const std::string& what)
-{
-    return std::runtime_error("[lsl::LSLStreamInlet] " + what);
-}
-
 } // namespace
 
 //=============================================================================================================
@@ -93,22 +87,22 @@ public:
     StreamInletPrivate(const StreamInletPrivate&) = delete;
     StreamInletPrivate& operator=(const StreamInletPrivate&) = delete;
 
-    void openStream()
+    StreamError openStream()
     {
         if (m_socket.is_open()) {
-            return;
+            return {};
         }
         const std::string& host = m_info.data_host();
         const int port = m_info.data_port();
         if (host.empty() || port <= 0 || port > 65535) {
-            throw failure("Invalid data host or port in LSLStreamInfo");
+            return StreamError(StreamErrorCode::InvalidParameter, "Invalid data host or port in LSLStreamInfo");
         }
         if (m_info.channel_format() == LSLChannelFormat::Undefined || m_info.channel_count() <= 0) {
-            throw failure("LSLStreamInfo has no channel format or channels");
+            return StreamError(StreamErrorCode::InvalidParameter, "LSLStreamInfo has no channel format or channels");
         }
         auto connection = TCPSocket::connect(host, static_cast<std::uint16_t>(port), kConnect);
         if (!connection) {
-            throw failure("Failed to connect to outlet: " + connection.error().message());
+            return StreamError(StreamErrorCode::DeviceNotFound, "Failed to connect to outlet: " + connection.error().message());
         }
         m_socket = std::move(*connection);
         // The outlet buffers this many samples for us (liblsl: 360 s, or 36000 samples for irregular streams).
@@ -118,16 +112,19 @@ public:
             std::to_string(valueSize(m_info.channel_format())) + "\r\nData-Protocol-Version: 110\r\nMax-Buffer-Length: " +
             std::to_string(bufferSamples) + "\r\nMax-Chunk-Length: 0\r\nHostname: " + host_name() + "\r\nSource-Id: " +
             m_info.source_id() + "\r\nSession-Id: default\r\n\r\n";
-        try {
-            if (const std::error_code error = m_socket.write(bytes(request))) {
-                throw failure("Failed to send the request: " + error.message());
+        StreamError result;
+        if (const std::error_code error = m_socket.write(bytes(request))) {
+            result = StreamError(StreamErrorCode::DeviceIo, "Failed to send the request: " + error.message());
+        } else {
+            result = readHeaders();
+            if (result.ok()) {
+                result = checkTestPatterns();
             }
-            readHeaders();
-            checkTestPatterns();
-        } catch (...) {
-            closeStream();
-            throw;
         }
+        if (!result.ok()) {
+            closeStream();
+        }
+        return result;
     }
 
     void closeStream()
@@ -182,7 +179,7 @@ public:
         return chunk;
     }
 
-    LSLStreamInfo fullInfo(double timeout)
+    StreamExpected<LSLStreamInfo> fullInfo(double timeout)
     {
         if (m_hasFullInfo) {
             return m_info;
@@ -190,15 +187,15 @@ public:
         const std::string& host = m_info.data_host();
         const int port = m_info.data_port();
         if (host.empty() || port <= 0 || port > 65535) {
-            throw failure("Invalid data host or port in LSLStreamInfo");
+            return StreamError(StreamErrorCode::InvalidParameter, "Invalid data host or port in LSLStreamInfo");
         }
         const Clock::time_point deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(timeout));
         auto connection = TCPSocket::connect(host, static_cast<std::uint16_t>(port), left(deadline));
         if (!connection) {
-            throw failure("Failed to connect to outlet: " + connection.error().message());
+            return StreamError(StreamErrorCode::DeviceNotFound, "Failed to connect to outlet: " + connection.error().message());
         }
         if (const std::error_code error = connection->write(bytes("LSL:fullinfo\r\n"))) {
-            throw failure("Failed to send the fullinfo request: " + error.message());
+            return StreamError(StreamErrorCode::DeviceIo, "Failed to send the fullinfo request: " + error.message());
         }
         // The outlet sends the XML and closes the connection.
         std::string xml;
@@ -212,7 +209,7 @@ public:
         }
         const LSLStreamInfo full = LSLStreamInfo::from_string(xml);
         if (full.name().empty()) {
-            throw failure("The outlet sent no valid stream info");
+            return StreamError(StreamErrorCode::DeviceIo, "The outlet sent no valid stream info");
         }
         m_info.set_channels(full.channels());
         m_hasFullInfo = true;
@@ -289,19 +286,19 @@ private:
     }
 
     /** Reads the response headers; the bytes after them start the sample stream. */
-    void readHeaders()
+    StreamError readHeaders()
     {
         const Clock::time_point deadline = Clock::now() + kConnect;
         std::size_t end = std::string::npos;
         while ((end = m_buffer.find("\r\n\r\n")) == std::string::npos) {
             if (Clock::now() >= deadline || m_buffer.size() > 65536 || !m_socket.is_open() || !receive(left(deadline))) {
-                throw failure("Timeout waiting for the outlet's response");
+                return StreamError(StreamErrorCode::DeviceIo, "Timeout waiting for the outlet's response");
             }
         }
         const std::vector<std::string> lines = split(std::string_view(m_buffer).substr(0, end), '\n');
         const std::vector<std::string> status = split(trimmed(lines.front()), ' ');
         if (status.size() < 2 || !status[0].starts_with("LSL/") || status[1] != "200") {
-            throw failure("Outlet refused the stream: " + std::string(trimmed(lines.front())));
+            return StreamError(StreamErrorCode::DeviceIo, "Outlet refused the stream: " + std::string(trimmed(lines.front())));
         }
         bool reverse = false;
         for (const std::string& line : lines) {
@@ -314,16 +311,17 @@ private:
             if (key == "Byte-Order") {
                 reverse = value != byteOrderName();
             } else if (key == "Data-Protocol-Version" && to_int(value) != kProtocolVersion) {
-                throw failure("Outlet speaks data protocol " + value + "; 110 is supported");
+                return StreamError(StreamErrorCode::DeviceIo, "Outlet speaks data protocol " + value + "; 110 is supported");
             }
         }
         m_reader = LSLSampleDecoder(m_info.channel_format(), m_info.channel_count(), reverse);
         m_buffer.erase(0, end + 4);
         m_pos = 0;
+        return {};
     }
 
     /** Reads the two test-pattern samples and checks them against the protocol's values. */
-    void checkTestPatterns()
+    StreamError checkTestPatterns()
     {
         const Clock::time_point deadline = Clock::now() + kConnect;
         for (const int offset : {4, 2}) {
@@ -332,7 +330,7 @@ private:
             int result = 0;
             while ((result = m_reader.read(m_buffer, m_pos, tag, timestamp, m_values)) == 0) {
                 if (Clock::now() >= deadline || !m_socket.is_open() || !receive(left(deadline))) {
-                    throw failure("Timeout waiting for the test-pattern samples");
+                    return StreamError(StreamErrorCode::DeviceIo, "Timeout waiting for the test-pattern samples");
                 }
             }
             bool match = result == 1 && tag == kTagTransmitted && timestamp == kTestPatternTime;
@@ -342,9 +340,10 @@ private:
                                                                              : m_values[k] == expected;
             }
             if (!match) {
-                throw failure("The outlet's test-pattern samples do not match; the protocol formats are incompatible");
+                return StreamError(StreamErrorCode::DeviceIo, "The outlet's test-pattern samples do not match; the protocol formats are incompatible");
             }
         }
+        return {};
     }
 
     double stamp(std::uint8_t tag, double timestamp) const noexcept
@@ -380,9 +379,9 @@ LSLStreamInlet::~LSLStreamInlet() = default;
 
 //=============================================================================================================
 
-void LSLStreamInlet::open_stream()
+StreamError LSLStreamInlet::open_stream()
 {
-    m_pImpl->openStream();
+    return m_pImpl->openStream();
 }
 
 //=============================================================================================================
@@ -429,7 +428,7 @@ std::vector<std::vector<double>> LSLStreamInlet::pull_chunk_double(std::vector<d
 
 //=============================================================================================================
 
-LSLStreamInfo LSLStreamInlet::info(double timeout)
+StreamExpected<LSLStreamInfo> LSLStreamInlet::info(double timeout)
 {
     return m_pImpl->fullInfo(timeout);
 }

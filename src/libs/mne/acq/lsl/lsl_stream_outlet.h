@@ -28,14 +28,14 @@
  * data in mne-cpp.
  */
 
-#ifndef LSL_STREAM_OUTLET_H
-#define LSL_STREAM_OUTLET_H
+#ifndef ACQ_LSL_STREAM_OUTLET_H
+#define ACQ_LSL_STREAM_OUTLET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "lsl_global.h"
+#include "../acq_global.h"
 #include "lsl_stream_info.h"
 
 //=============================================================================================================
@@ -62,13 +62,14 @@ namespace mne
  */
 class StreamOutletPrivate;
 
+ACQ_STD_MEMBERS_BEGIN
 //=============================================================================================================
 /**
  * @brief Server-side LSL endpoint: binds a TCP data server, answers LSL discovery queries, and fans samples out to every connected inlet.
  *
  * @snippet ex_lsl/main.cpp lsl_stream_outlet_usage
  */
-class LSLSHARED_EXPORT LSLStreamOutlet
+class ACQSHARED_EXPORT LSLStreamOutlet
 {
 public:
     //=========================================================================================================
@@ -163,7 +164,8 @@ private:
     /** Opaque implementation pointer (PIMPL). */
     std::unique_ptr<StreamOutletPrivate> m_pImpl;
 };
+ACQ_STD_MEMBERS_END
 
 } // namespace mne
 
-#endif // LSL_STREAM_OUTLET_H
+#endif // ACQ_LSL_STREAM_OUTLET_H

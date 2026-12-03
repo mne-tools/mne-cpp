@@ -25,7 +25,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     mne_io
     mne_base
     mne_network
-    mne_lsl
     Eigen3::Eigen)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE

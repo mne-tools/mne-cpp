@@ -30,14 +30,15 @@
  * @ref mne::LSLStreamInlet::info "info" fetches the outlet's full info, including the channel description.
  */
 
-#ifndef LSL_STREAM_INLET_H
-#define LSL_STREAM_INLET_H
+#ifndef ACQ_LSL_STREAM_INLET_H
+#define ACQ_LSL_STREAM_INLET_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "lsl_global.h"
+#include "../acq_global.h"
+#include "../stream_error.h"
 #include "lsl_stream_info.h"
 
 //=============================================================================================================
@@ -66,6 +67,7 @@ namespace mne
  */
 class StreamInletPrivate;
 
+ACQ_STD_MEMBERS_BEGIN
 //=============================================================================================================
 /**
  * @brief Client-side LSL endpoint: connects to a resolved outlet over TCP and exposes pulled samples as float or double chunks.
@@ -74,7 +76,7 @@ class StreamInletPrivate;
  *
  * @snippet ex_lsl/main.cpp lsl_resolve_stream_usage
  */
-class LSLSHARED_EXPORT LSLStreamInlet
+class ACQSHARED_EXPORT LSLStreamInlet
 {
 public:
     //=========================================================================================================
@@ -93,12 +95,14 @@ public:
 
     //=========================================================================================================
     /**
-     * Open the TCP connection to the outlet and begin receiving data.
+     * Open the TCP connection to the outlet and begin receiving data. Unlike liblsl's open_stream(), which throws,
+     * it reports failure as an error value, as everything in mne_acq does (mne_acq builds without exceptions).
      *
-     * @throws std::runtime_error if the connection cannot be established, the outlet refuses the stream or
-     *         its test-pattern samples do not match the protocol.
+     * @return Success (also if the stream is already open); InvalidParameter if the info names no data host and
+     *         port or no channel format; DeviceNotFound if the outlet cannot be reached; DeviceIo if the outlet
+     *         refuses the stream or its test-pattern samples do not match the protocol.
      */
-    void open_stream();
+    [[nodiscard]] StreamError open_stream();
 
     //=========================================================================================================
     /**
@@ -189,11 +193,11 @@ public:
      *
      * @param[in] timeout   Maximum wait in seconds.
      *
-     * @return The stream info with its channel description.
-     *
-     * @throws std::runtime_error if the outlet cannot be reached or sends no valid info within @p timeout.
+     * @return The stream info with its channel description; InvalidParameter if the info names no data host and
+     *         port, DeviceNotFound if the outlet cannot be reached, DeviceIo if it sends no valid info within
+     *         @p timeout.
      */
-    [[nodiscard]] LSLStreamInfo info(double timeout = 5.0);
+    [[nodiscard]] StreamExpected<LSLStreamInfo> info(double timeout = 5.0);
 
     //=========================================================================================================
     /**
@@ -212,7 +216,8 @@ private:
     /** Opaque implementation pointer (PIMPL). */
     std::unique_ptr<StreamInletPrivate> m_pImpl;
 };
+ACQ_STD_MEMBERS_END
 
 } // namespace mne
 
-#endif // LSL_STREAM_INLET_H
+#endif // ACQ_LSL_STREAM_INLET_H

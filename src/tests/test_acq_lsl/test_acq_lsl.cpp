@@ -26,8 +26,8 @@
 #include <mne/acq/sample_stream.h>
 #include <mne/acq/detail/shared_library.h>
 #include <mne/acq/lsl/lsl_backend.h>
-#include <mne/lsl/lsl_stream_info.h>
-#include <mne/lsl/lsl_stream_outlet.h>
+#include <mne/acq/lsl/lsl_stream_info.h>
+#include <mne/acq/lsl/lsl_stream_outlet.h>
 
 //=============================================================================================================
 // QT INCLUDES

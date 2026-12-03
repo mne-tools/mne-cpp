@@ -909,12 +909,6 @@
     "src/libs/mne/inv/rap_music/powell_rap_music.h": {
       "modernize-use-override": 5
     },
-    "src/libs/mne/lsl/lsl_stream_discovery.cpp": {
-      "bugprone-throwing-static-initialization": 1
-    },
-    "src/libs/mne/lsl/lsl_stream_outlet.cpp": {
-      "bugprone-throwing-static-initialization": 1
-    },
     "src/libs/mne/math/kmeans.cpp": {
       "performance-unnecessary-value-param": 3
     },

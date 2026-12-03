@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March, 2026
- * @brief    Comprehensive tests for the MNE-CPP LSL library.
+ * @brief    Tests of the Lab Streaming Layer in mne_acq (acq/lsl).
  */
 
 //=============================================================================================================
@@ -15,9 +15,13 @@
 //=============================================================================================================
 
 #include <mne/base/base_global.h>
-#include <mne/lsl/lsl.h>
+#include <mne/acq/stream_error.h>
+#include <mne/acq/lsl/lsl_stream_discovery.h>
+#include <mne/acq/lsl/lsl_stream_info.h>
+#include <mne/acq/lsl/lsl_stream_inlet.h>
+#include <mne/acq/lsl/lsl_stream_outlet.h>
 #include <mne/network/udp_socket.h>
-#include <mne/lsl/lsl_protocol.h>
+#include <mne/acq/lsl/detail/lsl_protocol.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -500,16 +504,15 @@ void TestLsl::testStreamOutletNoConsumersInitially()
 void TestLsl::testStreamInletOpenInvalidHost()
 {
     LSLStreamInfo info("BadHost", "EEG", 1, 100.0);
-    // No host/port set — should throw
+    // No host/port set: an error value, not an exception
     LSLStreamInlet inlet(info);
 
-    bool threw = false;
-    try {
-        inlet.open_stream();
-    } catch (const std::runtime_error&) {
-        threw = true;
-    }
-    QVERIFY(threw);
+    const StreamError opened = inlet.open_stream();
+    QCOMPARE(opened.code(), StreamErrorCode::InvalidParameter);
+    QVERIFY(!inlet.samples_available());
+    const StreamExpected<LSLStreamInfo> full = inlet.info(0.1);
+    QVERIFY(!full);
+    QCOMPARE(full.error().code(), StreamErrorCode::InvalidParameter);
 }
 
 //=============================================================================================================
@@ -592,7 +595,7 @@ void TestLsl::testOutletInletSingleSample()
     resolvedInfo.set_data_host("127.0.0.1");
 
     LSLStreamInlet inlet(resolvedInfo);
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
 
     // Push a sample
     std::vector<float> sample = {1.5f, 2.5f, 3.5f};
@@ -634,7 +637,7 @@ void TestLsl::testOutletInletMultipleChunks()
     resolvedInfo.set_data_host("127.0.0.1");
 
     LSLStreamInlet inlet(resolvedInfo);
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
 
     // Push multiple chunks
     const int nSamples = 10;
@@ -671,7 +674,7 @@ void TestLsl::testOutletInletMultiChannel()
     LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
     LSLStreamInlet inlet(resolvedInfo);
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
 
     // Create a sample with sequential values
     std::vector<float> sample(nChannels);
@@ -707,7 +710,7 @@ void TestLsl::testOutletInletLargeChunk()
     LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
     LSLStreamInlet inlet(resolvedInfo);
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
 
     // Push a large chunk
     std::vector<std::vector<float>> bigChunk;
@@ -754,8 +757,8 @@ void TestLsl::testOutletMultipleInlets()
     LSLStreamInlet inlet1(resolvedInfo);
     LSLStreamInlet inlet2(resolvedInfo);
 
-    inlet1.open_stream();
-    inlet2.open_stream();
+    QVERIFY(inlet1.open_stream().ok());
+    QVERIFY(inlet2.open_stream().ok());
 
     QThread::msleep(100);
 
@@ -791,7 +794,9 @@ void TestLsl::testInletFetchesFullInfo()
     QVERIFY(resolvedInfo.channels().empty());
 
     LSLStreamInlet inlet(resolvedInfo);
-    const LSLStreamInfo full = inlet.info(5.0);
+    const StreamExpected<LSLStreamInfo> fullInfo = inlet.info(5.0);
+    QVERIFY(fullInfo);
+    const LSLStreamInfo& full = *fullInfo;
     QCOMPARE(full.name(), std::string("E2E_FullInfo"));
     QCOMPARE(full.data_host(), std::string("127.0.0.1"));
     QCOMPARE(full.channels().size(), std::size_t(2));
@@ -799,7 +804,7 @@ void TestLsl::testInletFetchesFullInfo()
     QCOMPARE(full.channels()[1].unit, std::string("microvolts"));
 
     // The info does not disturb the stream feed.
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
     outlet.push_sample(std::vector<float>{1.0f, 2.0f});
     QTRY_VERIFY_WITH_TIMEOUT(inlet.samples_available(), 2000);
     const auto chunk = inlet.pull_chunk_float();
@@ -829,7 +834,7 @@ void TestLsl::testOutletInletNativeFormats()
     LSLStreamInfo resolvedInfo = outlet.info();
     resolvedInfo.set_data_host("127.0.0.1");
     LSLStreamInlet inlet(resolvedInfo);
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
 
     outlet.push_sample(std::vector<double>{big, -3.0});
     outlet.push_chunk_double({{1.0, big}});

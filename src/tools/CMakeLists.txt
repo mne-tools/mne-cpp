@@ -417,7 +417,7 @@ if(NOT WASM)
   endif()
 
   # Acquisition
-  if(BUILD_MNE_ACQ_TOOL AND TARGET mne_acq_fiff AND TARGET mne_acq_lsl)
+  if(BUILD_MNE_ACQ_TOOL AND TARGET mne_acq_fiff)
     add_subdirectory(acquisition/mne_acq)
   endif()
   if(BUILD_MNE_ACQ_BENCH)

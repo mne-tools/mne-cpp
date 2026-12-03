@@ -3,8 +3,9 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # mne_acq: acquisition and stimulation (streams, clocks, the device sources in devices/ with their simulators,
-# the serial port and the Polhemus coregistration). It depends on mne_base and mne_network only (no Qt; Eigen
-# privately), so this file also works as a top-level project for embedded and cross builds:
+# the serial port and the Polhemus coregistration) and the Lab Streaming Layer in lsl/ (outlets, inlets, discovery
+# and the lsl:// source). It depends on mne_base and mne_network only (no Qt; Eigen privately), so this file also
+# works as a top-level project for embedded and cross builds:
 # cmake -S src/libs/mne/acq -B build-acq
 cmake_minimum_required(VERSION 3.21)
 project(mne_acq
@@ -70,6 +71,12 @@ set(SOURCES
   devices/brainflow/brainflow_stream.cpp
   devices/brainflow/streaming_board_backend.cpp
   devices/brainflow/brainflow_file_backend.cpp
+  lsl/lsl_stream_info.cpp
+  lsl/lsl_stream_inlet.cpp
+  lsl/lsl_stream_outlet.cpp
+  lsl/lsl_stream_discovery.cpp
+  lsl/lsl_backend.cpp
+  lsl/detail/lsl_protocol.cpp
 )
 
 set(PRIVATE_HEADERS
@@ -99,6 +106,7 @@ set(PRIVATE_HEADERS
   devices/brainflow/brainflow_library.h
   devices/brainflow/brainflow_stream.h
   devices/brainflow/brainflow_boards.inc
+  lsl/detail/lsl_protocol.h
 )
 
 set(HEADERS
@@ -125,6 +133,11 @@ set(HEADERS
   devices/serial_port.h
   devices/polhemus/digitized_point_set.h
   devices/polhemus/polhemus_coregistration.h
+  lsl/lsl_stream_info.h
+  lsl/lsl_stream_inlet.h
+  lsl/lsl_stream_outlet.h
+  lsl/lsl_stream_discovery.h
+  lsl/lsl_backend.h
 )
 
 # Brain Products' BrainAmpIoCtl.h is not redistributable
@@ -156,7 +169,7 @@ add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 find_package(Threads REQUIRED)
 target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads mne_base)
-# The device sources talk TCP and UDP through mne_network; the Polhemus coregistration computes with Eigen
+# The device sources and LSL talk TCP and UDP through mne_network; the Polhemus coregistration computes with Eigen
 target_link_libraries(${PROJECT_NAME} PRIVATE mne_network Eigen3::Eigen)
 target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_DL_LIBS}) # runtime-loaded device libraries
 if(WIN32)

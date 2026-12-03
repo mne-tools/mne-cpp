@@ -17,7 +17,6 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE
   mne_acq
   mne_acq_fiff
-  mne_acq_lsl
   mne_io
   mne_viz
   mne_viz_qt

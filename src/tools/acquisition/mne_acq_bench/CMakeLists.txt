@@ -13,11 +13,6 @@ if(TARGET mne_acq_fiff)
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq_fiff)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_BENCH_RECORDING)
 endif()
-# The lsl:// soak feeds the source from an in-process outlet of the in-tree LSL
-if(TARGET mne_acq_lsl AND TARGET mne_lsl)
-    target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq_lsl mne_lsl)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_BENCH_LSL)
-endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE FALSE

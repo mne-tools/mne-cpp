@@ -40,11 +40,6 @@
       "public_header_includes": 0,
       "modules": []
     },
-    "acq/lsl": {
-      "tokens": 0,
-      "public_header_includes": 0,
-      "modules": []
-    },
     "base": {
       "tokens": 0,
       "public_header_includes": 0,
@@ -96,11 +91,6 @@
       "modules": []
     },
     "io": {
-      "tokens": 0,
-      "public_header_includes": 0,
-      "modules": []
-    },
-    "lsl": {
       "tokens": 0,
       "public_header_includes": 0,
       "modules": []

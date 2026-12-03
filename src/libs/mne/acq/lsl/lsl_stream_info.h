@@ -30,14 +30,14 @@
  * without imposing any ownership constraints on callers.
  */
 
-#ifndef LSL_STREAM_INFO_H
-#define LSL_STREAM_INFO_H
+#ifndef ACQ_LSL_STREAM_INFO_H
+#define ACQ_LSL_STREAM_INFO_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "lsl_global.h"
+#include "../acq_global.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -83,13 +83,14 @@ struct LSLChannelDescription
     std::string unit;  /**< Measurement unit, e.g. "microvolts". */
 };
 
+ACQ_STD_MEMBERS_BEGIN
 //=============================================================================================================
 /**
  * @brief Value-type descriptor of a single LSL stream: semantic metadata plus transport endpoint, with the API of liblsl's stream_info.
  *
  * @snippet ex_lsl/main.cpp lsl_stream_outlet_usage
  */
-class LSLSHARED_EXPORT LSLStreamInfo
+class ACQSHARED_EXPORT LSLStreamInfo
 {
 public:
     //=========================================================================================================
@@ -329,6 +330,7 @@ private:
     /** @return The info XML; with the stream description if @p full. */
     [[nodiscard]] std::string xml(bool full) const;
 };
+ACQ_STD_MEMBERS_END
 
 //=============================================================================================================
 /**
@@ -336,8 +338,8 @@ private:
  *
  * @return The current local LSL time.
  */
-LSLSHARED_EXPORT double local_clock();
+ACQSHARED_EXPORT double local_clock();
 
 } // namespace mne
 
-#endif // LSL_STREAM_INFO_H
+#endif // ACQ_LSL_STREAM_INFO_H

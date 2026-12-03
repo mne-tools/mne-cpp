@@ -9,7 +9,7 @@
  * @date     March 2026
  * @brief    Declares the resolve_streams / resolve_stream free functions used to enumerate LSL outlets currently visible on the LAN.
  *
- * Stream discovery is the entry point of every mne_lsl consumer: an
+ * Stream discovery is the entry point of every LSL consumer: an
  * acquisition plug-in or analysis tool first calls
  * @ref mne::resolve_streams to obtain the set of @ref mne::LSLStreamInfo
  * descriptors currently being advertised on the network, then
@@ -26,14 +26,14 @@
  * per-instance UUID.
  */
 
-#ifndef LSL_STREAM_DISCOVERY_H
-#define LSL_STREAM_DISCOVERY_H
+#ifndef ACQ_LSL_STREAM_DISCOVERY_H
+#define ACQ_LSL_STREAM_DISCOVERY_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "lsl_global.h"
+#include "../acq_global.h"
 #include "lsl_stream_info.h"
 
 //=============================================================================================================
@@ -59,7 +59,7 @@ namespace mne
  * @param[in] timeout   Duration (in seconds) to collect answers. Default: 1.0.
  * @return              A vector of LSLStreamInfo objects for all discovered streams.
  */
-LSLSHARED_EXPORT std::vector<LSLStreamInfo> resolve_streams(double timeout = 1.0);
+ACQSHARED_EXPORT std::vector<LSLStreamInfo> resolve_streams(double timeout = 1.0);
 
 //=============================================================================================================
 /**
@@ -74,11 +74,11 @@ LSLSHARED_EXPORT std::vector<LSLStreamInfo> resolve_streams(double timeout = 1.0
  * @param[in] minimum   Return as soon as this many matching streams answered; 0 collects for the whole timeout.
  * @return              A vector of matching LSLStreamInfo objects.
  */
-LSLSHARED_EXPORT std::vector<LSLStreamInfo> resolve_stream(const std::string& prop,
+ACQSHARED_EXPORT std::vector<LSLStreamInfo> resolve_stream(const std::string& prop,
                                                            const std::string& value,
                                                            double timeout = 1.0,
                                                            int minimum = 0);
 
 } // namespace mne
 
-#endif // LSL_STREAM_DISCOVERY_H
+#endif // ACQ_LSL_STREAM_DISCOVERY_H

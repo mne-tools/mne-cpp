@@ -10,7 +10,7 @@
  * @brief    The lsl:// source: reads a Lab Streaming Layer stream.
  *
  * lsl://NAME opens the LSL stream called NAME (or the first stream matching type= or source_id=) as a device
- * with one input stream. It uses only the in-tree mne_lsl implementation, which speaks the LSL protocol
+ * with one input stream. It uses only the in-tree LSL implementation of acq/lsl, which speaks the LSL protocol
  * (discovery, data protocol 1.10, full info, time correction) with any LSL outlet, liblsl's included; liblsl
  * is not loaded. DeviceDescription::backendVersion is "in-tree".
  *
@@ -33,7 +33,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "acq_lsl_global.h"
+#include "../acq_global.h"
 #include "../stream_error.h"
 
 //=============================================================================================================
@@ -51,7 +51,7 @@ namespace mne
  *
  * @return Success, or the error of the registration.
  */
-ACQLSLSHARED_EXPORT StreamError register_lsl_scheme();
+ACQSHARED_EXPORT StreamError register_lsl_scheme();
 
 } // namespace mne
 

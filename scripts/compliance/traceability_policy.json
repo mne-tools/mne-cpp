@@ -10,13 +10,12 @@
     "fwd",
     "inv",
     "io",
-    "lsl",
     "math",
     "network",
     "stats"
   ],
   "floors": {
-    "acq": 55,
+    "acq": 59,
     "base": 30,
     "bids": 2,
     "channels": 13,
@@ -28,7 +27,6 @@
     "fwd": 7,
     "inv": 30,
     "io": 8,
-    "lsl": 4,
     "math": 10,
     "ml": 8,
     "ml_onnx": 1,

@@ -24,7 +24,7 @@
 //=============================================================================================================
 
 #include "lsl_stream_outlet.h"
-#include "lsl_protocol.h"
+#include "detail/lsl_protocol.h"
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>

@@ -4,7 +4,6 @@
   "enforced": [
     "mne_acq",
     "mne_acq_fiff",
-    "mne_acq_lsl",
     "mne_base",
     "mne_bids",
     "mne_channels",
@@ -16,7 +15,6 @@
     "mne_fwd",
     "mne_inv",
     "mne_io",
-    "mne_lsl",
     "mne_math",
     "mne_ml",
     "mne_ml_onnx",
@@ -43,7 +41,7 @@
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",
   "generated_author": "Christoph Dinh <christoph.dinh@mne-cpp.org>",
-  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
+  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026; relative of mne_acq raised from 130 to 145 on 3 Dec 2026, when lsl and acq_lsl joined it as acq/lsl (D35): the 7 of acq_lsl and 8 includes of acq_global.h, stream_error.h and lsl_stream_info.h from acq/lsl and acq/lsl/detail). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
   "ceilings": {
     "access": {},
     "style": {
@@ -51,9 +49,8 @@
       "mne_fwd": 1
     },
     "relative": {
-      "mne_acq": 130,
+      "mne_acq": 145,
       "mne_acq_fiff": 17,
-      "mne_acq_lsl": 7,
       "mne_connectivity": 72,
       "mne_inv": 34,
       "mne_viz": 215,

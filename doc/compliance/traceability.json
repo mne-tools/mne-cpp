@@ -3,8 +3,8 @@
   "source": "doc/api_registry.json",
   "modules": {
     "acq": {
-      "classes": 55,
-      "tested": 55,
+      "classes": 59,
+      "tested": 59,
       "untested": [],
       "missing_tests": []
     },
@@ -169,12 +169,6 @@
         "FIFFTag",
         "FIFFTime"
       ],
-      "missing_tests": []
-    },
-    "lsl": {
-      "classes": 4,
-      "tested": 4,
-      "untested": [],
       "missing_tests": []
     },
     "math": {

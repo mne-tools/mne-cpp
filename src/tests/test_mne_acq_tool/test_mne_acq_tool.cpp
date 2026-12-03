@@ -19,8 +19,8 @@
 #include <mne/network/udp_socket.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/lsl/lsl_stream_discovery.h>
-#include <mne/lsl/lsl_stream_inlet.h>
+#include <mne/acq/lsl/lsl_stream_discovery.h>
+#include <mne/acq/lsl/lsl_stream_inlet.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -419,7 +419,7 @@ void TestMneAcqTool::streamPublishesLsl()
     QCOMPARE(found.front().nominal_srate(), 1000.0);
 
     mne::LSLStreamInlet inlet(found.front());
-    inlet.open_stream();
+    QVERIFY(inlet.open_stream().ok());
     std::vector<std::vector<float>> received;
     const auto deadline = std::chrono::steady_clock::now() + 3s;
     while (received.size() < 500 && std::chrono::steady_clock::now() < deadline) {

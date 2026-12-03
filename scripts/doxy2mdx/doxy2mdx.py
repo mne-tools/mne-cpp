@@ -1947,7 +1947,7 @@ def generate_sidebar_fragment(sidebar_out: Path,
         ents.sort(key=lambda e: (e.get("sidebar_position", 999), e["name"]))
 
     # Every library, ordered by sidebar position; one without documented classes (a backend that only registers
-    # itself, such as acq_lsl) is its overview page alone.
+    # itself) is its overview page alone.
     mod_items = sorted(_MODULES.items(), key=lambda kv: kv[1].get("sidebar_position", 999))
 
     categories: List[str] = []

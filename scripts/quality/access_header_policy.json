@@ -1,17 +1,13 @@
 {
-  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up. They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
+  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, D35). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
   "ceilings": {
     "mne_acq": {
-      "mne_headers": 21,
-      "mne_lines": 1500
+      "mne_headers": 27,
+      "mne_lines": 1700
     },
     "mne_acq_fiff": {
       "mne_headers": 40,
       "mne_lines": 2400
-    },
-    "mne_acq_lsl": {
-      "mne_headers": 6,
-      "mne_lines": 230
     },
     "mne_base": {
       "mne_headers": 19,
@@ -56,10 +52,6 @@
     "mne_io": {
       "mne_headers": 60,
       "mne_lines": 3600
-    },
-    "mne_lsl": {
-      "mne_headers": 7,
-      "mne_lines": 170
     },
     "mne_math": {
       "mne_headers": 16,

@@ -8,7 +8,7 @@ project(mne_acq_tool LANGUAGES CXX)
 # The target is not called mne_acq: that name is the library.
 add_executable(${PROJECT_NAME} main.cpp)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_network mne_acq_fiff mne_acq_lsl mne_lsl mne_base)
+target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq mne_network mne_acq_fiff mne_base)
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     OUTPUT_NAME mne_acq

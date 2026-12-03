@@ -82,11 +82,6 @@
       "code_lines": 96,
       "code_blocks": 44
     },
-    "src/libs/mne/lsl": {
-      "markers": 0,
-      "code_lines": 0,
-      "code_blocks": 0
-    },
     "src/libs/mne/math": {
       "markers": 0,
       "code_lines": 9,

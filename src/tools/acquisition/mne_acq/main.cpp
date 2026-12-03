@@ -29,9 +29,7 @@
 #include <mne/acq/acq.h>
 #include <mne/acq/devices/brainflow/brainflow_stream.h>
 #include <mne/acq/fiff/acq_fiff.h>
-#include <mne/acq/lsl/acq_lsl.h>
 #include <mne/base/base.h>
-#include <mne/lsl/lsl.h>
 #if defined(MNE_ACQ_VIEW)
 #include "acq_view.h"
 #endif
