@@ -773,6 +773,49 @@ not compile from an installed SDK); the template definitions are in the header. 
 places `using namespace Eigen;` into namespace `mne`: code that relied on it after `using namespace mne;` writes
 `using namespace Eigen;` or qualifies the Eigen types.
 
+### acq (D9, standard C++ public headers)
+
+The Polhemus API of `mne_acq` takes and returns standard types, so no public header of `mne_acq` (`devices/` and
+`devices/polhemus/` included) needs Eigen; Eigen stays an optional, header-only adapter. Positions and directions are
+x, y, z in a `std::array<float, 3>`, orientations unit quaternions w, x, y, z in a `std::array<float, 4>` (the
+channel order of a `polhemus://` stream), transforms homogeneous 4x4 matrices in a `std::array<float, 16>`,
+column-major. `PolhemusCoregistration` computes as before with Eigen, now in a private implementation, so its
+results are unchanged; it is movable but no longer copyable, and its nested `OpticalCalibSample` is private.
+`<mne/acq/eigen_adapters.h>` converts: `toEigen()` (3-vector, 4x4 matrix), `toEigenQuaternion()` and `toArray()`.
+
+| Before | Now |
+|---|---|
+| `DigitizedPoint::position` (`Eigen::Vector3f`) | `std::array<float, 3>` |
+| `DigitizedPointSet::fiducial()`, `twin_fiducial()`, `set_position()`, `set_twin_fiducial()` with `Eigen::Vector3f` | with `std::array<float, 3>` |
+| `PolhemusCoregistration::on_pose()`, `on_button()`, `set_tracker_to_device_offset()` with `Eigen::Vector3f`, `Eigen::Quaternionf` | with `std::array<float, 3>`, `std::array<float, 4>` (w, x, y, z) |
+| `PolhemusCoregistration::device_to_world()`, `head_to_world()`, `head_to_device()`, `world_to_model()` (`Eigen::Matrix4f`) | `std::array<float, 16>`, column-major; `toEigen()` maps it back |
+| `PolhemusCoregistration::pen_position()`, `pen_orientation()`, `probe_position()`, `probe_orientation()`, `pen_tip_offset()`, `model_fiducial()`, `model_vertex()`, `pen_vertex()`, `objective_center_local()`, `optical_axis_local()`, `optical_center_local()`, `tracker_to_device_translation()`, `tracker_to_device_rotation()`, and the setters `set_pen_tip_offset()`, `set_model_fiducial()`, `set_model_vertex()`, `apply_optical_axis_fine_adjust()`, `optical_ray_in_world()`, `optical_up_in_world()` | the same with `std::array` |
+| `PolhemusCoregistration::Listener` callbacks with Eigen types | with `std::array` types |
+| `PolhemusCoregistration::OpticalCalibSample` | private |
+
+### Applications use Qt only in their user interface (T10.10)
+
+MNE Inspect, MNE Align, MNE Anonymize GUI, MNE Dipole Fit and MNE Browse keep Qt in their windows; their models,
+file I/O, threads and processing are standard C++ and are tested without a GUI. No application has a non-UI file
+with Qt any more, and their Qt usage dropped (ceilings lowered in `qt_usage_policy.json`).
+
+- **MNE Dipole Fit** fits without a Qt application object; `QApplication` exists only for the viewer (`--gui`).
+- **MNE Anonymize GUI**: `SettingsControllerGui` is standard C++. It checks the input and output files with
+  `std::filesystem`, reads and anonymizes through a `SettingsControllerGui::View` that the main window implements,
+  and no longer creates the window; `main()` creates both and calls `MainWindow::setController()`.
+- **MNE Align**: the digitizer is standard C++ (callbacks instead of signals; the main window polls it every 15 ms
+  on its event loop) and reports poses as `std::array`. The QObject wrapper of the digitised points is gone. The
+  processing of a session moved out of the widgets into `align_session.{h,cpp}`: device-to-head and head-to-MRI
+  transforms from the fiducials, the ICP refinement with its fiducial residuals, and reading and writing
+  digitisation and `-trans.fif` files.
+- **MNE Inspect**: the electrode CSV and value tables are read in standard C++, and the MNA project code
+  (resolving the files of an opened project, building the project to export) moved out of the main window into
+  `inspect_project.{h,cpp}`. The demo fixtures no longer use or link Qt.
+- **MNE Browse**: `FiffBlockReader` is no QObject; it reads blocks on the thread pool and delivers them through a
+  callback on the owner's thread. `SessionFilter` takes and returns `std::string`. The data of the average and epoch
+  tables is standard C++ (`AverageSets`, `EpochReview`); their Qt item models are thin adapters in the windows that
+  show them. Item roles that nothing read are deleted.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
