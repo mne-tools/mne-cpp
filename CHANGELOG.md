@@ -848,6 +848,41 @@ The test `test_mna_graph_execution` is now `test_pipeline_graph_execution`.
 | `MnaValues` (`<mne/mna/mna_types.h>`) | `PortValues` |
 | `<mne/mna/mna_codec.h>` (`mne::detail`, private) | `<mne/mna/detail/struct_codec.h>`, not in `<mne/mna/mna.h>` |
 
+### ONNX Runtime backend as a library of its own (T13.5)
+
+The ONNX Runtime backend of `mne_ml` is the library `mne_ml_onnx` (`src/libs/mne/ml/backends/onnx`, SDK component
+`ml_onnx`, imported target `MNE-CPP::mne_ml_onnx`, access header `<mne/ml/backends/onnx/ml_onnx.h>`); the include paths
+of `ONNXModel` are unchanged. It is the only library that links ONNX Runtime, is built only when ONNX Runtime is found
+(`USE_ONNXRUNTIME`), and defines `MNE_USE_ONNXRUNTIME` for the code that links it. `mne_ml` no longer links ONNX
+Runtime or defines `MNE_USE_ONNXRUNTIME`, so `find_package(MNE-CPP COMPONENTS ml)` and every library above it build and
+link without ONNX Runtime.
+
+Backends register explicitly with the new `InferenceBackendRegistry` of `mne_ml` (`<mne/ml/inference_backend_registry.h>`):
+a program that runs ONNX models links `mne_ml_onnx` and calls `mne::register_onnx_backend()` once; there is no static
+initialiser, which a static link would drop. `InferenceBackendRegistry::instance().load(path)` loads a model file with
+the backend registered for its extension and returns `Expected<std::unique_ptr<InferenceModel>>`: the model, or the
+`Error` why not (`ErrorCode::Unsupported`, new in `<mne/base/error.h>`, when no registered backend loads the file;
+`ErrorCode::Io` when it does not exist; `ErrorCode::Format` when the backend cannot load it). `InferenceModel` gains
+`metadata(key)`, the value the exporter stored with the model (empty by default; `ONNXModel` returns the ONNX custom
+metadata).
+
+The contextual minimum norm (`CMNE::compute()`, `CMNE::applyCmne()`) loads its LSTM through `InferenceBackendRegistry`,
+so `mne_inv` links neither `mne_ml_onnx` nor ONNX Runtime. A program that runs CMNE with an ONNX model registers the
+backend first; without it CMNE logs "Cannot load CMNE model ...: no inference backend is registered for '.onnx' files"
+and returns the dSPM estimate only, as for a model that cannot be loaded. `mne_compute_cmne`, the MNE Scan plugin
+RtClustMne, the cortical-surface plugin of MNE Analyze, `ex_inverse_cmne` and `ex_ml` link `mne_ml_onnx` when it is
+built and register it; `mne_compute_cmne --onnx` stops with an error in a build without ONNX Runtime. Built without
+ONNX Runtime, `ONNXModel` no longer exists as a stub that fails at run time; code that uses it directly links
+`mne_ml_onnx`.
+
+| Before | Now |
+|---|---|
+| `ONNXModel` in `mne_ml` (`MLSHARED_EXPORT`), stub methods without ONNX Runtime | `ONNXModel` in `mne_ml_onnx` (`MLONNXSHARED_EXPORT`, `<mne/ml/backends/onnx/ml_onnx_global.h>`), built only with ONNX Runtime |
+| `target_link_libraries(app mne_ml)` to run ONNX models | `target_link_libraries(app mne_ml_onnx)` and `mne::register_onnx_backend()` (`<mne/ml/backends/onnx/onnx_backend.h>`) |
+| `ONNXModel model; model.load(path)` in library code | `InferenceBackendRegistry::instance().load(path)` |
+| `static_cast<ONNXModel&>(model).metadata(key)` | `InferenceModel::metadata(key)` |
+| `MNE_USE_ONNXRUNTIME` defined by `mne_ml` | defined by `mne_ml_onnx` |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
