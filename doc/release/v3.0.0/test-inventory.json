@@ -8559,7 +8559,7 @@
         "test-data"
       ],
       "gui": true,
-      "qskip_sites": 20,
+      "qskip_sites": 21,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {

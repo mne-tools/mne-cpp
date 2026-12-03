@@ -71,17 +71,17 @@ Qt-free (83): `acquisition/mne_acq_bench`, `conversion/mne_brain_vision2fiff`, `
 
 Units under `src/apps`. UI files include a Qt Widgets/Gui/OpenGL/Svg header, use such a class, have a Qt Designer form or host a `viz_qt` class (a header and its source count together); non-UI files use Qt for anything else. "Replaceable in UI files" counts Qt containers, files, threads, JSON, network, random numbers, regular expressions and smart pointers inside UI files. Tokens, non-UI tokens and non-UI files may only fall; a Qt-free unit stays Qt-free (G13, T10.8).
 
-28 units, 28 with Qt: 22,227 Qt tokens, 3,510 of them in non-UI files; 282 UI and 167 non-UI files with Qt of 494 source files.
+28 units, 28 with Qt: 21,844 Qt tokens, 3,069 of them in non-UI files; 282 UI and 149 non-UI files with Qt of 499 source files.
 
 | Unit | Qt modules | Tokens | Non-UI tokens | Replaceable in UI files | UI files | Non-UI files | Source files | containers | files | global | gui | json | objects_signals | other | random | regex | smart_pointers | strings | threads | time |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `mne_align` | Core Gui Widgets | 693 | 39 | 28 | 8 | 3 | 13 | 11 | 17 | 19 | 108 | 0 | 87 | 168 | 0 | 0 | 0 | 279 | 0 | 4 |
+| `mne_align` | Core Gui Widgets | 626 | 0 | 24 | 8 | 0 | 14 | 9 | 15 | 18 | 92 | 0 | 66 | 165 | 0 | 0 | 0 | 257 | 0 | 4 |
 | `mne_analyze` | Core Widgets | 3,215 | 332 | 535 | 55 | 36 | 111 | 156 | 91 | 475 | 243 | 0 | 428 | 861 | 0 | 0 | 321 | 596 | 35 | 9 |
 | `mne_analyze_studio` | Core Widgets | 9,073 | 2,407 | 1,608 | 43 | 60 | 104 | 251 | 302 | 438 | 327 | 2,026 | 339 | 1,111 | 0 | 21 | 12 | 4,227 | 3 | 16 |
-| `mne_anonymize_gui` | Core Widgets | 233 | 64 | 19 | 3 | 2 | 5 | 0 | 28 | 21 | 0 | 0 | 51 | 28 | 0 | 0 | 4 | 73 | 0 | 28 |
-| `mne_browse` | Core Widgets | 4,689 | 327 | 504 | 61 | 11 | 73 | 217 | 205 | 680 | 401 | 65 | 396 | 1,417 | 3 | 2 | 32 | 1,253 | 4 | 14 |
-| `mne_dipole_fit` | Core Widgets | 7 | 0 | 1 | 1 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 4 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| `mne_inspect` | Core Gui Widgets | 1,264 | 11 | 118 | 9 | 2 | 11 | 11 | 106 | 48 | 49 | 0 | 49 | 571 | 0 | 1 | 0 | 424 | 0 | 5 |
+| `mne_anonymize_gui` | Core Widgets | 191 | 0 | 19 | 3 | 0 | 5 | 0 | 19 | 19 | 0 | 0 | 35 | 28 | 0 | 0 | 0 | 62 | 0 | 28 |
+| `mne_browse` | Core Widgets | 4,512 | 0 | 517 | 61 | 0 | 73 | 213 | 201 | 630 | 401 | 65 | 372 | 1,406 | 3 | 2 | 29 | 1,172 | 4 | 14 |
+| `mne_dipole_fit` | Widgets | 1 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
+| `mne_inspect` | Core Gui Widgets | 1,173 | 0 | 86 | 9 | 0 | 15 | 9 | 77 | 46 | 49 | 0 | 49 | 571 | 0 | 0 | 0 | 367 | 0 | 5 |
 | `mne_scan` | Core Gui Widgets | 1,764 | 278 | 270 | 50 | 31 | 82 | 101 | 46 | 245 | 212 | 4 | 215 | 418 | 0 | 0 | 150 | 262 | 85 | 26 |
 | `mne_scan/plugins/averaging` | Core Widgets | 53 | 2 | 17 | 2 | 1 | 4 | 0 | 0 | 17 | 3 | 0 | 5 | 0 | 0 | 0 | 4 | 11 | 13 | 0 |
 | `mne_scan/plugins/babymeg` | Core Widgets | 24 | 2 | 5 | 2 | 1 | 4 | 0 | 0 | 4 | 2 | 0 | 2 | 0 | 0 | 0 | 4 | 11 | 1 | 0 |
