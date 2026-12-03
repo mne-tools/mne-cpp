@@ -23,17 +23,17 @@
 #include <mne/dsp/filter/iir_filter.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QVector>
-#include <QString>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
 #include <Eigen/Core>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <string>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE MNEBROWSE
@@ -73,7 +73,7 @@ public:
     };
 
     SessionFilter();
-    SessionFilter(const QString& sName,
+    SessionFilter(const std::string& sName,
                   DesignMethod designMethod,
                   FilterType filterType,
                   int iOrder,
@@ -81,7 +81,7 @@ public:
                   double dCutoffHighHz,
                   double dTransitionHz,
                   double dSamplingFrequencyHz,
-                  const QString& sApplyTo);
+                  const std::string& sApplyTo);
 
     //=========================================================================================================
     /**
@@ -105,13 +105,13 @@ public:
     /**
      * @brief Returns a concise human-readable description.
      */
-    QString displayName() const;
+    std::string displayName() const;
 
     //=========================================================================================================
     /**
      * @brief Returns the configured target scope such as All, MEG, or EEG.
      */
-    QString applyTo() const;
+    std::string applyTo() const;
 
     //=========================================================================================================
     /**
@@ -155,7 +155,7 @@ public:
     /**
      * @brief Export the current filter coefficients for saving to a text file.
      */
-    QString coefficientExportText() const;
+    std::string coefficientExportText() const;
 
     //=========================================================================================================
     /**
@@ -183,7 +183,7 @@ private:
     std::vector<mne::IIRBiquad> createIirSections() const;
     Eigen::VectorXcd frequencyResponse(int iPoints) const;
 
-    QString m_sName;                                   /**< Human-readable filter name. */
+    std::string m_sName;                               /**< Human-readable filter name. */
     DesignMethod m_designMethod;                       /**< Filter design method. */
     FilterType m_filterType;                           /**< Filter type. */
     int m_iOrder;                                      /**< FIR taps or IIR order. */
@@ -191,7 +191,7 @@ private:
     double m_dCutoffHighHz;                            /**< Upper cutoff in Hz. */
     double m_dTransitionHz;                            /**< FIR transition width in Hz. */
     double m_dSamplingFrequencyHz;                     /**< Sampling frequency in Hz. */
-    QString m_sApplyTo;                                /**< Channel scope for this filter. */
+    std::string m_sApplyTo;                            /**< Channel scope for this filter. */
     mutable mne::FilterKernel m_firKernel;             /**< Lazily prepared FIR kernel. */
     mutable std::vector<mne::IIRBiquad> m_iirSections; /**< Lazily designed IIR SOS cascade. */
     mutable bool m_bFirDesigned = false;               /**< True once the FIR kernel matches this session-filter definition. */

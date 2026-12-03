@@ -492,7 +492,7 @@ void FilterWindow::exportFilterCoefficients()
             return;
 
         QTextStream out(&file);
-        out << m_pUserDefinedFilter->coefficientExportText();
+        out << QString::fromStdString(m_pUserDefinedFilter->coefficientExportText());
 
         file.close();
     }
@@ -547,7 +547,7 @@ QSharedPointer<SessionFilter> FilterWindow::buildUserDefinedFilter() const
             break;
     }
 
-    QSharedPointer<SessionFilter> filter = QSharedPointer<SessionFilter>::create(QStringLiteral("User defined (Filter Window)"),
+    QSharedPointer<SessionFilter> filter = QSharedPointer<SessionFilter>::create("User defined (Filter Window)",
                                                                                  designMethod,
                                                                                  filterType,
                                                                                  filterTaps,
@@ -555,7 +555,7 @@ QSharedPointer<SessionFilter> FilterWindow::buildUserDefinedFilter() const
                                                                                  cutoffHighHz,
                                                                                  std::max(0.1, transWidth),
                                                                                  samplingFrequency,
-                                                                                 ui->m_comboBox_filterApplyTo->currentText());
+                                                                                 ui->m_comboBox_filterApplyTo->currentText().toStdString());
     if (!filter->isValid()) {
         return {};
     }

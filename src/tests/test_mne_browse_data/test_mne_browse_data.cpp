@@ -54,6 +54,10 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <functional>
+#include <mutex>
+#include <utility>
+#include <vector>
 #include <memory>
 #include <cmath>
 #include <numbers>
@@ -86,6 +90,7 @@ private slots:
     void testFiffBlockReaderReadBlock();
     void testFiffBlockReaderClose();
     void testFiffBlockReaderUpdateProjections();
+    void testFiffBlockReaderAsyncDelivery();
 
     //=========================================================================================================
     // RawModel tests
@@ -212,7 +217,7 @@ void TestMneBrowseData::testFiffBlockReaderOpen()
         QSKIP("Sample raw data not available");
 
     FiffBlockReader reader;
-    bool ok = reader.open(rawPath);
+    bool ok = reader.open(rawPath.toStdU16String());
     QVERIFY(ok);
     QVERIFY(reader.isOpen());
     QVERIFY(reader.fiffInfo() != nullptr);
@@ -239,7 +244,8 @@ void TestMneBrowseData::testFiffBlockReaderOpenBuffer()
     QVERIFY(!data.isEmpty());
 
     FiffBlockReader reader;
-    bool ok = reader.openBuffer(data, "buffer_test");
+    const auto* bytes = reinterpret_cast<const std::byte*>(data.constData());
+    bool ok = reader.openBuffer(std::vector<std::byte>(bytes, bytes + data.size()));
     QVERIFY(ok);
     QVERIFY(reader.isOpen());
     QVERIFY(reader.fiffInfo() != nullptr);
@@ -255,7 +261,7 @@ void TestMneBrowseData::testFiffBlockReaderReadBlock()
         QSKIP("Sample raw data not available");
 
     FiffBlockReader reader;
-    reader.open(rawPath);
+    reader.open(rawPath.toStdU16String());
     QVERIFY(reader.isOpen());
 
     int from = reader.firstSample();
@@ -287,7 +293,7 @@ void TestMneBrowseData::testFiffBlockReaderUpdateProjections()
         QSKIP("Sample raw data not available");
 
     FiffBlockReader reader;
-    reader.open(rawPath);
+    reader.open(rawPath.toStdU16String());
     QVERIFY(reader.isOpen());
 
     // Should not crash; updates internal projection state
@@ -295,6 +301,52 @@ void TestMneBrowseData::testFiffBlockReaderUpdateProjections()
     QVERIFY(reader.isOpen());
 
     reader.close();
+}
+
+void TestMneBrowseData::testFiffBlockReaderAsyncDelivery()
+{
+    QString rawPath = m_sResourcePath + "MEG/sample/sample_audvis_trunc_raw.fif";
+    if (!QFile::exists(rawPath))
+        QSKIP("Sample raw data not available");
+
+    // The owner's thread is this test: posted deliveries wait in a queue until it runs them
+    std::mutex mutex;
+    std::vector<std::function<void()>> posted;
+    std::vector<std::pair<MatrixXd, int>> delivered;
+    FiffBlockReader reader(
+        [&](std::function<void()> task) {
+            const std::lock_guard<std::mutex> lock(mutex);
+            posted.push_back(std::move(task));
+        },
+        [&](const MatrixXd& block, int firstSample) {
+            delivered.emplace_back(block, firstSample);
+        });
+    QVERIFY(reader.open(rawPath.toStdU16String()));
+    const auto runPosted = [&] {
+        std::vector<std::function<void()>> tasks;
+        {
+            const std::lock_guard<std::mutex> lock(mutex);
+            tasks.swap(posted);
+        }
+        for (const auto& task : tasks) {
+            task();
+        }
+        return !tasks.empty();
+    };
+
+    // A request made while another is read supersedes it: only the newer block is delivered
+    const int first = reader.firstSample();
+    reader.loadBlockAsync(first, first + 99);
+    reader.loadBlockAsync(first + 100, first + 299);
+    QVERIFY(QTest::qWaitFor([&] {
+        runPosted();
+        return !delivered.empty();
+    },
+                            10000));
+    QCOMPARE(delivered.size(), std::size_t(1));
+    QCOMPARE(delivered.front().second, first + 100);
+    QCOMPARE(delivered.front().first.cols(), Eigen::Index(200));
+    QVERIFY(delivered.front().first.isApprox(reader.readBlockSync(first + 100, first + 299)));
 }
 
 //=============================================================================================================

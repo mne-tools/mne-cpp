@@ -549,25 +549,25 @@
         }
       },
       "mne_browse": {
-        "tokens": 4689,
-        "non_ui_tokens": 327,
-        "non_ui_files": 11,
+        "tokens": 4606,
+        "non_ui_tokens": 240,
+        "non_ui_files": 5,
         "modules": [
           "Core",
           "Widgets"
         ],
         "by_category": {
           "containers": 217,
-          "files": 205,
-          "global": 680,
+          "files": 201,
+          "global": 674,
           "gui": 401,
           "json": 65,
-          "objects_signals": 396,
+          "objects_signals": 385,
           "other": 1417,
           "random": 3,
           "regex": 2,
           "smart_pointers": 32,
-          "strings": 1253,
+          "strings": 1191,
           "threads": 4,
           "time": 14
         }

@@ -25,16 +25,12 @@
 #include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QPointer>
-
-//=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <memory>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -48,9 +44,9 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-FiffBlockReader::FiffBlockReader(QObject* parent)
-: QObject(parent)
-, m_file(new QFile(this))
+FiffBlockReader::FiffBlockReader(OwnerPost post, BlockLoaded blockLoaded)
+: m_post(std::move(post))
+, m_blockLoaded(std::move(blockLoaded))
 {
 }
 
@@ -65,26 +61,25 @@ FiffBlockReader::~FiffBlockReader()
 
 //=============================================================================================================
 
-bool FiffBlockReader::open(const QString& path)
+bool FiffBlockReader::open(const std::filesystem::path& path)
 {
     close();
 
-    // FIFFStream::open() calls device->open() internally, so the QFile must NOT
-    // be pre-opened here. Just set the file name and pass it to Raw.
-    m_file->setFileName(path);
-    if (!QFile::exists(path)) {
-        Log::warning("[FiffBlockReader] File not found: {}", path.toStdString());
+    m_path = path;
+    std::error_code error;
+    if (!std::filesystem::exists(path, error)) {
+        Log::warning("[FiffBlockReader] File not found: {}", utf8_from_path(path));
         return false;
     }
 
     try {
-        m_raw = std::make_shared<Raw>(read_raw_fif(path.toStdU16String()).value());
+        m_raw = std::make_shared<Raw>(read_raw_fif(path).value());
     } catch (const std::exception& e) {
         Log::warning("[FiffBlockReader] Exception constructing Raw: {}", e.what());
         return false;
     }
     if (m_raw->empty()) {
-        Log::warning("[FiffBlockReader] Not a valid FIFF raw file: {}", path.toStdString());
+        Log::warning("[FiffBlockReader] Not a valid FIFF raw file: {}", utf8_from_path(path));
         m_raw.reset();
         return false;
     }
@@ -93,23 +88,20 @@ bool FiffBlockReader::open(const QString& path)
     m_firstSample = m_raw->first_samp;
     m_lastSample = m_raw->last_samp;
 
-    Log::info("[FiffBlockReader] Opened {} | channels: {} | samples: {} | sfreq: {}", path.toStdString(), m_fiffInfo->nchan, (m_lastSample - m_firstSample + 1), m_fiffInfo->sfreq);
+    Log::info("[FiffBlockReader] Opened {} | channels: {} | samples: {} | sfreq: {}", utf8_from_path(path), m_fiffInfo->nchan, (m_lastSample - m_firstSample + 1), m_fiffInfo->sfreq);
 
     return true;
 }
 
 //=============================================================================================================
 
-bool FiffBlockReader::openBuffer(const QByteArray& data, const QString& displayName)
+bool FiffBlockReader::openBuffer(std::vector<std::byte> data)
 {
-    Q_UNUSED(displayName)
-
     close();
-    m_file->setFileName(QString());
+    m_path.clear();
 
-    const auto* begin = reinterpret_cast<const std::byte*>(data.constData());
     try {
-        m_raw = std::make_shared<Raw>(read_raw_fif(std::make_unique<mne::MemoryByteStream>(std::vector<std::byte>(begin, begin + data.size()))).value());
+        m_raw = std::make_shared<Raw>(read_raw_fif(std::make_unique<mne::MemoryByteStream>(std::move(data))).value());
     } catch (const std::exception& e) {
         Log::warning("[FiffBlockReader] Exception constructing Raw from buffer: {}", e.what());
         return false;
@@ -142,8 +134,6 @@ void FiffBlockReader::close()
     m_fiffInfo.reset();
     m_firstSample = 0;
     m_lastSample = 0;
-    if (m_file->isOpen())
-        m_file->close();
 }
 
 //=============================================================================================================
@@ -153,8 +143,8 @@ void FiffBlockReader::loadBlockAsync(int from, int to)
     if (!m_raw)
         return;
 
-    from = qBound(m_firstSample, from, m_lastSample);
-    to = qBound(m_firstSample, to, m_lastSample);
+    from = std::clamp(from, m_firstSample, m_lastSample);
+    to = std::clamp(to, m_firstSample, m_lastSample);
     if (from > to)
         return;
 
@@ -178,10 +168,16 @@ void FiffBlockReader::startRead(int from, int to)
 {
     m_inFlightFrom = from;
     m_loading = true;
-    m_readFuture = ThreadPool::global().submit([this, pThis = QPointer<FiffBlockReader>(this), from, to]() {
+    // The destructor waits for the read; a delivery it posted before is dropped once the reader is gone
+    m_readFuture = ThreadPool::global().submit([this, alive = std::weak_ptr<bool>(m_alive), from, to]() {
         MatrixXd result = doRead(from, to);
-        if (pThis) {
-            QMetaObject::invokeMethod(pThis, &FiffBlockReader::onReadFinished, Qt::QueuedConnection);
+        const auto finished = [this, alive] {
+            if (alive.lock()) {
+                onReadFinished();
+            }
+        };
+        if (m_post) {
+            m_post(finished);
         }
         return result;
     });
@@ -205,8 +201,8 @@ void FiffBlockReader::onReadFinished()
 
     if (!shouldEmit)
         return;
-    if (result.rows() > 0 && result.cols() > 0)
-        emit blockLoaded(result, emitFrom);
+    if (result.rows() > 0 && result.cols() > 0 && m_blockLoaded)
+        m_blockLoaded(result, emitFrom);
 }
 
 //=============================================================================================================
@@ -215,8 +211,8 @@ MatrixXd FiffBlockReader::readBlockSync(int from, int to)
 {
     if (!m_raw)
         return {};
-    from = qBound(m_firstSample, from, m_lastSample);
-    to = qBound(m_firstSample, to, m_lastSample);
+    from = std::clamp(from, m_firstSample, m_lastSample);
+    to = std::clamp(to, m_firstSample, m_lastSample);
     if (from > to)
         return {};
     return doRead(from, to);
@@ -228,7 +224,7 @@ MatrixXd FiffBlockReader::doRead(int from, int to)
 {
     // Raw closes its stream after the header; keeping it open spares a reopen per block.
     if (!fiff_raw_source(*m_raw)->file->reopen()) {
-        Log::warning("[FiffBlockReader] Cannot reopen file: {}", m_file->fileName().toStdString());
+        Log::warning("[FiffBlockReader] Cannot reopen file: {}", utf8_from_path(m_path));
         return {};
     }
 
@@ -259,7 +255,7 @@ void FiffBlockReader::updateProjections()
 
     // Recompute the projector matrix from active flags in Info::projs
     Eigen::MatrixXd matProj;
-    qint32 nproj = m_fiffInfo->make_projector(matProj);
+    const int nproj = m_fiffInfo->make_projector(matProj);
     if (nproj > 0) {
         m_raw->proj = matProj;
         // Verify it's not identity

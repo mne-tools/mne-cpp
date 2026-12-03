@@ -471,8 +471,8 @@ void TestMneBrowseApp::writesRawCopyButNotOverItsSource()
     // With an EEG-only session filter the copy goes through the filtered writer; MEG and EOG stay untouched
     const QString filteredPath = dir.filePath("filtered_raw.fif");
     window->dataWindow()->setUserDefinedFilter(QSharedPointer<MNEBROWSE::SessionFilter>::create(
-        QStringLiteral("lp"), MNEBROWSE::SessionFilter::DesignMethod::Butterworth, MNEBROWSE::SessionFilter::FilterType::LowPass,
-        4, 40.0, 0.0, 5.0, window->dataWindow()->fiffInfo()->sfreq, QStringLiteral("EEG")));
+        "lp", MNEBROWSE::SessionFilter::DesignMethod::Butterworth, MNEBROWSE::SessionFilter::FilterType::LowPass,
+        4, 40.0, 0.0, 5.0, window->dataWindow()->fiffInfo()->sfreq, "EEG"));
     chooseFile(filteredPath);
     write->trigger();
     window->hide();

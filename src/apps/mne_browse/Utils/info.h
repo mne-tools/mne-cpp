@@ -13,13 +13,12 @@
 #ifndef INFO_H
 #define INFO_H
 
-//*************************************************************************************************************
 //=============================================================================================================
-// Qt INCLUDES
+// STL INCLUDES
 //=============================================================================================================
 
-#include <QString>
-#include <QObject>
+#include <format>
+#include <string>
 
 
 //*************************************************************************************************************
@@ -69,34 +68,36 @@ public:
      *
      * @return a string containing the short application name.
      */
-    const static QString AppNameShort()
+    static constexpr const char* AppNameShort()
     {
-        return QObject::tr("mne_browse");
+        return "mne_browse";
     }
 
     //=========================================================================================================
     /**
-     * Returns the application name.
+     * Returns the full name of the application.
      *
-     * @return a string containing application name.
+     * @return the full application name.
      */
-    const static QString AppName()
+    static constexpr const char* AppName()
     {
-        return QObject::tr("Extended raw fiff data browsing and editing.");
+        return "Extended raw fiff data browsing and editing.";
     }
 
     //=========================================================================================================
     /**
+     * Returns the organization name.
      *
+     * @return the organization name.
      */
-    const static QString OrganizationName()
+    static constexpr const char* OrganizationName()
     {
-        return QObject::tr("MNE-CPP");
+        return "MNE-CPP";
     }
 
     //=========================================================================================================
     /**
-     * Returns the major version number of the application which indicates larger changes of the application.
+     * Returns the major version number.
      *
      * @return the major version number.
      */
@@ -107,7 +108,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the minor version number of the application which indicates smaller changes of the application.
+     * Returns the minor version number.
      *
      * @return the minor version number.
      */
@@ -118,9 +119,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the revision number which indicates the bug fix level.
+     * Returns the revision version number.
      *
-     * @return the revision number.
+     * @return the revision version number.
      */
     static int RevisionVersion()
     {
@@ -129,9 +130,9 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the build number which corresponds to the SVN revision control number.
+     * Returns the build version number.
      *
-     * @return the build number.
+     * @return the build version number.
      */
     static int BuildVersion()
     {
@@ -140,13 +141,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns the version number (major.minor.build-revision) of the application.
+     * Returns the version of the application.
      *
-     * @return the full version number.
+     * @return the version, major.minor.revision-build.
      */
-    const static QString AppVersion()
+    static std::string AppVersion()
     {
-        return QString("%1.%2.%3-%4").arg(MajorVersion()).arg(MinorVersion()).arg(RevisionVersion()).arg(BuildVersion());
+        return std::format("{}.{}.{}-{}", MajorVersion(), MinorVersion(), RevisionVersion(), BuildVersion());
     }
 };
 

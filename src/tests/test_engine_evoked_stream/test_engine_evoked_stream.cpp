@@ -514,7 +514,7 @@ private slots:
             {SessionFilter::DesignMethod::Butterworth, SessionFilter::FilterType::BandStop, 4, 48.0, 52.0, 2.0}};
 
         for (const FilterCase& filterCase : filterCases) {
-            SessionFilter filter(QStringLiteral("session_filter"),
+            SessionFilter filter("session_filter",
                                  filterCase.designMethod,
                                  filterCase.filterType,
                                  filterCase.order,
@@ -522,7 +522,7 @@ private slots:
                                  filterCase.cutoffHigh,
                                  filterCase.transition,
                                  raw.info.sfreq,
-                                 QStringLiteral("All"));
+                                 "All");
 
             QVERIFY(filter.isValid());
             const MatrixXd filtered = filter.applyToMatrix(data, raw.info);
@@ -532,7 +532,7 @@ private slots:
             const double maxMegDifference = (filtered.row(megIndex) - data.row(megIndex)).cwiseAbs().maxCoeff();
             QVERIFY2(maxMegDifference > 1e-18,
                      qPrintable(QStringLiteral("Expected filtered MEG row to change for %1, max diff was %2")
-                                    .arg(filter.displayName())
+                                    .arg(QString::fromStdString(filter.displayName()))
                                     .arg(maxMegDifference, 0, 'g', 6)));
             if (stimIndex >= 0) {
                 QVERIFY(filtered.row(stimIndex).isApprox(data.row(stimIndex), 1e-12));
@@ -580,7 +580,7 @@ private slots:
             {SessionFilter::DesignMethod::Tschebyscheff, SessionFilter::FilterType::BandPass, 128, 10.0, 40.0, 5.0, 20.0, 120.0, 0.50, 0.30}};
 
         for (const ResponseCase& responseCase : responseCases) {
-            SessionFilter filter(QStringLiteral("response_filter"),
+            SessionFilter filter("response_filter",
                                  responseCase.designMethod,
                                  responseCase.filterType,
                                  responseCase.order,
@@ -588,7 +588,7 @@ private slots:
                                  responseCase.cutoffHigh,
                                  responseCase.transition,
                                  samplingFrequency,
-                                 QStringLiteral("All"));
+                                 "All");
 
             QVERIFY(filter.isValid());
 
@@ -604,18 +604,18 @@ private slots:
 
             QVERIFY2(response.maxCoeff() > 0.5,
                      qPrintable(QStringLiteral("Unexpectedly weak max response for %1")
-                                    .arg(filter.displayName())));
+                                    .arg(QString::fromStdString(filter.displayName()))));
             QVERIFY2(passbandMagnitude >= responseCase.minPassbandMagnitude,
                      qPrintable(QStringLiteral("Passband magnitude too small for %1: %2")
-                                    .arg(filter.displayName())
+                                    .arg(QString::fromStdString(filter.displayName()))
                                     .arg(passbandMagnitude, 0, 'g', 6)));
             QVERIFY2(stopbandMagnitude <= responseCase.maxStopbandMagnitude,
                      qPrintable(QStringLiteral("Stopband magnitude too large for %1: %2")
-                                    .arg(filter.displayName())
+                                    .arg(QString::fromStdString(filter.displayName()))
                                     .arg(stopbandMagnitude, 0, 'g', 6)));
             QVERIFY2(passbandMagnitude > stopbandMagnitude * 2.0,
                      qPrintable(QStringLiteral("Passband/stopband separation too small for %1: %2 vs %3")
-                                    .arg(filter.displayName())
+                                    .arg(QString::fromStdString(filter.displayName()))
                                     .arg(passbandMagnitude, 0, 'g', 6)
                                     .arg(stopbandMagnitude, 0, 'g', 6)));
         }
@@ -727,7 +727,7 @@ private slots:
                                                    {});
         QVERIFY(!filteredEpochs.empty());
 
-        SessionFilter filter(QStringLiteral("analysis_filter"),
+        SessionFilter filter("analysis_filter",
                              SessionFilter::DesignMethod::Butterworth,
                              SessionFilter::FilterType::HighPass,
                              4,
@@ -735,7 +735,7 @@ private slots:
                              20.0,
                              5.0,
                              raw.info.sfreq,
-                             QStringLiteral("MEG"));
+                             "MEG");
         QVERIFY(filter.isValid());
 
         for (const auto& epoch : filteredEpochs) {

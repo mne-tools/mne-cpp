@@ -103,7 +103,7 @@ QMultiMap<int, std::shared_ptr<PreprocessingOperator>> browserAssignedOperators(
     }
 
     const std::shared_ptr<PreprocessingOperator> operatorBase = std::make_shared<PreprocessingOperator>(PreprocessingOperator::FILTER);
-    operatorBase->m_sName = filterDefinition->displayName();
+    operatorBase->m_sName = QString::fromStdString(filterDefinition->displayName());
     for (int channelIndex = 0; channelIndex < info->nchan; ++channelIndex) {
         if (filterDefinition->appliesToChannel(*info, channelIndex)) {
             assignedOperators.insert(channelIndex, operatorBase);
@@ -850,9 +850,14 @@ void DataWindow::initMVCSettings()
     ui->m_gridLayout->setSpacing(0);
 
     // ── Raw browser (GPU-accelerated, demand-paged) ───────────────────
-    m_pFiffReader = new FiffBlockReader(this);
-    connect(m_pFiffReader, &FiffBlockReader::blockLoaded,
-            this, &DataWindow::onBlockLoaded);
+    // Blocks read on the thread pool reach onBlockLoaded() through the event loop
+    m_pFiffReader = std::make_unique<FiffBlockReader>(
+        [this](std::function<void()> task) {
+            QMetaObject::invokeMethod(this, std::move(task), Qt::QueuedConnection);
+        },
+        [this](const Eigen::MatrixXd& block, int firstSample) {
+            onBlockLoaded(block, firstSample);
+        });
 
     m_pRawView = new RawView("DataWindow", this);
     m_pRawView->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
@@ -951,7 +956,7 @@ QString DataWindow::fiffFileName() const
 
 bool DataWindow::loadFiffFile(const QString& path)
 {
-    if (!m_pFiffReader->open(path)) {
+    if (!m_pFiffReader->open(path.toStdU16String())) {
         return false;
     }
     m_sFiffFilePath = path;
@@ -969,7 +974,8 @@ bool DataWindow::loadFiffFile(const QString& path)
 
 bool DataWindow::loadFiffBuffer(const QByteArray& baData, const QString& displayName)
 {
-    if (!m_pFiffReader->openBuffer(baData, displayName)) {
+    const auto* bytes = reinterpret_cast<const std::byte*>(baData.constData());
+    if (!m_pFiffReader->openBuffer(std::vector<std::byte>(bytes, bytes + baData.size()))) {
         return false;
     }
 

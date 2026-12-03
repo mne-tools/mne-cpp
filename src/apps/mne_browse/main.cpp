@@ -113,7 +113,7 @@ int main(int argc, char* argv[])
     //set application settings
     QCoreApplication::setOrganizationName(CInfo::OrganizationName());
     QCoreApplication::setApplicationName(CInfo::AppNameShort());
-    QCoreApplication::setApplicationVersion(CInfo::AppVersion());
+    QCoreApplication::setApplicationVersion(QString::fromStdString(CInfo::AppVersion()));
 
     // -------------------------------------------------------------------------
     // Command-line argument parsing

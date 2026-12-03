@@ -22,14 +22,6 @@
 #include <mne/core/info.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QObject>
-#include <QFile>
-#include <QSharedPointer>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -39,8 +31,12 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
+#include <filesystem>
+#include <functional>
 #include <future>
 #include <memory>
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE MNEBROWSE
@@ -54,36 +50,44 @@ namespace MNEBROWSE
  * @brief Lightweight, demand-paging FIFF raw data reader.
  *
  * Opens a FIFF file and reads only the measurement info on construction (fast).
- * Individual sample blocks are read on demand via loadBlockAsync() and returned
- * through the blockLoaded() signal so the GUI stays responsive.
+ * Individual sample blocks are read on demand via loadBlockAsync() on the thread pool and delivered to the
+ * BlockLoaded callback on the owner's thread (through OwnerPost), so the GUI stays responsive. Standard C++.
  *
  * Usage:
  * @code
- *   FiffBlockReader reader;
+ *   FiffBlockReader reader(postToGuiThread, [](const Eigen::MatrixXd& data, int first) { show(data, first); });
  *   if (reader.open("/path/to/data.fif")) {
- *       connect(&reader, &FiffBlockReader::blockLoaded, this, &MyClass::onBlockLoaded);
  *       reader.loadBlockAsync(reader.firstSample(), reader.firstSample() + 30000);
  *   }
  * @endcode
  */
-class FiffBlockReader : public QObject
+class FiffBlockReader
 {
-    Q_OBJECT
-
 public:
+    /** Runs a task on the thread that owns the reader, e.g. through the event loop of a window. */
+    using OwnerPost = std::function<void(std::function<void()>)>;
+
+    /** Receives a block read by loadBlockAsync(): channels x samples and the first sample. */
+    using BlockLoaded = std::function<void(const Eigen::MatrixXd& data, int firstSample)>;
+
     //=========================================================================================================
     /**
-     * Constructs an unopened demand-paged FIFF reader.
+     * Constructs a reader without an open file.
      *
-     * @param[in] parent    Parent QObject.
+     * @param[in] post            Runs the delivery of an asynchronously read block on the owner's thread;
+     *                            without it loadBlockAsync() delivers nothing (readBlockSync() still reads).
+     * @param[in] blockLoaded     Receives the blocks of loadBlockAsync().
      */
-    explicit FiffBlockReader(QObject* parent = nullptr);
+    explicit FiffBlockReader(OwnerPost post = {}, BlockLoaded blockLoaded = {});
+
+    FiffBlockReader(const FiffBlockReader&) = delete;
+    FiffBlockReader& operator=(const FiffBlockReader&) = delete;
 
     //=========================================================================================================
     /**
      * Destroys the FIFF block reader and releases any open resources.
      */
-    ~FiffBlockReader() override;
+    ~FiffBlockReader();
 
     //=========================================================================================================
     /**
@@ -93,7 +97,7 @@ public:
      * @param[in] path  Absolute path to the .fif file.
      * @return true on success.
      */
-    bool open(const QString& path);
+    bool open(const std::filesystem::path& path);
 
     //=========================================================================================================
     /**
@@ -101,10 +105,9 @@ public:
      * Primarily used by the WASM/browser file picker path where there is no stable filesystem path.
      *
      * @param[in] data         Raw FIFF file contents.
-     * @param[in] displayName  Friendly name used by the caller for status/UI display.
      * @return true on success.
      */
-    bool openBuffer(const QByteArray& data, const QString& displayName = QString());
+    bool openBuffer(std::vector<std::byte> data);
 
     //=========================================================================================================
     /**
@@ -174,7 +177,7 @@ public:
     //=========================================================================================================
     /**
      * Request an asynchronous load of samples [from, to].
-     * The result is delivered via blockLoaded().
+     * The result is delivered to the BlockLoaded callback.
      * Calling again while a load is in progress cancels the previous request
      * (the in-flight read completes, but its result is discarded).
      *
@@ -200,16 +203,6 @@ public:
      */
     void updateProjections();
 
-signals:
-    //=========================================================================================================
-    /**
-     * Emitted when an async block load completes.
-     *
-     * @param[in] data         channels × samples matrix (double).
-     * @param[in] firstSample  Absolute sample index of column 0.
-     */
-    void blockLoaded(const Eigen::MatrixXd& data, int firstSample);
-
 private:
     //=========================================================================================================
     /**
@@ -232,15 +225,18 @@ private:
 
     //=========================================================================================================
     /**
-     * Takes the result of the finished async read and either starts the pending request or emits blockLoaded().
+     * Takes the result of the finished async read and either starts the pending request or delivers it.
      */
     void onReadFinished();
 
-    QFile* m_file = nullptr;               /**< File-backed source device for desktop paths. */
-    std::shared_ptr<mne::Raw> m_raw;       /**< Raw FIFF reader used for header and block access. */
-    std::shared_ptr<mne::Info> m_fiffInfo; /**< Cached measurement information of the open file. */
-    int m_firstSample = 0;                 /**< First sample index of the open raw file. */
-    int m_lastSample = 0;                  /**< Last sample index of the open raw file. */
+    std::filesystem::path m_path;                                 /**< Path of the open file; empty for a buffer. */
+    OwnerPost m_post;                                             /**< Runs the delivery of an async read on the owner's thread. */
+    BlockLoaded m_blockLoaded;                                    /**< Receives the async reads. */
+    std::shared_ptr<bool> m_alive = std::make_shared<bool>(true); /**< Expires with the reader, so a delivery posted before its destruction is dropped. */
+    std::shared_ptr<mne::Raw> m_raw;                              /**< Raw FIFF reader used for header and block access. */
+    std::shared_ptr<mne::Info> m_fiffInfo;                        /**< Cached measurement information of the open file. */
+    int m_firstSample = 0;                                        /**< First sample index of the open raw file. */
+    int m_lastSample = 0;                                         /**< Last sample index of the open raw file. */
 
     std::future<Eigen::MatrixXd> m_readFuture; /**< Currently running async block read; valid until its result is taken. */
     int m_inFlightFrom = 0;                    /**< First sample of the currently running async read. */

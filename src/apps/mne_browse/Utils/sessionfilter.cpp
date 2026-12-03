@@ -20,12 +20,6 @@
 #include <mne/dsp/filter/fir_filter.h>
 
 //=============================================================================================================
-// QT INCLUDES
-//=============================================================================================================
-
-#include <QTextStream>
-
-//=============================================================================================================
 // EIGEN INCLUDES
 //=============================================================================================================
 
@@ -37,8 +31,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cctype>
 #include <complex>
 #include <numbers>
+#include <string>
+#include <string_view>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -51,16 +48,23 @@ using namespace Eigen;
 namespace
 {
 
-QString normalizedScope(const QString& scope)
+std::string toUpper(std::string_view text)
 {
-    QString normalized = scope.trimmed().toUpper();
-    return normalized.isEmpty() ? QStringLiteral("ALL") : normalized;
+    std::string upper(text);
+    std::ranges::transform(upper, upper.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+    return upper;
 }
 
-bool channelMatchesScope(const Info& info, int channelIndex, const QString& scope)
+std::string normalizedScope(const std::string& scope)
 {
-    const QString normalized = normalizedScope(scope);
-    if (normalized == QLatin1String("ALL")) {
+    std::string normalized = toUpper(trimmed(scope));
+    return normalized.empty() ? std::string("ALL") : normalized;
+}
+
+bool channelMatchesScope(const Info& info, int channelIndex, const std::string& scope)
+{
+    const std::string normalized = normalizedScope(scope);
+    if (normalized == "ALL") {
         return true;
     }
 
@@ -68,56 +72,56 @@ bool channelMatchesScope(const Info& info, int channelIndex, const QString& scop
         return false;
     }
 
-    const QString channelName = QString::fromStdString(info.ch_names.at(channelIndex)).trimmed().toUpper();
+    const std::string channelName = toUpper(trimmed(info.ch_names.at(channelIndex)));
     const int kind = info.chs.at(channelIndex).kind;
 
-    if (normalized == QLatin1String("MEG")) {
+    if (normalized == "MEG") {
         return kind == FIFFV_MEG_CH;
     }
-    if (normalized == QLatin1String("EEG")) {
+    if (normalized == "EEG") {
         return kind == FIFFV_EEG_CH;
     }
-    if (normalized == QLatin1String("ECG")) {
-        return kind == FIFFV_ECG_CH || channelName.contains(QLatin1String("ECG"));
+    if (normalized == "ECG") {
+        return kind == FIFFV_ECG_CH || channelName.contains("ECG");
     }
-    if (normalized == QLatin1String("EOG")) {
-        return kind == FIFFV_EOG_CH || channelName.contains(QLatin1String("EOG"));
+    if (normalized == "EOG") {
+        return kind == FIFFV_EOG_CH || channelName.contains("EOG");
     }
-    if (normalized == QLatin1String("EMG")) {
-        return kind == FIFFV_EMG_CH || channelName.contains(QLatin1String("EMG"));
+    if (normalized == "EMG") {
+        return kind == FIFFV_EMG_CH || channelName.contains("EMG");
     }
 
     return channelName.contains(normalized);
 }
 
-QString filterTypeText(SessionFilter::FilterType type)
+const char* filterTypeText(SessionFilter::FilterType type)
 {
     switch (type) {
         case SessionFilter::FilterType::LowPass:
-            return QStringLiteral("Low-pass");
+            return "Low-pass";
         case SessionFilter::FilterType::HighPass:
-            return QStringLiteral("High-pass");
+            return "High-pass";
         case SessionFilter::FilterType::BandPass:
-            return QStringLiteral("Band-pass");
+            return "Band-pass";
         case SessionFilter::FilterType::BandStop:
-            return QStringLiteral("Band-stop");
+            return "Band-stop";
     }
 
-    return QStringLiteral("Filter");
+    return "Filter";
 }
 
-QString designMethodText(SessionFilter::DesignMethod method)
+const char* designMethodText(SessionFilter::DesignMethod method)
 {
     switch (method) {
         case SessionFilter::DesignMethod::Cosine:
-            return QStringLiteral("Cosine FIR");
+            return "Cosine FIR";
         case SessionFilter::DesignMethod::Tschebyscheff:
-            return QStringLiteral("Tschebyscheff FIR");
+            return "Tschebyscheff FIR";
         case SessionFilter::DesignMethod::Butterworth:
-            return QStringLiteral("Butterworth IIR");
+            return "Butterworth IIR";
     }
 
-    return QStringLiteral("Filter");
+    return "Filter";
 }
 
 int nextPowerOfTwo(int value)
@@ -153,7 +157,7 @@ std::complex<double> evalIirResponse(const std::vector<IIRBiquad>& sos, double o
 //=============================================================================================================
 
 SessionFilter::SessionFilter()
-: m_sName(QStringLiteral("Session Filter"))
+: m_sName("Session Filter")
 , m_designMethod(DesignMethod::Cosine)
 , m_filterType(FilterType::LowPass)
 , m_iOrder(0)
@@ -161,13 +165,13 @@ SessionFilter::SessionFilter()
 , m_dCutoffHighHz(0.0)
 , m_dTransitionHz(0.0)
 , m_dSamplingFrequencyHz(0.0)
-, m_sApplyTo(QStringLiteral("All"))
+, m_sApplyTo("All")
 {
 }
 
 //=============================================================================================================
 
-SessionFilter::SessionFilter(const QString& sName,
+SessionFilter::SessionFilter(const std::string& sName,
                              DesignMethod designMethod,
                              FilterType filterType,
                              int iOrder,
@@ -175,7 +179,7 @@ SessionFilter::SessionFilter(const QString& sName,
                              double dCutoffHighHz,
                              double dTransitionHz,
                              double dSamplingFrequencyHz,
-                             const QString& sApplyTo)
+                             const std::string& sApplyTo)
 : m_sName(sName)
 , m_designMethod(designMethod)
 , m_filterType(filterType)
@@ -228,26 +232,21 @@ bool SessionFilter::isIir() const
 
 //=============================================================================================================
 
-QString SessionFilter::displayName() const
+std::string SessionFilter::displayName() const
 {
-    QString rangeText;
+    std::string rangeText;
     if (m_filterType == FilterType::LowPass || m_filterType == FilterType::HighPass) {
-        rangeText = QString::number(m_dCutoffLowHz, 'f', 2) + QStringLiteral(" Hz");
+        rangeText = format_number(m_dCutoffLowHz, 'f', 2) + " Hz";
     } else {
-        rangeText = QStringLiteral("%1-%2 Hz")
-                        .arg(QString::number(m_dCutoffLowHz, 'f', 2),
-                             QString::number(m_dCutoffHighHz, 'f', 2));
+        rangeText = format_number(m_dCutoffLowHz, 'f', 2) + "-" + format_number(m_dCutoffHighHz, 'f', 2) + " Hz";
     }
 
-    return QStringLiteral("%1 %2 (%3)")
-        .arg(filterTypeText(m_filterType),
-             rangeText,
-             designMethodText(m_designMethod));
+    return std::string(filterTypeText(m_filterType)) + " " + rangeText + " (" + designMethodText(m_designMethod) + ")";
 }
 
 //=============================================================================================================
 
-QString SessionFilter::applyTo() const
+std::string SessionFilter::applyTo() const
 {
     return m_sApplyTo;
 }
@@ -473,34 +472,31 @@ VectorXd SessionFilter::phaseResponse(int iPoints) const
 
 //=============================================================================================================
 
-QString SessionFilter::coefficientExportText() const
+std::string SessionFilter::coefficientExportText() const
 {
     if (!isValid()) {
-        return QString();
+        return {};
     }
 
     ensureDesigned();
 
-    QString output;
-    QTextStream stream(&output);
-
+    // Numbers as QTextStream wrote them: 6 significant digits
+    const auto number = [](double value) {
+        return format_number(value, 'g', 6);
+    };
+    std::string output;
     if (isFir()) {
         const RowVectorXd coefficients = m_firKernel.coefficients();
         for (Index index = 0; index < coefficients.cols(); ++index) {
-            stream << coefficients(index) << '\n';
+            output += number(coefficients(index)) + '\n';
         }
         return output;
     }
 
-    stream << "# section b0 b1 b2 a1 a2\n";
+    output += "# section b0 b1 b2 a1 a2\n";
     for (int section = 0; section < std::ssize(m_iirSections); ++section) {
         const IIRBiquad& biquad = m_iirSections.at(section);
-        stream << section << ' '
-               << biquad.b0 << ' '
-               << biquad.b1 << ' '
-               << biquad.b2 << ' '
-               << biquad.a1 << ' '
-               << biquad.a2 << '\n';
+        output += std::to_string(section) + ' ' + number(biquad.b0) + ' ' + number(biquad.b1) + ' ' + number(biquad.b2) + ' ' + number(biquad.a1) + ' ' + number(biquad.a2) + '\n';
     }
 
     return output;

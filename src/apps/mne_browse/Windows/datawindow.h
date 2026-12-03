@@ -513,12 +513,12 @@ private:
     QColor eventTypeColor(int type);
 
     // ── Raw browser (GPU-accelerated renderer) ─────────────────────────
-    RawView* m_pRawView = nullptr;            /**< Application-level raw browser view wrapper. */
-    FiffBlockReader* m_pFiffReader = nullptr; /**< Demand-paging FIFF reader. */
-    int m_iNextLoadSample = 0;                /**< First sample of the next forward block to load. */
-    int m_iCurrentScrollSample = 0;           /**< Last known scroll position (absolute sample). */
-    bool m_bLoadingBlock = false;             /**< Async load in progress. */
-    QString m_sFiffFilePath;                  /**< Path of the currently open FIFF file. */
+    RawView* m_pRawView = nullptr;                  /**< Application-level raw browser view wrapper. */
+    std::unique_ptr<FiffBlockReader> m_pFiffReader; /**< Demand-paging FIFF reader. */
+    int m_iNextLoadSample = 0;                      /**< First sample of the next forward block to load. */
+    int m_iCurrentScrollSample = 0;                 /**< Last known scroll position (absolute sample). */
+    bool m_bLoadingBlock = false;                   /**< Async load in progress. */
+    QString m_sFiffFilePath;                        /**< Path of the currently open FIFF file. */
 
     // ── STIM event cache ───────────────────────────────────────────────
     std::vector<RawView::EventMarker> m_stimEvents;          /**< Accumulated STIM-channel events across loaded blocks. */
