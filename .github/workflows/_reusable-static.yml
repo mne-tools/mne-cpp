@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Reusable workflow: static build (G15, T13.7)
+# Called by pull-request.yml and staging.yml.
+# Builds the Qt-free libraries, command-line tools, examples and tests as
+# static libraries (BUILD_SHARED_LIBS=OFF) with dead-code elimination
+# (-ffunction-sections -fdata-sections, --gc-sections), runs their tests, and
+# measures the minimal static acquisition program test_acq_minimal_program,
+# which registers its backends explicitly: its size goes into the step
+# summary and an artifact, and scripts/quality/check_static_size.py fails the
+# job when it grew beyond the ceiling of static_size_policy.json plus headroom.
+# ---------------------------------------------------------------------------
+name: Reusable static build
+
+on:
+  workflow_call:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  StaticBuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    # <print> needs libstdc++ 14; the runner defaults to GCC 13.
+    - name: Use GCC 14
+      run: |
+        echo "CC=gcc-14" >> "$GITHUB_ENV"
+        echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh max
+
+    - name: Download Eigen
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Configure the static build
+      shell: bash
+      run: |
+        cmake -S . -B build-static -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+          -DCMAKE_DISABLE_FIND_PACKAGE_Qt6=ON -DUSE_ONNXRUNTIME=OFF -DBUILD_TESTS=ON -DBUILD_EXAMPLES=ON \
+          -DMNE_WARNINGS_AS_ERRORS=ON -DBINARY_OUTPUT_DIRECTORY="$GITHUB_WORKSPACE/build-static/out" \
+          2>&1 | tee configure.log
+        grep -q "Static build: dead-code elimination" configure.log
+
+    - name: Build
+      id: build
+      run: cmake --build build-static -j "$(nproc)"
+
+    - name: Test
+      run: ctest --test-dir build-static --output-on-failure --no-tests=error -j "$(nproc)"
+
+    - name: Size of the minimal static acquisition program
+      if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      run: |
+        program=build-static/out/tests/test_acq_minimal_program
+        if ldd "$program" | grep -E "libmne_"; then
+          echo "error: $program loads an MNE-CPP library; it must link them statically" >&2
+          exit 1
+        fi
+        python3 scripts/quality/check_static_size.py --binary "$program" --check \
+          --summary "$GITHUB_STEP_SUMMARY" --record static-size.json
+
+    - name: Upload the size record
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: static-size
+        path: static-size.json
+        if-no-files-found: ignore

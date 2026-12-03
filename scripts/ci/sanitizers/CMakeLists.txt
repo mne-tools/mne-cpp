@@ -49,6 +49,9 @@ foreach(_dir ${_acq_tests})
                                                     BRAINFLOW_STUB="$<TARGET_FILE:brainflow_stub>"
                                                     BRAINFLOW_STUB_OLD="$<TARGET_FILE:brainflow_stub_old>"
                                                     BRAINFLOW_STREAM_SCRIPT="${_dir}/brainflow_stream.py")
+    elseif(_name STREQUAL "test_acq_minimal_program")
+        # Standard C++ only; mne_acq_fiff brings mne_acq
+        target_link_libraries(${_name} PRIVATE mne_acq_fiff)
     elseif(_name STREQUAL "test_acq_lsl")
         target_link_libraries(${_name} PRIVATE Qt6::Core Qt6::Test mne_acq_lsl mne_lsl)
     else()

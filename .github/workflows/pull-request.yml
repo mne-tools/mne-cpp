@@ -71,6 +71,11 @@ jobs:
     if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
     uses: ./.github/workflows/_reusable-qt-free.yml
 
+  # ── Static libraries, dead-code elimination, size of the minimal program ─
+  StaticBuild:
+    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
+    uses: ./.github/workflows/_reusable-static.yml
+
   # ── mne_acq performance against the base commit (Linux) ──────────────────
   AcqBench:
     if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}

@@ -1,0 +1,14 @@
+{
+  "$comment": "Size ratchet of the minimal static acquisition program (G15, T13.7), checked by scripts/quality/check_static_size.py. Sizes are of the stripped program in bytes, per platform.system(); the CI job StaticBuild (Linux, _reusable-static.yml) builds it statically with dead-code elimination and fails above ceiling * (1 + headroom_percent / 100). --update only lowers a ceiling; raising one is a reviewed change that says why. Darwin was measured on 3 Dec 2026 (Apple clang, arm64); Linux is provisional until the first StaticBuild run, whose --update lowers it to the measured size.",
+  "headroom_percent": 5,
+  "programs": {
+    "test_acq_minimal_program": {
+      "Darwin": {
+        "ceiling_bytes": 695392
+      },
+      "Linux": {
+        "ceiling_bytes": 1400000
+      }
+    }
+  }
+}

@@ -39,6 +39,8 @@ endif()
 add_subdirectory(test_mne_testing_helper)
 # Every command-line tool, also without Qt
 add_subdirectory(test_tool_smoke)
+# The minimal acquisition program, without Qt; CI builds it statically and tracks its size (G15)
+add_subdirectory(test_acq_minimal_program)
 
 # The tests below are QtTest programs. Without Qt, the Qt-free examples registered as tests in
 # src/examples and test_tool_smoke cover the libraries and the tools.

@@ -232,7 +232,8 @@ Smaller fixes that make the libraries read as one:
   instead of `MNE-CPP::mne_inv`.
 - **One capitalisation of acronyms:** in capitals, as MNE-Python (see the principles).
 - **One style for free functions,** snake case as in `base`:
-  `register_brainamp_scheme()` next to `register_gusbamp_scheme()`.
+  `register_brainamp_scheme()` (formerly `registerBrainAmpScheme()`) next to
+  `register_gusbamp_scheme()`.
 - **Names by meaning** (see the principles), library by library together with its
   inner structure, so each library is touched once. `check_duplicate_symbols.py
   --classes` checks in CI that every class name is defined in one header only and
@@ -280,13 +281,38 @@ In a static build, the number of libraries does not change the size of a program
 the linker takes only what is referenced. For small acquisition programs and
 embedded targets, 3.0 adds:
 
-- **Explicit registration** in every library and backend, as `acq` already does
-  (`register_gusbamp_scheme()`), because a static link drops objects that only
-  register themselves.
-- **Dead-code elimination** in static release builds (function and data sections
-  with section garbage collection, or link-time optimisation).
-- **A size check in CI** of a minimal static acquisition program, so growth is
-  noticed.
+- **Explicit registration** in every library and backend, because a static link
+  drops objects that only register themselves. Loading a library registers
+  nothing; a program calls the register function of each backend it uses, once,
+  before it uses it: `register_fiff_scheme()` (`acq_fiff`), `register_lsl_scheme()`
+  (`acq_lsl`), `register_brainamp_scheme()` and the other device schemes, or
+  `register_device_schemes()` for all of them (`acq`), `register_onnx_backend()`
+  (`ml_onnx`). They are idempotent and return an error value where registration can
+  fail. Only `synthetic://` is built into `DeviceRegistry`. The engine's
+  `OperationRegistry` reads its schemas from files when it is first used, `read_raw()`
+  of `io` picks the reader by file extension, and the `viz` backends are classes a
+  program creates, so none of them registers anything at load time.
+  `audit_reachability.py --check` fails on library code that registers itself when
+  the library is loaded (a namespace-scope registrar object or
+  `Q_COREAPP_STARTUP_FUNCTION`).
+- **Dead-code elimination** in static release builds: with `BUILD_SHARED_LIBS=OFF`,
+  the option `MNE_DEAD_CODE_ELIMINATION` (on by default) compiles with function and
+  data sections (`-ffunction-sections -fdata-sections`, `/Gy /Gw`) and links with
+  section garbage collection (`--gc-sections`, `-dead_strip`, `/OPT:REF /OPT:ICF`).
+- **A size check in CI** of a minimal static acquisition program,
+  `test_acq_minimal_program`: it registers `fiff://` and `brainamp://`, records
+  `synthetic://` to FIFF, replays the file, reads a simulated BrainAmp, and checks
+  that `DeviceRegistry` lists exactly the schemes it registered. The `StaticBuild`
+  job builds and tests the Qt-free tree statically and fails when the stripped
+  program grows beyond its ceiling in `scripts/quality/static_size_policy.json` plus
+  headroom (`check_static_size.py`); it was 679 KiB on macOS (arm64) when the check
+  was introduced.
+
+```bash
+cmake -S . -B build/static -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DMNE_BUILD_QT=OFF
+cmake --build build/static --target test_acq_minimal_program
+python3 scripts/quality/check_static_size.py --binary out/Release/tests/test_acq_minimal_program --check
+```
 
 ## Breaking changes
 

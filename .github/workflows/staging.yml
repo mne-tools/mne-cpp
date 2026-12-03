@@ -293,6 +293,13 @@ jobs:
     permissions:
       contents: read
 
+  # ── Static libraries, dead-code elimination, size of the minimal program ─
+  StaticBuild:
+    if: ${{ !inputs.release_only }}
+    uses: ./.github/workflows/_reusable-static.yml
+    permissions:
+      contents: read
+
   # ── G10: synthetic://, fiff:// and lsl:// soaked for 10 minutes each ────
   AcqSoak:
     if: ${{ !inputs.release_only }}
