@@ -453,6 +453,48 @@ int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
     return OK;
 }
 
+namespace
+{
+
+// The raw data block of a file (MNE-C find_raw).
+std::shared_ptr<FIFFDirNode> find_raw(const std::shared_ptr<FIFFDirNode>& node)
+{
+    std::vector<std::shared_ptr<FIFFDirNode>> temp = node->dir_tree_find(FIFFB_RAW_DATA);
+    if (temp.empty())
+        temp = node->dir_tree_find(FIFFB_CONTINUOUS_DATA);
+    return temp.empty() ? nullptr : temp[0];
+}
+
+// The unprocessed MaxShield data block of a file (MNE-C find_maxshield).
+std::shared_ptr<FIFFDirNode> find_maxshield(const std::shared_ptr<FIFFDirNode>& node)
+{
+    const std::vector<std::shared_ptr<FIFFDirNode>> temp = node->dir_tree_find(FIFFB_SMSH_RAW_DATA);
+    return temp.empty() ? nullptr : temp[0];
+}
+
+// Samples per buffer, from the first data buffer of the raw directory; 0 if there is none.
+int buffer_size(const std::vector<FIFFDirEntry>& dir, int nchan)
+{
+    for (const FIFFDirEntry& ent : dir) {
+        if (ent.kind != FIFF_DATA_BUFFER)
+            continue;
+        if (ent.type == FIFFT_DAU_PACK16 || ent.type == FIFFT_SHORT)
+            return static_cast<int>(ent.size / (nchan * sizeof(fiff_short_t)));
+        if (ent.type == FIFFT_FLOAT)
+            return static_cast<int>(ent.size / (nchan * sizeof(fiff_float_t)));
+        if (ent.type == FIFFT_INT)
+            return static_cast<int>(ent.size / (nchan * sizeof(fiff_int_t)));
+        if (ent.type == FIFFT_DOUBLE)
+            return static_cast<int>(ent.size / (nchan * sizeof(double)));
+        mne::Log::critical("We are not prepared to handle raw data type: {}", ent.type);
+        return 0;
+    }
+    mne::Log::critical("No raw data buffers available.");
+    return 0;
+}
+
+} // namespace
+
 constexpr auto APPROX_RING_BUF_SIZE = (600 * 1024 * 1024);
 
 static int approx_ring_buf_size = APPROX_RING_BUF_SIZE;
@@ -462,8 +504,7 @@ static int approx_ring_buf_size = APPROX_RING_BUF_SIZE;
 //=============================================================================================================
 
 InvRawData::InvRawData()
-: info(nullptr)
-, first_samp(0)
+: first_samp(0)
 , omit_samp(0)
 , first_samp_old(0)
 , omit_samp_old(0)
@@ -509,7 +550,7 @@ void InvRawData::add_filter_response(int* highpass_effective)
        * Create a new one
        */
     filter_data = mne_create_filter_response(*filter,
-                                             info->sfreq,
+                                             info.sfreq,
                                              highpass_effective);
 }
 
@@ -546,12 +587,12 @@ void InvRawData::setup_filter_bufs()
         filt_bufs[k].firsts = firstsamp;
         filt_bufs[k].lasts = firstsamp + filt_bufs[k].ns - 1;
         //        bufs[k].ent         = NULL;
-        filt_bufs[k].nchan = this->info->nchan;
+        filt_bufs[k].nchan = info.nchan;
         filt_bufs[k].is_skip = false;
         filt_bufs[k].valid = false;
-        filt_bufs[k].ch_filtered = Eigen::VectorXi::Zero(this->info->nchan);
+        filt_bufs[k].ch_filtered = Eigen::VectorXi::Zero(info.nchan);
     }
-    nring_buf = static_cast<int>(approx_ring_buf_size / ((2 * filter->taper_size + filter->size) * static_cast<std::size_t>(this->info->nchan) * sizeof(float)));
+    nring_buf = static_cast<int>(approx_ring_buf_size / ((2 * filter->taper_size + filter->size) * static_cast<std::size_t>(info.nchan) * sizeof(float)));
     this->filt_ring = std::make_unique<InvRingBuffer>(nring_buf);
     add_filter_response(&highpass_effective);
 
@@ -604,7 +645,7 @@ int InvRawData::load_one_buffer(InvRawBufDef* buf)
                               buf->vals,
                               buf->nchan,
                               buf->ns,
-                              info->chInfo,
+                              info.chs,
                               nullptr, 0) != OK) {
         buf->valid = false;
         return FAIL;
@@ -667,7 +708,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
      * Data from a selection of channels
      */
 {
-    const int nrow = picks ? static_cast<int>(picks->size()) : info->nchan;
+    const int nrow = picks ? static_cast<int>(picks->size()) : info.nchan;
     if (picked.rows() != nrow) {
         mne::Log::warning("{}: the buffer has {} rows for {} channels", __func__, picked.rows(), nrow);
         return FAIL;
@@ -684,7 +725,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
                 for (c = 0; c < nrow; c++)
                     picked(c, s) = 0.0;
             else
-                for (c = 0; c < info->nchan; c++)
+                for (c = 0; c < info.nchan; c++)
                     picked(c, s) = 0.0;
         }
         ns = ns - s;
@@ -720,7 +761,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
                             if ((*picks)[c] >= 0)
                                 picked(c, s) = 0.0;
                     } else {
-                        for (c = 0; c < info->nchan; c++)
+                        for (c = 0; c < info.nchan; c++)
                             picked(c, s) = 0.0;
                     }
                 }
@@ -739,7 +780,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
                         }
                     }
                 } else {
-                    for (c = 0; c < info->nchan; c++)
+                    for (c = 0; c < info.nchan; c++)
                         for (p = start, s2 = s, ns2 = ns; p < this_buf->ns && ns2 > 0; p++, ns2--, s2++)
                             picked(c, s2) = this_buf->vals(c, p);
                 }
@@ -760,7 +801,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
                 for (c = 0; c < nrow; c++)
                     picked(c, s) = picked(c, fills);
             else
-                for (c = 0; c < info->nchan; c++)
+                for (c = 0; c < info.nchan; c++)
                     picked(c, s) = picked(c, fills);
         }
     } else {
@@ -769,7 +810,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
                 for (c = 0; c < nrow; c++)
                     picked(c, s) = 0;
             else
-                for (c = 0; c < info->nchan; c++)
+                for (c = 0; c < info.nchan; c++)
                     picked(c, s) = 0;
         }
     }
@@ -783,7 +824,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
      * Data from a set of channels, apply projection
      */
 {
-    const int nrow = picks ? static_cast<int>(picks->size()) : info->nchan;
+    const int nrow = picks ? static_cast<int>(picks->size()) : info.nchan;
     if (picked.rows() != nrow) {
         mne::Log::warning("{}: the buffer has {} rows for {} channels", __func__, picked.rows(), nrow);
         return FAIL;
@@ -802,14 +843,14 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
                 for (c = 0; c < nrow; c++)
                     picked(c, s) = 0.0;
             else
-                for (c = 0; c < info->nchan; c++)
+                for (c = 0; c < info.nchan; c++)
                     picked(c, s) = 0.0;
         }
         ns = ns - s;
         firsts = first_samp;
     } else
         s = 0;
-    Eigen::VectorXf pvalues(info->nchan);
+    Eigen::VectorXf pvalues(info.nchan);
     for (k = 0, this_buf = bufs.data(); k < static_cast<int>(bufs.size()); k++, this_buf++) {
         if (this_buf->lasts >= firsts) {
             start = firsts - this_buf->firsts;
@@ -822,7 +863,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
                             if ((*picks)[c] >= 0)
                                 picked(c, s) = 0.0;
                     } else {
-                        for (c = 0; c < info->nchan; c++)
+                        for (c = 0; c < info.nchan; c++)
                             picked(c, s) = 0.0;
                     }
                 }
@@ -837,7 +878,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
              */
                 values = &this_buf->vals;
                 for (p = start; p < this_buf->ns && ns > 0; p++, ns--, s++) {
-                    for (c = 0; c < info->nchan; c++)
+                    for (c = 0; c < info.nchan; c++)
                         pvalues[c] = (*values)(c, p);
                     if (!proj->project_vector(pvalues, true))
                         mne::Log::warning("Error");
@@ -847,7 +888,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
                                 picked(c, s) = pvalues[(*picks)[c]];
                         }
                     } else {
-                        for (c = 0; c < info->nchan; c++) {
+                        for (c = 0; c < info.nchan; c++) {
                             picked(c, s) = pvalues[c];
                         }
                     }
@@ -868,7 +909,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
                 for (c = 0; c < nrow; c++)
                     picked(c, s) = picked(c, fills);
             else
-                for (c = 0; c < info->nchan; c++)
+                for (c = 0; c < info.nchan; c++)
                     picked(c, s) = picked(c, fills);
         }
     } else {
@@ -877,7 +918,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
                 for (c = 0; c < nrow; c++)
                     picked(c, s) = 0;
             else
-                for (c = 0; c < info->nchan; c++)
+                for (c = 0; c < info.nchan; c++)
                     picked(c, s) = 0;
         }
     }
@@ -921,7 +962,7 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
      * Data for a selection (filtered and picked)
      */
 {
-    const int nrow = picks ? static_cast<int>(picks->size()) : info->nchan;
+    const int nrow = picks ? static_cast<int>(picks->size()) : info.nchan;
     if (picked.rows() != nrow) {
         mne::Log::warning("{}: the buffer has {} rows for {} channels", __func__, picked.rows(), nrow);
         return FAIL;
@@ -945,7 +986,7 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
                 picked(c, s) = 0.0;
     } else {
         for (s = 0; s < ns; s++)
-            for (c = 0; c < info->nchan; c++)
+            for (c = 0; c < info.nchan; c++)
                 picked(c, s) = 0.0;
     }
     lasts = firsts + ns - 1;
@@ -986,12 +1027,12 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
                  * Do not filter stimulus channels
                  */
                         dc_offset = 0.0;
-                        if (info->chInfo[(*picks)[c]].kind == FIFFV_STIM_CH)
+                        if (info.chs[(*picks)[c]].kind == FIFFV_STIM_CH)
                             filter->filter_on = false;
                         else if (dc.size() > 0)
                             dc_offset = dc[(*picks)[c]];
                         if (mne_apply_filter(*filter, filter_data.get(), this_buf->vals.row((*picks)[c]).data(), this_buf->ns, true,
-                                             dc_offset, info->chInfo[(*picks)[c]].kind) != OK) {
+                                             dc_offset, info.chs[(*picks)[c]].kind) != OK) {
                             filter->filter_on = filter_was;
                             return FAIL;
                         }
@@ -1004,18 +1045,18 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
             /*
            * Simply filter all channels if there is no selection
            */
-            for (c = 0; c < info->nchan; c++) {
+            for (c = 0; c < info.nchan; c++) {
                 if (!this_buf->ch_filtered[c]) {
                     /*
                * Do not filter stimulus channels
                */
                     dc_offset = 0.0;
-                    if (info->chInfo[c].kind == FIFFV_STIM_CH)
+                    if (info.chs[c].kind == FIFFV_STIM_CH)
                         filter->filter_on = false;
                     else if (dc.size() > 0)
                         dc_offset = dc[c];
                     if (mne_apply_filter(*filter, filter_data.get(), this_buf->vals.row(c).data(), this_buf->ns, true,
-                                         dc_offset, info->chInfo[c].kind) != OK) {
+                                         dc_offset, info.chs[c].kind) != OK) {
                         filter->filter_on = filter_was;
                         return FAIL;
                     }
@@ -1057,7 +1098,7 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
                 }
             }
         } else {
-            for (c = 0; c < info->nchan; c++) {
+            for (c = 0; c < info.nchan; c++) {
                 values = this_buf->vals.row(c).data();
                 for (s = s1, bs = bs1; s < s2; s++, bs++)
                     picked(c, s) += values[bs];
@@ -1077,7 +1118,6 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
      * Open a raw data file
      */
 {
-    std::unique_ptr<InvRawInfo> info;
     std::unique_ptr<InvRawData> data;
 
     auto stream = std::make_unique<FIFFStream>(name);
@@ -1086,12 +1126,33 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
     int k, nbuf;
     int current_dir0 = 0;
 
-
-    if (InvRawInfo::load(name, allow_maxshield, info) == FAIL)
+    /*
+       * The raw data block and the measurement info
+       */
+    if (!stream->open())
+        return nullptr;
+    bool maxshield_data = false;
+    std::shared_ptr<FIFFDirNode> rawNode = find_raw(stream->dirtree());
+    if ((!rawNode || rawNode->empty()) && allow_maxshield) {
+        rawNode = find_maxshield(stream->dirtree());
+        maxshield_data = true;
+    }
+    if (!rawNode || rawNode->empty()) {
+        mne::Log::critical("No raw data in this file.");
+        return nullptr;
+    }
+    Info info;
+    std::shared_ptr<FIFFDirNode> infoNode;
+    if (!stream->read_meas_info(stream->dirtree(), info, infoNode)) {
+        mne::Log::critical("Meas. info not found!");
+        return nullptr;
+    }
+    const int buf_size = buffer_size(rawNode->dir, info.nchan);
+    if (buf_size <= 0)
         return nullptr;
 
-    for (k = 0; k < info->nchan; k++) {
-        ChannelInfo& ch = info->chInfo[k];
+    for (k = 0; k < info.nchan; k++) {
+        ChannelInfo& ch = info.chs[k];
         if (mne::same_channel(ch.ch_name, MNE_DEFAULT_TRIGGER_CH)) {
             if (std::fabs(1.0 - ch.range) > 1e-5) {
                 ch.range = 1.0;
@@ -1107,10 +1168,11 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
             ch.unit_mul = 0;
         }
     }
-    if (!stream->open())
-        return nullptr;
 
     data = std::make_unique<InvRawData>();
+    data->raw_dir = rawNode->dir;
+    data->buf_size = buf_size;
+    data->maxshield_data = maxshield_data;
     data->filename = utf8_from_path(name);
     data->stream = std::move(stream);
     data->info = std::move(info);
@@ -1118,9 +1180,9 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
        * Add the channel name list
        */
     data->ch_names.clear();
-    for (int i = 0; i < data->info->nchan; i++)
-        data->ch_names.push_back(data->info->chInfo[i].ch_name);
-    if (static_cast<int>(data->ch_names.size()) != data->info->nchan) {
+    for (int i = 0; i < data->info.nchan; i++)
+        data->ch_names.push_back(data->info.chs[i].ch_name);
+    if (static_cast<int>(data->ch_names.size()) != data->info.nchan) {
         mne::Log::critical("Channel names were not translated correctly into a name list");
         return nullptr;
     }
@@ -1140,7 +1202,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
     /*
        * Buffers
        */
-    const std::vector<FIFFDirEntry>& dir0 = data->info->rawDir;
+    const std::vector<FIFFDirEntry>& dir0 = data->raw_dir;
     /*
        * Take into account the first sample
        */
@@ -1154,7 +1216,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
         int nsamp_skip;
         if (t_pTag = data->stream->read_tag(dir0[current_dir0].pos); !t_pTag)
             return nullptr;
-        nsamp_skip = data->info->buf_size * (*t_pTag->to_int());
+        nsamp_skip = data->buf_size * (*t_pTag->to_int());
         mne::Log::info("Data skip of {} samples in the beginning\n", nsamp_skip);
         current_dir0++;
         if (dir0[current_dir0].kind == FIFF_FIRST_SAMPLE) {
@@ -1191,7 +1253,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
             dir0[k].kind == FIFF_DATA_SKIP) {
             data->bufs[nbuf].ns = 0;
             data->bufs[nbuf].ent = dir0[k];
-            data->bufs[nbuf].nchan = data->info->nchan;
+            data->bufs[nbuf].nchan = data->info.nchan;
             data->bufs[nbuf].is_skip = dir0[k].kind == FIFF_DATA_SKIP;
             data->bufs[nbuf].valid = false;
             nbuf++;
@@ -1201,13 +1263,13 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
         const FIFFDirEntry& dir = data->bufs[k].ent;
         if (dir.kind == FIFF_DATA_BUFFER) {
             if (dir.type == FIFFT_DAU_PACK16 || dir.type == FIFFT_SHORT)
-                data->bufs[k].ns = static_cast<int>(dir.size / (data->info->nchan * sizeof(fiff_dau_pack16_t)));
+                data->bufs[k].ns = static_cast<int>(dir.size / (data->info.nchan * sizeof(fiff_dau_pack16_t)));
             else if (dir.type == FIFFT_FLOAT)
-                data->bufs[k].ns = static_cast<int>(dir.size / (data->info->nchan * sizeof(fiff_float_t)));
+                data->bufs[k].ns = static_cast<int>(dir.size / (data->info.nchan * sizeof(fiff_float_t)));
             else if (dir.type == FIFFT_INT)
-                data->bufs[k].ns = static_cast<int>(dir.size / (data->info->nchan * sizeof(fiff_int_t)));
+                data->bufs[k].ns = static_cast<int>(dir.size / (data->info.nchan * sizeof(fiff_int_t)));
             else if (dir.type == FIFFT_DOUBLE)
-                data->bufs[k].ns = static_cast<int>(dir.size / (data->info->nchan * sizeof(double)));
+                data->bufs[k].ns = static_cast<int>(dir.size / (data->info.nchan * sizeof(double)));
             else {
                 mne::Log::critical("We are not prepared to handle raw data type: {}", dir.type);
                 return nullptr;
@@ -1215,7 +1277,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
         } else if (dir.kind == FIFF_DATA_SKIP) {
             if (t_pTag = data->stream->read_tag(dir.pos); !t_pTag)
                 return nullptr;
-            data->bufs[k].ns = data->info->buf_size * (*t_pTag->to_int());
+            data->bufs[k].ns = data->buf_size * (*t_pTag->to_int());
         }
         data->bufs[k].firsts = k == 0 ? data->first_samp : data->bufs[k - 1].lasts + 1;
         data->bufs[k].lasts = data->bufs[k].firsts + data->bufs[k].ns - 1;
@@ -1224,15 +1286,15 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
     /*
        * Set up the first sample values
        */
-    data->bad = Eigen::VectorXi::Zero(data->info->nchan);
-    data->offsets = Eigen::VectorXf::Zero(data->info->nchan);
+    data->bad = Eigen::VectorXi::Zero(data->info.nchan);
+    data->offsets = Eigen::VectorXf::Zero(data->info.nchan);
     /*
         * Th bad channel stuff
         */
     data->badlist = data->stream->read_bad_channels(data->stream->dirtree());
     for (const auto& bad_name : data->badlist) {
-        for (k = 0; k < data->info->nchan; k++) {
-            if (mne::iequals(data->info->chInfo[k].ch_name, bad_name)) {
+        for (k = 0; k < data->info.nchan; k++) {
+            if (mne::iequals(data->info.chs[k].ch_name, bad_name)) {
                 data->bad[k] = 1;
                 break;
             }
@@ -1243,7 +1305,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
     /*
        * Initialize the raw data buffers
        */
-    nbuf = static_cast<int>(approx_ring_buf_size / (data->info->buf_size * static_cast<std::size_t>(data->info->nchan) * sizeof(float)));
+    nbuf = static_cast<int>(approx_ring_buf_size / (data->buf_size * static_cast<std::size_t>(data->info.nchan) * sizeof(float)));
     data->ring = std::make_unique<InvRingBuffer>(nbuf);
     /*
        * Initialize the filter buffers
@@ -1252,17 +1314,17 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
     data->setup_filter_bufs();
 
     {
-        RowMajorMatrixXf first(data->info->nchan, 1);
+        RowMajorMatrixXf first(data->info.nchan, 1);
         if (data->pick_data(nullptr, data->first_samp, first) == FAIL)
             return nullptr;
         data->first_sample_val = first.col(0);
         mne::Log::info("Initial dc offsets determined\n");
     }
     mne::Log::info("Raw data file {}:\n", mne::utf8_from_path(name));
-    mne::Log::info("\tnchan  = {}\n", data->info->nchan);
+    mne::Log::info("\tnchan  = {}\n", data->info.nchan);
     mne::Log::info("\tnsamp  = {}\n", data->nsamp);
-    mne::Log::info("\tsfreq  = {:<8.3f} Hz\n", data->info->sfreq);
-    mne::Log::info("\tlength = {:<8.3f} sec\n", data->nsamp / data->info->sfreq);
+    mne::Log::info("\tsfreq  = {:<8.3f} Hz\n", data->info.sfreq);
+    mne::Log::info("\tlength = {:<8.3f} sec\n", data->nsamp / data->info.sfreq);
 
     return data.release();
 }

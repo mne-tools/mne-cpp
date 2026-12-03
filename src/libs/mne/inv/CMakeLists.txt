@@ -46,7 +46,6 @@ set(SOURCES
     inverse_operator.cpp
     minimum_norm/snr_estimate.cpp
     inv_raw_data.cpp
-    inv_raw_info.cpp
     inv_raw_buf_def.cpp
     inv_cov_matrix.cpp
     inv_proj_op.cpp
@@ -99,7 +98,6 @@ set(HEADERS
     inverse_operator.h
     minimum_norm/snr_estimate.h
     inv_raw_data.h
-    inv_raw_info.h
     inv_raw_buf_def.h
     inv_filter_def.h
     inv_cov_matrix.h

@@ -102,7 +102,6 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 | `InverseOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
 | `SNREstimate` | SNR and lambda2 per time point, eigenfield projections and predicted data of a minimum-norm estimate | `mne.minimum_norm.estimate_snr()` | `mneMneData` |
 | `InvRawData` | Raw continuous data with filtering, projection, and CTF/SSS compensation | `mne.io.Raw` | `mneRawData` |
-| `InvRawInfo` | Metadata about raw data (sampling rate, channels, transforms) | `Raw.info` | `mneRawInfo` |
 | `InvRawBufDef` | Buffer segment definition for memory-mapped raw data access | Internal | `mneRawBufDef` |
 | `InvFilterDef` | Filter definition (highpass, lowpass, notch parameters) | Filter specs | `mneFilterDef` |
 | `InvProjOp` | SSP projection operator of MNE-C: a list of `Projection` items compiled into a single-precision projector | `mne.read_proj()` | `mneLinspace` |

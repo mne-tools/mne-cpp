@@ -27,7 +27,8 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include "inv_raw_info.h"
+#include <mne/core/info.h>
+#include <mne/io/fiff/fiff_dir_entry.h>
 #include "inv_raw_buf_def.h"
 #include "inv_proj_op.h"
 #include "sss_info.h"
@@ -236,7 +237,10 @@ private:
 public:
     std::string filename;                       /**< Path to the raw FIFF file. */
     std::unique_ptr<mne::FIFFStream> stream;    /**< Open FIFF stream for reading. */
-    std::unique_ptr<mne::InvRawInfo> info;      /**< Raw data information loaded using MNE routines. */
+    mne::Info info;                             /**< Measurement info; unit multipliers are folded into the calibrations. */
+    std::vector<mne::FIFFDirEntry> raw_dir;     /**< Directory of the raw data block (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, ...). */
+    int buf_size = 0;                           /**< Samples per data buffer. */
+    bool maxshield_data = false;                /**< Whether these are unprocessed MaxShield data. */
     StringList ch_names;                        /**< Channel names as a flat list. */
     StringList badlist;                         /**< Bad channel names. */
     Eigen::VectorXi bad;                        /**< Boolean array marking bad channels (0 = good, 1 = bad). */

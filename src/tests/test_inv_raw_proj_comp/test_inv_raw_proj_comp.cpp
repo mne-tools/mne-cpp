@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
-// Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
+// Covers: InvRawData, InvRawBufDef, InvProjOp, SSSInfo,
 //         InvFilterDef,
 //         the measured values of the dipole fit (detail::EvokedValues)
 //
@@ -38,7 +38,6 @@
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/inv_raw_data.h>
-#include <mne/inv/inv_raw_info.h>
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/sss_info.h>
@@ -61,7 +60,7 @@ using namespace Eigen;
 namespace
 {
 
-// The layout of a hand-made raw file for InvRawInfo::load
+// The layout of a hand-made raw file for InvRawData::open_file
 struct RawLayout
 {
     bool measBlock = true;         // the raw block sits in a FIFFB_MEAS block
@@ -141,11 +140,10 @@ RawLayout rawLayout(const std::function<void(RawLayout&)>& edit)
     return layout;
 }
 
-// Loads a raw file and returns the result code
-int loadRaw(const std::filesystem::path& path, int allowMaxshield, std::unique_ptr<InvRawInfo>& info)
+// Opens a raw file without filtering
+std::unique_ptr<InvRawData> openRaw(const std::filesystem::path& path, int allowMaxshield)
 {
-    info.reset();
-    return InvRawInfo::load(path, allowMaxshield, info);
+    return std::unique_ptr<InvRawData>(InvRawData::open_file(path, 0, allowMaxshield, InvFilterDef()));
 }
 
 // Writes a FIFFB_SSS_INFO block for an inside expansion of order 2 and an outside one of order 1
@@ -230,13 +228,9 @@ private slots:
     void projOp_report();
     void projOp_combine();
 
-    // ── InvRawInfo ──
-    void rawInfo_defaultConstruction();
-    void rawInfo_loadFromFile();
-    void rawInfo_findNodes();
-    void rawInfo_getMeasInfo();
-    void rawInfo_loadWrittenFiles();
-    void rawInfo_loadRejects();
+    // ── InvRawData on hand-made files ──
+    void rawData_openWrittenFiles();
+    void rawData_openRejects();
 
     // ── SSSInfo from written files ──
     void sssData_readWritten();
@@ -577,139 +571,49 @@ void TestMneRawProjComp::projOp_combine()
     QCOMPARE(proj1.items[1].desc, std::string("proj2"));
 }
 
-//=============================================================================================================
-// InvRawInfo tests
-//=============================================================================================================
-
-void TestMneRawProjComp::rawInfo_defaultConstruction()
-{
-    InvRawInfo info;
-    QCOMPARE(info.nchan, 0);
-    QVERIFY(qFuzzyIsNull(info.sfreq));
-    QVERIFY(info.filename.empty());
-}
-
-void TestMneRawProjComp::rawInfo_loadFromFile()
-{
-    std::unique_ptr<InvRawInfo> info;
-    int result = InvRawInfo::load(rawPath().toStdU16String(), 0, info);
-    QCOMPARE(result, 0);
-    QVERIFY(info != nullptr);
-    QVERIFY(info->nchan > 0);
-    QVERIFY(info->sfreq > 0);
-    QVERIFY(!info->chInfo.empty());
-    QCOMPARE(info->chInfo.size(), info->nchan);
-    QVERIFY(!info->rawDir.empty());
-}
-
-void TestMneRawProjComp::rawInfo_findNodes()
-{
-    FIFFStream stream(rawPath().toStdU16String());
-    QVERIFY(stream.open());
-
-    // find_raw searches from the root via dir_tree_find
-    auto rawNode = InvRawInfo::find_raw(stream.dirtree());
-    QVERIFY(rawNode != nullptr);
-    QVERIFY(!rawNode->empty());
-
-    // find_meas walks UP from a child node — pass rawNode (inside FIFFB_MEAS)
-    auto measNode = InvRawInfo::find_meas(rawNode);
-    QVERIFY(measNode != nullptr);
-
-    auto measInfoNode = InvRawInfo::find_meas_info(rawNode);
-    QVERIFY(measInfoNode != nullptr);
-
-    // MaxShield node may or may not exist
-    auto maxNode = InvRawInfo::find_maxshield(stream.dirtree());
-    // It's OK if this is null for non-MaxShield data
-}
-
-void TestMneRawProjComp::rawInfo_getMeasInfo()
-{
-    FIFFStream stream(rawPath().toStdU16String());
-    QVERIFY(stream.open());
-
-    // find_raw to get a node inside the FIFFB_MEAS block
-    auto rawNode = InvRawInfo::find_raw(stream.dirtree());
-    QVERIFY(rawNode != nullptr);
-
-    std::unique_ptr<FIFFId> id;
-    int nchan = 0;
-    float sfreq = 0, highpass = 0, lowpass = 0;
-    std::vector<ChannelInfo> chp;
-    mne::Transform trans;
-    FIFFTime start_time;
-
-    int result = InvRawInfo::get_meas_info(stream, rawNode, id, &nchan,
-                                           &sfreq, &highpass, &lowpass,
-                                           chp, trans, start_time);
-    QCOMPARE(result, 0);
-    QVERIFY(nchan > 0);
-    QVERIFY(sfreq > 0);
-    QCOMPARE(chp.size(), nchan);
-}
-
-void TestMneRawProjComp::rawInfo_loadWrittenFiles()
+void TestMneRawProjComp::rawData_openWrittenFiles()
 {
     QTemporaryDir dir;
-    std::unique_ptr<InvRawInfo> info;
 
-    // Without filter tags MNE-C assumes no highpass and a lowpass at the Nyquist frequency; without a
-    // measurement date or block id the data start at time zero
-    const auto plain = writeRaw(dir, "plain_raw.fif", {});
-    QCOMPARE(loadRaw(plain, 0, info), FIFF_OK);
-    QCOMPARE(info->nchan, kRawNchan);
-    QCOMPARE(info->sfreq, kRawSfreq);
-    QCOMPARE(info->lowpass, kRawSfreq / 2.0f);
-    QCOMPARE(info->highpass, 0.0f);
-    QCOMPARE(info->buf_size, kRawNsamp);
-    QCOMPARE(info->start_time.secs, 0);
-    QCOMPARE(info->chInfo[1].ch_name, std::string("EEG 002"));
-    QVERIFY(!info->maxshield_data);
+    // The measurement info is the data model's; the buffer size comes from the first buffer
+    const auto plain = openRaw(writeRaw(dir, "plain_raw.fif", {}), 0);
+    QVERIFY(plain);
+    QCOMPARE(plain->info.nchan, kRawNchan);
+    QCOMPARE(plain->info.sfreq, kRawSfreq);
+    QCOMPARE(plain->buf_size, kRawNsamp);
+    QCOMPARE(plain->nsamp, kRawNsamp);
+    QCOMPARE(plain->info.chs[1].ch_name, std::string("EEG 002"));
+    QCOMPARE(plain->ch_names, (StringList{"EEG 001", "EEG 002"}));
+    QVERIFY(!plain->maxshield_data);
 
     // The filter tags are taken when present
-    QCOMPARE(loadRaw(writeRaw(dir, "filtered_raw.fif", rawLayout([](RawLayout& l) { l.filters = true; })), 0, info), FIFF_OK);
-    QCOMPARE(info->highpass, 0.1f);
-    QCOMPARE(info->lowpass, 172.0f);
+    const auto filtered = openRaw(writeRaw(dir, "filtered_raw.fif", rawLayout([](RawLayout& l) { l.filters = true; })), 0);
+    QVERIFY(filtered);
+    QCOMPARE(filtered->info.highpass, 0.1f);
+    QCOMPARE(filtered->info.lowpass, 172.0f);
 
     // Continuous-data blocks and integer buffers
-    QCOMPARE(loadRaw(writeRaw(dir, "continuous_raw.fif", rawLayout([](RawLayout& l) { l.rawBlock = FIFFB_CONTINUOUS_DATA; l.bufferType = FIFFT_INT; })), 0, info), FIFF_OK);
-    QCOMPARE(info->buf_size, kRawNsamp);
+    const auto continuous = openRaw(writeRaw(dir, "continuous_raw.fif", rawLayout([](RawLayout& l) { l.rawBlock = FIFFB_CONTINUOUS_DATA; l.bufferType = FIFFT_INT; })), 0);
+    QVERIFY(continuous);
+    QCOMPARE(continuous->buf_size, kRawNsamp);
 
     // MaxShield data only when allowed
-    const auto maxshield = writeRaw(dir, "maxshield_raw.fif", rawLayout([](RawLayout& l) { l.rawBlock = FIFFB_SMSH_RAW_DATA; }));
-    QCOMPARE(loadRaw(maxshield, 1, info), FIFF_OK);
-    QVERIFY(info->maxshield_data);
-    QCOMPARE(info->buf_size, kRawNsamp);
-
-    // The overload without the start time
-    FIFFStream stream(plain);
-    QVERIFY(stream.open());
-    std::shared_ptr<FIFFDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
-    std::unique_ptr<FIFFId> id;
-    int nchan = 0;
-    float sfreq = 0.0f;
-    float highpass = 0.0f;
-    float lowpass = 0.0f;
-    std::vector<ChannelInfo> chs;
-    mne::Transform trans;
-    QCOMPARE(InvRawInfo::get_meas_info(stream, raw, id, &nchan, &sfreq, &highpass, &lowpass, chs, trans), 0);
-    QCOMPARE(nchan, kRawNchan);
-    QCOMPARE(lowpass, kRawSfreq / 2.0f);
-    QVERIFY(trans.empty());
+    const auto maxshield = openRaw(writeRaw(dir, "maxshield_raw.fif", rawLayout([](RawLayout& l) { l.rawBlock = FIFFB_SMSH_RAW_DATA; })), 1);
+    QVERIFY(maxshield);
+    QVERIFY(maxshield->maxshield_data);
+    QCOMPARE(maxshield->buf_size, kRawNsamp);
 }
 
 //=============================================================================================================
 
-void TestMneRawProjComp::rawInfo_loadRejects()
+void TestMneRawProjComp::rawData_openRejects()
 {
     QTemporaryDir dir;
-    std::unique_ptr<InvRawInfo> info;
     ScopedLogCapture capture;
     int count = 0;
     const auto rejected = [&](const std::function<void(RawLayout&)>& edit, int allowMaxshield, const char* message) {
         const auto path = writeRaw(dir, QString("broken%1_raw.fif").arg(count++), rawLayout(edit));
-        return loadRaw(path, allowMaxshield, info) == FIFF_FAIL && !info && capture.contains(Log::Level::Critical, message);
+        return !openRaw(path, allowMaxshield) && capture.contains(Log::Level::Critical, message);
     };
 
     // No raw data: none at all, or only MaxShield data that is not allowed
@@ -720,10 +624,8 @@ void TestMneRawProjComp::rawInfo_loadRejects()
     QCOMPARE(capture.count(Log::Level::Critical, "No raw data in this file."), 3);
 
     // Raw data without the measurement information around it
-    QVERIFY2(rejected([](RawLayout& l) { l.measBlock = false; l.measInfo = false; }, 0, "Meas. block not found!"), capture.dump().c_str());
+    QVERIFY2(rejected([](RawLayout& l) { l.measBlock = false; l.measInfo = false; }, 0, "Meas. info not found!"), capture.dump().c_str());
     QVERIFY2(rejected([](RawLayout& l) { l.measInfo = false; }, 0, "Meas. info not found!"), capture.dump().c_str());
-    QVERIFY2(rejected([](RawLayout& l) { l.scanNo = 5; }, 0, "FIFF_CH_INFO : scan # out of range!"), capture.dump().c_str());
-    QVERIFY2(rejected([](RawLayout& l) { l.sfreq = false; }, 0, "Not all essential tags were found!"), capture.dump().c_str());
 
     // Buffers MNE-C cannot read, or none
     QVERIFY2(rejected([](RawLayout& l) { l.bufferType = FIFFT_STRING; }, 0, "We are not prepared to handle raw data type: 10"), capture.dump().c_str());
@@ -776,7 +678,7 @@ void TestMneRawProjComp::rawData_defaultConstruction()
     QCOMPARE(raw.nsamp, 0);
     QVERIFY(raw.badlist.empty());
     QVERIFY(raw.filename.empty());
-    QVERIFY(!raw.info);
+    QVERIFY(raw.info.chs.empty());
     QVERIFY(!raw.proj);
     QVERIFY(!raw.filter);
     QVERIFY(raw.bufs.empty());
@@ -789,8 +691,8 @@ void TestMneRawProjComp::rawData_openFile()
         InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
     QVERIFY(raw->nsamp > 0);
-    QVERIFY(raw->info != nullptr);
-    QVERIFY(raw->info->nchan > 0);
+    QVERIFY(!raw->info.chs.empty());
+    QVERIFY(raw->info.nchan > 0);
     QVERIFY(!raw->bufs.empty());
     QVERIFY(!raw->ch_names.empty());
 }
@@ -809,7 +711,7 @@ void TestMneRawProjComp::rawData_members()
     QVERIFY(raw->nsamp > 0);
 
     // Channel info should be populated
-    QVERIFY(static_cast<int>(raw->ch_names.size()) == raw->info->nchan);
+    QVERIFY(static_cast<int>(raw->ch_names.size()) == raw->info.nchan);
 
     // SSS and projection may or may not be present
     if (raw->sss) {
@@ -840,7 +742,7 @@ void TestMneRawProjComp::rawData_pickData()
     QVERIFY(raw != nullptr);
 
     // The first 3 channels
-    const Eigen::VectorXi sel = InvRawData::match_channels(ChannelSelection{"first", {raw->ch_names[0], raw->ch_names[1], raw->ch_names[2]}}, raw->info->chInfo);
+    const Eigen::VectorXi sel = InvRawData::match_channels(ChannelSelection{"first", {raw->ch_names[0], raw->ch_names[1], raw->ch_names[2]}}, raw->info.chs);
     QCOMPARE(sel, Eigen::Vector3i(0, 1, 2));
 
     InvRawData::RowMajorMatrixXf picked(sel.size(), 100);

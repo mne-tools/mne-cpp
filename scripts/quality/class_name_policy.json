@@ -49,10 +49,6 @@
     {
       "name": "InvRawData",
       "header": "src/libs/mne/inv/inv_raw_data.h"
-    },
-    {
-      "name": "InvRawInfo",
-      "header": "src/libs/mne/inv/inv_raw_info.h"
     }
   ]
 }

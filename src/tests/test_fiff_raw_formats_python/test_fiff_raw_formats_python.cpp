@@ -30,7 +30,6 @@
 #include <mne/inv/inv_filter_def.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/inv/inv_raw_info.h>
 #include <mne/inv/sss_info.h>
 #include <mne/io/fiff/fiff_annotations_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>
@@ -266,7 +265,7 @@ void TestFiffRawFormatsPython::readsLeadingSkip()
         QVERIFY(mne);
         QCOMPARE(mne->first_samp, omit ? 0 : 70);
         QCOMPARE(mne->omit_samp, omit ? 70 : 0);
-        Matrix<float, Dynamic, Dynamic, RowMajor> values(mne->info->nchan, 80);
+        Matrix<float, Dynamic, Dynamic, RowMajor> values(mne->info.nchan, 80);
         QCOMPARE(mne->pick_data(nullptr, mne->first_samp, values), 0);
         QVERIFY((values.cast<double>() - ref).cwiseAbs().maxCoeff() <= 1e-6 * ref.cwiseAbs().maxCoeff());
     }
@@ -280,7 +279,7 @@ void TestFiffRawFormatsPython::projectsAcrossSkip()
     // The average reference over the two EEG channels leaves them unchanged (their mean is 0).
     std::unique_ptr<InvRawData> mne(InvRawData::open_file(fixture("skip").toStdU16String(), false, false, InvFilterDef()));
     QVERIFY(mne);
-    mne->proj = InvProjOp::create_average_eeg_ref(mne->info->chInfo);
+    mne->proj = InvProjOp::create_average_eeg_ref(mne->info.chs);
     QVERIFY(mne->proj);
     mne->proj->assign_channels(mne->ch_names);
     QVERIFY(mne->proj->make_proj());
@@ -348,7 +347,7 @@ void TestFiffRawFormatsPython::mneRawDataMatches()
     std::unique_ptr<InvRawData> mne(InvRawData::open_file(fixture(fmt).toStdU16String(), false, false, InvFilterDef()));
     QVERIFY(mne);
     QCOMPARE(mne->first_samp, raw.first_samp);
-    const int nchan = mne->info->nchan;
+    const int nchan = mne->info.nchan;
     const int ns = static_cast<int>(ref.cols());
     Matrix<float, Dynamic, Dynamic, RowMajor> values(nchan, ns);
     QCOMPARE(mne->pick_data(nullptr, mne->first_samp, values), 0);
@@ -369,8 +368,8 @@ void TestFiffRawFormatsPython::mneRawDataNormalisesChannels()
 
     std::unique_ptr<InvRawData> mne(InvRawData::open_file(fixture("unit_mul").toStdU16String(), false, false, InvFilterDef()));
     QVERIFY(mne);
-    QCOMPARE(mne->info->chInfo[1].unit_mul, 0);
-    QCOMPARE(mne->info->chInfo[2].range, 1.0f);
+    QCOMPARE(mne->info.chs[1].unit_mul, 0);
+    QCOMPARE(mne->info.chs[2].range, 1.0f);
     Matrix<float, Dynamic, Dynamic, RowMajor> values(3, 20);
     QCOMPARE(mne->pick_data(nullptr, mne->first_samp, values), 0);
     QVERIFY((values.row(0).cast<double>() - ref.row(0)).cwiseAbs().maxCoeff() < 1e-12);

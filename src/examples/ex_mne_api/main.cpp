@@ -50,7 +50,6 @@
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_raw_data.h>
-#include <mne/inv/inv_raw_info.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/sss_info.h>
@@ -438,11 +437,11 @@ int main(int argc, char* argv[])
     filter.lowpass = filter.eog_lowpass = 40.0f;
     filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
     std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
-    const InvRawInfo& rawInfo = *mneRaw->info;
+    const Info& rawInfo = mneRaw->info;
     const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
 
     // The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
-    const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chInfo);
+    const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chs);
 
     const int ns = 25;
     InvRawData::RowMajorMatrixXf segment(sel.size(), ns);
@@ -452,7 +451,7 @@ int main(int argc, char* argv[])
     const double eegFilt = segment(1, 0);
 
     // The file stores its 4 SSP projectors as inactive; make_projection switches them on
-    std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chInfo).value();
+    std::unique_ptr<InvProjOp> proj = InvProjOp::make_projection({rawFile.fileName().toStdU16String()}, rawInfo.chs).value();
     proj->assign_channels(mneRaw->ch_names);
     const bool compiled = proj->make_proj();
     const Projection& firstItem = proj->items[0];
@@ -463,7 +462,7 @@ int main(int argc, char* argv[])
     // mne.io.read_raw_fif: first_samp 12900, 6007 samples, 376 channels, 2 bads; EEG 001 at offset 2990 -1.01223e-09
     // numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
     ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
-                 "InvRawData/InvRawInfo/InvRawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
+                 "InvRawData/InvRawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
     ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
                  "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
     ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,
@@ -599,7 +598,7 @@ int main(int argc, char* argv[])
     montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
     montageFile.close();
     const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
-    const VectorXi inputs = InvRawData::match_channels(ChannelSelection{"inputs", {"EEG 001", "EEG 002"}}, rawInfo.chInfo);
+    const VectorXi inputs = InvRawData::match_channels(ChannelSelection{"inputs", {"EEG 001", "EEG 002"}}, rawInfo.chs);
     InvRawData::RowMajorMatrixXf inputData(inputs.size(), ns);
     mneRaw->proj.reset();
     mneRaw->pick_data(&inputs, mneRaw->first_samp + 2990, inputData);

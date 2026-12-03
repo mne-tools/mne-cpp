@@ -31,7 +31,6 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/inv_raw_data.h>
-#include <mne/inv/inv_raw_info.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -115,7 +114,7 @@ MatrixXd readMne(int fileGrade)
     std::unique_ptr<InvRawData> raw(InvRawData::open_file(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef()));
     if (!raw)
         return MatrixXd();
-    InvRawData::RowMajorMatrixXf values(raw->info->nchan, kNSamp);
+    InvRawData::RowMajorMatrixXf values(raw->info.nchan, kNSamp);
     if (raw->pick_data(nullptr, raw->first_samp, values) != 0)
         return MatrixXd();
     return values.cast<double>();

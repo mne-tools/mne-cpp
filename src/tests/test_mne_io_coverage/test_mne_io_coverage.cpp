@@ -5,7 +5,7 @@
  *
  * @file     test_mne_io_coverage.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Coverage tests for FIFFFile, InvRawInfo, SourceEstimate tokenization.
+ * @brief       Coverage tests for FIFFFile and SourceEstimate tokenization.
  */
 //=============================================================================================================
 
@@ -26,7 +26,6 @@
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/evoked_set.h>
 
-#include <mne/inv/inv_raw_info.h>
 
 #include <mne/inv/source_estimate.h>
 #include <mne/inv/source_token.h>
@@ -109,85 +108,6 @@ private slots:
         const QString outFile = tmpDir.path() + "/test_raw_write.fif";
         QVERIFY(io.write_raw(outFile.toStdU16String(), 0));
         QVERIFY(QFileInfo(outFile).size() > 0);
-    }
-
-    // ── InvRawInfo ──────────────────────────────────────────────────────────
-
-    void testMneRawInfoDefault()
-    {
-        InvRawInfo info;
-        // nchan may be uninitialized in default constructor; just verify object is constructible
-        QVERIFY(info.filename.empty());
-    }
-
-    void testMneRawInfoLoad()
-    {
-        if (!QFile::exists(m_sRawFile))
-            QSKIP("Raw file not found");
-
-        std::unique_ptr<InvRawInfo> info;
-        int rc = InvRawInfo::load(m_sRawFile.toStdU16String(), 0, info);
-        if (rc == 0 && info) {
-            QVERIFY(info->nchan > 0);
-            QVERIFY(info->sfreq > 0);
-            QVERIFY(!info->chInfo.empty());
-        } else {
-            Log::warning("InvRawInfo::load failed — code path exercised");
-        }
-    }
-
-    void testMneRawInfoFindNodes()
-    {
-        if (!QFile::exists(m_sRawFile))
-            QSKIP("Raw file not found");
-
-        QFile file(m_sRawFile);
-        FIFFStream stream(m_sRawFile.toStdU16String());
-        if (!stream.open())
-            QSKIP("Could not open FIFF stream");
-
-        std::shared_ptr<FIFFDirNode> meas = InvRawInfo::find_meas(stream.dirtree());
-        // find_meas may return null depending on tree structure; code path exercised
-
-        std::shared_ptr<FIFFDirNode> measInfo = InvRawInfo::find_meas_info(stream.dirtree());
-        // find_meas_info may return null; code path exercised
-
-        std::shared_ptr<FIFFDirNode> raw = InvRawInfo::find_raw(stream.dirtree());
-        // Raw might be null if structure differs, but code path is exercised
-
-        std::shared_ptr<FIFFDirNode> maxshield = InvRawInfo::find_maxshield(stream.dirtree());
-        // MaxShield block may not be present; code path is exercised
-
-        stream.close();
-    }
-
-    void testMneRawInfoGetMeasInfo()
-    {
-        if (!QFile::exists(m_sRawFile))
-            QSKIP("Raw file not found");
-
-        FIFFStream stream(m_sRawFile.toStdU16String());
-        if (!stream.open())
-            QSKIP("Could not open FIFF stream");
-
-        std::shared_ptr<FIFFDirNode> meas = InvRawInfo::find_meas(stream.dirtree());
-        if (meas) {
-            std::unique_ptr<FIFFId> id;
-            int nchan = 0;
-            float sfreq = 0, highpass = 0, lowpass = 0;
-            std::vector<ChannelInfo> chInfo;
-            mne::Transform trans;
-            FIFFTime startTime;
-
-            int rc = InvRawInfo::get_meas_info(stream, meas, id, &nchan, &sfreq,
-                                               &highpass, &lowpass, chInfo, trans, startTime);
-            if (rc == 0) {
-                QVERIFY(nchan > 0);
-                QVERIFY(sfreq > 0);
-            }
-        }
-
-        stream.close();
     }
 
     // ── SourceEstimate tokenization ──────────────────────────────────────

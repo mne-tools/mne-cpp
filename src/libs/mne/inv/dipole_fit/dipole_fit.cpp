@@ -112,7 +112,7 @@ Dipole DipoleFit::calculateFit() const
      */
         const auto fitChannels = std::span(fit_data->ch_names).first(static_cast<std::size_t>(fit_data->nmeg) + static_cast<std::size_t>(fit_data->neeg));
         sel = ChannelSelection{"fit", StringList(fitChannels.begin(), fitChannels.end())};
-        const Eigen::VectorXi picks = InvRawData::match_channels(sel, raw->info->chInfo);
+        const Eigen::VectorXi picks = InvRawData::match_channels(sel, raw->info.chs);
         for (int c = 0; c < picks.size(); c++)
             if (picks[c] < 0) {
                 mne::Log::critical("All desired channels were not available");
@@ -122,14 +122,14 @@ Dipole DipoleFit::calculateFit() const
         /*
          * Let's be a little generous here
          */
-        float t1 = raw->first_samp / raw->info->sfreq;
-        float t2 = (raw->first_samp + raw->nsamp - 1) / raw->info->sfreq;
+        float t1 = raw->first_samp / raw->info.sfreq;
+        float t2 = (raw->first_samp + raw->nsamp - 1) / raw->info.sfreq;
         if (settings->tmin < t1 + settings->integ)
             settings->tmin = t1 + settings->integ;
         if (settings->tmax > t2 - settings->integ)
             settings->tmax = t2 - settings->integ;
         if (settings->tstep < 0)
-            settings->tstep = 1.0f / raw->info->sfreq;
+            settings->tstep = 1.0f / raw->info.sfreq;
 
         mne::Log::info("\tOpened raw data file {} : {} MEG and {} EEG", settings->measname, fit_data->nmeg, fit_data->neeg);
     } else {
@@ -234,9 +234,9 @@ bool DipoleFit::fit_dipoles(const std::string& dataname, const Evoked& data, Dip
 
 bool DipoleFit::fit_dipoles_raw(const std::string& dataname, InvRawData* raw, const ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set)
 {
-    const Eigen::VectorXi picked = InvRawData::match_channels(sel, raw->info->chInfo);
+    const Eigen::VectorXi picked = InvRawData::match_channels(sel, raw->info.chs);
     const auto nchan = static_cast<int>(picked.size());
-    const float sfreq = raw->info->sfreq;
+    const float sfreq = raw->info.sfreq;
     const float myinteg = integ > 0.0f ? 2 * integ : 0.1f;
     const int overlap = static_cast<int>(std::ceil(myinteg * sfreq));
     const int length = static_cast<int>(SEG_LEN * sfreq);

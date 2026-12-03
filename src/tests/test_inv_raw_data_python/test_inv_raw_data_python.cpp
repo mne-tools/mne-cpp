@@ -29,7 +29,6 @@
 #include <mne/base/log.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/base/string_utils.h>
-#include <mne/inv/inv_raw_info.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/inv_filter_def.h>
@@ -130,7 +129,7 @@ void TestMneRawDataPython::initTestCase()
 VectorXi TestMneRawDataPython::makeSelection() const
 {
     const ChannelSelection sel{"picks", {"MEG 0113", "MEG 0112", "MEG 0111", "EEG 001", "STI 014", "EOG 061"}};
-    return InvRawData::match_channels(sel, m_raw->info->chInfo);
+    return InvRawData::match_channels(sel, m_raw->info.chs);
 }
 
 //=============================================================================================================
@@ -139,8 +138,8 @@ void TestMneRawDataPython::readsLayout()
 {
     QCOMPARE(m_raw->first_samp, 12900);
     QCOMPARE(m_raw->nsamp, 6007);
-    QCOMPARE(m_raw->info->nchan, 376);
-    QVERIFY(std::abs(m_raw->info->sfreq - 300.3074951171875) < 1e-4);
+    QCOMPARE(m_raw->info.nchan, 376);
+    QVERIFY(std::abs(m_raw->info.sfreq - 300.3074951171875) < 1e-4);
     QCOMPARE(m_raw->badlist, (StringList{"MEG 2443", "EEG 053"}));
     QCOMPARE(m_raw->bad.sum(), 2);
     {
@@ -196,7 +195,7 @@ void TestMneRawDataPython::picksSegments()
     QVERIFY(closeTo(buf.values(5, ns - 1), eogLast, 1e-5));
 
     // The same data without a selection, every channel in file order.
-    PickBuffer all(m_raw->info->nchan, ns);
+    PickBuffer all(m_raw->info.nchan, ns);
     QCOMPARE(m_raw->pick_data(nullptr, m_raw->first_samp + offset, all.values), 0);
     for (int c = 0; c < static_cast<int>(sel.size()); ++c)
         QCOMPARE(all.values.row(sel[c]), buf.values.row(c));
@@ -217,7 +216,7 @@ void TestMneRawDataPython::padsOutsideData()
     QCOMPARE(m_raw->pick_data(&sel, m_raw->first_samp + 6000, after.values), 0);
     for (int s = 7; s < 10; ++s)
         QCOMPARE(after.values.col(s), after.values.col(6));
-    PickBuffer allAfter(m_raw->info->nchan, 10);
+    PickBuffer allAfter(m_raw->info.nchan, 10);
     QCOMPARE(m_raw->pick_data(nullptr, m_raw->first_samp + 6000, allAfter.values), 0);
     for (int s = 7; s < 10; ++s)
         QCOMPARE(allAfter.values.col(s), allAfter.values.col(6));
@@ -237,14 +236,14 @@ void TestMneRawDataPython::padsOutsideData()
     }
 
     // Projected reads pad the same way
-    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
+    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs);
     QVERIFY(made && *made);
     std::unique_ptr<InvProjOp> proj = std::move(*made);
     proj->assign_channels(m_raw->ch_names);
     QVERIFY(proj->make_proj());
     m_raw->proj = std::move(proj);
     for (const VectorXi* picks : {&sel, static_cast<const VectorXi*>(nullptr)}) {
-        const int nchan = picks ? static_cast<int>(sel.size()) : m_raw->info->nchan;
+        const int nchan = picks ? static_cast<int>(sel.size()) : m_raw->info.nchan;
         PickBuffer projected(nchan, 10);
         QCOMPARE(m_raw->pick_data_proj(picks, m_raw->first_samp + 6000, projected.values), 0);
         for (int s = 7; s < 10; ++s)
@@ -280,7 +279,7 @@ void TestMneRawDataPython::projectsSegment()
     QVERIFY(idle);
     QCOMPARE(idle->items.size(), std::size_t{4});
     QCOMPARE(idle->items[0].active, false);
-    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
+    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs);
     QVERIFY(made && *made);
     std::unique_ptr<InvProjOp> proj = std::move(*made);
     QCOMPARE(proj->items.size(), std::size_t{4});
@@ -297,7 +296,7 @@ void TestMneRawDataPython::projectsSegment()
     QVERIFY(closeTo(buf.values(3, 0), -4.107782047805238e-10, 1e-4));
     QCOMPARE(buf.values(4, 0), 0.0f);
 
-    PickBuffer all(m_raw->info->nchan, 25);
+    PickBuffer all(m_raw->info.nchan, 25);
     QCOMPARE(m_raw->pick_data_proj(nullptr, m_raw->first_samp + 2990, all.values), 0);
     QVERIFY2(closeTo(all.values.cast<double>().cwiseAbs().sum(), 4.027555929286992e-06, 1e-4),
              qPrintable(QStringLiteral("all projected %1").arg(all.values.cast<double>().cwiseAbs().sum(), 0, 'g', 12)));
@@ -305,7 +304,7 @@ void TestMneRawDataPython::projectsSegment()
 
     // Without projection files EEG channels still get MNE-C's average reference; MEG alone needs nothing
     std::vector<ChannelInfo> eeg, meg, stim;
-    for (const ChannelInfo& ch : std::as_const(m_raw->info->chInfo)) {
+    for (const ChannelInfo& ch : std::as_const(m_raw->info.chs)) {
         (ch.kind == FIFFV_EEG_CH ? eeg : ch.kind == FIFFV_MEG_CH ? meg
                                                                  : stim)
             .push_back(ch);
@@ -337,7 +336,7 @@ void TestMneRawDataPython::projectsSegment()
     // Bad channels are left out of the vectors before orthogonalisation (mne make_projector(projs, ch_names, bads)):
     // the average EEG reference then spans 59 channels, and with every EEG channel bad it disappears
     const auto projector = [&](const StringList& bads, int& nvec) {
-        std::unique_ptr<InvProjOp> op = std::move(InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo).value());
+        std::unique_ptr<InvProjOp> op = std::move(InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs).value());
         op->assign_channels(m_raw->ch_names);
         nvec = op->make_proj(bads) ? op->nvec : -1;
         const Eigen::MatrixXd u = op->proj_data.cast<double>();
@@ -443,7 +442,7 @@ void TestMneRawDataPython::filtersSegments()
 
     // Without a selection every channel is filtered, in file order; a fresh reader has no cached buffers.
     std::unique_ptr<InvRawData> fresh(InvRawData::open_file(m_rawPath.toStdU16String(), false, false, filter));
-    PickBuffer all(fresh->info->nchan, ns);
+    PickBuffer all(fresh->info.nchan, ns);
     QCOMPARE(fresh->pick_data_filt(nullptr, fresh->first_samp + offset, all.values), 0);
     for (int c = 0; c < static_cast<int>(sel.size()); ++c)
         QCOMPARE(all.values.row(sel[c]), buf.values.row(c));
@@ -476,7 +475,7 @@ void TestMneRawDataPython::padsBeforeDataWhenProjected()
 {
     // A projected read that starts before the data is zero there and continues with projected data.
     const VectorXi sel = makeSelection();
-    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info->chInfo);
+    auto made = InvProjOp::make_projection({m_rawPath.toStdU16String()}, m_raw->info.chs);
     QVERIFY(made && *made);
     std::unique_ptr<InvProjOp> proj = std::move(*made);
     proj->assign_channels(m_raw->ch_names);
