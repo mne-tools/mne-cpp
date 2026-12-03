@@ -8,7 +8,7 @@
 # @date     November, 2026
 #
 #
-# @brief    Fixtures for the access-header and include-style checker (T11.1, T11.2).
+# @brief    Fixtures for the access-header and include-style checker (T11.1, T11.2, T11.4).
 """Fixtures for ``scripts/quality/check_headers.py``.
 
 Each case builds a synthetic ``src/libs/mne`` in a temporary directory and runs the
@@ -345,6 +345,89 @@ class TestIncludes(HeaderTestCase):
         self.assertEqual(0, self.run_checker()[0])
         self.write("acq/fiff/fiff_recorder.cpp", '#include "fiff_recorder.h"\n#include "../acq_error.h"\n')
         self.assertEqual(1, self.run_checker()[0])
+
+
+class TestConsumers(HeaderTestCase):
+    """Rule consumer (T11.4): examples, tools and applications include access headers."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.clean_tree()
+        self.add_library("viz", ["viz_global.h", "panels/panel_a.h", "panels/panel_b.h"],
+                         access=["viz_global.h", "panels/panel_a.h", "panels/panel_b.h"])
+        self.policy["enforced"] += ["mne_viz"]
+        self.policy["consumers"] = {
+            "areas": ["src/examples", "src/apps"],
+            "ceilings": {"src/examples": 0, "src/apps": 0},
+            "single_class_libraries": ["mne_viz"],
+            "single_class_exceptions": {},
+        }
+        for area in self.policy["consumers"]["areas"]:
+            (self.root / area).mkdir(parents=True)
+
+    def consumer(self, relative: str, text: str) -> None:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_access_headers_pass(self) -> None:
+        self.consumer("src/examples/ex_a/main.cpp", "#include <mne/fiff/fiff.h>\n#include <mne/viz/viz.h>\n")
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+    def test_specific_header_fails_and_names_the_access_header(self) -> None:
+        self.consumer("src/examples/ex_a/main.cpp", '#include <mne/fiff/fiff.h>\n#include "mne/fiff/io/fiff_stream.h"\n')
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("src/examples/ex_a/main.cpp:2: <mne/fiff/io/fiff_stream.h> is covered by the access header of "
+                      "mne_fiff; write <mne/fiff/fiff.h>", output)
+        self.assertIn("consumer: src/examples has 1, ceiling 0", output)
+
+    def test_headers_the_access_header_leaves_out_pass(self) -> None:
+        self.write("fiff/fiff_extra.h")  # exists, but not installed
+        self.policy["optional"] = {"mne_inv": {"inv_operator.h": "needs Eigen"}}
+        self.consumer("src/apps/app/a.cpp", "#include <mne/fiff/detail/fiff_impl.h>\n#include <mne/fiff/fiff_extra.h>\n"
+                                            "#include <mne/inv/inv_operator.h>\n#include <QString>\n")
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+    def test_missing_area_fails(self) -> None:
+        self.policy["consumers"]["areas"].append("src/tools")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("area src/tools does not exist", output)
+
+    def test_tests_are_not_checked(self) -> None:
+        self.consumer("src/tests/test_fiff/test_fiff.cpp", "#include <mne/fiff/fiff_tag.h>\n")
+        self.assertEqual(0, self.run_checker()[0])
+
+    def test_count_at_the_ceiling_passes(self) -> None:
+        self.consumer("src/apps/app/a.cpp", "#include <mne/fiff/fiff_tag.h>\n")
+        self.assertEqual(1, self.run_checker()[0])
+        self.policy["consumers"]["ceilings"]["src/apps"] = 1
+        self.assertEqual(0, self.run_checker()[0])
+
+    def test_single_class_exception_allows_one_specific_header_of_a_listed_library(self) -> None:
+        self.consumer("src/apps/app/a.cpp", "#include <mne/viz/panels/panel_a.h>\n#include <mne/fiff/fiff.h>\n")
+        self.assertEqual(1, self.run_checker()[0])
+        self.policy["consumers"]["single_class_exceptions"] = {"src/apps/app/a.cpp": "needs one panel"}
+        status, output = self.run_checker()
+        self.assertEqual(0, status, output)
+
+    def test_single_class_exception_covers_neither_two_classes_nor_other_libraries(self) -> None:
+        self.policy["consumers"]["single_class_exceptions"] = {"src/apps/app/a.cpp": "needs one panel"}
+        self.consumer("src/apps/app/a.cpp", "#include <mne/viz/panels/panel_a.h>\n#include <mne/viz/panels/panel_b.h>\n"
+                                            "#include <mne/fiff/fiff_tag.h>\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("consumer: src/apps has 3, ceiling 0", output)
+
+    def test_exception_that_no_longer_applies_fails(self) -> None:
+        self.policy["consumers"]["single_class_exceptions"] = {"src/apps/app/a.cpp": "needs one panel"}
+        self.consumer("src/apps/app/a.cpp", "#include <mne/viz/viz.h>\n")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("the exception for src/apps/app/a.cpp no longer applies", output)
 
 
 class TestShippedTree(unittest.TestCase):

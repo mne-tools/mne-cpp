@@ -1,5 +1,5 @@
 {
-  "$comment": "Policy for scripts/quality/check_headers.py (T11.1, T11.2). The access header of a library is <mne/<lib>/<lib>.h>, named after the library without its mne_ prefix (<mne/acq/fiff/acq_fiff.h> for mne_acq_fiff, <mne/viz/backends/qt/viz_qt.h> for mne_viz_qt); its public headers are the ones its CMakeLists.txt installs. Ceilings may only fall: lower them in the commit that removes a violation (check_headers.py --print-ceilings).",
+  "$comment": "Policy for scripts/quality/check_headers.py (T11.1, T11.2, T11.4). The access header of a library is <mne/<lib>/<lib>.h>, named after the library without its mne_ prefix (<mne/acq/fiff/acq_fiff.h> for mne_acq_fiff, <mne/viz/backends/qt/viz_qt.h> for mne_viz_qt); its public headers are the ones its CMakeLists.txt installs. Ceilings may only fall: lower them in the commit that removes a violation (check_headers.py --print-ceilings).",
   "$enforced_comment": "Libraries whose access header is generated and must be complete and current; check_headers.py --fix regenerates these (sorted, grouped by subdirectory; the comment block and include guard of an existing header are kept). Since T11.2 (December 2026) every library is enforced, and require_every_library fails a library that is not listed, so a new library gets its access header with its first commit.",
   "enforced": [
     "mne_acq",
@@ -58,6 +58,60 @@
       "mne_inv": 34,
       "mne_viz": 215,
       "mne_viz_qt": 78
+    }
+  },
+  "$consumers_comment": "Rule consumer (T11.4, decided 3 Dec 2026): examples, tools and applications include one access header per library they use (<mne/core/core.h>, not <mne/core/raw.h>), like import mne; tests keep specific includes and are not checked. ceilings: findings allowed per area. single_class_exceptions: file -> reason, for an application file that needs a single class of mne_viz and/or a single class of mne_viz_qt and keeps that class's header, because <mne/viz/viz.h> and <mne/viz/backends/qt/viz_qt.h> are the most expensive access headers; an exception that no longer applies fails. Listed on 3 Dec 2026 for MNE Analyze, MNE Inspect and MNE Scan, whose targets compiled in 144 s (Analyze and Inspect) and 236 s (Scan) before T11.4, in 197 s and 276 s with the viz access headers, and in 182 s and 249 s with these exceptions (sequential compile on an idle machine, precompiled headers on).",
+  "consumers": {
+    "areas": [
+      "src/examples",
+      "src/tools",
+      "src/apps"
+    ],
+    "ceilings": {
+      "src/examples": 0,
+      "src/tools": 0,
+      "src/apps": 0
+    },
+    "single_class_libraries": [
+      "mne_viz",
+      "mne_viz_qt"
+    ],
+    "single_class_exceptions": {
+      "src/apps/mne_analyze/libs/anShared/Management/analyzedata.h": "keeps <mne/viz/backends/qt/viewers/helpers/bids_view_model.h> instead of the viz access header",
+      "src/apps/mne_analyze/libs/anShared/Management/statusbar.cpp": "keeps <mne/viz/backends/qt/viewers/progressview.h> instead of the viz access header",
+      "src/apps/mne_analyze/libs/anShared/Plugins/abstractplugin.h": "keeps <mne/viz/backends/qt/viewers/abstractview.h> instead of the viz access header",
+      "src/apps/mne_analyze/mne_analyze/mainwindow.h": "keeps <mne/viz/backends/qt/viewers/abstractview.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/coregistration/coregistration.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/coregistration_panel.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/dataloader/dataloader.cpp": "keeps <mne/viz/backends/qt/viewers/progressview.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/datamanager/datamanager.cpp": "keeps <mne/viz/panels/bids_panel.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/dipolefit/dipolefit.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/dipole_fit_panel.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/events/eventview.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/trigger_detection_panel.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/filtering/filtering.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/filter_settings_panel.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawview.cpp": "keeps <mne/viz/backends/qt/plots/helpers/svg_writer.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawview.h": "keeps <mne/viz/backends/qt/viewers/abstractview.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/rawdataviewer/fiffrawviewdelegate.cpp": "keeps <mne/viz/figures/channel_scale.h> instead of the viz access header",
+      "src/apps/mne_analyze/plugins/rawdataviewer/rawdataviewer.cpp": "keeps <mne/viz/backends/qt/viewers/helpers/selectionitem.h> instead of the viz access header",
+      "src/apps/mne_inspect/app/mainwindow.h": "keeps <mne/viz/backends/qt/3d/scene/multimodalscene.h> instead of the viz access header",
+      "src/apps/mne_inspect/app/pickreadoutmodel.h": "keeps <mne/viz/brain/pickresult.h> instead of the viz access header",
+      "src/apps/mne_inspect/app/plugins/electrodes/electrodes.cpp": "keeps <mne/viz/backends/qt/3d/scene/multimodalscene.h> instead of the viz access header",
+      "src/apps/mne_inspect/app/plugins/mri_slices/mri_slices.cpp": "keeps <mne/viz/backends/qt/3d/scene/multimodalscene.h> instead of the viz access header",
+      "src/apps/mne_inspect/app/plugins/mri_slices/mri_slices.h": "keeps <mne/viz/backends/qt/3d/renderable/sliceobject.h> and <mne/viz/brain/pickresult.h> instead of the viz access header",
+      "src/apps/mne_scan/libs/scDisp/measurementwidget.cpp": "keeps <mne/viz/backends/qt/viewers/quickcontrolview.h> instead of the viz access header",
+      "src/apps/mne_scan/libs/scDisp/realtime3dwidget.cpp": "keeps <mne/viz/panels/control_3d_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/libs/scDisp/realtimecovwidget.cpp": "keeps <mne/viz/panels/modality_selection_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/libs/scDisp/realtimespectrumwidget.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/spectrum_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/libs/scShared/Plugins/abstractplugin.h": "keeps <mne/viz/backends/qt/viewers/abstractview.h> instead of the viz access header",
+      "src/apps/mne_scan/mne_scan/mainwindow.h": "keeps <mne/viz/backends/qt/viewers/abstractview.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/averaging/averaging.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/covariance/covariance.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/covariance_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/eegosports/FormFiles/eegosportsimpedancewidget.cpp": "keeps <mne/viz/figures/colormap.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/hpi/hpi.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/hpi_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/neuronalconnectivity/neuronalconnectivity.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/connectivity_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/noisereduction/noisereduction.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/rtclustmne/rtclustmne.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/minimum_norm_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/rtfwd/rtfwd.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/forward_panel.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/tmsi/FormFiles/tmsiimpedancewidget.cpp": "keeps <mne/viz/figures/colormap.h> instead of the viz access header",
+      "src/apps/mne_scan/plugins/writetofile/writetofile.cpp": "keeps <mne/viz/backends/qt/kit/panelwidget.h> and <mne/viz/panels/project_panel.h> instead of the viz access header"
     }
   }
 }

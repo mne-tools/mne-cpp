@@ -8,8 +8,8 @@
 # @date     November, 2026
 #
 #
-# @brief    Access headers and include style of the libraries (T11.1, T11.2).
-"""Check the access headers and the include style of ``src/libs/mne``.
+# @brief    Access headers and include style of the libraries and their consumers (T11.1, T11.2, T11.4).
+"""Check the access headers and the include style of ``src/libs/mne`` and of its consumers.
 
 Every library is a directory under ``src/libs/mne`` whose ``CMakeLists.txt`` calls
 ``project()``; nested libraries such as ``acq/fiff`` count separately, and a file belongs
@@ -39,9 +39,20 @@ Rules
                   library ``#include "file.h"`` relative to the including file, and
                   ``<mne/<lib>/...>`` only where a quoted include would need ``../``.
 ``relative``      No relative include (a path with a ``..`` component).
+``consumer``      Examples, tools and applications (the policy's ``consumers.areas``,
+                  ``src/examples``, ``src/tools``, ``src/apps``) include one access header
+                  per library they use, like ``import mne``: ``#include <mne/core/core.h>``,
+                  not ``#include <mne/core/raw.h>``. A specific header the access header
+                  covers is a finding; a header it leaves out (private, optional or not
+                  installed) is not. A file listed in ``consumers.single_class_exceptions``
+                  may keep one specific header per library of
+                  ``consumers.single_class_libraries`` (an application file that needs a
+                  single ``viz`` class); an exception that no longer applies fails. Tests
+                  are not checked: they name the unit they test.
 
 The counts of ``access``, ``style`` and ``relative`` per library may not exceed the
-policy's ``ceilings`` (today's values), so they can only fall.
+policy's ``ceilings`` (today's values), so they can only fall; the ``consumer`` count per
+area may not exceed ``consumers.ceilings``.
 
 Usage
 -----
@@ -77,6 +88,7 @@ LIBRARIES_SUBDIR = PurePosixPath("src/libs/mne")
 SOURCE_EXTENSIONS = {".h", ".hpp", ".hh", ".inl", ".tpp", ".c", ".cc", ".cpp", ".cxx", ".mm"}
 HEADER_EXTENSIONS = {".h", ".hpp", ".hh"}
 RATCHETED_RULES = ("access", "style", "relative")
+CONSUMER_RULE = "consumer"
 SEPARATOR = "//" + "=" * 109
 
 _PROJECT_RE = re.compile(r"^[ \t]*project\s*\(\s*([A-Za-z0-9_.+-]+)", re.MULTILINE | re.IGNORECASE)
@@ -306,6 +318,88 @@ def scan_includes(
     return findings
 
 
+def _consumer_policy(policy: dict[str, Any]) -> dict[str, Any]:
+    consumers = policy.get("consumers", {})
+    return {
+        "areas": list(consumers.get("areas", [])),
+        "ceilings": {k: int(v) for k, v in consumers.get("ceilings", {}).items() if not k.startswith("$")},
+        "single_class_libraries": set(consumers.get("single_class_libraries", [])),
+        "single_class_exceptions": {
+            k: v for k, v in consumers.get("single_class_exceptions", {}).items() if not k.startswith("$")
+        },
+    }
+
+
+def scan_consumers(
+    repo_root: Path, libraries: dict[str, Library], policy: dict[str, Any]
+) -> tuple[list[Finding], list[str]]:
+    """Findings of the rule ``consumer`` (library = area) and the problems of its exception list."""
+    libraries_dir = repo_root / LIBRARIES_SUBDIR
+    directories = sorted(libraries)
+    optional = {k: set(v) for k, v in policy.get("optional", {}).items() if not k.startswith("$")}
+    rules = _consumer_policy(policy)
+    exceptions = rules["single_class_exceptions"]
+    findings: list[Finding] = []
+    problems: list[str] = []
+    used_exceptions: set[str] = set()
+
+    for area in rules["areas"]:
+        area_dir = repo_root / area
+        if not area_dir.is_dir():
+            problems.append(f"consumers: area {area} does not exist")
+            continue
+        for path in sorted(area_dir.rglob("*")):
+            if path.suffix not in SOURCE_EXTENSIONS or not path.is_file():
+                continue
+            location = path.relative_to(repo_root).as_posix()
+            text = path.read_text(encoding="utf-8", errors="replace")
+            specific: list[tuple[str, str, str]] = []  # (library, where, include)
+            for match in _INCLUDE_RE.finditer(text):
+                target = match.group(2)
+                if not target.startswith("mne/") or ".." in PurePosixPath(target).parts:
+                    continue
+                resolved = target[len("mne/"):]
+                owner = owner_of(resolved, directories)
+                if owner is None:
+                    continue
+                library = libraries[owner]
+                inside = resolved[len(owner) + 1:]
+                if (
+                    inside == library.access_header
+                    or inside not in library.public
+                    or is_private(inside)
+                    or inside in optional.get(library.name, set())
+                ):
+                    continue
+                line = text.count("\n", 0, match.start()) + 1
+                specific.append((library.name, f"{location}:{line}", target))
+
+            allowed: set[int] = set()
+            if location in exceptions:
+                per_library: dict[str, list[int]] = {}
+                for index, (name, _, _) in enumerate(specific):
+                    if name in rules["single_class_libraries"]:
+                        per_library.setdefault(name, []).append(index)
+                for indices in per_library.values():
+                    if len(indices) == 1:
+                        allowed.add(indices[0])
+                if allowed:
+                    used_exceptions.add(location)
+            for index, (name, where, target) in enumerate(specific):
+                if index in allowed:
+                    continue
+                access = next(f"mne/{d}/{lib.access_header}" for d, lib in libraries.items() if lib.name == name)
+                findings.append(Finding(
+                    CONSUMER_RULE, area, where,
+                    f"<{target}> is covered by the access header of {name}; write <{access}>"))
+
+    for location in sorted(set(exceptions) - used_exceptions):
+        problems.append(
+            f"consumers: the exception for {location} no longer applies (no single specific header of "
+            f"{', '.join(sorted(rules['single_class_libraries'])) or 'a listed library'}); remove it")
+    return findings, problems
+
+
 def check_completeness(
     libraries: dict[str, Library], libraries_dir: Path, policy: dict[str, Any]
 ) -> tuple[list[Finding], dict[str, dict[str, Any]]]:
@@ -450,17 +544,42 @@ def check_ceilings(counts: dict[str, dict[str, int]], policy: dict[str, Any]) ->
     return failures, notes
 
 
+def check_consumer_ceilings(counts: dict[str, int], policy: dict[str, Any]) -> tuple[list[str], list[str]]:
+    """Failures above a consumer ceiling (an area without one has ceiling 0), and ceilings that can fall."""
+    rules = _consumer_policy(policy)
+    failures: list[str] = []
+    notes: list[str] = []
+    for area in sorted(set(rules["ceilings"]) | set(counts)):
+        count = counts.get(area, 0)
+        limit = rules["ceilings"].get(area, 0)
+        if area not in rules["areas"]:
+            failures.append(f"consumers: ceiling for {area}, which is not an area")
+        elif count > limit:
+            failures.append(f"{CONSUMER_RULE}: {area} has {count}, ceiling {limit}")
+        elif count < limit:
+            notes.append(f"{CONSUMER_RULE}: {area} has {count}, ceiling {limit}; lower the ceiling")
+    return failures, notes
+
+
 def build_report(repo_root: Path, policy: dict[str, Any]) -> dict[str, Any]:
     libraries_dir = repo_root / LIBRARIES_SUBDIR
     libraries = discover_libraries(libraries_dir)
     include_findings = scan_includes(repo_root, libraries, policy)
     completeness, status = check_completeness(libraries, libraries_dir, policy)
+    consumer_findings, consumer_problems = scan_consumers(repo_root, libraries, policy)
     counts = count_by_rule(include_findings)
     failures, notes = check_ceilings(counts, policy)
+    consumer_counts = {area: 0 for area in _consumer_policy(policy)["areas"]}
+    for finding in consumer_findings:
+        consumer_counts[finding.library] = consumer_counts.get(finding.library, 0) + 1
+    counts[CONSUMER_RULE] = consumer_counts
+    consumer_failures, consumer_notes = check_consumer_ceilings(consumer_counts, policy)
+    failures += consumer_failures + consumer_problems
+    notes += consumer_notes
     failures += [f"completeness: {f.library}: {f.message}" for f in completeness]
     return {
         "libraries": libraries,
-        "findings": include_findings + completeness,
+        "findings": include_findings + consumer_findings + completeness,
         "access_headers": status,
         "counts": counts,
         "failures": failures,
@@ -495,8 +614,8 @@ def render_text(report: dict[str, Any], verbose: bool) -> str:
             detail += f", {entry['missing']} of {entry['public_headers']} public headers missing"
         lines.append(f"  {name:20} {mark:9} {detail}")
     lines.append("")
-    lines.append("Include rules (count per library)")
-    for rule in RATCHETED_RULES:
+    lines.append("Include rules (count per library; consumer: per area)")
+    for rule in (*RATCHETED_RULES, CONSUMER_RULE):
         values = report["counts"].get(rule, {})
         total = sum(values.values())
         listed = ", ".join(f"{k} {v}" for k, v in values.items()) or "none"
@@ -548,7 +667,7 @@ def main(argv: list[str] | None = None) -> int:
     report["failures"] = known_libraries_problems(report["libraries"], policy) + report["failures"]
 
     if args.print_ceilings:
-        print(json.dumps({rule: report["counts"][rule] for rule in RATCHETED_RULES}, indent=2))
+        print(json.dumps({rule: report["counts"][rule] for rule in (*RATCHETED_RULES, CONSUMER_RULE)}, indent=2))
         return 0
 
     if args.json_path:

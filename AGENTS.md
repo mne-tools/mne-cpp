@@ -42,6 +42,13 @@ Includes are grouped under banners in this order; a section without includes has
 
 Keep `//====...` separator lines unchanged; do not wrap or shorten them.
 
+## Which header to include
+
+- Examples, tools and applications include one access header per library they use (`#include <mne/core/core.h>`),
+  not the header of a class (`check_headers.py`, rule `consumer`).
+- Library code includes the exact header of each class it uses, never another library's access header.
+- Tests include the exact headers of the unit they test.
+
 ## File header
 
 New `.h` and `.cpp` files start with the SPDX header:
