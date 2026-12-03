@@ -155,9 +155,11 @@ std::expected<std::map<std::string, float>, std::string> ELECTRODESPLUGIN::readC
             continue;
         }
         const mne::StringList parts = mne::split(line, line.find('\t') != std::string_view::npos ? '\t' : ',');
-        const std::optional<float> value = parts.size() >= 2 ? toFloat(parts[1]) : std::nullopt;
+        // NaN for a missing or unreadable value, so one finiteness test rejects all three
+        const float value = parts.size() >= 2 ? toFloat(parts[1]).value_or(std::numeric_limits<float>::quiet_NaN())
+                                              : std::numeric_limits<float>::quiet_NaN();
         const std::string name(mne::trimmed(parts[0]));
-        if (!value || name.empty() || !std::isfinite(*value)) {
+        if (name.empty() || !std::isfinite(value)) {
             if (firstRow && parts.size() >= 2) {
                 firstRow = false;
                 continue;
@@ -165,7 +167,7 @@ std::expected<std::map<std::string, float>, std::string> ELECTRODESPLUGIN::readC
             return std::unexpected(std::format("Line {} is not 'name, value': {}", lineNumber, line));
         }
         firstRow = false;
-        values[name] = *value;
+        values[name] = value;
     }
     return values;
 }
