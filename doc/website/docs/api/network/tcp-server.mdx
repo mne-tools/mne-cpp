@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/tcp_server.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/tcp_server.h)
 
-`#include <mne/network/tcp_server.h>`
+`#include <mne/network/network.h>`
+
+Minimal include: `#include <mne/network/tcp_server.h>`
 
 ```cpp
 class mne::TCPServer
@@ -110,7 +112,7 @@ if (client && connection && !client->write(std::as_bytes(std::span(std::string_v
 
 Network library: receive datagrams and talk to a TCP server with timeouts.
 
-````cpp title="src/examples/ex_network/main.cpp, line 140"
+````cpp title="src/examples/ex_network/main.cpp, line 134"
 std::println("TCP: serve a client and answer what it sends");
 auto listening = TCPServer::listen("127.0.0.1", 0); // 0: the system chooses the port
 auto client = TCPSocket::connect("127.0.0.1", listening ? listening->port() : 0, 500ms);

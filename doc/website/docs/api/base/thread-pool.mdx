@@ -9,7 +9,9 @@ sidebar_position: 74
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/thread_pool.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/thread_pool.h)
 
-`#include <mne/base/thread_pool.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/thread_pool.h>`
 
 ```cpp
 class mne::ThreadPool
@@ -140,7 +142,7 @@ Calls `body(i)` for every i in [`begin`, `end`) and returns when all calls have 
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 122"
+````cpp title="src/examples/ex_base/main.cpp, line 106"
 canvas.set_font(titleFont);
 canvas.set_pen(viz::Color{51, 51, 51});
 canvas.draw_text(viz::Rect{0, 4, width, 1.5 * line}, viz::Align::Center,

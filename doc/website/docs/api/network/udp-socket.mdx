@@ -9,7 +9,9 @@ sidebar_position: 3
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Network Library &nbsp;·&nbsp; **Source:** [`network/udp_socket.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/network/udp_socket.h)
 
-`#include <mne/network/udp_socket.h>`
+`#include <mne/network/network.h>`
+
+Minimal include: `#include <mne/network/udp_socket.h>`
 
 ```cpp
 class mne::UDPSocket
@@ -189,7 +191,7 @@ To a multicast group it leaves through the interface of the default route, or th
 
 Network library: receive datagrams and talk to a TCP server with timeouts.
 
-````cpp title="src/examples/ex_network/main.cpp, line 126"
+````cpp title="src/examples/ex_network/main.cpp, line 120"
 std::println("UDP: a device sends datagrams to a port");
 auto udp = UDPSocket::bind("127.0.0.1", 0); // 0: the system chooses the port
 if (!udp) {

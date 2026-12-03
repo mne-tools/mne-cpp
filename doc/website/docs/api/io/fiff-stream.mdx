@@ -13,7 +13,9 @@ sidebar_position: 1
 `mne.io.fiff.FIFFStream` in MNE-Python.
 :::
 
-`#include <mne/io/fiff_stream.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_stream.h>`
 
 <Connections topics={["fiff-io"]} context="api" current="FIFFStream" />
 
@@ -1259,7 +1261,7 @@ Opens the source file, locates the FIFFB_PROCESSING_HISTORY block, reads all tag
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 350"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 317"
 FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -1274,7 +1276,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 230"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 219"
  * @param[in] stream   The opened stream.
  * @param[in] info     Its measurement info.
  */
@@ -1295,7 +1297,7 @@ void write_byte_order_figure(FIFFStream& stream, const Info& info)
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 128"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 115"
 FIFFStream stream(rawPath.toStdU16String());
 ok &= stream.open();
 const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end

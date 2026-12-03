@@ -9,7 +9,9 @@ sidebar_position: 84
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/cbor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cbor.h)
 
-`#include <mne/base/cbor.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/cbor.h>`
 
 ```cpp
 class mne::CBORMap
@@ -240,7 +242,7 @@ Appends a member without looking for one with the same key, which makes building
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 306"
+````cpp title="src/examples/ex_base/main.cpp, line 290"
 //       header["payload"] = QByteArray(raw, 3);
 //       QByteArray encoded = QCborValue(header).toCbor();
 //       QCborValue decoded = QCborValue::fromCbor(encoded, &error);

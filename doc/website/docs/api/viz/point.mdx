@@ -9,7 +9,9 @@ sidebar_position: 32
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/geometry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/geometry.h)
 
-`#include <mne/viz/geometry.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/geometry.h>`
 
 ```cpp
 struct mne::viz::Point
@@ -29,7 +31,7 @@ No example of its own: Coordinate pair taken by Canvas and the plots.
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 138"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 131"
     return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
 };
 const double xMin = centre.x() - 0.5 * plotWidth / scale;
@@ -42,7 +44,7 @@ const double yMax = centre.y() + 0.5 * plotHeight / scale;
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 139"
+````cpp title="src/examples/ex_channels/main.cpp, line 131"
     return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
 };
 const double xMin = centre.x() - 0.5 * plotWidth / scale;
@@ -55,7 +57,7 @@ const double yMax = centre.y() + 0.5 * plotHeight / scale;
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 163"
+````cpp title="src/examples/ex_math/main.cpp, line 149"
     return viz::Point{left + 0.5 * plotWidth + (p.x() - centre.x()) * scale, top + 0.5 * plotHeight - (p.y() - centre.y()) * scale};
 };
 const double xMin = centre.x() - 0.5 * plotWidth / scale;

@@ -13,7 +13,9 @@ sidebar_position: 7
 `mne.preprocessing.maxwell_filter` in MNE-Python.
 :::
 
-`#include <mne/dsp/maxwell_filter.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/maxwell_filter.h>`
 
 ```cpp
 class mne::MaxwellFilter
@@ -114,7 +116,7 @@ tSSS processes the data in sliding windows and removes the temporal subspace of 
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 223"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 207"
 MaxwellFilter::Params params; // internal order 8, external order 3
 params.origin = Vector3d(0.0, 0.0, 0.04);
 const MaxwellFilter::Basis basis = MaxwellFilter::computeBasis(info, params); // geometry only, reusable for every buffer

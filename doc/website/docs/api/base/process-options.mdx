@@ -9,7 +9,9 @@ sidebar_position: 87
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/process.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/process.h)
 
-`#include <mne/base/process.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/process.h>`
 
 ```cpp
 struct mne::ProcessOptions
@@ -40,7 +42,7 @@ Log::info("{} network interface(s) with a hardware address", hardware_addresses(
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 353"
+````cpp title="src/examples/ex_base/main.cpp, line 337"
 // Qt:   QProcess p; p.start("python3", {"--version"}); p.waitForFinished(5000); p.readAllStandardOutput();
 ProcessOptions options;
 options.timeout = std::chrono::seconds(5); // killed if it takes longer

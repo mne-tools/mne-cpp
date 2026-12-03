@@ -13,7 +13,9 @@ sidebar_position: 20
 `mne.time_frequency.psd_welch` in MNE-Python.
 :::
 
-`#include <mne/dsp/spectrum.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/tfr/spectrum.h>`
 
 <Connections topics={["spectral-analysis"]} context="api" current="Spectrum" />
 
@@ -154,7 +156,7 @@ Compute the multitaper PSD of every channel of a data matrix, as mne.time_freque
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 140"
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 129"
 const Spectrum welch = Spectrum::welch(tones, sFreq, 250, 0.5, Spectrum::Hann); // 1 Hz bins, 50 % overlap
 // welch.matPsd: n_channels x 126 one-sided PSD (unit^2/Hz); welch.vecFreqs: 0 ... 125 Hz
 // mne.time_frequency.psd_array_welch(x, 250, n_fft=250, n_overlap=125, window="hann")
@@ -166,7 +168,7 @@ ok &= expect(welch.vecFreqs.size() == 126 && std::fabs(welch.matPsd(0, 10) - 0.3
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 141"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 131"
 const Spectrum psd = Spectrum::multitaper(signal, kSFreq, 2.0); // NW = 2, i.e. +-1 Hz resolution
 const double binWidth = psd.vecFreqs(1) - psd.vecFreqs(0);
 const double power = psd.matPsd.row(0).sum() * binWidth; // one-sided PSD integrates to the variance
@@ -181,7 +183,7 @@ ok &= expect(frequencyOfMax(psd.matPsd.row(0), psd.vecFreqs) == 20.0 && std::fab
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 257"
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 253"
         m_pSpectrumPlot->setTitle(QString("Spectrum of conn used signal for trial %1 and row %2").arg(QString::number(iTrialNumber)).arg(QString::number(iRowNumber)));
         m_pSpectrumPlot->show();
     }

@@ -9,7 +9,9 @@ sidebar_position: 27
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/dipole.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole.h)
 
-`#include <mne/inv/dipole.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/dipole_fit/dipole.h>`
 
 <Connections topics={["dipole-fitting"]} context="api" current="Dipole" />
 
@@ -170,7 +172,7 @@ Read dipoles from the dip format compatible with mrilab, as written by save_dipo
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 207"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 197"
     viz::FigureWriter::save(figure, "dipole_fit_over_time",
                             std::format("Dipole fitted every 5 ms ({} fits) to a response peaking at 100 ms with sensor noise: near the peak "
                                         "the fit finds the true position (dashed) and the tangential part of the moment and explains most of the "
@@ -183,7 +185,7 @@ Inverse library: equivalent current dipole fitting in a sphere model.
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 309"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 289"
 Dipole ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {
@@ -204,7 +206,7 @@ arrows.load(ecds);
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 306"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 286"
 Dipole ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {

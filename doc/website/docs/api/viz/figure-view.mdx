@@ -9,7 +9,9 @@ sidebar_position: 165
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/figure_view.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/figure_view.h)
 
-`#include <mne/viz/figure_view.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/figure_view.h>`
 
 ```cpp
 class mne::viz::FigureView
@@ -385,7 +387,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 163"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 152"
     // Any panel's figure, without a view written for it
     FigureView view(*panel.figure());
     view.set_text_metrics(&metrics);

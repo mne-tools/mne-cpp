@@ -9,7 +9,9 @@ sidebar_position: 38
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/average_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/average_description.h)
 
-`#include <mne/core/average_description.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/average_description.h>`
 
 ```cpp
 struct mne::RejectionParams
@@ -52,7 +54,7 @@ const EvokedSet averages = EvokedSet::computeAverages(raw, averaging, events.eve
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 449"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 416"
 leftCategory.bmax = 0.0f;
 leftCategory.doBaseline = true;
 averaging.categories.push_back(leftCategory);

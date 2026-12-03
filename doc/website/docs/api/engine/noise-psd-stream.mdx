@@ -9,7 +9,9 @@ sidebar_position: 39
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/noise_psd_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/noise_psd_stream.h)
 
-`#include <mne/engine/noise_psd_stream.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/noise_psd_stream.h>`
 
 ```cpp
 class mne::NoisePSDStream
@@ -76,7 +78,7 @@ Blocks may have any number of samples; a block with another number of channels t
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 199"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 185"
 NoisePSDStream noise(64, info200->sfreq, 10); // 64-point FFT over 10 accumulated blocks
 MatrixXd spectrum;
 for (int b = 0; b < 10; ++b) {

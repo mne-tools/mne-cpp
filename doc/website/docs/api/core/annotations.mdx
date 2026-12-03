@@ -13,7 +13,9 @@ sidebar_position: 9
 `mne.Annotations` in MNE-Python.
 :::
 
-`#include <mne/core/annotations.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/annotations.h>`
 
 ```cpp
 class mne::Annotations
@@ -274,7 +276,7 @@ Removes all annotations.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 329"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 296"
 MatrixXi firstThree = events.events.topRows(3);
 Annotations annotations = annotations_from_events(firstThree, info.sfreq, {{1, "auditory/left"}, {2, "auditory/right"}}, raw.first_samp);
 annotations.append(0.5, 1.0, "BAD_blink"); // onset s, duration s, description
@@ -291,7 +293,7 @@ ok &= expect(annotationsWritten && annotationsBack.size() == 4 && std::fabs(anno
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 330"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 310"
 AnnotateAmplitudeParams amplitude;
 amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
 StringList flatChannels;

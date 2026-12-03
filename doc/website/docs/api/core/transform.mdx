@@ -13,7 +13,9 @@ sidebar_position: 8
 `mne.transforms.Transform` in MNE-Python.
 :::
 
-`#include <mne/core/transform.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/transform.h>`
 
 ```cpp
 class mne::Transform
@@ -397,11 +399,32 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 ## Used in examples
 
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 94"
+ *
+ * @return The points in MRI coordinates.
+ */
+MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Transform& transHeadMri, VectorXf& distances)
+{
+    const MatrixX3f mri = transHeadMri.apply_trans(MatrixX3f(points));
+    MatrixXf onSurface;
+    VectorXi nearest;
+    distances.setZero(mri.rows());
+    if (surface.find_closest_on_surface(MatrixXf(mri), static_cast<int>(mri.rows()), onSurface, nearest, distances)) {
+        distances = distances.cwiseAbs();
+    }
+    return mri;
+}
+````
+
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 269"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 236"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
 const mne::Transform headToMri = read_trans(trans, FIFFV_COORD_HEAD, FIFFV_COORD_MRI).value(); // throws mne::Error if it is missing
 const mne::Transform devHead = info.dev_head_t;                                                // device -> head, from the measurement info
@@ -419,7 +442,7 @@ const mne::Transform back = devHead.inverted();
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 224"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 191"
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
@@ -436,28 +459,7 @@ void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const Ma
         VectorXi triangle;
 ````
 
-### [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx)
-
-Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
-
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 102"
- * @param[in] r0         Centre of the sphere model.
- * @param[in] scalp      Scalp radius of the sphere model.
- */
-void write_model_figure(const std::filesystem::path& bemPath, const mne::Transform& mriHead, const Info& info, const Vector3f& rd, const Vector3f& q,
-                        const Vector3f& r0, float scalp)
-{
-    const BEMSurfaceSet bem(bemPath);
-    if (bem.size() == 0) {
-        return;
-    }
-    viz::BrainSnapshot snapshot;
-    auto skull = std::make_shared<viz::BrainSurface>();
-    skull->fromBemSurface(bem[0], viz::Color{230, 150, 90, 255});
-    skull->transform(mriHead.trans);
-````
-
-Also used in [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/viz/ex_mri.mdx).
+Also used in [ex_fwd_api](../../examples/fwd/ex_fwd_api.mdx), [ex_compute_forward](../../examples/fwd/ex_compute_forward.mdx), [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx), [ex_mri](../../examples/viz/ex_mri.mdx).
 
 ## Authors of this file
 

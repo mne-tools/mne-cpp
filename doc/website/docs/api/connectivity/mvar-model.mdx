@@ -9,7 +9,9 @@ sidebar_position: 15
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/mvar_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/mvar_model.h)
 
-`#include <mne/connectivity/mvar_model.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/mvar_model.h>`
 
 ```cpp
 class mne::MVARModel
@@ -131,7 +133,7 @@ Computes the spectral matrix S(f) = H(f) * Sigma * H(f)^H.
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 257"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 237"
 MVARModel mvar;
 mvar.fit(average, 4);                                           // pass 0 to select the order by BIC
 const std::vector<MatrixXd> coefficients = mvar.coefficients(); // A_1 .. A_p

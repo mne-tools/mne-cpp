@@ -13,7 +13,9 @@ sidebar_position: 12
 `mne.SourceEstimate` in MNE-Python.
 :::
 
-`#include <mne/inv/source_estimate.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/source_estimate.h>`
 
 <Connections topics={["minimum-norm"]} context="api" current="SourceEstimate" />
 
@@ -338,7 +340,7 @@ Reads an estimate written by `write_csv()`.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 255"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 230"
  * @param[in] peakMax       Largest |value| of the V1 sources per sample.
  * @param[in] subjectsDir   FreeSurfer subjects directory of the subject "sample".
  */
@@ -359,7 +361,7 @@ void write_dspm_figure(const SourceEstimate& stc, const MatrixXd& peakMax, const
 
 Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solution and a regularized noise covariance, then apply them.
 
-````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 222"
+````cpp title="src/examples/ex_make_inverse_operator/main.cpp, line 214"
     const InverseOperator* inverse = nullptr; /**< The operator, for its source space. */
     const SourceEstimate* stc = nullptr;      /**< Its estimate. */
     std::string name;                         /**< Name in the figure. */
@@ -370,7 +372,7 @@ Assemble MEG+EEG, MEG-only and EEG-only inverse operators from a forward solutio
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 234"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 213"
  *
  * @return Whether the figures were written.
  */

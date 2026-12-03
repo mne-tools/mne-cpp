@@ -13,7 +13,9 @@ sidebar_position: 3
 `scipy.optimize.fmin` in MNE-Python.
 :::
 
-`#include <mne/math/simplex_algorithm.h>`
+`#include <mne/math/math.h>`
+
+Minimal include: `#include <mne/math/simplex_algorithm.h>`
 
 ```cpp
 class mne::SimplexAlgorithm
@@ -130,7 +132,7 @@ Overload without report function (no reporting).
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 336"
+````cpp title="src/examples/ex_math/main.cpp, line 322"
 int evaluations = 0;
 const bool converged = SimplexAlgorithm::simplex_minimize<double>(simplex, values, 1e-12, 0.0, rosenbrock, 5000, evaluations);
 Index best = 0;

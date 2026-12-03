@@ -9,7 +9,9 @@ sidebar_position: 37
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/sensor_layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/sensor_layout.h)
 
-`#include <mne/viz/sensor_layout.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/sensor_layout.h>`
 
 ```cpp
 class mne::viz::SensorLayout
@@ -195,7 +197,7 @@ Draws the sensors in scene coordinates with the current transform of `canvas`.
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 134"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 127"
     return common;
 };
 const std::size_t shared = commonPrefix(names);
@@ -216,7 +218,7 @@ for (const auto& [position, here] : places) {
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 420"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 407"
 const bool meg = panels[p].second;
 const Vector3d center = meg ? originDevice : originHead.cast<double>();
 std::vector<viz::SensorLayout::Sensor> sensors;
@@ -237,7 +239,7 @@ options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapola
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 113"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 107"
 std::vector<viz::SensorLayout::Sensor> sensors;
 std::vector<double> values;
 sensors.reserve(good.size());

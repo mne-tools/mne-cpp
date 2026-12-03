@@ -9,7 +9,9 @@ sidebar_position: 5
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/multiple_comparison_correction.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/multiple_comparison_correction.h)
 
-`#include <mne/stats/multiple_comparison_correction.h>`
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/multiple_comparison_correction.h>`
 
 ```cpp
 class mne::MultipleComparisonCorrection
@@ -103,7 +105,7 @@ False Discovery Rate correction as mne.stats.fdr_correction.
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 169"
+````cpp title="src/examples/ex_stats/main.cpp, line 160"
 MatrixXd pValues(1, 8);
 pValues << 0.001, 0.008, 0.039, 0.041, 0.042, 0.06, 0.074, 0.205;
 const MatrixXd pBonferroni = MultipleComparisonCorrection::bonferroni(pValues);

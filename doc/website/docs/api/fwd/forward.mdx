@@ -13,7 +13,9 @@ sidebar_position: 30
 `mne.Forward` in MNE-Python.
 :::
 
-`#include <mne/fwd/forward.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/forward.h>`
 
 <Connections topics={["forward-modeling"]} context="api" current="Forward" />
 
@@ -422,7 +424,7 @@ Restrict gain matrix entries for optimal depth weighting.
 
 Restrict the forward solution to selected parcellation labels and localize dipole pairs with Powell RAP-MUSIC.
 
-````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 235"
+````cpp title="src/examples/ex_roi_clustered_inverse_pwl_rap_music/main.cpp, line 217"
  *
  * @return Whether the figure was written.
  */
@@ -443,7 +445,7 @@ bool writeDipolePairFigure(const std::vector<MUSICDipolePair<double>>& pairs, co
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 370"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 345"
 Label v1;
 Label::read((data + "/subjects/sample/label/lh.V1.label").toStdU16String(), v1);
 const std::filesystem::path fwdPath = (data + "/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdU16String();
@@ -456,7 +458,7 @@ const Evoked evoked = read_evoked((data + "/MEG/sample/sample_audvis-ave.fif").t
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 167"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 161"
  * @param[in] subject       Subject name.
  * @param[in] subjectsDir   FreeSurfer subjects directory.
  */

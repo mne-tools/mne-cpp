@@ -13,7 +13,9 @@ sidebar_position: 3
 `mne.stats.combine_adjacency` in MNE-Python.
 :::
 
-`#include <mne/stats/adjacency.h>`
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/adjacency.h>`
 
 ```cpp
 class mne::Adjacency
@@ -138,7 +140,7 @@ Combine the adjacency of several dimensions, as mne.stats.combine_adjacency: poi
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 209"
+````cpp title="src/examples/ex_stats/main.cpp, line 200"
 // Two triangles sharing the edge 1-2 form a 4-vertex mesh
 MatrixX3i tris(2, 3);
 tris << 0, 1, 2, 1, 2, 3;

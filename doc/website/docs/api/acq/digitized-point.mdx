@@ -9,7 +9,7 @@ sidebar_position: 55
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/devices/polhemus/digitized_point_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/polhemus/digitized_point_set.h)
 
-`#include <mne/acq/digitized_point_set.h>`
+`#include <mne/acq/devices/polhemus/digitized_point_set.h>`
 
 ```cpp
 struct mne::DigitizedPoint
@@ -41,7 +41,7 @@ const DigitizedPoint& kept = points.points().front(); // kind, label, FIFF ident
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 341"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 334"
 points.append({DigitizedPointKind::HeadShape, "HSP-1", 1, {0.0f, 0.08f, 0.05f}});
 points.append({DigitizedPointKind::Eeg, "Cz", 1, {0.0f, 0.0f, 0.09f}});
 points.undo_last(DigitizedPointKind::HeadShape);

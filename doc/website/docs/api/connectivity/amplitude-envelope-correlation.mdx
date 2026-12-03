@@ -13,7 +13,9 @@ sidebar_position: 27
 `mne_connectivity.envelope_correlation` in MNE-Python.
 :::
 
-`#include <mne/connectivity/amplitude_envelope_correlation.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/amplitude_envelope_correlation.h>`
 
 ```cpp
 class mne::AmplitudeEnvelopeCorrelation
@@ -112,7 +114,7 @@ Pearson correlation between two vectors.
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 193"
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 182"
 const MatrixXd aec = AmplitudeEnvelopeCorrelation::compute(envelopeSignals);                   // Pearson r of Hilbert envelopes
 const MatrixXd aecOrth = AmplitudeEnvelopeCorrelation::computeOrthogonalized(envelopeSignals); // leakage-corrected
 // numpy corrcoef(|scipy.signal.hilbert(x)|): r(a,b) = 0.98006658, r(a,c) = -0.00701172; orthogonalized r(a,c) = 0.09799620

@@ -9,7 +9,9 @@ sidebar_position: 26
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_format.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_format.h)
 
-`#include <mne/acq/sample_format.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/sample_format.h>`
 
 ```cpp
 struct mne::ComplexInt16
@@ -31,7 +33,7 @@ No example of its own: Element type for typed access to ComplexInt16 I/Q samples
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 1072"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 1068"
     {"256-ch HD-EEG/OPM, 5 kHz float32", 256, 5000.0, SampleFormat::Float32},
     {"1000-ch array, 20 kHz float32", 1000, 20000.0, SampleFormat::Float32},
     {"4 x 384-ch probes, 30 kHz int16", 1536, 30000.0, SampleFormat::Int16},

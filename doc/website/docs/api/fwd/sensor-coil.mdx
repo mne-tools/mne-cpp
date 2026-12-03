@@ -9,7 +9,9 @@ sidebar_position: 7
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/compute/sensor_coil.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/compute/sensor_coil.h)
 
-`#include <mne/fwd/sensor_coil.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/compute/sensor_coil.h>`
 
 ```cpp
 class mne::SensorCoil
@@ -162,7 +164,7 @@ Create an electrode definition.
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 311"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 298"
 auto templates = SensorCoilSet::read_coil_defs(coilDefs.toStdU16String()); // integration points per coil type
 auto coils = templates->create_meg_coils(meg, static_cast<int>(meg.size()), FWD_COIL_ACCURACY_ACCURATE, raw.info.dev_head_t);
 const SensorCoil& first = *coils->coils[0]; // MEG 0113 in head coordinates

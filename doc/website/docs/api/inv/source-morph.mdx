@@ -13,7 +13,9 @@ sidebar_position: 19
 `mne.SourceMorph` in MNE-Python.
 :::
 
-`#include <mne/inv/source_morph.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/morph/source_morph.h>`
 
 ```cpp
 class mne::SourceMorph
@@ -110,7 +112,7 @@ Get the number of target vertices.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 489"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 464"
 SourceMorph morph;
 morph.compute(stc.vertices, VectorXi::LinSpaced(35, 0, 34), pairAverage);
 const SourceEstimate morphed = morph.apply(stc);
@@ -122,7 +124,7 @@ ok &= expect(morph.isComputed() && morphed.data.rows() == 35 && near(morphed.dat
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 557"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 524"
 const QString mapFile = tmp.filePath("small-large-morph.fif");
 MorphMap::write(mapFile.toStdU16String(), {&smallToLarge});
 const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0);

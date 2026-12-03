@@ -9,7 +9,9 @@ sidebar_position: 59
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/layout_maker.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layout_maker.h)
 
-`#include <mne/channels/layout_maker.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/layout_maker.h>`
 
 ```cpp
 struct mne::LayoutOptions
@@ -40,7 +42,7 @@ if (layout)
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 267"
+````cpp title="src/examples/ex_channels/main.cpp, line 259"
 // Azimuthal equidistant projection around the fitted sphere: Cz lands near the centre, the nose points up
 const StringList& names = montage1020.ch_names;
 const LayoutOptions options{.radius = 20.0, .box_width = 5.0, .box_height = 4.0};
@@ -60,7 +62,7 @@ if (layout) {
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 111"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 104"
 const LayoutOptions layoutOptions{.radius = 60.0,
                                   .box_width = 5.0,
                                   .box_height = 4.0,

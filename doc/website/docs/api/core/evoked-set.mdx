@@ -9,7 +9,9 @@ sidebar_position: 31
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/evoked_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/evoked_set.h)
 
-`#include <mne/core/evoked_set.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/evoked_set.h>`
 
 <Connections topics={["epochs-averaging"]} context="api" current="EvokedSet" />
 
@@ -234,7 +236,7 @@ For each row (channel), the mean of the samples in [bminSamp, bminSamp+nBase) is
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 258"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 248"
 // Hand the field to the pipeline as an evoked file with two samples.
 EvokedSet evokedSet = read_evokeds(sampleAve.toStdU16String()).value();
 Evoked evoked = evokedSet.evoked[0].pick_channels(StringList(fitData->ch_names.begin() + 0, fitData->ch_names.begin() + 0 + fitData->nmeg));
@@ -254,7 +256,7 @@ ok &= expect(write_evokeds(tmp.filePath("synthetic-ave.fif").toStdU16String(), s
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 342"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 309"
 EvokedSet evokedSet = read_evokeds((dir + "/sample_audvis-ave.fif").toStdU16String()).value(); // all conditions of an -ave.fif file
 const Evoked& leftAuditory = evokedSet.evoked[0];
 // mne.read_evokeds: 4 conditions, "Left Auditory" nave 55, 376 x 421 samples starting at -0.1998 s
@@ -266,7 +268,7 @@ ok &= expect(evokedSet.evoked.size() == 4 && leftAuditory.comment == "Left Audit
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 451"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 418"
 averaging.categories.push_back(leftCategory);
 const RejectionParams& rejection = averaging.rej; // MNE-C defaults unless set (EEG 100 uV, ...)
 std::string log;

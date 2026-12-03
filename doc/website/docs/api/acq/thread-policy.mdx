@@ -9,7 +9,9 @@ sidebar_position: 46
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/thread_policy.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/thread_policy.h)
 
-`#include <mne/acq/thread_policy.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/thread_policy.h>`
 
 ```cpp
 struct mne::ThreadPolicy
@@ -44,7 +46,7 @@ std::thread loop = startGated(go, [&] { runController(*controller, *stimulator, 
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 225"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 221"
  * (macOS) or the right to raise the priority (Linux without CAP_SYS_NICE) the thread still runs.
  */
 template<typename Body>

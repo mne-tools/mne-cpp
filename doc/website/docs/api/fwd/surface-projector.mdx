@@ -9,7 +9,9 @@ sidebar_position: 29
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/surface/surface_projector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/surface/surface_projector.h)
 
-`#include <mne/fwd/surface_projector.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/surface/surface_projector.h>`
 
 ```cpp
 class mne::SurfaceProjector
@@ -94,7 +96,7 @@ Projects a set of points r on the [`FreeSurferSurface`](/docs/api/fs/free-surfer
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 224"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 191"
  * @param[in] trueRot   The rotation the points were moved by.
  * @param[in] trueMove  The translation the points were moved by.
  */
@@ -115,7 +117,7 @@ void write_icp_figure(const std::shared_ptr<SurfaceProjector>& surface, const Ma
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 110"
+````cpp title="src/examples/ex_coreg/main.cpp, line 94"
  *
  * @return The points in MRI coordinates.
  */

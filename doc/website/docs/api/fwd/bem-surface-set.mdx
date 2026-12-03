@@ -13,7 +13,9 @@ sidebar_position: 26
 `mne.make_bem_model` in MNE-Python.
 :::
 
-`#include <mne/fwd/bem_surface_set.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/bem/bem_surface_set.h>`
 
 ```cpp
 class mne::BEMSurfaceSet
@@ -260,7 +262,7 @@ Reads the BEM surfaces from an open FIFF stream.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 307"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 274"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
 BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];
@@ -273,7 +275,7 @@ ok &= expect(bem.size() == 1 && innerSkull.id == FIFFV_BEM_SURF_ID_BRAIN && inne
 
 Read a BEM model from FIFF, write it back and verify the round trip.
 
-````cpp title="src/examples/ex_read_bem/main.cpp, line 67"
+````cpp title="src/examples/ex_read_bem/main.cpp, line 60"
  * @param[in] bem    The BEM.
  * @param[in] file   Name of the file it was read from.
  */
@@ -294,7 +296,7 @@ void write_bem_figure(const BEMSurfaceSet& bem, const std::string& file)
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 278"
+````cpp title="src/examples/ex_coreg/main.cpp, line 262"
 // read Bem
 BEMSurfaceSet bemHead(parser.value(bemOption).toStdU16String());
 std::shared_ptr<BEMSurface> bemSurface = std::make_shared<BEMSurface>(bemHead[0]);

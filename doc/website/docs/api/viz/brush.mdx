@@ -9,7 +9,9 @@ sidebar_position: 20
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/style.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/style.h)
 
-`#include <mne/viz/style.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/style.h>`
 
 ```cpp
 struct mne::viz::Brush
@@ -86,7 +88,7 @@ No example of its own: Fill of shapes; a value type set on Canvas, used in the e
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 842"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 838"
             const double h = 0.7 * rowHeight / static_cast<double>(std::max<std::size_t>(barCount, 1));
             canvas.fill_rect(viz::Rect{left, y + 0.15 * rowHeight + static_cast<double>(bar) * h, x - left, h - 1.0}, viz::Brush::solid(s.color));
             ++bar;
@@ -107,7 +109,7 @@ double x = left;
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 187"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 180"
     canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
     canvas.set_brush(viz::Brush::solid(m.color));
     for (std::size_t i = 0; i < m.points.size(); ++i) {
@@ -128,7 +130,7 @@ canvas.set_brush(viz::Brush{});
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 188"
+````cpp title="src/examples/ex_channels/main.cpp, line 180"
     canvas.set_pen(viz::Pen{viz::Color{255, 255, 255}, 0.8});
     canvas.set_brush(viz::Brush::solid(m.color));
     for (std::size_t i = 0; i < m.points.size(); ++i) {

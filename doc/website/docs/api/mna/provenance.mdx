@@ -9,7 +9,9 @@ sidebar_position: 15
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/project_verification.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/project_verification.h)
 
-`#include <mne/mna/project_verification.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/project_verification.h>`
 
 ```cpp
 struct mne::Provenance
@@ -98,7 +100,7 @@ const Provenance& provenance = checks.provenance; // versions, host, input SHA-2
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 197"
+````cpp title="src/examples/ex_mna/main.cpp, line 187"
 graph.node("source").dirty = true;
 GraphExecutor::execute_incremental(graph, ctx);
 const ProjectVerificationResult& verdict = checks.post_results.front();

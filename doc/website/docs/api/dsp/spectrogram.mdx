@@ -9,7 +9,9 @@ sidebar_position: 77
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/spectrogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/spectrogram.h)
 
-`#include <mne/dsp/spectrogram.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/tfr/spectrogram.h>`
 
 ```cpp
 class mne::Spectrogram
@@ -55,7 +57,7 @@ Calculates the spectrogram (tf-representation) of a given signal.
 
 Disp library widgets: image map, line plot and time-frequency plot of raw data.
 
-````cpp title="src/examples/ex_disp/main.cpp, line 186"
+````cpp title="src/examples/ex_disp/main.cpp, line 179"
 //tf plot example: spectrogram of the same channel
 MatrixXd dataSpectrum = Spectrogram::make_spectrogram(dataCol, raw.info.sfreq * 0.2);
 TimeFrequencyPlot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, times(0, 0));
@@ -65,7 +67,7 @@ TimeFrequencyPlot tfplot(dataSpectrum, raw.info.sfreq, 0, 100, ColorMaps::Jet, t
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 169"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 159"
 const MatrixXd spectrogram = Spectrogram::make_spectrogram(signal.transpose(), 64); // frequency bins x samples
 ok &= expect(spectrogram.cols() == n && spectrogram.rows() > 0 && spectrogram.allFinite(),
              std::format("spectrogram is {} x {} and finite", spectrogram.rows(), spectrogram.cols()));
@@ -75,7 +77,7 @@ ok &= expect(spectrogram.cols() == n && spectrogram.rows() > 0 && spectrogram.al
 
 Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 137"
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 132"
     const VectorXd signal = trials[static_cast<std::size_t>(trial)]->data.row(row).transpose();
     const MatrixXd power = Spectrogram::make_spectrogram(signal, windowSize);
     auto plot = std::make_unique<TimeFrequencyPlot>(power, sfreq, 1, 50, ColorMaps::Jet, kTmin);

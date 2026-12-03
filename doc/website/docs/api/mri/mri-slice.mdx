@@ -9,7 +9,9 @@ sidebar_position: 7
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_volume.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_volume.h)
 
-`#include <mne/mri/mri_volume.h>`
+`#include <mne/mri/mri.h>`
+
+Minimal include: `#include <mne/mri/mri_volume.h>`
 
 ```cpp
 struct mne::MRISlice
@@ -48,7 +50,7 @@ Default constructor.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 281"
+````cpp title="src/examples/ex_mri/main.cpp, line 272"
 std::vector<MRISlice> corSlices;
 FreeSurferCORReader::read(corDir.toStdString(), corSlices);
 ok &= expect(corSlices.size() == 256 && corSlices[7].pixels.size() == 256 * 256 && corSlices[7].pixels[0] == 7,

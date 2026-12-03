@@ -13,7 +13,9 @@ sidebar_position: 16
 `mne.extract_label_time_course` in MNE-Python.
 :::
 
-`#include <mne/inv/label_time_course.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/label_time_course.h>`
 
 ```cpp
 class mne::LabelTimeCourse
@@ -93,7 +95,7 @@ For surface source spaces, the sign of each vertex's contribution should be flip
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 344"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 319"
     chart.set_y_label("dSPM");
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     viz::FigureWriter::save(chart.render(900, 460, metrics, viz::Font{"", 0.0, 13.0}), "label_time_courses",

@@ -13,7 +13,9 @@ sidebar_position: 33
 `mne.SourceSpaces` in MNE-Python.
 :::
 
-`#include <mne/fwd/source_space.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/source_space/source_space.h>`
 
 ```cpp
 class mne::SourceSpace
@@ -336,7 +338,7 @@ Vertices of a subject's surfaces nearest to an icosahedron of the given grade (m
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 152"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 119"
  * @param[in] src      The source space, MRI coordinates.
  * @param[in] kept     The filtered source spaces, for which sources are in use.
  */
@@ -357,7 +359,7 @@ void write_source_space_figure(const BEMSurface& skull, const SourceSpaces& src,
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 117"
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 107"
 const Eigen::VectorXi& labelIds = annotation->second.getLabelIds();
 const SourceSpace& space = sourceSpace[hemi];
 std::map<int, std::vector<Eigen::Vector3f>> byParcel;

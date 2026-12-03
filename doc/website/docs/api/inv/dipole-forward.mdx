@@ -9,7 +9,9 @@ sidebar_position: 25
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/dipole_forward.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_forward.h)
 
-`#include <mne/inv/dipole_forward.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/dipole_fit/dipole_forward.h>`
 
 ```cpp
 class mne::DipoleForward
@@ -70,7 +72,7 @@ Eigen members are cleaned up automatically.
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 249"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 239"
 DipoleGuessGrid guesses({}, {}, 0.0f, 0.02f, 0.015f, fitData.get(), 0.08f); // 15 mm grid in an 80 mm sphere
 std::unique_ptr<DipoleForward> atTruth(DipoleFitData::dipole_forward_one(fitData.get(), truePos, nullptr));
 ECD dipole;

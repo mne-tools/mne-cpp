@@ -13,7 +13,9 @@ sidebar_position: 22
 `mne.time_frequency.tfr_morlet` in MNE-Python.
 :::
 
-`#include <mne/dsp/average_tfr.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/tfr/average_tfr.h>`
 
 <Connections topics={["spectral-analysis"]} context="api" current="AverageTFR" />
 
@@ -161,7 +163,7 @@ Build a complex Morlet wavelet for a given frequency, as mne.time_frequency.morl
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 152"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 142"
 const AverageTFR tfr = AverageTFR::multitaperSlidingWindow(signal, kSFreq, 128, 32); // 128-sample windows, 32-sample hop
 const RowVectorXd tfrMean = tfr.tfrData[0].rowwise().mean().transpose();
 ok &= expect(std::fabs(frequencyOfMax(tfrMean, tfr.vecFreqs) - 20.0) < 2.0 && tfr.vecTimes.size() == tfr.tfrData[0].cols(),

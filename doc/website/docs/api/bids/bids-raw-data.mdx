@@ -13,7 +13,9 @@ sidebar_position: 2
 `mne_bids.read_raw_bids` in MNE-Python.
 :::
 
-`#include <mne/bids/bids_raw_data.h>`
+`#include <mne/bids/bids.h>`
+
+Minimal include: `#include <mne/bids/bids_raw_data.h>`
 
 ```cpp
 class mne::BIDSRawData
@@ -223,7 +225,7 @@ Create the appropriate format reader for a given file extension.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 191"
+````cpp title="src/examples/ex_bids/main.cpp, line 178"
 std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EDFReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();

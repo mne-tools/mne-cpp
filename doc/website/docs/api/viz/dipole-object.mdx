@@ -9,7 +9,9 @@ sidebar_position: 120
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/dipoleobject.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/dipoleobject.h)
 
-`#include <mne/viz/dipoleobject.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/dipoleobject.h>`
 
 ```cpp
 class mne::viz::DipoleObject
@@ -142,7 +144,7 @@ Test ray intersection with dipoles.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 414"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 388"
 weak.Q = Vector3f(10e-9f, 0.0f, 0.0f);
 dipoles.push_back(strong);
 dipoles.push_back(weak);
@@ -158,7 +160,7 @@ ok &= expect(dipoleGlyphs.instanceCount() == 2 && pickedDipole == 1 && dipoleDis
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 321"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 301"
 DipoleObject arrows;
 arrows.load(ecds);
 ````
@@ -167,7 +169,7 @@ arrows.load(ecds);
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 318"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 298"
 DipoleObject arrows;
 arrows.load(ecds);
 ````

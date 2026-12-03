@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_error.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_error.h)
 
-`#include <mne/acq/stream_error.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/stream_error.h>`
 
 ```cpp
 class mne::StreamError
@@ -112,7 +114,7 @@ Creates an error with context (control path, allocates).
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 534"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 520"
 m_browser.set_file_bounds(0, static_cast<int>(m_width) - 1);
 m_model.setData(m_sweep, 0);
 m_browser.scroll_to_sample(0, false);
@@ -133,7 +135,7 @@ setMode(mode);
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 449"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 448"
 // Native samples to volts in one pass, whatever the device's format and layout.
 const SampleBlock& samples = **view;
 const std::size_t n = samples.sampleCount();
@@ -154,7 +156,7 @@ for (std::size_t e = 0; e < samples.events().size(); ++e) {
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 96"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 94"
 device->close();
 if (const StreamError error = recorder->stop(); !error.ok()) {
     std::fprintf(stderr, "%s\n", error.text().c_str());

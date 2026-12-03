@@ -9,7 +9,9 @@ sidebar_position: 154
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/form_view.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/form_view.h)
 
-`#include <mne/viz/form_view.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/form_view.h>`
 
 ```cpp
 class mne::viz::FormView
@@ -357,7 +359,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 235"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 224"
     // Any panel's lists, without a view written for them
     FormView view(panel);
     view.set_text_metrics(&metrics);

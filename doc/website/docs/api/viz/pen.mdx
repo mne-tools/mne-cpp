@@ -9,7 +9,9 @@ sidebar_position: 31
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/style.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/style.h)
 
-`#include <mne/viz/style.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/style.h>`
 
 ```cpp
 struct mne::viz::Pen
@@ -54,7 +56,7 @@ No example of its own: Outline value type set on Canvas; shown in the ex_scene s
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 155"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 148"
     const double x = toPixel({t, 0.0}).x;
     canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
     canvas.draw_line({x, top}, {x, top + plotHeight});
@@ -75,7 +77,7 @@ canvas.draw_text(viz::Rect{left, top + plotHeight + line + 6, plotWidth, line}, 
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 156"
+````cpp title="src/examples/ex_channels/main.cpp, line 148"
     const double x = toPixel({t, 0.0}).x;
     canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
     canvas.draw_line({x, top}, {x, top + plotHeight});
@@ -96,7 +98,7 @@ canvas.draw_text(viz::Rect{left, top + plotHeight + line + 6, plotWidth, line}, 
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 180"
+````cpp title="src/examples/ex_math/main.cpp, line 166"
     const double x = toPixel({t, 0.0}).x;
     canvas.set_pen(viz::Pen{{230, 230, 230}, 1});
     canvas.draw_line({x, top}, {x, top + plotHeight});

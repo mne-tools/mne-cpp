@@ -13,7 +13,9 @@ sidebar_position: 61
 `mne.channels.DigMontage (iEEG)` in MNE-Python.
 :::
 
-`#include <mne/channels/ieeg_implantation.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/ieeg/ieeg_implantation.h>`
 
 ```cpp
 class mne::IEEGImplantation
@@ -172,7 +174,7 @@ Set a lead's type when it is declared rather than inferred.
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 105"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 94"
  * @param[in] data           Value of each contact, in the order of the implantation's contacts.
  * @param[in] reach          Reach of each contact in metres.
  */
@@ -193,7 +195,7 @@ void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::Vecto
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 276"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 250"
 ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()
 electrodes.setImplantation(IEEGImplantation(shaft));
 electrodes.selectContact("LH3");

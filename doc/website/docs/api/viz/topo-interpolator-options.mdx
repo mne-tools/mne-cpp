@@ -13,7 +13,9 @@ sidebar_position: 209
 [`mne.viz.plot_topomap (image_interp, extrapolate, border)`](https://mne.tools/stable/generated/mne.viz.plot_topomap.html) in MNE-Python.
 :::
 
-`#include <mne/viz/topo_interpolator.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/topo_interpolator.h>`
 
 ```cpp
 struct mne::viz::TopoInterpolatorOptions
@@ -52,7 +54,7 @@ const double atCentre = field.value_at({0.0, 0.0});
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 431"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 418"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
@@ -73,7 +75,7 @@ map.draw(canvas, metrics, font);
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 133"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 127"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = viz::TopoExtrapolation::Local; // MNE's extrapolate="local", as for MEG
@@ -94,7 +96,7 @@ viz::FigureWriter::save(map.picture(800, 640, metrics, viz::Font{"", 0.0, 13.0})
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 247"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 234"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = viz::TopoExtrapolation::Local;

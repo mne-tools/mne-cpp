@@ -13,7 +13,9 @@ sidebar_position: 2
 `mne.stats.permutation_cluster_test` in MNE-Python.
 :::
 
-`#include <mne/stats/cluster_permutation_test.h>`
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/cluster_permutation_test.h>`
 
 ```cpp
 class mne::ClusterPermutationTest
@@ -180,7 +182,7 @@ Enhances a statistic map by integrating cluster extent and height over a range o
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 238"
+````cpp title="src/examples/ex_stats/main.cpp, line 229"
 const ClusterPermutationTest clusters = ClusterPermutationTest::permutationTest(condA, condB, chain, 500);
 // Cluster ids are negative where A < B; |id| - 1 indexes vecClusterStats and vecClusterPvals
 const int effectCluster = clusters.matClusterIds(3, 0);

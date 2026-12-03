@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/nifti_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/nifti_reader.h)
 
-`#include <mne/mri/nifti_reader.h>`
+`#include <mne/mri/mri.h>`
+
+Minimal include: `#include <mne/mri/nifti_reader.h>`
 
 ```cpp
 class mne::NIfTIReader
@@ -83,7 +85,7 @@ Exposed for direct use by tests; `read` calls it transparently when the input pa
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 255"
+````cpp title="src/examples/ex_mri/main.cpp, line 246"
 MRIVolume direct;
 NIfTIReader::read((dataDir + "/gradient.nii.gz").toStdString(), direct);
 ok &= expect(direct.voxelDataAsFloat() == voxels, "NIfTIReader::read equals MRIVolume::read");

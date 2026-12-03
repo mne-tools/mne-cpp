@@ -13,7 +13,9 @@ sidebar_position: 6
 `mne.preprocessing.ICA (infomax)` in MNE-Python.
 :::
 
-`#include <mne/dsp/extended_infomax.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/ica/extended_infomax.h>`
 
 ```cpp
 class mne::ExtendedInfomax
@@ -77,7 +79,7 @@ Compute [`ICA`](/docs/api/dsp/ica) decomposition using the extended infomax algo
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 186"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 177"
 const MatrixXd centered = mixed.colwise() - mixed.rowwise().mean();                  // infomax expects zero-mean data
 const ICA infomax = ExtendedInfomax::compute(centered, 3, 500, 0.1, 1e-7, true, 42); // the 0.001 default is too slow here
 ok &= expect(infomax.bConverged && worstRecovery(infomax.matSources, sources) > 0.99,

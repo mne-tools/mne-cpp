@@ -9,7 +9,9 @@ sidebar_position: 16
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_stream.h)
 
-`#include <mne/acq/sample_stream.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/sample_stream.h>`
 
 ```cpp
 struct mne::SampleStreamStats
@@ -37,7 +39,7 @@ const bool lossless = recorded.lost == 0 && recorded.eventsLost == 0 && recorded
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 767"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 763"
     const SampleStreamStats produced = input->stream().stats();
     const StreamReaderStats recorded = recorder->stats();
     const bool lossless = recorded.lost == 0 && recorded.eventsLost == 0 && recorded.delivered == produced.committed;

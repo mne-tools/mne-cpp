@@ -13,7 +13,9 @@ sidebar_position: 5
 `mne.Epochs` in MNE-Python.
 :::
 
-`#include <mne/core/epochs.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/epochs.h>`
 
 <Connections topics={["epochs-averaging"]} context="api" current="Epochs" />
 
@@ -448,7 +450,7 @@ Convenience method to get a list of data matrices from epoch structures, suitabl
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 394"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 361"
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection
@@ -467,7 +469,7 @@ ok &= expect(evoked.nave == 6 && near(evoked.data.topRows(306).norm(), 6.0801191
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 216"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 207"
 constexpr double kTmin = -0.1;
 const std::vector<EpochData> epochs = Epochs::extractEpochs(raw, events, kSFreq, kTmin, 0.4, std::pair(kTmin, 0.0), 0.0, codes);
 std::vector<EpochData> targets;
@@ -486,7 +488,7 @@ ok &= expect(epochs.size() == 40 && evoked.cols() == 126 && std::fabs(evoked(0, 
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 105"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 92"
 MatrixXd times;
 ok &= raw.read_raw_segment(data, times); // all 6007 samples
 const double sfreq = raw.info.sfreq;

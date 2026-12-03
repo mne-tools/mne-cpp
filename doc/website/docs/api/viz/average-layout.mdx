@@ -9,7 +9,9 @@ sidebar_position: 38
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/average_layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/average_layout.h)
 
-`#include <mne/viz/average_layout.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/average_layout.h>`
 
 ```cpp
 class mne::viz::AverageLayout
@@ -123,7 +125,7 @@ Draws the tiles in scene coordinates with the current transform of `canvas`.
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 175"
+````cpp title="src/examples/ex_scene/main.cpp, line 156"
 // One tile per channel at its layout position, as plot_evoked_topo arranges them
 AverageTile tile;
 tile.box = AverageLayout::box_at({0.5, 0.25});

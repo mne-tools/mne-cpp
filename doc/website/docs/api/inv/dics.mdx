@@ -13,7 +13,9 @@ sidebar_position: 4
 `mne.beamformer.make_dics / apply_dics` in MNE-Python.
 :::
 
-`#include <mne/inv/dics.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/beamformer/dics.h>`
 
 <Connections topics={["beamformers"]} context="api" current="DICS" />
 
@@ -176,7 +178,7 @@ Apply [`DICS`](/docs/api/inv/dics) beamformer to each epoch in a list.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 382"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 365"
 // A single real cross-spectral density at 10 Hz equal to the data covariance gives the LCMV power.
 const VectorXd frequencies = VectorXd::Constant(1, 10.0);
 const Beamformer dics = DICS::makeDICS(info, fwd, {dataCov.data}, frequencies, 0.05, true, noiseCov,

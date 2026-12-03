@@ -9,7 +9,9 @@ sidebar_position: 86
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/sha256.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/sha256.h)
 
-`#include <mne/base/sha256.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/sha256.h>`
 
 ```cpp
 class mne::SHA256
@@ -116,7 +118,7 @@ Starts a new, empty message.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 334"
+````cpp title="src/examples/ex_base/main.cpp, line 318"
 // Qt:   QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex()
 const std::string fingerprint = to_hex(SHA256::hash("abc"));
 SHA256 incremental; // or feed a large file block by block

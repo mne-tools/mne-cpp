@@ -9,7 +9,9 @@ sidebar_position: 2
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/minimum_norm/cmne.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/cmne.h)
 
-`#include <mne/inv/cmne.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/minimum_norm/cmne.h>`
 
 <Connections topics={["cmne"]} context="api" current="CMNE" />
 
@@ -204,7 +206,7 @@ This is a convenience wrapper that calls `scripts/ml/training/train_cmne_lstm.py
 
 Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
 
-````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 99"
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 91"
     QApplication app(argc, argv);
 #ifdef MNE_USE_ONNXRUNTIME
     mne::register_onnx_backend(); // CMNE runs an --onnx model through InferenceModel; the program registers the backend

@@ -9,7 +9,9 @@ sidebar_position: 29
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/overlap_add_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/overlap_add_filter.h)
 
-`#include <mne/dsp/overlap_add_filter.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/filter/overlap_add_filter.h>`
 
 ```cpp
 class mne::OverlapAddFilter
@@ -130,7 +132,7 @@ Reset the stored overlap matrices.
 
 FIR filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 161"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 154"
 OverlapAddFilter overlapAdd; // keeps the filter tail between calls
 const int block = 1000;
 MatrixXd streamed(2, n);

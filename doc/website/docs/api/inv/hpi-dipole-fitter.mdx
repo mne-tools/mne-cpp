@@ -9,7 +9,9 @@ sidebar_position: 30
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_dipole_fitter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_dipole_fitter.h)
 
-`#include <mne/inv/hpi_dipole_fitter.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/hpi/hpi_dipole_fitter.h>`
 
 ```cpp
 class mne::HPIDipoleFitter
@@ -64,7 +66,7 @@ dipfit function is adapted from Fieldtrip Software.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 324"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 314"
 // One coil's magnetic-dipole fit, as HPIFit runs it per coil: seeded 5 mm off the fitted position.
 const MatrixXd coilsDevice = hpi.devHeadTrans.apply_inverse_trans(updater.getHpiDigitizer().cast<float>()).cast<double>();
 HPIDipoleFitter coilFit;

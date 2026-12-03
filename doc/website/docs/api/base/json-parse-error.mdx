@@ -9,7 +9,9 @@ sidebar_position: 80
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json.h)
 
-`#include <mne/base/json.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/json.h>`
 
 ```cpp
 struct mne::JSONParseError
@@ -55,7 +57,7 @@ const std::string out = JSONDocument(cfg).to_json(JSONDocument::Compact); // key
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 275"
+````cpp title="src/examples/ex_base/main.cpp, line 259"
 //       int rate = cfg.value("sfreq").toInt(1000);
 //       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};
 //       QByteArray out = QJsonDocument(cfg).toJson(QJsonDocument::Compact);

@@ -13,7 +13,9 @@ sidebar_position: 6
 `mne_connectivity.spectral_connectivity_epochs (method='pdc')` in MNE-Python.
 :::
 
-`#include <mne/connectivity/partial_directed_coherence.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/partial_directed_coherence.h>`
 
 ```cpp
 class mne::PartialDirectedCoherence
@@ -75,7 +77,7 @@ Calculates Partial Directed [`Coherence`](/docs/api/connectivity/coherence) betw
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 271"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 251"
 ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
 ConnectivityNetwork pdc = PartialDirectedCoherence::calculate(settings);
 for (const ConnectivityNetwork* network : {&granger, &dtf, &pdc}) {

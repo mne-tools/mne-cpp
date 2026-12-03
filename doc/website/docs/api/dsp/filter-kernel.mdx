@@ -13,7 +13,9 @@ sidebar_position: 1
 `mne.filter.create_filter` in MNE-Python.
 :::
 
-`#include <mne/dsp/filter_kernel.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/filter/filter_kernel.h>`
 
 <Connections topics={["filtering"]} context="api" current="FilterKernel" />
 
@@ -261,7 +263,7 @@ Applies the current filter to the input data using multiplication in frequency d
 
 FIR filter design, application and storage with the dsp library.
 
-````cpp title="src/examples/ex_dsp_filter/main.cpp, line 112"
+````cpp title="src/examples/ex_dsp_filter/main.cpp, line 105"
 // Frequencies are normalised to Nyquist (500 Hz): 40 Hz cut-off, 10 Hz transition
 const int typeLpf = FilterKernel::filter_type_index("LPF");
 const int cosine = FilterKernel::design_method_index("Cosine");
@@ -281,7 +283,7 @@ for (const FilterKernel* kernel : {&lowPass, &lowPassPm}) {
 
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 209"
+````cpp title="src/examples/ex_filtering/main.cpp, line 197"
 printf("Filtering...");
 if (mne::filterFile(parser.value(outputOption).toStdU16String(),
                     pRaw,
@@ -302,7 +304,7 @@ if (mne::filterFile(parser.value(outputOption).toStdU16String(),
 
 Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
 
-````cpp title="src/examples/ex_disp_plots/main.cpp, line 250"
+````cpp title="src/examples/ex_disp_plots/main.cpp, line 238"
 // Band pass 1-40 Hz at 250 Hz, 256 taps; frequencies are normed to the Nyquist frequency of 125 Hz
 const FilterKernel bandPass("BPF_1_40", FilterKernel::filter_type_index("BPF"), 256, 20.5 / 125.0, 39.0 / 125.0,
                             5.0 / 125.0, 250.0, FilterKernel::design_method_index("Cosine"));

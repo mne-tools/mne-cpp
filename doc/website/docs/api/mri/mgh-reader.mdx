@@ -9,7 +9,9 @@ sidebar_position: 3
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mgh_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mgh_reader.h)
 
-`#include <mne/mri/mgh_reader.h>`
+`#include <mne/mri/mri.h>`
+
+Minimal include: `#include <mne/mri/mgh_reader.h>`
 
 ```cpp
 class mne::MGHReader
@@ -78,7 +80,7 @@ For .mgz files, automatic gzip decompression is performed via zlib.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 234"
+````cpp title="src/examples/ex_mri/main.cpp, line 225"
 MRIVolume mgh;
 std::vector<mne::Transform> extraTransforms; // e.g. Talairach, if the footer names one
 MGHReader::read((dataDir + "/gradient.mgz").toStdString(), mgh, extraTransforms);

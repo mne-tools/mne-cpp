@@ -9,7 +9,9 @@ sidebar_position: 48
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/bridged_electrodes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/bridged_electrodes.h)
 
-`#include <mne/dsp/bridged_electrodes.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/bridged_electrodes.h>`
 
 ```cpp
 struct mne::BridgedElectrodeParams
@@ -36,7 +38,7 @@ const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, 
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 281"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 261"
 BridgedElectrodeParams bridging; // electrical distance below 0.3 flags a pair
 const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, info, bridging);
 ok &= expect(bridged.size() == 1 && bridged[0] == std::make_pair(6, 7),

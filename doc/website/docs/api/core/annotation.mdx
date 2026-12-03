@@ -9,7 +9,9 @@ sidebar_position: 35
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/annotations.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/annotations.h)
 
-`#include <mne/core/annotations.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/annotations.h>`
 
 ```cpp
 struct mne::Annotation
@@ -54,7 +56,7 @@ const MatrixXi eventsAgain = events_from_annotations(annotationsBack.select("aud
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 136"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 116"
  * per-second bands, with the channel names on the left, a title above and the time in seconds below.
  */
 viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, double sfreq, const std::vector<viz::TraceBuffer::ChannelSpec>& channels,
@@ -75,7 +77,7 @@ viz::DisplayList trace_panel(const std::string& title, const MatrixXd& data, dou
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 379"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 366"
 QCommandLineOption invFileOption("invOut", "Path to inverse <file>, which is to be written.", "file", "");
 QCommandLineOption stcFileOption("stcOut", "Path to stc <file>, which is to be written.", "file", "");
 QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "orig");
@@ -89,7 +91,7 @@ QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subj
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 387"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 366"
 QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");
 QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "inflated");
 QCommandLineOption annotOption("annotType", "Annotation type <type>.", "type", "aparc.a2009s");

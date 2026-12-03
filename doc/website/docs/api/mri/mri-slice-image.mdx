@@ -9,7 +9,9 @@ sidebar_position: 8
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/mri_slicer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/mri_slicer.h)
 
-`#include <mne/mri/mri_slicer.h>`
+`#include <mne/mri/mri.h>`
+
+Minimal include: `#include <mne/mri/mri_slicer.h>`
 
 ```cpp
 struct mne::MRISliceImage
@@ -39,7 +41,7 @@ const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, m
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 110"
+````cpp title="src/examples/ex_mri/main.cpp, line 101"
 const std::vector<MRISliceImage> planes = MRISlicer::extractOrthogonal(voxels, dims, vox2ras, ras);
 if (planes.size() != 3) {
     return;

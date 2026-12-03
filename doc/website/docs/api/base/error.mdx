@@ -9,7 +9,9 @@ sidebar_position: 69
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/error.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/error.h)
 
-`#include <mne/base/error.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/error.h>`
 
 ```cpp
 class mne::Error
@@ -52,7 +54,7 @@ classDiagram
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 373"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 365"
         Log::info("Iteration {} Of {} Duration {} ms Error {} {} {} {} GoF {} {} {} {}", i, vecTime.size(), fTimer, HPI.errorDistances[0] * 1000, HPI.errorDistances[1] * 1000, HPI.errorDistances[2] * 1000, HPI.errorDistances[3] * 1000, HPI.GoF[0], HPI.GoF[1], HPI.GoF[2], HPI.GoF[3]);
     }
 }
@@ -63,7 +65,7 @@ Log::info("Iterations: {} Average GoF: {} % Average Error: {} mm Average Duratio
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 517"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 496"
         printf("Error while read events.\n");
         return 0;
     }
@@ -84,7 +86,7 @@ Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parc
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 536"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 516"
         printf("Error while read events.\n");
         return 0;
     }

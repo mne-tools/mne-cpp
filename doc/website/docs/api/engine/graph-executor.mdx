@@ -9,7 +9,9 @@ sidebar_position: 2
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/graph_executor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/graph_executor.h)
 
-`#include <mne/engine/graph_executor.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/graph_executor.h>`
 
 ```cpp
 class mne::GraphExecutor
@@ -153,7 +155,7 @@ Stops a running stream, releasing the plugins in reverse topological order.
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 155"
+````cpp title="src/examples/ex_mna/main.cpp, line 145"
 const OperationSchemaAttribute& affineGain = registry.schema("ex_affine").attributes.front(); // "gain", double, default 1
 ok &= expect(problems.empty() && unsetProblems.size() == 1 && affineIn.name == "in" && affineIn.required && affineGain.name == "gain" &&
                  affineGain.default_value.to_double() == 1.0 && GraphExecutor::validate(graph).empty() &&

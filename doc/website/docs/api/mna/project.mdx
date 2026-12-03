@@ -9,7 +9,9 @@ sidebar_position: 7
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/project.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/project.h)
 
-`#include <mne/mna/project.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/project.h>`
 
 ```cpp
 class mne::Project
@@ -123,7 +125,7 @@ Creates an empty project of the current schema version, created and modified now
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 228"
+````cpp title="src/examples/ex_mna/main.cpp, line 218"
 Project project;
 project.name = "ex_mna";
 project.subjects.push_back(subject);

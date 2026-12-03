@@ -9,7 +9,9 @@ sidebar_position: 34
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_sensor_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_sensor_set.h)
 
-`#include <mne/inv/hpi_sensor_set.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/hpi/hpi_sensor_set.h>`
 
 ```cpp
 class mne::HPISensorSetCreator
@@ -70,7 +72,7 @@ Update [`HPISensorSet`](/docs/api/inv/hpi-sensor-set) from new channel list with
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 287"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 277"
 HPISensorSetCreator creator; // reads resources/general/coilDefinitions/coil_def.dat
 std::vector<ChannelInfo> megChannels;
 for (const ChannelInfo& ch : info->chs) {

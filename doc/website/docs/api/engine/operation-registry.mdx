@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/operation_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_registry.h)
 
-`#include <mne/engine/operation_registry.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/operation_registry.h>`
 
 ```cpp
 class mne::OperationRegistry
@@ -162,7 +164,7 @@ Checks every node of a graph against the schema of its op type: the op type is r
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 114"
+````cpp title="src/examples/ex_mna/main.cpp, line 104"
 OperationRegistry& registry = OperationRegistry::instance();
 const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
 registry.register_op_func("ex_constant", [](const PortValues&, const JSONObject& attrs) -> PortValues {

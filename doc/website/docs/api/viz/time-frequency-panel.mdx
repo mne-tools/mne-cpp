@@ -9,7 +9,9 @@ sidebar_position: 178
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/time_frequency_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/time_frequency_panel.h)
 
-`#include <mne/viz/time_frequency_panel.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/time_frequency_panel.h>`
 
 ```cpp
 class mne::viz::TimeFrequencyPanel
@@ -123,7 +125,7 @@ Shows `trial` and `row`, clamped to the counts; the callback reports a change on
 
 Spectrogram of one trial of one channel, chosen in a time-frequency tool panel.
 
-````cpp title="src/examples/ex_tf_plot/main.cpp, line 156"
+````cpp title="src/examples/ex_tf_plot/main.cpp, line 151"
 // The tool panel chooses the trial and the channel; the plot follows
 auto panel = std::make_shared<TimeFrequencyPanel>();
 panel->set_counts(static_cast<int>(trials.size()), static_cast<int>(picks.size()));

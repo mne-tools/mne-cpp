@@ -9,7 +9,9 @@ sidebar_position: 35
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/source_space/source_space_hemisphere.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/source_space/source_space_hemisphere.h)
 
-`#include <mne/fwd/source_space_hemisphere.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/source_space/source_space_hemisphere.h>`
 
 ```cpp
 class mne::SourceSpaceHemisphere
@@ -202,7 +204,7 @@ Move assignment: takes over the fields the copy assignment copies.
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 276"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 263"
     const SourceSpaceHemisphere* hemisphere = fwd.src.hemisphereAt(h);
     const FreeSurferSurface surface("sample", h, "inflated", subjectsDir);
     if (!hemisphere || surface.rr().rows() != hemisphere->np) {
@@ -223,7 +225,7 @@ const Index lhSources = fwd.src.hemisphereAt(0)->nuse;
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 109"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 88"
     std::vector<Eigen::VectorXi> vertices;
     const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {
@@ -244,7 +246,7 @@ Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parc
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 169"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 149"
     std::vector<Eigen::VectorXi> vertices;
     const SourceSpaceHemisphere* hemisphere = hemi < src.size() ? src.hemisphereAt(hemi) : nullptr;
     if (!hemisphere) {

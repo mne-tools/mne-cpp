@@ -9,7 +9,9 @@ sidebar_position: 94
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/trace_view_client.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/trace_view_client.h)
 
-`#include <mne/viz/trace_view_client.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/host/trace_view_client.h>`
 
 ```cpp
 class mne::viz::TraceViewClient
@@ -254,7 +256,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 443"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 432"
 TraceViewClient client;
 client.style().background = Color{250, 250, 250};
 TraceView& view = client.view();

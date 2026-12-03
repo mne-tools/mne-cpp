@@ -9,7 +9,9 @@ sidebar_position: 61
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Python Bridge Library &nbsp;·&nbsp; **Source:** [`pybridge/python_runner.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/pybridge/python_runner.h)
 
-`#include <mne/pybridge/python_runner.h>`
+`#include <mne/pybridge/pybridge.h>`
+
+Minimal include: `#include <mne/pybridge/python_runner.h>`
 
 ```cpp
 struct mne::PythonRunnerConfig
@@ -38,7 +40,7 @@ const PythonRunnerResult run = python.run_code("import sys\nprint('[progress] 50
 
 Python bridge: run a script with arguments and progress reporting, and read a matrix NumPy prints.
 
-````cpp title="src/examples/ex_pybridge/main.cpp, line 95"
+````cpp title="src/examples/ex_pybridge/main.cpp, line 92"
 PythonRunner python; // "python3" from PATH; a timeout or venv is set via PythonRunnerConfig
 std::vector<std::string> progress;
 python.set_progress_callback([&](float pct, std::string_view message) { progress.push_back(std::format("{} {}", pct, message)); });

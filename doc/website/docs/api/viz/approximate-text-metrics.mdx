@@ -9,7 +9,9 @@ sidebar_position: 11
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/text_metrics.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/text_metrics.h)
 
-`#include <mne/viz/text_metrics.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/text_metrics.h>`
 
 ```cpp
 class mne::viz::ApproximateTextMetrics
@@ -136,7 +138,7 @@ classDiagram
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 116"
+````cpp title="src/examples/ex_scene/main.cpp, line 97"
 plot.set_title("5 Hz sine");
 plot.set_x_label("time (s)");
 plot.add_series(x, y, "signal");

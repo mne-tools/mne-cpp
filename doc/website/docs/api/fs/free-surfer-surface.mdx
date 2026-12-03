@@ -13,7 +13,9 @@ sidebar_position: 1
 `mne.read_surface` in MNE-Python.
 :::
 
-`#include <mne/fs/freesurfer_surface.h>`
+`#include <mne/fs/fs.h>`
+
+Minimal include: `#include <mne/fs/freesurfer_surface.h>`
 
 ```cpp
 class mne::FreeSurferSurface
@@ -392,7 +394,7 @@ Reads multiple big-endian 3-byte integers (FreeSurfer format).
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 546"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 513"
 // Morph map between the registered spheres of two subjects: every vertex of "large" is a
 // barycentric blend of the three corners of the "small" triangle it falls into.
 const QString subjectsDir = QStringLiteral(MNE_MORPH_SUBJECTS_DIR);
@@ -413,7 +415,7 @@ const auto reread = MorphMap::read(mapFile.toStdU16String(), "small", "large", 0
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 263"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 246"
  * @param[in] name      File name of the figure.
  * @param[in] caption   Caption of the figure.
  */
@@ -434,7 +436,7 @@ void write_v1_figure(const FreeSurferSurface& white, const VectorXi& vertno, con
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 122"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 109"
  *
  * @return One value per vertex of the surface.
  */

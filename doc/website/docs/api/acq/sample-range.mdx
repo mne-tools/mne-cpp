@@ -9,7 +9,9 @@ sidebar_position: 45
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_timebase.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_timebase.h)
 
-`#include <mne/acq/stream_timebase.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/stream_timebase.h>`
 
 ```cpp
 struct mne::SampleRange
@@ -40,7 +42,7 @@ const auto ecogWindow = [&eegClock, pre, post](const EcogStream& ecog, std::uint
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 161"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 160"
     std::int32_t code = 0;
     SampleRange samples;
 };

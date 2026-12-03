@@ -9,7 +9,9 @@ sidebar_position: 157
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/font_library.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/font_library.h)
 
-`#include <mne/viz/font_library.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/font_library.h>`
 
 ```cpp
 class mne::viz::FontLibrary
@@ -135,7 +137,7 @@ for a toolkit that renders text itself (Qt registers them so its widgets use the
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 155"
+````cpp title="src/examples/ex_fs/main.cpp, line 142"
 // Each hemisphere from its lateral side, side by side under a title
 const FontTextMetrics metrics(FontLibrary::shared());
 const Font font{"", 0.0, 13.0};
@@ -156,7 +158,7 @@ for (std::size_t i = 0; i < views.size(); ++i) {
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 142"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 129"
 const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
 const viz::Font font{"", 0.0, 13.0};
 constexpr double kView = 460.0;
@@ -177,7 +179,7 @@ double x = 12.0;
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 141"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 130"
 const FontTextMetrics metrics(FontLibrary::shared());
 const Font font{"", 0.0, 13.0};
 constexpr double kSize = 450.0;

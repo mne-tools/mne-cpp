@@ -9,7 +9,9 @@ sidebar_position: 110
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/viewstate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/viewstate.h)
 
-`#include <mne/viz/viewstate.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/viewstate.h>`
 
 ```cpp
 struct mne::viz::SubView
@@ -166,7 +168,7 @@ The preset cycles through the 7 camera orientations (Top, Perspective, Front, Le
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 459"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 433"
 // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
 MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
 SubView pane = SubView::defaultForIndex(2);

@@ -9,7 +9,9 @@ sidebar_position: 30
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/evoked_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/evoked_stream.h)
 
-`#include <mne/engine/evoked_stream.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/evoked_stream.h>`
 
 <Connections topics={["real-time"]} context="api" current="EvokedStream" />
 
@@ -114,7 +116,7 @@ Drops all epochs and evoked responses and starts a new stream.
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 147"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 133"
 // 20 samples before and 80 from each onset on stim row 2, the mean of the newest 10 epochs per event code
 EvokedStream averaging(info, {.pre_stim = 20, .post_stim = 80, .trigger_channel = 2, .averages = 10});
 std::vector<RowVectorXd> running; // MEG0111 of the average after each block

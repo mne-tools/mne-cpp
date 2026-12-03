@@ -9,7 +9,9 @@ sidebar_position: 32
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_registry.h)
 
-`#include <mne/acq/device_registry.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/device_registry.h>`
 
 ```cpp
 struct mne::DiscoveredDevice
@@ -48,7 +50,7 @@ if (uri == "--list") {
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 235"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 234"
     for (const DiscoveredDevice& found : registry.discover(1s)) {
         std::printf("found %s  %s (%s)\n", found.uri.c_str(), found.label.c_str(), found.detail.c_str());
     }

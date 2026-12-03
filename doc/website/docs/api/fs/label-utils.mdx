@@ -13,7 +13,9 @@ sidebar_position: 4
 `mne.grow_labels / mne.split_label / mne.stc_to_label` in MNE-Python.
 :::
 
-`#include <mne/fs/label_utils.h>`
+`#include <mne/fs/fs.h>`
+
+Minimal include: `#include <mne/fs/label_utils.h>`
 
 ```cpp
 class mne::LabelUtils
@@ -187,7 +189,7 @@ Build adjacency list from surface triangle mesh.
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 283"
+````cpp title="src/examples/ex_fs/main.cpp, line 270"
 const Label grown = LabelUtils::growLabel(v1, white, 1); // add the one-ring neighbours
 const std::vector<Label> parts = LabelUtils::splitLabel(v1, white);
 // Closed form on the mesh graph (scipy.sparse.csgraph): one ring adds 447 vertices; components of 5635, 2 and 1

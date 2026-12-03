@@ -9,7 +9,9 @@ sidebar_position: 210
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/figure_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/figure_writer.h)
 
-`#include <mne/viz/figure_writer.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/figure_writer.h>`
 
 ```cpp
 class mne::viz::FigureWriter
@@ -144,7 +146,7 @@ A figure without background is drawn on white.
 
 Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC on a clustered forward solution.
 
-````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 353"
+````cpp title="src/examples/ex_st_clustered_inverse_pwl_rap_music/main.cpp, line 333"
     return !FigureWriter::save(canvas.take(), "dipole_pairs",
                                std::format("RAP-MUSIC localized {} dipole pair{} in {}; on the {} surfaces{}, the cluster of each dipole is coloured by "
                                            "pair and an arrow points along each dipole moment, sized by the subspace correlation of its pair.",
@@ -157,7 +159,7 @@ Localize dipole pairs in single trials of a raw recording with Powell RAP-MUSIC 
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 315"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 302"
 canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
 canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
                  std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));
@@ -172,7 +174,7 @@ bool written = !FigureWriter::save(canvas.take(), "source_estimate",
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 327"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 306"
 canvas.draw_text(Rect{bar.x + bar.width + 10.0, bar.y, 100.0, bar.height}, Align::Left | Align::VCenter, std::format("{:.3g}", peak));
 canvas.draw_text(Rect{0.0, bar.y + bar.height + 6.0, 2 * kWidth, 24.0}, Align::HCenter | Align::VCenter,
                  std::format("|{}| at t = {:.0f} ms; below half the peak not coloured", method, 1000.0 * peakTime));

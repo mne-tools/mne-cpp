@@ -9,7 +9,9 @@ sidebar_position: 211
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_snapshot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_snapshot.h)
 
-`#include <mne/viz/brain_snapshot.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brain_snapshot.h>`
 
 ```cpp
 class mne::viz::BrainSnapshot
@@ -207,7 +209,7 @@ Renders the scene.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 155"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 129"
 Canvas canvas(3 * kSize, kTitle + kSize, Color::white());
 canvas.set_antialiasing(true);
 canvas.set_font(font);
@@ -224,7 +226,7 @@ const auto drawPane = [&](BrainSnapshot& snapshot, int pane, const std::string& 
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 260"
+````cpp title="src/examples/ex_scene/main.cpp, line 241"
 // A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head
 BrainSnapshot brain;
 brain.set_surface("lh_pial", MeshFactory::createSphere(Eigen::Vector3f(-0.032f, 0.f, 0.f), 0.03f, Color{200, 190, 180}, 3));
@@ -238,7 +240,7 @@ brain.set_surface("bem_head", head);
 
 Cluster the forward solution by cortical parcellation and compute an MNE, dSPM or sLORETA estimate of an evoked response.
 
-````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 246"
+````cpp title="src/examples/ex_clustered_inverse_mne/main.cpp, line 233"
 // Both hemispheres, the values at the peak spread over the cortex and coloured above half the peak
 BrainSnapshot snapshot;
 std::string surfaceType;

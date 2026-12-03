@@ -9,7 +9,9 @@ sidebar_position: 7
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/freesurfer_color_table.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/freesurfer_color_table.h)
 
-`#include <mne/fs/freesurfer_color_table.h>`
+`#include <mne/fs/fs.h>`
+
+Minimal include: `#include <mne/fs/freesurfer_color_table.h>`
 
 ```cpp
 class mne::FreeSurferColorTable
@@ -86,7 +88,7 @@ RGBAs encoded in the colortable.
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 253"
+````cpp title="src/examples/ex_fs/main.cpp, line 240"
 FreeSurferAnnotation aparc("sample", 0, "aparc", subjectsDir.toStdU16String());
 FreeSurferColorTable& colors = aparc.getColortable();
 std::vector<Label> regions;
@@ -106,7 +108,7 @@ ok &= expect(colors.getNames().size() == 36 && regions.size() == 34 && precentra
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 183"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 177"
 const ForwardClusterInfo& info = hemisphere->cluster_info;
 const FreeSurferColorTable colortable = annotations[h].getColortable();
 const VectorXi labelIds = colortable.getLabelIds();
@@ -117,7 +119,7 @@ const MatrixX4i rgba = colortable.getRGBAs();
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 111"
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 101"
 // Colour of each parcel by label id, and the source points of each parcel
 const FreeSurferColorTable& table = annotation->second.getColortable();
 std::map<int, Color> colors;

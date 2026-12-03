@@ -13,7 +13,9 @@ sidebar_position: 17
 `mne.preprocessing.maxwell_filter (head_pos)` in MNE-Python.
 :::
 
-`#include <mne/dsp/movement_compensation.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/movement_compensation.h>`
 
 ```cpp
 class mne::MovementCompensation
@@ -118,7 +120,7 @@ Writes a MaxFilter head position file, like mne.chpi.write_head_pos.
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 267"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 251"
 std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
 MovementCompensationParams moveParams;
 moveParams.origin = params.origin;

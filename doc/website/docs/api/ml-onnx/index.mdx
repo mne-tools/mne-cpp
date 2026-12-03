@@ -33,8 +33,8 @@ Dependencies: `mne_ml`, `mne_base`, ONNX Runtime (private; its shared library is
 A program that runs ONNX models calls `register_onnx_backend()` once before it loads a model. Registration is explicit, not a static initialiser, so a static build keeps the backend. Libraries that use models only through `InferenceModel`, such as the contextual minimum norm (`mne::CMNE`) of `mne_inv`, then load `.onnx` files through `InferenceBackendRegistry`; they do not link `mne_ml_onnx` or ONNX Runtime themselves.
 
 ```cpp
-#include <mne/ml/backends/onnx/onnx_backend.h>
-#include <mne/ml/inference_backend_registry.h>
+#include <mne/ml/backends/onnx/ml_onnx.h>
+#include <mne/ml/ml.h>
 
 mne::register_onnx_backend();
 auto model = mne::InferenceBackendRegistry::instance().load("cmne_lstm.onnx");
@@ -50,7 +50,7 @@ if (model) {
 `ONNXModel` can also be used directly:
 
 ```cpp
-#include <mne/ml/backends/onnx/onnx_model.h>
+#include <mne/ml/backends/onnx/ml_onnx.h>
 
 mne::ONNXModel model;
 if (model.load("cmne_lstm.onnx")) {

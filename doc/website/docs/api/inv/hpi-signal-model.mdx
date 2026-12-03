@@ -9,7 +9,9 @@ sidebar_position: 35
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_signal_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_signal_model.h)
 
-`#include <mne/inv/hpi_signal_model.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/hpi/hpi_signal_model.h>`
 
 ```cpp
 class mne::HPISignalModel
@@ -67,7 +69,7 @@ Fit the data to the model constructed from given model parameters.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 315"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 305"
 // Sine and cosine amplitudes of every coil frequency in every channel, least-squares fitted.
 HPISignalModel signalModel;
 const HPIModelParameters ordered(hpi.hpiFreqs, info->sfreq, info->linefreq, false);

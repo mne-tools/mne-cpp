@@ -9,7 +9,9 @@ sidebar_position: 2
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/mesh_interpolation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/mesh_interpolation.h)
 
-`#include <mne/viz/mesh_interpolation.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/mesh_interpolation.h>`
 
 ```cpp
 class mne::viz::MeshInterpolation
@@ -169,7 +171,7 @@ cubic Cubic hyperbola interpolation function.
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 
-````cpp title="src/examples/ex_interpolation/main.cpp, line 262"
+````cpp title="src/examples/ex_interpolation/main.cpp, line 251"
 //weight matrix
 qint64 startTimeWMat = QDateTime::currentMSecsSinceEpoch();
 std::shared_ptr<SparseMatrix<float>> interpolationMatrix = MeshInterpolation::createInterpolationMat(mappedSubSet,
@@ -183,7 +185,7 @@ std::cout << "Weight matrix duration: " << QDateTime::currentMSecsSinceEpoch() -
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 263"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 237"
 std::shared_ptr<SparseMatrix<float>> weights = MeshInterpolation::createInterpolationMat(projected, distances, MeshInterpolation::linear); // inverse-distance weights
 const VectorXf atVertices = MeshInterpolation::interpolateSignal(*weights, Vector2f(1.0f, 4.0f));                                          // one value per sensor
 // vertex 5: weights 1/2 and 1/4, normalised to 2/3 and 1/3 -> 1 * 2/3 + 4 * 1/3 = 2; vertex 3 is equidistant -> 2.5

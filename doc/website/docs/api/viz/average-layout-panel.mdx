@@ -9,7 +9,9 @@ sidebar_position: 168
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/average_layout_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/average_layout_panel.h)
 
-`#include <mne/viz/average_layout_panel.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/average_layout_panel.h>`
 
 ```cpp
 class mne::viz::AverageLayoutPanel
@@ -207,7 +209,7 @@ Gives all averages, and those without a colour of their own, the same colour.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 151"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 140"
 AverageLayoutPanel panel;
 panel.set_info(info);
 panel.set_selection(std::move(selection));

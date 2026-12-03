@@ -9,7 +9,9 @@ sidebar_position: 1
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/inference_tensor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/inference_tensor.h)
 
-`#include <mne/ml/inference_tensor.h>`
+`#include <mne/ml/ml.h>`
+
+Minimal include: `#include <mne/ml/inference_tensor.h>`
 
 ```cpp
 class mne::InferenceTensor
@@ -299,7 +301,7 @@ Copy raw data into a new owning tensor (legacy 2-D helper).
 
 ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
-````cpp title="src/examples/ex_ml/main.cpp, line 85"
+````cpp title="src/examples/ex_ml/main.cpp, line 79"
 MatrixXf features(2, 3);
 features << 1.0f, 2.0f, 0.5f,
     0.0f, -1.0f, 1.5f;

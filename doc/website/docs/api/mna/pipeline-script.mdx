@@ -9,7 +9,9 @@ sidebar_position: 17
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/pipeline_script.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/pipeline_script.h)
 
-`#include <mne/mna/pipeline_script.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/pipeline_script.h>`
 
 ```cpp
 struct mne::PipelineScript
@@ -97,7 +99,7 @@ report.code = "print({{in}})";
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 190"
+````cpp title="src/examples/ex_mna/main.cpp, line 180"
 positive.id = "out_positive";
 positive.description = "Output is positive";
 positive.phase = "post";         // "pre" sees attributes and inputs, "post" also outputs

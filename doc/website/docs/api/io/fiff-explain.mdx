@@ -9,7 +9,9 @@ sidebar_position: 37
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_explain.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_explain.h)
 
-`#include <mne/io/fiff_explain.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_explain.h>`
 
 ```cpp
 class mne::FIFFExplain
@@ -132,7 +134,7 @@ Name of a channel kind (FIFFV_*_CH), e.g.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 364"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 331"
 std::ostringstream tree;
 transStream.dirtree()->print(tree);
 transStream.close();

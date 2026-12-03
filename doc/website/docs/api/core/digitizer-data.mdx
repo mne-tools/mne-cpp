@@ -9,7 +9,9 @@ sidebar_position: 19
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/digitizer_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/digitizer_data.h)
 
-`#include <mne/core/digitizer_data.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/digitizer_data.h>`
 
 ```cpp
 class mne::DigitizerData
@@ -70,7 +72,7 @@ Sets mri_fids to the cardinal points moved into MRI coordinates by head_mri_t_ad
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 377"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 344"
 DigitizerData digData;
 digData.points = info.dig;
 digData.coord_frame = FIFFV_COORD_HEAD;
@@ -84,7 +86,7 @@ ok &= expect(digData.nfids() == 3 && (Map<Vector3f>(digData.mri_fids[0].r) - Vec
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 432"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 421"
     const DigitizerData& digData = *read;
     std::cout << "Digitizer data found.\n";
     std::cout << "Number of digitizer points: " << digData.points.size() << "\n";

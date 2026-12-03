@@ -45,7 +45,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_pybridge` (except on WebAssembly), Ei
 All ML models implement this interface:
 
 ```cpp
-#include <mne/ml/inference_model.h>
+#include <mne/ml/ml.h>
 
 class InferenceModel {
 public:
@@ -76,8 +76,8 @@ public:
 Backends register a factory under a name and the file extensions they load; registration is explicit, so a static build keeps every backend the program registers. `load(path)` picks the backend by extension and returns `Expected<std::unique_ptr<InferenceModel>>`: the model, or an `Error` with `ErrorCode::Unsupported` when no registered backend loads the file, `ErrorCode::Io` when it does not exist, `ErrorCode::Format` when the backend cannot load it.
 
 ```cpp
-#include <mne/ml/inference_backend_registry.h>
-#include <mne/ml/backends/onnx/onnx_backend.h> // mne_ml_onnx
+#include <mne/ml/ml.h>
+#include <mne/ml/backends/onnx/ml_onnx.h> // mne_ml_onnx
 
 mne::register_onnx_backend(); // once per program, before the first model is loaded
 auto model = mne::InferenceBackendRegistry::instance().load("cmne_lstm.onnx");
@@ -103,7 +103,7 @@ if (model) {
 N-dimensional tensor with contiguous row-major (C-order) float32 storage. Data is held in a reference-counted buffer, making copy, reshape, and slice O(1). Storage layout is row-major to match ONNX Runtime, PyTorch, and NumPy conventions.
 
 ```cpp
-#include <mne/ml/inference_tensor.h>
+#include <mne/ml/ml.h>
 
 // From moved buffer
 std::vector<float> buf(1 * 20 * 204, 0.0f);
@@ -148,7 +148,7 @@ auto eigenMap = t2.matrix();  // RowMajorMatrixMap
 ML-specific convenience wrapper over `mne::PythonRunner` for launching Python training scripts. Not available in WASM builds.
 
 ```cpp
-#include <mne/ml/model_trainer.h>
+#include <mne/ml/ml.h>
 
 mne::ModelTrainer trainer;
 

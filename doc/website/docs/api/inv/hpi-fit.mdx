@@ -13,7 +13,9 @@ sidebar_position: 11
 `mne.chpi` in MNE-Python.
 :::
 
-`#include <mne/inv/hpi_fit.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/hpi/hpi_fit.h>`
 
 <Connections topics={["head-position"]} context="api" current="HPIFit" />
 
@@ -157,7 +159,7 @@ Compares two 4x4 transformation matrices by evaluating their rotation and transl
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 308"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 300"
 HPIDataUpdater hpiDataUpdater = HPIDataUpdater(pInfo);
 HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 ````
@@ -166,7 +168,7 @@ HPIFit HPI = HPIFit(hpiDataUpdater.getSensors());
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 176"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 166"
  * @param[in] seed        Seed of the single-coil fit of coil 1, device coordinates.
  * @param[in] single      Result of the single-coil fit of coil 1, device coordinates.
  */
@@ -187,7 +189,7 @@ void write_coil_figure(const Info& info, const MatrixXd& digitized, const HPIFit
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 253"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 239"
 // Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
 HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
 std::optional<HPIFit> fit;

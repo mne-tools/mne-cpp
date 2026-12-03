@@ -9,7 +9,9 @@ sidebar_position: 126
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/sourceestimateoverlay.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/sourceestimateoverlay.h)
 
-`#include <mne/viz/sourceestimateoverlay.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/sourceestimateoverlay.h>`
 
 ```cpp
 class mne::viz::SourceEstimateOverlay
@@ -306,7 +308,7 @@ Used by the real-time streaming controller to feed data into the queue.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 393"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 367"
 // Source estimate on vertices 0 and 2 only; the others stay cortex grey
 MatrixXd activity(2, 1);
 activity << 1.0, 0.1;

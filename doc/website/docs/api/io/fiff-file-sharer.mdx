@@ -9,7 +9,9 @@ sidebar_position: 23
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_file_sharer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_file_sharer.h)
 
-`#include <mne/io/fiff_file_sharer.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_file_sharer.h>`
 
 ```cpp
 class mne::FIFFFileSharer
@@ -98,7 +100,7 @@ Consumer: creates the shared directory if needed, removes the files of earlier s
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 158"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 145"
 // Hand a finished recording to another application through a shared directory.
 const std::filesystem::path shared = std::filesystem::path(tmp.path().toStdU16String()) / "shared";
 FIFFFileSharer consumer(shared);

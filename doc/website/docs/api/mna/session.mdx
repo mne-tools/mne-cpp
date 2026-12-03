@@ -9,7 +9,9 @@ sidebar_position: 18
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/session.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/session.h)
 
-`#include <mne/mna/session.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/session.h>`
 
 ```cpp
 struct mne::Session
@@ -97,7 +99,7 @@ report.code = "print({{in}})";
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 212"
+````cpp title="src/examples/ex_mna/main.cpp, line 202"
 Recording recording;
 recording.id = "run-01";
 recording.files.push_back(raw);

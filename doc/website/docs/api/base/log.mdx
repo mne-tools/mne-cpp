@@ -9,7 +9,9 @@ sidebar_position: 67
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/log.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/log.h)
 
-`#include <mne/base/log.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/log.h>`
 
 ```cpp
 class mne::Log
@@ -208,7 +210,7 @@ Additionally writes every printed message to a log file, appended, one timestamp
 
 Benchmark the run time of connectivity methods over channel and sample counts.
 
-````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 81"
+````cpp title="src/examples/ex_connectivity_performance/main.cpp, line 73"
 /** The @ref mne::Log sink of this example: appends every warning to the log file of the current run. */
 void writeWarningsToFile(Log::Level type, std::string_view message)
 {
@@ -221,7 +223,7 @@ void writeWarningsToFile(Log::Level type, std::string_view message)
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 171"
+````cpp title="src/examples/ex_base/main.cpp, line 155"
 Log::set_file(dir / "example.log"); // printed to the console, and a plain-text copy here
 Log::info("logging to {}", utf8_from_path(Log::file()));
 Log::set_file({});
@@ -237,7 +239,7 @@ ok &= expect(logText.find("logging to") != std::string::npos, "Log wrote the mes
 
 Read a forward solution, print its gain matrix and source geometry, and cluster it by cortical parcellation.
 
-````cpp title="src/examples/ex_read_fwd/main.cpp, line 180"
+````cpp title="src/examples/ex_read_fwd/main.cpp, line 174"
     Log::warning("Cannot show the clusters: no white surface of '{}' in {}", subject, subjectsDir.string());
     return;
 }

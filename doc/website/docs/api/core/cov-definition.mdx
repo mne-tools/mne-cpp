@@ -9,7 +9,9 @@ sidebar_position: 59
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/covariance_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/covariance_description.h)
 
-`#include <mne/core/covariance_description.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/covariance_description.h>`
 
 ```cpp
 struct mne::CovDefinition
@@ -47,7 +49,7 @@ const Covariance noiseCov = Covariance::compute_from_epochs(raw, events.events, 
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 463"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 430"
 CovDescription covariance;
 covariance.rej.megGradReject = covariance.rej.megMagReject = covariance.rej.eogReject = 0.0f; // EEG limit only
 covariance.rej.eegReject = 14.230782369752743e-9f;

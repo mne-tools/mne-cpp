@@ -13,7 +13,9 @@ sidebar_position: 18
 `mne.preprocessing.compute_current_source_density` in MNE-Python.
 :::
 
-`#include <mne/dsp/surface_laplacian.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/surface_laplacian.h>`
 
 ```cpp
 class mne::SurfaceLaplacian
@@ -115,7 +117,7 @@ Compute only the CSD transformation matrix (without applying to data).
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 264"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 255"
 const SurfaceLaplacian csd = SurfaceLaplacian::compute(eeg, electrodes, 1e-5, 4, 50, 0.09);
 // mne.preprocessing.compute_current_source_density(sphere=(0, 0, 0, 0.09), lambda2=1e-5, stiffness=4), sample 3
 VectorXd mneCsd(8);

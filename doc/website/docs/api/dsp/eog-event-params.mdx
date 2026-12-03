@@ -9,7 +9,9 @@ sidebar_position: 79
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/artifact_detector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/artifact_detector.h)
 
-`#include <mne/dsp/artifact_detector.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/artifact_detector.h>`
 
 ```cpp
 struct mne::EOGEventParams
@@ -38,7 +40,7 @@ const std::vector<int> blinks = ArtifactDetector::detectEog(data, info, kSFreq, 
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 245"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 225"
 ECGEventParams ecg;                                                                   // mne find_ecg_events defaults: 5-35 Hz, automatic QRS threshold
 EOGEventParams eog;                                                                   // mne find_eog_events defaults: 1-10 Hz, automatic peak threshold
 const std::vector<int> beats = ArtifactDetector::detectEcg(data, info, kSFreq, ecg);  // R-peak samples on the ECG channel

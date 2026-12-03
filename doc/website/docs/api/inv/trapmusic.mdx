@@ -13,7 +13,9 @@ sidebar_position: 6
 `mne.beamformer.trap_music` in MNE-Python.
 :::
 
-`#include <mne/inv/trap_music.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/rap_music/trap_music.h>`
 
 <Connections topics={["rap-music"]} context="api" current="TRAPMUSIC" />
 
@@ -113,7 +115,7 @@ Compute the MUSIC-type subspace correlation for all source locations.
 
 Inverse library: LCMV and DICS beamformers and the RAP-MUSIC family of dipole scanners.
 
-````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 409"
+````cpp title="src/examples/ex_inv_beamformer/main.cpp, line 392"
 MatrixX3d positions = fwd.source_rr.cast<double>();
 TRAPMUSIC trap(2, 0.85);                                        // at most 2 dipoles, stop below a subspace correlation of 0.85
 const Dipole dipoles = trap.compute(G, measured, positions, 3); // position, orientation and correlation per dipole

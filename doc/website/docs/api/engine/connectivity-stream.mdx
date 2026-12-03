@@ -9,7 +9,9 @@ sidebar_position: 32
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/connectivity_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/connectivity_stream.h)
 
-`#include <mne/engine/connectivity_stream.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/connectivity_stream.h>`
 
 <Connections topics={["real-time"]} context="api" current="ConnectivityStream" />
 
@@ -106,7 +108,7 @@ Forgets every trial.
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 231"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 217"
 ConnectivityStream rtConnectivity(settings, 5); // networks of the five newest trials
 std::vector<ConnectivityNetwork> networks;
 for (const MatrixXd& trial : trials) {

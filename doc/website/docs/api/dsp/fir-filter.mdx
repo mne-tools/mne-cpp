@@ -13,7 +13,9 @@ sidebar_position: 2
 `mne.filter.filter_data` in MNE-Python.
 :::
 
-`#include <mne/dsp/fir_filter.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/filter/fir_filter.h>`
 
 <Connections topics={["filtering"]} context="api" current="FIRFilter" />
 
@@ -245,7 +247,7 @@ Band-pass every row like `mne.filter.filter_data`(x, sfreq, l_freq, h_freq, None
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 148"
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 137"
 FilterKernel lowPass = FIRFilter::design(256, FIRFilter::LowPass, 20.0, 0.0, sFreq, 5.0); // order, type, cutoff(s), Hz, transition
 const RowVectorXd smooth = FIRFilter::applyZeroPhase(tones, lowPass);
 const double kept = toneAmplitude(smooth.segment(250, 500), 10.0, sFreq);
@@ -258,7 +260,7 @@ ok &= expect(smooth.size() == tones.size() && std::fabs(kept - 1.0) < 0.02 && re
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 365"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 364"
 // ERPs live below 30 Hz: low-pass like mne.filter.filter_data, then correct the baseline.
 const Eigen::MatrixXd filtered = FIRFilter::filterData(raw, info->sfreq, -1.0, kLowPassHz);
 for (std::size_t e = 0; e < eeg.size(); ++e) {

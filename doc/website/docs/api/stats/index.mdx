@@ -40,7 +40,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_io`, Qt6::Core, Eigen3.
 Parametric t-tests: one-sample, paired, and independent two-sample.
 
 ```cpp
-#include <mne/stats/t_test.h>
+#include <mne/stats/stats.h>
 
 // One-sample t-test (each column tested against mu=0)
 Eigen::MatrixXd data(30, 100);  // 30 subjects × 100 time points
@@ -77,7 +77,7 @@ auto paired = mne::TTest::paired(condA, condB);
 One-way ANOVA F-test for comparing multiple groups:
 
 ```cpp
-#include <mne/stats/f_test.h>
+#include <mne/stats/stats.h>
 
 QVector<Eigen::MatrixXd> groups;
 groups.append(group1);  // n_obs × n_variables
@@ -113,8 +113,7 @@ auto result = mne::FTest::oneWay(groups);
 Cluster-based permutation test for comparing two conditions while controlling for multiple comparisons through spatial-temporal clustering:
 
 ```cpp
-#include <mne/stats/cluster_permutation_test.h>
-#include <mne/stats/adjacency.h>
+#include <mne/stats/stats.h>
 
 // Build adjacency matrix from channel positions
 auto adjacency = mne::Adjacency::fromChannelPositions(fiffInfo);
@@ -178,7 +177,7 @@ for (int c = 0; c < result.vecClusterPvals.size(); ++c) {
 Build spatial adjacency matrices for cluster permutation testing:
 
 ```cpp
-#include <mne/stats/adjacency.h>
+#include <mne/stats/stats.h>
 
 // From channel positions (distance threshold = 3× median nearest-neighbor distance)
 auto chAdj = mne::Adjacency::fromChannelPositions(info);
@@ -204,7 +203,7 @@ auto srcAdj = mne::Adjacency::fromSourceSpace(tris, nVertices);
 Covariance matrix estimators with shrinkage methods:
 
 ```cpp
-#include <mne/stats/covariance_estimator.h>
+#include <mne/stats/stats.h>
 
 // Zero-mean data: n_channels × n_samples
 Eigen::MatrixXd data(306, 10000);
@@ -230,7 +229,7 @@ The Ledoit-Wolf estimator computes the optimal linear shrinkage coefficient anal
 Multiple comparison correction methods:
 
 ```cpp
-#include <mne/stats/multiple_comparison_correction.h>
+#include <mne/stats/stats.h>
 
 Eigen::MatrixXd pvals = result.matPval;
 
@@ -257,11 +256,8 @@ auto fdr = mne::MultipleComparisonCorrection::fdr(pvals, 0.05);
 ## Complete Example: Cluster Permutation Test
 
 ```cpp
-#include <mne/core/info.h>
-#include <mne/stats/t_test.h>
-#include <mne/stats/cluster_permutation_test.h>
-#include <mne/stats/adjacency.h>
-#include <mne/stats/multiple_comparison_correction.h>
+#include <mne/core/core.h>
+#include <mne/stats/stats.h>
 
 // Load measurement info for channel positions
 mne::Info info = ...;

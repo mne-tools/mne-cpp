@@ -13,7 +13,9 @@ sidebar_position: 1
 `mne.make_forward_solution` in MNE-Python.
 :::
 
-`#include <mne/fwd/forward_solver.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/compute/forward_solver.h>`
 
 <Connections topics={["forward-modeling"]} context="api" current="ForwardSolver" />
 
@@ -114,7 +116,7 @@ Update the head position with a new device-to-head transform and recompute the M
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 374"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 361"
 settings->solname = tmp.filePath("V1-fwd.fif").toStdString();
 settings->pInfo = std::make_shared<Info>(raw.info);
 settings->checkIntegrity();
@@ -130,7 +132,7 @@ ok &= expect(fwd && fwd->nsource == 78 && fwd->sol.data.rows() == 366 && near(fw
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 513"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 500"
 timer0.start();
 std::shared_ptr<ForwardSolver> pFwdComputer = std::make_shared<ForwardSolver>(pSettings);
 fTime0 = timer0.elapsed();

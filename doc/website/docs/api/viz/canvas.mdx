@@ -9,7 +9,9 @@ sidebar_position: 6
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/canvas.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/canvas.h)
 
-`#include <mne/viz/canvas.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/canvas.h>`
 
 ```cpp
 class mne::viz::Canvas
@@ -427,7 +429,7 @@ Draws `image` scaled into `target`.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 728"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 714"
 style.background = Color::white();
 style.show_clipping = false;
 style.grid = false;
@@ -439,7 +441,7 @@ draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 208"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 195"
  * @param[in]      label     Unit or name, above the bar.
  * @param[in]      font      Font of the text.
  */
@@ -460,7 +462,7 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 167"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 147"
 style.background = viz::Color::white();
 style.show_clipping = false;
 style.grid = false;

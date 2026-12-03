@@ -9,7 +9,9 @@ sidebar_position: 8
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/registry_loader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/registry_loader.h)
 
-`#include <mne/engine/registry_loader.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/registry_loader.h>`
 
 ```cpp
 class mne::RegistryLoader
@@ -99,7 +101,7 @@ Loads mna-registry.json and then every *.json in mna-registry.d/ in name order, 
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 114"
+````cpp title="src/examples/ex_mna/main.cpp, line 104"
 OperationRegistry& registry = OperationRegistry::instance();
 const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
 registry.register_op_func("ex_constant", [](const PortValues&, const JSONObject& attrs) -> PortValues {

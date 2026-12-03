@@ -9,7 +9,9 @@ sidebar_position: 17
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/dig_point.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point.h)
 
-`#include <mne/core/dig_point.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/dig_point.h>`
 
 ```cpp
 class mne::DigPoint
@@ -53,7 +55,7 @@ Destroys the digitization point description.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 157"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 124"
 cardinal.reserve(info.dig.size());
 hpi.reserve(info.dig.size());
 extra.reserve(info.dig.size());
@@ -74,7 +76,7 @@ snapshot.set_surface("dig_cardinal", MeshFactory::createBatchedSpheres(cardinal,
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 187"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 177"
     const DigPoint& point = hpi.fittedCoils[static_cast<std::size_t>(c)];
     device.row(c) << point.r[0], point.r[1], point.r[2];
 }

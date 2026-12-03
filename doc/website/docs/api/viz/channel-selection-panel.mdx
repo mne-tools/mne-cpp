@@ -9,7 +9,9 @@ sidebar_position: 173
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/channel_selection_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/channel_selection_panel.h)
 
-`#include <mne/viz/channel_selection_panel.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/channel_selection_panel.h>`
 
 ```cpp
 class mne::viz::ChannelSelectionPanel
@@ -277,7 +279,7 @@ Removes the sensors.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 225"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 214"
 // The Vectorview layout and the mne_browse_raw groups of the installed resources
 ChannelSelectionPanel panel;
 ChannelSelectionPanel::Callbacks callbacks;

@@ -9,7 +9,7 @@ sidebar_position: 54
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/devices/polhemus/digitized_point_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/polhemus/digitized_point_set.h)
 
-`#include <mne/acq/digitized_point_set.h>`
+`#include <mne/acq/devices/polhemus/digitized_point_set.h>`
 
 ```cpp
 class mne::DigitizedPointSet
@@ -185,7 +185,7 @@ Calls the change callback.
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 338"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 331"
 DigitizedPointSet points;
 int changes = 0;
 points.set_on_changed([&changes] { ++changes; }); // a Qt application emits a signal here

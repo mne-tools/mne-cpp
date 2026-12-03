@@ -9,7 +9,9 @@ sidebar_position: 50
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/fine_calibration.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/fine_calibration.h)
 
-`#include <mne/dsp/fine_calibration.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/fine_calibration.h>`
 
 ```cpp
 struct mne::FineCalibrationEntry
@@ -44,7 +46,7 @@ const auto calBack = FineCalibration::read(calPath);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 285"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 269"
 FineCalibration calibration;
 FineCalibrationEntry magnetometer;
 magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers

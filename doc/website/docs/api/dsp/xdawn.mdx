@@ -13,7 +13,9 @@ sidebar_position: 25
 `mne.preprocessing.Xdawn` in MNE-Python.
 :::
 
-`#include <mne/dsp/xdawn.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/xdawn.h>`
 
 ```cpp
 class mne::Xdawn
@@ -123,7 +125,7 @@ Uses non-rejected epochs only. The target signal covariance is estimated from th
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 231"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 222"
 const Xdawn xdawn = Xdawn::fit(epochs, 1, 1); // enhance the response to event code 1
 const MatrixXd component = xdawn.apply(epochs[0].data);
 const VectorXd pattern = xdawn.matPatterns.col(0) / xdawn.matPatterns.col(0).cwiseAbs().maxCoeff();

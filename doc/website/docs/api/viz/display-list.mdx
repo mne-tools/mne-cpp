@@ -9,7 +9,9 @@ sidebar_position: 7
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/display_list.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/display_list.h)
 
-`#include <mne/viz/display_list.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/display_list.h>`
 
 ```cpp
 struct mne::viz::DisplayList
@@ -60,7 +62,7 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 115"
+````cpp title="src/examples/ex_decoding/main.cpp, line 106"
 //=============================================================================================================
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y); the figure grows to hold it. */
 void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
@@ -81,7 +83,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 118"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 98"
 //=============================================================================================================
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)
@@ -102,7 +104,7 @@ void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, do
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 107"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 91"
 //=============================================================================================================
 /** Draws @p panel into @p figure with its top-left corner at (@p x, @p y). */
 void place(viz::DisplayList& figure, const viz::DisplayList& panel, double x, double y)

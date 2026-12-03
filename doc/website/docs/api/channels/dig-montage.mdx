@@ -9,7 +9,9 @@ sidebar_position: 40
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/dig_montage.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/dig_montage.h)
 
-`#include <mne/channels/dig_montage.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/dig_montage.h>`
 
 ```cpp
 struct mne::DigMontage
@@ -38,7 +40,7 @@ const auto montage = read_dig_dat(datPath); // mne::Expected, like mne.channels.
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 259"
+````cpp title="src/examples/ex_channels/main.cpp, line 251"
 const DigMontage montage1020 = make_standard_montage("standard_1020").value(); // mne's standard_1005 positions, metres, MNI frame
 const std::vector<Vector3d> positions = electrode_positions(montage1020);      // one per name of montage1020.ch_names
 const Vector3d cz = positions[static_cast<std::size_t>(index_of(montage1020.ch_names, "Cz"))];
@@ -50,7 +52,7 @@ ok &= expect(montage1020.ch_names.size() == 21 && montage1020.dig.size() == 24 &
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 264"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 231"
 ok &= expect(montage && montage->ch_names == std::vector<std::string>{"Fz", "Cz"} && montage->dig.size() == 5 && montage->dig[0].ident == FIFFV_POINT_LPA &&
                  montage->dig[4].kind == FIFFV_POINT_EEG,
              "DigMontage: the Neuroscan .dat file holds Fz and Cz after LPA, nasion and RPA");

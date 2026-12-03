@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_info.h)
 
-`#include <mne/lsl/lsl_stream_info.h>`
+`#include <mne/lsl/lsl.h>`
+
+Minimal include: `#include <mne/lsl/lsl_stream_info.h>`
 
 ```cpp
 struct mne::LSLChannelDescription
@@ -37,7 +39,7 @@ LSLStreamOutlet labelled(described);
 
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 96"
+````cpp title="src/examples/ex_lsl/main.cpp, line 90"
 LSLStreamInlet labelledInlet(labelledSource);
 const LSLStreamInfo full = labelledInlet.info(); // the full info, fetched from the outlet once
 ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",

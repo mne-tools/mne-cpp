@@ -9,7 +9,9 @@ sidebar_position: 138
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/pickresult.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/pickresult.h)
 
-`#include <mne/viz/pickresult.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/pickresult.h>`
 
 ```cpp
 struct mne::viz::PickResult
@@ -48,7 +50,7 @@ const PickResult& lastPick = scene.lastPick();
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 347"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 321"
 // A picker reports the contact under the cursor; the host reads the most recent pick back
 const bool hitBefore = isHit(scene.lastPick());
 PickResult contactPick;

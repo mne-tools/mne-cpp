@@ -9,7 +9,9 @@ sidebar_position: 13
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/debiased_squared_weighted_phase_lag_index.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h)
 
-`#include <mne/connectivity/debiased_squared_weighted_phase_lag_index.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/debiased_squared_weighted_phase_lag_index.h>`
 
 ```cpp
 class mne::DebiasedSquaredWeightedPhaseLagIndex
@@ -75,7 +77,7 @@ Calculates the debiased squared weighted phase lag index between the rows of the
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 221"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 201"
 uspli.set_frequency_range(8.0f, 12.0f);
 ConnectivityNetwork dswpli = DebiasedSquaredWeightedPhaseLagIndex::calculate(settings);
 dswpli.set_frequency_range(8.0f, 12.0f);

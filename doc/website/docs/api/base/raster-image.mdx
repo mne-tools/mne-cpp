@@ -9,7 +9,9 @@ sidebar_position: 92
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/raster_image.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/raster_image.h)
 
-`#include <mne/base/raster_image.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/raster_image.h>`
 
 ```cpp
 class mne::RasterImage
@@ -294,7 +296,7 @@ Reads a PNG file as `decode_png()` does.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 343"
+````cpp title="src/examples/ex_base/main.cpp, line 327"
 // Qt:   QImage image(64, 48, QImage::Format_RGB32); QPainter p(&image); p.drawPolygon(...); image.save("frame.png");
 RasterImage frame(64, 48, {0, 0, 0});
 const std::array<PointF, 3> triangle = {{{4.0, 40.0}, {60.0, 40.0}, {32.0, 4.0}}};
@@ -308,7 +310,7 @@ ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1]
 
 Load the pial, inflated, original and white FreeSurfer surfaces of a subject and show them in 3D.
 
-````cpp title="src/examples/ex_fs_surface/main.cpp, line 114"
+````cpp title="src/examples/ex_fs_surface/main.cpp, line 109"
     RasterImage figure(views[0].width + views[1].width, views[0].height, RGB{255, 255, 255});
     for (std::size_t i = 0; i < views.size(); ++i) {
         const int left = static_cast<int>(i) * views[0].width;

@@ -9,7 +9,9 @@ sidebar_position: 39
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_convert.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_convert.h)
 
-`#include <mne/acq/sample_convert.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/sample_convert.h>`
 
 ```cpp
 struct mne::SampleConvertOptions
@@ -92,7 +94,7 @@ From [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx).
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 557"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 553"
                 // encode() handles a pulse that crosses the end of the ring (two parts).
                 SampleConvertOptions raw;
                 raw.scaling = SampleScaling::Raw;

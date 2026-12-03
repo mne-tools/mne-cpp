@@ -9,7 +9,9 @@ sidebar_position: 39
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/info.h)
 
-`#include <mne/core/info.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/info.h>`
 
 ```cpp
 struct mne::DeviceInfo
@@ -50,7 +52,7 @@ std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_s
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 109"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 107"
 Raw raw = read_raw_fif(QString::fromStdString(path).toStdString()).value();
 const DeviceInfo& recorded = raw.info.device_info; // backend, device and source id of the recording
 std::printf("%s: %d channels, samples %d to %d, device %s '%s' (%s)\n", path.c_str(), raw.info.nchan,

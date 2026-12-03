@@ -13,7 +13,9 @@ sidebar_position: 10
 `mne.preprocessing.EOGRegression` in MNE-Python.
 :::
 
-`#include <mne/dsp/eog_regression.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/eog_regression.h>`
 
 ```cpp
 class mne::EOGRegression
@@ -126,7 +128,7 @@ Convenience: fit and apply in one step.
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 288"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 268"
 MatrixXd cleaned = data;
 EOGRegression regression;
 regression.fit(cleaned, info); // EOG channels are found by kind

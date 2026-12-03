@@ -13,7 +13,9 @@ sidebar_position: 4
 `mne.Evoked` in MNE-Python.
 :::
 
-`#include <mne/core/evoked.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/evoked.h>`
 
 <Connections topics={["fiff-io", "epochs-averaging"]} context="api" current="Evoked" />
 
@@ -225,7 +227,7 @@ Merges evoked data with a predefined weighting strategy (weights="nave" or "equa
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 272"
+````cpp title="src/examples/ex_connectivity/connectivitysettingsmanager.h, line 268"
     m_pEvokedSignalCoursePlot->setTitle(QString("Evoked signal for row %1").arg(QString::number(iRowNumber)));
     m_pEvokedSignalCoursePlot->show();
 }
@@ -235,7 +237,7 @@ Sensor- or source-level functional connectivity of averaged MEG/EEG data with a 
 
 Average stimulus-locked epochs of a raw FIFF recording into an evoked response, with event selection and EOG rejection.
 
-````cpp title="src/examples/ex_averaging/main.cpp, line 155"
+````cpp title="src/examples/ex_averaging/main.cpp, line 147"
 Evoked evoked = Epochs::computeAverage(raw,
                                        events,
                                        fTMin,
@@ -253,7 +255,7 @@ Evoked evoked = Epochs::computeAverage(raw,
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 678"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 658"
 Evoked evoked = data.average(raw.info, tmin * raw.info.sfreq, floor(tmax * raw.info.sfreq + 0.5), vecSel);
 ````
 

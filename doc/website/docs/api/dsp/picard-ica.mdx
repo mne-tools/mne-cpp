@@ -13,7 +13,9 @@ sidebar_position: 5
 `mne.preprocessing.ICA (picard)` in MNE-Python.
 :::
 
-`#include <mne/dsp/picard_ica.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/ica/picard_ica.h>`
 
 ```cpp
 class mne::PicardICA
@@ -73,7 +75,7 @@ Run the Picard [`ICA`](/docs/api/dsp/ica) algorithm.
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 181"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 172"
 const ICA picard = PicardICA::run(mixed, 3);
 ok &= expect(worstRecovery(picard.matSources, sources) > 0.99, std::format("Picard recovers all sources (worst |r| {:g})", worstRecovery(picard.matSources, sources)));
 ````

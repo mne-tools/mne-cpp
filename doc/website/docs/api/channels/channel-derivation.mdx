@@ -9,7 +9,9 @@ sidebar_position: 69
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/channel_derivation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/channel_derivation.h)
 
-`#include <mne/channels/channel_derivation.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/channel_derivation.h>`
 
 ```cpp
 class mne::ChannelDerivation
@@ -154,7 +156,7 @@ Write derivation rules in MNE-C derivation text syntax, readable by readDefiniti
 
 Preprocessing tools of the dsp library on synthetic data with a known ground truth.
 
-````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 239"
+````cpp title="src/examples/ex_dsp_preprocessing/main.cpp, line 230"
 const StringList names = {"LH1", "LH2", "LH3", "RA1"};
 const std::vector<DerivationRule> bipolar = ChannelDerivation::buildBipolar(names); // LH1-LH2, LH2-LH3
 const std::vector<DerivationRule> average = ChannelDerivation::buildCommonAverage(names);
@@ -168,7 +170,7 @@ ok &= expect(bipolarNames == StringList({"LH1-LH2", "LH2-LH3"}) && (bipolarData.
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 198"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 187"
 const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
 ````
 
@@ -176,7 +178,7 @@ const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 520"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 487"
 ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);
 montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
 montageFile.close();

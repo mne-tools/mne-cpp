@@ -9,7 +9,9 @@ sidebar_position: 27
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/display_list.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/display_list.h)
 
-`#include <mne/viz/display_list.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/display_list.h>`
 
 ```cpp
 struct mne::viz::Image
@@ -82,7 +84,7 @@ No example of its own: RGBA pixels drawn by Canvas::draw_image(); a plain value 
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 129"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 107"
  *
  * @return The image, at twice the size.
  */
@@ -103,7 +105,7 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 130"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 106"
  *
  * @return The image, at twice the size.
  */
@@ -124,7 +126,7 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 159"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 133"
     const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kSize), static_cast<int>(kSize), 2.0));
     const double left = pane * kSize;
     canvas.draw_image(Rect{left, kTitle, kSize, kSize}, image, true);

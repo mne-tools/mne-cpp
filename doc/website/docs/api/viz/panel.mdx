@@ -9,7 +9,9 @@ sidebar_position: 150
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/panel.h)
 
-`#include <mne/viz/panel.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/panel.h>`
 
 ```cpp
 class mne::viz::Panel
@@ -302,7 +304,7 @@ Stores the panel in `store`, under the keys `load()` reads.
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 160"
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 150"
 Canvas canvas(3 * kWidth, kTitle + kHeight, Color::white());
 canvas.set_antialiasing(true);
 canvas.set_font(font);
@@ -323,7 +325,7 @@ for (std::size_t i = 0; i < panels.size(); ++i) {
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 336"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 325"
 std::unique_ptr<Panel> panel;
 if (which == "compensator") {
     auto compensator = std::make_unique<CompensatorPanel>();

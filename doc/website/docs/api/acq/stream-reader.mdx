@@ -9,7 +9,9 @@ sidebar_position: 3
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_reader.h)
 
-`#include <mne/acq/stream_reader.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/stream_reader.h>`
 
 ```cpp
 class mne::StreamReader
@@ -258,7 +260,7 @@ Copying convenience: waits for `out.cols` samples, decodes them into `out` and r
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 417"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 413"
 /** The card: writes the input ring in 1 ms blocks at the real-time rate and plays the output ring. */
 void runCard(StreamWriter& input, StreamReader& dac, const SignalGenerator& gen, ClosedLoopState& st, double seconds)
 {
@@ -296,7 +298,7 @@ void drainInto(StreamReader& reader, std::size_t index, std::vector<float>& bloc
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 505"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 491"
 auto reader = device->stream().reader(StreamReader::ReadMode::Lossless);
 if (!reader) {
     return fail(reader.error().text());

@@ -9,7 +9,9 @@ sidebar_position: 1
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MRI Library &nbsp;·&nbsp; **Source:** [`mri/cor_fiff_writer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mri/cor_fiff_writer.h)
 
-`#include <mne/mri/cor_fiff_writer.h>`
+`#include <mne/mri/mri.h>`
+
+Minimal include: `#include <mne/mri/cor_fiff_writer.h>`
 
 ```cpp
 class mne::CORFIFFWriter
@@ -63,7 +65,7 @@ Writes COR.fif file from slice data.
 
 MRI library: MGH/MGZ and NIfTI volumes, voxel/RAS transforms, slicing and COR sets.
 
-````cpp title="src/examples/ex_mri/main.cpp, line 288"
+````cpp title="src/examples/ex_mri/main.cpp, line 279"
 const QString corFif = dir.filePath("COR.fif");
 CORFIFFWriter::write(corFif.toStdString(), corSlices, extraTransforms);
 ok &= expect(QFile(corFif).size() > 256 * 256 * 256, std::format("COR.fif written ({} bytes)", QFile(corFif).size()));

@@ -9,7 +9,9 @@ sidebar_position: 42
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/surface/morph_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/surface/morph_map.h)
 
-`#include <mne/fwd/morph_map.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/surface/morph_map.h>`
 
 ```cpp
 class mne::MorphMap
@@ -156,7 +158,7 @@ Writes maps as `FIFFB_MNE_MORPH_MAP` blocks (MNE-C `mne_save_morph_map_matrices`
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 550"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 517"
 FreeSurferSurface largeSphere;
 FreeSurferSurface::read((subjectsDir + "/small/surf/lh.sphere.reg").toStdU16String(), smallSphere, false);
 FreeSurferSurface::read((subjectsDir + "/large/surf/lh.sphere.reg").toStdU16String(), largeSphere, false);

@@ -9,7 +9,9 @@ sidebar_position: 73
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/byte_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/byte_stream.h)
 
-`#include <mne/base/byte_stream.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/byte_stream.h>`
 
 ```cpp
 class mne::FileByteStream
@@ -197,7 +199,7 @@ Cuts the file to, or extends it with zeros to, `size` bytes; the position moves 
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 196"
+````cpp title="src/examples/ex_base/main.cpp, line 180"
     auto out = FileByteStream::open(dir / "data.bin", FileByteStream::Mode::Write);
     out->write_big_endian(std::int32_t(samples.size())); // FIFF byte order
     out->write_big_endian(samples.data(), samples.size());

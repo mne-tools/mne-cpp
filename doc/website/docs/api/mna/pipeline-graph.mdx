@@ -9,7 +9,9 @@ sidebar_position: 1
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/pipeline_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/pipeline_graph.h)
 
-`#include <mne/mna/pipeline_graph.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/pipeline_graph.h>`
 
 ```cpp
 class mne::PipelineGraph
@@ -278,7 +280,7 @@ The operation schemas of the nodes are checked by `GraphExecutor::validate()` in
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 128"
+````cpp title="src/examples/ex_mna/main.cpp, line 118"
 PipelineGraph graph;
 PipelineNode source;
 source.id = "source";

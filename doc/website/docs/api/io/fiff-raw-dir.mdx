@@ -9,7 +9,9 @@ sidebar_position: 27
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_raw_dir.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_raw_dir.h)
 
-`#include <mne/io/fiff_raw_dir.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_raw_dir.h>`
 
 ```cpp
 struct mne::FIFFRawDir
@@ -53,7 +55,7 @@ const FIFFDirEntry firstBuffer = rawdir.front().ent;
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 116"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 103"
 // The raw data directory: one FIFFRawDir per data buffer, each pointing at its FIFFDirEntry in the file.
 const std::vector<FIFFRawDir>& rawdir = fiff_raw_source(raw)->rawdir;
 int samples = 0;

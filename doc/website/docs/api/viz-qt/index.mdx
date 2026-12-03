@@ -221,10 +221,8 @@ Workers implement the **Producer–Consumer pattern** on standard-library thread
 #### Quick Start — Visualizing a Brain Surface
 
 ```cpp
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/fs/surface.h>
-#include <mne/fs/annotation.h>
+#include <mne/fs/fs.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 // Create view and model
 BrainView *view = new BrainView();
@@ -247,8 +245,8 @@ view->show();
 #### Adding a Connectivity Network
 
 ```cpp
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/connectivity/network/connectivity_network.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 // After computing connectivity (see Connectivity library docs)
 std::vector<ConnectivityNetwork> networks = compute_connectivity(settings);

@@ -13,7 +13,9 @@ sidebar_position: 3
 `mne.Info` in MNE-Python.
 :::
 
-`#include <mne/core/info.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/info.h>`
 
 <Connections topics={["fiff-io", "ssp"]} context="api" current="Info" />
 
@@ -247,7 +249,7 @@ Set the current compensation value in the channel info structures
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 95"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 81"
 /** Two MEG magnetometers and one stimulus channel at @p sfreq. */
 std::shared_ptr<Info> makeInfo(double sfreq)
 {
@@ -268,7 +270,7 @@ std::shared_ptr<Info> makeInfo(double sfreq)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 116"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 83"
  *
  * @param[in] info   The measurement info.
  */
@@ -289,7 +291,7 @@ void write_sensor_figure(const Info& info)
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 100"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 80"
 Info makeInfo()
 {
     Info info;

@@ -9,7 +9,9 @@ sidebar_position: 77
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json.h)
 
-`#include <mne/base/json.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/json.h>`
 
 ```cpp
 class mne::JSONValue
@@ -413,7 +415,7 @@ Pointers other than text would silently become booleans.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 312"
+````cpp title="src/examples/ex_base/main.cpp, line 296"
 CBORParseError cborError;
 const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();

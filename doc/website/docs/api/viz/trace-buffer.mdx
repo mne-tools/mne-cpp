@@ -9,7 +9,9 @@ sidebar_position: 61
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/views/trace_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/views/trace_buffer.h)
 
-`#include <mne/viz/trace_buffer.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/views/trace_buffer.h>`
 
 ```cpp
 class mne::viz::TraceBuffer
@@ -341,7 +343,7 @@ No example of its own: Sample store and channel resolution of the raw-data trace
 
 Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 106"
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 97"
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */
@@ -362,7 +364,7 @@ viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 104"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 93"
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */
@@ -383,7 +385,7 @@ viz::TraceBuffer::ChannelSpec trace_channel(const ChannelInfo& ch, bool bad)
 
 Copy a raw FIFF recording buffer by buffer into a new file with FIFFStream.
 
-````cpp title="src/examples/ex_read_write_raw/main.cpp, line 97"
+````cpp title="src/examples/ex_read_write_raw/main.cpp, line 89"
  *
  * @return The channel as a lane of the raw traces, coloured by its type.
  */

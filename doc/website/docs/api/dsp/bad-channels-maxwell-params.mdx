@@ -9,7 +9,9 @@ sidebar_position: 46
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/bad_channels_maxwell.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/bad_channels_maxwell.h)
 
-`#include <mne/dsp/bad_channels_maxwell.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/bad_channels_maxwell.h>`
 
 ```cpp
 struct mne::BadChannelsMaxwellParams
@@ -41,7 +43,7 @@ const BadChannelsMaxwell bads = BadChannelsMaxwell::find(broken, info, badParams
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 254"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 238"
 MatrixXd broken = data;
 broken.row(meg[40]).array() += 2e-7; // a sensor with a constant offset the multipole model cannot explain
 BadChannelsMaxwellParams badParams;

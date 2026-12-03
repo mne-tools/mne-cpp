@@ -9,7 +9,9 @@ sidebar_position: 71
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/tfr/cross_spectral_density.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/tfr/cross_spectral_density.h)
 
-`#include <mne/dsp/cross_spectral_density.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/tfr/cross_spectral_density.h>`
 
 ```cpp
 class mne::CrossSpectralDensity
@@ -129,7 +131,7 @@ Compute CSD using Morlet wavelet convolution, scaled like mne.time_frequency.csd
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 180"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 170"
 const CrossSpectralDensity csd = CrossSpectralDensity::multitaper(twoChannels, kSFreq, 18.0, 22.0, 2.0);
 const std::complex<double> cross = csd.matCsd(0, 1);
 ok &= expect(csd.matCsd.rows() == 2 && std::fabs(std::fabs(std::arg(cross)) - kPi / 2.0) < 0.1,

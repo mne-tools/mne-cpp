@@ -9,7 +9,9 @@ sidebar_position: 60
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/peak_finder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/peak_finder.h)
 
-`#include <mne/dsp/peak_finder.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/peak_finder.h>`
 
 ```cpp
 struct mne::PeakFinderParams
@@ -39,7 +41,7 @@ const VectorXd prominence = peakProminences(wave, {2, 9, 15});
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 171"
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 160"
 PeakFinderParams params;
 params.dMinHeight = 0.5; // like scipy.signal.find_peaks(height=0.5, distance=30)
 params.iMinDistance = 30;
@@ -57,7 +59,7 @@ ok &= expect(indices(peaks) == std::vector<int>({9, 51, 92, 128, 170}) && indice
 
 Spectral and filtering tools of the dsp library on signals with known content.
 
-````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 224"
+````cpp title="src/examples/ex_dsp_spectral/main.cpp, line 214"
 VectorXd trace(10);
 trace << 0, 1, 0, 3, 0, 2, 0, 5, 1, 0;
 const std::vector<std::pair<int, double>> allPeaks = peakFinder(trace);

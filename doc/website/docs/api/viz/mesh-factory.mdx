@@ -9,7 +9,9 @@ sidebar_position: 118
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/meshfactory.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/meshfactory.h)
 
-`#include <mne/viz/meshfactory.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/meshfactory.h>`
 
 ```cpp
 class mne::viz::MeshFactory
@@ -190,7 +192,7 @@ Number of vertices in a subdivided icosahedron (for picking calculations).
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 169"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 143"
     const Vector3f position = sensors.row(s).transpose() * kUnit;
     interpolation.set_surface(std::format("dig_extra_sensor_{}", s), MeshFactory::createSphere(position, 0.0015f, colorOf(sensorValues(s)), 3));
     interpolation.set_surface(std::format("dig_extra_link_{}", s), MeshFactory::createCylinder(position, Vector3f(position.x(), position.y(), 0.0f), 0.0002f, Color{90, 90, 90}));
@@ -207,7 +209,7 @@ drawPane(interpolation, 0, std::format("interpolation from {:g} to {:g} (sensors
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 142"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 109"
         coil.block<3, 1>(0, 2) = ch.chpos.ez;
         coil.block<3, 1>(0, 3) = ch.chpos.r0;
         const Eigen::Matrix4f head = info.dev_head_t.trans * coil;
@@ -225,7 +227,7 @@ snapshot.set_surface("sens_eeg_electrodes", MeshFactory::createBatchedSpheres(ee
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 115"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 102"
 skull->transform(mriHead.trans);
 skull->setTissueType(viz::BrainSurface::TissueInnerSkull);
 snapshot.set_surface("bem_inner_skull", skull);

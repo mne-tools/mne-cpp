@@ -9,7 +9,9 @@ sidebar_position: 48
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/source_coupling.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/source_coupling.h)
 
-`#include <mne/inv/source_coupling.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/source_coupling.h>`
 
 ```cpp
 struct mne::SourceCoupling
@@ -66,7 +68,7 @@ const SourceEstimate fromTokenStream = fromTokens(tokens);
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 543"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 518"
 dipole.moment = Vector3f(0.0f, 0.0f, 20e-9f);
 dipole.goodness = 0.9f;
 layered.focalDipoles.push_back(dipole);

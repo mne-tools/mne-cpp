@@ -9,7 +9,9 @@ sidebar_position: 124
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/settings_store.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/settings_store.h)
 
-`#include <mne/viz/settings_store.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/host/settings_store.h>`
 
 ```cpp
 class mne::viz::MemorySettingsStore
@@ -104,7 +106,7 @@ Lists the keys stored directly below `group`, e.g.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 459"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 433"
 // A pane's camera, shaders and layer visibility survive a restart through any SettingsStore
 MemorySettingsStore viewSettings; // QtSettingsStore puts the same keys into a QSettings
 SubView pane = SubView::defaultForIndex(2);
@@ -121,7 +123,7 @@ ok &= expect(restored.surfaceType == "inflated" && restored.brainShader == pane.
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 220"
+````cpp title="src/examples/ex_scene/main.cpp, line 201"
 });
 compensators.set_compensators(comps);
 compensators.form().set_value(CompensatorPanel::field_key(3), true);

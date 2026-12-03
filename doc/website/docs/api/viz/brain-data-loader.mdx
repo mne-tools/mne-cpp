@@ -9,7 +9,9 @@ sidebar_position: 127
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brain_data_loader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brain_data_loader.h)
 
-`#include <mne/viz/brain_data_loader.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brain_data_loader.h>`
 
 ```cpp
 class mne::viz::BrainDataLoader
@@ -171,7 +173,7 @@ Probe a FIF file for the available evoked data sets.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 472"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 446"
 // The Neuromag helmet shipped with MNE-CPP, shifted 4 cm up as a device-to-head transform would
 Eigen::Matrix4f devToHead = Eigen::Matrix4f::Identity();
 devToHead(2, 3) = 0.04f;
@@ -190,7 +192,7 @@ ok &= expect(helmet && helmet->vertexCount() > 0 && helmetMax.z() > 0.04f && !no
 
 Read a forward solution and show its source space with the FreeSurfer parcellation in 3D.
 
-````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 90"
+````cpp title="src/examples/ex_read_fwd_disp_3D/main.cpp, line 80"
 const SourceSpaces sourceSpace = BrainDataLoader::loadSourceSpace(fwdPath);
 if (sourceSpace.size() < 2 || surfaces.size() < 2) {
     return false;

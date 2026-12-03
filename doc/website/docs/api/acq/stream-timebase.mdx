@@ -9,7 +9,9 @@ sidebar_position: 23
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/stream_timebase.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/stream_timebase.h)
 
-`#include <mne/acq/stream_timebase.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/stream_timebase.h>`
 
 ```cpp
 struct mne::StreamTimebase
@@ -77,7 +79,7 @@ if (auto at = mapSampleExact(inClock, outClock, s, kStimDelayTicks)) {
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 529"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 525"
 const StreamTimebase inClock = reader.stream().timebase();
 const StreamTimebase outClock = stimulator.stream().timebase();
 bool above = false;
@@ -97,7 +99,7 @@ while (true) {
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 168"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 167"
 std::string name;
 double sfreq = 0.0;
 StreamTimebase clock;

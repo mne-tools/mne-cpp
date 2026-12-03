@@ -9,7 +9,9 @@ sidebar_position: 7
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/circular_buffer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/circular_buffer.h)
 
-`#include <mne/base/circular_buffer.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/circular_buffer.h>`
 
 ```cpp
 template <typename T>
@@ -132,7 +134,7 @@ Drops all elements.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 364"
+````cpp title="src/examples/ex_base/main.cpp, line 348"
 CircularBuffer<double> buffer(4); // one thread pushes, another pops
 buffer.push(std::array{1.0, 2.0, 3.0});
 double first = 0.0;

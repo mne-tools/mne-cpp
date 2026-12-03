@@ -13,7 +13,9 @@ sidebar_position: 6
 `mne.stc_near_sensors` in MNE-Python.
 :::
 
-`#include <mne/channels/ieeg_surface_map.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/ieeg/ieeg_surface_map.h>`
 
 ```cpp
 class mne::IEEGSurfaceMap
@@ -76,7 +78,7 @@ Equivalent to MNE-Python's `stc_near_sensors` for a surface. Contacts with a non
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 111"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 100"
 std::shared_ptr<BrainSurface> cortex = MeshFactory::createSphere(Eigen::Vector3f::Zero(), 0.029f, Color{200, 190, 180}, 5);
 cortex->setTissueType(BrainSurface::TissueBrain);
 const Eigen::MatrixX3f vertices = cortex->vertexPositions();

@@ -13,7 +13,9 @@ sidebar_position: 19
 `mne.viz.plot_filter` in MNE-Python.
 :::
 
-`#include <mne/viz/filter_response_plot.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/filter_response_plot.h>`
 
 ```cpp
 class mne::viz::FilterResponsePlot
@@ -178,7 +180,7 @@ Draws the plot onto `canvas`, filling its size.
 
 Band-pass filter the MEG channels of a raw FIFF recording with a cosine FIR filter and write the result.
 
-````cpp title="src/examples/ex_filtering/main.cpp, line 269"
+````cpp title="src/examples/ex_filtering/main.cpp, line 257"
 viz::FilterResponsePlot responsePlot;
 responsePlot.set_title("Cosine FIR band-pass, 1024 taps");
 responsePlot.set_response(magnitude, 50.0);
@@ -193,7 +195,7 @@ viz::FigureWriter::save(responsePlot.render(900, 460, metrics, font), "filter_re
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 132"
+````cpp title="src/examples/ex_scene/main.cpp, line 113"
 FilterResponsePlot response;
 response.set_title("Low pass 30 Hz");
 response.set_response(magnitude, 125.0);

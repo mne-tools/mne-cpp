@@ -9,7 +9,9 @@ sidebar_position: 15
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/compensation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/compensation.h)
 
-`#include <mne/core/compensation.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/compensation.h>`
 
 ```cpp
 class mne::Compensation
@@ -106,7 +108,7 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 425"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 392"
 // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
 Raw ctfRaw = read_raw_fif(ctfPath.toStdString()).value();
 const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds
@@ -125,7 +127,7 @@ ok &= expect(ctfComps.size() == 5 && storedGrade == 3 && switched && readCtf && 
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 147"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 134"
 // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
 const Raw ctf = read_raw_fif(parser.value(ctfOption).toStdString()).value();
 Compensation toGrade1;
@@ -140,7 +142,7 @@ ok &= expect(ctf.info.comps.size() == 5 && compensator.rows() == 36 && std::abs(
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 338"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 327"
     auto compensator = std::make_unique<CompensatorPanel>();
     std::vector<mne::Compensation> comps(3);
     for (int i = 0; i < 3; ++i) {

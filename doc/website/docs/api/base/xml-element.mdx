@@ -9,7 +9,9 @@ sidebar_position: 89
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/xml.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/xml.h)
 
-`#include <mne/base/xml.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/xml.h>`
 
 ```cpp
 struct mne::XMLElement
@@ -81,7 +83,7 @@ if (layout) {
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 289"
+````cpp title="src/examples/ex_base/main.cpp, line 273"
 // Qt:   QXmlStreamReader xml(&file);
 //       while (!xml.atEnd()) if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"sensor") ...
 const Expected<XMLElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");

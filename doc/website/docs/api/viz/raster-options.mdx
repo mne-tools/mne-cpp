@@ -9,7 +9,9 @@ sidebar_position: 9
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/raster_renderer.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/raster_renderer.h)
 
-`#include <mne/viz/raster_renderer.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/raster_renderer.h>`
 
 ```cpp
 struct mne::viz::RasterOptions
@@ -60,7 +62,7 @@ const Expected<void> png = to_raster(chart).save_png(dir / "plot.png");
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 231"
+````cpp title="src/examples/ex_scene/main.cpp, line 212"
 const std::shared_ptr<const FontLibrary> fonts = FontLibrary::shared();
 const FontTextMetrics fontMetrics(fonts);
 const DisplayList typeset = plot.render(480, 320, fontMetrics, Font{"", 0.0, 13.0});

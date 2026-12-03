@@ -9,7 +9,9 @@ sidebar_position: 27
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/acquisition_device.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/acquisition_device.h)
 
-`#include <mne/acq/acquisition_device.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/acquisition_device.h>`
 
 ```cpp
 class mne::AcquisitionDevice
@@ -336,7 +338,7 @@ Opens a source through [`DeviceRegistry`](/docs/api/acq/device-registry), e.g.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 191"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 177"
 m_settings->setFrameShape(QFrame::NoFrame);
 m_uri = new QLineEdit;
 m_uri->setReadOnly(true);
@@ -347,7 +349,7 @@ m_uri->setToolTip("The source URI built from the settings; mne_acq and Acquisiti
 
 Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
 
-````cpp title="src/examples/ex_acq_record/main.cpp, line 80"
+````cpp title="src/examples/ex_acq_record/main.cpp, line 78"
 auto device = AcquisitionDevice::open(uri);
 if (!device) {
     std::fprintf(stderr, "%s\n", device.error().text().c_str());
@@ -368,7 +370,7 @@ while (recorder->isRecording()) { // a session of fixed duration ends the stream
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 243"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 242"
 auto device = AcquisitionDevice::open(uri);
 if (!device) {
     std::fprintf(stderr, "Cannot open %s: %s\n", uri.c_str(), device.error().text().c_str());

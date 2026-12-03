@@ -13,7 +13,9 @@ sidebar_position: 8
 `mne.inverse_sparse.mixed_norm` in MNE-Python.
 :::
 
-`#include <mne/inv/mxne.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/sparse/mxne.h>`
 
 <Connections topics={["sparse-inverse"]} context="api" current="MxNE" />
 
@@ -81,7 +83,7 @@ Compute the [`MxNE`](/docs/api/inv/mx-ne) inverse solution.
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 509"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 484"
 const MatrixXd gain = whitener * fixedFwd.sol.data * 1e-9;
 const MatrixXd measured = whitener * evoked.pick_channels(inverse.noise_cov.names).data.middleCols(170, 40); // 83-148 ms
 const double alphaMax = (gain.transpose() * measured).rowwise().norm().maxCoeff();

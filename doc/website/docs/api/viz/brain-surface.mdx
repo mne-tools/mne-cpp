@@ -9,7 +9,9 @@ sidebar_position: 117
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brainsurface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brainsurface.h)
 
-`#include <mne/viz/brainsurface.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brainsurface.h>`
 
 ```cpp
 class mne::viz::BrainSurface
@@ -565,7 +567,7 @@ a single sphere in a batched mesh). Pass start=-1 to clear the vertex range high
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 141"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 115"
 auto grid = std::make_shared<BrainSurface>();
 grid->createFromData(vertices * kUnit, triangles, Color{180, 180, 180});
 grid->setHemi(0);
@@ -580,7 +582,7 @@ grid->applySourceEstimateColors(colors);
 
 Read a BEM model from FIFF, write it back and verify the round trip.
 
-````cpp title="src/examples/ex_read_bem/main.cpp, line 75"
+````cpp title="src/examples/ex_read_bem/main.cpp, line 68"
     int id;
     const char* key;
     viz::BrainSurface::TissueType tissue;
@@ -601,7 +603,7 @@ for (std::size_t i = 0; i < bem.size(); ++i) {
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 97"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 84"
  *
  * @return The vertices of @p surface and their neighbours.
  */

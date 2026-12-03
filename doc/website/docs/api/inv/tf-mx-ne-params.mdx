@@ -9,7 +9,9 @@ sidebar_position: 49
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/sparse/tf_mxne.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/sparse/tf_mxne.h)
 
-`#include <mne/inv/tf_mxne.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/sparse/tf_mxne.h>`
 
 ```cpp
 struct mne::TFMxNEParams
@@ -44,7 +46,7 @@ const TFMxNE tfMxne = TFMxNE::compute(gain, measured, tfParams);
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 526"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 501"
 // TF-MxNE: sparse in space and in a Gabor time-frequency dictionary; 40 samples at 150 Hz.
 TFMxNEParams tfParams;
 tfParams.dAlphaSpace = 0.5 * alphaMax;

@@ -9,7 +9,9 @@ sidebar_position: 121
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/networkobject.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/networkobject.h)
 
-`#include <mne/viz/networkobject.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/networkobject.h>`
 
 ```cpp
 class mne::viz::NetworkObject
@@ -152,7 +154,7 @@ Set the colormap used for edge/node coloring.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 439"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 413"
 graph.add_edge(NetworkEdge(0, 1, MatrixXd::Constant(1, 1, 0.9)));
 graph.add_edge(NetworkEdge(1, 2, MatrixXd::Constant(1, 1, 0.3)));
 NetworkObject networkGlyphs;
@@ -167,7 +169,7 @@ ok &= expect(edgesAll == 2 && networkGlyphs.edgeInstanceCount() == 1 && networkG
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 134"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 112"
 NetworkObject glyphs;
 glyphs.load(network);
 glyphs.setThreshold(threshold);
@@ -188,7 +190,7 @@ if (surfaces) {
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 135"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 111"
 NetworkObject glyphs;
 glyphs.load(network);
 glyphs.setThreshold(threshold);

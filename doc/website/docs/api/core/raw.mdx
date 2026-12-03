@@ -13,7 +13,9 @@ sidebar_position: 2
 `mne.io.Raw` in MNE-Python.
 :::
 
-`#include <mne/core/raw.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/raw.h>`
 
 <Connections topics={["fiff-io"]} context="api" current="Raw" />
 
@@ -237,7 +239,7 @@ Sets up the CTF/4D compensator that `read()` applies to bring the data to anothe
 
 Average a raw recording and compute an MNE, dSPM or sLORETA estimate with a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 382"
+````cpp title="src/examples/ex_clustered_inverse_mne_raw/main.cpp, line 361"
 // Command Line Parser
 QCommandLineParser parser;
 parser.setApplicationDescription("Clustered Inverse Raw Example");
@@ -248,7 +250,7 @@ parser.addHelpOption();
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 387"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 367"
 // Command Line Parser
 QCommandLineParser parser;
 parser.setApplicationDescription("Clustered Inverse Powell Rap Music Raw Example");
@@ -259,7 +261,7 @@ parser.addHelpOption();
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 384"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 364"
 // Command Line Parser
 QCommandLineParser parser;
 parser.setApplicationDescription("Clustered Inverse Rap Music Raw Example");

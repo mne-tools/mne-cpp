@@ -9,7 +9,9 @@ sidebar_position: 33
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_sensor_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_sensor_set.h)
 
-`#include <mne/inv/hpi_sensor_set.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/hpi/hpi_sensor_set.h>`
 
 ```cpp
 class mne::HPISensorSet
@@ -125,7 +127,7 @@ Default Constructor.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 293"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 283"
 const HPISensorSet sensors = creator.updateSensorSet(megChannels, CoilAccuracy::high); // integration points per coil
 ok &= expect(sensors.ncoils() == 306 && sensors.np() == 8 && sensors.rmag().rows() == 306 * 8, "HPISensorSetCreator/HPISensorSet: 306 MEG sensors with 8 integration points each");
 ````

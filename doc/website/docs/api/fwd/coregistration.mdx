@@ -13,7 +13,9 @@ sidebar_position: 27
 `mne.coreg.Coregistration` in MNE-Python.
 :::
 
-`#include <mne/fwd/coregistration.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/surface/coregistration.h>`
 
 ```cpp
 class mne::Coregistration
@@ -305,7 +307,7 @@ Discard outliers compared to a given 3D surface.
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 238"
+````cpp title="src/examples/ex_coreg/main.cpp, line 222"
 // Command Line Parser
 QCommandLineParser parser;
 parser.setApplicationDescription("Example Coregistration");
@@ -316,7 +318,7 @@ parser.addHelpOption();
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 246"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 213"
     curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());
     const Vector3f before = trans.move();
     float rmse = 0.0f;

@@ -9,7 +9,9 @@ sidebar_position: 15
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/image_plot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/image_plot.h)
 
-`#include <mne/viz/image_plot.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/image_plot.h>`
 
 ```cpp
 class mne::viz::ImagePlot
@@ -301,7 +303,7 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`; nothing wit
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 169"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 147"
  *
  * @return The weight of every pair of nodes as an image plot.
  */
@@ -322,7 +324,7 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 170"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 146"
  *
  * @return The weight of every pair of nodes as an image plot.
  */
@@ -343,7 +345,7 @@ ImagePlot matrixPlot(const ConnectivityNetwork& network, const std::string& titl
 
 DSP library: Welch PSD, FIR filtering, peak finding, envelope correlation, SPHARA and simulation.
 
-````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 257"
+````cpp title="src/examples/ex_dsp_analysis/main.cpp, line 246"
     const MatrixXd rowMajor = matrix->transpose(); // Eigen stores columns; ImagePlot reads rows
     viz::ImagePlot plot;
     plot.set_data(3, 3, std::vector<double>(rowMajor.data(), rowMajor.data() + rowMajor.size()));

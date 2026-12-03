@@ -9,7 +9,9 @@ sidebar_position: 6
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** FreeSurfer Library &nbsp;·&nbsp; **Source:** [`fs/atlas_lookup.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fs/atlas_lookup.h)
 
-`#include <mne/fs/atlas_lookup.h>`
+`#include <mne/fs/fs.h>`
+
+Minimal include: `#include <mne/fs/atlas_lookup.h>`
 
 ```cpp
 class mne::AtlasLookup
@@ -101,7 +103,7 @@ Check whether a parcellation volume has been loaded.
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 296"
+````cpp title="src/examples/ex_fs/main.cpp, line 283"
 QTemporaryDir dir;
 const QString atlasPath = dir.filePath("atlas.mgh"); // normally aparc+aseg.mgz
 writeAtlas(atlasPath);

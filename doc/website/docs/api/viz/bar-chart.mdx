@@ -9,7 +9,9 @@ sidebar_position: 13
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/bar_chart.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/bar_chart.h)
 
-`#include <mne/viz/bar_chart.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/bar_chart.h>`
 
 ```cpp
 class mne::viz::BarChart
@@ -168,7 +170,7 @@ Draws the chart into the rectangle (0, 0, width, height) of `canvas`.
 
 Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
 
-````cpp title="src/examples/ex_disp_plots/main.cpp, line 145"
+````cpp title="src/examples/ex_disp_plots/main.cpp, line 133"
 // The counts of four amplitude classes with edges 0, 1, 2, 3, 4
 BarChart bar;
 bar.set_title("Amplitude histogram");
@@ -188,7 +190,7 @@ for (int b = 0; b < 4; ++b) {
 
 FreeSurfer library: surfaces, curvature, parcellations, labels and an atlas volume.
 
-````cpp title="src/examples/ex_fs/main.cpp, line 204"
+````cpp title="src/examples/ex_fs/main.cpp, line 191"
     const auto negative = std::ranges::count_if(curv, [](float c) { return c < 0.0f; });
     BarChart chart;
     chart.set_title(std::format("Curvature of {}", name));

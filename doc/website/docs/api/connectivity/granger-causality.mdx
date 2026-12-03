@@ -13,7 +13,9 @@ sidebar_position: 5
 `mne_connectivity.spectral_connectivity_epochs (method='gc')` in MNE-Python.
 :::
 
-`#include <mne/connectivity/granger_causality.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/granger_causality.h>`
 
 ```cpp
 class mne::GrangerCausality
@@ -75,7 +77,7 @@ Calculates spectral Granger causality between all channel pairs.
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 268"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 248"
 ConnectivityNetwork granger = GrangerCausality::calculate(settings); // edge j -> i: j Granger-causes i
 ConnectivityNetwork dtf = DirectedTransferFunction::calculate(settings);
 ConnectivityNetwork pdc = PartialDirectedCoherence::calculate(settings);

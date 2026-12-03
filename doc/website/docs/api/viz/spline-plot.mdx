@@ -9,7 +9,9 @@ sidebar_position: 14
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/spline_plot.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/spline_plot.h)
 
-`#include <mne/viz/spline_plot.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/spline_plot.h>`
 
 ```cpp
 class mne::viz::SplinePlot
@@ -324,7 +326,7 @@ Draws the plot into the rectangle (0, 0, width, height) of `canvas`.
 
 Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
 
-````cpp title="src/examples/ex_disp_plots/main.cpp, line 166"
+````cpp title="src/examples/ex_disp_plots/main.cpp, line 154"
 // The same histogram through its class marks (centre, count), three vertical marker lines
 SplinePlot spline;
 spline.set_title("Amplitude spline");
@@ -340,7 +342,7 @@ ok &= expect(countColor(splineImage, steelBlue, 30) > 50, "SplinePlot draws its 
 
 Histogram of the source amplitudes of a clustered MNE, dSPM or sLORETA estimate of the sample evoked response.
 
-````cpp title="src/examples/ex_histogram/main.cpp, line 219"
+````cpp title="src/examples/ex_histogram/main.cpp, line 210"
 // The histogram as a curve through its class marks (centre, count)
 QElapsedTimer myTimerHistogram;
 myTimerHistogram.start();

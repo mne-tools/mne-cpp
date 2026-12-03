@@ -9,7 +9,9 @@ sidebar_position: 33
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/geometry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/geometry.h)
 
-`#include <mne/viz/geometry.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/geometry.h>`
 
 ```cpp
 struct mne::viz::Rect
@@ -140,7 +142,7 @@ No example of its own: Rectangle value type taken by Canvas; shown in the ex_sce
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 102"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 92"
  * @param[in]      metrics    Measures the text.
  * @param[in]      font       Font of ticks and labels.
  */
@@ -161,7 +163,7 @@ void draw_markers(viz::Canvas& canvas, const viz::Rect& box, const std::string& 
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 149"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 142"
 titleFont.bold = true;
 canvas.set_font(titleFont);
 canvas.set_pen(viz::Color{51, 51, 51});
@@ -182,7 +184,7 @@ for (const double t : viz::nice_ticks(yMin, yMax, 6)) {
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 150"
+````cpp title="src/examples/ex_channels/main.cpp, line 142"
 titleFont.bold = true;
 canvas.set_font(titleFont);
 canvas.set_pen(viz::Color{51, 51, 51});

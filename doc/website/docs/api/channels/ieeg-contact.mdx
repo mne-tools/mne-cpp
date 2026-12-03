@@ -9,7 +9,9 @@ sidebar_position: 2
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/ieeg/ieeg_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_implantation.h)
 
-`#include <mne/channels/ieeg_implantation.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/ieeg/ieeg_implantation.h>`
 
 ```cpp
 struct mne::IEEGContact
@@ -45,7 +47,7 @@ const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 193"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 182"
 StringList names;
 names.reserve(implantation.contacts().size());
 for (const IEEGContact& contact : implantation.contacts()) {
@@ -58,7 +60,7 @@ const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 271"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 245"
 std::vector<IEEGContact> shaft(4); // LH1..LH4, 3.5 mm apart: grouped into the sEEG depth lead "LH"
 for (int k = 0; k < 4; ++k) {
     shaft[k].name = "LH" + std::to_string(k + 1);

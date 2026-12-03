@@ -13,7 +13,9 @@ sidebar_position: 16
 `mne.preprocessing.read_fine_calibration` in MNE-Python.
 :::
 
-`#include <mne/dsp/fine_calibration.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/fine_calibration.h>`
 
 ```cpp
 class mne::FineCalibration
@@ -164,7 +166,7 @@ Each line has 14 or 16 whitespace-separated columns (see the class description);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 285"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 269"
 FineCalibration calibration;
 FineCalibrationEntry magnetometer;
 magnetometer.chNumber = 111; // numbers ending in 1 are magnetometers

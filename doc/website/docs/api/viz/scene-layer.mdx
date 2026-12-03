@@ -9,7 +9,9 @@ sidebar_position: 139
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/scenestate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/scenestate.h)
 
-`#include <mne/viz/scenestate.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/scenestate.h>`
 
 ```cpp
 struct mne::viz::SceneLayer
@@ -57,7 +59,7 @@ scene.worldBounds(bbMin, bbMax); // union over visible layers with a bounds func
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 320"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 294"
 MultimodalScene scene;
 scene.registerBoundsFn(SceneLayerKind::Electrode, [](const SceneLayer& layer, Vector3f& bbMin, Vector3f& bbMax) {
     const auto* object = static_cast<const ElectrodeObject*>(layer.payload.get());

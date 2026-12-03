@@ -9,7 +9,9 @@ sidebar_position: 31
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/hpi/hpi_model_parameters.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_model_parameters.h)
 
-`#include <mne/inv/hpi_model_parameters.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/hpi/hpi_model_parameters.h>`
 
 ```cpp
 class mne::HPIModelParameters
@@ -110,7 +112,7 @@ Inline functions to get acces to parameters.
 
 Inverse library: continuous head position (HPI) fitting.
 
-````cpp title="src/examples/ex_inv_hpi/main.cpp, line 298"
+````cpp title="src/examples/ex_inv_hpi/main.cpp, line 288"
 HPIDataUpdater updater(info); // good MEG channels, their sensors and the digitised coil positions
 updater.prepareDataAndProjectors(segment, MatrixXd::Identity(info->nchan, info->nchan));
 // The coil frequencies are known but not their order; the first fit with bOrderFrequencies finds it.
@@ -130,7 +132,7 @@ ok &= expect(hpi.hpiFreqs == std::vector<int>({166, 154, 161, 158}) && hpi.GoF.m
 
 Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
 
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 325"
+````cpp title="src/examples/ex_hpiFit/main.cpp, line 317"
 const auto& matProjectedData = hpiDataUpdater.getProjectedData();
 const auto& matPreparedProjectors = hpiDataUpdater.getProjectors();
 const auto& matCoilsHead = hpiDataUpdater.getHpiDigitizer();

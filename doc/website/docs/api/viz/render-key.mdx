@@ -9,7 +9,9 @@ sidebar_position: 116
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/rendertypes.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/rendertypes.h)
 
-`#include <mne/viz/rendertypes.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/rendertypes.h>`
 
 ```cpp
 class mne::viz::RenderKey
@@ -70,7 +72,7 @@ const RenderKey& patchKey = patch.renderKey();
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 426"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 400"
 // What a renderer uploads: CPU streams with generations, cached under the renderable's key
 const GPUStream patchGeometry = patch.geometryStream();
 const InstancedStreams glyphStreams = dipoleGlyphs.streams();

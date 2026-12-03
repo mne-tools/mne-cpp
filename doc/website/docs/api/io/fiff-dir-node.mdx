@@ -9,7 +9,9 @@ sidebar_position: 21
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_dir_node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_dir_node.h)
 
-`#include <mne/io/fiff_dir_node.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_dir_node.h>`
 
 ```cpp
 class mne::FIFFDirNode
@@ -208,7 +210,7 @@ Copies directory subtrees from fidin to fidout.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 350"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 317"
 FIFFStream stream(QString(dir + "/sample_audvis-ave.fif").toStdU16String());
 const bool opened = stream.open();
 const std::vector<std::shared_ptr<FIFFDirNode>> measNodes = stream.dirtree()->dir_tree_find(FIFFB_MEAS_INFO);
@@ -223,7 +225,7 @@ ok &= expect(opened && measNodes.size() == 1 && nchan && *nchan->to_int() == 376
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 235"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 224"
 const std::vector<std::shared_ptr<FIFFDirNode>> blocks = stream.dirtree()->dir_tree_find(FIFFB_RAW_DATA);
 if (blocks.empty() || info.nchan <= 0 || info.sfreq <= 0.0) {
     return;

@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Statistics Library &nbsp;·&nbsp; **Source:** [`stats/f_test.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/stats/f_test.h)
 
-`#include <mne/stats/f_test.h>`
+`#include <mne/stats/stats.h>`
+
+Minimal include: `#include <mne/stats/f_test.h>`
 
 ```cpp
 class mne::FTest
@@ -77,7 +79,7 @@ Compute the CDF of the F-distribution using the regularized incomplete beta func
 
 Statistics library on small literal data sets with known answers.
 
-````cpp title="src/examples/ex_stats/main.cpp, line 161"
+````cpp title="src/examples/ex_stats/main.cpp, line 152"
 const FTest anova = FTest::oneWay({a, b, c}); // one-way ANOVA per column
 // scipy.stats.f_oneway
 ok &= expectRow(anova.matFstat, {31.736745886654532, 0.5648535564853556, 0.6174200661521498}, 1e-10, "F = scipy");

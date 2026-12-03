@@ -21,7 +21,7 @@
     "example_eligible": 439,
     "example_exempt": 207,
     "eligible_backed_by_registry_example": 434,
-    "eligible_used_by_some_example": 364,
+    "eligible_used_by_some_example": 3,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -32,7 +32,7 @@
       "with_test": 55,
       "eligible": 40,
       "eligible_with_registry_example": 38,
-      "eligible_used_by_example": 10,
+      "eligible_used_by_example": 3,
       "with_snippet": 51
     },
     "base": {
@@ -41,7 +41,7 @@
       "with_test": 30,
       "eligible": 30,
       "eligible_with_registry_example": 30,
-      "eligible_used_by_example": 28,
+      "eligible_used_by_example": 0,
       "with_snippet": 30
     },
     "bids": {
@@ -50,7 +50,7 @@
       "with_test": 2,
       "eligible": 8,
       "eligible_with_registry_example": 8,
-      "eligible_used_by_example": 8,
+      "eligible_used_by_example": 0,
       "with_snippet": 8
     },
     "channels": {
@@ -59,7 +59,7 @@
       "with_test": 13,
       "eligible": 14,
       "eligible_with_registry_example": 14,
-      "eligible_used_by_example": 12,
+      "eligible_used_by_example": 0,
       "with_snippet": 14
     },
     "connectivity": {
@@ -68,7 +68,7 @@
       "with_test": 11,
       "eligible": 21,
       "eligible_with_registry_example": 21,
-      "eligible_used_by_example": 19,
+      "eligible_used_by_example": 0,
       "with_snippet": 21
     },
     "core": {
@@ -77,7 +77,7 @@
       "with_test": 12,
       "eligible": 28,
       "eligible_with_registry_example": 28,
-      "eligible_used_by_example": 23,
+      "eligible_used_by_example": 0,
       "with_snippet": 29
     },
     "dsp": {
@@ -86,7 +86,7 @@
       "with_test": 52,
       "eligible": 54,
       "eligible_with_registry_example": 54,
-      "eligible_used_by_example": 54,
+      "eligible_used_by_example": 0,
       "with_snippet": 54
     },
     "engine": {
@@ -95,7 +95,7 @@
       "with_test": 14,
       "eligible": 12,
       "eligible_with_registry_example": 12,
-      "eligible_used_by_example": 12,
+      "eligible_used_by_example": 0,
       "with_snippet": 12
     },
     "fs": {
@@ -104,7 +104,7 @@
       "with_test": 4,
       "eligible": 8,
       "eligible_with_registry_example": 8,
-      "eligible_used_by_example": 8,
+      "eligible_used_by_example": 0,
       "with_snippet": 8
     },
     "fwd": {
@@ -113,7 +113,7 @@
       "with_test": 7,
       "eligible": 20,
       "eligible_with_registry_example": 20,
-      "eligible_used_by_example": 13,
+      "eligible_used_by_example": 0,
       "with_snippet": 20
     },
     "inv": {
@@ -122,7 +122,7 @@
       "with_test": 30,
       "eligible": 45,
       "eligible_with_registry_example": 42,
-      "eligible_used_by_example": 39,
+      "eligible_used_by_example": 0,
       "with_snippet": 44
     },
     "io": {
@@ -131,7 +131,7 @@
       "with_test": 8,
       "eligible": 19,
       "eligible_with_registry_example": 19,
-      "eligible_used_by_example": 19,
+      "eligible_used_by_example": 0,
       "with_snippet": 19
     },
     "lsl": {
@@ -140,7 +140,7 @@
       "with_test": 4,
       "eligible": 4,
       "eligible_with_registry_example": 4,
-      "eligible_used_by_example": 4,
+      "eligible_used_by_example": 0,
       "with_snippet": 4
     },
     "math": {
@@ -149,7 +149,7 @@
       "with_test": 10,
       "eligible": 9,
       "eligible_with_registry_example": 9,
-      "eligible_used_by_example": 9,
+      "eligible_used_by_example": 0,
       "with_snippet": 10
     },
     "ml": {
@@ -158,7 +158,7 @@
       "with_test": 9,
       "eligible": 9,
       "eligible_with_registry_example": 9,
-      "eligible_used_by_example": 8,
+      "eligible_used_by_example": 0,
       "with_snippet": 9
     },
     "mna": {
@@ -167,7 +167,7 @@
       "with_test": 16,
       "eligible": 16,
       "eligible_with_registry_example": 16,
-      "eligible_used_by_example": 8,
+      "eligible_used_by_example": 0,
       "with_snippet": 16
     },
     "mri": {
@@ -176,7 +176,7 @@
       "with_test": 0,
       "eligible": 8,
       "eligible_with_registry_example": 8,
-      "eligible_used_by_example": 8,
+      "eligible_used_by_example": 0,
       "with_snippet": 8
     },
     "network": {
@@ -185,7 +185,7 @@
       "with_test": 4,
       "eligible": 4,
       "eligible_with_registry_example": 4,
-      "eligible_used_by_example": 4,
+      "eligible_used_by_example": 0,
       "with_snippet": 4
     },
     "pybridge": {
@@ -194,7 +194,7 @@
       "with_test": 3,
       "eligible": 3,
       "eligible_with_registry_example": 3,
-      "eligible_used_by_example": 3,
+      "eligible_used_by_example": 0,
       "with_snippet": 3
     },
     "stats": {
@@ -203,7 +203,7 @@
       "with_test": 8,
       "eligible": 8,
       "eligible_with_registry_example": 8,
-      "eligible_used_by_example": 8,
+      "eligible_used_by_example": 0,
       "with_snippet": 8
     },
     "viz": {
@@ -212,7 +212,7 @@
       "with_test": 240,
       "eligible": 79,
       "eligible_with_registry_example": 79,
-      "eligible_used_by_example": 67,
+      "eligible_used_by_example": 0,
       "with_snippet": 95
     }
   },
@@ -1641,9 +1641,7 @@
       "test_resolves": true,
       "example": "ex_acq_oddball",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_oddball/main.cpp#acq_device_open"
       ],
@@ -1664,9 +1662,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_oddball/main.cpp#acq_device_open"
       ],
@@ -2047,9 +2043,7 @@
       "test_resolves": true,
       "example": "ex_network",
       "example_state": "built",
-      "including_examples": [
-        "ex_network"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_network/main.cpp#serial_usage"
       ],
@@ -2070,10 +2064,7 @@
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
@@ -2097,10 +2088,7 @@
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
@@ -2124,10 +2112,7 @@
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_fiff",
         "ex_acq_record/main.cpp#acq_record_fiff",
@@ -2352,9 +2337,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_oddball/main.cpp#acq_epoch_stream",
         "ex_acq_scope/main.cpp#acq_scope_stimulate"
@@ -2376,9 +2359,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_oddball/main.cpp#acq_epoch_stream",
         "ex_acq_scope/main.cpp#acq_scope_stimulate"
@@ -2400,9 +2381,7 @@
       "test_resolves": true,
       "example": "ex_acq_scope",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_oddball/main.cpp#acq_epoch_stream",
         "ex_acq_scope/main.cpp#acq_scope_stimulate"
@@ -2424,9 +2403,7 @@
       "test_resolves": true,
       "example": "ex_acq_oddball",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_polhemus"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_oddball/main.cpp#acq_epoch_stream",
         "ex_acq_scope/main.cpp#acq_scope_stimulate"
@@ -2978,9 +2955,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#byte_stream_usage",
         "ex_base/main.cpp#memory_byte_stream_usage",
@@ -3003,9 +2978,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#byte_stream_usage",
         "ex_base/main.cpp#memory_byte_stream_usage",
@@ -3028,9 +3001,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#byte_stream_usage",
         "ex_base/main.cpp#memory_byte_stream_usage",
@@ -3053,9 +3024,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#cbor_usage",
         "ex_base/main.cpp#cbor_usage",
@@ -3079,9 +3048,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#cbor_usage",
         "ex_base/main.cpp#cbor_usage",
@@ -3105,9 +3072,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#cbor_usage",
         "ex_base/main.cpp#cbor_usage",
@@ -3131,9 +3096,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#cbor_usage",
         "ex_base/main.cpp#cbor_usage",
@@ -3157,9 +3120,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#circular_buffer_usage"
       ],
@@ -3180,9 +3141,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#command_line_usage",
         "ex_base/main.cpp#command_line_usage"
@@ -3204,9 +3163,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#command_line_usage",
         "ex_base/main.cpp#command_line_usage"
@@ -3272,9 +3229,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_usage",
         "ex_base/main.cpp#json_usage",
@@ -3299,9 +3254,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_usage",
         "ex_base/main.cpp#json_usage",
@@ -3326,9 +3279,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_usage",
         "ex_base/main.cpp#json_usage",
@@ -3353,9 +3304,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_usage",
         "ex_base/main.cpp#json_usage",
@@ -3380,9 +3329,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_usage",
         "ex_base/main.cpp#json_usage",
@@ -3407,9 +3354,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_stream_parser_usage",
         "ex_base/main.cpp#json_stream_parser_usage"
@@ -3431,9 +3376,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#json_stream_parser_usage",
         "ex_base/main.cpp#json_stream_parser_usage"
@@ -3455,50 +3398,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_averaging",
-        "ex_base",
-        "ex_cancel_noise",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_coreg",
-        "ex_disp",
-        "ex_disp_3D",
-        "ex_evoked_grad_amp",
-        "ex_fiff_io",
-        "ex_filtering",
-        "ex_find_evoked",
-        "ex_fs_surface",
-        "ex_histogram",
-        "ex_hpiFit",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_read_bem",
-        "ex_read_epochs",
-        "ex_read_evoked",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_read_raw",
-        "ex_read_write_raw",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_spectral",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_tf_plot",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#log_usage",
         "ex_base/main.cpp#log_file_usage",
@@ -3521,50 +3421,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_averaging",
-        "ex_base",
-        "ex_cancel_noise",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_coreg",
-        "ex_disp",
-        "ex_disp_3D",
-        "ex_evoked_grad_amp",
-        "ex_fiff_io",
-        "ex_filtering",
-        "ex_find_evoked",
-        "ex_fs_surface",
-        "ex_histogram",
-        "ex_hpiFit",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_read_bem",
-        "ex_read_epochs",
-        "ex_read_evoked",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_read_raw",
-        "ex_read_write_raw",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_spectral",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_tf_plot",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#log_usage",
         "ex_base/main.cpp#log_file_usage",
@@ -3587,10 +3444,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base",
-        "ex_connectivity_performance"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#process_usage",
         "ex_base/main.cpp#process_usage"
@@ -3612,10 +3466,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base",
-        "ex_connectivity_performance"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#process_usage",
         "ex_base/main.cpp#process_usage"
@@ -3637,9 +3488,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
@@ -3663,9 +3512,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
@@ -3689,9 +3536,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
@@ -3715,9 +3560,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
@@ -3741,9 +3584,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#sha256_usage"
       ],
@@ -3764,9 +3605,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#thread_pool_usage"
       ],
@@ -3787,9 +3626,7 @@
       "test_resolves": true,
       "example": "ex_base",
       "example_state": "built",
-      "including_examples": [
-        "ex_base"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#xml_usage"
       ],
@@ -3810,9 +3647,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_sidecar_records"
       ],
@@ -3833,9 +3668,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_sidecar_records"
       ],
@@ -3856,9 +3689,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_sidecar_records"
       ],
@@ -3879,9 +3710,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_sidecar_records"
       ],
@@ -3902,9 +3731,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_sidecar_records"
       ],
@@ -3925,9 +3752,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_path_usage"
       ],
@@ -3948,9 +3773,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_raw_data_read",
         "ex_bids/main.cpp#bids_raw_data_write"
@@ -3972,9 +3795,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#bids_tsv_file_read"
       ],
@@ -3995,10 +3816,7 @@
       "test_resolves": true,
       "example": "ex_channels",
       "example_state": "built",
-      "including_examples": [
-        "ex_channels",
-        "ex_make_layout"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_channels/main.cpp#asa_electrode_reader_usage"
       ],
@@ -4019,11 +3837,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing",
-        "ex_ieeg",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage",
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage"
@@ -4045,11 +3859,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing",
-        "ex_ieeg",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage",
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage"
@@ -4092,9 +3902,7 @@
       "test_resolves": true,
       "example": "ex_channels",
       "example_state": "built",
-      "including_examples": [
-        "ex_channels"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_channels/main.cpp#channel_selection_file_usage"
       ],
@@ -4115,10 +3923,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_channels",
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_dig_montage_usage"
       ],
@@ -4139,10 +3944,7 @@
       "test_resolves": true,
       "example": "ex_ieeg",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ieeg/main.cpp#ieeg_implantation_usage",
         "ex_ieeg/main.cpp#ieeg_implantation_usage",
@@ -4165,10 +3967,7 @@
       "test_resolves": true,
       "example": "ex_ieeg",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ieeg/main.cpp#ieeg_implantation_usage",
         "ex_ieeg/main.cpp#ieeg_implantation_usage",
@@ -4191,10 +3990,7 @@
       "test_resolves": true,
       "example": "ex_ieeg",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ieeg/main.cpp#ieeg_implantation_usage",
         "ex_ieeg/main.cpp#ieeg_implantation_usage",
@@ -4217,9 +4013,7 @@
       "test_resolves": true,
       "example": "ex_ieeg",
       "example_state": "built",
-      "including_examples": [
-        "ex_ieeg"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ieeg/main.cpp#ieeg_surface_map_usage"
       ],
@@ -4240,9 +4034,7 @@
       "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_layout_usage"
       ],
@@ -4263,10 +4055,7 @@
       "test_resolves": true,
       "example": "ex_channels",
       "example_state": "built",
-      "including_examples": [
-        "ex_channels",
-        "ex_make_layout"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_channels/main.cpp#layout_maker_usage",
         "ex_channels/main.cpp#layout_maker_usage"
@@ -4288,10 +4077,7 @@
       "test_resolves": true,
       "example": "ex_channels",
       "example_state": "built",
-      "including_examples": [
-        "ex_channels",
-        "ex_make_layout"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_channels/main.cpp#layout_maker_usage",
         "ex_channels/main.cpp#layout_maker_usage"
@@ -4334,12 +4120,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_metrics",
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#connectivity_data_setup",
         "ex_connectivity_metrics/main.cpp#connectivity_frequency_bins",
@@ -4362,9 +4143,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#amplitude_envelope_correlation_compute"
       ],
@@ -4385,9 +4164,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#coherence_calculate"
       ],
@@ -4408,9 +4185,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#coherency_calculate_abs"
       ],
@@ -4431,10 +4206,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_comparison",
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#connectivity_calculate"
       ],
@@ -4455,9 +4227,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#correlation_calculate"
       ],
@@ -4478,9 +4248,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#cross_correlation_calculate"
       ],
@@ -4501,9 +4269,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#debiased_squared_weighted_phase_lag_index_calculate"
       ],
@@ -4524,9 +4290,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#directed_transfer_function_calculate"
       ],
@@ -4547,9 +4311,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#granger_causality_calculate"
       ],
@@ -4570,9 +4332,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#imag_coherence_calculate"
       ],
@@ -4593,9 +4353,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#mvar_model_fit"
       ],
@@ -4616,9 +4374,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#partial_directed_coherence_calculate"
       ],
@@ -4639,9 +4395,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#phase_lag_index_calculate"
       ],
@@ -4662,9 +4416,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#phase_locking_value_calculate"
       ],
@@ -4685,9 +4437,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#unbiased_squared_phase_lag_index_calculate"
       ],
@@ -4708,9 +4458,7 @@
       "test_resolves": false,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity_metrics"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#weighted_phase_lag_index_calculate"
       ],
@@ -4731,14 +4479,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_metrics",
-        "ex_disp3d_scene",
-        "ex_dsp_rt",
-        "ex_fiff_sniffer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#network_threshold",
         "ex_connectivity_metrics/main.cpp#network_build",
@@ -4761,14 +4502,7 @@
       "test_resolves": true,
       "example": "ex_connectivity_metrics",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_metrics",
-        "ex_disp3d_scene",
-        "ex_dsp_rt",
-        "ex_fiff_sniffer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_connectivity_metrics/main.cpp#network_threshold",
         "ex_connectivity_metrics/main.cpp#network_build",
@@ -4833,9 +4567,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_annotations_usage"
       ],
@@ -4856,10 +4588,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts",
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_annotations_usage",
         "ex_fiff_api/main.cpp#fiff_annotations_usage"
@@ -4881,10 +4610,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts",
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_annotations_usage",
         "ex_fiff_api/main.cpp#fiff_annotations_usage"
@@ -4975,12 +4701,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts",
-        "ex_fiff_api",
-        "ex_fiff_sniffer",
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_info_usage"
       ],
@@ -5022,9 +4743,7 @@
       "test_resolves": false,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_ctf_comp_usage"
       ],
@@ -5045,15 +4764,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt",
-        "ex_fiff_api",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_make_inverse_operator",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_cov_usage"
       ],
@@ -5074,9 +4785,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_cov_description_usage",
         "ex_mne_api/main.cpp#mne_cov_description_usage"
@@ -5098,9 +4807,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_cov_description_usage",
         "ex_mne_api/main.cpp#mne_cov_description_usage"
@@ -5122,9 +4829,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_dig_point_set_usage"
       ],
@@ -5145,12 +4850,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_disp_3D",
-        "ex_fiff_api",
-        "ex_hpiFit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_dig_point_set_usage"
       ],
@@ -5171,10 +4871,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_sniffer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_digitizer_data_usage"
       ],
@@ -5195,22 +4892,7 @@
       "test_resolves": true,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_averaging",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_dsp_preprocessing",
-        "ex_fiff_structure",
-        "ex_inverse_mne_raw",
-        "ex_mne_api",
-        "ex_read_epochs",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
         "ex_mne_api/main.cpp#epochs_read_usage",
@@ -5235,22 +4917,7 @@
       "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_averaging",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_dsp_preprocessing",
-        "ex_fiff_structure",
-        "ex_inverse_mne_raw",
-        "ex_mne_api",
-        "ex_read_epochs",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
         "ex_mne_api/main.cpp#epochs_read_usage",
@@ -5275,12 +4942,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_fiff_api",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_events_usage"
       ],
@@ -5301,24 +4963,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_evoked_set_usage"
       ],
@@ -5339,13 +4984,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt",
-        "ex_fiff_api",
-        "ex_inv_dipole_fit",
-        "ex_inverse_mne",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_evoked_set_usage"
       ],
@@ -5366,14 +5005,7 @@
       "test_resolves": true,
       "example": "ex_acq_record",
       "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_dsp_artifacts",
-        "ex_fiff_api",
-        "ex_hpiFit",
-        "ex_inv_hpi",
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_read",
         "ex_fiff_api/main.cpp#fiff_info_usage"
@@ -5395,14 +5027,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_dsp_artifacts",
-        "ex_fiff_api",
-        "ex_hpiFit",
-        "ex_inv_hpi",
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_read",
         "ex_fiff_api/main.cpp#fiff_info_usage"
@@ -5464,9 +5089,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_proj_usage"
       ],
@@ -5487,10 +5110,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_proj_usage"
       ],
@@ -5511,20 +5131,7 @@
       "test_resolves": true,
       "example": "ex_read_raw",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_dsp_maxwell",
-        "ex_dsp_rt",
-        "ex_fiff_api",
-        "ex_fiff_structure",
-        "ex_fwd_api",
-        "ex_inv_hpi",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_read_raw/main.cpp#fiff_raw_data_open",
         "ex_read_raw/main.cpp#fiff_raw_data_read_segment"
@@ -5546,20 +5153,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_dsp_maxwell",
-        "ex_dsp_rt",
-        "ex_fiff_api",
-        "ex_fiff_structure",
-        "ex_fwd_api",
-        "ex_inv_hpi",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_read_raw/main.cpp#fiff_raw_data_open",
         "ex_read_raw/main.cpp#fiff_raw_data_read_segment"
@@ -5581,13 +5175,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_fiff_api",
-        "ex_fwd_api",
-        "ex_mne_api",
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_coord_trans_usage"
       ],
@@ -5608,9 +5196,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_coord_trans_set_usage"
       ],
@@ -5631,9 +5217,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
@@ -5657,9 +5241,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
@@ -5683,9 +5265,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#annotate_amplitude_usage",
         "ex_dsp_artifacts/main.cpp#annotate_muscle_zscore_usage",
@@ -5709,9 +5289,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
@@ -5735,9 +5313,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
@@ -5761,9 +5337,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
@@ -5787,9 +5361,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
         "ex_dsp_artifacts/main.cpp#artifact_detect_usage",
@@ -5813,9 +5385,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage",
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage"
@@ -5837,9 +5407,7 @@
       "test_resolves": false,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage",
         "ex_dsp_artifacts/main.cpp#bad_channel_detect_usage"
@@ -5861,9 +5429,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage",
         "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage"
@@ -5885,9 +5451,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage",
         "ex_dsp_artifacts/main.cpp#find_bad_channels_lof_usage"
@@ -5909,9 +5473,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#bridged_electrodes_usage",
         "ex_dsp_artifacts/main.cpp#bridged_electrodes_usage"
@@ -5933,9 +5495,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#bridged_electrodes_usage",
         "ex_dsp_artifacts/main.cpp#bridged_electrodes_usage"
@@ -5957,9 +5517,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#eog_regression_usage"
       ],
@@ -5980,9 +5538,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#fix_stim_artifact_usage"
       ],
@@ -6003,9 +5559,7 @@
       "test_resolves": true,
       "example": "ex_dsp_artifacts",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_artifacts"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_artifacts/main.cpp#set_eeg_reference_usage"
       ],
@@ -6026,9 +5580,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#cosine_filter_design"
       ],
@@ -6049,9 +5601,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#filter_chpi_usage",
         "ex_dsp_maxwell/main.cpp#filter_chpi_usage"
@@ -6073,9 +5623,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#filter_chpi_usage",
         "ex_dsp_maxwell/main.cpp#filter_chpi_usage"
@@ -6097,12 +5645,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots",
-        "ex_dsp_analysis",
-        "ex_dsp_filter",
-        "ex_filtering"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#filter_kernel_design",
         "ex_dsp_filter/main.cpp#filter_kernel_design"
@@ -6124,12 +5667,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots",
-        "ex_dsp_analysis",
-        "ex_dsp_filter",
-        "ex_filtering"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#filter_kernel_design",
         "ex_dsp_filter/main.cpp#filter_kernel_design"
@@ -6151,9 +5689,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#filter_io_round_trip"
       ],
@@ -6174,10 +5710,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_oddball",
-        "ex_dsp_analysis"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#fir_filter_usage",
         "ex_dsp_analysis/main.cpp#fir_filter_mne_usage"
@@ -6199,9 +5732,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#iir_filter_usage",
         "ex_dsp_spectral/main.cpp#iir_filter_usage",
@@ -6224,9 +5755,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#iir_filter_usage",
         "ex_dsp_spectral/main.cpp#iir_filter_usage",
@@ -6249,9 +5778,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#iir_filter_usage",
         "ex_dsp_spectral/main.cpp#iir_filter_usage",
@@ -6274,10 +5801,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter",
-        "ex_filtering"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#filter_overlap_add_usage"
       ],
@@ -6298,9 +5822,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#parks_mcclellan_design"
       ],
@@ -6321,9 +5843,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#resample_usage"
       ],
@@ -6344,9 +5864,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#extended_infomax_compute"
       ],
@@ -6367,9 +5885,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#ica_run"
       ],
@@ -6390,9 +5906,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#picard_ica_run"
       ],
@@ -6413,10 +5927,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis",
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#peak_finder_usage",
         "ex_dsp_analysis/main.cpp#peak_finder_usage"
@@ -6438,10 +5949,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis",
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#peak_finder_usage",
         "ex_dsp_analysis/main.cpp#peak_finder_usage"
@@ -6463,9 +5971,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#simulate_stc_usage",
         "ex_dsp_analysis/main.cpp#simulate_stc_usage"
@@ -6487,9 +5993,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#simulate_stc_usage",
         "ex_dsp_analysis/main.cpp#simulate_stc_usage"
@@ -6511,9 +6015,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#sphara_projector_usage"
       ],
@@ -6534,9 +6036,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
         "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
@@ -6559,9 +6059,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
         "ex_dsp_maxwell/main.cpp#bad_channels_maxwell_usage",
@@ -6584,9 +6082,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#fine_calibration_usage",
         "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
@@ -6608,9 +6104,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#fine_calibration_usage",
         "ex_dsp_maxwell/main.cpp#fine_calibration_usage"
@@ -6632,9 +6126,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#sss_usage",
         "ex_dsp_maxwell/main.cpp#sss_usage",
@@ -6657,9 +6149,7 @@
       "test_resolves": false,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#sss_usage",
         "ex_dsp_maxwell/main.cpp#sss_usage",
@@ -6682,9 +6172,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
@@ -6707,9 +6195,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
@@ -6732,9 +6218,7 @@
       "test_resolves": true,
       "example": "ex_dsp_maxwell",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_maxwell"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
         "ex_dsp_maxwell/main.cpp#maxwell_movement_comp_usage",
@@ -6757,9 +6241,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#surface_laplacian_compute"
       ],
@@ -6780,9 +6262,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#morlet_tfr_compute"
       ],
@@ -6803,9 +6283,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#csd_compute"
       ],
@@ -6826,9 +6304,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#dpss_compute"
       ],
@@ -6849,12 +6325,7 @@
       "test_resolves": true,
       "example": "ex_dsp_spectral",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_disp",
-        "ex_dsp_spectral",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_spectral/main.cpp#spectrogram_make"
       ],
@@ -6875,10 +6346,7 @@
       "test_resolves": true,
       "example": "ex_dsp_analysis",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_analysis",
-        "ex_dsp_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_analysis/main.cpp#welch_psd_compute"
       ],
@@ -6899,9 +6367,7 @@
       "test_resolves": true,
       "example": "ex_dsp_filter",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_filter"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_filter/main.cpp#trigger_detection_usage"
       ],
@@ -6922,9 +6388,7 @@
       "test_resolves": true,
       "example": "ex_dsp_preprocessing",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_preprocessing"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#xdawn_fit"
       ],
@@ -6945,9 +6409,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_graph_execute"
       ],
@@ -6968,9 +6430,7 @@
       "test_resolves": true,
       "example": "ex_dsp_rt",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_rt/main.cpp#rt_connectivity_usage"
       ],
@@ -6991,9 +6451,7 @@
       "test_resolves": true,
       "example": "ex_dsp_rt",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_rt/main.cpp#rt_cov_usage"
       ],
@@ -7033,9 +6491,7 @@
       "test_resolves": true,
       "example": "ex_dsp_rt",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_rt/main.cpp#rt_averaging_usage"
       ],
@@ -7056,9 +6512,7 @@
       "test_resolves": true,
       "example": "ex_dsp_rt",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_rt/main.cpp#rt_hpi_usage"
       ],
@@ -7079,9 +6533,7 @@
       "test_resolves": true,
       "example": "ex_dsp_rt",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_rt/main.cpp#rt_noise_usage"
       ],
@@ -7121,9 +6573,7 @@
       "test_resolves": true,
       "example": "ex_dsp_rt",
       "example_state": "built",
-      "including_examples": [
-        "ex_dsp_rt"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_dsp_rt/main.cpp#rt_inv_op_usage"
       ],
@@ -7144,9 +6594,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_registry_loader_usage"
       ],
@@ -7167,9 +6615,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_op_schema_validate",
         "ex_mna/main.cpp#mna_op_schema_validate",
@@ -7192,9 +6638,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_op_schema_validate",
         "ex_mna/main.cpp#mna_op_schema_validate",
@@ -7217,9 +6661,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_op_schema_validate",
         "ex_mna/main.cpp#mna_op_schema_validate",
@@ -7242,9 +6684,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_registry_loader_usage"
       ],
@@ -7265,9 +6705,7 @@
       "test_resolves": false,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_fs"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_atlas_lookup_usage"
       ],
@@ -7288,9 +6726,7 @@
       "test_resolves": true,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_fs"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_annotation_read"
       ],
@@ -7311,26 +6747,7 @@
       "test_resolves": false,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_disp_3D",
-        "ex_fs",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_annotation_set_read"
       ],
@@ -7351,9 +6768,7 @@
       "test_resolves": false,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_fs"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_annotation_read"
       ],
@@ -7374,24 +6789,7 @@
       "test_resolves": true,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_fs",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_read_fwd",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_surface_read"
       ],
@@ -7412,24 +6810,7 @@
       "test_resolves": false,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_disp_3D",
-        "ex_fs",
-        "ex_fs_surface",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_surface_set_read"
       ],
@@ -7450,24 +6831,7 @@
       "test_resolves": true,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_fs",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_label_read"
       ],
@@ -7488,9 +6852,7 @@
       "test_resolves": true,
       "example": "ex_fs",
       "example_state": "built",
-      "including_examples": [
-        "ex_fs"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs/main.cpp#fs_label_utils_usage"
       ],
@@ -7532,11 +6894,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api",
-        "ex_read_bem"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_bem_usage"
       ],
@@ -7557,14 +6915,7 @@
       "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_disp_3D",
-        "ex_fwd_api",
-        "ex_interpolation",
-        "ex_mne_api",
-        "ex_read_bem"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_bem_usage"
       ],
@@ -7688,9 +7039,7 @@
       "test_resolves": true,
       "example": "ex_fwd_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fwd_api/main.cpp#compute_fwd_usage"
       ],
@@ -7711,9 +7060,7 @@
       "test_resolves": false,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_compute_forward"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/fwd/forward-solver-settings.mdx",
       "python_equiv": null,
@@ -7753,9 +7100,7 @@
       "test_resolves": false,
       "example": "ex_fwd_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_hpiFit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fwd_api/main.cpp#fwd_coil_set_usage"
       ],
@@ -7797,27 +7142,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_fwd_api",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_minimum_norm_usage"
       ],
@@ -7838,15 +7163,7 @@
       "test_resolves": false,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_api",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#mne_cluster_info_usage"
       ],
@@ -7886,9 +7203,7 @@
       "test_resolves": false,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/fwd/source-patch.mdx",
       "python_equiv": null,
@@ -7907,18 +7222,7 @@
       "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_mne_api",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_source_space_load_surface",
         "ex_mne_api/main.cpp#mne_source_space_filter"
@@ -7940,19 +7244,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_inv_api",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_mne_api",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_source_spaces_usage"
       ],
@@ -7973,17 +7265,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_mne_api",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_source_spaces_usage"
       ],
@@ -8004,10 +7286,7 @@
       "test_resolves": true,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_icp_usage"
       ],
@@ -8028,9 +7307,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_surface_usage"
       ],
@@ -8070,9 +7347,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_morph_map_usage"
       ],
@@ -8093,10 +7368,7 @@
       "test_resolves": false,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_fiff_sniffer",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/fwd/surface-or-volume.mdx",
       "python_equiv": null,
@@ -8115,11 +7387,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_mne_api",
-        "ex_read_bem"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_project_to_surface_usage"
       ],
@@ -8140,9 +7408,7 @@
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_beamformer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_lcmv_usage"
       ],
@@ -8182,9 +7448,7 @@
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_beamformer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_dics_usage"
       ],
@@ -8205,9 +7469,7 @@
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_beamformer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_lcmv_usage"
       ],
@@ -8266,16 +7528,7 @@
       "test_resolves": true,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_disp3d_scene",
-        "ex_inv_dipole_fit",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
       ],
@@ -8296,9 +7549,7 @@
       "test_resolves": true,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_usage"
       ],
@@ -8319,9 +7570,7 @@
       "test_resolves": true,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
@@ -8361,9 +7610,7 @@
       "test_resolves": false,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/inv/dipole-fit-settings.mdx",
       "python_equiv": null,
@@ -8382,9 +7629,7 @@
       "test_resolves": false,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
@@ -8405,9 +7650,7 @@
       "test_resolves": true,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
@@ -8428,9 +7671,7 @@
       "test_resolves": false,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_dipole_fit"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
@@ -8472,10 +7713,7 @@
       "test_resolves": true,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ],
@@ -8496,9 +7734,7 @@
       "test_resolves": false,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_hpi_fit_data_usage"
       ],
@@ -8519,10 +7755,7 @@
       "test_resolves": false,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ],
@@ -8543,10 +7776,7 @@
       "test_resolves": true,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ],
@@ -8567,9 +7797,7 @@
       "test_resolves": true,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_hpi_usage"
       ],
@@ -8590,9 +7818,7 @@
       "test_resolves": true,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage",
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage"
@@ -8614,9 +7840,7 @@
       "test_resolves": false,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage",
         "ex_inv_hpi/main.cpp#inv_sensor_set_usage"
@@ -8638,9 +7862,7 @@
       "test_resolves": false,
       "example": "ex_inv_hpi",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_hpi"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_hpi/main.cpp#inv_signal_model_usage"
       ],
@@ -8661,9 +7883,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_sparse_usage"
       ],
@@ -8684,16 +7904,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_rt",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_minimum_norm_usage",
         "ex_inv_api/main.cpp#mne_inverse_cluster_kernel"
@@ -8715,9 +7926,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_label_time_course_usage"
       ],
@@ -8738,9 +7947,7 @@
       "test_resolves": true,
       "example": "ex_inverse_cmne",
       "example_state": "built",
-      "including_examples": [
-        "ex_inverse_cmne"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inverse_cmne/main.cpp#inv_cmne_usage"
       ],
@@ -8761,9 +7968,7 @@
       "test_resolves": true,
       "example": "ex_inverse_cmne",
       "example_state": "built",
-      "including_examples": [
-        "ex_inverse_cmne"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inverse_cmne/main.cpp#inv_cmne_settings_usage"
       ],
@@ -8784,18 +7989,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_disp_3D",
-        "ex_histogram",
-        "ex_inv_api",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw",
-        "ex_make_inverse_operator"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_minimum_norm_usage"
       ],
@@ -8816,13 +8010,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_histogram",
-        "ex_inverse_mne_raw"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#snr_estimate_usage"
       ],
@@ -8843,9 +8031,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#source_morph_usage"
       ],
@@ -8866,15 +8052,7 @@
       "test_resolves": false,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
@@ -8896,15 +8074,7 @@
       "test_resolves": false,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage",
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
@@ -8926,13 +8096,7 @@
       "test_resolves": false,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_pwl_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
       ],
@@ -8953,11 +8117,7 @@
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_inv_beamformer",
-        "ex_inverse_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_rap_music_usage"
       ],
@@ -8978,9 +8138,7 @@
       "test_resolves": true,
       "example": "ex_inv_beamformer",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_beamformer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_beamformer/main.cpp#inv_trap_music_usage"
       ],
@@ -9001,9 +8159,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_resolution_matrix_usage",
         "ex_inv_api/main.cpp#mne_cortical_map_usage",
@@ -9068,29 +8224,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_dsp_analysis",
-        "ex_histogram",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_cmne",
-        "ex_inverse_mne",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_minimum_norm_usage",
         "ex_inv_api/main.cpp#inv_source_estimate_io_usage"
@@ -9112,9 +8246,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_source_estimate_token_usage",
         "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
@@ -9136,9 +8268,7 @@
       "test_resolves": false,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_source_estimate_token_usage",
         "ex_inv_api/main.cpp#inv_source_estimate_token_usage"
@@ -9160,9 +8290,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_gamma_map_usage"
       ],
@@ -9183,9 +8311,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_sparse_usage"
       ],
@@ -9206,9 +8332,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_tf_mxne_usage",
         "ex_inv_api/main.cpp#inv_tf_mxne_usage"
@@ -9230,9 +8354,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_tf_mxne_usage",
         "ex_inv_api/main.cpp#inv_tf_mxne_usage"
@@ -9254,9 +8376,7 @@
       "test_resolves": false,
       "example": "ex_mne_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mne_api/main.cpp#mne_sss_data_usage"
       ],
@@ -9277,9 +8397,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_vector_source_estimate_usage"
       ],
@@ -9300,9 +8418,7 @@
       "test_resolves": true,
       "example": "ex_inv_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_inv_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_inv_api/main.cpp#inv_volume_source_estimate_usage"
       ],
@@ -9323,9 +8439,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#brain_vision_metadata",
         "ex_bids/main.cpp#brain_vision_metadata",
@@ -9348,9 +8462,7 @@
       "test_resolves": false,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#brain_vision_metadata",
         "ex_bids/main.cpp#brain_vision_metadata",
@@ -9373,9 +8485,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#brain_vision_metadata",
         "ex_bids/main.cpp#brain_vision_metadata",
@@ -9398,9 +8508,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#edf_channel_info",
         "ex_bids/main.cpp#edf_reader_usage"
@@ -9422,9 +8530,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#edf_channel_info",
         "ex_bids/main.cpp#edf_reader_usage"
@@ -9446,9 +8552,7 @@
       "test_resolves": false,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_data_ref_usage"
       ],
@@ -9469,9 +8573,7 @@
       "test_resolves": false,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_dir_entry_usage",
         "ex_fiff_structure/main.cpp#fiff_raw_dir_usage"
@@ -9493,9 +8595,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_stream_usage",
         "ex_fiff_api/main.cpp#fiff_explain_usage"
@@ -9517,9 +8617,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_explain_usage"
       ],
@@ -9540,11 +8638,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_io_usage"
       ],
@@ -9565,9 +8659,7 @@
       "test_resolves": false,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_file_sharer_usage"
       ],
@@ -9588,10 +8680,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_stream_usage"
       ],
@@ -9612,9 +8701,7 @@
       "test_resolves": false,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_raw_dir_usage"
       ],
@@ -9635,38 +8722,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_record",
-        "ex_averaging",
-        "ex_cancel_noise",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_disp",
-        "ex_dsp_maxwell",
-        "ex_dsp_rt",
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_structure",
-        "ex_filtering",
-        "ex_fwd_api",
-        "ex_hpiFit",
-        "ex_inv_hpi",
-        "ex_inverse_mne_raw",
-        "ex_make_layout",
-        "ex_mne_api",
-        "ex_read_epochs",
-        "ex_read_raw",
-        "ex_read_write_raw",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/io/fiff-raw-source.mdx",
       "python_equiv": null,
@@ -9685,9 +8741,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_sparse_matrix_usage"
       ],
@@ -9708,12 +8762,7 @@
       "test_resolves": true,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api",
-        "ex_fiff_sniffer",
-        "ex_fiff_structure",
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_stream_usage"
       ],
@@ -9734,9 +8783,7 @@
       "test_resolves": false,
       "example": "ex_fiff_api",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_api/main.cpp#fiff_stream_usage"
       ],
@@ -9757,9 +8804,7 @@
       "test_resolves": false,
       "example": "ex_fiff_structure",
       "example_state": "built",
-      "including_examples": [
-        "ex_fiff_structure"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_dir_entry_usage"
       ],
@@ -9780,9 +8825,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#edf_reader_usage",
         "ex_bids/main.cpp#read_raw_usage"
@@ -9804,9 +8847,7 @@
       "test_resolves": true,
       "example": "ex_bids",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_bids/main.cpp#edf_reader_usage",
         "ex_bids/main.cpp#read_raw_usage"
@@ -9828,9 +8869,7 @@
       "test_resolves": true,
       "example": "ex_lsl",
       "example_state": "built",
-      "including_examples": [
-        "ex_lsl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_lsl/main.cpp#lsl_channel_description_usage",
         "ex_lsl/main.cpp#lsl_stream_outlet_usage"
@@ -9852,9 +8891,7 @@
       "test_resolves": true,
       "example": "ex_lsl",
       "example_state": "built",
-      "including_examples": [
-        "ex_lsl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_lsl/main.cpp#lsl_channel_description_usage",
         "ex_lsl/main.cpp#lsl_stream_outlet_usage"
@@ -9876,9 +8913,7 @@
       "test_resolves": true,
       "example": "ex_lsl",
       "example_state": "built",
-      "including_examples": [
-        "ex_lsl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_lsl/main.cpp#lsl_stream_inlet_usage",
         "ex_lsl/main.cpp#lsl_resolve_stream_usage"
@@ -9900,9 +8935,7 @@
       "test_resolves": true,
       "example": "ex_lsl",
       "example_state": "built",
-      "including_examples": [
-        "ex_lsl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_lsl/main.cpp#lsl_stream_outlet_usage"
       ],
@@ -9923,9 +8956,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#kmeans_calculate"
       ],
@@ -9946,12 +8977,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_inverse_mne_raw",
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#linalg_usage"
       ],
@@ -9972,9 +8998,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#mat_file_usage"
       ],
@@ -9995,9 +9019,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#mat_file_usage"
       ],
@@ -10018,13 +9040,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_hpiFit",
-        "ex_inv_hpi",
-        "ex_math",
-        "ex_pybridge",
-        "ex_read_fwd"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#matrix_io_usage"
       ],
@@ -10045,10 +9061,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_math",
-        "ex_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#multitaper_psd"
       ],
@@ -10069,10 +9082,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_histogram",
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#numerics_rescale"
       ],
@@ -10093,9 +9103,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#simplex_minimize"
       ],
@@ -10116,9 +9124,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_math"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#sphere_fit"
       ],
@@ -10139,10 +9145,7 @@
       "test_resolves": true,
       "example": "ex_math",
       "example_state": "built",
-      "including_examples": [
-        "ex_math",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_math/main.cpp#warp_calculate"
       ],
@@ -10184,9 +9187,7 @@
       "test_resolves": true,
       "example": "ex_decoding",
       "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_decoding/main.cpp#csp_fit_transform"
       ],
@@ -10207,9 +9208,7 @@
       "test_resolves": true,
       "example": "ex_decoding",
       "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_decoding/main.cpp#ica_label_classify"
       ],
@@ -10230,9 +9229,7 @@
       "test_resolves": true,
       "example": "ex_decoding",
       "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_decoding/main.cpp#spoc_fit_transform"
       ],
@@ -10253,9 +9250,7 @@
       "test_resolves": true,
       "example": "ex_decoding",
       "example_state": "built",
-      "including_examples": [
-        "ex_decoding"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_decoding/main.cpp#ssd_fit_transform"
       ],
@@ -10276,9 +9271,7 @@
       "test_resolves": true,
       "example": "ex_ml",
       "example_state": "built",
-      "including_examples": [
-        "ex_ml"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ml/main.cpp#inference_backend_usage"
       ],
@@ -10299,9 +9292,7 @@
       "test_resolves": true,
       "example": "ex_ml",
       "example_state": "built",
-      "including_examples": [
-        "ex_ml"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ml/main.cpp#onnx_model_usage"
       ],
@@ -10322,9 +9313,7 @@
       "test_resolves": true,
       "example": "ex_ml",
       "example_state": "built",
-      "including_examples": [
-        "ex_ml"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ml/main.cpp#tensor_usage"
       ],
@@ -10345,9 +9334,7 @@
       "test_resolves": true,
       "example": "ex_ml",
       "example_state": "built",
-      "including_examples": [
-        "ex_ml"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ml/main.cpp#model_trainer_usage"
       ],
@@ -10368,9 +9355,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_project_save"
       ],
@@ -10412,9 +9397,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_param_tree_binding"
       ],
@@ -10435,9 +9418,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_graph_build"
       ],
@@ -10521,9 +9502,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_project_save"
       ],
@@ -10565,9 +9544,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage",
@@ -10591,9 +9568,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage",
@@ -10617,9 +9592,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage",
@@ -10643,9 +9616,7 @@
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage",
@@ -10732,9 +9703,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#cor_fiff_writer_write"
       ],
@@ -10755,9 +9724,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#freesurfer_cor_reader_read"
       ],
@@ -10778,9 +9745,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#mgh_reader_read"
       ],
@@ -10801,9 +9766,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#mri_slicer_usage",
         "ex_mri/main.cpp#mri_slicer_usage"
@@ -10825,9 +9788,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#mri_slicer_usage",
         "ex_mri/main.cpp#mri_slicer_usage"
@@ -10849,10 +9810,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api",
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#freesurfer_cor_reader_read",
         "ex_mri/main.cpp#mri_volume_read"
@@ -10874,10 +9832,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api",
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#freesurfer_cor_reader_read",
         "ex_mri/main.cpp#mri_volume_read"
@@ -10899,9 +9854,7 @@
       "test_resolves": false,
       "example": "ex_mri",
       "example_state": "built",
-      "including_examples": [
-        "ex_mri"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_mri/main.cpp#nifti_reader_read"
       ],
@@ -10922,9 +9875,7 @@
       "test_resolves": true,
       "example": "ex_network",
       "example_state": "built",
-      "including_examples": [
-        "ex_network"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_network/main.cpp#tcp_server_usage"
       ],
@@ -10945,9 +9896,7 @@
       "test_resolves": true,
       "example": "ex_network",
       "example_state": "built",
-      "including_examples": [
-        "ex_network"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_network/main.cpp#tcp_usage"
       ],
@@ -10968,9 +9917,7 @@
       "test_resolves": true,
       "example": "ex_network",
       "example_state": "built",
-      "including_examples": [
-        "ex_network"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_network/main.cpp#udp_reply_usage",
         "ex_network/main.cpp#udp_usage"
@@ -10992,9 +9939,7 @@
       "test_resolves": true,
       "example": "ex_network",
       "example_state": "built",
-      "including_examples": [
-        "ex_network"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_network/main.cpp#udp_reply_usage",
         "ex_network/main.cpp#udp_usage"
@@ -11016,9 +9961,7 @@
       "test_resolves": true,
       "example": "ex_pybridge",
       "example_state": "built",
-      "including_examples": [
-        "ex_pybridge"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_pybridge/main.cpp#python_runner_usage",
         "ex_pybridge/main.cpp#python_runner_usage",
@@ -11041,9 +9984,7 @@
       "test_resolves": true,
       "example": "ex_pybridge",
       "example_state": "built",
-      "including_examples": [
-        "ex_pybridge"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_pybridge/main.cpp#python_runner_usage",
         "ex_pybridge/main.cpp#python_runner_usage",
@@ -11066,9 +10007,7 @@
       "test_resolves": true,
       "example": "ex_pybridge",
       "example_state": "built",
-      "including_examples": [
-        "ex_pybridge"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_pybridge/main.cpp#python_runner_usage",
         "ex_pybridge/main.cpp#python_runner_usage",
@@ -11091,9 +10030,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#adjacency_usage"
       ],
@@ -11114,9 +10051,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#cluster_permutation_test_usage"
       ],
@@ -11137,9 +10072,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#stats_cov_templates_usage",
         "ex_stats/main.cpp#stats_cov_templates_usage",
@@ -11162,9 +10095,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#stats_cov_templates_usage",
         "ex_stats/main.cpp#stats_cov_templates_usage",
@@ -11187,9 +10118,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#stats_cov_templates_usage",
         "ex_stats/main.cpp#stats_cov_templates_usage",
@@ -11212,9 +10141,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#f_test_usage"
       ],
@@ -11235,9 +10162,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#multiple_comparison_correction_usage"
       ],
@@ -11258,9 +10183,7 @@
       "test_resolves": true,
       "example": "ex_stats",
       "example_state": "built",
-      "including_examples": [
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_stats/main.cpp#t_test_usage"
       ],
@@ -11319,23 +10242,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_coreg",
-        "ex_disp_3D",
-        "ex_fs_surface",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/brain-tree-model.mdx",
       "python_equiv": null,
@@ -11373,10 +10280,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_coreg",
-        "ex_disp_3D"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/bem-tree-item.mdx",
       "python_equiv": null,
@@ -11395,10 +10299,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_coreg",
-        "ex_disp_3D"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/digitizer-set-tree-item.mdx",
       "python_equiv": null,
@@ -11455,10 +10356,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/network-tree-item.mdx",
       "python_equiv": null,
@@ -11534,9 +10432,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#slice_object_usage"
       ],
@@ -11557,9 +10453,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#video_overlay_usage"
       ],
@@ -11580,9 +10474,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
       ],
@@ -11641,23 +10533,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_coreg",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_view_usage"
       ],
@@ -11741,9 +10617,7 @@
       "test_resolves": true,
       "example": "ex_fs_surface",
       "example_state": "built",
-      "including_examples": [
-        "ex_fs_surface"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_fs_surface/main.cpp#brain_window_usage"
       ],
@@ -11764,9 +10638,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#multi_view_layout_usage"
       ],
@@ -11825,11 +10697,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/panel-widget.mdx",
       "python_equiv": null,
@@ -11848,9 +10716,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/render-surface-view.mdx",
       "python_equiv": null,
@@ -11907,9 +10773,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#plot_usage"
       ],
@@ -11930,9 +10794,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#filter_plot_usage"
       ],
@@ -11953,14 +10815,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_metrics",
-        "ex_disp",
-        "ex_disp_plots",
-        "ex_dsp_spectral",
-        "ex_read_epochs"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#image_sc_usage"
       ],
@@ -11981,25 +10836,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_oddball",
-        "ex_acq_record",
-        "ex_acq_scope",
-        "ex_averaging",
-        "ex_connectivity_metrics",
-        "ex_disp",
-        "ex_disp_plots",
-        "ex_dsp_filter",
-        "ex_dsp_spectral",
-        "ex_histogram",
-        "ex_inverse_cmne",
-        "ex_inverse_mne",
-        "ex_read_epochs",
-        "ex_read_evoked",
-        "ex_read_raw",
-        "ex_spectral",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#figure_export"
       ],
@@ -12039,10 +10876,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_disp_plots",
-        "ex_histogram"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/qt-text-metrics.mdx",
       "python_equiv": null,
@@ -12061,9 +10895,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#svg_export"
       ],
@@ -12084,20 +10916,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_oddball",
-        "ex_acq_record",
-        "ex_averaging",
-        "ex_connectivity_metrics",
-        "ex_disp_plots",
-        "ex_dsp_filter",
-        "ex_dsp_spectral",
-        "ex_inverse_cmne",
-        "ex_inverse_mne",
-        "ex_read_evoked",
-        "ex_read_raw",
-        "ex_spectral"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#line_plot_usage"
       ],
@@ -12118,11 +10937,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_disp",
-        "ex_disp_plots"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#plot_usage"
       ],
@@ -12143,12 +10958,7 @@
       "test_resolves": true,
       "example": "ex_disp_plots",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_disp",
-        "ex_disp_plots",
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp_plots/main.cpp#tf_plot_usage"
       ],
@@ -12245,9 +11055,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/channel-data-model.mdx",
       "python_equiv": null,
@@ -12266,9 +11074,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz-qt/channel-display-info.mdx",
       "python_equiv": null,
@@ -12496,9 +11302,7 @@
       "test_resolves": false,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#sdl_host_usage"
       ],
@@ -12519,10 +11323,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_read_fwd_disp_3D"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#data_loader_usage"
       ],
@@ -12543,37 +11344,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_coreg",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_fiff_api",
-        "ex_fs",
-        "ex_fs_surface",
-        "ex_fwd_api",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_read_bem",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#brain_snapshot_usage"
       ],
@@ -12689,37 +11460,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_coreg",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_fiff_api",
-        "ex_fs",
-        "ex_fs_surface",
-        "ex_fwd_api",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_read_bem",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_surface_usage",
         "ex_disp3d_scene/main.cpp#brain_surface_usage"
@@ -12741,37 +11482,7 @@
       "test_resolves": false,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_coreg",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_fiff_api",
-        "ex_fs",
-        "ex_fs_surface",
-        "ex_fwd_api",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_mne_api",
-        "ex_read_bem",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#brain_surface_usage",
         "ex_disp3d_scene/main.cpp#brain_surface_usage"
@@ -12793,15 +11504,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_disp3d_scene",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#dipole_object_usage"
       ],
@@ -12822,10 +11525,7 @@
       "test_resolves": false,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_ieeg"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#electrode_object_usage"
       ],
@@ -12846,10 +11546,7 @@
       "test_resolves": false,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_interpolation"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#geometry_info_usage"
       ],
@@ -12870,10 +11567,7 @@
       "test_resolves": false,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_interpolation"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#interpolation_usage"
       ],
@@ -12894,18 +11588,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_coreg",
-        "ex_disp3d_scene",
-        "ex_fiff_api",
-        "ex_fwd_api",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_beamformer",
-        "ex_mne_api",
-        "ex_read_fwd_disp_3D",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#mesh_factory_usage"
       ],
@@ -12926,11 +11609,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#network_object_usage"
       ],
@@ -12972,9 +11651,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#polyline_object_usage"
       ],
@@ -12995,9 +11672,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#render_streams_usage",
         "ex_disp3d_scene/main.cpp#render_streams_usage",
@@ -13020,9 +11695,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#render_streams_usage",
         "ex_disp3d_scene/main.cpp#render_streams_usage",
@@ -13045,9 +11718,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#render_streams_usage",
         "ex_disp3d_scene/main.cpp#render_streams_usage",
@@ -13114,12 +11785,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_disp3d_scene",
-        "ex_evoked_grad_amp",
-        "ex_fwd_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#sensor_field_mapper_usage"
       ],
@@ -13140,9 +11806,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#source_estimate_overlay_usage"
       ],
@@ -13353,9 +12017,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#view_state_usage",
         "ex_disp3d_scene/main.cpp#view_state_usage"
@@ -13377,9 +12039,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#view_state_usage",
         "ex_disp3d_scene/main.cpp#view_state_usage"
@@ -13401,9 +12061,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#average_layout_usage"
       ],
@@ -13464,10 +12122,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots",
-        "ex_fs"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13507,9 +12162,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_find_evoked"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13530,56 +12183,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_base",
-        "ex_channels",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_coreg",
-        "ex_decoding",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_disp_plots",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_find_evoked",
-        "ex_fs",
-        "ex_fwd_api",
-        "ex_histogram",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inv_hpi",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_make_inverse_operator",
-        "ex_make_layout",
-        "ex_math",
-        "ex_mne_api",
-        "ex_mri",
-        "ex_read_bem",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_read_write_raw",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13600,22 +12204,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13636,22 +12225,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13672,22 +12246,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13708,22 +12267,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13744,22 +12288,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13780,22 +12309,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13816,22 +12330,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13852,22 +12351,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13888,22 +12372,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13924,22 +12393,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_decoding",
-        "ex_hpiFit",
-        "ex_inv_dipole_fit",
-        "ex_math",
-        "ex_mne_api",
-        "ex_network",
-        "ex_report",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -13960,72 +12414,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_base",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_coreg",
-        "ex_decoding",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_dsp_analysis",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_dsp_preprocessing",
-        "ex_dsp_rt",
-        "ex_evoked_grad_amp",
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_fiff_structure",
-        "ex_filtering",
-        "ex_find_evoked",
-        "ex_fs",
-        "ex_fs_surface",
-        "ex_fwd_api",
-        "ex_hpiFit",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inv_dipole_fit",
-        "ex_inv_hpi",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_lsl",
-        "ex_make_inverse_operator",
-        "ex_make_layout",
-        "ex_math",
-        "ex_ml",
-        "ex_mna",
-        "ex_mne_api",
-        "ex_mri",
-        "ex_network",
-        "ex_pybridge",
-        "ex_read_bem",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_read_write_raw",
-        "ex_report",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_stats",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#figure_writer_usage"
       ],
@@ -14065,10 +12454,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_filtering",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#filter_response_usage"
       ],
@@ -14110,71 +12496,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_base",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_coreg",
-        "ex_decoding",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_dsp_analysis",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_dsp_preprocessing",
-        "ex_dsp_rt",
-        "ex_evoked_grad_amp",
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_fiff_structure",
-        "ex_filtering",
-        "ex_find_evoked",
-        "ex_fs",
-        "ex_fwd_api",
-        "ex_hpiFit",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_beamformer",
-        "ex_inv_dipole_fit",
-        "ex_inv_hpi",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_lsl",
-        "ex_make_inverse_operator",
-        "ex_make_layout",
-        "ex_math",
-        "ex_ml",
-        "ex_mna",
-        "ex_mne_api",
-        "ex_mri",
-        "ex_network",
-        "ex_pybridge",
-        "ex_read_bem",
-        "ex_read_fwd",
-        "ex_read_fwd_disp_3D",
-        "ex_read_write_raw",
-        "ex_report",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_stats",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#font_library_usage"
       ],
@@ -14258,69 +12580,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_acq_performance",
-        "ex_acq_polhemus",
-        "ex_base",
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_channels",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_clustered_inverse_pwl_rap_music_raw",
-        "ex_clustered_inverse_rap_music_raw",
-        "ex_compute_forward",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_connectivity_performance",
-        "ex_coreg",
-        "ex_decoding",
-        "ex_disp3d_scene",
-        "ex_disp_3D",
-        "ex_dsp_analysis",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_dsp_preprocessing",
-        "ex_dsp_rt",
-        "ex_evoked_grad_amp",
-        "ex_fiff_api",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_fiff_structure",
-        "ex_filtering",
-        "ex_find_evoked",
-        "ex_fs",
-        "ex_fwd_api",
-        "ex_hpiFit",
-        "ex_ieeg",
-        "ex_interpolation",
-        "ex_inv_api",
-        "ex_inv_dipole_fit",
-        "ex_inv_hpi",
-        "ex_inverse_mne_raw",
-        "ex_inverse_pwl_rap_music",
-        "ex_inverse_rap_music",
-        "ex_lsl",
-        "ex_make_layout",
-        "ex_math",
-        "ex_ml",
-        "ex_mna",
-        "ex_mne_api",
-        "ex_mri",
-        "ex_network",
-        "ex_pybridge",
-        "ex_read_bem",
-        "ex_read_fwd_disp_3D",
-        "ex_read_write_raw",
-        "ex_report",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_scene_sdl",
-        "ex_st_clustered_inverse_pwl_rap_music",
-        "ex_stats",
-        "ex_warp"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#font_library_usage"
       ],
@@ -14398,12 +12658,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_dsp_analysis",
-        "ex_stats"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -14424,37 +12679,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_bids",
-        "ex_cancel_noise",
-        "ex_clustered_inverse_mne",
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity_performance",
-        "ex_decoding",
-        "ex_disp_3D",
-        "ex_dsp_analysis",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_dsp_preprocessing",
-        "ex_dsp_rt",
-        "ex_fiff_structure",
-        "ex_hpiFit",
-        "ex_ieeg",
-        "ex_inv_api",
-        "ex_inv_dipole_fit",
-        "ex_inverse_mne_raw",
-        "ex_lsl",
-        "ex_math",
-        "ex_ml",
-        "ex_mna",
-        "ex_mne_api",
-        "ex_network",
-        "ex_pybridge",
-        "ex_report",
-        "ex_roi_clustered_inverse_pwl_rap_music",
-        "ex_scene",
-        "ex_st_clustered_inverse_pwl_rap_music"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -14475,9 +12700,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage",
         "ex_scene/main.cpp#scene_usage"
@@ -14518,10 +12741,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_make_layout",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#sensor_layout_usage"
       ],
@@ -14582,10 +12802,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp_plots",
-        "ex_histogram"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage"
       ],
@@ -14701,10 +12918,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_report",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage",
         "ex_scene/main.cpp#scene_usage"
@@ -14768,9 +12982,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage",
         "ex_scene/main.cpp#scene_usage"
@@ -14792,9 +13004,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#scene_usage",
         "ex_scene/main.cpp#scene_usage"
@@ -14835,9 +13045,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#topo_map_usage",
         "ex_scene/main.cpp#topo_map_usage"
@@ -14859,9 +13067,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#topo_map_usage",
         "ex_scene/main.cpp#topo_map_usage"
@@ -14883,12 +13089,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_compute_forward",
-        "ex_evoked_grad_amp",
-        "ex_fwd_api",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#topo_map_usage"
       ],
@@ -14930,9 +13131,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#settings_form_usage"
       ],
@@ -14953,9 +13152,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#settings_form_usage"
       ],
@@ -14976,9 +13173,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#settings_form_usage"
       ],
@@ -15626,10 +13821,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#view_state_usage",
         "ex_disp3d_scene/main.cpp#view_state_usage"
@@ -15651,10 +13843,7 @@
       "test_resolves": true,
       "example": "ex_disp3d_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_disp3d_scene",
-        "ex_scene"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_disp3d_scene/main.cpp#view_state_usage",
         "ex_disp3d_scene/main.cpp#view_state_usage"
@@ -15676,10 +13865,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#trace_browser_client_usage"
       ],
@@ -15700,9 +13886,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#trace_view_client_usage"
       ],
@@ -15877,9 +14061,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#average_layout_panel_usage",
         "ex_scene_sdl/main.cpp#average_layout_panel_usage"
@@ -15901,9 +14083,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#average_layout_panel_usage",
         "ex_scene_sdl/main.cpp#average_layout_panel_usage"
@@ -16001,9 +14181,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#channel_selection_panel_usage"
       ],
@@ -16024,10 +14202,7 @@
       "test_resolves": true,
       "example": "ex_scene",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene",
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene/main.cpp#panel_usage"
       ],
@@ -16048,10 +14223,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_connectivity",
-        "ex_connectivity_comparison"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/connectivity-panel.mdx",
       "python_equiv": null,
@@ -16146,9 +14318,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#average_layout_panel_usage"
       ],
@@ -16207,9 +14377,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#form_view_usage"
       ],
@@ -16346,9 +14514,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/projectors-panel.mdx",
       "python_equiv": null,
@@ -16405,9 +14571,7 @@
       "test_resolves": true,
       "example": "ex_scene_sdl",
       "example_state": "built",
-      "including_examples": [
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_scene_sdl/main.cpp#spectrum_panel_usage"
       ],
@@ -16447,9 +14611,7 @@
       "test_resolves": true,
       "example": "ex_tf_plot",
       "example_state": "built",
-      "including_examples": [
-        "ex_tf_plot"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_tf_plot/main.cpp#time_frequency_panel_usage"
       ],
@@ -16489,9 +14651,7 @@
       "test_resolves": true,
       "example": "ex_report",
       "example_state": "built",
-      "including_examples": [
-        "ex_report"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_report/main.cpp#report_usage"
       ],
@@ -16873,16 +15033,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw",
-        "ex_scene_sdl"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-buffer.mdx",
       "python_equiv": null,
@@ -16901,15 +15052,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-draw.mdx",
       "python_equiv": null,
@@ -16928,15 +15071,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-geometry.mdx",
       "python_equiv": null,
@@ -16955,15 +15090,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-style.mdx",
       "python_equiv": null,
@@ -16982,15 +15109,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-uniforms.mdx",
       "python_equiv": null,
@@ -17009,15 +15128,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-markers.mdx",
       "python_equiv": null,
@@ -17074,15 +15185,7 @@
       "test_resolves": true,
       "example": null,
       "example_state": "none",
-      "including_examples": [
-        "ex_acq_devices",
-        "ex_dsp_artifacts",
-        "ex_dsp_maxwell",
-        "ex_fiff_io",
-        "ex_fiff_sniffer",
-        "ex_filtering",
-        "ex_read_write_raw"
-      ],
+      "including_examples": [],
       "snippets": [],
       "api_page": "doc/website/docs/api/viz/trace-view.mdx",
       "python_equiv": null,

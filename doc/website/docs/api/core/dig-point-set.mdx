@@ -9,7 +9,9 @@ sidebar_position: 18
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/dig_point_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/dig_point_set.h)
 
-`#include <mne/core/dig_point_set.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/dig_point_set.h>`
 
 ```cpp
 class mne::DigPointSet
@@ -219,11 +221,24 @@ Moves every point that shares the frame of the LPA, nasion and RPA points into t
 
 ## Used in examples
 
+### [ex_coreg](../../examples/fwd/ex_coreg.mdx)
+
+Coregistration workflow: fit digitizer points to the head surface with ICP.
+
+````cpp title="src/examples/ex_coreg/main.cpp, line 267"
+// read digitizer data
+const DigPointSet dig = read_dig_fif(parser.value(digOption).toStdString()).value();
+DigPointSet digSetSrc = dig.pick_types({FIFFV_POINT_CARDINAL}); // Fiducials Head-Space
+DigPointSet digSetDst = digSetSrc;
+digSetDst.apply_transform(transHeadMriRef);
+DigPointSet digSetHsp = dig.pick_types({FIFFV_POINT_CARDINAL, FIFFV_POINT_HPI, FIFFV_POINT_EXTRA, FIFFV_POINT_EEG}); // Head shape points Head-Space
+````
+
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 252"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 219"
 const DigPointSet& digitizer = info.dig;                             // 146 points in head coordinates
 DigPointSet cardinal = digitizer.pick_types({FIFFV_POINT_CARDINAL}); // LPA, nasion, RPA
 // mne: 146 points; dig[0] = LPA at (-0.0713766, 0, 5.1e-9)
@@ -235,20 +250,12 @@ ok &= expect(digitizer.size() == 146 && cardinal.size() == 3 && cardinal[0].iden
 
 Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
 
-````cpp title="src/examples/ex_disp_3D/main.cpp, line 559"
+````cpp title="src/examples/ex_disp_3D/main.cpp, line 540"
 // Read and show digitizer points
 DigPointSet t_Dig = read_dig_fif((QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-ave.fif").toStdString()).value();
 ````
 
-### [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx)
-
-Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
-
-````cpp title="src/examples/ex_hpiFit/main.cpp, line 281"
-std::vector<double> vecError(lFreqs.size());
-VectorXd vecGoF;
-DigPointSet fittedPointSet;
-````
+Also used in [ex_hpiFit](../../examples/inv/ex_hpiFit.mdx).
 
 ## Authors of this file
 

@@ -9,7 +9,9 @@ sidebar_position: 5
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_block.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_block.h)
 
-`#include <mne/acq/sample_block.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/sample_block.h>`
 
 ```cpp
 class mne::SampleBlock
@@ -112,7 +114,7 @@ classDiagram
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 389"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 388"
 const SampleBlock& samples = **view;
 const std::size_t n = samples.sampleCount();
 if (n == 0 || !decode(samples, StridedMatrixRef<float>::columnMajor(ecog.block.data(), ecog.frame, n)).ok()) {
@@ -133,7 +135,7 @@ ecog.received = s;
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 275"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 268"
 const SampleBlock& block = **view;
 std::vector<float> frames(kWidth * block.sampleCount());
 if (!decode(block, StridedMatrixRef<float>::columnMajor(frames.data(), kWidth, block.sampleCount())).ok()) {

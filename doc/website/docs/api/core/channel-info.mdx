@@ -9,7 +9,9 @@ sidebar_position: 12
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/channel_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/channel_info.h)
 
-`#include <mne/core/channel_info.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/channel_info.h>`
 
 ```cpp
 class mne::ChannelInfo
@@ -117,7 +119,7 @@ Formerly mne_check_chinfo (MNE C).
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 119"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 106"
 sphere->setTissueType(viz::BrainSurface::TissueSkin);
 snapshot.set_surface("bem_head", sphere);
 int magnetometers = 0;
@@ -138,7 +140,7 @@ for (const ChannelInfo& ch : info.chs) {
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 133"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 100"
 eeg.reserve(info.chs.size());
 Eigen::Vector3f center = Eigen::Vector3f::Zero();
 int magnetometers = 0;
@@ -159,7 +161,7 @@ for (const ChannelInfo& ch : info.chs) {
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 228"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 215"
  *
  * @return 0 for a planar gradiometer, 1 for a magnetometer, 2 for an EEG electrode, -1 otherwise.
  */

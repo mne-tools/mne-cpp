@@ -9,7 +9,9 @@ sidebar_position: 51
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/source_token.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/source_token.h)
 
-`#include <mne/inv/source_token.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/source_token.h>`
 
 ```cpp
 struct mne::SourceToken
@@ -76,7 +78,7 @@ const SourceEstimate fromTokenStream = fromTokens(tokens);
 
 Inverse library: minimum-norm estimates, resolution matrices, label time courses, sparse solvers and source-estimate I/O.
 
-````cpp title="src/examples/ex_inv_api/main.cpp, line 557"
+````cpp title="src/examples/ex_inv_api/main.cpp, line 532"
 SourceTokenizeOptions options; // at most 5 sources and 10 samples; values travel as float
 options.maxSources = 5;
 options.maxTimePoints = 10;

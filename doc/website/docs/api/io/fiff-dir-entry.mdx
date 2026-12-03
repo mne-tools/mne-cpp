@@ -9,7 +9,9 @@ sidebar_position: 20
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_dir_entry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_dir_entry.h)
 
-`#include <mne/io/fiff_dir_entry.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_dir_entry.h>`
 
 ```cpp
 struct mne::FIFFDirEntry
@@ -61,7 +63,7 @@ const FIFFDirEntry firstBuffer = rawdir.front().ent;
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 118"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 105"
 int samples = 0;
 for (const FIFFRawDir& buffer : rawdir)
     samples += buffer.nsamp;
@@ -75,7 +77,7 @@ ok &= expect(rawdir.size() == 2 && samples == 6007 && rawdir.front().first == 12
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 264"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 253"
 int firstSample = 0;
 bool integers = true;
 for (const FIFFDirEntry& entry : blocks.front()->dir) {

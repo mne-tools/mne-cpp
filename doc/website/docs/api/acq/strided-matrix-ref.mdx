@@ -9,7 +9,9 @@ sidebar_position: 37
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_convert.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_convert.h)
 
-`#include <mne/acq/sample_convert.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/sample_convert.h>`
 
 ```cpp
 template <typename T>
@@ -150,7 +152,7 @@ Live multi-channel, multi-rate scope of a streaming source with a closed-loop st
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 389"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 388"
 const SampleBlock& samples = **view;
 const std::size_t n = samples.sampleCount();
 if (n == 0 || !decode(samples, StridedMatrixRef<float>::columnMajor(ecog.block.data(), ecog.frame, n)).ok()) {
@@ -171,7 +173,7 @@ ecog.received = s;
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 557"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 553"
                 // encode() handles a pulse that crosses the end of the ring (two parts).
                 SampleConvertOptions raw;
                 raw.scaling = SampleScaling::Raw;

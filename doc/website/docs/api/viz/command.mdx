@@ -9,7 +9,9 @@ sidebar_position: 23
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/display_list.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/display_list.h)
 
-`#include <mne/viz/display_list.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/display_list.h>`
 
 ```cpp
 struct mne::viz::Command
@@ -29,7 +31,7 @@ No example of its own: One recorded drawing call of a DisplayList, built by Canv
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 686"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 672"
     const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
@@ -46,7 +48,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 878"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 874"
     figure.background = figure.background ? figure.background : panel.background;
     const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
@@ -64,7 +66,7 @@ Closed-loop acquisition and stimulation with mne_acq, and its sustained throughp
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 77"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 70"
     figure.background = figure.background ? figure.background : panel.background;
     const viz::Affine2D shift = viz::Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());

@@ -9,7 +9,9 @@ sidebar_position: 34
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/covariance_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/covariance_stream.h)
 
-`#include <mne/engine/covariance_stream.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/covariance_stream.h>`
 
 <Connections topics={["real-time"]} context="api" current="CovarianceStream" />
 
@@ -83,7 +85,7 @@ Forgets every sample.
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 178"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 164"
 CovarianceStream rtCov(*info); // every sample counts the same; CovarianceStream(*info, 2.0) forgets with a 2 s half-life
 for (int start = 0; start < covData.cols(); start += 1000) {
     rtCov.update(covData.middleCols(start, 1000));

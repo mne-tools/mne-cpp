@@ -9,7 +9,9 @@ sidebar_position: 3
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_file.h)
 
-`#include <mne/mna/mna_file.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/mna_file.h>`
 
 ```cpp
 class mne::MnaFile
@@ -91,7 +93,7 @@ const Expected<Project> fromCbor = Project::read(cborPath);
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 240"
+````cpp title="src/examples/ex_mna/main.cpp, line 230"
     fromJson->pipeline[2].verification.post_results.front().message == verdict.message && report.language == "python" &&
     fromJson->pipeline.size() == 3 && fromCbor->pipeline.size() == 3 && fromCbor->pipeline[1].inputs[0].source_node_id == "source" &&
     fromJson->pipeline[1].attributes["gain"].to_double() == 2.0,

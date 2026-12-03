@@ -9,7 +9,9 @@ sidebar_position: 26
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Core Library &nbsp;·&nbsp; **Source:** [`core/named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/core/named_matrix.h)
 
-`#include <mne/core/named_matrix.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/named_matrix.h>`
 
 ```cpp
 class mne::NamedMatrix
@@ -95,7 +97,7 @@ Transpose a named matrix ([`NamedMatrix`](/docs/api/core/named-matrix)).
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 305"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 272"
 Projection::activate_projs(projs);
 ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.data.ncol == 102 && projs[0].active,
              "Projection/NamedMatrix: PCA-v1 is 1 x 102 and inactive until activated");

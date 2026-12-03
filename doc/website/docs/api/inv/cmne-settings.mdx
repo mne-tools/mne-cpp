@@ -9,7 +9,9 @@ sidebar_position: 42
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/minimum_norm/cmne_settings.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/cmne_settings.h)
 
-`#include <mne/inv/cmne_settings.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/minimum_norm/cmne_settings.h>`
 
 ```cpp
 struct mne::CMNESettings
@@ -44,7 +46,7 @@ settings.onnxModelPath = parser.value(onnxOption).toStdString(); // empty: the p
 
 Contextual minimum-norm estimate (CMNE) of the auditory evoked response in both auditory cortices.
 
-````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 135"
+````cpp title="src/examples/ex_inverse_cmne/main.cpp, line 127"
 CMNESettings settings;
 settings.lambda2 = 1.0 / 9.0;                             // SNR 3
 settings.lookBack = parser.value(lookBackOption).toInt(); // k = 20 samples = 133 ms at 150 Hz

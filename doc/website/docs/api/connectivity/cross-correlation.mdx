@@ -9,7 +9,9 @@ sidebar_position: 12
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/cross_correlation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/cross_correlation.h)
 
-`#include <mne/connectivity/cross_correlation.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/cross_correlation.h>`
 
 ```cpp
 class mne::CrossCorrelation
@@ -73,7 +75,7 @@ Calculates the cross correlation between the rows of the data matrix.
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 240"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 220"
 const double cor01 = edgeWeight(correlation, 0, 1);
 ConnectivityNetwork crossCorrelation = CrossCorrelation::calculate(settings);
 const double xcor01 = edgeWeight(crossCorrelation, 0, 1);

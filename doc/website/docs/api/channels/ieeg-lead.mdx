@@ -9,7 +9,9 @@ sidebar_position: 3
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/ieeg/ieeg_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_implantation.h)
 
-`#include <mne/channels/ieeg_implantation.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/ieeg/ieeg_implantation.h>`
 
 ```cpp
 struct mne::IEEGLead
@@ -45,7 +47,7 @@ const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA
 
 IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
-````cpp title="src/examples/ex_ieeg/main.cpp, line 262"
+````cpp title="src/examples/ex_ieeg/main.cpp, line 251"
 const IEEGImplantation implantation(contacts, "ACPC");
 const IEEGLead& lead = implantation.leads().front(); // contacts ordered LA1, LA2, LA3
 // read_implantation_bids("sub-01_electrodes.tsv") (mne_bids) reads the same from BIDS iEEG

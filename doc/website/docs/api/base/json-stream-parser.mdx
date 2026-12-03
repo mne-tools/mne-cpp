@@ -9,7 +9,9 @@ sidebar_position: 76
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json_stream_parser.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json_stream_parser.h)
 
-`#include <mne/base/json_stream_parser.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/json_stream_parser.h>`
 
 ```cpp
 class mne::JSONStreamParser
@@ -232,7 +234,7 @@ after a corrupt line of NDJSON; the options, handler, callback and the queue of 
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 321"
+````cpp title="src/examples/ex_base/main.cpp, line 305"
 JSONStreamParser stream; // NDJSON from a socket, split anywhere
 std::vector<double> latencies;
 stream.set_document_callback([&](JSONDocument&& event) { latencies.push_back(event["latency"].to_double()); });

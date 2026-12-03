@@ -47,7 +47,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_core`, `mne_io`, `mne_mna`, `mne_fwd`
 Declarative contract for an operation:
 
 ```cpp
-#include <mne/engine/operation_schema.h>
+#include <mne/engine/engine.h>
 
 mne::OperationSchema schema;
 schema.op_type     = "dsp.band_pass_filter";
@@ -89,7 +89,7 @@ schema.attributes.push_back({.name = "low_freq", .type = mne::OperationAttribute
 Singleton catalog of all registered operations:
 
 ```cpp
-#include <mne/engine/operation_registry.h>
+#include <mne/engine/engine.h>
 
 auto& registry = mne::OperationRegistry::instance();
 registry.register_op(schema);
@@ -134,7 +134,7 @@ Loads operator schemas from declarative JSON manifest files:
 ### GraphExecutor
 
 ```cpp
-#include <mne/engine/graph_executor.h>
+#include <mne/engine/engine.h>
 
 // Full execution
 auto context = mne::GraphExecutor::execute(graph, {{"raw_file", std::string("/data/sample_audvis_raw.fif")}});

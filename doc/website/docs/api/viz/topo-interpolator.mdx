@@ -13,7 +13,9 @@ sidebar_position: 207
 [`mne.viz.plot_topomap (image interpolation)`](https://mne.tools/stable/generated/mne.viz.plot_topomap.html) in MNE-Python.
 :::
 
-`#include <mne/viz/topo_interpolator.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/topo_interpolator.h>`
 
 ```cpp
 class mne::viz::TopoInterpolator
@@ -208,7 +210,7 @@ Evaluates a regular grid as numpy.meshgrid(numpy.linspace(x0, x1, columns), nump
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 165"
+````cpp title="src/examples/ex_scene/main.cpp, line 146"
 TopoInterpolatorOptions options;
 options.interpolation = TopoInterpolation::Cubic; // MNE's image_interp="cubic"
 options.extrapolation = TopoExtrapolation::Head;  // MNE's extrapolate="head", as for EEG

@@ -9,7 +9,9 @@ sidebar_position: 4
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/models/spectrum_table.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/models/spectrum_table.h)
 
-`#include <mne/viz/spectrum_table.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/models/spectrum_table.h>`
 
 ```cpp
 class mne::viz::SpectrumTable
@@ -226,7 +228,7 @@ No example of its own: View model of the spectrum viewer; drawn by SpectrumFigur
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 201"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 190"
 SpectrumPanel panel;
 panel.init(info, SpectrumTable::Scale::Linear);
 panel.add_data(spectra);

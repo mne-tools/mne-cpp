@@ -9,7 +9,9 @@ sidebar_position: 22
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/style.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/style.h)
 
-`#include <mne/viz/style.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/style.h>`
 
 ```cpp
 struct mne::viz::Color
@@ -55,7 +57,7 @@ No example of its own: RGBA value type taken by pens, brushes and plots; shown i
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 164"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 144"
 view.set_visible_channel_count(static_cast<int>(channels.size()));
 view.set_annotations(spans);
 viz::TraceStyle style;
@@ -70,7 +72,7 @@ viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 118"
+````cpp title="src/examples/ex_math/main.cpp, line 104"
     std::string label;                   /**< Legend entry. */
     viz::Color color;                    /**< Fill colour. */
     std::vector<Eigen::Vector2d> points; /**< Positions in data units. */
@@ -83,7 +85,7 @@ Math library on inputs with known answers.
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 93"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 86"
     std::string label;                   /**< Legend entry. */
     viz::Color color;                    /**< Fill colour. */
     std::vector<Eigen::Vector2d> points; /**< Positions in data units. */

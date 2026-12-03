@@ -9,7 +9,9 @@ sidebar_position: 112
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/brainsurface.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/brainsurface.h)
 
-`#include <mne/viz/brainsurface.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/brainsurface.h>`
 
 ```cpp
 struct mne::viz::VertexData
@@ -46,7 +48,7 @@ const VertexData& corner = patch.vertexDataRef().at(2); // interleaved position,
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 373"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 347"
 float hitDistance = 0.0f;
 int hitVertex = -1;
 const bool picked = patch.intersects(Eigen::Vector3f(0.019f, 0.019f, 0.05f), Eigen::Vector3f(0.0f, 0.0f, -1.0f), hitDistance, hitVertex);

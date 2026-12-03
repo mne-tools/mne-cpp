@@ -9,7 +9,9 @@ sidebar_position: 10
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/text_metrics.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/text_metrics.h)
 
-`#include <mne/viz/text_metrics.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/text_metrics.h>`
 
 ```cpp
 class mne::viz::TextMetrics
@@ -159,7 +161,7 @@ classDiagram
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 115"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 104"
  *
  * @return The number of frames drawn.
  */
@@ -179,7 +181,7 @@ int run_average_layout(sdl::SDLHost& host, const TextMetrics& metrics)
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 150"
+````cpp title="src/examples/ex_decoding/main.cpp, line 141"
 //=============================================================================================================
 /** Grouped bars, one group per channel, with a value axis, a zero line and a legend. */
 viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries>& series, double width, double height,
@@ -200,7 +202,7 @@ viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 699"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 685"
  * and the time in seconds below.
  */
 DisplayList trace_panel(const std::string& title, const Eigen::MatrixXd& data, double sfreq, const std::vector<TraceBuffer::ChannelSpec>& channels,

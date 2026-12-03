@@ -9,7 +9,9 @@ sidebar_position: 44
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/artifacts/annotate_artifact.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/artifacts/annotate_artifact.h)
 
-`#include <mne/dsp/annotate_artifact.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/artifacts/annotate_artifact.h>`
 
 ```cpp
 struct mne::AnnotateAmplitudeParams
@@ -38,7 +40,7 @@ const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, 
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 327"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 307"
 MatrixXd loose = data;
 loose.row(3).segment(250, 50).setConstant(loose(3, 250));
 AnnotateAmplitudeParams amplitude;

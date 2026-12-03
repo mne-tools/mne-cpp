@@ -9,7 +9,9 @@ sidebar_position: 30
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_time.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_time.h)
 
-`#include <mne/io/fiff_time.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_time.h>`
 
 ```cpp
 class mne::FIFFTime
@@ -84,7 +86,7 @@ Size of the old struct (fiffTimeRec) 2*int = 2*4 = 8.
 
 FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
-````cpp title="src/examples/ex_fiff_structure/main.cpp, line 128"
+````cpp title="src/examples/ex_fiff_structure/main.cpp, line 115"
 FIFFStream stream(rawPath.toStdU16String());
 ok &= stream.open();
 const std::vector<FIFFDirEntry>& directory = stream.dir(); // every tag (kind, type, size, position) + a kind -1 end

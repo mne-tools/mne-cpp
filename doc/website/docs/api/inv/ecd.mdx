@@ -9,7 +9,9 @@ sidebar_position: 26
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/ecd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/ecd.h)
 
-`#include <mne/inv/ecd.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/dipole_fit/ecd.h>`
 
 ```cpp
 class mne::ECD
@@ -100,7 +102,7 @@ Prints the [`ECD`](/docs/api/inv/ecd) dipole information to the debug output.
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 161"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 151"
     ECD dipole;
     if (!DipoleFitData::fit_one(&fitData, &guesses, t, b, false, dipole) || !dipole.valid) {
         continue;
@@ -121,7 +123,7 @@ if (times.size() < 2) {
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 408"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 382"
 Dipole dipoles;
 ECD strong;
 strong.rd = Vector3f(0.0f, 0.0f, 0.05f);
@@ -141,7 +143,7 @@ const int pickedDipole = dipoleGlyphs.intersect(Vector3f(0.03f, 0.0f, 0.2f), Vec
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 312"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 292"
         ECD ecd;
         ecd.valid = true;
         // Just above the cortex, so that the arrow shows on the opaque surface

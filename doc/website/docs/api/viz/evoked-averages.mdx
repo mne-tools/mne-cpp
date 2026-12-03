@@ -9,7 +9,9 @@ sidebar_position: 169
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/panels/average_layout_panel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/panels/average_layout_panel.h)
 
-`#include <mne/viz/average_layout_panel.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/panels/average_layout_panel.h>`
 
 ```cpp
 struct mne::viz::EvokedAverages
@@ -77,7 +79,7 @@ return host.run(view);
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 153"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 142"
 panel.set_selection(std::move(selection));
 panel.set_scale_map({{FIFFV_EEG_CH, 1e-5f}});
 panel.set_average_colors({{"auditory", Color{31, 111, 235}}});

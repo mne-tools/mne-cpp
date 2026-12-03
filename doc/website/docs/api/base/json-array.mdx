@@ -9,7 +9,9 @@ sidebar_position: 78
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json.h)
 
-`#include <mne/base/json.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/json.h>`
 
 ```cpp
 class mne::JSONArray
@@ -348,7 +350,7 @@ Removes all elements.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 279"
+````cpp title="src/examples/ex_base/main.cpp, line 263"
 JSONObject cfg = JSONDocument::from_json(R"({"sfreq": 600, "device": "neuromag"})", &parseError).object();
 const int rate = cfg.value("sfreq").to_int(1000);       // safe fallback on a missing key or wrong type
 const bool hasGain = !cfg.value("gain").is_undefined(); // missing keys are undefined; non-const [] inserts, as in Qt

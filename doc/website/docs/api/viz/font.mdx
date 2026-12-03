@@ -9,7 +9,9 @@ sidebar_position: 25
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/style.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/style.h)
 
-`#include <mne/viz/style.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/style.h>`
 
 ```cpp
 struct mne::viz::Font
@@ -31,7 +33,7 @@ No example of its own: Font request value type set on Canvas and passed to the p
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 117"
+````cpp title="src/examples/ex_scene/main.cpp, line 98"
 plot.set_x_label("time (s)");
 plot.add_series(x, y, "signal");
 const ApproximateTextMetrics metrics;
@@ -42,7 +44,7 @@ const DisplayList chart = plot.render(480, 320, metrics, Font{"", 0.0, 13.0});
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 208"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 195"
  * @param[in]      label     Unit or name, above the bar.
  * @param[in]      font      Font of the text.
  */
@@ -63,7 +65,7 @@ void draw_colorbar(viz::Canvas& canvas, const viz::Rect& bar, double low, double
 
 Spatial decoders and ICA labelling on synthetic mixtures with a known ground truth.
 
-````cpp title="src/examples/ex_decoding/main.cpp, line 150"
+````cpp title="src/examples/ex_decoding/main.cpp, line 141"
 //=============================================================================================================
 /** Grouped bars, one group per channel, with a value axis, a zero line and a legend. */
 viz::DisplayList bar_panel(const std::string& title, const std::vector<BarSeries>& series, double width, double height,

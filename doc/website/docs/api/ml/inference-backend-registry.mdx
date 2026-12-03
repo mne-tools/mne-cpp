@@ -9,7 +9,9 @@ sidebar_position: 5
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/inference_backend_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/inference_backend_registry.h)
 
-`#include <mne/ml/inference_backend_registry.h>`
+`#include <mne/ml/ml.h>`
+
+Minimal include: `#include <mne/ml/inference_backend_registry.h>`
 
 ```cpp
 class mne::InferenceBackendRegistry
@@ -128,7 +130,7 @@ Loads a model with the backend registered for the extension of `path`.
 
 ML library: tensors, ONNX inference through the InferenceModel interface, and the Python trainer.
 
-````cpp title="src/examples/ex_ml/main.cpp, line 95"
+````cpp title="src/examples/ex_ml/main.cpp, line 89"
 #ifdef MNE_USE_ONNXRUNTIME
     register_onnx_backend(); // mne_ml_onnx: once per program, before the first model is loaded
     const Expected<std::unique_ptr<InferenceModel>> found = InferenceBackendRegistry::instance().load(MNE_EX_ML_DATA_DIR "/affine_softmax.onnx");

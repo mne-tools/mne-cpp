@@ -9,7 +9,9 @@ sidebar_position: 46
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Math Library &nbsp;·&nbsp; **Source:** [`math/multitaper.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/math/multitaper.h)
 
-`#include <mne/math/multitaper.h>`
+`#include <mne/math/math.h>`
+
+Minimal include: `#include <mne/math/multitaper.h>`
 
 ```cpp
 class mne::Multitaper
@@ -195,7 +197,7 @@ Calculates a hanning window of given length.
 
 Multitaper spectra, power spectral density and cross-spectral density of random test signals.
 
-````cpp title="src/examples/ex_spectral/main.cpp, line 80"
+````cpp title="src/examples/ex_spectral/main.cpp, line 79"
 //Generate hanning window
 QPair<MatrixXd, VectorXd> tapers = Multitaper::generateTapers(iNSamples, "hanning");
 MatrixXd matTaps = tapers.first;
@@ -207,7 +209,7 @@ int iNfft = iNSamples;
 
 Math library on inputs with known answers.
 
-````cpp title="src/examples/ex_math/main.cpp, line 303"
+````cpp title="src/examples/ex_math/main.cpp, line 289"
 const auto [tapers, weights] = Multitaper::generateTapers(nSamples, std::string("hanning"));
 const MatrixXcd spectra = Multitaper::computeTaperedSpectraRow(signal, tapers, nSamples);
 const RowVectorXd psd = Multitaper::psdFromTaperedSpectra(spectra, weights, nSamples, sFreq);

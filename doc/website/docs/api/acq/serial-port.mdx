@@ -9,7 +9,9 @@ sidebar_position: 58
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/devices/serial_port.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/devices/serial_port.h)
 
-`#include <mne/acq/serial_port.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/devices/serial_port.h>`
 
 ```cpp
 class mne::SerialPort
@@ -124,7 +126,7 @@ Waits for bytes and reads what is there, at most `buffer.size()`.
 
 Network library: receive datagrams and talk to a TCP server with timeouts.
 
-````cpp title="src/examples/ex_network/main.cpp, line 187"
+````cpp title="src/examples/ex_network/main.cpp, line 181"
 ok &= expect(SerialPort::open("/no/such/port", 9600).error() == std::errc::no_such_file_or_directory,
              "a missing port is no_such_file_or_directory");
 ````

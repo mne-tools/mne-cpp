@@ -9,7 +9,9 @@ sidebar_position: 32
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/fiff/fiff_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_file.h)
 
-`#include <mne/io/fiff_file.h>`
+`#include <mne/io/io.h>`
+
+Minimal include: `#include <mne/io/fiff/fiff_file.h>`
 
 ```cpp
 class mne::FIFFFile
@@ -158,7 +160,7 @@ Reads the measurement info of a file.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 401"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 368"
 FIFFFile io(QString(dir + "/sample_audvis-ave.fif").toStdU16String()); // detects what the file holds (raw, evoked, fwd, ...)
 ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FIFFFile finds the 4 evoked sets in an -ave.fif file");
 ````
@@ -167,7 +169,7 @@ ok &= expect(io.evoked.size() == 4 && io.raw.empty(), "FIFFFile finds the 4 evok
 
 Read the data sets of a FIFF file through the generic FIFFFile interface and write its raw data back to disk.
 
-````cpp title="src/examples/ex_fiff_io/main.cpp, line 250"
+````cpp title="src/examples/ex_fiff_io/main.cpp, line 241"
 FIFFFile p_fiffIO(files);
 ````
 
@@ -175,7 +177,7 @@ FIFFFile p_fiffIO(files);
 
 Read a FIFF file from a memory buffer with a chosen byte order and summarise its contents.
 
-````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 400"
+````cpp title="src/examples/ex_fiff_sniffer/main.cpp, line 389"
 mne::FIFFFile p_fiffIO(parser.value(inputOption).toStdU16String());
 ````
 

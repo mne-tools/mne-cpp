@@ -9,7 +9,9 @@ sidebar_position: 13
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/parameter_binding.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/parameter_binding.h)
 
-`#include <mne/mna/parameter_binding.h>`
+`#include <mne/mna/mna.h>`
+
+Minimal include: `#include <mne/mna/parameter_binding.h>`
 
 ```cpp
 struct mne::ParameterBinding
@@ -88,7 +90,7 @@ graph.param_tree.add_binding(binding);
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 163"
+````cpp title="src/examples/ex_mna/main.cpp, line 153"
 graph.param_tree.set_param("shift/offset", 0.5);
 ParameterBinding binding;
 binding.target_path = "scale/gain";

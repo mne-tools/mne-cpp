@@ -9,7 +9,9 @@ sidebar_position: 46
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/views/trace_geometry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/views/trace_geometry.h)
 
-`#include <mne/viz/trace_geometry.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/views/trace_geometry.h>`
 
 ```cpp
 struct mne::viz::TraceStyle
@@ -39,7 +41,7 @@ No example of its own: Value type of trace colours and scales passed to TraceGeo
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 724"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 710"
 view.set_samples_per_pixel(static_cast<double>(data.cols()) / traceWidth);
 view.set_scroll_sample(0.0);
 view.set_visible_channel_count(static_cast<int>(channels.size()));
@@ -55,7 +57,7 @@ draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 
 Artifact detection and repair with the dsp library on a recording with planted defects.
 
-````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 163"
+````cpp title="src/examples/ex_dsp_artifacts/main.cpp, line 143"
 view.set_scroll_sample(0.0);
 view.set_visible_channel_count(static_cast<int>(channels.size()));
 view.set_annotations(spans);
@@ -71,7 +73,7 @@ viz::draw_trace_figure(traces, metrics, font, view, buffer, markers, style);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 152"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 136"
 view.set_scroll_sample(0.0);
 view.set_visible_channel_count(static_cast<int>(channels.size()));
 view.set_annotations(spans);

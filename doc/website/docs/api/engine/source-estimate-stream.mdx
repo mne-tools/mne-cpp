@@ -9,7 +9,9 @@ sidebar_position: 37
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/source_estimate_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/source_estimate_stream.h)
 
-`#include <mne/engine/source_estimate_stream.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/source_estimate_stream.h>`
 
 <Connections topics={["real-time"]} context="api" current="SourceEstimateStream" />
 
@@ -143,7 +145,7 @@ Rebuilds the operator for a new noise covariance.
 
 Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
 
-````cpp title="src/examples/ex_dsp_rt/main.cpp, line 276"
+````cpp title="src/examples/ex_dsp_rt/main.cpp, line 262"
 CovarianceStream rtNoise(*rawInfo, 2.0);                                         // noise covariance with a 2 s half-life
 SourceEstimateStream rtInvOp(*rawInfo, megFwd, {.method = InverseMethod::dSPM}); // forward-only work happens on the first update
 MatrixXd sources;

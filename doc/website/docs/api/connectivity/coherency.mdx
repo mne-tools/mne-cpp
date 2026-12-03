@@ -9,7 +9,9 @@ sidebar_position: 9
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/coherency.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/coherency.h)
 
-`#include <mne/connectivity/coherency.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/coherency.h>`
 
 ```cpp
 class mne::Coherency
@@ -95,7 +97,7 @@ Calculates the imaginary part of coherency of the rows of the data matrix.
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 206"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 186"
 Coherency::calculateAbs(coherency, settings);
 coherency.set_frequency_range(8.0f, 12.0f);
 ok &= expect(std::fabs(edgeWeight(coherency, 0, 1) - coh01) < 1e-9, "Coherency::calculateAbs equals Coherence");

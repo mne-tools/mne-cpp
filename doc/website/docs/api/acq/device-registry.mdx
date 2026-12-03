@@ -9,7 +9,9 @@ sidebar_position: 28
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_registry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_registry.h)
 
-`#include <mne/acq/device_registry.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/device_registry.h>`
 
 ```cpp
 class mne::DeviceRegistry
@@ -125,7 +127,7 @@ Thread-safe.
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 169"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 155"
 public:
     explicit DeviceWindow(std::filesystem::path folder)
     : m_folder(std::move(folder))
@@ -139,7 +141,7 @@ public:
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 227"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 226"
     const DeviceRegistry& registry = DeviceRegistry::instance();
     for (const DeviceSchemeInfo& scheme : registry.schemes()) {
         std::printf("%s://  %s\n", scheme.scheme.c_str(), scheme.description.c_str());

@@ -9,7 +9,9 @@ sidebar_position: 2
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_inlet.h)
 
-`#include <mne/lsl/lsl_stream_inlet.h>`
+`#include <mne/lsl/lsl.h>`
+
+Minimal include: `#include <mne/lsl/lsl_stream_inlet.h>`
 
 ```cpp
 class mne::LSLStreamInlet
@@ -200,7 +202,7 @@ It sends at least 8 probes and goes on, up to 64, until one returns within 1 ms,
 
 LSL library: publish a stream, discover it and receive its samples over loopback.
 
-````cpp title="src/examples/ex_lsl/main.cpp, line 94"
+````cpp title="src/examples/ex_lsl/main.cpp, line 88"
 LSLStreamInfo labelledSource = labelled.info();
 labelledSource.set_data_host("127.0.0.1");
 LSLStreamInlet labelledInlet(labelledSource);

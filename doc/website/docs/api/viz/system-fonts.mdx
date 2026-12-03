@@ -9,7 +9,9 @@ sidebar_position: 160
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/system_fonts.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/system_fonts.h)
 
-`#include <mne/viz/system_fonts.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/system_fonts.h>`
 
 ```cpp
 class mne::viz::SystemFonts
@@ -142,7 +144,7 @@ classDiagram
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 245"
+````cpp title="src/examples/ex_scene/main.cpp, line 226"
 // Installed fonts, found without a font service; FontLibrary falls back to them
 const std::shared_ptr<const FontFace> installed = SystemFonts::shared()->face(Font{});
 ok &= expect(typesetPng && face->family() == "Source Sans 3" && kerning < 0.0, "text is typeset in the bundled font, kerned");

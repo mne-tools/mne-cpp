@@ -9,7 +9,9 @@ sidebar_position: 56
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/sss/movement_compensation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/sss/movement_compensation.h)
 
-`#include <mne/dsp/movement_compensation.h>`
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/sss/movement_compensation.h>`
 
 ```cpp
 struct mne::MovementCompensationParams
@@ -44,7 +46,7 @@ const auto posBack = MovementCompensation::read_head_pos(posPath);
 
 DSP Maxwell filtering: SSS, bad-channel detection, movement compensation, fine calibration and cHPI removal.
 
-````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 267"
+````cpp title="src/examples/ex_dsp_maxwell/main.cpp, line 251"
 std::vector<HeadPosition> headPos(1); // one position from t = 0: identity rotation, no translation
 MovementCompensationParams moveParams;
 moveParams.origin = params.origin;

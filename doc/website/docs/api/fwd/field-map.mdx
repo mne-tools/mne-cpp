@@ -9,7 +9,9 @@ sidebar_position: 12
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Forward Library &nbsp;·&nbsp; **Source:** [`fwd/field_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/field_map.h)
 
-`#include <mne/fwd/field_map.h>`
+`#include <mne/fwd/fwd.h>`
+
+Minimal include: `#include <mne/fwd/field_map.h>`
 
 ```cpp
 class mne::FieldMap
@@ -175,7 +177,7 @@ Compute EEG electrode-to-surface mapping matrix with SSP projection and average 
 
 Forward library: coil definitions, BEM and sphere models, field maps and forward solutions.
 
-````cpp title="src/examples/ex_fwd_api/main.cpp, line 348"
+````cpp title="src/examples/ex_fwd_api/main.cpp, line 335"
 MatrixX3f surfRr(3, 3);
 surfRr << 0.0f, 0.0f, 0.12f, 0.08f, 0.0f, 0.08f, 0.0f, -0.09f, 0.07f;
 const MatrixX3f surfNn = (surfRr.rowwise() - origin.transpose()).rowwise().normalized();

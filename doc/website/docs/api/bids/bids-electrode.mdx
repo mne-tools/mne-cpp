@@ -9,7 +9,9 @@ sidebar_position: 10
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_electrode.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_electrode.h)
 
-`#include <mne/bids/bids_electrode.h>`
+`#include <mne/bids/bids.h>`
+
+Minimal include: `#include <mne/bids/bids_electrode.h>`
 
 ```cpp
 struct mne::BIDSElectrode
@@ -96,7 +98,7 @@ If a coordinate transform is supplied, the positions are transformed from the BI
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 164"
+````cpp title="src/examples/ex_bids/main.cpp, line 151"
 const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
 const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel
 const std::vector<BIDSEvent> events = BIDSEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type

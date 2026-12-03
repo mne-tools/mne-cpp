@@ -9,7 +9,9 @@ sidebar_position: 20
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Connectivity Library &nbsp;·&nbsp; **Source:** [`connectivity/metrics/weighted_phase_lag_index.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/connectivity/metrics/weighted_phase_lag_index.h)
 
-`#include <mne/connectivity/weighted_phase_lag_index.h>`
+`#include <mne/connectivity/connectivity.h>`
+
+Minimal include: `#include <mne/connectivity/metrics/weighted_phase_lag_index.h>`
 
 ```cpp
 class mne::WeightedPhaseLagIndex
@@ -75,7 +77,7 @@ Calculates the WPLI between the rows of the data matrix.
 
 Connectivity metrics on synthetic data with a known coupling.
 
-````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 213"
+````cpp title="src/examples/ex_connectivity_metrics/main.cpp, line 193"
 pli.set_frequency_range(8.0f, 12.0f);
 ConnectivityNetwork wpli = WeightedPhaseLagIndex::calculate(settings);
 wpli.set_frequency_range(8.0f, 12.0f);

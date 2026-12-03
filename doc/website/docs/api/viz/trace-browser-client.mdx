@@ -9,7 +9,9 @@ sidebar_position: 199
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/host/trace_browser_client.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/host/trace_browser_client.h)
 
-`#include <mne/viz/trace_browser_client.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/host/trace_browser_client.h>`
 
 ```cpp
 class mne::viz::TraceBrowserClient
@@ -880,7 +882,7 @@ Describes the next frame.
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 274"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 263"
 TraceBrowserClient browser;
 browser.set_source(&buffer);
 browser.set_text_metrics(&metrics);
@@ -901,7 +903,7 @@ browser.set_annotations({{5000, 6500, Color{0, 90, 200}, "blink"}});
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 251"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 237"
 m_info->setObjectName("info");
 m_browser.set_source(&m_model.buffer());
 m_browser.set_overview_visible(false);

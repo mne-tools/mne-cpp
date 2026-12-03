@@ -9,7 +9,9 @@ sidebar_position: 57
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/device_control.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/device_control.h)
 
-`#include <mne/acq/device_control.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/device_control.h>`
 
 ```cpp
 struct mne::DeviceControlEvent
@@ -71,7 +73,7 @@ Sets the message, cut to fit.
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 287"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 286"
 std::array<DeviceControlEvent, 32> controlEvents;
 const auto reportAlerts = [&] {
     for (std::size_t i = 0, n = device->pollControlEvents(controlEvents); i < n; ++i) {

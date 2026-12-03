@@ -13,7 +13,9 @@ sidebar_position: 208
 [`mne.viz.plot_topomap`](https://mne.tools/stable/generated/mne.viz.plot_topomap.html) in MNE-Python.
 :::
 
-`#include <mne/viz/topo_map_figure.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/topo_map_figure.h>`
 
 ```cpp
 class mne::viz::TopoMapFigure
@@ -372,7 +374,7 @@ The view size changed; figures that are not zoomable lay themselves out to it.
 
 Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
-````cpp title="src/examples/ex_scene/main.cpp, line 157"
+````cpp title="src/examples/ex_scene/main.cpp, line 138"
 // mne.viz.plot_topomap: a left-right gradient over six sensors, interpolated as MNE does (Clough-Tocher)
 TopoMapFigure topoMap;
 topoMap.set_sensors({{"Fz", {0.0, 0.6}}, {"C3", {-0.6, 0.0}}, {"Cz", {0.0, 0.0}}, {"C4", {0.6, 0.0}}, {"Pz", {0.0, -0.6}}, {"Oz", {0.0, -0.95}}});
@@ -393,7 +395,7 @@ const double atCentre = field.value_at({0.0, 0.0});
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 431"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 418"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = meg ? viz::TopoExtrapolation::Local : viz::TopoExtrapolation::Head;
@@ -414,7 +416,7 @@ map.draw(canvas, metrics, font);
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 133"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 127"
 viz::TopoMapFigure map;
 viz::TopoInterpolatorOptions options;
 options.extrapolation = viz::TopoExtrapolation::Local; // MNE's extrapolate="local", as for MEG

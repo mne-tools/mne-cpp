@@ -9,7 +9,9 @@ sidebar_position: 113
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/viewstate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/viewstate.h)
 
-`#include <mne/viz/viewstate.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/viewstate.h>`
 
 ```cpp
 struct mne::viz::ViewVisibilityProfile
@@ -105,7 +107,7 @@ Save this profile to QSettings under the given key prefix.
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 174"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 141"
 ViewVisibilityProfile& visible = snapshot.view().visibility;
 visible.sensMeg = visible.sensMegMag = visible.sensEeg = true;
 visible.dig = visible.digCardinal = visible.digHpi = visible.digExtra = true;

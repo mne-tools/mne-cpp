@@ -13,7 +13,9 @@ sidebar_position: 7
 `mne.Projection` in MNE-Python.
 :::
 
-`#include <mne/core/projection.h>`
+`#include <mne/core/core.h>`
+
+Minimal include: `#include <mne/core/projection.h>`
 
 <Connections topics={["ssp"]} context="api" current="Projection" />
 
@@ -243,7 +245,7 @@ For each of gradiometers, magnetometers and EEG (bad channels excluded) the lead
 
 FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
-````cpp title="src/examples/ex_fiff_api/main.cpp, line 303"
+````cpp title="src/examples/ex_fiff_api/main.cpp, line 270"
 const Projection& pca = info.projs[0]; // "PCA-v1", 1 vector over 102 magnetometers, inactive
 std::vector<Projection> projs = info.projs;
 Projection::activate_projs(projs);
@@ -255,7 +257,7 @@ ok &= expect(pca.desc == "PCA-v1" && !pca.active && pca.data.nrow == 1 && pca.da
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 487"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 454"
 const std::filesystem::path eveName = tmp.filePath("audvis-eve.fif").toStdU16String();
 const bool eventsWritten = write_events_fif(eveName, events).has_value();
 const MatrixXi eventsBack = read_events(eveName).value().events;
@@ -272,7 +274,7 @@ ok &= expect(eventsWritten && eventsBack.rows() == 25 && eventsBack(0, 0) == 139
 
 Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
 
-````cpp title="src/examples/ex_scene_sdl/main.cpp, line 349"
+````cpp title="src/examples/ex_scene_sdl/main.cpp, line 338"
 auto projectors = std::make_unique<ProjectorsPanel>();
 std::vector<mne::Projection> projs(4);
 const char* descriptions[] = {"Average EEG reference", "PCA-v1 (planar)", "PCA-v2 (axial)", "ECG-planar-999--0.200-0.400-PCA-01"};

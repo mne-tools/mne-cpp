@@ -9,7 +9,9 @@ sidebar_position: 5
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/operation_schema.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/operation_schema.h)
 
-`#include <mne/engine/operation_schema.h>`
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/operation_schema.h>`
 
 ```cpp
 class mne::OperationSchema
@@ -59,7 +61,7 @@ Checks a node against this schema: op type, required ports with their data kinds
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 157"
+````cpp title="src/examples/ex_mna/main.cpp, line 147"
 ok &= expect(problems.empty() && unsetProblems.size() == 1 && affineIn.name == "in" && affineIn.required && affineGain.name == "gain" &&
                  affineGain.default_value.to_double() == 1.0 && GraphExecutor::validate(graph).empty() &&
                  graph.topological_sort() == StringList{"source", "scale", "shift"},

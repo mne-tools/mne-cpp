@@ -9,7 +9,9 @@ sidebar_position: 79
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/json.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/json.h)
 
-`#include <mne/base/json.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/json.h>`
 
 ```cpp
 class mne::JSONObject
@@ -327,7 +329,7 @@ Removes all members.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 276"
+````cpp title="src/examples/ex_base/main.cpp, line 260"
 //       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};
 //       QByteArray out = QJsonDocument(cfg).toJson(QJsonDocument::Compact);
 JSONParseError parseError;

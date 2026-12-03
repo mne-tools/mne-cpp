@@ -9,7 +9,9 @@ sidebar_position: 125
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/sensorfieldmapper.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/sensorfieldmapper.h)
 
-`#include <mne/viz/sensorfieldmapper.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/sensorfieldmapper.h>`
 
 ```cpp
 class mne::viz::SensorFieldMapper
@@ -324,7 +326,7 @@ Replicates MNE-Python's `fit_sphere_to_headshape` (linear least- squares sphere 
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 498"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 472"
 // Contour spacing for a field map spanning +-120 fT with about 10 lines
 const float contourSpacing = SensorFieldMapper::contourStep(-120e-15f, 120e-15f, 10);
 std::map<std::string, std::shared_ptr<BrainSurface>> sceneSurfaces;
@@ -338,7 +340,7 @@ ok &= expect(std::abs(contourSpacing - 50e-15f) < 1e-20f && headKey == "bem_head
 
 Compute the MEG/EEG forward solution of the sample subject from its BEM, source space and head-MRI transform.
 
-````cpp title="src/examples/ex_compute_forward/main.cpp, line 407"
+````cpp title="src/examples/ex_compute_forward/main.cpp, line 394"
 // Sensor positions on the maps: magnetometers in device, electrodes in head coordinates
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
@@ -359,7 +361,7 @@ for (std::size_t p = 0; p < panels.size(); ++p) {
 
 Compute tangential gradient amplitudes from planar gradiometer data.
 
-````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 107"
+````cpp title="src/examples/ex_evoked_grad_amp/main.cpp, line 101"
 float radius = 0.0f;
 const Vector3f originHead = viz::SensorFieldMapper::fitSphereOrigin(info, &radius);
 float origin[3] = {originHead.x(), originHead.y(), originHead.z()};

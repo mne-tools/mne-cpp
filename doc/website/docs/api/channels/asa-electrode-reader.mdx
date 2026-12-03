@@ -9,7 +9,9 @@ sidebar_position: 27
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Channels Library &nbsp;·&nbsp; **Source:** [`channels/asa_electrode_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/asa_electrode_reader.h)
 
-`#include <mne/channels/asa_electrode_reader.h>`
+`#include <mne/channels/channels.h>`
+
+Minimal include: `#include <mne/channels/asa_electrode_reader.h>`
 
 ```cpp
 class mne::ASAElectrodeReader
@@ -78,7 +80,7 @@ Position lines are `"name : x y z"` or plain `"x y z"`; the names of a Labels bl
 
 Channels library: montages, layouts and selections.
 
-````cpp title="src/examples/ex_channels/main.cpp, line 321"
+````cpp title="src/examples/ex_channels/main.cpp, line 313"
                                   "Labels\nFp1\tCz\n";
 // ANT .elc electrode file: names and 3-D positions, converted from the file's unit to metres
 const std::optional<DigMontage> cap = ASAElectrodeReader::read_elc(dir / "cap.elc");
@@ -91,7 +93,7 @@ ok &= expect(cap && cap->ch_names == StringList({"Fp1", "Cz"}) && electrode_posi
 
 Project the 3D sensor positions of a FIFF file onto a 2D channel layout.
 
-````cpp title="src/examples/ex_make_layout/main.cpp, line 101"
+````cpp title="src/examples/ex_make_layout/main.cpp, line 94"
     if (const auto cap = ASAElectrodeReader::read_elc(input)) {
         positions = electrode_positions(*cap);
         names = cap->ch_names;

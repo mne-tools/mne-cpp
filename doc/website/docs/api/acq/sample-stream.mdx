@@ -9,7 +9,9 @@ sidebar_position: 1
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/sample_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_stream.h)
 
-`#include <mne/acq/sample_stream.h>`
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/sample_stream.h>`
 
 ```cpp
 class mne::SampleStream
@@ -169,7 +171,7 @@ Takes the writer of an output stream (control path).
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
 
-````cpp title="src/examples/ex_acq_oddball/main.cpp, line 248"
+````cpp title="src/examples/ex_acq_oddball/main.cpp, line 247"
 const SampleStream stream = device->stream();
 const auto info = stream.info();
 // Electrode check before recording; amplifiers without an impedance mode return NotSupported.

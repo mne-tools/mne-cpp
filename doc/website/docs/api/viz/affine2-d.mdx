@@ -9,7 +9,9 @@ sidebar_position: 36
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/figures/geometry.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/figures/geometry.h)
 
-`#include <mne/viz/geometry.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/figures/geometry.h>`
 
 ```cpp
 struct mne::viz::Affine2D
@@ -109,7 +111,7 @@ No example of its own: Affine transform recorded by Canvas::translate(), rotate(
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 686"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 672"
     const Affine2D shift = Affine2D::translation(x, y);
     figure.commands.reserve(figure.commands.size() + panel.commands.size());
     for (Command command : panel.commands) {
@@ -126,7 +128,7 @@ Pick an acquisition device or its simulator, watch it, record it to FIFF and pla
 
 Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 876"
+````cpp title="src/examples/ex_acq_performance/main.cpp, line 872"
     figure.width = std::max(figure.width, x + panel.width);
     figure.height = std::max(figure.height, y + panel.height);
     figure.background = figure.background ? figure.background : panel.background;
@@ -146,7 +148,7 @@ Closed-loop acquisition and stimulation with mne_acq, and its sustained throughp
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 75"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 68"
     figure.width = std::max(figure.width, x + panel.width);
     figure.height = std::max(figure.height, y + panel.height);
     figure.background = figure.background ? figure.background : panel.background;

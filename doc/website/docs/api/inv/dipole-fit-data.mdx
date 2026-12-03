@@ -9,7 +9,9 @@ sidebar_position: 23
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Inverse Library &nbsp;·&nbsp; **Source:** [`inv/dipole_fit/dipole_fit_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_fit_data.h)
 
-`#include <mne/inv/dipole_fit_data.h>`
+`#include <mne/inv/inv.h>`
+
+Minimal include: `#include <mne/inv/dipole_fit/dipole_fit_data.h>`
 
 ```cpp
 class mne::DipoleFitData
@@ -392,7 +394,7 @@ Refactored: dipole_forward_one (fit_dipoles.c)
 
 Inverse library: equivalent current dipole fitting in a sphere model.
 
-````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 120"
+````cpp title="src/examples/ex_inv_dipole_fit/main.cpp, line 110"
  * @param[in] r0           Centre of the sphere model.
  * @param[in] info         Measurement info of the channels.
  */

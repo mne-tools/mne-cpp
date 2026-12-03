@@ -9,7 +9,9 @@ sidebar_position: 144
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/gpu/brain_frame.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/gpu/brain_frame.h)
 
-`#include <mne/viz/brain_frame.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/gpu/brain_frame.h>`
 
 ```cpp
 struct mne::viz::BrainTextureView
@@ -29,7 +31,7 @@ No example of its own: Plain pointer-and-revision pair passed to the textured dr
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 197"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 171"
 std::vector<float> quad;
 slice.generateQuadVertices(quad);
 BrainSliceLayer layer;

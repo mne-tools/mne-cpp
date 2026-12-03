@@ -9,7 +9,9 @@ sidebar_position: 68
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/log.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/log.h)
 
-`#include <mne/base/log.h>`
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/log.h>`
 
 ```cpp
 class mne::LogCapture
@@ -87,7 +89,7 @@ Forgets the messages recorded so far.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 187"
+````cpp title="src/examples/ex_base/main.cpp, line 171"
 LogCapture capture; // in a test: record instead of printing
 Log::warning("channel MEG 0113 is flat");
 const int flat = capture.count(Log::Level::Warning, "flat");

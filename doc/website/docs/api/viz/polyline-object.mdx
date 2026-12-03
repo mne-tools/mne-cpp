@@ -9,7 +9,9 @@ sidebar_position: 122
 
 **Namespace:** `mne::viz` &nbsp;·&nbsp; **Library:** Visualization Library &nbsp;·&nbsp; **Source:** [`viz/brain/polylineobject.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/viz/brain/polylineobject.h)
 
-`#include <mne/viz/polylineobject.h>`
+`#include <mne/viz/viz.h>`
+
+Minimal include: `#include <mne/viz/brain/polylineobject.h>`
 
 ```cpp
 class mne::viz::PolylineObject
@@ -162,7 +164,7 @@ Sets whether the polyline is drawn.
 
 Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
-````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 450"
+````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 424"
 // Head-position track: N points draw N - 1 tube segments; repeated positions are skipped
 PolylineObject track;
 track.setPoints({Vector3f(0.0f, 0.0f, 0.0f), Vector3f(0.0f, 0.0f, 0.0f), Vector3f(0.001f, 0.0f, 0.0f), Vector3f(0.002f, 0.001f, 0.0f)});
