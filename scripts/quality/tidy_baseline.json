@@ -1100,9 +1100,6 @@
     "src/libs/mne/viz/backends/qt/3d/view/brainview.h": {
       "modernize-use-override": 1
     },
-    "src/libs/mne/viz/backends/qt/3d/workers/sensor_data_controller.cpp": {
-      "performance-unnecessary-value-param": 3
-    },
     "src/libs/mne/viz/backends/qt/plots/axes_widget.cpp": {
       "bugprone-integer-division": 6
     },
