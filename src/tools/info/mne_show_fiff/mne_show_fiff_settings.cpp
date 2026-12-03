@@ -16,11 +16,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include "mne_show_fiff_settings.h"
-
-#include <mne/base/base_global.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES

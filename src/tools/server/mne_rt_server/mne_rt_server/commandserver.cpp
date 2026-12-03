@@ -20,7 +20,7 @@
 #include "commandserver.h"
 #include "commandthread.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

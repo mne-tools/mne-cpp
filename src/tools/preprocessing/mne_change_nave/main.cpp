@@ -15,12 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/core/evoked_set.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/core/evoked.h>
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

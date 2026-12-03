@@ -15,11 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/compute/sensor_coil_set.h>
-#include <mne/fwd/compute/sensor_coil.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
 
 //=============================================================================================================
 // STL INCLUDES

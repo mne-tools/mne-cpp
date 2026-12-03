@@ -15,10 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include "mne_watershed_bem_settings.h"
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES

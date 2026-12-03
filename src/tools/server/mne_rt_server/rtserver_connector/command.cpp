@@ -26,7 +26,7 @@
 #include "command.h"
 #include "command_manager.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

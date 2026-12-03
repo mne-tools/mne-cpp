@@ -20,24 +20,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/core/evoked.h>
-#include <mne/core/raw.h>
-#include <mne/core/channel_name.h>
-#include <mne/core/info.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_dir_node.h>
-#include <mne/inv/minimum_norm/snr_estimate.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/fs/label.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -73,7 +61,6 @@ using namespace mne;
 //=============================================================================================================
 
 #define PROGRAM_VERSION MNE_CPP_VERSION
-constexpr auto BIG_TIME = 1e6f;
 
 //=============================================================================================================
 // HELPER: detect whether a FIFF file is raw or evoked
@@ -497,7 +484,7 @@ int main(int argc, char* argv[])
     int setNo = processAllSets ? -1 : to_int(parser.value("set")).value_or(0);
 
     // Baseline
-    float bmin = BIG_TIME, bmax = BIG_TIME;
+    float bmin = static_cast<float>(BIG_TIME), bmax = static_cast<float>(BIG_TIME);
     bool doBaseline = false;
     if (parser.is_set("bmin") && parser.is_set("bmax")) {
         bmin = floatValue(parser.value("bmin")) / 1000.0f;

@@ -21,7 +21,7 @@
 
 #include <rtserver_connector/command_parser.h>
 #include <rtserver_connector/command_manager.h>
-#include <mne/network/tcp_server.h>
+#include <mne/network/network.h>
 
 //=============================================================================================================
 // STL INCLUDES

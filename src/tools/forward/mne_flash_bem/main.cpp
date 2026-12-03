@@ -29,7 +29,7 @@
 #include "mne_flash_bem_settings.h"
 #include "flashbem.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // USED NAMESPACES

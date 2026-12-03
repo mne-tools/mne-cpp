@@ -33,7 +33,7 @@
 #include "mne_watershed_bem_settings.h"
 #include "watershedbem.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // USED NAMESPACES

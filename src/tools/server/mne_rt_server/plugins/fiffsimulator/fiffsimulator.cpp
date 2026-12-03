@@ -18,16 +18,11 @@
 
 #include "fiffsimulator.h"
 
-#include <mne/base/json.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/acq/device_registry.h>
+#include <mne/acq/acq.h>
 #include <mne/acq/eigen_adapters.h>
-#include <mne/acq/fiff/fiff_replay_backend.h>
+#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_types.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_raw_io.h>
 
 #include <rtserver_connector/command.h>
 

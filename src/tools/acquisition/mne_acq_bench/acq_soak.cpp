@@ -26,12 +26,11 @@
 
 #include <mne/acq/acq.h>
 #if defined(MNE_ACQ_BENCH_RECORDING) // the FIFF bridge brings fiff://
-#include <mne/acq/fiff/fiff_replay_backend.h>
+#include <mne/acq/fiff/acq_fiff.h>
 #endif
 #if defined(MNE_ACQ_BENCH_LSL)
-#include <mne/acq/lsl/lsl_backend.h>
-#include <mne/lsl/lsl_stream_info.h>
-#include <mne/lsl/lsl_stream_outlet.h>
+#include <mne/acq/lsl/acq_lsl.h>
+#include <mne/lsl/lsl.h>
 #endif
 
 //=============================================================================================================

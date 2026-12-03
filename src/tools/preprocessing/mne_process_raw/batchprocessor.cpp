@@ -16,19 +16,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 #include "batchprocessor.h"
-
-#include <mne/core/raw.h>
-#include <mne/core/events.h>
-#include <mne/io/fiff/fiff_events_io.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/base/string_utils.h>
-#include <mne/core/projection.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // STL INCLUDES

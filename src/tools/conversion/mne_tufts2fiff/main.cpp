@@ -15,14 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/base/byte_stream.h>
-#include <mne/base/command_line.h>
-#include <mne/base/endian.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

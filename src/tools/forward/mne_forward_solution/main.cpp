@@ -15,12 +15,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/compute/forward_solver_settings.h>
-#include <mne/fwd/compute/forward_solver.h>
-#include <mne/fwd/forward.h>
-#include <mne/base/log.h>
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
 
 //=============================================================================================================
 // STL INCLUDES

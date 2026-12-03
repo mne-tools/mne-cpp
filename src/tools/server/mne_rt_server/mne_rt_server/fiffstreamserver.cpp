@@ -20,8 +20,8 @@
 #include "fiffstreamserver.h"
 #include "fiffstreamthread.h"
 
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_stream.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // STL INCLUDES

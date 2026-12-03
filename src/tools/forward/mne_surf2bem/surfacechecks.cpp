@@ -25,8 +25,8 @@
 
 #include "surfacechecks.h"
 
-#include <mne/base/log.h>
-#include <mne/io/fiff/fiff_constants.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

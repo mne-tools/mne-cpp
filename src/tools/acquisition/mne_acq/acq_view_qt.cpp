@@ -16,7 +16,7 @@
 
 #include "acq_view.h"
 
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -20,7 +20,7 @@
 #include "mne_show_fiff_settings.h"
 #include "mne_fiff_contents.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

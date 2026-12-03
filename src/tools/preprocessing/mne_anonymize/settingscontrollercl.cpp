@@ -21,9 +21,7 @@
 
 #include "settingscontrollercl.h"
 #include "fiffanonymizer.h"
-#include <mne/base/base_global.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

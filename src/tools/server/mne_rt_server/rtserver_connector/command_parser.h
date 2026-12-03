@@ -45,7 +45,7 @@
 #include "command.h"
 #include "observer_pattern.h"
 
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -21,9 +21,8 @@
 
 #include <rtserver_connector/iconnector.h>
 
-#include <mne/acq/acquisition_device.h>
-#include <mne/acq/stream_reader.h>
-#include <mne/core/raw.h>
+#include <mne/acq/acq.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // STL INCLUDES

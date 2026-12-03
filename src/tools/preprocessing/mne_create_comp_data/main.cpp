@@ -15,12 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/core/compensation.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

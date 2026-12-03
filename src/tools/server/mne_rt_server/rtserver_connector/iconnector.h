@@ -24,9 +24,9 @@
 
 #include "rtserver_connector_global.h"
 
-#include <mne/base/json.h>
-#include <mne/core/info.h>
-#include <mne/io/fiff/fiff_stream.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 #include <rtserver_connector/command_manager.h>
 
 //=============================================================================================================

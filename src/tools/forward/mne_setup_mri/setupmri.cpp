@@ -23,18 +23,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/mri/mri.h>
 #include "setupmri.h"
 #include "mne_setup_mri_settings.h"
-
-#include <mne/mri/mgh_reader.h>
-#include <mne/mri/freesurfer_cor_reader.h>
-#include <mne/mri/cor_fiff_writer.h>
-#include <mne/mri/mri_volume.h>
-#include <mne/mri/mri_types.h>
-
-#include <mne/core/transform.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES

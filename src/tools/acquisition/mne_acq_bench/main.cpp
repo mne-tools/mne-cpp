@@ -19,13 +19,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/command_line.h>
-#include <mne/base/json.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
 #include <mne/acq/acq.h>
+#include <mne/base/base.h>
 #if defined(MNE_ACQ_BENCH_RECORDING) // the standalone A/B build has no FIFF bridge
-#include <mne/acq/fiff/fiff_recorder.h>
+#include <mne/acq/fiff/acq_fiff.h>
 #endif
 #include "acq_soak.h"
 

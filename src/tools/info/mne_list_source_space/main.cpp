@@ -15,14 +15,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/source_space/source_spaces.h>
-#include <mne/fwd/source_space/source_space.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/core/transform.h>
-#include <mne/io/fiff/fiff_types.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

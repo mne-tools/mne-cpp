@@ -24,9 +24,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/string_utils.h>
-#include <mne/core/average_description.h>
-#include <mne/core/covariance_description.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // STL INCLUDES

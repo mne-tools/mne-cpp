@@ -15,17 +15,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/transform.h>
-#include <mne/core/transform_set.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
-#include <mne/mri/mgh_reader.h>
-#include <mne/mri/mri_volume.h>
-
-#include <mne/base/log.h>
-#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/mri/mri.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

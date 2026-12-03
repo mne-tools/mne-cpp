@@ -20,10 +20,8 @@
 
 #include <rtserver_connector/iconnector.h>
 
-#include <mne/base/json.h>
-#include <mne/base/log.h>
-#include <mne/base/process.h>
-#include <mne/io/fiff/fiff_stream.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // STL INCLUDES

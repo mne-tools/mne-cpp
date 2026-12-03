@@ -27,8 +27,7 @@
 #include "command_parser.h"
 #include "command_manager.h"
 
-#include <mne/base/json.h>
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // USED NAMESPACES

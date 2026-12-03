@@ -17,13 +17,11 @@
 #include "acq_view.h"
 
 #include <mne/acq/eigen_adapters.h>
-#include <mne/acq/fiff/stream_info_conversion.h>
-#include <mne/base/raster_image.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/info.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/gpu/software_renderer.h>
+#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES

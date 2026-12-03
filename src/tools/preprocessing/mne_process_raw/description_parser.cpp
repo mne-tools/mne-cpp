@@ -21,8 +21,7 @@
 
 #include "description_parser.h"
 
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

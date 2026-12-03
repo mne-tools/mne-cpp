@@ -16,11 +16,8 @@
 
 #include "brain_render.h"
 
-#include <mne/base/raster_image.h>
-#include <mne/base/string_utils.h>
-#include <mne/viz/brain/brain_snapshot.h>
-#include <mne/viz/brain/brainsurface.h>
-#include <mne/viz/brain/rendertypes.h>
+#include <mne/base/base.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES

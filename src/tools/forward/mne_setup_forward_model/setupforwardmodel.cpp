@@ -30,26 +30,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 #include "setupforwardmodel.h"
 #include "mne_setup_forward_model_settings.h"
-
-#include <mne/fs/freesurfer_surface.h>
-
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/bem/bem_surface.h>
-
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_stream.h>
-
-#include <mne/fwd/bem/conductor_model.h>
-
-#include <mne/fwd/surface/mesh_surface.h>
-#include <mne/fwd/surface/mesh_triangle.h>
-
-#include <mne/io/fiff/fiff_byte_swap.h>
-#include <mne/base/byte_stream.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES

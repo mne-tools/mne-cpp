@@ -18,29 +18,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/raster_image.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/raw.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/viz/gpu/brain_frame.h>
-#include <mne/viz/views/camera.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/figures/colormap.h>
-#include <mne/viz/gpu/software_renderer.h>
-#include <mne/viz/figures/svg_renderer.h>
-#include <mne/viz/figures/font_library.h>
-#include <mne/viz/figures/font_text_metrics.h>
-#include <mne/viz/figures/text_metrics.h>
-#include <mne/viz/views/trace_buffer.h>
-#include <mne/viz/gpu/trace_frame.h>
-#include <mne/viz/views/trace_geometry.h>
-#include <mne/viz/views/trace_markers.h>
-#include <mne/viz/views/trace_view.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

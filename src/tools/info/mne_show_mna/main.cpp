@@ -14,17 +14,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_file.h>
-#include <mne/mna/project.h>
-#include <mne/mna/subject.h>
-#include <mne/mna/session.h>
-#include <mne/mna/recording.h>
-#include <mne/mna/project_file_ref.h>
-#include <mne/mna/mna_types.h>
-#include <mne/base/command_line.h>
-#include <mne/base/json.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // STL INCLUDES

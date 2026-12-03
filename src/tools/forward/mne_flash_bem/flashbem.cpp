@@ -20,22 +20,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
+#include <mne/mri/mri.h>
 #include "flashbem.h"
 #include "mne_flash_bem_settings.h"
-
-#include <mne/fs/freesurfer_surface.h>
-
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/bem/bem_surface.h>
-
-#include <mne/mri/mgh_reader.h>
-#include <mne/mri/mri_volume.h>
-
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/transform.h>
-#include <mne/base/process.h>
-#include <mne/base/byte_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

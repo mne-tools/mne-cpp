@@ -29,7 +29,7 @@
 #include "mne_surf2bem_settings.h"
 #include "surf2bem.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // USED NAMESPACES

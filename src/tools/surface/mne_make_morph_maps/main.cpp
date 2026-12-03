@@ -19,11 +19,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fwd/surface/morph_map.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
 
 //=============================================================================================================
 // STL INCLUDES

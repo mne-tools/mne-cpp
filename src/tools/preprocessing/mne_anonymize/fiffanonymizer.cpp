@@ -21,12 +21,8 @@
 
 #include "fiffanonymizer.h"
 
-#include <mne/base/base_global.h>
-#include <mne/base/byte_stream.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_dir_entry.h>
-#include <mne/io/fiff/fiff_stream.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -18,9 +18,7 @@
 
 #include "mne_rt_server.h"
 
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

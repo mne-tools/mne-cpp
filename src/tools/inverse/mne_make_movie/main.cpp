@@ -15,19 +15,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/core/evoked_set.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/inv/minimum_norm/snr_estimate.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fs/label.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/base/command_line.h>
-#include <mne/base/raster_image.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

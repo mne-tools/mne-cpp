@@ -16,8 +16,8 @@
 
 #include "acq_view.h"
 
-#include <mne/viz/backends/sdl/sdl_host.h>
-#include <mne/viz/figures/font_text_metrics.h>
+#include <mne/viz/backends/sdl/viz_sdl.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // STL INCLUDES

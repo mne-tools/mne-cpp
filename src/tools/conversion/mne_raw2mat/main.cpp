@@ -15,13 +15,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/math/mat_file.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/math/math.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

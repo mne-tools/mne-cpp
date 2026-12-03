@@ -15,15 +15,10 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/fwd/source_space/source_patch.h>
-#include <mne/fwd/surface/surface_or_volume.h>
-#include <mne/fwd/source_space/source_space.h>
-#include <mne/base/byte_stream.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

@@ -18,17 +18,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_file.h>
-#include <mne/mna/project.h>
-#include <mne/mna/pipeline_graph.h>
-#include <mne/engine/graph_executor.h>
-#include <mne/engine/operation_registry.h>
-#include <mne/mna/pipeline_node.h>
-#include <mne/mna/mna_types.h>
-
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/engine/engine.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // STL INCLUDES

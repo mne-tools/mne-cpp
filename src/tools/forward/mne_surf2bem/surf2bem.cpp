@@ -20,20 +20,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 #include "surf2bem.h"
 #include "mne_surf2bem_settings.h"
 #include "surfacechecks.h"
-
-#include <mne/fs/freesurfer_surface.h>
-
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/bem/bem_surface.h>
-
-#include <mne/io/fiff/fiff_constants.h>
-
-#include <mne/io/fiff/fiff_byte_swap.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES

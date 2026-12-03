@@ -22,26 +22,17 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/core/evoked.h>
-#include <mne/core/covariance.h>
-#include <mne/io/fiff/fiff_cov_io.h>
+#include <mne/ml/ml.h>
+#include <mne/pybridge/pybridge.h>
 
-#include <mne/fwd/forward.h>
-
-#include <mne/inv/source_estimate.h>
-#include <mne/inv/minimum_norm/cmne.h>
-#include <mne/inv/minimum_norm/cmne_settings.h>
 #ifdef MNE_USE_ONNXRUNTIME
-#include <mne/ml/backends/onnx/onnx_backend.h>
+#include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
-
-#include <mne/ml/model_trainer.h>
-#include <mne/pybridge/python_runner.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

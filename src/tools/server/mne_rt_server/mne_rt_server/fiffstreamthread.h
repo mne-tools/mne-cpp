@@ -20,9 +20,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/core/info.h>
-#include <mne/network/tcp_socket.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/network/network.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

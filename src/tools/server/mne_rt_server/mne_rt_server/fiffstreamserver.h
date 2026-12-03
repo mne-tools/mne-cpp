@@ -19,10 +19,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/core/info.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/network/network.h>
 #include <rtserver_connector/command_manager.h>
-#include <mne/network/tcp_server.h>
-#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

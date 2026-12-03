@@ -15,14 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_tag.h>
-#include <mne/io/fiff/fiff_dir_entry.h>
-#include <mne/core/channel_info.h>
-
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // STL INCLUDES

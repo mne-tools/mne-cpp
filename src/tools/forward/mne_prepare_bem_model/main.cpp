@@ -15,13 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/fwd/bem/conductor_model.h>
-#include <mne/fwd/surface/mesh_surface.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/base/log.h>
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // STL INCLUDES

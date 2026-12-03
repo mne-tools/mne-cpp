@@ -51,7 +51,7 @@
 #include "command_parser.h"
 #include "observer_pattern.h"
 
-#include <mne/base/json.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES

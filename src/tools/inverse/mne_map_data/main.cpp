@@ -19,22 +19,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
 #include <mne/io/io.h>
-#include <mne/core/evoked.h>
-#include <mne/core/evoked_set.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/core/info.h>
-#include <mne/core/covariance.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_dir_node.h>
-#include <mne/inv/minimum_norm/snr_estimate.h>
-#include <mne/fwd/forward.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/core/channel_name.h>
-#include <mne/base/command_line.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

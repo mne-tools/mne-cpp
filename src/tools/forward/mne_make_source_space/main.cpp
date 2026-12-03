@@ -19,20 +19,11 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
 #include <mne/io/io.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/core/transform.h>
-
-#include <mne/fwd/source_space/source_space.h>
-#include <mne/fwd/source_space/source_space_hemisphere.h>
-#include <mne/fwd/source_space/source_spaces.h>
-
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fs/freesurfer_surface_set.h>
-
-#include <mne/base/log.h>
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

@@ -19,11 +19,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 #include "mne_surf2bem_settings.h"
-
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // STL INCLUDES

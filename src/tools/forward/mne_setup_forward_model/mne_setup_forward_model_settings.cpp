@@ -16,8 +16,7 @@
 //=============================================================================================================
 
 #include "mne_setup_forward_model_settings.h"
-#include <mne/base/command_line.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // STL INCLUDES
