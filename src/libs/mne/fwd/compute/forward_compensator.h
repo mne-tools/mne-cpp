@@ -140,7 +140,7 @@ public:
      *
      * @param[in] comps        The compensation matrices of the measurement info (calibrated); empty for none.
      * @param[in] coils        Main coil set.
-     * @param[in] comp_coils   Compensation coils.
+     * @param[in] compCoils    Compensation coils.
      *
      * @return OK on success (also when no compensation is needed), FAIL when the grade is not uniform,
      *         its matrix is missing or names a channel that is not among the coils.
@@ -149,7 +149,7 @@ public:
      */
     int make_compensation(const std::vector<mne::Compensation>& comps,
                           SensorCoilSet* coils,
-                          SensorCoilSet* comp_coils);
+                          SensorCoilSet* compCoils);
 
     //=========================================================================================================
     /**

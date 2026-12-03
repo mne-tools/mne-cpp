@@ -100,7 +100,7 @@ int ForwardCompensator::fwd_comp_field(const Eigen::Vector3f& rd, const Eigen::V
 
 int ForwardCompensator::make_compensation(const std::vector<Compensation>& comps,
                                           SensorCoilSet* coils,
-                                          SensorCoilSet* comp_coils)
+                                          SensorCoilSet* compCoils)
 {
     comp_matrix.resize(0, 0);
     comp_sel.resize(0);
@@ -113,7 +113,7 @@ int ForwardCompensator::make_compensation(const std::vector<Compensation>& comps
         return FAIL;
     }
     // The coils stand for their channels; without compensation coils, the main coils are compensated from themselves
-    SensorCoilSet* sources = comp_coils && comp_coils->ncoil() > 0 ? comp_coils : coils;
+    SensorCoilSet* sources = compCoils && compCoils->ncoil() > 0 ? compCoils : coils;
 
     mne::Log::info("Setting up compensation data...\n");
     const int ncoil = coils->ncoil();
