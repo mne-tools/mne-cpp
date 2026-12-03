@@ -26,7 +26,6 @@
 //=============================================================================================================
 
 #include "inv_global.h"
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
@@ -104,18 +103,6 @@ public:
      * @param[in] from   Source operator whose items are copied.
      */
     void combine(const InvProjOp& from);
-
-    /**
-     * @brief Add a projection item.
-     *
-     * The projection kind (MEG/EEG) is auto-detected from channel names.
-     *
-     * @param[in] vecs       Named matrix holding the projection vectors.
-     * @param[in] kind       Projection kind constant.
-     * @param[in] desc       Human-readable description of the projection.
-     * @param[in] is_active  Whether the item is active.
-     */
-    void add_item(const FwdNamedMatrix& vecs, int kind, const std::string& desc, bool is_active = true);
 
     /**
      * @brief Add a projection item whose vectors are held in double precision.

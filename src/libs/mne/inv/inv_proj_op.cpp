@@ -15,7 +15,7 @@
  *
  * Implements list management, the orthonormalisation that turns the
  * user-supplied SSP vectors into a projector and the in-place application
- * to dense matrices or @ref mne::FwdNamedMatrix instances.
+ * to dense matrices or @ref mne::NamedMatrix instances.
  */
 
 //=============================================================================================================
@@ -25,7 +25,6 @@
 #include "inv_proj_op.h"
 
 #include "inv_cov_matrix.h"
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/channel_name.h>
 #include <mne/base/log.h>
@@ -142,11 +141,6 @@ void InvProjOp::combine(const InvProjOp& from)
 
 //=============================================================================================================
 
-void InvProjOp::add_item(const FwdNamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
-{
-    add_item(NamedMatrix(vecs.nrow(), vecs.ncol(), vecs.rowlist, vecs.collist, vecs.data.cast<double>()), kind, desc, is_active);
-}
-
 //=============================================================================================================
 
 void InvProjOp::add_item(const NamedMatrix& vecs, int kind, const std::string& desc, bool is_active)
@@ -189,13 +183,11 @@ std::unique_ptr<InvProjOp> InvProjOp::create_average_eeg_ref(std::span<const Cha
         return nullptr;
     }
 
-    Eigen::MatrixXf vec_data = Eigen::MatrixXf::Constant(1, eegcount, 1.0f / sqrt(static_cast<double>(eegcount)));
-
-    StringList emptyList;
-    auto vecs = FwdNamedMatrix::build(emptyList, names, vec_data);
+    // The single-precision value of MNE-C
+    const auto value = static_cast<float>(1.0f / sqrt(static_cast<double>(eegcount)));
 
     auto op = std::make_unique<InvProjOp>();
-    op->add_item(*vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "Average EEG reference");
+    op->add_item(NamedMatrix(1, eegcount, StringList(), names, Eigen::MatrixXd::Constant(1, eegcount, value)), FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "Average EEG reference");
 
     return op;
 }
@@ -373,9 +365,7 @@ std::unique_ptr<InvProjOp> InvProjOp::read_from_node(FIFFStream& stream, const s
         /*
         * Ready to add
         */
-        StringList emptyList;
-        auto item = FwdNamedMatrix::build(emptyList, item_names, item_vectors);
-        op->add_item(*item, item_kind, item_desc, item_active);
+        op->add_item(NamedMatrix(item_nvec, item_nchan, StringList(), item_names, item_vectors.cast<double>()), item_kind, item_desc, item_active);
     }
 
     return op;

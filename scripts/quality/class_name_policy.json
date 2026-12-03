@@ -31,18 +31,6 @@
   ],
   "prefix_offenders": [
     {
-      "name": "FwdCTFCompData",
-      "header": "src/libs/mne/fwd/fwd_ctf_comp_data.h"
-    },
-    {
-      "name": "FwdCTFCompDataSet",
-      "header": "src/libs/mne/fwd/fwd_ctf_comp_data_set.h"
-    },
-    {
-      "name": "FwdNamedMatrix",
-      "header": "src/libs/mne/fwd/fwd_named_matrix.h"
-    },
-    {
       "name": "InvCovMatrix",
       "header": "src/libs/mne/inv/inv_cov_matrix.h"
     },

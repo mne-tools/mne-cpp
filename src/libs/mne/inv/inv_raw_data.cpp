@@ -27,9 +27,10 @@
 //=============================================================================================================
 
 #include "inv_raw_data.h"
-#include <mne/fwd/fwd_ctf_comp_data.h>
 
 #include <mne/channels/channel_selection.h>
+#include <mne/core/channel_info.h>
+#include <mne/io/fiff/fiff_tag.h>
 #include "inv_filter_def.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
@@ -469,9 +470,6 @@ InvRawData::InvRawData()
 , nsamp(0)
 , proj(nullptr)
 , sss(nullptr)
-, comp(nullptr)
-, comp_file(MNE_CTFV_NOGRAD)
-, comp_now(MNE_CTFV_NOGRAD)
 , dig_trigger_mask(0)
 {
 }
@@ -552,7 +550,6 @@ void InvRawData::setup_filter_bufs()
         filt_bufs[k].is_skip = false;
         filt_bufs[k].valid = false;
         filt_bufs[k].ch_filtered = Eigen::VectorXi::Zero(this->info->nchan);
-        filt_bufs[k].comp_status = MNE_CTFV_NOGRAD;
     }
     nring_buf = static_cast<int>(approx_ring_buf_size / ((2 * filter->taper_size + filter->size) * static_cast<std::size_t>(this->info->nchan) * sizeof(float)));
     this->filt_ring = std::make_unique<InvRingBuffer>(nring_buf);
@@ -613,55 +610,6 @@ int InvRawData::load_one_buffer(InvRawBufDef* buf)
         return FAIL;
     }
     buf->valid = true;
-    buf->comp_status = comp_file;
-    return OK;
-}
-
-//=============================================================================================================
-
-int InvRawData::compensate_buffer(InvRawBufDef* buf)
-/*
-     * Apply compensation channels
-     */
-{
-    if (!comp)
-        return OK;
-    if (!comp->undo && !comp->current)
-        return OK;
-    if (buf->comp_status == comp_now)
-        return OK;
-    if (buf->vals.size() == 0)
-        return OK;
-    /*
-       * vals is now a RowMajorMatrixXf — wrap in a column-major MatrixXf for compensation
-       */
-    {
-        Eigen::MatrixXf dataMat = buf->vals; /* implicit copy/conversion */
-
-        if (comp->undo) {
-            std::swap(comp->current, comp->undo);
-            /*
-             * Undo the previous compensation
-             */
-            if (comp->apply_transpose(false, dataMat) != OK) {
-                std::swap(comp->current, comp->undo);
-                return FAIL;
-            }
-            std::swap(comp->current, comp->undo);
-        }
-        if (comp->current) {
-            /*
-             * Apply new compensation
-             */
-            if (comp->apply_transpose(true, dataMat) != OK)
-                return FAIL;
-        }
-        /*
-         * Copy result back to buf->vals
-         */
-        buf->vals = dataMat;
-    }
-    buf->comp_status = comp_now;
     return OK;
 }
 
@@ -782,11 +730,6 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
              */
                 if (load_one_buffer(this_buf) != OK)
                     return FAIL;
-                /*
-             * Apply compensation
-             */
-                if (compensate_buffer(this_buf) != OK)
-                    return FAIL;
                 ns2 = s2 = 0;
                 if (picks) {
                     for (c = 0; c < nrow; c++) {
@@ -888,11 +831,6 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
              * Load the buffer
              */
                 if (load_one_buffer(this_buf) != OK)
-                    return FAIL;
-                /*
-             * Apply compensation
-             */
-                if (compensate_buffer(this_buf) != OK)
                     return FAIL;
                 /*
              * Apply projection
@@ -1012,16 +950,10 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
     }
     lasts = firsts + ns - 1;
     /*
-       * Take into account the initial dc offset (compensate and project)
+       * Take into account the initial dc offset (project)
        */
     if (first_sample_val.size() > 0) {
         dc = first_sample_val;
-        /*
-         * Is this correct??
-         */
-        if (comp && comp->current)
-            if (comp->apply(true, dc) != OK)
-                return FAIL;
         if (proj)
             if (!proj->project_vector(dc, true))
                 return FAIL;
@@ -1137,11 +1069,10 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
 
 //=============================================================================================================
 
-InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
-                                       int omit_skip,
-                                       int allow_maxshield,
-                                       const InvFilterDef& filter,
-                                       int comp_set)
+InvRawData* InvRawData::open_file(const std::filesystem::path& name,
+                                  int omit_skip,
+                                  int allow_maxshield,
+                                  const InvFilterDef& filter)
 /*
      * Open a raw data file
      */
@@ -1193,36 +1124,6 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
         mne::Log::critical("Channel names were not translated correctly into a name list");
         return nullptr;
     }
-    /*
-       * Compensation data
-       */
-    data->comp = FwdCTFCompDataSet::read(data->filename);
-    if (data->comp) {
-        if (data->comp->ncomp > 0)
-            mne::Log::info("Read {} compensation data sets from {}\n", data->comp->ncomp, data->filename);
-        else
-            mne::Log::info("No compensation data in {}\n", data->filename);
-    } else
-        mne::Log::warning("err_print_error()");
-    if ((data->comp_file = FwdCTFCompDataSet::get_comp(data->info->chInfo, data->info->nchan)) == FAIL)
-        return nullptr;
-    mne::Log::info("Compensation in file : {}\n", FwdCTFCompDataSet::explain_comp(FwdCTFCompDataSet::map_comp_kind(data->comp_file)));
-    if (comp_set < 0)
-        data->comp_now = data->comp_file;
-    else
-        data->comp_now = comp_set;
-
-    if (!data->comp) {
-        if (data->comp_now != MNE_CTFV_NOGRAD) {
-            mne::Log::critical("Cannot do compensation because compensation data are missing");
-            return nullptr;
-        }
-    } else if (data->comp->set_compensation(data->comp_now,
-                                            data->info->chInfo,
-                                            data->info->nchan,
-                                            std::vector<mne::ChannelInfo>(),
-                                            0) == FAIL)
-        return nullptr;
     /*
        * SSS data
        */
@@ -1293,7 +1194,6 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
             data->bufs[nbuf].nchan = data->info->nchan;
             data->bufs[nbuf].is_skip = dir0[k].kind == FIFF_DATA_SKIP;
             data->bufs[nbuf].valid = false;
-            data->bufs[nbuf].comp_status = data->comp_file;
             nbuf++;
         }
     data->nsamp = 0;
@@ -1365,16 +1265,6 @@ InvRawData* InvRawData::open_file_comp(const std::filesystem::path& name,
     mne::Log::info("\tlength = {:<8.3f} sec\n", data->nsamp / data->info->sfreq);
 
     return data.release();
-}
-
-//=============================================================================================================
-
-InvRawData* InvRawData::open_file(const std::filesystem::path& name, int omit_skip, int allow_maxshield, const InvFilterDef& filter)
-/*
-     * Wrapper for open_file to work as before
-     */
-{
-    return open_file_comp(name, omit_skip, allow_maxshield, filter, -1);
 }
 
 //=============================================================================================================

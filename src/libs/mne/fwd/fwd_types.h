@@ -35,8 +35,6 @@
 
 #include "compute/sensor_coil_set.h"
 
-#include "fwd_ctf_comp_data_set.h"
-
 #include <Eigen/Core>
 
 #include <functional>

@@ -140,12 +140,12 @@ public:
      * Refactored: setup_forward_model (dipole_fit_setup.c)
      *
      * @param[in,out] d           Dipole fit data to populate.
-     * @param[in]     comp_data   CTF compensation data (may be nullptr).
+     * @param[in]     comps       CTF compensation matrices of the measurement info (empty for none).
      * @param[in]     comp_coils  Compensation coil set (may be nullptr).
      *
      * @return OK on success, FAIL on error.
      */
-    static int setup_forward_model(DipoleFitData* d, mne::FwdCTFCompDataSet* comp_data, mne::SensorCoilSet* comp_coils);
+    static int setup_forward_model(DipoleFitData* d, const std::vector<mne::Compensation>& comps, mne::SensorCoilSet* comp_coils);
 
     //=========================================================================================================
     /**

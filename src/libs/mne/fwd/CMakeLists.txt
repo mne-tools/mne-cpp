@@ -10,9 +10,6 @@ set(SOURCES
     field_map.cpp
     forward.cpp
     forward_cluster_info.cpp
-    fwd_ctf_comp_data.cpp
-    fwd_ctf_comp_data_set.cpp
-    fwd_named_matrix.cpp
     bem/bem_coil_solution.cpp
     bem/bem_surface.cpp
     bem/bem_surface_set.cpp
@@ -44,9 +41,6 @@ set(HEADERS
     field_map.h
     forward.h
     forward_cluster_info.h
-    fwd_ctf_comp_data.h
-    fwd_ctf_comp_data_set.h
-    fwd_named_matrix.h
     fwd_types.h
     bem/bem_coil_solution.h
     bem/bem_surface.h

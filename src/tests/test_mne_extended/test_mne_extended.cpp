@@ -5,7 +5,7 @@
  *
  * @file     test_mne_extended.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief    Comprehensive tests for the MNE-C classes of mne_fwd and mne_inv and the data model of mne_core: FwdNamedMatrix, EpochData,
+ * @brief    Comprehensive tests for the MNE-C classes of mne_fwd and mne_inv and the data model of mne_core: EpochData,
  *        Epochs, ForwardClusterInfo, SourceSpaces, Forward.
  */
 #include <QTest>
@@ -23,7 +23,6 @@
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/fwd/forward_cluster_info.h>
 #include <mne/core/epochs.h>
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fs/label.h>
 #include <mne/io/io.h>
 
@@ -71,46 +70,6 @@ std::filesystem::path writeSourceSpaces(const QTemporaryDir& dir, const QString&
     return spaces.write(path) ? path : std::filesystem::path();
 }
 
-// Writes a FIFFB_MNE block with one named 2 x 3 matrix; negative counts and empty name lists are left out
-std::filesystem::path writeNamedMatrix(const QTemporaryDir& dir, const QString& name, int nrow, int ncol, const StringList& rows, const StringList& cols)
-{
-    std::filesystem::path path = dir.filePath(name).toStdU16String();
-    auto stream = FIFFStream::start_file(path);
-    if (!stream) {
-        return {};
-    }
-    stream->start_block(FIFFB_MNE);
-    stream->start_block(FIFFB_MNE_NAMED_MATRIX);
-    if (nrow >= 0) {
-        stream->write_int(FIFF_MNE_NROW, &nrow);
-    }
-    if (ncol >= 0) {
-        stream->write_int(FIFF_MNE_NCOL, &ncol);
-    }
-    if (!rows.empty()) {
-        stream->write_name_list(FIFF_MNE_ROW_NAMES, rows);
-    }
-    if (!cols.empty()) {
-        stream->write_name_list(FIFF_MNE_COL_NAMES, cols);
-    }
-    stream->write_float_matrix(FIFF_MNE_FORWARD_SOLUTION, (MatrixXf(2, 3) << 1, 2, 3, 4, 5, 6).finished());
-    stream->end_block(FIFFB_MNE_NAMED_MATRIX);
-    stream->end_block(FIFFB_MNE);
-    stream->end_file();
-    return path;
-}
-
-// Reads the named matrix from the FIFFB_MNE block or, with fromBlock, from the named-matrix block itself
-std::unique_ptr<FwdNamedMatrix> readNamedMatrix(const std::filesystem::path& path, bool fromBlock, int kind = FIFF_MNE_FORWARD_SOLUTION)
-{
-    FIFFStream stream(path);
-    if (!stream.open()) {
-        return nullptr;
-    }
-    const auto nodes = stream.dirtree()->dir_tree_find(fromBlock ? FIFFB_MNE_NAMED_MATRIX : FIFFB_MNE);
-    return nodes.empty() ? nullptr : FwdNamedMatrix::read(stream, nodes[0], kind);
-}
-
 } // namespace
 
 class TestMneExtended : public QObject
@@ -125,110 +84,6 @@ private:
     }
 
 private slots:
-    //=========================================================================
-    // FwdNamedMatrix
-    //=========================================================================
-    void mneNamedMatrix_defaultCtor()
-    {
-        FwdNamedMatrix m;
-        QCOMPARE(m.nrow(), 0);
-        QCOMPARE(m.ncol(), 0);
-        QVERIFY(m.rowlist.empty());
-        QVERIFY(m.collist.empty());
-        QCOMPARE(m.data.rows(), 0);
-        QCOMPARE(m.data.cols(), 0);
-    }
-
-    void mneNamedMatrix_build()
-    {
-        StringList rows = {"r0", "r1"};
-        StringList cols = {"c0", "c1", "c2"};
-        MatrixXf data(2, 3);
-        data << 1, 2, 3, 4, 5, 6;
-
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-        QVERIFY(mat != nullptr);
-        QCOMPARE(mat->nrow(), 2);
-        QCOMPARE(mat->ncol(), 3);
-        QCOMPARE(mat->rowlist.size(), 2);
-        QCOMPARE(mat->collist.size(), 3);
-        QVERIFY(mat->data.isApprox(data));
-    }
-
-    void mneNamedMatrix_copyConstruct()
-    {
-        StringList rows = {"r0", "r1"};
-        StringList cols = {"c0", "c1"};
-        MatrixXf data(2, 2);
-        data << 1, 2, 3, 4;
-
-        auto orig = FwdNamedMatrix::build(rows, cols, data);
-        FwdNamedMatrix copy(*orig);
-
-        QCOMPARE(copy.nrow(), orig->nrow());
-        QCOMPARE(copy.ncol(), orig->ncol());
-        QCOMPARE(copy.rowlist, orig->rowlist);
-        QCOMPARE(copy.collist, orig->collist);
-        QVERIFY(copy.data.isApprox(orig->data));
-    }
-
-    void mneNamedMatrix_pickRowsAndCols()
-    {
-        StringList rows = {"r0", "r1", "r2"};
-        StringList cols = {"c0", "c1", "c2", "c3"};
-        MatrixXf data(3, 4);
-        data << 1, 2, 3, 4,
-            5, 6, 7, 8,
-            9, 10, 11, 12;
-
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Pick row "r1" and cols "c1", "c3"
-        StringList pickRows = {"r1"};
-        StringList pickCols = {"c1", "c3"};
-        auto sub = mat->pick(pickRows, pickCols);
-        QVERIFY(sub != nullptr);
-        QCOMPARE(sub->nrow(), 1);
-        QCOMPARE(sub->ncol(), 2);
-        QCOMPARE(sub->rowlist.size(), 1);
-        QCOMPARE(sub->rowlist[0], QString("r1"));
-        // row "r1" = [5,6,7,8], cols c1=6, c3=8
-        QCOMPARE(sub->data(0, 0), 6.0f);
-        QCOMPARE(sub->data(0, 1), 8.0f);
-    }
-
-    void mneNamedMatrix_pickAllRows()
-    {
-        StringList rows = {"r0", "r1"};
-        StringList cols = {"c0", "c1"};
-        MatrixXf data(2, 2);
-        data << 1, 2, 3, 4;
-
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Empty pick list = keep all
-        StringList emptyPick;
-        StringList pickCols = {"c0"};
-        auto sub = mat->pick(emptyPick, pickCols);
-        QVERIFY(sub != nullptr);
-        QCOMPARE(sub->nrow(), 2);
-        QCOMPARE(sub->ncol(), 1);
-    }
-
-    void mneNamedMatrix_pickInvalidName()
-    {
-        StringList rows = {"r0"};
-        StringList cols = {"c0"};
-        MatrixXf data(1, 1);
-        data << 42;
-
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-        StringList pickRows = {"nonexistent"};
-        auto sub = mat->pick(pickRows, {});
-        // Should return nullptr when name not found
-        QVERIFY(sub == nullptr);
-    }
-
     //=========================================================================
     // EpochData
     //=========================================================================
@@ -613,47 +468,6 @@ private slots:
         }
 
         QVERIFY(!Forward(fwdFile.toStdU16String()).empty());
-    }
-
-    //=========================================================================
-    // FwdNamedMatrix::read
-    //=========================================================================
-    void mneNamedMatrix_readFromFile()
-    {
-        QTemporaryDir dir;
-        const StringList rows{"MEG 0113", "MEG 0112"};
-        const StringList cols{"s0", "s1", "s2"};
-        const MatrixXf expected = (MatrixXf(2, 3) << 1, 2, 3, 4, 5, 6).finished();
-        const auto valid = writeNamedMatrix(dir, "valid.fif", 2, 3, rows, cols);
-
-        // From the parent block and from the named-matrix block itself: the matrix as written, with its names
-        for (const bool fromBlock : {false, true}) {
-            const auto mat = readNamedMatrix(valid, fromBlock);
-            QVERIFY(mat);
-            QVERIFY(mat->data == expected);
-            QCOMPARE(mat->rowlist, rows);
-            QCOMPARE(mat->collist, cols);
-        }
-
-        // Without dimension tags the dimensions come from the data; the name lists are optional
-        const auto bare = readNamedMatrix(writeNamedMatrix(dir, "bare.fif", -1, -1, {}, {}), true);
-        QVERIFY(bare);
-        QCOMPARE(bare->nrow(), 2);
-        QCOMPARE(bare->ncol(), 3);
-        QVERIFY(bare->rowlist.empty() && bare->collist.empty());
-
-        // A missing kind, and tags that contradict the data, are rejected
-        ScopedLogCapture capture;
-        QVERIFY(!readNamedMatrix(valid, true, FIFF_MNE_INVERSE_LEADS));
-        QVERIFY(!readNamedMatrix(valid, false, FIFF_MNE_INVERSE_LEADS));
-        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "nrow.fif", 3, 3, {}, {}), true));
-        QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NROW tag (3) conflicts with matrix data (2)"));
-        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "ncol.fif", 2, 2, {}, {}), true));
-        QVERIFY(capture.contains(Log::Level::Critical, "FIFF_MNE_NCOL tag (2) conflicts with matrix data (3)"));
-        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "rows.fif", 2, 3, {"MEG 0113"}, cols), true));
-        QVERIFY(capture.contains(Log::Level::Critical, "Row name count (1) does not match nrow (2)"));
-        QVERIFY(!readNamedMatrix(writeNamedMatrix(dir, "cols.fif", 2, 3, rows, {"s0", "s1"}), true));
-        QVERIFY(capture.contains(Log::Level::Critical, "Column name count (2) does not match ncol (3)"));
     }
 
     //=========================================================================

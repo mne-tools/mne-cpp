@@ -5,7 +5,7 @@
  *
  * @file     test_mne_projections.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
- * @brief       Unit tests for InvProjOp and its Projection items and FwdCTFCompDataSet.
+ * @brief       Unit tests for InvProjOp and its Projection items.
  */
 //=============================================================================================================
 
@@ -29,12 +29,22 @@
 
 #include <mne/inv/inv_proj_op.h>
 #include <mne/core/projection.h>
-#include <mne/fwd/fwd_named_matrix.h>
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
+#include <mne/core/named_matrix.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;
+
+namespace
+{
+
+/** A named matrix holding single-precision projection vectors. */
+NamedMatrix namedMatrix(const StringList& rows, const StringList& cols, const Eigen::MatrixXf& data)
+{
+    return NamedMatrix(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rows, cols, data.cast<double>());
+}
+
+} // namespace
 
 //=============================================================================================================
 
@@ -64,7 +74,7 @@ private slots:
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
         data << 0.1f, 2.0f, 3.3f;
-        op.add_item(*FwdNamedMatrix::build(rowNames, colNames, data), 10, "test projection", false);
+        op.add_item(namedMatrix(rowNames, colNames, data), 10, "test projection", false);
 
         QCOMPARE(op.items.size(), std::size_t{1});
         const Projection& item = op.items[0];
@@ -91,7 +101,7 @@ private slots:
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
         data << 1.0f, 1.0f, 0.0f;
-        op.add_item(*FwdNamedMatrix::build(rowNames, colNames, data), 1, "SSP");
+        op.add_item(namedMatrix(rowNames, colNames, data), 1, "SSP");
 
         QCOMPARE(op.affect(StringList{"MEG 0111", "MEG 0112", "MEG 0113"}), 1);
         QCOMPARE(op.affect(StringList{"MEG 0113"}), 0);
@@ -116,9 +126,7 @@ private slots:
         StringList rowNames = {"vec1"};
         Eigen::MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
 
         op.add_item(nm, 1, "Test SSP vector");
         QCOMPARE(op.items.size(), std::size_t{1});
@@ -134,9 +142,7 @@ private slots:
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
         data << 0.707f, 0.707f;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
 
         op.add_item(nm, 1, "Active SSP", 1);
         QCOMPARE(op.items.size(), std::size_t{1});
@@ -155,9 +161,7 @@ private slots:
         Eigen::MatrixXf data(2, 3);
         data << 1, 0, 0,
             0, 1, 0;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "Vec set");
 
         auto dup = op.dup();
@@ -173,17 +177,13 @@ private slots:
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
         data << 1, 0;
-        auto nm1_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm1(*nm1_ptr);
+        const NamedMatrix nm1 = namedMatrix(rowNames, colNames, data);
         op1.add_item(nm1, 1, "First");
 
         InvProjOp op2;
         Eigen::MatrixXf data2(1, 2);
         data2 << 0, 1;
-        auto nm2_ptr = FwdNamedMatrix::build(rowNames, colNames, data2);
-
-        FwdNamedMatrix nm2(*nm2_ptr);
+        const NamedMatrix nm2 = namedMatrix(rowNames, colNames, data2);
         op2.add_item(nm2, 1, "Second");
 
         op1.combine(op2);
@@ -197,9 +197,7 @@ private slots:
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
         data << 1, 0;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "Test");
 
         op.free_proj();
@@ -216,9 +214,7 @@ private slots:
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "SSP");
 
         StringList chList = {"MEG 0111", "MEG 0112", "MEG 0113", "MEG 0121"};
@@ -233,9 +229,7 @@ private slots:
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "SSP");
 
         StringList chList = {"ch1", "ch2", "ch3"};
@@ -250,7 +244,7 @@ private slots:
         const StringList names = {"MEG 0111", "MEG 0112", "REF_EEG", "TRIG_STI"};
         Eigen::MatrixXf data(1, 4);
         data << 0.5f, 0.5f, 0.5f, 0.5f;
-        FwdNamedMatrix meg(*FwdNamedMatrix::build({"v1"}, names, data));
+        const NamedMatrix meg = namedMatrix({"v1"}, names, data);
         InvProjOp op;
         op.add_item(meg, FIFFV_PROJ_ITEM_FIELD, "SSP");
         // The item counts as MEG (report() names its group)
@@ -263,7 +257,7 @@ private slots:
         QVERIFY((op.proj_data.row(0).array().abs() > 0.4f).all());
 
         const StringList others = {"REF_EEG 1", "REF_EEG 2"};
-        FwdNamedMatrix ref(*FwdNamedMatrix::build({"v1"}, others, Eigen::MatrixXf::Ones(1, 2)));
+        const NamedMatrix ref = namedMatrix({"v1"}, others, Eigen::MatrixXf::Ones(1, 2));
         InvProjOp unnamed;
         unnamed.add_item(ref, FIFFV_PROJ_ITEM_FIELD, "SSP");
         std::ostringstream unnamedReport;
@@ -281,9 +275,7 @@ private slots:
         float invSqrt3 = 1.0f / std::sqrt(3.0f);
         Eigen::MatrixXf data(1, 3);
         data << invSqrt3, invSqrt3, invSqrt3;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "SSP");
 
         StringList chList = {"ch1", "ch2", "ch3"};
@@ -311,9 +303,7 @@ private slots:
         float invSqrt2 = 1.0f / std::sqrt(2.0f);
         Eigen::MatrixXf data(1, 2);
         data << invSqrt2, invSqrt2;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "SSP");
 
         StringList chList = {"ch1", "ch2"};
@@ -334,9 +324,7 @@ private slots:
         StringList rowNames = {"v1"};
         Eigen::MatrixXf data(1, 2);
         data << 1, 0;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "SSP");
 
         StringList testChs = {"MEG 0111", "MEG 0112"};
@@ -385,9 +373,7 @@ private slots:
         float invSqrt3 = 1.0f / std::sqrt(3.0f);
         Eigen::MatrixXf data(1, 3);
         data << invSqrt3, invSqrt3, invSqrt3;
-        auto nm_ptr = FwdNamedMatrix::build(rowNames, colNames, data);
-
-        FwdNamedMatrix nm(*nm_ptr);
+        const NamedMatrix nm = namedMatrix(rowNames, colNames, data);
         op.add_item(nm, 1, "SSP");
 
         StringList chList = {"ch1", "ch2", "ch3"};
@@ -406,84 +392,6 @@ private slots:
 
         InvCovMatrix other(FIFFV_MNE_NOISE_COV, 3, {"ch1", "ch2", "ch4"}, covDiag, covDiag, nullptr);
         QVERIFY(!op.apply_cov(other));
-    }
-
-    // ── MNECtfCompDataSet ───────────────────────────────────────────────────
-
-    void testCtfCompExplain()
-    {
-        // CTF compensation kind constants
-        QString none = QString::fromStdString(FwdCTFCompDataSet::explain_comp(0));
-        QVERIFY(!none.isEmpty());
-
-        QString first = QString::fromStdString(FwdCTFCompDataSet::explain_comp(1));
-        QVERIFY(!first.isEmpty());
-
-        QString second = QString::fromStdString(FwdCTFCompDataSet::explain_comp(2));
-        QVERIFY(!second.isEmpty());
-
-        QString third = QString::fromStdString(FwdCTFCompDataSet::explain_comp(3));
-        QVERIFY(!third.isEmpty());
-
-        // Unknown kind
-        QString unknown = QString::fromStdString(FwdCTFCompDataSet::explain_comp(99));
-        QVERIFY(!unknown.isEmpty());
-    }
-
-    void testCtfCompMapKind()
-    {
-        // Map gradient compensation kind to FIFF compensation kind
-        int kind0 = FwdCTFCompDataSet::map_comp_kind(0);
-        QVERIFY(kind0 >= 0);
-
-        int kind1 = FwdCTFCompDataSet::map_comp_kind(101);
-        QVERIFY(kind1 >= 0);
-
-        int kind3 = FwdCTFCompDataSet::map_comp_kind(103);
-        QVERIFY(kind3 >= 0);
-    }
-
-    void testCtfCompGetComp()
-    {
-        // Create mock channel list with no compensation
-        std::vector<ChannelInfo> chs;
-        for (int i = 0; i < 3; ++i) {
-            ChannelInfo ch;
-            ch.ch_name = ((QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString());
-            ch.kind = FIFFV_MEG_CH;
-            chs.push_back(ch);
-        }
-
-        int comp = FwdCTFCompDataSet::get_comp(chs, static_cast<int>(chs.size()));
-        QVERIFY(comp >= 0);
-    }
-
-    void testCtfCompSetComp()
-    {
-        std::vector<ChannelInfo> chs;
-        for (int i = 0; i < 3; ++i) {
-            ChannelInfo ch;
-            ch.ch_name = ((QString("MEG%1").arg(i + 1, 4, 10, QChar('0'))).toStdString());
-            ch.kind = FIFFV_MEG_CH;
-            chs.push_back(ch);
-        }
-
-        int rc = FwdCTFCompDataSet::set_comp(chs, static_cast<int>(chs.size()), 0);
-        QVERIFY(rc >= 0);
-    }
-
-    void testCtfCompDataSetDefault()
-    {
-        FwdCTFCompDataSet compSet;
-        QCOMPARE(compSet.ncomp, 0);
-        QCOMPARE(compSet.nch, 0);
-    }
-
-    void testCtfCompDataSetCopy()
-    {
-        FwdCTFCompDataSet compSet;
-        FwdCTFCompDataSet copy(compSet);
-        QCOMPARE(copy.ncomp, 0);
     }
 
     void cleanupTestCase()

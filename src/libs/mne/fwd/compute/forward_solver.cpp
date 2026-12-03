@@ -217,8 +217,10 @@ void ForwardSolver::initFwd()
             mne::Log::critical("Could not find the channel information.");
             return;
         }
-        m_pInfoBase = std::make_shared<Info>(fiffInfo);
+        m_comps = fiffInfo.comps;
+        m_pInfoBase = std::make_shared<Info>(std::move(fiffInfo));
     } else {
+        m_comps = m_pSettings->pInfo->comps;
         m_pInfoBase = m_pSettings->pInfo;
     }
     if (!m_pInfoBase) {
@@ -282,17 +284,11 @@ void ForwardSolver::initFwd()
 
         // Compensation data
 
-        m_compData = FwdCTFCompDataSet::read(mne::path_from_utf8(m_pSettings->measname));
-        if (!m_compData) {
-            return;
-        }
-        if (m_compData->ncomp > 0) {
-            mne::Log::info("{} compensation data sets in {}", m_compData->ncomp, m_pSettings->measname);
+        if (!m_comps.empty()) {
+            mne::Log::info("{} compensation data sets in {}", m_comps.size(), m_pSettings->measname);
         } else {
             m_listCompChs.clear();
             iNComp = 0;
-
-            m_compData.reset();
         }
     }
     if (m_pSettings->coord_frame == FIFFV_COORD_MRI) {
@@ -523,7 +519,7 @@ std::unique_ptr<Forward> ForwardSolver::calculateFwd()
         if ((m_bemModel->compute_forward_meg(m_spaces,
                                              m_megcoils.get(),
                                              m_compcoils.get(),
-                                             m_compData.get(),
+                                             m_comps,
                                              m_pSettings->fixed_ori,
                                              m_pSettings->r0,
                                              m_pSettings->use_threads,
@@ -661,7 +657,7 @@ bool ForwardSolver::updateHeadPos(const mne::Transform& transDevHead, Forward& f
     if ((m_bemModel->compute_forward_meg(m_spaces,
                                          m_megcoils.get(),
                                          m_compcoils.get(),
-                                         m_compData.get(),
+                                         m_comps,
                                          m_pSettings->fixed_ori,
                                          m_pSettings->r0,
                                          m_pSettings->use_threads,

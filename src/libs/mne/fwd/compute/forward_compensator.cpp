@@ -21,13 +21,14 @@
 #include "forward_compensator.h"
 
 #include <mne/base/log.h>
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
+#include <mne/core/channel_name.h>
 #include <mne/io/fiff/fiff_types.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <vector>
 
 namespace
@@ -77,7 +78,7 @@ int ForwardCompensator::fwd_comp_field(const Eigen::Vector3f& rd, const Eigen::V
     /*
        * Compensation needed?
        */
-    if (!comp->comp_coils || comp->comp_coils->ncoil() <= 0 || !comp->set || !comp->set->current)
+    if (!comp->comp_coils || comp->comp_coils->ncoil() <= 0 || !comp->is_compensated())
         return OK;
     /*
        * Workspace needed?
@@ -92,54 +93,116 @@ int ForwardCompensator::fwd_comp_field(const Eigen::Vector3f& rd, const Eigen::V
     /*
        * Compute the compensated field
        */
-    return comp->set->apply(true, res, comp->work);
+    return comp->apply_compensation(res, comp->work);
 }
 
 //=============================================================================================================
 
-int ForwardCompensator::fwd_make_ctf_comp_coils(FwdCTFCompDataSet* set,
-                                                SensorCoilSet* coils,
-                                                SensorCoilSet* comp_coils)
+int ForwardCompensator::make_compensation(const std::vector<Compensation>& comps,
+                                          SensorCoilSet* coils,
+                                          SensorCoilSet* comp_coils)
 {
-    std::vector<ChannelInfo> chs;
-    std::vector<ChannelInfo> compchs;
-    int nchan = 0;
-    int ncomp = 0;
-    int k, res;
+    comp_matrix.resize(0, 0);
+    comp_sel.resize(0);
+    comp_kind = MNE_CTFV_COMP_NONE;
 
-    if (!set)
+    if (comps.empty())
         return OK;
     if (!coils || coils->ncoil() <= 0) {
-        mne::Log::warning("Coil data missing in fwd_make_ctf_comp_coils");
+        mne::Log::warning("Coil data missing in make_compensation");
         return FAIL;
     }
+    // The coils stand for their channels; without compensation coils, the main coils are compensated from themselves
+    SensorCoilSet* sources = comp_coils && comp_coils->ncoil() > 0 ? comp_coils : coils;
 
-    for (k = 0; k < coils->ncoil(); k++) {
-        chs.push_back(ChannelInfo());
-        SensorCoil* coil = coils->coils[k].get();
-        chs[k].ch_name = coil->chname;
-        chs[k].chpos.coil_type = coil->type;
-        chs[k].kind = (coil->coil_class == FWD_COILC_EEG) ? FIFFV_EEG_CH : FIFFV_MEG_CH;
-    }
-    nchan = coils->ncoil();
-    if (comp_coils && comp_coils->ncoil() > 0) {
-        for (k = 0; k < comp_coils->ncoil(); k++) {
-            compchs.push_back(ChannelInfo());
-            SensorCoil* coil = comp_coils->coils[k].get();
-            compchs[k].ch_name = coil->chname;
-            compchs[k].chpos.coil_type = coil->type;
-            compchs[k].kind = (coil->coil_class == FWD_COILC_EEG) ? FIFFV_EEG_CH : FIFFV_MEG_CH;
+    mne::Log::info("Setting up compensation data...\n");
+    const int ncoil = coils->ncoil();
+    Eigen::VectorXi grades = Eigen::VectorXi::Constant(ncoil, MNE_CTFV_COMP_NONE);
+    int need_comp = 0;
+    int first_comp = MNE_CTFV_COMP_NONE;
+    for (int k = 0; k < ncoil; k++) {
+        const SensorCoil& coil = *coils->coils[k];
+        if (coil.coil_class == FWD_COILC_EEG)
+            continue;
+        grades[k] = coil.type >> 16;
+        if (grades[k] != MNE_CTFV_COMP_NONE) {
+            if (first_comp == MNE_CTFV_COMP_NONE)
+                first_comp = grades[k];
+            else if (grades[k] != first_comp) {
+                mne::Log::critical("We do not support nonuniform compensation yet.");
+                return FAIL;
+            }
+            need_comp++;
         }
-        ncomp = comp_coils->ncoil();
     }
-    res = set->make_comp(chs, nchan, compchs, ncomp);
+    if (need_comp == 0) {
+        mne::Log::info("\tNo compensation set. Nothing more to do.\n");
+        return OK;
+    }
+    mne::Log::info("\t{} out of {} channels have the compensation set.\n", need_comp, ncoil);
 
-    return res;
+    const auto found = std::ranges::find_if(comps, [first_comp](const Compensation& c) { return c.kind == first_comp; });
+    if (found == comps.end()) {
+        mne::Log::critical("Did not find the desired compensation data : grade {}", first_comp);
+        return FAIL;
+    }
+    const NamedMatrix& data = found->data;
+    mne::Log::info("\tDesired compensation data (grade {}) found.\n", first_comp);
+
+    Eigen::VectorXi sel(data.data.cols());
+    for (Eigen::Index j = 0; j < data.data.cols(); j++) {
+        const std::string& name = data.col_names[static_cast<std::size_t>(j)];
+        sel[j] = -1;
+        for (int p = 0; p < sources->ncoil(); p++) {
+            if (name == sources->coils[p]->chname) {
+                sel[j] = p;
+                break;
+            }
+        }
+        if (sel[j] < 0) {
+            mne::Log::critical("Compensation channel {} not found", name);
+            return FAIL;
+        }
+    }
+    mne::Log::info("\tAll compensation channels found.\n");
+
+    Eigen::MatrixXf matrix = Eigen::MatrixXf::Zero(ncoil, data.data.cols());
+    for (int k = 0; k < ncoil; k++) {
+        if (grades[k] == MNE_CTFV_COMP_NONE)
+            continue;
+        const int row = mne::channel_index(data.row_names, coils->coils[k]->chname);
+        if (row < 0) {
+            mne::Log::critical("Channel {} not found in the compensation data.", coils->coils[k]->chname);
+            return FAIL;
+        }
+        matrix.row(k) = data.data.row(row).cast<float>();
+    }
+    comp_matrix = std::move(matrix);
+    comp_sel = std::move(sel);
+    comp_kind = found->kind;
+    mne::Log::info("\tCompensation set up.\n");
+    return OK;
 }
 
 //=============================================================================================================
 
-std::unique_ptr<ForwardCompensator> ForwardCompensator::fwd_make_comp_data(FwdCTFCompDataSet* set,
+int ForwardCompensator::apply_compensation(Eigen::Ref<Eigen::VectorXf> res, const Eigen::Ref<const Eigen::VectorXf>& comp_res) const
+{
+    if (!is_compensated())
+        return OK;
+    if (res.size() != comp_matrix.rows() || (comp_sel.size() > 0 && comp_sel.maxCoeff() >= comp_res.size())) {
+        mne::Log::critical("Compensation data dimension mismatch: {} fields and {} compensation fields for a {} x {} compensation.",
+                           res.size(), comp_res.size(), comp_matrix.rows(), comp_matrix.cols());
+        return FAIL;
+    }
+    const Eigen::VectorXf picked = comp_res(comp_sel);
+    res -= comp_matrix * picked;
+    return OK;
+}
+
+//=============================================================================================================
+
+std::unique_ptr<ForwardCompensator> ForwardCompensator::fwd_make_comp_data(const std::vector<Compensation>& comps,
                                                                            SensorCoilSet* coils,
                                                                            SensorCoilSet* comp_coils,
                                                                            fwdFieldFunc field,
@@ -148,9 +211,6 @@ std::unique_ptr<ForwardCompensator> ForwardCompensator::fwd_make_comp_data(FwdCT
                                                                            void* client)
 {
     auto comp = std::make_unique<ForwardCompensator>();
-
-    if (set)
-        comp->set = std::make_shared<FwdCTFCompDataSet>(*set);
 
     if (comp_coils)
         comp->comp_coils = comp_coils->dup_coil_set();
@@ -161,7 +221,7 @@ std::unique_ptr<ForwardCompensator> ForwardCompensator::fwd_make_comp_data(FwdCT
     comp->field_grad = field_grad;
     comp->client = client;
 
-    if (fwd_make_ctf_comp_coils(comp->set.get(), coils, comp->comp_coils.get()) != OK)
+    if (comp->make_compensation(comps, coils, comp->comp_coils.get()) != OK)
         return nullptr;
     return comp;
 }
@@ -184,7 +244,7 @@ int ForwardCompensator::fwd_comp_field_vec(const Eigen::Vector3f& rd, SensorCoil
     /*
        * Compensation needed?
        */
-    if (!comp->comp_coils || comp->comp_coils->ncoil() <= 0 || !comp->set || !comp->set->current)
+    if (!comp->comp_coils || comp->comp_coils->ncoil() <= 0 || !comp->is_compensated())
         return OK;
     /*
        * Need workspace?
@@ -202,7 +262,7 @@ int ForwardCompensator::fwd_comp_field_vec(const Eigen::Vector3f& rd, SensorCoil
     for (int k = 0; k < 3; k++) {
         Eigen::VectorXf resRow = res.row(k).transpose();
         Eigen::VectorXf workRow = comp->vec_work.row(k).transpose();
-        if (comp->set->apply(true, resRow, workRow) == FAIL)
+        if (comp->apply_compensation(resRow, workRow) == FAIL)
             return FAIL;
         res.row(k) = resRow.transpose();
     }
@@ -227,7 +287,7 @@ int ForwardCompensator::fwd_comp_field_grad(const Eigen::Vector3f& rd, const Eig
     /*
      * Compensation needed?
      */
-    if (!comp->comp_coils || comp->comp_coils->ncoil() <= 0 || !comp->set || !comp->set->current)
+    if (!comp->comp_coils || comp->comp_coils->ncoil() <= 0 || !comp->is_compensated())
         return OK;
     /*
      * Workspace needed?
@@ -250,19 +310,19 @@ int ForwardCompensator::fwd_comp_field_grad(const Eigen::Vector3f& rd, const Eig
     /*
      * Compute the compensated field
      */
-    if (comp->set->apply(true, res, comp->work) != OK)
+    if (comp->apply_compensation(res, comp->work) != OK)
         return FAIL;
 
     vw0 = comp->vec_work.row(0).transpose();
-    if (comp->set->apply(true, xgrad, vw0) != OK)
+    if (comp->apply_compensation(xgrad, vw0) != OK)
         return FAIL;
 
     vw1 = comp->vec_work.row(1).transpose();
-    if (comp->set->apply(true, ygrad, vw1) != OK)
+    if (comp->apply_compensation(ygrad, vw1) != OK)
         return FAIL;
 
     vw2 = comp->vec_work.row(2).transpose();
-    if (comp->set->apply(true, zgrad, vw2) != OK)
+    if (comp->apply_compensation(zgrad, vw2) != OK)
         return FAIL;
 
     return OK;

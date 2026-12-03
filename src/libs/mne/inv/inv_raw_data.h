@@ -31,7 +31,6 @@
 #include "inv_raw_buf_def.h"
 #include "inv_proj_op.h"
 #include "sss_info.h"
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include "inv_filter_def.h"
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_stream.h>
@@ -143,18 +142,8 @@ public:
     int load_one_buffer(InvRawBufDef* buf);
 
     /**
-     * Apply CTF compensation to a loaded raw data buffer if its
-     * compensation status differs from the desired one.
-     *
-     * @param[in, out] buf   The buffer to compensate.
-     *
-     * @return OK on success, FAIL on error.
-     */
-    int compensate_buffer(InvRawBufDef* buf);
-
-    /**
-     * Extract raw data samples for selected channels with compensation
-     * applied, zero-padding or edge-extending as needed at boundaries.
+     * Extract raw data samples for selected channels, at the compensation
+     * grade of the file, zero-padding or edge-extending as needed at boundaries.
      *
      * @param[in]  picks    Channel indices from match_channels() (rows of channels not found stay
      *                      untouched), or nullptr for all channels.
@@ -204,24 +193,10 @@ public:
     int pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked);
 
     /**
-     * Open a raw FIFF file with explicit compensation grade.
+     * Open a raw FIFF file; the data are read at the compensation grade of the file.
      *
-     * Reads channel info, compensation data, SSS data, sets up data/filter
-     * buffers and bad channels, and returns a fully initialized raw data object.
-     *
-     * @param[in] name              Path to the raw FIFF file.
-     * @param[in] omit_skip         If non-zero, discard initial skip samples.
-     * @param[in] allow_maxshield   If non-zero, allow MaxShield data.
-     * @param[in] filter            Filter definition to apply.
-     * @param[in] comp_set          Desired compensation grade (-1 for file native).
-     *
-     * @return A new raw data object, or NULL on failure. Caller takes ownership.
-     */
-    static InvRawData* open_file_comp(const std::filesystem::path& name, int omit_skip, int allow_maxshield, const InvFilterDef& filter, int comp_set);
-
-    /**
-     * Open a raw FIFF file using the file's native compensation grade.
-     * Convenience wrapper for open_file_comp() with comp_set = -1.
+     * Reads channel info, SSS data, sets up data/filter buffers and bad
+     * channels, and returns a fully initialized raw data object.
      *
      * @param[in] name              Path to the raw FIFF file.
      * @param[in] omit_skip         If non-zero, discard initial skip samples.
@@ -259,32 +234,29 @@ private:
     StringList picked_names(const Eigen::VectorXi& picks) const;
 
 public:
-    std::string filename;                         /**< Path to the raw FIFF file. */
-    std::unique_ptr<mne::FIFFStream> stream;      /**< Open FIFF stream for reading. */
-    std::unique_ptr<mne::InvRawInfo> info;        /**< Raw data information loaded using MNE routines. */
-    StringList ch_names;                          /**< Channel names as a flat list. */
-    StringList badlist;                           /**< Bad channel names. */
-    Eigen::VectorXi bad;                          /**< Boolean array marking bad channels (0 = good, 1 = bad). */
-    std::vector<mne::InvRawBufDef> bufs;          /**< Raw data buffer definitions. */
-    std::vector<mne::InvRawBufDef> filt_bufs;     /**< Filtered data buffer definitions. */
-    int first_samp;                               /**< First sample index in the file. */
-    int omit_samp;                                /**< Number of skip samples omitted from the beginning. */
-    int first_samp_old;                           /**< First sample index (old-version compatible value). */
-    int omit_samp_old;                            /**< Omitted samples (old-version compatible value). */
-    int nsamp;                                    /**< Total number of samples in the file. */
-    Eigen::VectorXf first_sample_val;             /**< Values at the first sample (for DC offset correction before filtering). */
-    std::unique_ptr<mne::InvProjOp> proj;         /**< SSP projection operator. */
-    std::unique_ptr<mne::SSSInfo> sss;            /**< SSS data found in this file. */
-    std::unique_ptr<mne::FwdCTFCompDataSet> comp; /**< CTF compensation data. */
-    int comp_file;                                /**< Compensation grade stored in the file. */
-    int comp_now;                                 /**< Current compensation grade applied to data. */
-    std::unique_ptr<InvFilterDef> filter;         /**< Filter definition (highpass/lowpass). */
-    std::unique_ptr<InvFilterData> filter_data;   /**< Pre-computed frequency-domain filter state. */
-    std::string dig_trigger;                      /**< Name of the digital trigger channel. */
-    unsigned int dig_trigger_mask;                /**< Bit mask applied to digital trigger channel. */
-    Eigen::VectorXf offsets;                      /**< DC offset corrections for display. */
-    std::unique_ptr<InvRingBuffer> ring;          /**< Ring buffer for raw data. */
-    std::unique_ptr<InvRingBuffer> filt_ring;     /**< Ring buffer for filtered data. */
+    std::string filename;                       /**< Path to the raw FIFF file. */
+    std::unique_ptr<mne::FIFFStream> stream;    /**< Open FIFF stream for reading. */
+    std::unique_ptr<mne::InvRawInfo> info;      /**< Raw data information loaded using MNE routines. */
+    StringList ch_names;                        /**< Channel names as a flat list. */
+    StringList badlist;                         /**< Bad channel names. */
+    Eigen::VectorXi bad;                        /**< Boolean array marking bad channels (0 = good, 1 = bad). */
+    std::vector<mne::InvRawBufDef> bufs;        /**< Raw data buffer definitions. */
+    std::vector<mne::InvRawBufDef> filt_bufs;   /**< Filtered data buffer definitions. */
+    int first_samp;                             /**< First sample index in the file. */
+    int omit_samp;                              /**< Number of skip samples omitted from the beginning. */
+    int first_samp_old;                         /**< First sample index (old-version compatible value). */
+    int omit_samp_old;                          /**< Omitted samples (old-version compatible value). */
+    int nsamp;                                  /**< Total number of samples in the file. */
+    Eigen::VectorXf first_sample_val;           /**< Values at the first sample (for DC offset correction before filtering). */
+    std::unique_ptr<mne::InvProjOp> proj;       /**< SSP projection operator. */
+    std::unique_ptr<mne::SSSInfo> sss;          /**< SSS data found in this file. */
+    std::unique_ptr<InvFilterDef> filter;       /**< Filter definition (highpass/lowpass). */
+    std::unique_ptr<InvFilterData> filter_data; /**< Pre-computed frequency-domain filter state. */
+    std::string dig_trigger;                    /**< Name of the digital trigger channel. */
+    unsigned int dig_trigger_mask;              /**< Bit mask applied to digital trigger channel. */
+    Eigen::VectorXf offsets;                    /**< DC offset corrections for display. */
+    std::unique_ptr<InvRingBuffer> ring;        /**< Ring buffer for raw data. */
+    std::unique_ptr<InvRingBuffer> filt_ring;   /**< Ring buffer for filtered data. */
 };
 
 //=============================================================================================================

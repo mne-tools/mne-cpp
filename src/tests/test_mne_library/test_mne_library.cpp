@@ -6,9 +6,9 @@
 // test_mne_library.cpp — Comprehensive tests for the MNE library
 //
 // Covers: SourceSpace, SourceSpaces, SourceEstimate, BEMSurfaceSet,
-//         FwdCTFCompDataSet, InverseOperator, SurfaceOrVolume,
+//         InverseOperator, SurfaceOrVolume,
 //         Forward,
-//         FwdNamedMatrix, SourceSpaceHemisphere, Epochs, misc types
+//         SourceSpaceHemisphere, Epochs, misc types
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -54,9 +54,6 @@
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/mesh_surface.h>
 #include <mne/fwd/surface/mesh_triangle.h>
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
-#include <mne/fwd/fwd_ctf_comp_data.h>
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/fwd/forward_cluster_info.h>
@@ -160,13 +157,6 @@ private slots:
     void bem_readFromFile();
     void bem_transformOps();
 
-    // ── FwdCTFCompDataSet ──
-    void ctfComp_staticHelpers();
-    void ctfComp_readFromRawFile();
-    void ctfComp_constructCopyDestroy();
-    void ctfComp_makeComp();
-    void ctfComp_explainAndMap();
-
     // ── InverseOperator ──
     void inverseOp_readFromFile();
     void inverseOp_basicGetters();
@@ -192,10 +182,8 @@ private slots:
     void forwardSolution_computeDepthPrior();
     void forwardSolution_pickRegions();
 
-    // ── FwdNamedMatrix ──
-    void namedMatrix_lifecycle();
+    // ── NamedMatrix ──
     void namedMatrix_readFromStream();
-    void namedMatrix_methods();
 
     // ── Epochs ──
     void epochData_baselineCorrectionAndDrop();
@@ -215,7 +203,6 @@ private slots:
 
     // ── Misc small types ──
     void misc_hemisphere();
-    void misc_ctfCompData();
     void misc_epochDataList();
     void misc_bemRead();
 
@@ -794,99 +781,6 @@ void TestMneLibrary::bem_transformOps()
 }
 
 //=============================================================================================================
-// FwdCTFCompDataSet
-//=============================================================================================================
-
-void TestMneLibrary::ctfComp_staticHelpers()
-{
-    for (int g = 0; g < 5; g++) {
-        int k = FwdCTFCompDataSet::map_comp_kind(g);
-        Q_UNUSED(k);
-    }
-
-    std::string desc = FwdCTFCompDataSet::explain_comp(101);
-    QVERIFY(!desc.empty());
-    desc = FwdCTFCompDataSet::explain_comp(201);
-    QVERIFY(!desc.empty());
-    desc = FwdCTFCompDataSet::explain_comp(301);
-    QVERIFY(!desc.empty());
-    FwdCTFCompDataSet::explain_comp(0);
-    FwdCTFCompDataSet::explain_comp(999);
-
-    std::vector<ChannelInfo> chs;
-    for (int i = 0; i < 5; i++) {
-        ChannelInfo ch;
-        ch.kind = FIFFV_MEG_CH;
-        ch.chpos.coil_type = (2 << 16) | 3022;
-        chs.push_back(ch);
-    }
-    int comp = FwdCTFCompDataSet::get_comp(chs, 5);
-    QCOMPARE(comp, 2);
-
-    std::vector<ChannelInfo> chs2;
-    for (int i = 0; i < 3; i++) {
-        ChannelInfo ch;
-        ch.chpos.coil_type = 3022;
-        chs2.push_back(ch);
-    }
-    FwdCTFCompDataSet::set_comp(chs2, 3, 1);
-}
-
-void TestMneLibrary::ctfComp_readFromRawFile()
-{
-    if (!hasData())
-        QSKIP("No test data");
-    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
-    QVERIFY(compSet != nullptr);
-}
-
-void TestMneLibrary::ctfComp_constructCopyDestroy()
-{
-    FwdCTFCompDataSet set;
-    QCOMPARE(set.ncomp, 0);
-
-    FwdCTFCompDataSet set2(set);
-    QCOMPARE(set2.ncomp, 0);
-
-    FwdCTFCompData comp;
-    QCOMPARE(comp.kind, -1);
-}
-
-void TestMneLibrary::ctfComp_makeComp()
-{
-    if (!hasData())
-        QSKIP("No test data");
-    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
-    if (!compSet)
-        QSKIP("No compensation data read");
-
-    Raw raw = read_raw_fif(rawPath().toStdString()).value();
-
-    std::vector<ChannelInfo> compchs;
-    for (const auto& ch : raw.info.chs) {
-        if (ch.kind == FIFFV_REF_MEG_CH)
-            compchs.push_back(ch);
-    }
-
-    if (compchs.size() > 0) {
-        int res = compSet->make_comp(raw.info.chs, raw.info.nchan, compchs, static_cast<int>(compchs.size()));
-        Q_UNUSED(res);
-    }
-}
-
-void TestMneLibrary::ctfComp_explainAndMap()
-{
-    for (int kind = 0; kind <= 4; kind++) {
-        QString explanation = QString::fromStdString(FwdCTFCompDataSet::explain_comp(kind));
-        QVERIFY(!explanation.isEmpty());
-    }
-    FwdCTFCompDataSet::map_comp_kind(0);
-    FwdCTFCompDataSet::map_comp_kind(1);
-    FwdCTFCompDataSet::map_comp_kind(2);
-    FwdCTFCompDataSet::map_comp_kind(3);
-}
-
-//=============================================================================================================
 // InverseOperator
 //=============================================================================================================
 
@@ -1230,23 +1124,8 @@ void TestMneLibrary::forwardSolution_pickRegions()
 }
 
 //=============================================================================================================
-// FwdNamedMatrix
+// NamedMatrix
 //=============================================================================================================
-
-void TestMneLibrary::namedMatrix_lifecycle()
-{
-    FwdNamedMatrix nm;
-    QCOMPARE(nm.nrow(), 0);
-    QCOMPARE(nm.ncol(), 0);
-
-    FwdNamedMatrix nm2;
-    nm2.data = MatrixXf::Random(3, 4).eval();
-    nm2.rowlist = {"r0", "r1", "r2"};
-    nm2.collist = {"c0", "c1", "c2", "c3"};
-
-    FwdNamedMatrix nm3(nm2);
-    QCOMPARE(nm3.nrow(), 3);
-}
 
 void TestMneLibrary::namedMatrix_readFromStream()
 {
@@ -1262,27 +1141,6 @@ void TestMneLibrary::namedMatrix_readFromStream()
     QVERIFY(fwd.sol.data.rows() > 0);
     QVERIFY(fwd.sol.nrow > 0);
     QVERIFY(fwd.sol.ncol > 0);
-}
-
-void TestMneLibrary::namedMatrix_methods()
-{
-    FwdNamedMatrix m;
-    QCOMPARE(m.nrow(), 0);
-
-    StringList rows, cols;
-    rows.push_back("r1");
-    rows.push_back("r2");
-    cols.push_back("c1");
-    cols.push_back("c2");
-    cols.push_back("c3");
-    MatrixXf matData = MatrixXf::Identity(2, 3);
-
-    auto m2 = FwdNamedMatrix::build(rows, cols, matData);
-    QVERIFY(m2 != nullptr);
-    QCOMPARE(m2->nrow(), 2);
-
-    FwdNamedMatrix m3(*m2);
-    QCOMPARE(m3.nrow(), 2);
 }
 
 //=============================================================================================================
@@ -1488,13 +1346,6 @@ void TestMneLibrary::misc_hemisphere()
     hemi.nn.col(2).setOnes();
     hemi.inuse = VectorXi::Ones(5);
     hemi.nuse = 5;
-}
-
-void TestMneLibrary::misc_ctfCompData()
-{
-    FwdCTFCompData comp;
-    QCOMPARE(comp.kind, -1);
-    QCOMPARE(comp.calibrated, 0);
 }
 
 void TestMneLibrary::misc_epochDataList()

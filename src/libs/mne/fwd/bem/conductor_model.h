@@ -48,6 +48,7 @@
 #include <mne/core/transform.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_tag.h>
+#include <mne/core/compensation.h>
 #include <mne/core/named_matrix.h>
 
 //=============================================================================================================
@@ -93,8 +94,6 @@ namespace mne
 class MeshTriangle;
 class MeshSurface;
 class SourceSpace;
-class FwdCTFCompDataSet;
-class FwdNamedMatrix;
 }
 
 namespace mne
@@ -897,7 +896,7 @@ public:
      * @param[in]     spaces      Source spaces.
      * @param[in]     coils       MEG coil set.
      * @param[in]     comp_coils  Compensator coil set (may be nullptr).
-     * @param[in]     comp_data   CTF compensation data (may be nullptr).
+     * @param[in]     comps       The CTF compensation matrices of the measurement info (empty for none).
      * @param[in]     fixed_ori   If true, use fixed-orientation dipoles.
      * @param[in]     r0          Sphere model origin.
      * @param[in]     use_threads If true, parallelize across source spaces.
@@ -909,7 +908,7 @@ public:
     int compute_forward_meg(std::vector<std::unique_ptr<mne::SourceSpace>>& spaces,
                             SensorCoilSet* coils,
                             SensorCoilSet* comp_coils,
-                            mne::FwdCTFCompDataSet* comp_data,
+                            const std::vector<mne::Compensation>& comps,
                             bool fixed_ori,
                             const Eigen::Vector3f& r0,
                             bool use_threads,

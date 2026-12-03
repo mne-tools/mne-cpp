@@ -17,10 +17,9 @@
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/core/epochs.h>
-#include <mne/fwd/fwd_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/inv/inv_proj_op.h>
-#include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/inv/inverse_operator.h>
 
 #include <mne/io/io.h>
@@ -397,62 +396,6 @@ private slots:
     }
 
     //=========================================================================
-    // FwdNamedMatrix
-    //=========================================================================
-    void namedMatrix_defaultCtor()
-    {
-        FwdNamedMatrix nm;
-        QCOMPARE(nm.nrow(), 0);
-        QCOMPARE(nm.ncol(), 0);
-    }
-
-    void namedMatrix_build()
-    {
-        StringList rows{"R1", "R2"};
-        StringList cols{"C1", "C2", "C3"};
-        MatrixXf data(2, 3);
-        data << 1, 2, 3, 4, 5, 6;
-
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-        QVERIFY(nm != nullptr);
-        QCOMPARE(nm->nrow(), 2);
-        QCOMPARE(nm->ncol(), 3);
-        QCOMPARE(nm->rowlist.size(), 2);
-        QCOMPARE(nm->collist.size(), 3);
-    }
-
-    void namedMatrix_copyCtor()
-    {
-        StringList rows{"A", "B"};
-        StringList cols{"X", "Y"};
-        MatrixXf data(2, 2);
-        data << 1, 2, 3, 4;
-
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-        FwdNamedMatrix copy(*nm);
-        QCOMPARE(copy.nrow(), 2);
-        QCOMPARE(copy.ncol(), 2);
-        QVERIFY(copy.data.isApprox(nm->data));
-    }
-
-    void namedMatrix_pick()
-    {
-        StringList rows{"R1", "R2", "R3"};
-        StringList cols{"C1", "C2", "C3"};
-        MatrixXf data(3, 3);
-        data << 1, 2, 3, 4, 5, 6, 7, 8, 9;
-
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-
-        StringList pickRows{"R1", "R3"};
-        StringList pickCols{"C2"};
-        auto picked = nm->pick(pickRows, pickCols);
-        QVERIFY(picked != nullptr);
-        QCOMPARE(picked->nrow(), 2);
-        QCOMPARE(picked->ncol(), 1);
-    }
-
-    //=========================================================================
     // InvCovMatrix
     //=========================================================================
     void covMatrix_createDense()
@@ -510,8 +453,7 @@ private slots:
         MatrixXf data(1, 3);
         data << 1.0f, 0.0f, 0.0f;
 
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-        op.add_item(*nm, 1, "test proj");
+        op.add_item(NamedMatrix(1, 3, rows, cols, data.cast<double>()), 1, "test proj");
         QCOMPARE(op.items.size(), std::size_t{1});
     }
 
@@ -523,8 +465,7 @@ private slots:
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
 
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-        op.add_item(*nm, 1, "test");
+        op.add_item(NamedMatrix(1, 2, rows, cols, data.cast<double>()), 1, "test");
 
         auto dup = op.dup();
         QVERIFY(dup != nullptr);
@@ -536,31 +477,6 @@ private slots:
         InvProjOp op;
         op.free_proj();
         QVERIFY(op.items.empty());
-    }
-
-    //=========================================================================
-    // FwdCTFCompData
-    //=========================================================================
-    void ctfCompData_defaultCtor()
-    {
-        FwdCTFCompData cd;
-        QVERIFY(!cd.calibrated);
-    }
-
-    void ctfCompData_copyCtor()
-    {
-        FwdCTFCompData cd;
-        cd.kind = 1;
-        cd.calibrated = true;
-        cd.data = std::make_unique<FwdNamedMatrix>();
-        cd.data->data = Eigen::MatrixXf::Ones(2, 3);
-
-        FwdCTFCompData cd2(cd);
-        QCOMPARE(cd2.kind, 1);
-        QVERIFY(cd2.calibrated);
-        QVERIFY(cd2.data != nullptr);
-        QCOMPARE(cd2.data->nrow(), 2);
-        QCOMPARE(cd2.data->ncol(), 3);
     }
 
     //=========================================================================

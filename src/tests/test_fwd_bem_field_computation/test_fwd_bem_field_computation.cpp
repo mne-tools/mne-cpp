@@ -669,7 +669,7 @@ private slots:
     {
         // Test ForwardCompensator default construction and member initialization
         ForwardCompensator compData;
-        QVERIFY(compData.set == nullptr);
+        QVERIFY(!compData.is_compensated());
         QVERIFY(compData.comp_coils == nullptr);
         QVERIFY(compData.client == nullptr);
     }

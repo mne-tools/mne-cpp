@@ -85,7 +85,6 @@ public:
     Eigen::Matrix<float, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> vals; /**< Sample values matrix [nchan x ns], row-major (empty if not loaded). */
     bool valid = false;                                                         /**< True if the data in this buffer are meaningful. */
     Eigen::VectorXi ch_filtered;                                                /**< Per-channel flag: has this channel been filtered already (filtered buffers only). */
-    int comp_status = 0;                                                        /**< Compensation status for raw buffers. */
 };
 
 } // NAMESPACE mne

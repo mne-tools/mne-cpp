@@ -197,7 +197,7 @@ MatrixXd TestFwdBemDriverPython::forward(bool meg, bool fixedOri, bool threads, 
 {
     auto src = spaces(shift);
     NamedMatrix resp, respGrad;
-    const int stat = meg ? m_model->compute_forward_meg(src, m_meg.get(), nullptr, nullptr, fixedOri, Vector3f::Zero(), threads, resp, respGrad, grad)
+    const int stat = meg ? m_model->compute_forward_meg(src, m_meg.get(), nullptr, {}, fixedOri, Vector3f::Zero(), threads, resp, respGrad, grad)
                          : m_model->compute_forward_eeg(src, m_eeg.get(), fixedOri, nullptr, threads, resp, respGrad, grad);
     if (stat != 0)
         return {};

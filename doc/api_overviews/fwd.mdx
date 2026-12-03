@@ -137,9 +137,6 @@ flowchart TD
 
 | Class | Description | MNE-Python | MNE-C |
 |---|---|---|---|
-| `FwdCTFCompData` | Single CTF compensation element (matrix + metadata) | `mne.Info['comps'][i]` | `mneCTFCompData` |
-| `FwdCTFCompDataSet` | Collection of CTF compensation matrices | `apply_gradient_compensation()` | Multiple `mneCTFCompData` |
-| `FwdNamedMatrix` | Dense matrix with labelled row and column names | Internal | `mneNamedMatrix` |
 | `SurfaceProjector` | Projection of arbitrary 3D points onto a triangulated surface mesh | `_project_onto_surface()` | `mne_project_to_surface` |
 | `Coregistration` | Coregistration of digitizer data with the head surface: fiducial alignment with head scaling and outlier rejection, Iterative Closest Point and matched-point rigid registration (`coregistration.h`) | `mne.coreg.Coregistration` | `mne_analyze` alignment |
 

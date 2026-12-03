@@ -139,7 +139,7 @@ DipoleFitData::~DipoleFitData()
 /**
  * @brief Set up forward model including BEM and sphere models, coil definitions, and compensation.
  */
-int DipoleFitData::setup_forward_model(DipoleFitData* d, FwdCTFCompDataSet* comp_data, SensorCoilSet* comp_coils)
+int DipoleFitData::setup_forward_model(DipoleFitData* d, const std::vector<Compensation>& comps, SensorCoilSet* comp_coils)
 {
     dipoleFitFuncsRec* f;
     int fit_sphere_to_bem = true;
@@ -199,7 +199,7 @@ int DipoleFitData::setup_forward_model(DipoleFitData* d, FwdCTFCompDataSet* comp
            * Use the new compensated field computation
            * It works the same way independent of whether or not the compensation is in effect
            */
-            auto comp = ForwardCompensator::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
+            auto comp = ForwardCompensator::fwd_make_comp_data(comps, d->meg_coils.get(), comp_coils,
                                                                ConductorModel::fwd_bem_field, nullptr, nullptr, d->bem_model.get());
             if (!comp)
                 return FAIL;
@@ -244,7 +244,7 @@ int DipoleFitData::setup_forward_model(DipoleFitData* d, FwdCTFCompDataSet* comp
          * Use the new compensated field computation
          * It works the same way independent of whether or not the compensation is in effect
          */
-        auto comp = ForwardCompensator::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
+        auto comp = ForwardCompensator::fwd_make_comp_data(comps, d->meg_coils.get(), comp_coils,
                                                            ConductorModel::fwd_sphere_field,
                                                            ConductorModel::fwd_sphere_field_vec,
                                                            nullptr,
@@ -267,7 +267,7 @@ int DipoleFitData::setup_forward_model(DipoleFitData* d, FwdCTFCompDataSet* comp
          * Use the new compensated field computation
          * It works the same way independent of whether or not the compensation is in effect
          */
-        auto comp = ForwardCompensator::fwd_make_comp_data(comp_data, d->meg_coils.get(), comp_coils,
+        auto comp = ForwardCompensator::fwd_make_comp_data(comps, d->meg_coils.get(), comp_coils,
                                                            ConductorModel::fwd_mag_dipole_field,
                                                            ConductorModel::fwd_mag_dipole_field_vec,
                                                            nullptr,
@@ -545,7 +545,7 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
     int coord_frame = FIFFV_COORD_HEAD;
     std::unique_ptr<InvCovMatrix> cov;
     std::unique_ptr<SensorCoilSet> templates;
-    std::unique_ptr<FwdCTFCompDataSet> comp_data;
+    std::vector<Compensation> comps;
     std::unique_ptr<SensorCoilSet> comp_coils;
 
     /*
@@ -669,30 +669,28 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
     /*
        * Compensation data
        */
-    comp_data = FwdCTFCompDataSet::read(mne::path_from_utf8(measname));
-    if (!comp_data)
-        return nullptr;
-    if (comp_data->ncomp > 0) { /* Compensation channel information may be needed */
+    Info compInfo;
+    {
+        FIFFStream compStream(mne::path_from_utf8(measname));
+        if (!compStream.open())
+            return nullptr;
+        std::shared_ptr<FIFFDirNode> compInfoNode;
+        if (!compStream.read_meas_info(compStream.dirtree(), compInfo, compInfoNode)) {
+            compStream.close();
+            return nullptr;
+        }
+        compStream.close();
+    }
+    comps = compInfo.comps;
+    if (!comps.empty()) { /* Compensation channel information may be needed */
         std::vector<ChannelInfo> comp_chs;
         int ncomp = 0;
 
-        mne::Log::info("{} compensation data sets in {}", comp_data->ncomp, measname);
-        {
-            FIFFStream compStream(mne::path_from_utf8(measname));
-            if (!compStream.open())
-                return nullptr;
-            Info compInfo;
-            std::shared_ptr<FIFFDirNode> compInfoNode;
-            if (!compStream.read_meas_info(compStream.dirtree(), compInfo, compInfoNode)) {
-                compStream.close();
-                return nullptr;
-            }
-            compStream.close();
-            for (int k = 0; k < std::ssize(compInfo.chs); k++) {
-                if (compInfo.chs[k].kind == FIFFV_REF_MEG_CH) {
-                    comp_chs.push_back(compInfo.chs[k]);
-                    ncomp++;
-                }
+        mne::Log::info("{} compensation data sets in {}", comps.size(), measname);
+        for (int k = 0; k < std::ssize(compInfo.chs); k++) {
+            if (compInfo.chs[k].kind == FIFFV_REF_MEG_CH) {
+                comp_chs.push_back(compInfo.chs[k]);
+                ncomp++;
             }
         }
         if (ncomp > 0) {
@@ -705,13 +703,11 @@ DipoleFitData* DipoleFitData::setup_dipole_fit_data(const std::string& mriname,
             }
             mne::Log::info("{} compensation channels in {}", comp_coils->ncoil(), measname);
         }
-    } else { /* Get rid of the empty data set */
-        comp_data.reset();
     }
     /*
        * Ready to set up the forward model
        */
-    if (setup_forward_model(res.get(), comp_data.get(), comp_coils.get()) == FAIL)
+    if (setup_forward_model(res.get(), comps, comp_coils.get()) == FAIL)
         return nullptr;
     res->column_norm = COLUMN_NORM_LOC;
     /*

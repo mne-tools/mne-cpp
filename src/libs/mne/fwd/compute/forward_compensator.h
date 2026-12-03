@@ -16,7 +16,7 @@
  * channels* located far from the head and form synthetic higher-order
  * gradiometers by subtracting linear combinations of those references
  * from each primary channel. The compensation coefficients @c k are
- * stored in the FIFF file as a @c FwdCTFCompDataSet. To keep the forward
+ * the @ref mne::Compensation matrices of the measurement info. To keep the forward
  * model consistent with the data, the same linear combination must be
  * applied to the predicted field: @c B_comp = B_primary − k·B_reference.
  *
@@ -37,6 +37,7 @@
 
 #include <mne/fwd/fwd_global.h>
 #include <mne/fwd/fwd_types.h>
+#include <mne/core/compensation.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -49,15 +50,7 @@
 //=============================================================================================================
 
 #include <memory>
-
-//=============================================================================================================
-// FORWARD DECLARATIONS
-//=============================================================================================================
-
-namespace mne
-{
-class FwdCTFCompDataSet;
-}
+#include <vector>
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -65,6 +58,38 @@ class FwdCTFCompDataSet;
 
 namespace mne
 {
+
+/**
+ * @name CTF compensation grades
+ * Software gradient-compensation levels for CTF systems, as stored in the upper 16 bits of a MEG
+ * channel's coil type.
+ * @{
+ */
+inline constexpr auto MNE_CTFV_NOGRAD = 0; /**< No gradient compensation. */
+inline constexpr auto MNE_CTFV_GRAD1 = 1;  /**< 1st-order gradient compensation. */
+inline constexpr auto MNE_CTFV_GRAD2 = 2;  /**< 2nd-order gradient compensation. */
+inline constexpr auto MNE_CTFV_GRAD3 = 3;  /**< 3rd-order gradient compensation. */
+/** @} */
+
+/**
+ * @name CTF compensation grades as stored in CTF channel info (ASCII "G1BR", "G2OI", ...)
+ * @{
+ */
+inline constexpr auto MNE_CTFV_COMP_UNKNOWN = -1;      /**< Grade not recognized. */
+inline constexpr auto MNE_CTFV_COMP_NONE = 0;          /**< No compensation. */
+inline constexpr auto MNE_CTFV_COMP_G1BR = 0x47314252; /**< 1st-order gradient, balanced reference. */
+inline constexpr auto MNE_CTFV_COMP_G2BR = 0x47324252; /**< 2nd-order gradient, balanced reference. */
+inline constexpr auto MNE_CTFV_COMP_G3BR = 0x47334252; /**< 3rd-order gradient, balanced reference. */
+inline constexpr auto MNE_CTFV_COMP_G2OI = 0x47324f49; /**< 2nd-order gradient, off-diagonal. */
+inline constexpr auto MNE_CTFV_COMP_G3OI = 0x47334f49; /**< 3rd-order gradient, off-diagonal. */
+/** @} */
+
+/**
+ * @name 4D Neuroimaging compensation
+ * @{
+ */
+inline constexpr auto MNE_4DV_COMP1 = 101; /**< 4D Neuroimaging 1st-order compensation. */
+/** @} */
 
 //=============================================================================================================
 // mne FORWARD DECLARATIONS
@@ -109,23 +134,54 @@ public:
 
     //=========================================================================================================
     /**
-     * Set up CTF compensation coils for field computations.
+     * Sets up the CTF compensation of the coils as MNE-C @c mne_make_ctf_comp: the compensation
+     * matrix whose kind is the grade in the coil types of the MEG coils, restricted to those coils and
+     * to the compensation coils. Coils without a grade stay uncompensated.
      *
-     * @param[in] set          Available compensation data.
+     * @param[in] comps        The compensation matrices of the measurement info (calibrated); empty for none.
      * @param[in] coils        Main coil set.
      * @param[in] comp_coils   Compensation coils.
      *
-     * @return OK on success, FAIL on error.
+     * @return OK on success (also when no compensation is needed), FAIL when the grade is not uniform,
+     *         its matrix is missing or names a channel that is not among the coils.
+     *
+     * @since 3.0.0
      */
-    static int fwd_make_ctf_comp_coils(mne::FwdCTFCompDataSet* set,
-                                       SensorCoilSet* coils,
-                                       SensorCoilSet* comp_coils);
+    int make_compensation(const std::vector<mne::Compensation>& comps,
+                          SensorCoilSet* coils,
+                          SensorCoilSet* comp_coils);
+
+    //=========================================================================================================
+    /**
+     * Subtracts the compensation from fields of the main coils, as MNE-C @c mne_apply_ctf_comp.
+     *
+     * @param[in, out] res        Fields of the main coils.
+     * @param[in]      comp_res   Fields of the compensation coils.
+     *
+     * @return OK on success, FAIL if the dimensions do not match the compensation.
+     *
+     * @since 3.0.0
+     */
+    int apply_compensation(Eigen::Ref<Eigen::VectorXf> res, const Eigen::Ref<const Eigen::VectorXf>& comp_res) const;
+
+    //=========================================================================================================
+    /**
+     * Whether a compensation is set up.
+     *
+     * @return True if the fields are compensated.
+     *
+     * @since 3.0.0
+     */
+    bool is_compensated() const
+    {
+        return comp_matrix.size() > 0;
+    }
 
     //=========================================================================================================
     /**
      * Compose a compensation data set.
      *
-     * @param[in] set          CTF compensation data read from file.
+     * @param[in] comps        The compensation matrices of the measurement info (calibrated); empty for none.
      * @param[in] coils        Principal coil set.
      * @param[in] comp_coils   Compensation coils.
      * @param[in] field        Field computation function (single dipole component).
@@ -135,7 +191,7 @@ public:
      *
      * @return The created ForwardCompensator, or nullptr on error.
      */
-    static std::unique_ptr<ForwardCompensator> fwd_make_comp_data(mne::FwdCTFCompDataSet* set,
+    static std::unique_ptr<ForwardCompensator> fwd_make_comp_data(const std::vector<mne::Compensation>& comps,
                                                                   SensorCoilSet* coils,
                                                                   SensorCoilSet* comp_coils,
                                                                   fwdFieldFunc field,
@@ -176,14 +232,16 @@ public:
                                    void* client);
 
 public:
-    std::shared_ptr<mne::FwdCTFCompDataSet> set; /**< The compensation data set. */
-    std::shared_ptr<SensorCoilSet> comp_coils;   /**< The compensation coil definitions, shared by per-thread copies. */
-    fwdFieldFunc field;                          /**< Computes the field of given direction dipole. */
-    fwdVecFieldFunc vec_field;                   /**< Computes the fields of all three dipole components. */
-    fwdFieldGradFunc field_grad;                 /**< Computes the field and gradient of one dipole direction. */
-    void* client;                                /**< Client data to pass to the above functions. */
-    Eigen::VectorXf work;                        /**< The work area. */
-    Eigen::MatrixXf vec_work;                    /**< The vector work area (3 x ncoil). */
+    Eigen::MatrixXf comp_matrix;               /**< Compensation coefficients: one row per main coil (zero without a grade), one column per entry of comp_sel. */
+    Eigen::VectorXi comp_sel;                  /**< The compensation coils of the columns of comp_matrix. */
+    int comp_kind = MNE_CTFV_COMP_NONE;        /**< The kind of the compensation applied (Compensation::kind), MNE_CTFV_COMP_NONE without. */
+    std::shared_ptr<SensorCoilSet> comp_coils; /**< The compensation coil definitions, shared by per-thread copies. */
+    fwdFieldFunc field;                        /**< Computes the field of given direction dipole. */
+    fwdVecFieldFunc vec_field;                 /**< Computes the fields of all three dipole components. */
+    fwdFieldGradFunc field_grad;               /**< Computes the field and gradient of one dipole direction. */
+    void* client;                              /**< Client data to pass to the above functions. */
+    Eigen::VectorXf work;                      /**< The work area. */
+    Eigen::MatrixXf vec_work;                  /**< The vector work area (3 x ncoil). */
 };
 
 //=============================================================================================================

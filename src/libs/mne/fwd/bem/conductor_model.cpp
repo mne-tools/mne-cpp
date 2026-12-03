@@ -267,10 +267,8 @@ std::unique_ptr<ForwardThreadArg> ForwardThreadArg::create_meg_multi_thread_dupl
     *res = one;
     res->client_free = nullptr; /* Don't copy the source's deleter */
 
-    // Each thread gets its own compensation set (it is mutated while applying)
-    // and work buffers; the compensation coils are read-only and shared.
+    // Each thread gets its own work buffers; the compensation and its coils are read-only and shared.
     auto comp = std::make_shared<ForwardCompensator>(*orig);
-    comp->set = orig->set ? std::make_shared<FwdCTFCompDataSet>(*orig->set) : nullptr;
     comp->work.resize(0);
     comp->vec_work.resize(0, 0);
 
@@ -2662,7 +2660,7 @@ int ConductorModel::fwd_bem_field_grad(const Eigen::Vector3f& rd,
 int ConductorModel::compute_forward_meg(std::vector<std::unique_ptr<SourceSpace>>& spaces,
                                         SensorCoilSet* coils,
                                         SensorCoilSet* comp_coils,
-                                        FwdCTFCompDataSet* comp_data,
+                                        const std::vector<Compensation>& comps,
                                         bool fixed_ori,
                                         const Vector3f& r0,
                                         bool use_threads,
@@ -2709,7 +2707,7 @@ int ConductorModel::compute_forward_meg(std::vector<std::unique_ptr<SourceSpace>
      * It works the same way independent of whether or not the compensation is in effect
      */
     if (sphere) {
-        comp = ForwardCompensator::fwd_make_comp_data(comp_data,
+        comp = ForwardCompensator::fwd_make_comp_data(comps,
                                                       coils,
                                                       comp_coils,
                                                       ConductorModel::fwd_sphere_field,
@@ -2722,14 +2720,14 @@ int ConductorModel::compute_forward_meg(std::vector<std::unique_ptr<SourceSpace>
     } else {
 #ifdef TEST
         mne::Log::info("Using differences.");
-        comp = ForwardCompensator::fwd_make_comp_data(comp_data,
+        comp = ForwardCompensator::fwd_make_comp_data(comps,
                                                       coils, comp_coils,
                                                       ConductorModel::fwd_bem_field,
                                                       nullptr,
                                                       my_bem_field_grad,
                                                       this);
 #else
-        comp = ForwardCompensator::fwd_make_comp_data(comp_data,
+        comp = ForwardCompensator::fwd_make_comp_data(comps,
                                                       coils,
                                                       comp_coils,
                                                       ConductorModel::fwd_bem_field,
@@ -2747,7 +2745,7 @@ int ConductorModel::compute_forward_meg(std::vector<std::unique_ptr<SourceSpace>
             return cleanup_fail();
         mne::Log::info("[done]");
 
-        if (comp->set && comp->set->current) { /* Test just to specify confusing output */
+        if (comp->is_compensated()) { /* Test just to specify confusing output */
             mne::Log::info("Composing the field computation matrix (compensation coils)...");
             if (fwd_bem_specify_coils(comp->comp_coils.get()) == FAIL)
                 return cleanup_fail();

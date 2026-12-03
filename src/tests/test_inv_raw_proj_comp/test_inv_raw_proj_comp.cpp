@@ -6,7 +6,7 @@
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
 // Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
-//         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef,
+//         InvFilterDef,
 //         InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
@@ -42,13 +42,11 @@
 #include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/sss_info.h>
-#include <mne/fwd/fwd_ctf_comp_data.h>
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/fwd/fwd_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -220,13 +218,6 @@ private slots:
     void sssData_readFromRawFile();
     void sssData_printOutput();
 
-    // ── FwdCTFCompData / FwdCTFCompDataSet ──
-    void ctfCompData_defaultConstruction();
-    void ctfCompData_copyConstruction();
-    void ctfCompDataSet_defaultConstruction();
-    void ctfCompDataSet_readFromRawFile();
-    void ctfCompDataSet_makeCompensator();
-
 
     // ── InvProjOp ──
     void projOp_defaultConstruction();
@@ -253,12 +244,10 @@ private slots:
     // ── InvRawData ──
     void rawData_defaultConstruction();
     void rawData_openFile();
-    void rawData_openFileComp();
     void rawData_members();
     void rawData_loadBuffer();
     void rawData_pickData();
     void rawData_setupFilterBufs();
-    void rawData_compensateBuffer();
 
     // ── InvMeasDataSet ──
     void measDataSet_defaultConstruction();
@@ -418,65 +407,6 @@ void TestMneRawProjComp::sssData_printOutput()
 }
 
 //=============================================================================================================
-// FwdCTFCompData / FwdCTFCompDataSet tests
-//=============================================================================================================
-
-void TestMneRawProjComp::ctfCompData_defaultConstruction()
-{
-    FwdCTFCompData comp;
-    // Default is MNE_CTFV_COMP_UNKNOWN = -1
-    QCOMPARE(comp.kind, -1);
-    QCOMPARE(comp.mne_kind, -1);
-    QCOMPARE(comp.calibrated, 0);
-    QVERIFY(!comp.data);
-}
-
-void TestMneRawProjComp::ctfCompData_copyConstruction()
-{
-    // Test copy construction of default-constructed object (null data/presel/postsel)
-    FwdCTFCompData original;
-    original.kind = 42;
-    original.mne_kind = 7;
-    original.calibrated = 1;
-
-    FwdCTFCompData copy(original);
-    QCOMPARE(copy.kind, 42);
-    QCOMPARE(copy.mne_kind, 7);
-    QCOMPARE(copy.calibrated, 1);
-    QVERIFY(copy.data == nullptr);
-    QVERIFY(copy.presel == nullptr);
-    QVERIFY(copy.postsel == nullptr);
-}
-
-void TestMneRawProjComp::ctfCompDataSet_defaultConstruction()
-{
-    FwdCTFCompDataSet compSet;
-    QCOMPARE(compSet.ncomp, 0);
-    QVERIFY(compSet.comps.empty());
-    QVERIFY(compSet.current == nullptr);
-}
-
-void TestMneRawProjComp::ctfCompDataSet_readFromRawFile()
-{
-    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
-    QVERIFY(compSet != nullptr);
-    // Neuromag data typically has no CTF compensation but the read should succeed
-    QVERIFY(compSet->ncomp >= 0);
-}
-
-void TestMneRawProjComp::ctfCompDataSet_makeCompensator()
-{
-    auto compSet = FwdCTFCompDataSet::read(rawPath().toStdU16String());
-    if (compSet && compSet->ncomp > 0) {
-        Raw rawData = read_raw_fif(rawPath().toStdString()).value();
-        // make_comp(chs, nch, compchs, ncomp)
-        int result = compSet->make_comp(rawData.info.chs, rawData.info.nchan,
-                                        rawData.info.chs, rawData.info.nchan);
-        QVERIFY(result >= 0);
-    }
-}
-
-//=============================================================================================================
 // InvProjOp tests
 //=============================================================================================================
 
@@ -493,15 +423,9 @@ void TestMneRawProjComp::projOp_addItemAndDuplicate()
     InvProjOp proj;
 
     // Create a simple projection vector
-    auto vecs = std::make_unique<FwdNamedMatrix>();
-    vecs->rowlist.push_back("proj1");
-    vecs->collist.push_back("ch1");
-    vecs->collist.push_back("ch2");
-    vecs->collist.push_back("ch3");
-    vecs->data = MatrixXf(1, 3);
-    vecs->data << 1.0f / std::sqrt(3.0f), 1.0f / std::sqrt(3.0f), 1.0f / std::sqrt(3.0f);
+    const NamedMatrix vecs(1, 3, {"proj1"}, {"ch1", "ch2", "ch3"}, MatrixXd::Constant(1, 3, 1.0 / std::sqrt(3.0)));
 
-    proj.add_item(*vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "Test EEG avg ref");
+    proj.add_item(vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "Test EEG avg ref");
     QCOMPARE(proj.items.size(), std::size_t{1});
 
     // Duplicate
@@ -614,16 +538,9 @@ void TestMneRawProjComp::projOp_projectVector()
     InvProjOp proj;
 
     // Create a simple avg reference projector for 3 channels
-    auto vecs = std::make_unique<FwdNamedMatrix>();
-    vecs->rowlist.push_back("avg");
-    vecs->collist.push_back("ch0");
-    vecs->collist.push_back("ch1");
-    vecs->collist.push_back("ch2");
-    vecs->data = MatrixXf(1, 3);
-    float val = 1.0f / std::sqrt(3.0f);
-    vecs->data << val, val, val;
+    const NamedMatrix vecs(1, 3, {"avg"}, {"ch0", "ch1", "ch2"}, MatrixXd::Constant(1, 3, 1.0 / std::sqrt(3.0)));
 
-    proj.add_item(*vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "avg ref");
+    proj.add_item(vecs, FIFFV_MNE_PROJ_ITEM_EEG_AVREF, "avg ref");
 
     StringList names;
     names.push_back("ch0");
@@ -656,20 +573,8 @@ void TestMneRawProjComp::projOp_combine()
 {
     InvProjOp proj1, proj2;
 
-    auto vecs1 = std::make_unique<FwdNamedMatrix>();
-    vecs1->rowlist.push_back("p1");
-    vecs1->collist.push_back("ch0");
-    vecs1->collist.push_back("ch1");
-    vecs1->data = MatrixXf::Ones(1, 2) / std::sqrt(2.0f);
-    proj1.add_item(*vecs1, 1, "proj1");
-
-    auto vecs2 = std::make_unique<FwdNamedMatrix>();
-    vecs2->rowlist.push_back("p2");
-    vecs2->collist.push_back("ch0");
-    vecs2->collist.push_back("ch1");
-    vecs2->data = MatrixXf(1, 2);
-    vecs2->data << 1.0f / std::sqrt(2.0f), -1.0f / std::sqrt(2.0f);
-    proj2.add_item(*vecs2, 2, "proj2");
+    proj1.add_item(NamedMatrix(1, 2, {"p1"}, {"ch0", "ch1"}, MatrixXd::Ones(1, 2) / std::sqrt(2.0)), 1, "proj1");
+    proj2.add_item(NamedMatrix(1, 2, {"p2"}, {"ch0", "ch1"}, (MatrixXd(1, 2) << 1.0, -1.0).finished() / std::sqrt(2.0)), 2, "proj2");
 
     proj1.combine(proj2);
     QCOMPARE(proj1.items.size(), std::size_t{2});
@@ -877,7 +782,6 @@ void TestMneRawProjComp::rawData_defaultConstruction()
     QVERIFY(raw.filename.empty());
     QVERIFY(!raw.info);
     QVERIFY(!raw.proj);
-    QVERIFY(!raw.comp);
     QVERIFY(!raw.filter);
     QVERIFY(raw.bufs.empty());
 }
@@ -893,17 +797,6 @@ void TestMneRawProjComp::rawData_openFile()
     QVERIFY(raw->info->nchan > 0);
     QVERIFY(!raw->bufs.empty());
     QVERIFY(!raw->ch_names.empty());
-}
-
-void TestMneRawProjComp::rawData_openFileComp()
-{
-    InvFilterDef filter;
-    // Open with explicit compensation grade 0
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file_comp(rawPath().toStdU16String(), 0, 0, filter, 0));
-    QVERIFY(raw != nullptr);
-    QVERIFY(raw->nsamp > 0);
-    QCOMPARE(raw->comp_now, 0);
 }
 
 void TestMneRawProjComp::rawData_members()
@@ -926,9 +819,6 @@ void TestMneRawProjComp::rawData_members()
     if (raw->sss) {
         QVERIFY(raw->sss->nchan >= 0);
     }
-
-    // Compensation data
-    QVERIFY(raw->comp_file >= 0);
 }
 
 void TestMneRawProjComp::rawData_loadBuffer()
@@ -982,22 +872,6 @@ void TestMneRawProjComp::rawData_setupFilterBufs()
     if (raw->filter && raw->filter->filter_on) {
         QVERIFY(!raw->filt_bufs.empty());
     }
-}
-
-void TestMneRawProjComp::rawData_compensateBuffer()
-{
-    InvFilterDef filter;
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
-    QVERIFY(raw != nullptr);
-    QVERIFY(!raw->bufs.empty());
-
-    // Load first buffer
-    raw->load_one_buffer(&raw->bufs[0]);
-
-    // Compensate buffer - should succeed even if no compensation needed
-    int result = raw->compensate_buffer(&raw->bufs[0]);
-    QVERIFY(result >= 0);
 }
 
 //=============================================================================================================

@@ -37,8 +37,6 @@
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/fwd/fwd_ctf_comp_data.h>
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/core/covariance_description.h>
 #include <mne/core/epochs.h>
 #include <mne/inv/inv_filter_def.h>
@@ -50,7 +48,6 @@
 #include <mne/inv/inv_meas_data.h>
 #include <mne/fwd/surface/morph_map.h>
 #include <mne/inv/inv_meas_data_set.h>
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_raw_buf_def.h>
@@ -504,23 +501,20 @@ int main(int argc, char* argv[])
     ok &= expect(projected && covProjected && ncovFile == 366 && noise->nfree == 15972 && !noise->is_diag() && noiseMeg->nzero == 3 && near(whitened.cast<double>().squaredNorm(), 1462.0502702959539, 1e-4),
                  "InvCovMatrix: projected noise covariance whitens like mne's pseudo-inverse");
 
-    //! [mne_ctf_comp_data_set_usage]
-    // Open a third-order gradiometer recording and read it uncompensated (grade 0)
-    std::unique_ptr<InvRawData> ctfRaw(InvRawData::open_file_comp(ctfPath.toStdU16String(), false, false, InvFilterDef(), 0));
-    const FwdCTFCompDataSet& comp = *ctfRaw->comp; // grades 1, 2, 3 and two 4D kinds
-    const FwdCTFCompData* third = nullptr;
-    for (const auto& c : comp.comps) {
-        if (c->kind == FwdCTFCompDataSet::map_comp_kind(3)) {
-            third = c.get();
-        }
-    }
-    const int grade = FwdCTFCompDataSet::get_comp(ctfRaw->info->chInfo, ctfRaw->info->nchan);
-    InvRawData::RowMajorMatrixXf ctf(ctfRaw->info->nchan, 21);
-    ctfRaw->pick_data(nullptr, ctfRaw->first_samp, ctf);
-    //! [mne_ctf_comp_data_set_usage]
+    //! [ctf_compensation_usage]
+    // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
+    Raw ctfRaw = read_raw_fif(ctfPath.toStdString()).value();
+    const std::vector<Compensation>& ctfComps = ctfRaw.info.comps; // grades 1, 2, 3 and two 4D kinds
+    const auto third = std::ranges::find_if(ctfComps, [](const Compensation& c) { return c.kind == 3; });
+    const int storedGrade = ctfRaw.info.get_current_comp();
+    ctfRaw.activate_projections();
+    const bool switched = ctfRaw.apply_gradient_compensation(0).has_value();
+    MatrixXd ctf, ctfTimes;
+    const bool readCtf = ctfRaw.read_raw_segment(ctf, ctfTimes);
+    //! [ctf_compensation_usage]
     // raw.apply_gradient_compensation(0): sum |MEG| over the 7 MEG channels 2.45885e-10 (1.47942e-11 as stored)
-    ok &= expect(comp.ncomp == 5 && grade == 0 && third && FwdCTFCompDataSet::explain_comp(third->kind) == "third order gradiometer" && third->data->nrow() == 7 && near(ctf.topRows(7).cast<double>().cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
-                 "FwdCTFCompDataSet/FwdCTFCompData/FwdNamedMatrix: grade 3 -> 0 like raw.apply_gradient_compensation");
+    ok &= expect(ctfComps.size() == 5 && storedGrade == 3 && switched && readCtf && third != ctfComps.end() && third->data.data.rows() == 7 && near(ctf.topRows(7).cwiseAbs().sum(), 2.4588499274586883e-10, 1e-5),
+                 "Compensation: grade 3 -> 0 like raw.apply_gradient_compensation");
 
     //! [mne_average_description_usage]
     // An MNE-C averaging description (mne_process_raw --ave): one category, run on the raw recording

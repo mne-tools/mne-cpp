@@ -24,7 +24,6 @@
 #include <mne/inv/inverse_operator.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/core/epochs.h>
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fwd/forward_cluster_info.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/inv/inv_proj_op.h>
@@ -641,7 +640,7 @@ private slots:
     }
 
     //=========================================================================
-    // FwdNamedMatrix — additional coverage
+    // NamedMatrix — additional coverage
     //=========================================================================
     void namedMatrix_construction()
     {
@@ -987,10 +986,9 @@ private slots:
         StringList collist{"MEG 001", "MEG 002", "MEG 003"};
         MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
-        QVERIFY(vecs != nullptr);
+        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
 
-        projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Test projection");
+        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Test projection");
         QCOMPARE(projOp.items.size(), std::size_t{1});
 
         // dup creates a deep copy
@@ -1006,9 +1004,9 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 0.707f, 0.707f;
-        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
+        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
 
-        projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Active proj", 0);
+        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Active proj", 0);
         QCOMPARE(projOp.items.size(), std::size_t{1});
     }
 
@@ -1019,14 +1017,14 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
-        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
-        projOp1.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Proj1");
+        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
+        projOp1.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Proj1");
 
         InvProjOp projOp2;
         MatrixXf data2(1, 2);
         data2 << 0.0f, 1.0f;
-        auto vecs2 = FwdNamedMatrix::build(rowlist, collist, data2);
-        projOp2.add_item(*vecs2, FIFFV_PROJ_ITEM_FIELD, "Proj2");
+        const NamedMatrix vecs2(static_cast<int>(data2.rows()), static_cast<int>(data2.cols()), rowlist, collist, data2.cast<double>());
+        projOp2.add_item(vecs2, FIFFV_PROJ_ITEM_FIELD, "Proj2");
 
         projOp1.combine(projOp2);
         QCOMPARE(projOp1.items.size(), std::size_t{2});
@@ -1039,8 +1037,8 @@ private slots:
         StringList collist{"ch1", "ch2", "ch3"};
         MatrixXf data(1, 3);
         data << 0.577f, 0.577f, 0.577f;
-        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
-        projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Test proj");
+        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
+        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Test proj");
 
         // assign_channels
         StringList chanNames{"ch1", "ch2", "ch3"};
@@ -1058,8 +1056,8 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
-        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
-        projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "Test");
+        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
+        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "Test");
 
         QCOMPARE(projOp.affect(StringList{"ch1", "ch2", "ch3"}), 1);
         // A channel whose weights are all zero is not affected
@@ -1073,56 +1071,13 @@ private slots:
         StringList collist{"ch1", "ch2"};
         MatrixXf data(1, 2);
         data << 1.0f, 0.0f;
-        auto vecs = FwdNamedMatrix::build(rowlist, collist, data);
-        projOp.add_item(*vecs, FIFFV_PROJ_ITEM_FIELD, "ReportTest");
+        const NamedMatrix vecs(static_cast<int>(data.rows()), static_cast<int>(data.cols()), rowlist, collist, data.cast<double>());
+        projOp.add_item(vecs, FIFFV_PROJ_ITEM_FIELD, "ReportTest");
 
         std::ostringstream out;
         projOp.report(out, "test_proj");
         // MNE-C mne_proj_op_add_item: items are active, and one naming no EEG/MEG channel counts as MEG
         QCOMPARE(out.str(), std::string("test_proj# 1 : ReportTest : 1 vecs : 2 chs MEG active\n"));
-    }
-
-    //=========================================================================
-    // FwdNamedMatrix additional coverage
-    //=========================================================================
-
-    void namedMatrix_build()
-    {
-        StringList rows{"r1", "r2"};
-        StringList cols{"c1", "c2", "c3"};
-        MatrixXf data(2, 3);
-        data << 1, 2, 3, 4, 5, 6;
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-        QVERIFY(mat != nullptr);
-        QCOMPARE(mat->nrow(), 2);
-        QCOMPARE(mat->ncol(), 3);
-        QCOMPARE(mat->rowlist.size(), 2);
-        QCOMPARE(mat->collist.size(), 3);
-
-        // Names may be omitted, but a name list that does not fit the data is refused
-        QVERIFY(FwdNamedMatrix::build({}, cols, data));
-        QVERIFY(!FwdNamedMatrix::build(rows, {"c1", "c2"}, data));
-        QVERIFY(!FwdNamedMatrix::build({"r1"}, cols, data));
-    }
-
-    void namedMatrix_pick()
-    {
-        StringList rows{"r1", "r2", "r3"};
-        StringList cols{"c1", "c2", "c3"};
-        MatrixXf data(3, 3);
-        data << 1, 2, 3, 4, 5, 6, 7, 8, 9;
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Pick subset of rows and cols
-        StringList pickRows{"r1", "r3"};
-        StringList pickCols{"c2"};
-        auto sub = mat->pick(pickRows, pickCols);
-        QVERIFY(sub != nullptr);
-        QCOMPARE(sub->nrow(), 2);
-        QCOMPARE(sub->ncol(), 1);
-        // r1,c2 = 2; r3,c2 = 8
-        QVERIFY(qAbs(sub->data(0, 0) - 2.0f) < 1e-5f);
-        QVERIFY(qAbs(sub->data(1, 0) - 8.0f) < 1e-5f);
     }
 
     //=========================================================================
@@ -1321,98 +1276,6 @@ private slots:
             QCOMPARE(proj.rows(), static_cast<Eigen::Index>(3));
             QCOMPARE(proj.cols(), static_cast<Eigen::Index>(3));
         }
-    }
-
-    //=========================================================================
-    // FwdNamedMatrix::pick additional branch coverage
-    //=========================================================================
-
-    void namedMatrix_pickRowsOnly()
-    {
-        StringList rows{"r1", "r2", "r3"};
-        StringList cols{"c1", "c2"};
-        MatrixXf data(3, 2);
-        data << 1, 2, 3, 4, 5, 6;
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Pick only rows — empty col list keeps all columns
-        StringList pickRows{"r2"};
-        StringList emptyCols;
-        auto sub = mat->pick(pickRows, emptyCols);
-        QVERIFY(sub != nullptr);
-        QCOMPARE(sub->nrow(), 1);
-        QCOMPARE(sub->ncol(), 2);
-        // r2 = [3, 4]
-        QVERIFY(qAbs(sub->data(0, 0) - 3.0f) < 1e-5f);
-        QVERIFY(qAbs(sub->data(0, 1) - 4.0f) < 1e-5f);
-    }
-
-    void namedMatrix_pickColsOnly()
-    {
-        StringList rows{"r1", "r2"};
-        StringList cols{"c1", "c2", "c3"};
-        MatrixXf data(2, 3);
-        data << 1, 2, 3, 4, 5, 6;
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Pick only cols — empty row list keeps all rows
-        StringList emptyRows;
-        StringList pickCols{"c3", "c1"};
-        auto sub = mat->pick(emptyRows, pickCols);
-        QVERIFY(sub != nullptr);
-        QCOMPARE(sub->nrow(), 2);
-        QCOMPARE(sub->ncol(), 2);
-        // All rows, picked cols c3,c1: r1=[3,1], r2=[6,4]
-        QVERIFY(qAbs(sub->data(0, 0) - 3.0f) < 1e-5f);
-        QVERIFY(qAbs(sub->data(0, 1) - 1.0f) < 1e-5f);
-        QVERIFY(qAbs(sub->data(1, 0) - 6.0f) < 1e-5f);
-        QVERIFY(qAbs(sub->data(1, 1) - 4.0f) < 1e-5f);
-    }
-
-    void namedMatrix_pickMissingRow()
-    {
-        StringList rows{"r1", "r2"};
-        StringList cols{"c1"};
-        MatrixXf data(2, 1);
-        data << 1, 2;
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Pick a row that does not exist
-        StringList pickRows{"r_missing"};
-        StringList emptyCols;
-        auto sub = mat->pick(pickRows, emptyCols);
-        QVERIFY(sub == nullptr);
-    }
-
-    void namedMatrix_pickMissingCol()
-    {
-        StringList rows{"r1"};
-        StringList cols{"c1", "c2"};
-        MatrixXf data(1, 2);
-        data << 1, 2;
-        auto mat = FwdNamedMatrix::build(rows, cols, data);
-
-        // Pick a col that does not exist
-        StringList emptyRows;
-        StringList pickCols{"c_missing"};
-        auto sub = mat->pick(emptyRows, pickCols);
-        QVERIFY(sub == nullptr);
-    }
-
-    void namedMatrix_copyCtor()
-    {
-        StringList rows{"r1", "r2"};
-        StringList cols{"c1"};
-        MatrixXf data(2, 1);
-        data << 3, 7;
-        auto orig = FwdNamedMatrix::build(rows, cols, data);
-
-        FwdNamedMatrix copy(*orig);
-        QCOMPARE(copy.nrow(), 2);
-        QCOMPARE(copy.ncol(), 1);
-        QCOMPARE(copy.rowlist, rows);
-        QCOMPARE(copy.collist, cols);
-        QVERIFY(qAbs(copy.data(0, 0) - 3.0f) < 1e-5f);
     }
 
     //=========================================================================

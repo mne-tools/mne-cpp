@@ -28,6 +28,7 @@
 //=============================================================================================================
 
 #include "inv_global.h"
+#include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_stream.h>
 

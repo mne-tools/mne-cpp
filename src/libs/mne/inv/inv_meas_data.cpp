@@ -23,7 +23,7 @@
 
 #include "inv_meas_data_set.h"
 #include "inverse_operator.h"
-#include <mne/fwd/fwd_named_matrix.h>
+#include <mne/core/named_matrix.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/io/fiff/fiff_types.h>
@@ -124,7 +124,7 @@ void InvMeasData::adjust_baselines(float bmin, float bmax)
 bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                                   int set,
                                   InverseOperator* op,
-                                  FwdNamedMatrix* fwd,
+                                  NamedMatrix* fwd,
                                   const StringList& namesp,
                                   int nnamesp,
                                   InvMeasData& target,
@@ -188,8 +188,8 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
             names = op->eigen_fields.col_names;
             nchan = op->nchan;
         } else if (fwd) {
-            names = fwd->collist;
-            nchan = fwd->ncol();
+            names = fwd->col_names;
+            nchan = fwd->ncol;
         } else {
             names = namesp;
             nchan = nnamesp;
@@ -305,12 +305,6 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
                 target.proj->report(report, "\t\t");
                 mne::Log::info("{}", report.str());
             }
-            target.comp = FwdCTFCompDataSet::read(name);
-            if (!target.comp) {
-                return false;
-            }
-            if (target.comp->ncomp > 0)
-                mne::Log::info("\tRead {} compensation data sets from {}\n", target.comp->ncomp, mne::utf8_from_path(name));
         }
         /*
          * Bad channels — already read by Evoked via FIFFStream::read_meas_info()
@@ -376,7 +370,7 @@ bool InvMeasData::read_evoked_set(const std::filesystem::path& name,
 std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesystem::path& name,
                                                              int set,
                                                              InverseOperator* op,
-                                                             FwdNamedMatrix* fwd,
+                                                             NamedMatrix* fwd,
                                                              const StringList& namesp,
                                                              int nnamesp)
 {
@@ -391,7 +385,7 @@ std::unique_ptr<InvMeasData> InvMeasData::mne_read_meas_data(const std::filesyst
 bool InvMeasData::mne_read_meas_data_add(const std::filesystem::path& name,
                                          int set,
                                          InverseOperator* op,
-                                         FwdNamedMatrix* fwd,
+                                         NamedMatrix* fwd,
                                          const StringList& namesp,
                                          int nnamesp,
                                          InvMeasData& add_to)

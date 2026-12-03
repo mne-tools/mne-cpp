@@ -14,17 +14,13 @@
  * make_ctf_comp_fixtures.py wrote the grade-3 original and mne-python's
  * apply_gradient_compensation(0 | 1) results. Each test opens one file,
  * switches it to another grade in MNE-CPP and compares the data with the
- * file mne-python wrote at that grade. Both MNE-CPP paths are covered:
- * Raw::apply_gradient_compensation (mne-python's make_compensator) and
- * InvRawData::open_file_comp (FwdCTFCompDataSet, MNE-C's mne_ctf_comp.c).
+ * file mne-python wrote at that grade (Raw::apply_gradient_compensation,
+ * mne-python's make_compensator). InvRawData reads the data at the grade of
+ * the file and must give the stored data.
  *
  * Errors are relative to the larger channel peak of input and output: going
  * to grade 3 cancels ~99% of the signal, so float32 rounding of the input
- * sets the floor. MNE-C compensates MEG channels only, whereas mne-python
- * also applies grade 1 to the reference rows of the grade-1 matrix (a
- * relative change of < 1e-4). The InvRawData cases therefore compare MEG
- * channels to mne-python and require the reference channels to stay as read,
- * and start only from files whose reference channels are uncompensated.
+ * sets the floor.
  */
 
 //=============================================================================================================
@@ -36,8 +32,6 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/inv/inv_raw_info.h>
-#include <mne/fwd/fwd_ctf_comp_data.h>
-#include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -114,11 +108,11 @@ MatrixXd readFiff(int fileGrade, int destGrade = -1)
 
 //=============================================================================================================
 /**
- * Reads a whole fixture with InvRawData at the requested grade (-1 = as stored).
+ * Reads a whole fixture with InvRawData, at the grade of the file.
  */
-MatrixXd readMne(int fileGrade, int destGrade)
+MatrixXd readMne(int fileGrade)
 {
-    std::unique_ptr<InvRawData> raw(InvRawData::open_file_comp(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef(), destGrade));
+    std::unique_ptr<InvRawData> raw(InvRawData::open_file(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef()));
     if (!raw)
         return MatrixXd();
     InvRawData::RowMajorMatrixXf values(raw->info->nchan, kNSamp);
@@ -144,9 +138,8 @@ private slots:
     void fiffRawDataChangesGrade();
     void fiffRawDataPicksCompensated_data();
     void fiffRawDataPicksCompensated();
-    void mneRawDataChangesGrade_data();
-    void mneRawDataChangesGrade();
-    void mneRawDataRejectsMissingGrade();
+    void mneRawDataReadsStoredGrade_data();
+    void mneRawDataReadsStoredGrade();
     void evokedSetChangesGrade_data();
     void evokedSetChangesGrade();
 
@@ -192,44 +185,6 @@ void TestMneCtfCompPython::readsCompensationData()
         0.0f, 0.0f, 0.0f, 1.0f;
     QVERIFY((raw.info.dev_ctf_t.trans - devCtf).cwiseAbs().maxCoeff() < 1e-6f);
     QVERIFY((raw.info.dev_ctf_t.trans * raw.info.dev_ctf_t.invtrans - Matrix4f::Identity()).cwiseAbs().maxCoeff() < 1e-5f);
-
-    auto set = FwdCTFCompDataSet::read(fixture(3).toStdU16String());
-    QVERIFY(set);
-    QCOMPARE(set->ncomp, 5);
-    QCOMPARE(set->nch, kNChan);
-    QCOMPARE(FwdCTFCompDataSet::get_comp(set->chs, set->nch), 3);
-    QCOMPARE(FwdCTFCompDataSet::explain_comp(FwdCTFCompDataSet::map_comp_kind(3)), QString("third order gradiometer"));
-    // Both readers calibrate the stored matrix the same way.
-    QVERIFY((set->comps[3]->data->data.cast<double>() - raw.info.comps[3].data.data).cwiseAbs().maxCoeff() <= 1e-6 * raw.info.comps[3].data.data.cwiseAbs().maxCoeff());
-
-    // Without a compensator set up applying changes nothing; staying at grade 3 needs none
-    VectorXf ones = VectorXf::Ones(kNChan);
-    QCOMPARE(set->apply(true, ones), 0);
-    QVERIFY(ones.isOnes());
-    std::vector<ChannelInfo> chs = set->chs;
-    QCOMPARE(set->set_compensation(3, chs, set->nch, {}, 0), 0);
-    QVERIFY(!set->current);
-    // Grade 3 -> 1: one sample at a time and the whole block agree, reverting restores the data,
-    // other channel counts are refused, and data without reference channels cannot be compensated
-    QCOMPARE(set->set_compensation(1, chs, set->nch, {}, 0), 0);
-    QVERIFY(set->current);
-    const MatrixXf block = m_reference[3].leftCols(4).cast<float>();
-    MatrixXf compensated = block;
-    QCOMPARE(set->apply_transpose(true, compensated), 0);
-    VectorXf sample = block.col(2);
-    QCOMPARE(set->apply(true, sample), 0);
-    QVERIFY(sample.isApprox(compensated.col(2)));
-    QCOMPARE(set->apply_transpose(false, compensated), 0);
-    QVERIFY(compensated.isApprox(block));
-    VectorXf shorter = VectorXf::Zero(kNChan - 1);
-    QVERIFY(set->apply(true, shorter) != 0);
-    VectorXf full = block.col(0);
-    QVERIFY(set->apply(true, full, shorter) != 0);
-    QVERIFY(set->apply(true, shorter, block.col(0)) != 0);
-    MatrixXf fewer = block.topRows(kNChan - 1);
-    QVERIFY(set->apply_transpose(true, fewer) != 0);
-    std::vector<ChannelInfo> megOnly(chs.begin(), chs.begin() + kNMeg);
-    QVERIFY(set->set_compensation(1, megOnly, kNMeg, {}, 0) != 0);
 }
 
 //=============================================================================================================
@@ -307,39 +262,24 @@ void TestMneCtfCompPython::fiffRawDataPicksCompensated()
 
 //=============================================================================================================
 
-void TestMneCtfCompPython::mneRawDataChangesGrade_data()
+void TestMneCtfCompPython::mneRawDataReadsStoredGrade_data()
 {
-    QTest::addColumn<int>("from");
-    QTest::addColumn<int>("to");
-    QTest::newRow("3 -> 0") << 3 << 0;
-    QTest::newRow("3 -> 1") << 3 << 1;
-    QTest::newRow("0 -> 3") << 0 << 3;
-    QTest::newRow("0 -> 1") << 0 << 1;
-    QTest::newRow("3 as stored") << 3 << -1;
+    QTest::addColumn<int>("grade");
+    QTest::newRow("0") << 0;
+    QTest::newRow("1") << 1;
+    QTest::newRow("3") << 3;
 }
 
-void TestMneCtfCompPython::mneRawDataChangesGrade()
+void TestMneCtfCompPython::mneRawDataReadsStoredGrade()
 {
-    QFETCH(int, from);
-    QFETCH(int, to);
-    const MatrixXd data = readMne(from, to);
+    QFETCH(int, grade);
+    const MatrixXd data = readMne(grade);
     QCOMPARE(data.rows(), kNChan);
-    const MatrixXd& expected = m_reference[to < 0 ? from : to];
-    const double err = relError(data.topRows(kNMeg), expected.topRows(kNMeg), m_reference[from].topRows(kNMeg));
-    QVERIFY2(err < 1e-5, qPrintable(QString::number(err)));
-    const int nref = kNChan - kNMeg;
-    const double refErr = relError(data.bottomRows(nref), m_reference[from].bottomRows(nref), m_reference[from].bottomRows(nref));
-    QVERIFY2(refErr < 1e-6, qPrintable(QString::number(refErr)));
+    const double err = relError(data, m_reference[grade], m_reference[grade]);
+    QVERIFY2(err < 1e-6, qPrintable(QString::number(err)));
 }
 
 //=============================================================================================================
-
-void TestMneCtfCompPython::mneRawDataRejectsMissingGrade()
-{
-    // The fixture carries grades 1, 2, 3 and two 4D-style kinds, but no 101 (4D comp 1).
-    std::unique_ptr<InvRawData> raw(InvRawData::open_file_comp(fixture(3).toStdU16String(), false, false, InvFilterDef(), 101));
-    QVERIFY(!raw);
-}
 
 void TestMneCtfCompPython::evokedSetChangesGrade_data()
 {

@@ -10,7 +10,7 @@
  * @date     June, 2026
  *
  * @brief    Coverage tests for EvokedSet, Info, InverseOperator,
- *           MinimumNorm, SourceSpaces, Covariance, and FwdNamedMatrix.
+ *           MinimumNorm, SourceSpaces and Covariance.
  */
 
 #include <algorithm>
@@ -36,7 +36,6 @@
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/fwd/forward.h>
 #include <mne/inv/inverse_operator.h>
-#include <mne/fwd/fwd_named_matrix.h>
 #include <mne/fwd/source_space/source_spaces.h>
 
 #include <mne/inv/minimum_norm/minimum_norm.h>
@@ -513,38 +512,6 @@ private slots:
         QVERIFY(!QString(mne.getName()).isEmpty());
 
         mne.setRegularization(1.0f / 25.0f);
-    }
-
-    // ── FwdNamedMatrix ──────────────────────────────────────────────────────
-
-    void testNamedMatrixBuild()
-    {
-        StringList rows = {"r1", "r2", "r3"};
-        StringList cols = {"c1", "c2"};
-        Eigen::MatrixXf data(3, 2);
-        data << 1, 2, 3, 4, 5, 6;
-
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-        QVERIFY(nm != nullptr);
-        QCOMPARE(nm->nrow(), 3);
-        QCOMPARE(nm->ncol(), 2);
-    }
-
-    void testNamedMatrixPick()
-    {
-        StringList rows = {"r1", "r2", "r3"};
-        StringList cols = {"c1", "c2", "c3"};
-        Eigen::MatrixXf data(3, 3);
-        data << 1, 2, 3, 4, 5, 6, 7, 8, 9;
-
-        auto nm = FwdNamedMatrix::build(rows, cols, data);
-
-        StringList pickRows = {"r1", "r3"};
-        StringList pickCols = {"c2"};
-        auto picked = nm->pick(pickRows, pickCols);
-        QVERIFY(picked != nullptr);
-        QCOMPARE(picked->nrow(), 2);
-        QCOMPARE(picked->ncol(), 1);
     }
 
     // ── InvCovMatrix additional ─────────────────────────────────────────────
