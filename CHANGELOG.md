@@ -1106,6 +1106,47 @@ the page of each library from `doc/api_overviews/<module>.mdx` and fails when on
 `test_api_overviews.py` checks that every library under `src/libs/mne` has a registry module and a page with its
 imported target, access header and an example.
 
+### io holds data at rest, acq data in motion (D35)
+
+`io` and `acq` serve the data model of `core`: `io` holds it at rest (files and datasets: `io/fiff`, `io/edf`,
+`io/brainvision`, `io/bids`), `acq` holds it in motion (devices and live streams in both directions: `acq/devices`,
+`acq/lsl`). The libraries `mne_lsl`, `mne_acq_lsl` and `mne_bids` (CMake components and imported targets `lsl`,
+`acq_lsl`, `bids`, `MNE-CPP::lsl`, `MNE-CPP::acq_lsl`, `MNE-CPP::bids`) are removed; 3.0 has 23 libraries. Link
+`mne_acq` (`MNE-CPP::acq`) for LSL and `mne_io` (`MNE-CPP::io`) for BIDS. Class and function names are unchanged.
+
+LSL is standard C++ without exceptions like the rest of `mne_acq`: where liblsl throws, `LSLStreamInlet` returns an
+error value. `mne_acq` gains no dependency (it links `mne_base` and `mne_network` already); `lsl://` is still
+registered explicitly, so a static program that does not call `register_lsl_scheme()` contains no LSL code.
+`mne_io` gains no dependency either: reading an iEEG implantation from BIDS, which needs `mne_channels`, moves to
+`mne_channels`, which now links `mne_io` (privately) and is on level 4 of the layout, as is `mne_acq_fiff`, which
+links `mne_io` instead of `mne_bids`.
+
+| Before | Now |
+|---|---|
+| `mne_lsl`, `<mne/lsl/lsl.h>` | `mne_acq`, `<mne/acq/acq.h>` |
+| `LSLStreamInfo`, `LSLChannelDescription`, `LSLChannelFormat`, `local_clock()` (`<mne/lsl/lsl_stream_info.h>`) | `<mne/acq/lsl/lsl_stream_info.h>` |
+| `LSLStreamInlet` (`<mne/lsl/lsl_stream_inlet.h>`) | `<mne/acq/lsl/lsl_stream_inlet.h>` |
+| `LSLStreamOutlet` (`<mne/lsl/lsl_stream_outlet.h>`) | `<mne/acq/lsl/lsl_stream_outlet.h>` |
+| `resolve_streams()`, `resolve_stream()` (`<mne/lsl/lsl_stream_discovery.h>`) | `<mne/acq/lsl/lsl_stream_discovery.h>` |
+| `void LSLStreamInlet::open_stream()`, throws `std::runtime_error` | `StreamError LSLStreamInlet::open_stream()`: `InvalidParameter` (no data host or port, no channel format), `DeviceNotFound` (outlet unreachable), `DeviceIo` (refused, protocol mismatch) |
+| `LSLStreamInfo LSLStreamInlet::info(double)`, throws `std::runtime_error` | `StreamExpected<LSLStreamInfo> LSLStreamInlet::info(double)`, with the same error codes |
+| `<mne/lsl/lsl_global.h>` (`LSLSHARED_EXPORT`) | removed (`ACQSHARED_EXPORT` of `<mne/acq/acq_global.h>`) |
+| `mne_acq_lsl`, `<mne/acq/lsl/acq_lsl.h>` | `mne_acq`, `<mne/acq/acq.h>`; `register_lsl_scheme()` in `<mne/acq/lsl/lsl_backend.h>` |
+| `<mne/acq/lsl/acq_lsl_global.h>` (`ACQLSLSHARED_EXPORT`) | removed (`ACQSHARED_EXPORT`) |
+| `mne_acq_bench` without `lsl://` when `mne_acq_lsl` was not built | `--soak lsl` always available |
+| `mne_bids`, `<mne/bids/bids.h>` | `mne_io`, `<mne/io/io.h>` |
+| `BIDSPath`, `BIDSRawData`, `BIDSDatasetDescription`, `BIDSChannel`, `BIDSEvent`, `BIDSElectrode`, `BIDSCoordinateSystem`, `BIDSTSVFile` and the constants of `bids_const.h` (`<mne/bids/...>`) | `<mne/io/bids/...>` |
+| `<mne/bids/bids_global.h>` (`BIDSSHARED_EXPORT`) | removed (`IOSHARED_EXPORT` of `<mne/io/io_global.h>`) |
+| `read_implantation_bids()` (`<mne/bids/bids_implantation.h>`, `mne_bids`) | `<mne/channels/ieeg/bids_implantation.h>`, `mne_channels` (`<mne/channels/channels.h>`) |
+| `mne_acq_fiff` links `mne_bids` | links `mne_io` |
+
+The module pages of `lsl` and `acq_lsl` are part of the acquisition page, the BIDS page is part of the IO page, and
+the Library Architecture page records the change. The quality policies move with the code: the traceability floor of
+`acq` is the sum of `acq` and `lsl` (59), that of `io` the sum of `io` and `bids` (10); the coverage unit floors of
+`lsl` (88) and `bids` (91) stay as floors of `src/libs/mne/acq/lsl/` and `src/libs/mne/io/bids/`; the access-header
+ceilings of `mne_acq` grow with the LSL headers (27 headers, 1,700 lines) and its relative-include ceiling by the 15
+includes of `acq/lsl`.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
