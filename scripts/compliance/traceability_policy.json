@@ -31,6 +31,7 @@
     "lsl": 4,
     "math": 10,
     "ml": 8,
+    "ml_onnx": 1,
     "mna": 16,
     "network": 4,
     "mri": 0,
