@@ -430,6 +430,13 @@ int main(int argc, char* argv[])
         ecog.pending.erase(std::remove_if(ecog.pending.begin(), ecog.pending.end(), complete), ecog.pending.end());
     };
 
+    //! [acq_map_range]
+    // The ECoG samples in the time span of an EEG epoch, exact in integer arithmetic
+    const auto ecogWindow = [&eegClock, pre, post](const EcogStream& ecog, std::uint64_t stimulus) {
+        return mapRangeExact(eegClock, ecog.clock, stimulus - pre, stimulus + post);
+    };
+    //! [acq_map_range]
+
     //! [acq_epoch_stream]
     while (average[kTarget].count < kEnoughTargets) {
         auto view = reader->lease(1, 2s, maxView);
@@ -456,10 +463,7 @@ int main(int argc, char* argv[])
             if ((event.code == kStandard || event.code == kTarget) && event.sample >= pre) {
                 pending.push_back(event);
                 for (EcogStream& ecog : ecogStreams) {
-                    //! [acq_map_range]
-                    // The ECoG samples in the time span of the EEG epoch, exact in integer arithmetic
-                    const auto window = mapRangeExact(eegClock, ecog.clock, event.sample - pre, event.sample + post);
-                    //! [acq_map_range]
+                    const auto window = ecogWindow(ecog, event.sample);
                     if (!window || window->end == window->first) {
                         continue;
                     }
