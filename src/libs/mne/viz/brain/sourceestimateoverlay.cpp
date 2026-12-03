@@ -292,7 +292,7 @@ uint32_t SourceEstimateOverlay::valueToColor(double value, uint8_t alpha) const
     const Color rgb = map_color(m_colormap, value);
 
     // Pack as ABGR (same format as BrainSurface uses)
-    return packABGR(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(alpha));
+    return pack_abgr(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(alpha));
 }
 
 //=============================================================================================================

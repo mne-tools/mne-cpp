@@ -245,11 +245,11 @@ int main(int argc, char* argv[])
     BadChannelsLOFParams lofParams;
     lofParams.iNNeighbors = 4;
     lofParams.bEegOnly = true;
-    const StringList lofBad = findBadChannelsLof(data, info, lofParams); // features: std, kurtosis, max |x|
+    const StringList lofBad = find_bad_channels_lof(data, info, lofParams); // features: std, kurtosis, max |x|
 
     MatrixXd features(6, 2); // the generic LOF score on a 2-D point cloud: one far point
     features << 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 0.1, 0.1, 0.05, 0.05, 3.0, 3.0;
-    const VectorXd lofScores = computeLofScores(features, 3);
+    const VectorXd lofScores = compute_lof_scores(features, 3);
     //! [find_bad_channels_lof_usage]
     // sklearn.neighbors.LocalOutlierFactor(n_neighbors=3): 0.96746 x 4, 1.10819, 44.47793
     VectorXd sklearnLof(6);
@@ -259,7 +259,7 @@ int main(int argc, char* argv[])
 
     //! [bridged_electrodes_usage]
     BridgedElectrodeParams bridging; // electrical distance below 0.3 flags a pair
-    const std::vector<std::pair<int, int>> bridged = computeBridgedElectrodes(data, info, bridging);
+    const std::vector<std::pair<int, int>> bridged = compute_bridged_electrodes(data, info, bridging);
     //! [bridged_electrodes_usage]
     ok &= expect(bridged.size() == 1 && bridged[0] == std::make_pair(6, 7),
                  std::format("bridged electrodes: {} pair(s), first {}-{} (6-7)", bridged.size(), bridged.empty() ? -1 : bridged[0].first, bridged.empty() ? -1 : bridged[0].second));
@@ -281,7 +281,7 @@ int main(int argc, char* argv[])
 
     //! [set_eeg_reference_usage]
     MatrixXd averageRef = data;
-    setEegReference(averageRef, info); // average of the EEG channels; EOG/ECG rows untouched
+    set_eeg_reference(averageRef, info); // average of the EEG channels; EOG/ECG rows untouched
     //! [set_eeg_reference_usage]
     ok &= expect(averageRef.topRows(kEeg).colwise().sum().cwiseAbs().maxCoeff() < 1e-15 && averageRef.row(kEcg) == data.row(kEcg),
                  "average reference: EEG sums to zero, ECG unchanged");
@@ -293,7 +293,7 @@ int main(int argc, char* argv[])
     for (int r = 0; r < events.rows(); ++r) {
         stim.block(0, events(r, 0), kEeg, 2).array() += 1e-3; // 8 ms stimulus artefact
     }
-    fixStimArtifact(stim, events, kSFreq, 1, -0.004, 0.008); // interpolate between the clean samples at -4 and +8 ms
+    fix_stim_artifact(stim, events, kSFreq, 1, -0.004, 0.008); // interpolate between the clean samples at -4 and +8 ms
     //! [fix_stim_artifact_usage]
     // Inside the window the data must be the straight line between the clean samples at 499 and 502
     double stimErr = 0.0;
@@ -310,10 +310,10 @@ int main(int argc, char* argv[])
     AnnotateAmplitudeParams amplitude;
     amplitude.flat = 1e-12; // consecutive samples within 1 pV of each other
     StringList flatChannels;
-    const Annotations flatSpans = annotateAmplitude(loose, info, kSFreq, amplitude, &flatChannels);
+    const Annotations flatSpans = annotate_amplitude(loose, info, kSFreq, amplitude, &flatChannels);
     //! [annotate_amplitude_usage]
     ok &= expect(flatSpans.size() == 1 && flatSpans[0].description == "BAD_flat" && std::abs(flatSpans[0].onset - 1.0) < 1e-12 && flatChannels == StringList{"EEG2"},
-                 std::format("annotateAmplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
+                 std::format("annotate_amplitude: {} flat span(s), bad {}", flatSpans.size(), mne::join(flatChannels, ", ")));
 
     // 4 s of 8 EEG channels at 1 kHz: alpha, a few tones and a 125 Hz EMG burst from 1.5 to 2.5 s
     const double emgSFreq = 1000.0;
@@ -330,11 +330,11 @@ int main(int argc, char* argv[])
     }
     //! [annotate_muscle_zscore_usage]
     AnnotateMuscleZscoreParams muscle; // mne defaults: z > 4 in the 110-140 Hz envelope, gaps < 0.1 s filled
-    const Annotations emgBad = annotateMusclZscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
+    const Annotations emgBad = annotate_muscle_zscore(emgData, info.pick_info(RowVectorXi::LinSpaced(kEeg, 0, kEeg - 1)), emgSFreq, muscle);
     //! [annotate_muscle_zscore_usage]
     // mne.preprocessing.annotate_muscle_zscore on the same data: one BAD_muscle, onset 1.563 s, duration 0.875 s
     ok &= expect(emgBad.size() == 1 && std::fabs(emgBad[0].onset - 1.563) < 1e-9 && std::fabs(emgBad[0].duration - 0.875) < 1e-9,
-                 std::format("annotateMusclZscore marks {} EMG burst(s), first at {:g} s for {:g} s (mne: 1.563 s, 0.875 s)", emgBad.size(), emgBad.empty() ? -1.0 : emgBad[0].onset, emgBad.empty() ? -1.0 : emgBad[0].duration));
+                 std::format("annotate_muscle_zscore marks {} EMG burst(s), first at {:g} s for {:g} s (mne: 1.563 s, 0.875 s)", emgBad.size(), emgBad.empty() ? -1.0 : emgBad[0].onset, emgBad.empty() ? -1.0 : emgBad[0].duration));
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};
@@ -401,7 +401,7 @@ int main(int argc, char* argv[])
                                         blinks.size(), beats.size(), badNames, bridged.empty() ? -1 : bridged[0].first,
                                         bridged.empty() ? -1 : bridged[0].second, regression.coefficients()(0, 0)));
 
-    // The muscle burst: planted from 1.5 to 2.5 s (green), detected by annotateMusclZscore (red)
+    // The muscle burst: planted from 1.5 to 2.5 s (green), detected by annotate_muscle_zscore (red)
     std::vector<viz::TraceBuffer::ChannelSpec> emgChannels;
     emgChannels.reserve(kEeg);
     for (int c = 0; c < kEeg; ++c) {
@@ -412,9 +412,9 @@ int main(int argc, char* argv[])
         const int first = static_cast<int>(std::lround(span.onset * emgSFreq));
         muscleSpans.push_back({first, first + static_cast<int>(std::lround(span.duration * emgSFreq)), viz::Color{200, 0, 0}, span.description});
     }
-    viz::FigureWriter::save(trace_panel("125 Hz muscle burst found by annotateMusclZscore", emgData, emgSFreq, emgChannels, muscleSpans, viz::TraceMarkers{}, 1000, 500, metrics, font),
+    viz::FigureWriter::save(trace_panel("125 Hz muscle burst found by annotate_muscle_zscore", emgData, emgSFreq, emgChannels, muscleSpans, viz::TraceMarkers{}, 1000, 500, metrics, font),
                             "muscle_burst",
-                            std::format("Eight EEG channels with a planted 125 Hz muscle burst from 1.5 to 2.5 s (green); annotateMusclZscore marks {:g} to {:g} s "
+                            std::format("Eight EEG channels with a planted 125 Hz muscle burst from 1.5 to 2.5 s (green); annotate_muscle_zscore marks {:g} to {:g} s "
                                         "as BAD_muscle (red).",
                                         emgBad.empty() ? 0.0 : emgBad[0].onset, emgBad.empty() ? 0.0 : emgBad[0].onset + emgBad[0].duration));
 

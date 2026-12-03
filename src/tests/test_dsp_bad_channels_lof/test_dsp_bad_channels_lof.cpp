@@ -99,7 +99,7 @@ private slots:
             }
         }
 
-        VectorXd lof = computeLofScores(features, 5);
+        VectorXd lof = compute_lof_scores(features, 5);
 
         QCOMPARE(lof.size(), static_cast<Eigen::Index>(20));
 
@@ -125,7 +125,7 @@ private slots:
         features(20, 0) = 20.0;
         features(20, 1) = 20.0;
 
-        VectorXd lof = computeLofScores(features, 5);
+        VectorXd lof = compute_lof_scores(features, 5);
 
         // Outlier should have highest LOF score
         int maxIdx = 0;
@@ -160,7 +160,7 @@ private slots:
         params.iNNeighbors = 5;
         params.dThreshold = 2.0;
 
-        StringList bads = findBadChannelsLof(data, info, params);
+        StringList bads = find_bad_channels_lof(data, info, params);
         QVERIFY2(std::ranges::contains(bads, "EEG6"),
                  qPrintable(QString("Expected EEG6 in bads, got: %1").arg(QString::fromStdString(mne::join(bads, ", ")))));
     }
@@ -184,7 +184,7 @@ private slots:
         params.iNNeighbors = 5;
         params.dThreshold = 3.0; // High threshold
 
-        StringList bads = findBadChannelsLof(data, info, params);
+        StringList bads = find_bad_channels_lof(data, info, params);
         // With uniform data and high threshold, should find few/no bads
         QVERIFY2(bads.size() <= 2,
                  qPrintable(QString("Too many false positives: %1").arg(bads.size())));
@@ -226,7 +226,7 @@ private slots:
         params.bMegOnly = true;
 
         // Should only check MEG channels, but 3 channels is minimum
-        StringList bads = findBadChannelsLof(data, info, params);
+        StringList bads = find_bad_channels_lof(data, info, params);
         for (const std::string& name : bads) {
             QVERIFY2(name.starts_with("MEG"),
                      qPrintable(QString("MEG-only mode returned non-MEG channel: %1").arg(name)));
@@ -237,7 +237,7 @@ private slots:
     {
         Info info = makeTestInfo(2);
         MatrixXd data = MatrixXd::Random(2, 100);
-        StringList bads = findBadChannelsLof(data, info);
+        StringList bads = find_bad_channels_lof(data, info);
         QVERIFY(bads.empty());
     }
 
@@ -263,7 +263,7 @@ private slots:
         params.iNNeighbors = 5;
         params.dThreshold = 2.0;
 
-        StringList bads = findBadChannelsLof(data, info, params);
+        StringList bads = find_bad_channels_lof(data, info, params);
         QVERIFY2(std::ranges::contains(bads, "EEG4"),
                  qPrintable(QString("Expected flat EEG4 in bads, got: %1").arg(QString::fromStdString(mne::join(bads, ", ")))));
     }
@@ -273,7 +273,7 @@ private slots:
         // An embedded target scores float features in float, close to the double scores
         MatrixXd features = MatrixXd::Random(30, 3);
         features.row(7) *= 25.0;
-        const VectorXd scores = computeLofScores(features, 5);
+        const VectorXd scores = compute_lof_scores(features, 5);
         const VectorXf scoresF = local_outlier_factor(features.cast<float>().eval(), 5);
         QVERIFY((scoresF.cast<double>() - scores).cwiseAbs().maxCoeff() < 1e-4);
         Index worst = 0;

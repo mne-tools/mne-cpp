@@ -449,8 +449,8 @@ void Align3DView::recomputeAlignment()
 
     // Device -> head from the captured fiducials, head -> MRI from them and the twin fiducials
     const AlignTransforms transforms = computeAlignment(*m_pPoints);
-    m_deviceToHead = toQMatrix(transforms.deviceToHead);
-    m_headToMri = toQMatrix(transforms.headToMri);
+    m_deviceToHead = to_qmatrix(transforms.deviceToHead);
+    m_headToMri = to_qmatrix(transforms.headToMri);
 }
 
 void Align3DView::applyViewConfiguration()
@@ -470,7 +470,7 @@ void Align3DView::applyViewConfiguration()
     static constexpr int kFallbackMultiViewPresets[4] = {1, 2, 3, 0};
 
     m_pBrainView->resetSingleViewCameraState();
-    m_pBrainView->setInitialCameraRotation(toQQuaternion(multiViewPresetOffset(m_cameraPreset)));
+    m_pBrainView->setInitialCameraRotation(to_qquaternion(view_preset_rotation(m_cameraPreset)));
 
     if (viewCount > 1) {
         for (int i = 0; i < viewCount; ++i) {

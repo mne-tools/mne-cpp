@@ -294,36 +294,6 @@ void SubView::applyOverlayToSurfaces(
 }
 
 //=============================================================================================================
-// Camera presets
-//=============================================================================================================
-
-Eigen::Quaternionf perspectivePresetRotation()
-{
-    return viz::perspective_preset_rotation();
-}
-
-//=============================================================================================================
-
-std::string multiViewPresetName(int preset)
-{
-    return std::string(viz::view_preset_name(preset));
-}
-
-//=============================================================================================================
-
-Eigen::Quaternionf multiViewPresetOffset(int preset)
-{
-    return viz::view_preset_rotation(preset);
-}
-
-//=============================================================================================================
-
-bool multiViewPresetIsPerspective(int preset)
-{
-    return viz::view_preset_is_perspective(preset);
-}
-
-//=============================================================================================================
 // SubView factory
 //=============================================================================================================
 
@@ -348,14 +318,14 @@ SubView SubView::defaultForIndex(int index)
 // Enum ↔ string conversion
 //=============================================================================================================
 
-int normalizedVisualizationTarget(int target, int maxIndex)
+int normalized_visualization_target(int target, int maxIndex)
 {
     return std::clamp(target, -1, maxIndex);
 }
 
 //=============================================================================================================
 
-ShaderMode shaderModeFromName(std::string_view name)
+ShaderMode shader_mode_from_name(std::string_view name)
 {
     if (name == "Holographic")
         return ShaderMode::Holographic;
@@ -368,7 +338,7 @@ ShaderMode shaderModeFromName(std::string_view name)
 
 //=============================================================================================================
 
-std::string shaderModeName(ShaderMode mode)
+std::string shader_mode_name(ShaderMode mode)
 {
     if (mode == ShaderMode::Holographic)
         return "Holographic";
@@ -379,7 +349,7 @@ std::string shaderModeName(ShaderMode mode)
 
 //=============================================================================================================
 
-VisualizationMode visualizationModeFromName(std::string_view name)
+VisualizationMode visualization_mode_from_name(std::string_view name)
 {
     if (name == "Annotation")
         return ModeAnnotation;
@@ -392,7 +362,7 @@ VisualizationMode visualizationModeFromName(std::string_view name)
 
 //=============================================================================================================
 
-std::string visualizationModeName(VisualizationMode mode)
+std::string visualization_mode_name(VisualizationMode mode)
 {
     if (mode == ModeAnnotation)
         return "Annotation";
@@ -407,7 +377,7 @@ std::string visualizationModeName(VisualizationMode mode)
 // Colormap
 //=============================================================================================================
 
-Color mneAnalyzeColor(double v)
+Color mne_analyze_color(double v)
 {
     return map_color(Colormap::Mne, v);
 }
@@ -420,9 +390,9 @@ void SubView::load(const SettingsStore& settings, const std::string& prefix,
                    const Eigen::Quaternionf& fallbackRotation)
 {
     surfaceType = settings.read_string(prefix + "surfaceType", surfaceType);
-    brainShader = shaderModeFromName(settings.read_string(prefix + "shader", shaderModeName(brainShader)));
-    bemShader = shaderModeFromName(settings.read_string(prefix + "bemShader", shaderModeName(bemShader)));
-    overlayMode = visualizationModeFromName(settings.read_string(prefix + "overlay", visualizationModeName(overlayMode)));
+    brainShader = shader_mode_from_name(settings.read_string(prefix + "shader", shader_mode_name(brainShader)));
+    bemShader = shader_mode_from_name(settings.read_string(prefix + "bemShader", shader_mode_name(bemShader)));
+    overlayMode = visualization_mode_from_name(settings.read_string(prefix + "overlay", visualization_mode_name(overlayMode)));
 
     visibility.load(settings, prefix + "vis_");
 
@@ -451,9 +421,9 @@ void SubView::load(const SettingsStore& settings, const std::string& prefix,
 void SubView::save(SettingsStore& settings, const std::string& prefix) const
 {
     settings.set_value(prefix + "surfaceType", surfaceType);
-    settings.set_value(prefix + "shader", shaderModeName(brainShader));
-    settings.set_value(prefix + "bemShader", shaderModeName(bemShader));
-    settings.set_value(prefix + "overlay", visualizationModeName(overlayMode));
+    settings.set_value(prefix + "shader", shader_mode_name(brainShader));
+    settings.set_value(prefix + "bemShader", shader_mode_name(bemShader));
+    settings.set_value(prefix + "overlay", visualization_mode_name(overlayMode));
 
     visibility.save(settings, prefix + "vis_");
 

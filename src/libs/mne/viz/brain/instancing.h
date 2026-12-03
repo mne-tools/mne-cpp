@@ -52,7 +52,7 @@ namespace mne::viz
  * @return The unit rotation.
  * @since 3.0.0
  */
-inline Eigen::Quaternionf rotationTo(const Eigen::Vector3f& from, const Eigen::Vector3f& to)
+inline Eigen::Quaternionf rotation_to(const Eigen::Vector3f& from, const Eigen::Vector3f& to)
 {
     const Eigen::Vector3f v0 = from.normalized();
     const Eigen::Vector3f v1 = to.normalized();
@@ -80,7 +80,7 @@ inline Eigen::Quaternionf rotationTo(const Eigen::Vector3f& from, const Eigen::V
  * @return The column-major model matrix.
  * @since 3.0.0
  */
-inline Eigen::Matrix4f modelMatrix(const Eigen::Vector3f& translation, const Eigen::Quaternionf& rotation, const Eigen::Vector3f& scale)
+inline Eigen::Matrix4f model_matrix(const Eigen::Vector3f& translation, const Eigen::Quaternionf& rotation, const Eigen::Vector3f& scale)
 {
     Eigen::Affine3f model = Eigen::Affine3f::Identity();
     model.translate(translation);
@@ -99,11 +99,11 @@ inline Eigen::Matrix4f modelMatrix(const Eigen::Vector3f& translation, const Eig
  * @return The column-major model matrix.
  * @since 3.0.0
  */
-inline Eigen::Matrix4f segmentMatrix(const Eigen::Vector3f& from, const Eigen::Vector3f& to, float radius)
+inline Eigen::Matrix4f segment_matrix(const Eigen::Vector3f& from, const Eigen::Vector3f& to, float radius)
 {
     const Eigen::Vector3f axis = to - from;
     const float length = axis.norm();
-    return modelMatrix((from + to) * 0.5f, rotationTo(Eigen::Vector3f::UnitY(), axis / length), Eigen::Vector3f(radius, length, radius));
+    return model_matrix((from + to) * 0.5f, rotation_to(Eigen::Vector3f::UnitY(), axis / length), Eigen::Vector3f(radius, length, radius));
 }
 
 //=============================================================================================================
@@ -114,7 +114,7 @@ inline Eigen::Matrix4f segmentMatrix(const Eigen::Vector3f& from, const Eigen::V
  * @param[out] out    16 floats, column-major as the shaders expect.
  * @since 3.0.0
  */
-inline void storeMatrix(const Eigen::Matrix4f& model, float* out)
+inline void store_matrix(const Eigen::Matrix4f& model, float* out)
 {
     std::memcpy(out, model.data(), 16 * sizeof(float));
 }
@@ -127,7 +127,7 @@ inline void storeMatrix(const Eigen::Matrix4f& model, float* out)
  * @param[out] out    Red, green, blue and opacity in [0, 1].
  * @since 3.0.0
  */
-inline void storeColor(const Color& color, float* out)
+inline void store_color(const Color& color, float* out)
 {
     out[0] = static_cast<float>(color.r) / 255.0f;
     out[1] = static_cast<float>(color.g) / 255.0f;

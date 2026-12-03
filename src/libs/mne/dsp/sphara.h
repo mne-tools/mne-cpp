@@ -21,7 +21,7 @@
  * giving a denoising / smoothing projector that is the spatial-domain analogue
  * of a low-pass filter.
  *
- * @ref mne::makeSpharaProjector "makeSpharaProjector" assembles the dense @c (iOperatorDim × iOperatorDim)
+ * @ref mne::make_sphara_projector "make_sphara_projector" assembles the dense @c (iOperatorDim × iOperatorDim)
  * projection matrix from a stack of pre-computed basis functions. The
  * @c vecIndices argument maps the rows of the basis-function matrix back to
  * channel indices in the full data matrix, and @c iSkip lets a single basis
@@ -71,11 +71,11 @@ namespace mne
  *
  * @return Returns the final SPHARA operator with dimensions (iOperatorDim,iOperatorDim).
  */
-DSPSHARED_EXPORT Eigen::MatrixXd makeSpharaProjector(const Eigen::MatrixXd& matBaseFct,
-                                                     const Eigen::VectorXi& vecIndices,
-                                                     int iOperatorDim,
-                                                     int iNBaseFct,
-                                                     int iSkip = 0);
+DSPSHARED_EXPORT Eigen::MatrixXd make_sphara_projector(const Eigen::MatrixXd& matBaseFct,
+                                                       const Eigen::VectorXi& vecIndices,
+                                                       int iOperatorDim,
+                                                       int iNBaseFct,
+                                                       int iSkip = 0);
 
 } // NAMESPACE mne_dsp
 

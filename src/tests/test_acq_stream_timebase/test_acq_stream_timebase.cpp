@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests for sample-exact clock domains: mapSampleExact(), verify() and the host-time clock model.
+ * @brief    Tests for sample-exact clock domains: map_sample_exact(), verify() and the host-time clock model.
  *
  * Numbers mirror a Spectrum setup: a 10 GHz domain tick, an 80 MS/s receive card (125 ticks per sample)
  * and a 1.25 GS/s transmit card (8 ticks per sample) that schedules in steps of 32 samples.
@@ -108,23 +108,23 @@ private slots:
 
 void TestStreamTimebase::testDomainId()
 {
-    QCOMPARE(acqClockDomainId("spectrum:12345"), acqClockDomainId("spectrum:12345"));
-    QVERIFY(acqClockDomainId("spectrum:12345") != acqClockDomainId("spectrum:12346"));
-    QVERIFY(acqClockDomainId("") != 0);
+    QCOMPARE(clock_domain_id("spectrum:12345"), clock_domain_id("spectrum:12345"));
+    QVERIFY(clock_domain_id("spectrum:12345") != clock_domain_id("spectrum:12346"));
+    QVERIFY(clock_domain_id("") != 0);
 }
 
 //=============================================================================================================
 
 void TestStreamTimebase::testMapRequiresPhaseLock()
 {
-    const auto dom = acqClockDomainId("spectrum:1");
-    QVERIFY(mapSampleExact(receive(dom), transmit(dom, ClockLockState::Declared), 8).error() ==
+    const auto dom = clock_domain_id("spectrum:1");
+    QVERIFY(map_sample_exact(receive(dom), transmit(dom, ClockLockState::Declared), 8).error() ==
             StreamErrorCode::NotSynchronized);
-    QVERIFY(mapSampleExact(receive(dom), transmit(dom, ClockLockState::FrequencyLocked), 8).error() ==
+    QVERIFY(map_sample_exact(receive(dom), transmit(dom, ClockLockState::FrequencyLocked), 8).error() ==
             StreamErrorCode::NotSynchronized);
-    QVERIFY(mapSampleExact(receive(dom), transmit(acqClockDomainId("other"), ClockLockState::PhaseLocked), 8).error() ==
+    QVERIFY(map_sample_exact(receive(dom), transmit(clock_domain_id("other"), ClockLockState::PhaseLocked), 8).error() ==
             StreamErrorCode::NotSynchronized);
-    QVERIFY(mapSampleExact(receive(0), transmit(0, ClockLockState::PhaseLocked), 8).error() ==
+    QVERIFY(map_sample_exact(receive(0), transmit(0, ClockLockState::PhaseLocked), 8).error() ==
             StreamErrorCode::NotSynchronized);
 }
 
@@ -132,22 +132,22 @@ void TestStreamTimebase::testMapRequiresPhaseLock()
 
 void TestStreamTimebase::testMapOnGridAndRounding()
 {
-    const auto dom = acqClockDomainId("spectrum:1");
+    const auto dom = clock_domain_id("spectrum:1");
     const StreamTimebase rx = receive(dom);
     const StreamTimebase tx = transmit(dom, ClockLockState::PhaseLocked, 1000);
 
-    auto onGrid = mapSampleExact(rx, tx, 8); // tick 1000 = tx sample 0
+    auto onGrid = map_sample_exact(rx, tx, 8); // tick 1000 = tx sample 0
     QVERIFY(onGrid);
     QCOMPARE(*onGrid, std::uint64_t(0));
-    auto nextStep = mapSampleExact(rx, tx, 8, 256); // 32 tx samples later
+    auto nextStep = map_sample_exact(rx, tx, 8, 256); // 32 tx samples later
     QVERIFY(nextStep);
     QCOMPARE(*nextStep, std::uint64_t(32));
-    QVERIFY(mapSampleExact(rx, tx, 8, 8).error() == StreamErrorCode::NotOnGrid);
-    QCOMPARE(*mapSampleExact(rx, tx, 8, 8, SampleRounding::Floor), std::uint64_t(0));
-    QCOMPARE(*mapSampleExact(rx, tx, 8, 8, SampleRounding::Ceil), std::uint64_t(32));
+    QVERIFY(map_sample_exact(rx, tx, 8, 8).error() == StreamErrorCode::NotOnGrid);
+    QCOMPARE(*map_sample_exact(rx, tx, 8, 8, SampleRounding::Floor), std::uint64_t(0));
+    QCOMPARE(*map_sample_exact(rx, tx, 8, 8, SampleRounding::Ceil), std::uint64_t(32));
 
     // Exactness over a long run: one second of receive samples maps without accumulated error.
-    auto far = mapSampleExact(rx, tx, 8 + 80'000'000ULL);
+    auto far = map_sample_exact(rx, tx, 8 + 80'000'000ULL);
     QVERIFY(far);
     QCOMPARE(*far, std::uint64_t(1'250'000'000ULL));
 }
@@ -159,7 +159,7 @@ void TestStreamTimebase::testMapRange()
     // Every window of one stream against every sample of the other: a sample belongs to the mapped range
     // exactly when its instant lies in the window's half-open time span. Rates 3:7 share no factor; origins
     // differ in both directions.
-    const auto dom = acqClockDomainId("multi");
+    const auto dom = clock_domain_id("multi");
     for (const std::int64_t origin : {std::int64_t(-10), std::int64_t(0), std::int64_t(5)}) {
         StreamTimebase a = receive(dom);
         a.ticksPerSample = 3;
@@ -169,7 +169,7 @@ void TestStreamTimebase::testMapRange()
         b.originTick = origin;
         for (std::uint64_t first = 0; first < 40; ++first) {
             for (std::uint64_t end = first; end < first + 12; ++end) {
-                auto range = mapRangeExact(a, b, first, end);
+                auto range = map_range_exact(a, b, first, end);
                 QVERIFY(range);
                 std::uint64_t lo = 0;
                 std::uint64_t hi = 0;
@@ -195,23 +195,23 @@ void TestStreamTimebase::testMapRange()
     eeg.ticksPerSample = 2; // 1 kHz on a 2 kHz tick
     StreamTimebase fnirs = receive(dom);
     fnirs.ticksPerSample = 200; // 10 Hz
-    auto day = mapRangeExact(eeg, fnirs, 0, 86'400'000ULL);
+    auto day = map_range_exact(eeg, fnirs, 0, 86'400'000ULL);
     QVERIFY(day);
     QCOMPARE(day->end, std::uint64_t(864'000));
-    auto left = mapRangeExact(eeg, fnirs, 0, 12'345);
-    auto right = mapRangeExact(eeg, fnirs, 12'345, 86'400'000ULL);
+    auto left = map_range_exact(eeg, fnirs, 0, 12'345);
+    auto right = map_range_exact(eeg, fnirs, 12'345, 86'400'000ULL);
     QVERIFY(left && right && left->end == right->first && right->end == day->end);
 
-    QVERIFY(mapRangeExact(eeg, fnirs, 5, 4).error() == StreamErrorCode::InvalidParameter);
-    QVERIFY(mapRangeExact(eeg, transmit(dom, ClockLockState::Declared), 0, 1).error() == StreamErrorCode::NotSynchronized);
+    QVERIFY(map_range_exact(eeg, fnirs, 5, 4).error() == StreamErrorCode::InvalidParameter);
+    QVERIFY(map_range_exact(eeg, transmit(dom, ClockLockState::Declared), 0, 1).error() == StreamErrorCode::NotSynchronized);
 }
 
 //=============================================================================================================
 
 void TestStreamTimebase::testMapBeforeStart()
 {
-    const auto dom = acqClockDomainId("spectrum:1");
-    QVERIFY(mapSampleExact(receive(dom), transmit(dom, ClockLockState::PhaseLocked, 1000), 0).error() ==
+    const auto dom = clock_domain_id("spectrum:1");
+    QVERIFY(map_sample_exact(receive(dom), transmit(dom, ClockLockState::PhaseLocked, 1000), 0).error() ==
             StreamErrorCode::BeforeStart);
 }
 
@@ -219,7 +219,7 @@ void TestStreamTimebase::testMapBeforeStart()
 
 void TestStreamTimebase::testVerifyPromotesDeclared()
 {
-    const auto dom = acqClockDomainId("scanner");
+    const auto dom = clock_domain_id("scanner");
     const std::int64_t trueOrigin = 123'457;
     const auto obs = markers(trueOrigin, 0.0, 5, 1'000'000);
     auto tx = verify(transmit(dom, ClockLockState::Declared), obs, receive(dom), 2);
@@ -231,7 +231,7 @@ void TestStreamTimebase::testVerifyPromotesDeclared()
     // After verification the instant of transmit sample 4096 maps back to exactly that sample.
     const StreamTimebase rx = receive(dom);
     const std::uint64_t rxSample = static_cast<std::uint64_t>(tx->tickOf(4'096) / 125);
-    auto back = mapSampleExact(rx, *tx, rxSample, tx->tickOf(4'096) - rx.tickOf(rxSample));
+    auto back = map_sample_exact(rx, *tx, rxSample, tx->tickOf(4'096) - rx.tickOf(rxSample));
     QVERIFY(back);
     QCOMPARE(*back, std::uint64_t(4'096));
 }
@@ -240,7 +240,7 @@ void TestStreamTimebase::testVerifyPromotesDeclared()
 
 void TestStreamTimebase::testVerifyDetectsDrift()
 {
-    const auto dom = acqClockDomainId("scanner");
+    const auto dom = clock_domain_id("scanner");
     const auto obs = markers(5'000, 1.0, 5, 1'000'000); // 1 ppm: 8 ticks over 10^6 samples
     QVERIFY(verify(transmit(dom, ClockLockState::Declared), obs, receive(dom), 2).error() ==
             StreamErrorCode::NotSynchronized);
@@ -250,14 +250,14 @@ void TestStreamTimebase::testVerifyDetectsDrift()
 
 void TestStreamTimebase::testVerifyRejectsInsufficientMarkers()
 {
-    const auto dom = acqClockDomainId("scanner");
+    const auto dom = clock_domain_id("scanner");
     const auto one = markers(5'000, 0.0, 1, 1);
     QVERIFY(verify(transmit(dom, ClockLockState::Declared), one, receive(dom), 2).error() ==
             StreamErrorCode::NotSynchronized);
     const auto close = markers(5'000, 0.0, 3, 10);
     QVERIFY(verify(transmit(dom, ClockLockState::Declared), close, receive(dom), 2).error() ==
             StreamErrorCode::NotSynchronized);
-    QVERIFY(verify(transmit(acqClockDomainId("x"), ClockLockState::Declared), markers(5'000, 0.0, 5, 1'000'000),
+    QVERIFY(verify(transmit(clock_domain_id("x"), ClockLockState::Declared), markers(5'000, 0.0, 5, 1'000'000),
                    receive(dom), 2)
                 .error() == StreamErrorCode::NotSynchronized);
     StreamTimebase unlockedReference = receive(dom);
@@ -272,7 +272,7 @@ void TestStreamTimebase::testVerifyRejectsInsufficientMarkers()
 
 void TestStreamTimebase::testVerifyFrequencyLockedSingleMarker()
 {
-    const auto dom = acqClockDomainId("spectrum:1");
+    const auto dom = clock_domain_id("spectrum:1");
     auto tx = verify(transmit(dom, ClockLockState::FrequencyLocked), markers(777, 0.0, 1, 1), receive(dom), 0);
     QVERIFY(tx);
     QCOMPARE(tx->lock, ClockLockState::PhaseLocked);
@@ -299,7 +299,7 @@ void TestStreamTimebase::testClockModelRoundTrip()
     QCOMPARE(in.sampleAt(in.physicalNs(1234)), std::uint64_t(1234));
     QCOMPARE(out.sampleAt(out.physicalNs(98'765)), std::uint64_t(98'765));
     // Input sample 500 happened at 1.997 s; the output emits at 1.997 s the sample handed over at 1.996 s.
-    QCOMPARE(mapSample(in, out, 500), std::uint64_t(19'920));
+    QCOMPARE(map_sample(in, out, 500), std::uint64_t(19'920));
 }
 
 //=============================================================================================================

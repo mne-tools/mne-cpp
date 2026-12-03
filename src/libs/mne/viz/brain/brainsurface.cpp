@@ -242,7 +242,7 @@ void BrainSurface::addAnnotation(const mne::FreeSurferAnnotation& annotation)
     const mne::FreeSurferColorTable& ct = m_annotation.getColortable();
     std::unordered_map<int, uint32_t> labelColors;
     for (int c = 0; c < ct.numEntries; ++c)
-        labelColors.insert_or_assign(ct.table(c, 4), packABGR(ct.table(c, 0), ct.table(c, 1), ct.table(c, 2)));
+        labelColors.insert_or_assign(ct.table(c, 4), pack_abgr(ct.table(c, 0), ct.table(c, 1), ct.table(c, 2)));
     m_vertexLabelIds.assign(m_vertexData.size(), -1);
     m_annotationColors.assign(m_vertexData.size(), 0u);
     for (int i = 0; i < labelIds.rows(); ++i) {
@@ -265,7 +265,7 @@ void BrainSurface::labelElements(int verticesPerElement)
     // Alpha 0 keeps element keys apart from atlas colours, which are opaque
     for (int v = 0; v < std::ssize(m_annotationColors); ++v) {
         const uint32_t key = uint32_t(v / verticesPerElement + 1);
-        m_annotationColors[v] = packABGR(key & 0xFFu, (key >> 8) & 0xFFu, (key >> 16) & 0xFFu, 0u);
+        m_annotationColors[v] = pack_abgr(key & 0xFFu, (key >> 8) & 0xFFu, (key >> 16) & 0xFFu, 0u);
     }
     ++m_annotationGeneration;
 }
@@ -333,10 +333,10 @@ void BrainSurface::updateVertexColors()
     if (!m_curvature.empty() && m_curvature.size() == m_colors.size()) {
         for (int i = 0; i < std::ssize(m_colors); ++i) {
             const uint32_t val = curvatureGray(m_curvature, i);
-            m_colors[i] = packABGR(val, val, val, val);
+            m_colors[i] = pack_abgr(val, val, val, val);
         }
     } else {
-        std::ranges::fill(m_colors, packABGR(m_baseColor.r, m_baseColor.g, m_baseColor.b, m_baseColor.a));
+        std::ranges::fill(m_colors, pack_abgr(m_baseColor.r, m_baseColor.g, m_baseColor.b, m_baseColor.a));
     }
 
     // Source-estimate colours stay in the colour stream: each view selects its overlay by uniform
@@ -761,7 +761,7 @@ std::optional<uint32_t> BrainSurface::selectedLabel() const
         const mne::FreeSurferColorTable& ct = m_annotation.getColortable();
         for (int c = 0; c < ct.numEntries; ++c) {
             if (ct.table(c, 4) == m_selectedRegionId)
-                return packABGR(ct.table(c, 0), ct.table(c, 1), ct.table(c, 2));
+                return pack_abgr(ct.table(c, 0), ct.table(c, 1), ct.table(c, 2));
         }
     }
     return std::nullopt;

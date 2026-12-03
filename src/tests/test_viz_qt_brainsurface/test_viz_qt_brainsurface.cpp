@@ -112,7 +112,7 @@ void TestVizQtBrainsurface::createMinimalSurface(BrainSurface& surf)
     Eigen::MatrixX3i tris(1, 3);
     tris << 0, 1, 2;
 
-    surf.createFromData(verts, tris, toColor(QColor(Qt::gray)));
+    surf.createFromData(verts, tris, to_color(QColor(Qt::gray)));
 }
 
 void TestVizQtBrainsurface::createQuadSurface(BrainSurface& surf)
@@ -127,7 +127,7 @@ void TestVizQtBrainsurface::createQuadSurface(BrainSurface& surf)
     tris << 0, 1, 2,
         0, 2, 3;
 
-    surf.createFromData(verts, tris, toColor(QColor(Qt::blue)));
+    surf.createFromData(verts, tris, to_color(QColor(Qt::blue)));
 }
 
 //=============================================================================================================
@@ -171,7 +171,7 @@ void TestVizQtBrainsurface::testCreateFromDataWithNormals()
     tris << 0, 1, 2;
 
     BrainSurface surf;
-    surf.createFromData(verts, normals, tris, toColor(QColor(Qt::red)));
+    surf.createFromData(verts, normals, tris, to_color(QColor(Qt::red)));
 
     QCOMPARE(surf.vertexCount(), (uint32_t)3);
 
@@ -279,7 +279,7 @@ void TestVizQtBrainsurface::testVertexNormals()
     tris << 0, 1, 2;
 
     BrainSurface surf;
-    surf.createFromData(verts, normals, tris, toColor(QColor(Qt::gray)));
+    surf.createFromData(verts, normals, tris, to_color(QColor(Qt::gray)));
 
     Eigen::MatrixX3f readNormals = surf.vertexNormals();
     QCOMPARE(readNormals.rows(), 3);
@@ -347,20 +347,20 @@ void TestVizQtBrainsurface::testApplySourceEstimateColors()
 
     // Apply 3 vertex colors (one per vertex)
     std::vector<uint32_t> colors;
-    colors.push_back(packABGR(255, 0, 0)); // Red
-    colors.push_back(packABGR(0, 255, 0)); // Green
-    colors.push_back(packABGR(0, 0, 255)); // Blue
+    colors.push_back(pack_abgr(255, 0, 0)); // Red
+    colors.push_back(pack_abgr(0, 255, 0)); // Green
+    colors.push_back(pack_abgr(0, 0, 255)); // Blue
 
     surf.applySourceEstimateColors(colors);
-    QCOMPARE(surf.colorsRef()[0] & 0x00FFFFFFu, packABGR(255, 0, 0) & 0x00FFFFFFu);
+    QCOMPARE(surf.colorsRef()[0] & 0x00FFFFFFu, pack_abgr(255, 0, 0) & 0x00FFFFFFu);
 
     // The shader draws only RGB, so overlay alpha must be blended over the cortex grey (0xAA without curvature).
-    surf.applySourceEstimateColors({packABGR(255, 0, 0, 0), packABGR(255, 0, 0, 51), packABGR(0, 0, 255)});
-    QCOMPARE(surf.colorsRef()[0] & 0x00FFFFFFu, packABGR(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu);
-    QCOMPARE(surf.colorsRef()[1] & 0x00FFFFFFu, packABGR(187, 136, 136) & 0x00FFFFFFu);
-    QCOMPARE(surf.colorsRef()[2] & 0x00FFFFFFu, packABGR(0, 0, 255) & 0x00FFFFFFu);
+    surf.applySourceEstimateColors({pack_abgr(255, 0, 0, 0), pack_abgr(255, 0, 0, 51), pack_abgr(0, 0, 255)});
+    QCOMPARE(surf.colorsRef()[0] & 0x00FFFFFFu, pack_abgr(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu);
+    QCOMPARE(surf.colorsRef()[1] & 0x00FFFFFFu, pack_abgr(187, 136, 136) & 0x00FFFFFFu);
+    QCOMPARE(surf.colorsRef()[2] & 0x00FFFFFFu, pack_abgr(0, 0, 255) & 0x00FFFFFFu);
     surf.setUseDefaultColor(true); // rebuilds the vertex colours from the stored overlay
-    QCOMPARE(surf.colorsRef()[1] & 0x00FFFFFFu, packABGR(187, 136, 136) & 0x00FFFFFFu);
+    QCOMPARE(surf.colorsRef()[1] & 0x00FFFFFFu, pack_abgr(187, 136, 136) & 0x00FFFFFFu);
 }
 
 //=============================================================================================================
@@ -385,7 +385,7 @@ void TestVizQtBrainsurface::testHighlightTouchesNoStream()
     surf.addAnnotation(annotation);
     QCOMPARE(surf.getAnnotationLabelId(3), idB);
     QCOMPARE(surf.getAnnotationLabel(0), QStringLiteral("a"));
-    QCOMPARE(surf.annotationColorsRef()[2], packABGR(0, 100, 0));
+    QCOMPARE(surf.annotationColorsRef()[2], pack_abgr(0, 100, 0));
     QVERIFY(!surf.selectedLabel());
 
     // Hovering only sets uniforms: no stream is touched, so nothing is re-uploaded
@@ -395,7 +395,7 @@ void TestVizQtBrainsurface::testHighlightTouchesNoStream()
     surf.setSelected(true);
     QVERIFY(!surf.selectedLabel());
     surf.setSelectedRegion(idB);
-    QCOMPARE(surf.selectedLabel(), std::optional<uint32_t>(packABGR(0, 100, 0)));
+    QCOMPARE(surf.selectedLabel(), std::optional<uint32_t>(pack_abgr(0, 100, 0)));
     surf.setSelectedRegion(-1);
     surf.setSelected(false);
     QVERIFY(!surf.selectedLabel());
@@ -453,7 +453,7 @@ void TestVizQtBrainsurface::testIntersectsSphere()
     // Moving the mesh rebuilds the hierarchy; a ray pointing away never hits
     QMatrix4x4 shift;
     shift.translate(0.05f, 0.0f, 0.0f);
-    sphere->applyTransform(toEigen(shift));
+    sphere->applyTransform(to_eigen(shift));
     QVERIFY(!sphere->intersects(Eigen::Vector3f(0.0f, 0.0f, 1.0f), down, dist, vertex));
     QVERIFY(sphere->intersects(Eigen::Vector3f(0.05f, 0.0f, 1.0f), down, dist, vertex));
     QVERIFY(qAbs(dist - 0.99f) < 3e-4f);

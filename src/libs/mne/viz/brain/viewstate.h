@@ -239,42 +239,6 @@ struct VIZSHARED_EXPORT SubView : viz::PaneCamera
 };
 
 //=============================================================================================================
-// FREE FUNCTIONS — camera presets
-//=============================================================================================================
-
-/**
- * Default perspective rotation quaternion used for the "Perspective" camera.
- *
- * @return Rotation built from Euler angles (-45, -40, -130) degrees.
- */
-VIZSHARED_EXPORT Eigen::Quaternionf perspectivePresetRotation();
-
-/**
- * Human-readable name for a multi-view preset index (0–6).
- *
- * @param[in] preset  Preset index (0=Top, 1=Perspective, ..., 6=Right).
- * @return Preset name such as "Front"; out-of-range indices return "Top".
- */
-VIZSHARED_EXPORT std::string multiViewPresetName(int preset);
-
-/**
- * Camera rotation quaternion for a multi-view preset index (0–6).
- *
- * @param[in] preset  Preset index (0=Top, 1=Perspective, ..., 6=Right).
- * @return Camera rotation for the preset; out-of-range indices return the Top rotation.
- */
-VIZSHARED_EXPORT Eigen::Quaternionf multiViewPresetOffset(int preset);
-
-/**
- * Whether a preset is a perspective (free-rotate) camera rather than an
- * orthographic-style fixed camera.
- *
- * @param[in] preset  Preset index (0=Top, 1=Perspective, ..., 6=Right).
- * @return True only for preset 1 (Perspective).
- */
-VIZSHARED_EXPORT bool multiViewPresetIsPerspective(int preset);
-
-//=============================================================================================================
 // FREE FUNCTIONS — enum ↔ string conversion
 //=============================================================================================================
 
@@ -286,7 +250,7 @@ VIZSHARED_EXPORT bool multiViewPresetIsPerspective(int preset);
  *                     compatibility, but callers should pass viewportCount-1.
  * @return Target index clamped to [-1, maxIndex].
  */
-VIZSHARED_EXPORT int normalizedVisualizationTarget(int target, int maxIndex = 3);
+VIZSHARED_EXPORT int normalized_visualization_target(int target, int maxIndex = 3);
 
 /**
  * Convert a shader name ("Standard", "Holographic", "Anatomical") to enum.
@@ -294,7 +258,7 @@ VIZSHARED_EXPORT int normalizedVisualizationTarget(int target, int maxIndex = 3)
  * @param[in] name  Shader name; "XRay" is also recognised.
  * @return Matching ShaderMode, or Standard for unknown names.
  */
-VIZSHARED_EXPORT ShaderMode shaderModeFromName(std::string_view name);
+VIZSHARED_EXPORT ShaderMode shader_mode_from_name(std::string_view name);
 
 /**
  * Convert a ShaderMode enum to display string.
@@ -302,7 +266,7 @@ VIZSHARED_EXPORT ShaderMode shaderModeFromName(std::string_view name);
  * @param[in] mode  Shader mode to convert.
  * @return "Holographic", "Anatomical", or "Standard" for all other modes.
  */
-VIZSHARED_EXPORT std::string shaderModeName(ShaderMode mode);
+VIZSHARED_EXPORT std::string shader_mode_name(ShaderMode mode);
 
 /**
  * Convert a visualization mode name to enum.
@@ -310,7 +274,7 @@ VIZSHARED_EXPORT std::string shaderModeName(ShaderMode mode);
  * @param[in] name  Mode name ("Annotation", "Scientific", "Source Estimate").
  * @return Matching VisualizationMode, or ModeSurface for unknown names.
  */
-VIZSHARED_EXPORT VisualizationMode visualizationModeFromName(std::string_view name);
+VIZSHARED_EXPORT VisualizationMode visualization_mode_from_name(std::string_view name);
 
 /**
  * Convert a VisualizationMode enum to display string.
@@ -318,7 +282,7 @@ VIZSHARED_EXPORT VisualizationMode visualizationModeFromName(std::string_view na
  * @param[in] mode  Visualization mode to convert.
  * @return "Annotation", "Scientific", "Source Estimate", or "Surface".
  */
-VIZSHARED_EXPORT std::string visualizationModeName(VisualizationMode mode);
+VIZSHARED_EXPORT std::string visualization_mode_name(VisualizationMode mode);
 
 //=============================================================================================================
 // FREE FUNCTIONS — colormap
@@ -333,7 +297,7 @@ VIZSHARED_EXPORT std::string visualizationModeName(VisualizationMode mode);
  * @param[in] v   Normalised value in [0,1].
  * @return        The colour; the same as viz::map_color(Colormap::Mne, v).
  */
-VIZSHARED_EXPORT Color mneAnalyzeColor(double v);
+VIZSHARED_EXPORT Color mne_analyze_color(double v);
 
 
 } // namespace mne::viz

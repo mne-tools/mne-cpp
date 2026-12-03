@@ -87,14 +87,14 @@ constexpr std::array<std::pair<Qt::MouseButton, viz::MouseButton>, 3> kButtons =
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::int64_t mne::viz::qt::sceneTimestampMs()
+std::int64_t mne::viz::qt::scene_timestamp_ms()
 {
     return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 //=============================================================================================================
 
-mne::viz::PointerEvent mne::viz::qt::toScenePointerEvent(const QMouseEvent& event, viz::PointerEvent::Type type)
+mne::viz::PointerEvent mne::viz::qt::to_scene_pointer_event(const QMouseEvent& event, viz::PointerEvent::Type type)
 {
     viz::PointerEvent pointer;
     pointer.type = type;
@@ -109,13 +109,13 @@ mne::viz::PointerEvent mne::viz::qt::toScenePointerEvent(const QMouseEvent& even
         }
     }
     pointer.modifiers = toSceneModifiers(event.modifiers());
-    pointer.timestamp_ms = sceneTimestampMs();
+    pointer.timestamp_ms = scene_timestamp_ms();
     return pointer;
 }
 
 //=============================================================================================================
 
-mne::viz::WheelEvent mne::viz::qt::toSceneWheelEvent(const QWheelEvent& event)
+mne::viz::WheelEvent mne::viz::qt::to_scene_wheel_event(const QWheelEvent& event)
 {
     viz::WheelEvent wheel;
     wheel.x = event.position().x();
@@ -123,17 +123,17 @@ mne::viz::WheelEvent mne::viz::qt::toSceneWheelEvent(const QWheelEvent& event)
     wheel.angle_delta_x = event.angleDelta().x();
     wheel.angle_delta_y = event.angleDelta().y();
     wheel.modifiers = toSceneModifiers(event.modifiers());
-    wheel.timestamp_ms = sceneTimestampMs();
+    wheel.timestamp_ms = scene_timestamp_ms();
     return wheel;
 }
 
 //=============================================================================================================
 
-mne::viz::KeyEvent mne::viz::qt::toSceneKeyEvent(const QKeyEvent& event)
+mne::viz::KeyEvent mne::viz::qt::to_scene_key_event(const QKeyEvent& event)
 {
     viz::KeyEvent key;
     key.modifiers = toSceneModifiers(event.modifiers());
-    key.timestamp_ms = sceneTimestampMs();
+    key.timestamp_ms = scene_timestamp_ms();
     for (const auto& [qtKey, sceneKey] : kKeys) {
         if (event.key() == qtKey) {
             key.key = sceneKey;

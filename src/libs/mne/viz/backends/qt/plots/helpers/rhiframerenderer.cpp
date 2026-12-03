@@ -141,7 +141,7 @@ QShader loadShader(const QString& path)
     return QShader::fromSerialized(file.readAll());
 }
 
-QColor toQColor(const Color& color)
+QColor to_qcolor(const Color& color)
 {
     return QColor(color.r, color.g, color.b, color.a);
 }
@@ -284,7 +284,7 @@ QRhiTexture* RhiFrameRenderer::Impl::texture(GpuHandle handle, const GPUResource
         image.fill(Qt::transparent);
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing, false);
-        paintScene(painter, std::get<DisplayList>(source->content), font);
+        paint_scene(painter, std::get<DisplayList>(source->content), font);
     }
     if (!cached.texture || cached.size != size || cached.mipmaps != source->mipmaps) {
         const QRhiTexture::Flags flags = source->mipmaps ? QRhiTexture::Flags(QRhiTexture::MipMapped | QRhiTexture::UsedWithGenerateMips) : QRhiTexture::Flags();
@@ -584,7 +584,7 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
             if (inPass) {
                 cb->endPass();
             }
-            cb->beginPass(target, toQColor(pass.clear_color.value_or(Color::transparent())), {1.f, 0}, batch);
+            cb->beginPass(target, to_qcolor(pass.clear_color.value_or(Color::transparent())), {1.f, 0}, batch);
             batch = nullptr;
             inPass = true;
         }
@@ -610,7 +610,7 @@ void RhiFrameRenderer::render(QRhi* rhi, QRhiRenderTarget* target, QRhiCommandBu
         }
     }
     if (!inPass) {
-        cb->beginPass(target, toQColor(Color::transparent()), {1.f, 0}, batch);
+        cb->beginPass(target, to_qcolor(Color::transparent()), {1.f, 0}, batch);
     }
     cb->endPass();
 }

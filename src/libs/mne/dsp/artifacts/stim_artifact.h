@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Declaration of fixStimArtifact — stimulus artifact repair by interpolation or zeroing.
+ * @brief    Declaration of fix_stim_artifact — stimulus artifact repair by interpolation or zeroing.
  *
  * Repairs stimulus artifacts in continuous data by replacing samples in a window around each
  * stimulus event with either linearly interpolated values (from the window boundaries) or zeros.
@@ -68,13 +68,13 @@ enum class StimArtifactMode
  * @param[in]     mode         Repair mode (Linear interpolation or zero-padding).
  *                             Default: StimArtifactMode::Linear.
  */
-DSPSHARED_EXPORT void fixStimArtifact(Eigen::MatrixXd& data,
-                                      const Eigen::MatrixXi& events,
-                                      double sfreq,
-                                      int eventId = -1,
-                                      double tmin = 0.0,
-                                      double tmax = 0.01,
-                                      StimArtifactMode mode = StimArtifactMode::Linear);
+DSPSHARED_EXPORT void fix_stim_artifact(Eigen::MatrixXd& data,
+                                        const Eigen::MatrixXi& events,
+                                        double sfreq,
+                                        int eventId = -1,
+                                        double tmin = 0.0,
+                                        double tmax = 0.01,
+                                        StimArtifactMode mode = StimArtifactMode::Linear);
 
 } // namespace mne
 

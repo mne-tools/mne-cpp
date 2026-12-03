@@ -296,7 +296,7 @@ std::vector<int> ArtifactDetector::detectEog(const MatrixXd& matData,
 
     std::vector<int> events;
     const VectorXd tail = filtered.tail(std::max<Index>(filtered.size() - nStart, 0)).transpose();
-    for (const auto& peak : peakFinderMne(tail, params.dThreshold, extrema))
+    for (const auto& peak : peak_finder_mne(tail, params.dThreshold, extrema))
         events.push_back(peak.first + nStart);
     return events;
 }

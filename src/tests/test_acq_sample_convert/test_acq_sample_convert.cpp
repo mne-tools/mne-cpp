@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Tests for decode(), encode(), decodeBits(), encodeBits(), decodePart() and StreamReader::read().
+ * @brief    Tests for decode(), encode(), decode_bits(), encode_bits(), decode_part() and StreamReader::read().
  *
  * Every converter result is compared bit for bit with a scalar reference written independently of the
  * library, for every sample format, both ring layouts, views of one and two parts, row- and column-major
@@ -179,7 +179,7 @@ T refDecode(const std::byte* element, SampleFormat f, int digitalBits, bool phys
 {
     if constexpr (std::is_same_v<T, std::complex<float>>) {
         const float re = refComponent<float>(element, f, 0, digitalBits, physical, scale, offset);
-        const float im = isComplex(f) ? refComponent<float>(element, f, 1, digitalBits, physical, scale, offset) : 0.0F;
+        const float im = is_complex(f) ? refComponent<float>(element, f, 1, digitalBits, physical, scale, offset) : 0.0F;
         return {re, im};
     } else {
         return refComponent<T>(element, f, 0, digitalBits, physical, scale, offset);
@@ -293,7 +293,7 @@ void produceRandom(StreamWriter& writer, std::size_t samples, Lcg& rng)
         for (std::size_t s = 0; s < part.samples; ++s) {
             for (std::size_t c = 0; c < view->channelCount(); ++c) {
                 std::byte* e = part.at(c, s);
-                const int comps = isComplex(f) ? 2 : 1;
+                const int comps = is_complex(f) ? 2 : 1;
                 for (int k = 0; k < comps; ++k) {
                     if (isInteger(f)) {
                         writeWord(e + k * componentBytes(f), componentBytes(f), static_cast<std::uint32_t>(rng.next()));
@@ -419,7 +419,7 @@ void TestSampleConvert::testDecodeAllFormats_data()
             for (const bool mirror : {false, true}) {
                 // Channels with digital bits take the general converter, channels without them the fast one.
                 for (const int digitalBits : {0, 3}) {
-                    const std::string name = std::string(sampleFormatName(f)) +
+                    const std::string name = std::string(sample_format_name(f)) +
                         (layout == SampleLayout::Interleaved ? " interleaved" : " planar") + (mirror ? " mirrored" : "") +
                         (digitalBits > 0 ? " digital" : "");
                     QTest::newRow(name.c_str()) << static_cast<int>(f) << static_cast<int>(layout) << mirror << digitalBits;
@@ -451,7 +451,7 @@ void TestSampleConvert::testDecodeAllFormats()
     QCOMPARE(view->partCount(), std::size_t(ring.writer.stream().stats().mirrored ? 1 : 2));
 
     std::string failure;
-    if (!isComplex(view->format())) {
+    if (!is_complex(view->format())) {
         failure = checkDecode<float>(*view, info);
         QVERIFY2(failure.empty(), failure.c_str());
         failure = checkDecode<double>(*view, info);
@@ -583,13 +583,13 @@ void TestSampleConvert::testEncodeAllFormatsBitExact()
                                 ++part;
                             }
                             const std::byte* ringElement = view->part(part).at(c, index);
-                            e.assign(ringElement, ringElement + componentBytes(f) * (isComplex(f) ? 2 : 1));
+                            e.assign(ringElement, ringElement + componentBytes(f) * (is_complex(f) ? 2 : 1));
                             const StreamChannelInfo& ch = info.channels[c];
                             expectedClipped += refEncodeComponent(in[c * kSamples + s], f, 0, ch.digitalBits, true, ch.scale,
                                                                   ch.offset, ch.rangeMin, ch.rangeMax, e.data())
                                 ? 1
                                 : 0;
-                            if (isComplex(f)) {
+                            if (is_complex(f)) {
                                 refEncodeComponent(0.0, f, 1, 0, true, ch.scale, ch.offset, ch.rangeMin, ch.rangeMax, e.data());
                             }
                         }
@@ -604,7 +604,7 @@ void TestSampleConvert::testEncodeAllFormatsBitExact()
                     auto result = encode(columnMajor ? StridedMatrixRef<const double>::columnMajor(transposed.data(), 5, kSamples)
                                                      : StridedMatrixRef<const double>::rowMajor(in.data(), 5, kSamples),
                                          *view);
-                    QVERIFY2(result, sampleFormatName(f).data());
+                    QVERIFY2(result, sample_format_name(f).data());
                     QCOMPARE(result->clipped, expectedClipped);
                     ring.writer.commit(kSamples);
                     auto back = ring.reader.acquire(kSamples, 0ns);
@@ -614,7 +614,7 @@ void TestSampleConvert::testEncodeAllFormatsBitExact()
                             const std::vector<std::byte>& e = expected[c * kSamples + s];
                             QVERIFY2(std::memcmp(elementOf(*back, c, s), e.data(), e.size()) == 0,
                                      qPrintable(QString("%1 layout %2 channel %3 sample %4")
-                                                    .arg(sampleFormatName(f).data())
+                                                    .arg(sample_format_name(f).data())
                                                     .arg(static_cast<int>(layout))
                                                     .arg(c)
                                                     .arg(s)));
@@ -623,7 +623,7 @@ void TestSampleConvert::testEncodeAllFormatsBitExact()
                     QVERIFY(ring.reader.release(*back).ok());
 
                     // Decoding what was encoded returns the input quantised to the channel's analog resolution.
-                    if (!isComplex(f)) {
+                    if (!is_complex(f)) {
                         auto again = ring.writer.beginWrite(kSamples);
                         const std::array<double, 5> one = {1.0, 2.0, 3.0, 4.0, 5.0};
                         std::vector<double> column(5 * kSamples);
@@ -641,7 +641,7 @@ void TestSampleConvert::testEncodeAllFormatsBitExact()
                         for (std::size_t i = 0; i < column.size(); ++i) {
                             QVERIFY2(std::abs(roundTrip[i] - column[i]) <= 1e-9 * std::abs(column[i]) + 1e-9,
                                      qPrintable(QString("%1 element %2: %3 != %4")
-                                                    .arg(sampleFormatName(f).data())
+                                                    .arg(sample_format_name(f).data())
                                                     .arg(i)
                                                     .arg(roundTrip[i])
                                                     .arg(column[i])));
@@ -722,13 +722,13 @@ void TestSampleConvert::testDigitalBitsSpectrumPacking()
     const std::array<double, 2 * kSamples> analog = {0.5, -0.25, 0.999, -1.0, 0.0, 0.0, 0.0, 0.0};
     QVERIFY(encode(StridedMatrixRef<const double>::rowMajor(analog.data(), 2, kSamples), *view));
     const std::array<std::uint32_t, 2 * kSamples> lines = {1, 0, 1, 0, 0, 1, 1, 0};
-    auto bits = encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(lines.data(), 2, kSamples), info.bitFields, *view);
+    auto bits = encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(lines.data(), 2, kSamples), info.bitFields, *view);
     QVERIFY(bits);
     QCOMPARE(bits->clipped, std::uint64_t(0));
     // Writing the analog value again keeps the lines (encode() leaves the top digitalBits bits alone).
     QVERIFY(encode(StridedMatrixRef<const double>::rowMajor(analog.data(), 2, kSamples), *view));
     const std::array<std::uint32_t, 2> narrow = {1, 0};
-    QCOMPARE(encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(narrow.data(), 2, 1), info.bitFields, *view)
+    QCOMPARE(encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(narrow.data(), 2, 1), info.bitFields, *view)
                  .error()
                  .code(),
              StreamErrorCode::ShapeMismatch);
@@ -744,7 +744,7 @@ void TestSampleConvert::testDigitalBitsSpectrumPacking()
         QCOMPARE(w, words[s]);
     }
     std::array<std::uint32_t, 2 * kSamples> decodedLines{};
-    QVERIFY(decodeBits(*back, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 2, kSamples))
+    QVERIFY(decode_bits(*back, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 2, kSamples))
                 .ok());
     QVERIFY(decodedLines == lines);
     std::array<double, 2 * kSamples> decodedAnalog{};
@@ -755,13 +755,13 @@ void TestSampleConvert::testDigitalBitsSpectrumPacking()
     QCOMPARE(decodedAnalog[3], -1.0);
 
     const std::array<SampleBitField, 1> outside = {{{"bad", 0, 15, 2, StreamChannelKind::TriggerOut}}};
-    QCOMPARE(decodeBits(*back, outside, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples)).code(),
+    QCOMPARE(decode_bits(*back, outside, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples)).code(),
              StreamErrorCode::InvalidParameter);
     const std::array<SampleBitField, 1> noChannel = {{{"bad", 5, 0, 1, StreamChannelKind::TriggerOut}}};
     QCOMPARE(
-        decodeBits(*back, noChannel, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples)).code(),
+        decode_bits(*back, noChannel, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples)).code(),
         StreamErrorCode::InvalidParameter);
-    QCOMPARE(decodeBits(*back, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples))
+    QCOMPARE(decode_bits(*back, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 1, kSamples))
                  .code(),
              StreamErrorCode::ShapeMismatch); // one row per field
     QVERIFY(ring.reader.release(*back).ok());
@@ -769,13 +769,13 @@ void TestSampleConvert::testDigitalBitsSpectrumPacking()
     // A value wider than its field is truncated to the field and counted.
     auto next = ring.writer.beginWrite(1);
     const std::array<std::uint32_t, 2> tooWide = {2, 1};
-    auto clipped = encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 2, 1), info.bitFields, *next);
+    auto clipped = encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 2, 1), info.bitFields, *next);
     QVERIFY(clipped);
     QCOMPARE(clipped->clipped, std::uint64_t(1));
     std::uint16_t truncated = 0;
     std::memcpy(&truncated, next->part(0).at(0, 0), sizeof(truncated));
     QCOMPARE(truncated & 0xC000, 0x4000);
-    QCOMPARE(encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 1, 1), outside, *next).error().code(),
+    QCOMPARE(encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 1, 1), outside, *next).error().code(),
              StreamErrorCode::InvalidParameter);
     ring.writer.commit(1);
 
@@ -783,13 +783,13 @@ void TestSampleConvert::testDigitalBitsSpectrumPacking()
     Lcg rng{3};
     produceRandom(floats.writer, 2, rng);
     auto floatView = floats.reader.acquire(2, 0ns);
-    QCOMPARE(decodeBits(*floatView, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 2, 2))
+    QCOMPARE(decode_bits(*floatView, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decodedLines.data(), 2, 2))
                  .code(),
              StreamErrorCode::UnsupportedFormat);
     QVERIFY(floats.reader.release(*floatView).ok());
     auto floatWrite = floats.writer.beginWrite(1);
     QVERIFY(floatWrite);
-    QCOMPARE(encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 2, 1), info.bitFields, *floatWrite)
+    QCOMPARE(encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(tooWide.data(), 2, 1), info.bitFields, *floatWrite)
                  .error()
                  .code(),
              StreamErrorCode::UnsupportedFormat); // bit fields need an integer word
@@ -814,20 +814,20 @@ void TestSampleConvert::testDecodePart()
         scales.push_back(ch.scale);
         offsets.push_back(ch.offset);
     }
-    QVERIFY(decodePart(view->part(0), SampleFormat::Int24Packed, scales, offsets,
-                       StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Physical)
+    QVERIFY(decode_part(view->part(0), SampleFormat::Int24Packed, scales, offsets,
+                        StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Physical)
                 .ok());
     QVERIFY(decode(*view, StridedMatrixRef<float>::columnMajor(fromView.data(), 3, 20)).ok());
     QVERIFY(fromPart == fromView);
-    QCOMPARE(decodePart(view->part(0), SampleFormat::Int24Packed, std::span<const double>(scales).first(2), offsets,
-                        StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Physical)
+    QCOMPARE(decode_part(view->part(0), SampleFormat::Int24Packed, std::span<const double>(scales).first(2), offsets,
+                         StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Physical)
                  .code(),
              StreamErrorCode::ShapeMismatch);
-    QVERIFY(decodePart(view->part(0), SampleFormat::Int24Packed, {}, {},
-                       StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Raw)
-                .ok());
-    QCOMPARE(decodePart(view->part(0), SampleFormat::ComplexInt16, scales, offsets,
+    QVERIFY(decode_part(view->part(0), SampleFormat::Int24Packed, {}, {},
                         StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Raw)
+                .ok());
+    QCOMPARE(decode_part(view->part(0), SampleFormat::ComplexInt16, scales, offsets,
+                         StridedMatrixRef<float>::columnMajor(fromPart.data(), 3, 20), SampleScaling::Raw)
                  .code(),
              StreamErrorCode::UnsupportedFormat);
     QVERIFY(ring.reader.release(*view).ok());
@@ -896,7 +896,7 @@ void TestSampleConvert::testDeviceMemoryRefused()
     QCOMPARE(decode(*view, StridedMatrixRef<float>::columnMajor(out.data(), 2, 8)).code(), StreamErrorCode::DeviceMemory);
     std::array<std::uint32_t, 8> lines{};
     const std::array<SampleBitField, 1> field = {{{"sync", 0, 15, 1, StreamChannelKind::TriggerOut}}};
-    QCOMPARE(decodeBits(*view, field, StridedMatrixRef<std::uint32_t>::rowMajor(lines.data(), 1, 8)).code(),
+    QCOMPARE(decode_bits(*view, field, StridedMatrixRef<std::uint32_t>::rowMajor(lines.data(), 1, 8)).code(),
              StreamErrorCode::DeviceMemory);
     QVERIFY(reader->release(*view).ok());
     // read() refuses at once, without waiting for samples it could never copy.
@@ -913,7 +913,7 @@ void TestSampleConvert::testDeviceMemoryRefused()
     const std::array<float, 8> values{};
     QCOMPARE(encode(StridedMatrixRef<const float>::rowMajor(values.data(), 2, 4), *write).error().code(),
              StreamErrorCode::DeviceMemory);
-    QCOMPARE(encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(lines.data(), 1, 4), field, *write).error().code(),
+    QCOMPARE(encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(lines.data(), 1, 4), field, *write).error().code(),
              StreamErrorCode::DeviceMemory);
 }
 
@@ -970,13 +970,13 @@ void TestSampleConvert::testFloatSaturationAndWideBitFields()
         Ring ring = makeRing(info, 64, false);
         auto view = ring.writer.beginWrite(4);
         const std::array<std::uint32_t, 4> lines = {1, 0, 0, 1};
-        auto bits = encodeBits(StridedMatrixRef<const std::uint32_t>::rowMajor(lines.data(), 1, 4), info.bitFields, *view);
+        auto bits = encode_bits(StridedMatrixRef<const std::uint32_t>::rowMajor(lines.data(), 1, 4), info.bitFields, *view);
         QVERIFY(bits);
         QCOMPARE(bits->clipped, std::uint64_t(0));
         ring.writer.commit(4);
         auto back = ring.reader.acquire(4, 0ns);
         std::array<std::uint32_t, 4> decoded{};
-        QVERIFY(decodeBits(*back, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decoded.data(), 1, 4)).ok());
+        QVERIFY(decode_bits(*back, info.bitFields, StridedMatrixRef<std::uint32_t>::rowMajor(decoded.data(), 1, 4)).ok());
         QVERIFY(decoded == lines);
         QVERIFY(ring.reader.release(*back).ok());
     }
@@ -998,13 +998,13 @@ void TestSampleConvert::testWideStreams()
             QVERIFY(view);
             std::string failure = checkDecode<std::complex<float>>(*view, info);
             QVERIFY2(failure.empty(), failure.c_str());
-            if (!isComplex(f)) {
+            if (!is_complex(f)) {
                 failure = checkDecode<float>(*view, info);
                 QVERIFY2(failure.empty(), failure.c_str());
             }
             QVERIFY(ring.reader.release(*view).ok());
 
-            if (isComplex(f)) {
+            if (is_complex(f)) {
                 continue;
             }
             // Exactly representable values come back unchanged through encode() and decode().
@@ -1024,7 +1024,7 @@ void TestSampleConvert::testWideStreams()
             QVERIFY(decode(*back, StridedMatrixRef<double>::columnMajor(out.data(), kChannels, kSamples)).ok());
             for (std::size_t i = 0; i < in.size(); ++i) {
                 QVERIFY2(std::abs(out[i] - in[i]) <= 1e-9 * std::abs(in[i]) + 1e-12,
-                         qPrintable(QString("%1 element %2").arg(sampleFormatName(f).data()).arg(i)));
+                         qPrintable(QString("%1 element %2").arg(sample_format_name(f).data()).arg(i)));
             }
             QVERIFY(ring.reader.release(*back).ok());
         }

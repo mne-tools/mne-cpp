@@ -166,7 +166,7 @@ std::string AcqView::open()
     }
     m_reader.emplace(std::move(*reader));
     const auto streamInfo = m_reader->stream().info();
-    const auto fiffInfo = toInfo(*streamInfo);
+    const auto fiffInfo = to_info(*streamInfo);
     if (!fiffInfo) {
         return fiffInfo.error().text();
     }

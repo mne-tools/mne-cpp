@@ -346,8 +346,8 @@ int main()
                 if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
                     const FiducialId id = fiducials[penAt.size()];
                     coreg.capture_current_pen_position_as_fiducial(id);
-                    penAt.push_back(toEigen(coreg.pen_position())); // eigen_adapters.h
-                    coreg.set_model_fiducial(id, toArray(Eigen::Vector3f(truth * penAt.back())));
+                    penAt.push_back(to_eigen(coreg.pen_position())); // eigen_adapters.h
+                    coreg.set_model_fiducial(id, to_array(Eigen::Vector3f(truth * penAt.back())));
                 }
             }
         }
@@ -355,7 +355,7 @@ int main()
     device->close();
     const bool registered = penAt.size() == 3 && coreg.compute_registration();
     //! [polhemus_coregistration_usage]
-    const Eigen::Vector3f mapped = registered ? Eigen::Vector3f((toEigen(coreg.world_to_model()) * penAt[1].homogeneous()).head<3>()) : Eigen::Vector3f::Zero();
+    const Eigen::Vector3f mapped = registered ? Eigen::Vector3f((to_eigen(coreg.world_to_model()) * penAt[1].homogeneous()).head<3>()) : Eigen::Vector3f::Zero();
     ok &= expect(registered && coreg.acquired_points().has_all_fiducials() && coreg.acquired_points().count_of(DigitizedPointKind::Fiducial) == 3 &&
                      (mapped - truth * penAt[1]).norm() < 1e-5f,
                  "PolhemusCoregistration maps the LPA captured at a stylus button press onto its model position");
@@ -376,7 +376,7 @@ int main()
         for (const Eigen::Vector3f& pen : penAt) {
             captured.points.push_back(topView(pen));
             model.points.push_back(topView(truth * pen));
-            mappedPoints.points.push_back(topView(Eigen::Vector3f((toEigen(coreg.world_to_model()) * pen.homogeneous()).head<3>())));
+            mappedPoints.points.push_back(topView(Eigen::Vector3f((to_eigen(coreg.world_to_model()) * pen.homogeneous()).head<3>())));
         }
         viz::DisplayList figure;
         place(figure,

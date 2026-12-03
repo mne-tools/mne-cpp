@@ -92,7 +92,7 @@ void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const Vect
     std::vector<std::uint32_t> colors(static_cast<std::size_t>(values.size()));
     for (Index i = 0; i < values.size(); ++i) {
         const Color rgb = map_color(Colormap::Mne, std::clamp(0.5 + 0.5 * values(i) / maxAbs, 0.0, 1.0));
-        colors[static_cast<std::size_t>(i)] = packABGR(rgb.r, rgb.g, rgb.b);
+        colors[static_cast<std::size_t>(i)] = pack_abgr(rgb.r, rgb.g, rgb.b);
     }
     auto scalp = std::make_shared<BrainSurface>();
     scalp->fromBemSurface(head, Color{200, 200, 200});

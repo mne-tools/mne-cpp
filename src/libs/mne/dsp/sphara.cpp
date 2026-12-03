@@ -32,16 +32,16 @@ using namespace Eigen;
 // DEFINE GLOBAL mne_dsp METHODS
 //=============================================================================================================
 
-MatrixXd mne::makeSpharaProjector(const MatrixXd& matBaseFct,
-                                  const VectorXi& vecIndices,
-                                  int iOperatorDim,
-                                  int iNBaseFct,
-                                  int iSkip)
+MatrixXd mne::make_sphara_projector(const MatrixXd& matBaseFct,
+                                    const VectorXi& vecIndices,
+                                    int iOperatorDim,
+                                    int iNBaseFct,
+                                    int iSkip)
 {
     MatrixXd matSpharaOperator = MatrixXd::Identity(iOperatorDim, iOperatorDim);
 
     if (matBaseFct.size() == 0) {
-        Log::warning("[mne::makeSpharaProjector] Basis function matrix was empty. Returning identity matrix instead.");
+        Log::warning("[mne::make_sphara_projector] Basis function matrix was empty. Returning identity matrix instead.");
         return matSpharaOperator;
     }
 
@@ -59,7 +59,7 @@ MatrixXd mne::makeSpharaProjector(const MatrixXd& matBaseFct,
                 if ((r < vecIndices.rows() || c < vecIndices.rows()) && (rowIndex < matSpharaMultGrad.rows() || colIndex < matSpharaMultGrad.cols())) {
                     matSpharaOperator(vecIndices(r), vecIndices(c)) = matSpharaMultGrad(rowIndex, colIndex);
                 } else {
-                    Log::warning("mne::makeSpharaProjector - Index is out of range. Returning identity matrix.");
+                    Log::warning("mne::make_sphara_projector - Index is out of range. Returning identity matrix.");
                     //matSpharaOperator.setZero();
                     matSpharaOperator = MatrixXd::Identity(iOperatorDim, iOperatorDim);
                     return matSpharaOperator;

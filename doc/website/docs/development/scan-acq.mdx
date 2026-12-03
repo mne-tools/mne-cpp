@@ -30,7 +30,7 @@ device->start();
 
 ## Data Flow
 
-`start()` of the plugin opens the source, converts its stream description to a `Info` with `mne::toInfo()`, creates a Lossless reader and starts the source and the plugin thread. The plugin thread reads blocks of the configured size in physical units with `StreamReader::read()` and passes them to its `RealTimeMultiSampleArray`. `stop()` interrupts the plugin thread and closes the source, which stops its acquisition thread and releases the device.
+`start()` of the plugin opens the source, converts its stream description to a `Info` with `mne::to_info()`, creates a Lossless reader and starts the source and the plugin thread. The plugin thread reads blocks of the configured size in physical units with `StreamReader::read()` and passes them to its `RealTimeMultiSampleArray`. `stop()` interrupts the plugin thread and closes the source, which stops its acquisition thread and releases the device.
 
 ## Key Classes
 

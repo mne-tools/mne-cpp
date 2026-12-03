@@ -89,8 +89,8 @@ struct DSPSHARED_EXPORT BridgedElectrodeParams
  * @return Electrical distance matrix (n_eeg x n_eeg), with EEG channel
  *         indices stored in the order they appear in info.
  */
-DSPSHARED_EXPORT Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd& data,
-                                                           const mne::Info& info);
+DSPSHARED_EXPORT Eigen::MatrixXd compute_electrical_distance(const Eigen::MatrixXd& data,
+                                                             const mne::Info& info);
 
 //=============================================================================================================
 /**
@@ -106,7 +106,7 @@ DSPSHARED_EXPORT Eigen::MatrixXd computeElectricalDistance(const Eigen::MatrixXd
  * @return List of bridged electrode pairs as (channel_index_1, channel_index_2)
  *         using indices into info.chs.
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, int>> computeBridgedElectrodes(
+DSPSHARED_EXPORT std::vector<std::pair<int, int>> compute_bridged_electrodes(
     const Eigen::MatrixXd& data,
     const mne::Info& info,
     const BridgedElectrodeParams& params = BridgedElectrodeParams());

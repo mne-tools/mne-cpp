@@ -128,8 +128,8 @@ void LinePlot::addSeries(const std::vector<double>& x,
                          const QColor& color,
                          Qt::PenStyle style)
 {
-    m_plot.add_series(x, y, label.toStdString(), color.isValid() ? std::optional(toSceneColor(color)) : std::nullopt,
-                      toSceneLineStyle(style));
+    m_plot.add_series(x, y, label.toStdString(), color.isValid() ? std::optional(to_scene_color(color)) : std::nullopt,
+                      to_scene_line_style(style));
     setWindowTitle(QString::fromStdString(m_plot.title()));
     QWidget::update();
 }
@@ -148,6 +148,6 @@ void LinePlot::paintEvent(QPaintEvent* /*event*/)
     QPainter painter(this);
     const QtTextMetrics metrics(font());
     viz::Canvas canvas(width(), height());
-    m_plot.draw(canvas, metrics, toSceneFont(font()));
-    paintScene(painter, canvas.display_list(), font());
+    m_plot.draw(canvas, metrics, to_scene_font(font()));
+    paint_scene(painter, canvas.display_list(), font());
 }

@@ -94,9 +94,9 @@ void TestMultimodalScene::testPickResultDefaults()
 void TestMultimodalScene::testIsHitHelper()
 {
     PickResult r;
-    QVERIFY(!isHit(r));
+    QVERIFY(!is_hit(r));
     r.kind = PickKind::CorticalVertex;
-    QVERIFY(isHit(r));
+    QVERIFY(is_hit(r));
 }
 
 //=============================================================================================================

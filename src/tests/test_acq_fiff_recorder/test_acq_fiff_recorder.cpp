@@ -90,7 +90,7 @@ constexpr double kSfreq = 1000.0;
 bool isError(const StreamError& error, StreamErrorCode code, std::string_view context)
 {
     const std::string text = error.text();
-    return error.code() == code && error.context() == context && text.starts_with(acqErrorInfo(code).message) &&
+    return error.code() == code && error.context() == context && text.starts_with(stream_error_info(code).message) &&
         text.find(context) != std::string::npos;
 }
 
@@ -141,7 +141,7 @@ void storeSample(SampleFormat format, std::byte* at, double value)
             std::memcpy(bytes, &value, sizeof(value));
             break;
     }
-    for (std::size_t i = 0; i < bytesPerSample(format); ++i) {
+    for (std::size_t i = 0; i < bytes_per_sample(format); ++i) {
         std::atomic_ref<std::byte>(at[i]).store(bytes[i], std::memory_order_relaxed);
     }
 }
@@ -540,7 +540,7 @@ void TestFIFFRecorder::convertsInfo()
         fiff.ch_names.push_back(ch.ch_name);
     }
     fiff.nchan = 5;
-    const StreamInfo info = fromInfo(fiff, SampleFormat::Int32);
+    const StreamInfo info = from_info(fiff, SampleFormat::Int32);
     QCOMPARE(info.format, SampleFormat::Int32);
     QCOMPARE(info.channelCount(), std::size_t(5));
     QCOMPARE(info.channels[0].kind, StreamChannelKind::Meg);
@@ -551,7 +551,7 @@ void TestFIFFRecorder::convertsInfo()
     QCOMPARE(info.channels[2].scale, static_cast<double>(fiff.chs[2].cal) * 2.0);
     QCOMPARE(info.extensions.size(), std::size_t(1));
 
-    auto back = toInfo(info);
+    auto back = to_info(info);
     QVERIFY(back);
     QCOMPARE(back->nchan, 5);
     QCOMPARE(back->sfreq, 600.0f);
@@ -576,7 +576,7 @@ void TestFIFFRecorder::convertsInfo()
     StreamInfo edited = info;
     edited.channels[1].scale = 0.25;
     edited.channels[1].unitExponent = -3;
-    auto changed = toInfo(edited);
+    auto changed = to_info(edited);
     QVERIFY(changed);
     QCOMPARE(changed->chs[1].cal, 0.25e-3f);
     QCOMPARE(changed->chs[1].range, 1.0f);
@@ -585,7 +585,7 @@ void TestFIFFRecorder::convertsInfo()
     // A damaged payload is reported rather than half applied.
     StreamInfo corrupt = info;
     corrupt.extensions[0].data.resize(10);
-    QCOMPARE(toInfo(corrupt).error().code(), StreamErrorCode::InvalidParameter);
+    QCOMPARE(to_info(corrupt).error().code(), StreamErrorCode::InvalidParameter);
 }
 
 //=============================================================================================================
@@ -610,7 +610,7 @@ void TestFIFFRecorder::refusesInfoWithoutFiff()
     marker.kind = StreamChannelKind::Marker;
     marker.unit = StreamUnit::None;
     info.channels.push_back(marker);
-    auto fiff = toInfo(info);
+    auto fiff = to_info(info);
     QVERIFY(fiff);
     QCOMPARE(fiff->chs[0].kind, FIFFV_EEG_CH);
     QCOMPARE(fiff->chs[0].chpos.coil_type, FIFFV_COIL_EEG);
@@ -629,10 +629,10 @@ void TestFIFFRecorder::refusesInfoWithoutFiff()
     // FIFF has no complex or segmented raw data.
     StreamInfo complex = info;
     complex.format = SampleFormat::ComplexInt16;
-    QCOMPARE(toInfo(complex).error().code(), StreamErrorCode::UnsupportedFormat);
+    QCOMPARE(to_info(complex).error().code(), StreamErrorCode::UnsupportedFormat);
     StreamInfo segmented = info;
     segmented.segmentation.mode = StreamSegmentation::Mode::Triggered;
-    QCOMPARE(toInfo(segmented).error().code(), StreamErrorCode::UnsupportedFormat);
+    QCOMPARE(to_info(segmented).error().code(), StreamErrorCode::UnsupportedFormat);
 }
 
 //=============================================================================================================

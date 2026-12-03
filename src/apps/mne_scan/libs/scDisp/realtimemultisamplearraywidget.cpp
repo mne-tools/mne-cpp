@@ -266,7 +266,7 @@ void RealTimeMultiSampleArrayWidget::initDisplayControllWidgets()
             if (self) {
                 std::map<double, viz::Color> lineColors;
                 for (const auto& [type, color] : colors) {
-                    lineColors[type] = toColor(QColor(QString::fromStdString(color.substr(0, 7))));
+                    lineColors[type] = to_color(QColor(QString::fromStdString(color.substr(0, 7))));
                 }
                 self->m_pRawBrowser->set_trigger_info(std::move(lineColors), active, channel, threshold);
             }
@@ -362,7 +362,7 @@ void RealTimeMultiSampleArrayWidget::onMakeScreenshot(const QString& imageType)
     {
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing, true);
-        paintScene(painter, figure, m_pChannelDataView->font());
+        paint_scene(painter, figure, m_pChannelDataView->font());
     }
     image.save(fileName);
 }

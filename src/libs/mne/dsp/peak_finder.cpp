@@ -37,7 +37,7 @@ using namespace Eigen;
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-VectorXd mne::peakProminences(const VectorXd& data, const std::vector<int>& peakIndices)
+VectorXd mne::peak_prominences(const VectorXd& data, const std::vector<int>& peakIndices)
 {
     const int n = static_cast<int>(data.size());
     VectorXd proms(peakIndices.size());
@@ -72,8 +72,8 @@ VectorXd mne::peakProminences(const VectorXd& data, const std::vector<int>& peak
 
 //=============================================================================================================
 
-std::vector<std::pair<int, double>> mne::peakFinder(const VectorXd& data,
-                                                    const PeakFinderParams& params)
+std::vector<std::pair<int, double>> mne::peak_finder(const VectorXd& data,
+                                                     const PeakFinderParams& params)
 {
     const int n = static_cast<int>(data.size());
     std::vector<std::pair<int, double>> peaks;
@@ -94,7 +94,7 @@ std::vector<std::pair<int, double>> mne::peakFinder(const VectorXd& data,
 
     // Step 2: Filter by prominence
     if (params.dProminence > 0.0 && !peakIdx.empty()) {
-        VectorXd proms = peakProminences(data, peakIdx);
+        VectorXd proms = peak_prominences(data, peakIdx);
         std::vector<int> filtered;
         for (int i = 0; i < std::ssize(peakIdx); ++i) {
             if (proms(i) >= params.dProminence) {
@@ -144,7 +144,7 @@ std::vector<std::pair<int, double>> mne::peakFinder(const VectorXd& data,
 
 //=============================================================================================================
 
-std::vector<std::pair<int, double>> mne::peakFinderMne(const VectorXd& data, double thresh, int extrema)
+std::vector<std::pair<int, double>> mne::peak_finder_mne(const VectorXd& data, double thresh, int extrema)
 {
     // Adapted from mne.preprocessing.peak_finder (MNE-Python, BSD-3-Clause).
     std::vector<std::pair<int, double>> result;

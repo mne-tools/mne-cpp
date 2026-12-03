@@ -101,5 +101,5 @@ void Plot::paintEvent(QPaintEvent* event)
     const QtTextMetrics metrics(m_qFontAxes);
     viz::Canvas canvas(m_qSizeWidget.width(), m_qSizeWidget.height());
     m_plot.draw(canvas, metrics);
-    paintScene(painter, canvas.display_list(), m_qFontAxes);
+    paint_scene(painter, canvas.display_list(), m_qFontAxes);
 }

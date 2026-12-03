@@ -103,7 +103,7 @@ bool Natus::start()
         return false;
     }
     m_device = std::move(*device);
-    auto fiffInfo = mne::toInfo(*m_device.stream().info());
+    auto fiffInfo = mne::to_info(*m_device.stream().info());
     auto reader = m_device.stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         mne::Log::warning("[Natus::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());

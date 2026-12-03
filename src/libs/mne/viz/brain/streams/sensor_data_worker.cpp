@@ -256,7 +256,7 @@ std::vector<uint32_t> SensorDataWorker::computeSurfaceColors(const Eigen::Vector
         const Color rgb = map_color(m_sColormapType, norm);
 
         // Pack as ABGR (same format as BrainSurface uses)
-        colors[i] = packABGR(rgb.r, rgb.g, rgb.b);
+        colors[i] = pack_abgr(rgb.r, rgb.g, rgb.b);
     }
 
     return colors;

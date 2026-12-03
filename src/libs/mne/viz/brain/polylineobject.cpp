@@ -137,8 +137,8 @@ void PolylineObject::createSegmentGeometry()
         indices.push_back(uNextBottom);
     }
 
-    m_vertexData = toByteBuffer(vertices);
-    m_indexData = toByteBuffer(indices);
+    m_vertexData = to_byte_buffer(vertices);
+    m_indexData = to_byte_buffer(indices);
     m_iIndexCount = static_cast<int>(indices.size());
     ++m_geometryGeneration;
 }
@@ -181,15 +181,15 @@ void PolylineObject::buildInstances()
         }
 
         InstanceData instance{};
-        storeMatrix(segmentMatrix(vecStart, vecEnd, m_fRadius), instance.model);
+        store_matrix(segment_matrix(vecStart, vecEnd, m_fRadius), instance.model);
 
         // Grade from the start colour to the end colour so the direction the
         // path was travelled in is visible without extra decoration.
         const float fRatio = (fLastStep > 0.0f) ? (static_cast<float>(i) / fLastStep) : 0.0f;
         std::array<float, 4> start{};
         std::array<float, 4> end{};
-        storeColor(m_startColor, start.data());
-        storeColor(m_endColor, end.data());
+        store_color(m_startColor, start.data());
+        store_color(m_endColor, end.data());
         for (int k = 0; k < 3; ++k) {
             instance.color[k] = start[k] + (end[k] - start[k]) * fRatio;
         }
@@ -199,7 +199,7 @@ void PolylineObject::buildInstances()
         instances.push_back(instance);
     }
 
-    m_instanceData = toByteBuffer(instances);
+    m_instanceData = to_byte_buffer(instances);
     m_iInstanceCount = static_cast<int>(instances.size());
     ++m_instanceGeneration;
 }

@@ -163,7 +163,7 @@ template<typename T>
  *
  * @since 3.0.0
  */
-[[nodiscard]] inline Eigen::Vector3f toEigen(const std::array<float, 3>& v) noexcept
+[[nodiscard]] inline Eigen::Vector3f to_eigen(const std::array<float, 3>& v) noexcept
 {
     return {v[0], v[1], v[2]};
 }
@@ -175,7 +175,7 @@ template<typename T>
  *
  * @since 3.0.0
  */
-[[nodiscard]] inline Eigen::Quaternionf toEigenQuaternion(const std::array<float, 4>& q) noexcept
+[[nodiscard]] inline Eigen::Quaternionf to_eigen_quaternion(const std::array<float, 4>& q) noexcept
 {
     return {q[0], q[1], q[2], q[3]};
 }
@@ -187,7 +187,7 @@ template<typename T>
  *
  * @since 3.0.0
  */
-[[nodiscard]] inline Eigen::Matrix4f toEigen(const std::array<float, 16>& m) noexcept
+[[nodiscard]] inline Eigen::Matrix4f to_eigen(const std::array<float, 16>& m) noexcept
 {
     return Eigen::Map<const Eigen::Matrix4f>(m.data());
 }
@@ -199,7 +199,7 @@ template<typename T>
  *
  * @since 3.0.0
  */
-[[nodiscard]] inline std::array<float, 3> toArray(const Eigen::Vector3f& v) noexcept
+[[nodiscard]] inline std::array<float, 3> to_array(const Eigen::Vector3f& v) noexcept
 {
     return {v.x(), v.y(), v.z()};
 }
@@ -211,7 +211,7 @@ template<typename T>
  *
  * @since 3.0.0
  */
-[[nodiscard]] inline std::array<float, 4> toArray(const Eigen::Quaternionf& q) noexcept
+[[nodiscard]] inline std::array<float, 4> to_array(const Eigen::Quaternionf& q) noexcept
 {
     return {q.w(), q.x(), q.y(), q.z()};
 }
@@ -223,7 +223,7 @@ template<typename T>
  *
  * @since 3.0.0
  */
-[[nodiscard]] inline std::array<float, 16> toArray(const Eigen::Matrix4f& m) noexcept
+[[nodiscard]] inline std::array<float, 16> to_array(const Eigen::Matrix4f& m) noexcept
 {
     std::array<float, 16> out{};
     Eigen::Map<Eigen::Matrix4f>(out.data()) = m;

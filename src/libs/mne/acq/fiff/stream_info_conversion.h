@@ -14,7 +14,7 @@
  *
  * Round trip: per-channel fields map to StreamChannelInfo (name, kind, unit, scale = cal * range) and
  * are kept verbatim in StreamChannelInfo::fiff; everything else of Info is stored serialized in an
- * StreamExtension with schema "fiff.MeasInfo/1". toInfo(fromInfo(x)) equals x field by field.
+ * StreamExtension with schema "fiff.MeasInfo/1". to_info(from_info(x)) equals x field by field.
  * When a channel was edited in StreamInfo, the edited per-channel fields win.
  */
 
@@ -48,8 +48,8 @@ namespace mne
  *
  * @return The stream description, version 0.
  */
-ACQIOSHARED_EXPORT StreamInfo fromInfo(const mne::Info& info,
-                                       SampleFormat format = SampleFormat::Float32);
+ACQIOSHARED_EXPORT StreamInfo from_info(const mne::Info& info,
+                                        SampleFormat format = SampleFormat::Float32);
 
 //=============================================================================================================
 /**
@@ -62,7 +62,7 @@ ACQIOSHARED_EXPORT StreamInfo fromInfo(const mne::Info& info,
  * @return The FIFF info, or UnsupportedFormat for complex or segmented streams (no FIFF representation),
  *         InvalidParameter for a corrupt fiff.MeasInfo/1 extension.
  */
-ACQIOSHARED_EXPORT StreamExpected<mne::Info> toInfo(const StreamInfo& info);
+ACQIOSHARED_EXPORT StreamExpected<mne::Info> to_info(const StreamInfo& info);
 
 } // namespace mne
 

@@ -12,10 +12,10 @@
  * The detectors in this header scan continuous MEG / EEG data and emit
  * @ref mne::Annotation intervals marking time segments that
  * should be excluded from downstream averaging, ICA fitting or PSD
- * estimation. @c annotateMusclZscore band-pass filters the signal in
+ * estimation. @c annotate_muscle_zscore band-pass filters the signal in
  * the 110–140 Hz range (typical EMG band), z-scores the Hilbert envelope
  * of every channel, combines and smooths the scores and marks samples
- * above a threshold as BAD_muscle. @ref mne::annotateAmplitude "annotateAmplitude" marks
+ * above a threshold as BAD_muscle. @ref mne::annotate_amplitude "annotate_amplitude" marks
  * spans where consecutive samples jump by more than a "peak" threshold or
  * change by less than a "flat" one, and returns channels for which that
  * holds too often as bad.
@@ -117,7 +117,7 @@ struct DSPSHARED_EXPORT AnnotateAmplitudeParams
  * @param[out] scores If not null, receives the smoothed score per sample (mne's scores_muscle).
  * @return Annotations with "BAD_muscle" entries.
  */
-DSPSHARED_EXPORT mne::Annotations annotateMusclZscore(
+DSPSHARED_EXPORT mne::Annotations annotate_muscle_zscore(
     const Eigen::MatrixXd& data,
     const mne::Info& info,
     double sfreq,
@@ -142,7 +142,7 @@ DSPSHARED_EXPORT mne::Annotations annotateMusclZscore(
  * @param[out] bads    If not null, receives the channels annotated for too long, in channel order.
  * @return "BAD_flat" and "BAD_peak" annotations.
  */
-DSPSHARED_EXPORT mne::Annotations annotateAmplitude(
+DSPSHARED_EXPORT mne::Annotations annotate_amplitude(
     const Eigen::MatrixXd& data,
     const mne::Info& info,
     double sfreq,

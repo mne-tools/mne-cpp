@@ -75,7 +75,7 @@ struct ThreadPolicy
  * @return Success, InvalidParameter (empty, unknown CPU, several Windows groups), PlatformUnsupported (macOS and
  *         WebAssembly, which have no affinity), or DeviceIo with the system's message.
  */
-[[nodiscard]] ACQSHARED_EXPORT StreamError acqPinThisThread(std::span<const unsigned> cpus) noexcept;
+[[nodiscard]] ACQSHARED_EXPORT StreamError pin_this_thread(std::span<const unsigned> cpus) noexcept;
 
 //=============================================================================================================
 /**
@@ -87,7 +87,7 @@ struct ThreadPolicy
  *         InvalidState (High on a macOS thread that was Realtime: it can only return to Normal),
  *         PlatformUnsupported (WebAssembly), or DeviceIo with the system's message.
  */
-[[nodiscard]] ACQSHARED_EXPORT StreamError acqSetThisThreadPriority(ThreadPriority priority) noexcept;
+[[nodiscard]] ACQSHARED_EXPORT StreamError set_this_thread_priority(ThreadPriority priority) noexcept;
 
 //=============================================================================================================
 /**
@@ -95,12 +95,12 @@ struct ThreadPolicy
  *
  * @param[in] policy   The policy; empty CPUs leave the placement alone.
  *
- * @return As acqPinThisThread() and acqSetThisThreadPriority().
+ * @return As pin_this_thread() and set_this_thread_priority().
  */
-[[nodiscard]] ACQSHARED_EXPORT StreamError acqApplyThreadPolicy(const ThreadPolicy& policy) noexcept;
+[[nodiscard]] ACQSHARED_EXPORT StreamError apply_thread_policy(const ThreadPolicy& policy) noexcept;
 
 /** @return The logical CPU the calling thread runs on now, or -1 where the system does not tell (macOS). */
-[[nodiscard]] ACQSHARED_EXPORT int acqCurrentCpu() noexcept;
+[[nodiscard]] ACQSHARED_EXPORT int current_cpu() noexcept;
 
 //=============================================================================================================
 /**
@@ -109,7 +109,7 @@ struct ThreadPolicy
  * @return The logical CPUs of @p node in ascending order (node 0 holds every CPU on a machine without NUMA), or
  *         InvalidParameter for a node that does not exist.
  */
-[[nodiscard]] ACQSHARED_EXPORT StreamExpected<std::vector<unsigned>> acqNumaNodeCpus(int node);
+[[nodiscard]] ACQSHARED_EXPORT StreamExpected<std::vector<unsigned>> numa_node_cpus(int node);
 
 //=============================================================================================================
 /**
@@ -119,7 +119,7 @@ struct ThreadPolicy
  * @param[in] policy   CPUs and priority of the thread.
  * @param[in] body     What the thread runs; not run if the policy is refused.
  *
- * @return The running thread, or the error of acqApplyThreadPolicy() after the thread has ended.
+ * @return The running thread, or the error of apply_thread_policy() after the thread has ended.
  */
 [[nodiscard]] ACQSHARED_EXPORT StreamExpected<std::thread> start_thread(const ThreadPolicy& policy, std::function<void()> body);
 

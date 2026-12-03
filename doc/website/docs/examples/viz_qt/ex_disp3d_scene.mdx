@@ -209,7 +209,7 @@ void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const M
     grid->setHemi(0);
     std::vector<std::uint32_t> colors(static_cast<std::size_t>(values.size()));
     for (Index v = 0; v < values.size(); ++v) {
-        colors[static_cast<std::size_t>(v)] = packABGR(colorOf(values(v)).r, colorOf(values(v)).g, colorOf(values(v)).b);
+        colors[static_cast<std::size_t>(v)] = pack_abgr(colorOf(values(v)).r, colorOf(values(v)).g, colorOf(values(v)).b);
     }
     grid->applySourceEstimateColors(colors);
 
@@ -411,7 +411,7 @@ int main(int argc, char* argv[])
 
     //! [pick_result_usage]
     // A picker reports the contact under the cursor; the host reads the most recent pick back
-    const bool hitBefore = isHit(scene.lastPick());
+    const bool hitBefore = is_hit(scene.lastPick());
     PickResult contactPick;
     contactPick.kind = PickKind::ElectrodeContact;
     contactPick.sourceId = "seeg_LH";
@@ -423,7 +423,7 @@ int main(int argc, char* argv[])
     scene.reportPick(contactPick);
     const PickResult& lastPick = scene.lastPick();
     //! [pick_result_usage]
-    ok &= expect(!hitBefore && isHit(lastPick) && lastPick.sourceId == "seeg_LH" && lastPick.world.isApprox(Vector3f(0.010f, -0.020f, 0.005f)) && lastPick.value == 3.5f &&
+    ok &= expect(!hitBefore && is_hit(lastPick) && lastPick.sourceId == "seeg_LH" && lastPick.world.isApprox(Vector3f(0.010f, -0.020f, 0.005f)) && lastPick.value == 3.5f &&
                      lastPick.objectId == -1,
                  "MultimodalScene keeps the reported contact pick");
 
@@ -434,7 +434,7 @@ int main(int argc, char* argv[])
     MatrixX3i patchTriangles(2, 3);
     patchTriangles << 0, 1, 2, 0, 2, 3;
     BrainSurface patch;
-    patch.createFromData(patchVertices, patchTriangles, toColor(QColor(Qt::gray)));
+    patch.createFromData(patchVertices, patchTriangles, to_color(QColor(Qt::gray)));
     patch.setHemi(0);
     float hitDistance = 0.0f;
     int hitVertex = -1;
@@ -464,9 +464,9 @@ int main(int argc, char* argv[])
     sourceOverlay.setThresholds(0.2f, 0.5f, 1.0f);
     sourceOverlay.applyToSurface(&patch, 0); // no interpolation matrix: values land on their own vertices
     //! [source_estimate_overlay_usage]
-    const uint32_t grey = packABGR(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu;
+    const uint32_t grey = pack_abgr(0xAA, 0xAA, 0xAA) & 0x00FFFFFFu;
     const uint32_t peak = patch.colorsRef().at(0) & 0x00FFFFFFu;
-    ok &= expect(sourceOverlay.numTimePoints() == 1 && peak == (packABGR(255, 255, 255) & 0x00FFFFFFu) && (patch.colorsRef().at(2) & 0x00FFFFFFu) == grey &&
+    ok &= expect(sourceOverlay.numTimePoints() == 1 && peak == (pack_abgr(255, 255, 255) & 0x00FFFFFFu) && (patch.colorsRef().at(2) & 0x00FFFFFFu) == grey &&
                      (patch.colorsRef().at(1) & 0x00FFFFFFu) == grey,
                  "SourceEstimateOverlay: the peak is white on Hot, sub-threshold vertices keep the cortex grey");
 

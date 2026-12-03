@@ -81,10 +81,10 @@ namespace mne
  *                              the good EEG channels to info.projs (mne make_eeg_average_ref_proj) and leave
  *                              the data unchanged. Nothing is added if one is already present.
  */
-DSPSHARED_EXPORT void setEegReference(Eigen::MatrixXd& data,
-                                      mne::Info& info,
-                                      const mne::StringList& refChannels = {},
-                                      bool projection = false);
+DSPSHARED_EXPORT void set_eeg_reference(Eigen::MatrixXd& data,
+                                        mne::Info& info,
+                                        const mne::StringList& refChannels = {},
+                                        bool projection = false);
 
 //=============================================================================================================
 /**
@@ -98,9 +98,9 @@ DSPSHARED_EXPORT void setEegReference(Eigen::MatrixXd& data,
  * @param[in,out] info      Measurement info. New EEG channels are appended.
  * @param[in]     chNames   Names of the reference channel(s) to add.
  */
-DSPSHARED_EXPORT void addReferenceChannels(Eigen::MatrixXd& data,
-                                           mne::Info& info,
-                                           const mne::StringList& chNames);
+DSPSHARED_EXPORT void add_reference_channels(Eigen::MatrixXd& data,
+                                             mne::Info& info,
+                                             const mne::StringList& chNames);
 
 //=============================================================================================================
 /**
@@ -116,11 +116,11 @@ DSPSHARED_EXPORT void addReferenceChannels(Eigen::MatrixXd& data,
  * @param[in]     dropOriginals  If true, remove the original anode/cathode channels
  *                               from the output (default: true).
  */
-DSPSHARED_EXPORT void setBipolarReference(Eigen::MatrixXd& data,
-                                          mne::Info& info,
-                                          const mne::StringList& anodes,
-                                          const mne::StringList& cathodes,
-                                          bool dropOriginals = true);
+DSPSHARED_EXPORT void set_bipolar_reference(Eigen::MatrixXd& data,
+                                            mne::Info& info,
+                                            const mne::StringList& anodes,
+                                            const mne::StringList& cathodes,
+                                            bool dropOriginals = true);
 
 } // namespace mne
 

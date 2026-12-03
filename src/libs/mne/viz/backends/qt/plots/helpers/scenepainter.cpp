@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Definition of paintScene and QtTextMetrics.
+ * @brief    Definition of paint_scene and QtTextMetrics.
  */
 
 //=============================================================================================================
@@ -46,7 +46,7 @@ using namespace mne::viz::qt;
 namespace
 {
 
-QColor toQColor(viz::Color c)
+QColor to_qcolor(viz::Color c)
 {
     return QColor(c.r, c.g, c.b, c.a);
 }
@@ -92,18 +92,18 @@ QPen toQPen(const viz::Pen& pen)
                                                                                                              : Qt::SquareCap;
     const Qt::PenJoinStyle join = pen.join == viz::LineJoin::Miter ? Qt::MiterJoin : pen.join == viz::LineJoin::Round ? Qt::RoundJoin
                                                                                                                       : Qt::BevelJoin;
-    return QPen(QBrush(toQColor(pen.color)), pen.width, style, cap, join);
+    return QPen(QBrush(to_qcolor(pen.color)), pen.width, style, cap, join);
 }
 
 QBrush toQBrush(const viz::Brush& brush)
 {
     switch (brush.style) {
         case viz::Brush::Style::Solid:
-            return QBrush(toQColor(brush.color));
+            return QBrush(to_qcolor(brush.color));
         case viz::Brush::Style::LinearGradient: {
             QLinearGradient gradient(toQPoint(brush.start), toQPoint(brush.end));
             for (const viz::GradientStop& stop : brush.stops) {
-                gradient.setColorAt(stop.position, toQColor(stop.color));
+                gradient.setColorAt(stop.position, to_qcolor(stop.color));
             }
             return QBrush(gradient);
         }
@@ -196,8 +196,8 @@ private:
 
     void paint(const viz::TextShape& text)
     {
-        m_painter.setPen(toQColor(text.color));
-        m_painter.setFont(toQFont(text.font, m_baseFont));
+        m_painter.setPen(to_qcolor(text.color));
+        m_painter.setFont(to_qfont(text.font, m_baseFont));
         const QString string = QString::fromStdString(text.text);
         if (viz::has_flag(text.align, viz::Align::Baseline)) {
             m_painter.drawText(QPointF(text.box.x, text.box.y), string);
@@ -226,10 +226,10 @@ private:
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-void mne::viz::qt::paintScene(QPainter& painter, const viz::DisplayList& list, const QFont& baseFont)
+void mne::viz::qt::paint_scene(QPainter& painter, const viz::DisplayList& list, const QFont& baseFont)
 {
     if (list.background) {
-        painter.fillRect(QRectF(0, 0, list.width, list.height), toQColor(*list.background));
+        painter.fillRect(QRectF(0, 0, list.width, list.height), to_qcolor(*list.background));
     }
     Painter backend(painter, baseFont);
     for (const viz::Command& command : list.commands) {
@@ -239,7 +239,7 @@ void mne::viz::qt::paintScene(QPainter& painter, const viz::DisplayList& list, c
 
 //=============================================================================================================
 
-QFont mne::viz::qt::toQFont(const viz::Font& font, const QFont& baseFont)
+QFont mne::viz::qt::to_qfont(const viz::Font& font, const QFont& baseFont)
 {
     QFont result = baseFont;
     if (!font.family.empty()) {
@@ -257,7 +257,7 @@ QFont mne::viz::qt::toQFont(const viz::Font& font, const QFont& baseFont)
 
 //=============================================================================================================
 
-mne::viz::Font mne::viz::qt::toSceneFont(const QFont& font)
+mne::viz::Font mne::viz::qt::to_scene_font(const QFont& font)
 {
     viz::Font result;
     if (font.pixelSize() > 0) {
@@ -272,7 +272,7 @@ mne::viz::Font mne::viz::qt::toSceneFont(const QFont& font)
 
 //=============================================================================================================
 
-mne::viz::Color mne::viz::qt::toSceneColor(const QColor& color)
+mne::viz::Color mne::viz::qt::to_scene_color(const QColor& color)
 {
     // An invalid colour paints opaque black in QPainter, and its components say so
     const QColor rgb = color.isValid() ? color.toRgb() : color;
@@ -282,7 +282,7 @@ mne::viz::Color mne::viz::qt::toSceneColor(const QColor& color)
 
 //=============================================================================================================
 
-mne::viz::LineStyle mne::viz::qt::toSceneLineStyle(Qt::PenStyle style)
+mne::viz::LineStyle mne::viz::qt::to_scene_line_style(Qt::PenStyle style)
 {
     switch (style) {
         case Qt::NoPen:
@@ -311,7 +311,7 @@ QtTextMetrics::QtTextMetrics(const QFont& baseFont)
 
 double QtTextMetrics::pixel_size(const viz::Font& font) const
 {
-    const QFont qfont = toQFont(font, m_baseFont);
+    const QFont qfont = to_qfont(font, m_baseFont);
     return qfont.pixelSize() > 0 ? qfont.pixelSize() : QFontInfo(qfont).pixelSize();
 }
 
@@ -319,26 +319,26 @@ double QtTextMetrics::pixel_size(const viz::Font& font) const
 
 double QtTextMetrics::advance(const viz::Font& font, std::string_view text) const
 {
-    return QFontMetrics(toQFont(font, m_baseFont)).horizontalAdvance(QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())));
+    return QFontMetrics(to_qfont(font, m_baseFont)).horizontalAdvance(QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size())));
 }
 
 //=============================================================================================================
 
 double QtTextMetrics::ascent(const viz::Font& font) const
 {
-    return QFontMetrics(toQFont(font, m_baseFont)).ascent();
+    return QFontMetrics(to_qfont(font, m_baseFont)).ascent();
 }
 
 //=============================================================================================================
 
 double QtTextMetrics::descent(const viz::Font& font) const
 {
-    return QFontMetrics(toQFont(font, m_baseFont)).descent();
+    return QFontMetrics(to_qfont(font, m_baseFont)).descent();
 }
 
 //=============================================================================================================
 
 double QtTextMetrics::height(const viz::Font& font) const
 {
-    return QFontMetrics(toQFont(font, m_baseFont)).height();
+    return QFontMetrics(to_qfont(font, m_baseFont)).height();
 }

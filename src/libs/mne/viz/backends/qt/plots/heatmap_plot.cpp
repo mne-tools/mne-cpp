@@ -168,6 +168,6 @@ void HeatmapPlot::paintEvent(QPaintEvent* event)
     painter.setRenderHint(QPainter::TextAntialiasing);
     const QtTextMetrics metrics(font());
     viz::Canvas canvas(width(), height());
-    m_plot.draw(canvas, metrics, toSceneFont(font()));
-    paintScene(painter, canvas.display_list(), font());
+    m_plot.draw(canvas, metrics, to_scene_font(font()));
+    paint_scene(painter, canvas.display_list(), font());
 }

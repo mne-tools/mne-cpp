@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for filterChpi — cHPI signal removal by notch filtering.
+ * @brief    Tests for filter_chpi — cHPI signal removal by notch filtering.
  */
 
 //=============================================================================================================
@@ -112,7 +112,7 @@ RowVectorXd sineTone(double freq, double sfreq, int nSamples, double amplitude =
 
 //=============================================================================================================
 /**
- * @brief Tests for filterChpi function.
+ * @brief Tests for filter_chpi function.
  */
 class TestDspFilterChpi : public QObject
 {
@@ -148,7 +148,7 @@ void TestDspFilterChpi::testNotchRemovesFrequency()
     const double powerBefore = powerAtFreq(data.row(0), 143.0, sfreq);
 
     std::vector<double> hpiFreqs = {143.0};
-    filterChpi(data, info, sfreq, hpiFreqs);
+    filter_chpi(data, info, sfreq, hpiFreqs);
 
     const double powerAfter = powerAtFreq(data.row(0), 143.0, sfreq);
 
@@ -176,7 +176,7 @@ void TestDspFilterChpi::testMultipleFrequencies()
     const double pow203Before = powerAtFreq(data.row(0), 203.0, sfreq);
 
     std::vector<double> hpiFreqs = {83.0, 143.0, 203.0};
-    filterChpi(data, info, sfreq, hpiFreqs);
+    filter_chpi(data, info, sfreq, hpiFreqs);
 
     const double pow83After = powerAtFreq(data.row(0), 83.0, sfreq);
     const double pow143After = powerAtFreq(data.row(0), 143.0, sfreq);
@@ -203,7 +203,7 @@ void TestDspFilterChpi::testLowFrequencyPreserved()
     const double powerBefore = powerAtFreq(data.row(0), 10.0, sfreq);
 
     std::vector<double> hpiFreqs = {143.0};
-    filterChpi(data, info, sfreq, hpiFreqs);
+    filter_chpi(data, info, sfreq, hpiFreqs);
 
     const double powerAfter = powerAtFreq(data.row(0), 10.0, sfreq);
 
@@ -230,7 +230,7 @@ void TestDspFilterChpi::testMegOnlyFiltered()
     MatrixXd dataCopy = data;
 
     std::vector<double> hpiFreqs = {143.0};
-    filterChpi(data, info, sfreq, hpiFreqs);
+    filter_chpi(data, info, sfreq, hpiFreqs);
 
     // MEG channels should be filtered (different from original)
     for (int ch = 0; ch < 3; ++ch) {
@@ -261,7 +261,7 @@ void TestDspFilterChpi::testAllChannelsFiltered()
     params.bMegOnly = false;
 
     std::vector<double> hpiFreqs = {143.0};
-    filterChpi(data, info, sfreq, hpiFreqs, params);
+    filter_chpi(data, info, sfreq, hpiFreqs, params);
 
     // All channels should be filtered
     for (int ch = 0; ch < 4; ++ch) {
@@ -285,7 +285,7 @@ void TestDspFilterChpi::testEmptyFrequencyList()
     MatrixXd dataCopy = data;
 
     std::vector<double> hpiFreqs;
-    filterChpi(data, info, sfreq, hpiFreqs);
+    filter_chpi(data, info, sfreq, hpiFreqs);
 
     QVERIFY(data.isApprox(dataCopy, 1e-15));
 }
@@ -306,7 +306,7 @@ void TestDspFilterChpi::testInvalidFrequency()
 
     // 600 Hz > Nyquist (500 Hz) → should be skipped
     std::vector<double> hpiFreqs = {600.0};
-    filterChpi(data, info, sfreq, hpiFreqs);
+    filter_chpi(data, info, sfreq, hpiFreqs);
 
     QVERIFY(data.isApprox(dataCopy, 1e-15));
 }
@@ -326,11 +326,11 @@ void TestDspFilterChpi::testAutoDetectFallback()
 
     MatrixXd dataCopy = data;
 
-    filterChpi(data, info, sfreq);
+    filter_chpi(data, info, sfreq);
     QVERIFY(data.isApprox(dataCopy, 1e-15));
 
     info.hpi_coil_freqs = {83.0f, 143.0f};
-    filterChpi(data, info, sfreq);
+    filter_chpi(data, info, sfreq);
     QVERIFY(10.0 * std::log10(powerAtFreq(dataCopy.row(0), 143.0, sfreq) / powerAtFreq(data.row(0), 143.0, sfreq)) > 40.0);
     QVERIFY(10.0 * std::log10(powerAtFreq(dataCopy.row(1), 83.0, sfreq) / powerAtFreq(data.row(1), 83.0, sfreq)) > 40.0);
 }
@@ -354,12 +354,12 @@ void TestDspFilterChpi::testNotchWidth()
     FilterCHPIParams paramsNarrow;
     paramsNarrow.dNotchWidth = 2.0;
     std::vector<double> hpiFreqs = {143.0};
-    filterChpi(dataNarrow, info, sfreq, hpiFreqs, paramsNarrow);
+    filter_chpi(dataNarrow, info, sfreq, hpiFreqs, paramsNarrow);
 
     // Wide notch: width=5 Hz
     FilterCHPIParams paramsWide;
     paramsWide.dNotchWidth = 5.0;
-    filterChpi(dataWide, info, sfreq, hpiFreqs, paramsWide);
+    filter_chpi(dataWide, info, sfreq, hpiFreqs, paramsWide);
 
     // With narrow notch, sideband at 140 Hz should be less attenuated than with wide notch
     const double pow140Narrow = powerAtFreq(dataNarrow.row(0), 140.0, sfreq);

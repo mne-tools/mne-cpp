@@ -860,7 +860,7 @@ int main(int argc, char* argv[])
         return 1;
     }
     const auto info = device->stream().info();
-    if (isComplex(info->format) || info->sfreq <= 0.0) {
+    if (is_complex(info->format) || info->sfreq <= 0.0) {
         std::fprintf(stderr, "%s needs a regularly sampled real-valued stream\n", uri.c_str());
         return 1;
     }
@@ -901,7 +901,7 @@ int main(int argc, char* argv[])
     for (std::size_t i = 1; i < device->streams().size(); ++i) {
         const SampleStream stream = device->stream(i);
         const auto streamInfo = stream.info();
-        if (streamInfo->direction != StreamDirection::Input || isComplex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
+        if (streamInfo->direction != StreamDirection::Input || is_complex(streamInfo->format) || streamInfo->sfreq <= 0.0) {
             continue;
         }
         if (auto reader = stream.reader(StreamReader::ReadMode::Lossless)) {

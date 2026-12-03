@@ -87,7 +87,7 @@ public:
 
     //=========================================================================================================
     /**
-     * The plot as a figure, e.g. to export it with viz::write_svg() or render it with paintScene().
+     * The plot as a figure, e.g. to export it with viz::write_svg() or render it with paint_scene().
      *
      * @param[in] size   Size of the figure in pixels.
      *

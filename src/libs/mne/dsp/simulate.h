@@ -10,8 +10,8 @@
  * @brief    Simulation utilities for source estimates and evoked data.
  *
  * Provides functions equivalent to MNE-Python's mne.simulation module:
- *   - simulateStc(): create synthetic source time courses
- *   - simulateEvoked(): generate synthetic evoked data from forward model
+ *   - simulate_stc(): create synthetic source time courses
+ *   - simulate_evoked(): generate synthetic evoked data from forward model
  *
  * @snippet ex_dsp_analysis/main.cpp simulate_stc_usage
  */
@@ -85,7 +85,7 @@ struct DSPSHARED_EXPORT SimulateSTCParams
  *
  * @return Simulated source estimate.
  */
-DSPSHARED_EXPORT mne::SourceEstimate simulateStc(
+DSPSHARED_EXPORT mne::SourceEstimate simulate_stc(
     const Eigen::VectorXi& activeVertices,
     const Eigen::VectorXi& allVertices,
     const SimulateSTCParams& params = SimulateSTCParams());
@@ -102,7 +102,7 @@ DSPSHARED_EXPORT mne::SourceEstimate simulateStc(
  *
  * @return Simulated source estimate with zeros at inactive vertices.
  */
-DSPSHARED_EXPORT mne::SourceEstimate simulateStcFromWaveforms(
+DSPSHARED_EXPORT mne::SourceEstimate simulate_stc_from_waveforms(
     const Eigen::MatrixXd& waveforms,
     const Eigen::VectorXi& activeVertices,
     const Eigen::VectorXi& allVertices,
@@ -128,7 +128,7 @@ DSPSHARED_EXPORT mne::SourceEstimate simulateStcFromWaveforms(
  *
  * @return Simulated evoked data.
  */
-DSPSHARED_EXPORT mne::Evoked simulateEvoked(
+DSPSHARED_EXPORT mne::Evoked simulate_evoked(
     const mne::Forward& fwd,
     const mne::SourceEstimate& stc,
     const mne::Info& info,
@@ -148,7 +148,7 @@ DSPSHARED_EXPORT mne::Evoked simulateEvoked(
  *
  * @return Simulated noiseless evoked data.
  */
-DSPSHARED_EXPORT mne::Evoked simulateEvokedNoiseless(
+DSPSHARED_EXPORT mne::Evoked simulate_evoked_noiseless(
     const mne::Forward& fwd,
     const mne::SourceEstimate& stc,
     const mne::Info& info);

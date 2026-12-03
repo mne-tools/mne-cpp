@@ -112,7 +112,7 @@ bool parseCpuList(const std::string& text, std::vector<unsigned>& out)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-StreamError mne::acqPinThisThread(std::span<const unsigned> cpus) noexcept
+StreamError mne::pin_this_thread(std::span<const unsigned> cpus) noexcept
 {
 #if defined(__linux__)
     if (cpus.empty()) {
@@ -157,7 +157,7 @@ StreamError mne::acqPinThisThread(std::span<const unsigned> cpus) noexcept
 
 //=============================================================================================================
 
-StreamError mne::acqSetThisThreadPriority(ThreadPriority priority) noexcept
+StreamError mne::set_this_thread_priority(ThreadPriority priority) noexcept
 {
 #if defined(__linux__)
     const auto tid = static_cast<id_t>(syscall(SYS_gettid));
@@ -239,19 +239,19 @@ StreamError mne::acqSetThisThreadPriority(ThreadPriority priority) noexcept
 
 //=============================================================================================================
 
-StreamError mne::acqApplyThreadPolicy(const ThreadPolicy& policy) noexcept
+StreamError mne::apply_thread_policy(const ThreadPolicy& policy) noexcept
 {
     if (!policy.cpus.empty()) {
-        if (StreamError e = acqPinThisThread(policy.cpus); !e.ok()) {
+        if (StreamError e = pin_this_thread(policy.cpus); !e.ok()) {
             return e;
         }
     }
-    return policy.priority == ThreadPriority::Normal ? StreamError() : acqSetThisThreadPriority(policy.priority);
+    return policy.priority == ThreadPriority::Normal ? StreamError() : set_this_thread_priority(policy.priority);
 }
 
 //=============================================================================================================
 
-int mne::acqCurrentCpu() noexcept
+int mne::current_cpu() noexcept
 {
 #if defined(__linux__)
     return sched_getcpu();
@@ -266,7 +266,7 @@ int mne::acqCurrentCpu() noexcept
 
 //=============================================================================================================
 
-StreamExpected<std::vector<unsigned>> mne::acqNumaNodeCpus(int node)
+StreamExpected<std::vector<unsigned>> mne::numa_node_cpus(int node)
 {
     if (node < 0) {
         return StreamError(StreamErrorCode::InvalidParameter, "NUMA node " + std::to_string(node) + " does not exist");
@@ -312,7 +312,7 @@ StreamExpected<std::thread> mne::start_thread(const ThreadPolicy& policy, std::f
     std::promise<StreamError> applied;
     std::future<StreamError> result = applied.get_future();
     std::thread thread([policy, body = std::move(body), applied = std::move(applied)]() mutable {
-        StreamError error = acqApplyThreadPolicy(policy);
+        StreamError error = apply_thread_policy(policy);
         const bool ok = error.ok();
         applied.set_value(std::move(error));
         if (ok) {

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Declaration of filterChpi — cHPI signal removal by notch filtering.
+ * @brief    Declaration of filter_chpi — cHPI signal removal by notch filtering.
  *
  * Removes continuous head-position indicator (cHPI) excitation signals from MEG data by
  * applying zero-phase Butterworth band-stop (notch) filters at each cHPI frequency.
@@ -80,11 +80,11 @@ struct DSPSHARED_EXPORT FilterCHPIParams
  *                             Typical Elekta/MEGIN system: {83, 143, 203, 263, 293}.
  * @param[in]     params       Filtering parameters.
  */
-DSPSHARED_EXPORT void filterChpi(Eigen::MatrixXd& data,
-                                 const mne::Info& info,
-                                 double sfreq,
-                                 const std::vector<double>& hpiFreqs,
-                                 const FilterCHPIParams& params = FilterCHPIParams());
+DSPSHARED_EXPORT void filter_chpi(Eigen::MatrixXd& data,
+                                  const mne::Info& info,
+                                  double sfreq,
+                                  const std::vector<double>& hpiFreqs,
+                                  const FilterCHPIParams& params = FilterCHPIParams());
 
 //=============================================================================================================
 /**
@@ -97,10 +97,10 @@ DSPSHARED_EXPORT void filterChpi(Eigen::MatrixXd& data,
  * @param[in]     sfreq   Sampling frequency in Hz.
  * @param[in]     params  Filtering parameters.
  */
-DSPSHARED_EXPORT void filterChpi(Eigen::MatrixXd& data,
-                                 const mne::Info& info,
-                                 double sfreq,
-                                 const FilterCHPIParams& params = FilterCHPIParams());
+DSPSHARED_EXPORT void filter_chpi(Eigen::MatrixXd& data,
+                                  const mne::Info& info,
+                                  double sfreq,
+                                  const FilterCHPIParams& params = FilterCHPIParams());
 
 } // namespace mne
 

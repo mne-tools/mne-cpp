@@ -237,8 +237,8 @@ int main(int argc, char* argv[])
         const QFont font;
         const QtTextMetrics metrics(font);
         viz::Canvas canvas(image.width(), image.height());
-        histogram.draw(canvas, metrics, toSceneFont(font));
-        paintScene(painter, canvas.display_list(), font);
+        histogram.draw(canvas, metrics, to_scene_font(font));
+        paint_scene(painter, canvas.display_list(), font);
     }
     Log::debug("Histogram timer: {}", myTimerHistogram.elapsed());
 

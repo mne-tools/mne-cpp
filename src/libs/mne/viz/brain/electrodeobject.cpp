@@ -84,8 +84,8 @@ void unitSphere(std::vector<std::byte>& vertices, std::vector<std::byte>& indice
     mv.reserve(v.size());
     for (const auto& p : v)
         mv.push_back({p.x(), p.y(), p.z(), p.x(), p.y(), p.z()});
-    vertices = toByteBuffer(mv);
-    indices = toByteBuffer(idx);
+    vertices = to_byte_buffer(mv);
+    indices = to_byte_buffer(idx);
     indexCount = int(idx.size());
 }
 
@@ -121,8 +121,8 @@ void unitCylinder(std::vector<std::byte>& vertices, std::vector<std::byte>& indi
                 idx.insert(idx.end(), {centre, cur, next});
         }
     }
-    vertices = toByteBuffer(mv);
-    indices = toByteBuffer(idx);
+    vertices = to_byte_buffer(mv);
+    indices = to_byte_buffer(idx);
     indexCount = int(idx.size());
 }
 
@@ -256,12 +256,12 @@ std::vector<uint32_t> ElectrodeObject::surfaceColors(const Eigen::MatrixX3f& ver
     const Eigen::VectorXd weighted = weights * value;
     const Eigen::VectorXd reach = weights * hasValue;
 
-    std::vector<uint32_t> colors(static_cast<std::size_t>(vertices.rows()), packABGR(0, 0, 0, 0));
+    std::vector<uint32_t> colors(static_cast<std::size_t>(vertices.rows()), pack_abgr(0, 0, 0, 0));
     for (int v = 0; v < std::ssize(colors); ++v) {
         if (reach(v) <= 0.0)
             continue;
         const Color rgb = map_color(m_colormap, normalized(static_cast<float>(weighted(v) / reach(v))));
-        colors[v] = packABGR(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(255.0 * std::min(1.0, reach(v))));
+        colors[v] = pack_abgr(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(255.0 * std::min(1.0, reach(v))));
     }
     return colors;
 }
@@ -326,12 +326,12 @@ void ElectrodeObject::buildContactInstances()
         const Eigen::Vector3f& p = contacts[c].position;
         const Color color = (c < std::ssize(m_contactColors) && m_contactColors[c]) ? *m_contactColors[c] : leadColor(std::max(0, leadOf(c)));
         InstanceData d;
-        storeMatrix(modelMatrix(p, Eigen::Quaternionf::Identity(), Eigen::Vector3f::Constant(contactRadius(c))), d.model);
-        storeColor(color, d.color);
+        store_matrix(model_matrix(p, Eigen::Quaternionf::Identity(), Eigen::Vector3f::Constant(contactRadius(c))), d.model);
+        store_color(color, d.color);
         d.isSelected = (c == m_selectedContact || c == m_hoveredContact) ? 1.0f : 0.0f;
         instances.push_back(d);
     }
-    m_contactInstances = toByteBuffer(instances);
+    m_contactInstances = to_byte_buffer(instances);
     ++m_contactGeneration;
 }
 
@@ -344,8 +344,8 @@ void ElectrodeObject::buildBodies()
         if ((to - from).norm() < 1e-6f)
             return;
         InstanceData d;
-        storeMatrix(segmentMatrix(from, to, radius), d.model);
-        storeColor(color, d.color);
+        store_matrix(segment_matrix(from, to, radius), d.model);
+        store_color(color, d.color);
         d.color[3] = 1.0f;
         d.isSelected = 0.0f;
         instances.push_back(d);
@@ -383,7 +383,7 @@ void ElectrodeObject::buildBodies()
                 tie(i, i + cols);
         }
     }
-    m_bodyInstances = toByteBuffer(instances);
+    m_bodyInstances = to_byte_buffer(instances);
     m_bodyCount = int(instances.size());
     ++m_bodyGeneration;
 }

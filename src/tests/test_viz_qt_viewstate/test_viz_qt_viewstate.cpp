@@ -8,7 +8,7 @@
  * @since    2.0.0
  * @date     March, 2026
  * @brief    Tests for mne_viz_qt ViewState components — ViewVisibilityProfile,
- *           SubView, rendertypes packABGR helper, surfacekeys constants,
+ *           SubView, rendertypes pack_abgr helper, surfacekeys constants,
  *           and enum/string conversion utilities.
  */
 
@@ -44,7 +44,7 @@ class TestVizQtViewstate : public QObject
     Q_OBJECT
 
 private slots:
-    // ── packABGR helper ───────────────────────────────────────────────
+    // ── pack_abgr helper ───────────────────────────────────────────────
     void testPackABGR_basicColors();
     void testPackABGR_alphaDefault();
     void testPackABGR_customAlpha();
@@ -71,38 +71,34 @@ private slots:
     void testVisualizationModeFromName();
     void testVisualizationModeName();
 
-    // ── multiViewPresetName ───────────────────────────────────────────
-    void testMultiViewPresetNames();
-    void testMultiViewPresetIsPerspective();
-
     // ── surfacekeys constants ─────────────────────────────────────────
     void testSurfaceKeyConstants();
     void testSensorTypeToObjectKey();
 
-    // ── mneAnalyzeColor ───────────────────────────────────────────────
+    // ── mne_analyze_color ───────────────────────────────────────────────
     void testMneAnalyzeColorRange();
 };
 
 //=============================================================================================================
-// packABGR tests
+// pack_abgr tests
 //=============================================================================================================
 
 void TestVizQtViewstate::testPackABGR_basicColors()
 {
     // Pure red: R=255, G=0, B=0
-    uint32_t red = packABGR(255, 0, 0);
+    uint32_t red = pack_abgr(255, 0, 0);
     QCOMPARE(red & 0xFF, (uint32_t)255);         // R in low byte
     QCOMPARE((red >> 8) & 0xFF, (uint32_t)0);    // G
     QCOMPARE((red >> 16) & 0xFF, (uint32_t)0);   // B
     QCOMPARE((red >> 24) & 0xFF, (uint32_t)255); // A default
 
     // Pure green
-    uint32_t green = packABGR(0, 255, 0);
+    uint32_t green = pack_abgr(0, 255, 0);
     QCOMPARE(green & 0xFF, (uint32_t)0);
     QCOMPARE((green >> 8) & 0xFF, (uint32_t)255);
 
     // Pure blue
-    uint32_t blue = packABGR(0, 0, 255);
+    uint32_t blue = pack_abgr(0, 0, 255);
     QCOMPARE((blue >> 16) & 0xFF, (uint32_t)255);
 }
 
@@ -110,7 +106,7 @@ void TestVizQtViewstate::testPackABGR_basicColors()
 
 void TestVizQtViewstate::testPackABGR_alphaDefault()
 {
-    uint32_t c = packABGR(128, 64, 32);
+    uint32_t c = pack_abgr(128, 64, 32);
     QCOMPARE((c >> 24) & 0xFF, (uint32_t)0xFF); // Default alpha = 255
 }
 
@@ -118,7 +114,7 @@ void TestVizQtViewstate::testPackABGR_alphaDefault()
 
 void TestVizQtViewstate::testPackABGR_customAlpha()
 {
-    uint32_t c = packABGR(10, 20, 30, 128);
+    uint32_t c = pack_abgr(10, 20, 30, 128);
     QCOMPARE(c & 0xFF, (uint32_t)10);
     QCOMPARE((c >> 8) & 0xFF, (uint32_t)20);
     QCOMPARE((c >> 16) & 0xFF, (uint32_t)30);
@@ -379,62 +375,37 @@ void TestVizQtViewstate::testDefaultForIndex()
 
 void TestVizQtViewstate::testShaderModeFromName()
 {
-    QCOMPARE(shaderModeFromName("Standard"), ShaderMode::Standard);
-    QCOMPARE(shaderModeFromName("Holographic"), ShaderMode::Holographic);
-    QCOMPARE(shaderModeFromName("Anatomical"), ShaderMode::Anatomical);
-    QCOMPARE(shaderModeFromName("XRay"), ShaderMode::XRay);
+    QCOMPARE(shader_mode_from_name("Standard"), ShaderMode::Standard);
+    QCOMPARE(shader_mode_from_name("Holographic"), ShaderMode::Holographic);
+    QCOMPARE(shader_mode_from_name("Anatomical"), ShaderMode::Anatomical);
+    QCOMPARE(shader_mode_from_name("XRay"), ShaderMode::XRay);
 }
 
 //=============================================================================================================
 
 void TestVizQtViewstate::testShaderModeName()
 {
-    QCOMPARE(shaderModeName(ShaderMode::Standard), QString("Standard"));
-    QCOMPARE(shaderModeName(ShaderMode::Holographic), QString("Holographic"));
-    QCOMPARE(shaderModeName(ShaderMode::Anatomical), QString("Anatomical"));
+    QCOMPARE(shader_mode_name(ShaderMode::Standard), QString("Standard"));
+    QCOMPARE(shader_mode_name(ShaderMode::Holographic), QString("Holographic"));
+    QCOMPARE(shader_mode_name(ShaderMode::Anatomical), QString("Anatomical"));
 }
 
 //=============================================================================================================
 
 void TestVizQtViewstate::testVisualizationModeFromName()
 {
-    QCOMPARE(visualizationModeFromName("Surface"), ModeSurface);
-    QCOMPARE(visualizationModeFromName("Annotation"), ModeAnnotation);
-    QCOMPARE(visualizationModeFromName("Scientific"), ModeScientific);
-    QCOMPARE(visualizationModeFromName("Source Estimate"), ModeSourceEstimate);
+    QCOMPARE(visualization_mode_from_name("Surface"), ModeSurface);
+    QCOMPARE(visualization_mode_from_name("Annotation"), ModeAnnotation);
+    QCOMPARE(visualization_mode_from_name("Scientific"), ModeScientific);
+    QCOMPARE(visualization_mode_from_name("Source Estimate"), ModeSourceEstimate);
 }
 
 //=============================================================================================================
 
 void TestVizQtViewstate::testVisualizationModeName()
 {
-    QCOMPARE(visualizationModeName(ModeSurface), QString("Surface"));
-    QCOMPARE(visualizationModeName(ModeAnnotation), QString("Annotation"));
-}
-
-//=============================================================================================================
-// multiViewPresetName
-//=============================================================================================================
-
-void TestVizQtViewstate::testMultiViewPresetNames()
-{
-    // All 7 presets (0..6) should have non-empty names
-    for (int i = 0; i <= 6; ++i) {
-        QVERIFY2(!multiViewPresetName(i).empty(), qPrintable(QString("Empty name for preset %1").arg(i)));
-    }
-
-    // Preset 1 should be "Perspective"
-    QCOMPARE(multiViewPresetName(1), QString("Perspective"));
-}
-
-//=============================================================================================================
-
-void TestVizQtViewstate::testMultiViewPresetIsPerspective()
-{
-    // Preset 1 (Perspective) should be perspective
-    QVERIFY(multiViewPresetIsPerspective(1));
-    // Preset 0 (Top) should not be perspective
-    QVERIFY(!multiViewPresetIsPerspective(0));
+    QCOMPARE(visualization_mode_name(ModeSurface), QString("Surface"));
+    QCOMPARE(visualization_mode_name(ModeAnnotation), QString("Annotation"));
 }
 
 //=============================================================================================================
@@ -460,32 +431,32 @@ void TestVizQtViewstate::testSurfaceKeyConstants()
 
 void TestVizQtViewstate::testSensorTypeToObjectKey()
 {
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("MEG"), std::string("sens_meg"));
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("MEG/Grad"), std::string("sens_meg_grad"));
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("MEG/Mag"), std::string("sens_meg_mag"));
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("EEG"), std::string("sens_eeg"));
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("Digitizer"), std::string("dig"));
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("Digitizer/Cardinal"), std::string("dig_cardinal"));
-    QCOMPARE(mne::viz::surface_keys::sensorTypeToObjectKey("Digitizer/HPI"), std::string("dig_hpi"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("MEG"), std::string("sens_meg"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("MEG/Grad"), std::string("sens_meg_grad"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("MEG/Mag"), std::string("sens_meg_mag"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("EEG"), std::string("sens_eeg"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("Digitizer"), std::string("dig"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("Digitizer/Cardinal"), std::string("dig_cardinal"));
+    QCOMPARE(mne::viz::surface_keys::sensor_type_to_object_key("Digitizer/HPI"), std::string("dig_hpi"));
 
     // Unknown type should return empty string
-    QVERIFY(mne::viz::surface_keys::sensorTypeToObjectKey("Unknown").empty());
+    QVERIFY(mne::viz::surface_keys::sensor_type_to_object_key("Unknown").empty());
 }
 
 //=============================================================================================================
-// mneAnalyzeColor
+// mne_analyze_color
 //=============================================================================================================
 
 void TestVizQtViewstate::testMneAnalyzeColorRange()
 {
     // Test that the colormap returns valid colors across the full range
     for (double v = 0.0; v <= 1.0; v += 0.1) {
-        const Color c = mneAnalyzeColor(v);
+        const Color c = mne_analyze_color(v);
         QCOMPARE(c.a, std::uint8_t(255));
     }
 
     // At 0.5 (zero field) should be gray
-    const Color mid = mneAnalyzeColor(0.5);
+    const Color mid = mne_analyze_color(0.5);
     const int r = mid.r, g = mid.g, b = mid.b;
     // All channels should be similar (grayish)
     QVERIFY(qAbs(r - g) < 30);

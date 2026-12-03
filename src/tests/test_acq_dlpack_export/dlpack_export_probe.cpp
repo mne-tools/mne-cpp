@@ -79,7 +79,7 @@ PROBE_EXPORT DLManagedTensorVersioned* dlpack_export_probe_export(int format, in
     if (!out) {
         return nullptr;
     }
-    const std::size_t bytes = bytesPerSample(info.format);
+    const std::size_t bytes = bytes_per_sample(info.format);
     for (std::size_t p = 0; p < out->partCount(); ++p) {
         const SampleBlockWritePart& part = out->part(p);
         for (std::size_t s = 0; s < part.samples; ++s) {
@@ -109,7 +109,7 @@ PROBE_EXPORT DLManagedTensorVersioned* dlpack_export_probe_export(int format, in
         return nullptr;
     }
     g_view = *view;
-    auto tensor = toDLPack(g_view);
+    auto tensor = to_dlpack(g_view);
     return tensor ? *tensor : nullptr;
 }
 

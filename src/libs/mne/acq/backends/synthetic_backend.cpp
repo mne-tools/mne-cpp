@@ -1060,7 +1060,7 @@ private:
         }
         static std::atomic<std::uint64_t> devices{0};
         StreamTimebase timebase;
-        timebase.domain = acqClockDomainId("synthetic:" + std::to_string(devices.fetch_add(1)) + ":" + m_uri);
+        timebase.domain = clock_domain_id("synthetic:" + std::to_string(devices.fetch_add(1)) + ":" + m_uri);
         timebase.ticksPerSecond = m_config.ticksPerSecond;
         timebase.ticksPerSample = m_config.ticksPerSecond / static_cast<std::uint64_t>(m_config.sfreq);
         timebase.lock = ClockLockState::PhaseLocked;

@@ -86,15 +86,15 @@ void DipoleObject::load(const mne::Dipole& ecdSet)
         if (from.dot(to) < -0.99f) {
             rot = Eigen::Quaternionf(Eigen::AngleAxisf(std::numbers::pi_v<float>, Eigen::Vector3f::UnitX()));
         } else if (from.dot(to) <= 0.99f) {
-            rot = rotationTo(from, to);
+            rot = rotation_to(from, to);
         }
 
         // Scale based on magnitude relative to max, with a minimum size of 20%
         float scaleFactor = (maxMag > 0.0f) ? (0.2f + 0.8f * (mag / maxMag)) : 1.0f;
 
-        const Eigen::Matrix4f m = modelMatrix(pos, rot, Eigen::Vector3f::Constant(scaleFactor));
+        const Eigen::Matrix4f m = model_matrix(pos, rot, Eigen::Vector3f::Constant(scaleFactor));
         m_loadedModels[i] = m;
-        storeMatrix(m, data[i].model);
+        store_matrix(m, data[i].model);
 
         // Random Color
         data[i].color[0] = colorDist(rng);
@@ -117,7 +117,7 @@ void DipoleObject::applyTransform(const Eigen::Matrix4f& trans)
     InstanceData* data = reinterpret_cast<InstanceData*>(m_instanceData.data());
 
     for (int i = 0; i < m_instanceCount; ++i) {
-        storeMatrix(trans * m_loadedModels[i], data[i].model);
+        store_matrix(trans * m_loadedModels[i], data[i].model);
     }
 
     ++m_instanceGeneration;

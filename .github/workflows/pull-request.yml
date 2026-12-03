@@ -134,6 +134,10 @@ jobs:
     - name: Check class names
       run: python3 scripts/quality/check_duplicate_symbols.py --classes
 
+    # D19: every free function of the public API is in snake case, as in base (T13.6).
+    - name: Check free function names
+      run: python3 scripts/quality/check_free_functions.py
+
     # D31: every library class is reached from a tool, an application or an example; the listed
     # unreached classes may only become fewer (reachability_policy.json, T13.10).
     - name: Check that library classes are reached

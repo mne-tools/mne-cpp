@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of annotateMusclZscore and annotateAmplitude.
+ * @brief    Implementation of annotate_muscle_zscore and annotate_amplitude.
  */
 
 //=============================================================================================================
@@ -107,7 +107,7 @@ int nextFastLen(int n)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Annotations mne::annotateMusclZscore(
+Annotations mne::annotate_muscle_zscore(
     const MatrixXd& data,
     const Info& info,
     double sfreq,
@@ -126,7 +126,7 @@ Annotations mne::annotateMusclZscore(
     if (picks.size() == 0)
         picks = info.pick_types(false, true, false);
     if (picks.size() == 0) {
-        Log::warning("annotateMusclZscore: no MEG or EEG channels found");
+        Log::warning("annotate_muscle_zscore: no MEG or EEG channels found");
         return annot;
     }
     MatrixXd sub(picks.size(), nTimes);
@@ -166,7 +166,7 @@ Annotations mne::annotateMusclZscore(
 
 //=============================================================================================================
 
-Annotations mne::annotateAmplitude(
+Annotations mne::annotate_amplitude(
     const MatrixXd& data,
     const Info& info,
     double sfreq,

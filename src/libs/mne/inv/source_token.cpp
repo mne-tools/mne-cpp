@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Implementation of the @ref mne::tokenize / @ref mne::fromTokens free functions.
+ * @brief    Implementation of the @ref mne::tokenize / @ref mne::from_tokens free functions.
  *
  * Walks the @ref SourceEstimate in canonical order — metadata,
  * positions, dense grid, coupling groups, focal dipoles, connectivity
@@ -426,7 +426,7 @@ std::vector<SourceToken> tokenize(const SourceEstimate& estimate, const SourceTo
 // FROM TOKENS — reconstruct SourceEstimate from a token sequence
 //=============================================================================================================
 
-SourceEstimate fromTokens(const std::vector<SourceToken>& tokens)
+SourceEstimate from_tokens(const std::vector<SourceToken>& tokens)
 {
     SourceEstimate est;
     size_t pos = 0;

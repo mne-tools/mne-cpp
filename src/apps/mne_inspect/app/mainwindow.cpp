@@ -922,7 +922,7 @@ void MainWindow::setupConnections()
     connect(m_brainView, &BrainView::electrodeContactClicked, this, [this](const QString& name, const QVector3D& position) {
         mne::viz::PickResult pick;
         pick.kind = mne::viz::PickKind::ElectrodeContact;
-        pick.world = toEigen(position);
+        pick.world = to_eigen(position);
         pick.label = name.toStdString();
         pick.sourceId = m_electrodesPlugin.sceneLayerId().toStdString();
         m_scene.reportPick(pick);
@@ -1052,7 +1052,7 @@ void MainWindow::setupConnections()
         if (isMulti) {
             for (int i = 0; i < count; ++i) {
                 const int preset = i; // defaultForIndex assigns preset = index
-                m_editTargetCombo->addItem(QString::fromStdString(multiViewPresetName(preset)), i);
+                m_editTargetCombo->addItem(QString::fromStdString(std::string(view_preset_name(preset))), i);
             }
             m_editTargetCombo->setCurrentIndex(0);
             m_brainView->setVisualizationEditTarget(0);

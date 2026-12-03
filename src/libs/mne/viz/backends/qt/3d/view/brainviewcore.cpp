@@ -288,7 +288,7 @@ BrainViewCore::BrainViewCore(BrainViewHost* host, QObject* parent)
     if (separatorColor.alpha() == 255) {
         separatorColor.setAlpha(180);
     }
-    m_overlay.set_separator_color(toSceneColor(separatorColor));
+    m_overlay.set_separator_color(to_scene_color(separatorColor));
     setupInteraction();
 
     loadMultiViewSettings();
@@ -518,7 +518,7 @@ void BrainViewCore::setModel(BrainTreeModel* model)
 
 void BrainViewCore::setInitialCameraRotation(const QQuaternion& rotation)
 {
-    m_singleView.rotation = toEigen(rotation);
+    m_singleView.rotation = to_eigen(rotation);
     saveMultiViewSettings();
     m_sceneDirty = true;
     requestUpdate();
@@ -588,7 +588,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
             auto brainSurf = std::make_shared<BrainSurface>();
 
             // Load BEM geometry with color from item
-            brainSurf->fromBemSurface(bemSurfData, toColor(itemColor(*bemItem)));
+            brainSurf->fromBemSurface(bemSurfData, to_color(itemColor(*bemItem)));
 
             brainSurf->setVisible(bemItem->isVisible());
 
@@ -623,15 +623,15 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
                 parentText = sensItem->parent()->text();
 
             if (parentText.contains("MEG/Grad") && sensItem->hasOrientation()) {
-                brainSurf = MeshFactory::createBarbell(toEigen(sensItem->position()), toEigen(sensItem->orientation()),
-                                                       toColor(itemColor(*sensItem)), sensItem->scale());
+                brainSurf = MeshFactory::createBarbell(to_eigen(sensItem->position()), to_eigen(sensItem->orientation()),
+                                                       to_color(itemColor(*sensItem)), sensItem->scale());
             } else if (parentText.contains("MEG/Mag") && sensItem->hasOrientation()) {
-                brainSurf = MeshFactory::createPlate(toEigen(sensItem->position()), toEigen(sensItem->orientation()),
-                                                     toColor(itemColor(*sensItem)), sensItem->scale());
+                brainSurf = MeshFactory::createPlate(to_eigen(sensItem->position()), to_eigen(sensItem->orientation()),
+                                                     to_color(itemColor(*sensItem)), sensItem->scale());
             } else {
                 // EEG and other sensors: smooth icosphere
-                brainSurf = MeshFactory::createSphere(toEigen(sensItem->position()), sensItem->scale(),
-                                                      toColor(itemColor(*sensItem)));
+                brainSurf = MeshFactory::createSphere(to_eigen(sensItem->position()), sensItem->scale(),
+                                                      to_color(itemColor(*sensItem)));
             }
 
             brainSurf->setVisible(sensItem->isVisible());
@@ -639,7 +639,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
 
 
             // Legacy map support
-            const std::string keyPrefix = mne::viz::surface_keys::sensorParentToKeyPrefix(parentText.toStdString());
+            const std::string keyPrefix = mne::viz::surface_keys::sensor_parent_to_key_prefix(parentText.toStdString());
 
             const std::string key = std::format("{}{}_{}", keyPrefix, sensItem->text().toStdString(), reinterpret_cast<std::uintptr_t>(sensItem));
             m_surfaces[key] = brainSurf;
@@ -651,7 +651,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
             auto dipObject = std::make_shared<DipoleObject>();
             dipObject->load(dipItem->ecdSet());
             dipObject->setVisible(dipItem->isVisible());
-            dipObject->applyTransform(toEigen(itemTransform(item)));
+            dipObject->applyTransform(to_eigen(itemTransform(item)));
 
             m_itemDipoleMap[item] = dipObject;
         }
@@ -663,8 +663,8 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
             if (positions.empty())
                 continue;
 
-            auto brainSurf = MeshFactory::createBatchedSpheres(toEigen(positions), srcItem->scale(),
-                                                               toColor(itemColor(*srcItem)));
+            auto brainSurf = MeshFactory::createBatchedSpheres(to_eigen(positions), srcItem->scale(),
+                                                               to_color(itemColor(*srcItem)));
             brainSurf->setVisible(srcItem->isVisible());
             m_itemSurfaceMap[item] = brainSurf;
 
@@ -679,8 +679,8 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
             if (positions.empty())
                 continue;
 
-            auto brainSurf = MeshFactory::createBatchedSpheres(toEigen(positions), digItem->scale(),
-                                                               toColor(itemColor(*digItem)));
+            auto brainSurf = MeshFactory::createBatchedSpheres(to_eigen(positions), digItem->scale(),
+                                                               to_color(itemColor(*digItem)));
             brainSurf->setVisible(digItem->isVisible());
 
             m_itemSurfaceMap[item] = brainSurf;
@@ -714,7 +714,7 @@ void BrainViewCore::onRowsInserted(const QModelIndex& parent, int first, int las
         }
 
         if (m_itemSurfaceMap.contains(item))
-            m_itemSurfaceMap[item]->applyTransform(toEigen(itemTransform(item)));
+            m_itemSurfaceMap[item]->applyTransform(to_eigen(itemTransform(item)));
 
         // Check children recursively
         if (m_model->hasChildren(index)) {
@@ -745,10 +745,10 @@ void BrainViewCore::onDataChanged(const QModelIndex& topLeft, const QModelIndex&
                     m_vertexCountDirty = true;
                 }
                 if ((roles.contains(AbstractTreeItem::ColorRole) || roles.contains(AbstractTreeItem::AlphaRole)) && absItem->color().isValid()) {
-                    surf->setColor(toColor(itemColor(*absItem)));
+                    surf->setColor(to_color(itemColor(*absItem)));
                 }
                 if (roles.contains(AbstractTreeItem::TransformRole)) {
-                    surf->applyTransform(toEigen(itemTransform(item)));
+                    surf->applyTransform(to_eigen(itemTransform(item)));
                     transformChanged = true;
                 }
                 if (roles.contains(SurfaceTreeItem::AnnotationDataRole)) {
@@ -765,7 +765,7 @@ void BrainViewCore::onDataChanged(const QModelIndex& topLeft, const QModelIndex&
             if (absItem && roles.contains(AbstractTreeItem::VisibleRole))
                 m_itemDipoleMap[item]->setVisible(absItem->isVisible());
             if (roles.contains(AbstractTreeItem::TransformRole))
-                m_itemDipoleMap[item]->applyTransform(toEigen(itemTransform(item)));
+                m_itemDipoleMap[item]->applyTransform(to_eigen(itemTransform(item)));
         }
     }
     if (transformChanged) {
@@ -811,7 +811,7 @@ void BrainViewCore::updateSceneBounds()
         if (it->second->isVisible()) {
             Eigen::Vector3f sMinEigen, sMaxEigen;
             it->second->boundingBox(sMinEigen, sMaxEigen);
-            QVector3D sMin = toQVector3D(sMinEigen), sMax = toQVector3D(sMaxEigen);
+            QVector3D sMin = to_qvector3d(sMinEigen), sMax = to_qvector3d(sMaxEigen);
 
             min.setX(std::min(min.x(), sMin.x()));
             min.setY(std::min(min.y(), sMin.y()));
@@ -855,14 +855,14 @@ void BrainViewCore::updateSceneBounds()
 
 void BrainViewCore::setShaderMode(const std::string& modeName)
 {
-    const mne::viz::ShaderMode mode = shaderModeFromName(modeName);
+    const mne::viz::ShaderMode mode = shader_mode_from_name(modeName);
     subViewForTarget(m_visualizationEditTarget).brainShader = mode;
 
     m_brainShaderMode = mode;
     saveMultiViewSettings();
     m_sceneDirty = true;
     requestUpdate();
-    emit shaderModeChanged(QString::fromStdString(shaderModeName(mode)));
+    emit shaderModeChanged(QString::fromStdString(shader_mode_name(mode)));
 }
 
 //=============================================================================================================
@@ -870,7 +870,7 @@ void BrainViewCore::setShaderMode(const std::string& modeName)
 void BrainViewCore::setVisualizationEditTarget(int target)
 {
     const int prev = m_visualizationEditTarget;
-    m_visualizationEditTarget = normalizedVisualizationTarget(target, static_cast<int>(m_subViews.size()) - 1);
+    m_visualizationEditTarget = normalized_visualization_target(target, static_cast<int>(m_subViews.size()) - 1);
 
     const SubView& sv = subViewForTarget(m_visualizationEditTarget);
     m_activeSurfaceType = sv.surfaceType;
@@ -925,21 +925,21 @@ std::string BrainViewCore::activeSurfaceForTarget(int target) const
 
 std::string BrainViewCore::shaderModeForTarget(int target) const
 {
-    return shaderModeName(subViewForTarget(target).brainShader);
+    return shader_mode_name(subViewForTarget(target).brainShader);
 }
 
 //=============================================================================================================
 
 std::string BrainViewCore::bemShaderModeForTarget(int target) const
 {
-    return shaderModeName(subViewForTarget(target).bemShader);
+    return shader_mode_name(subViewForTarget(target).bemShader);
 }
 
 //=============================================================================================================
 
 std::string BrainViewCore::overlayModeForTarget(int target) const
 {
-    return visualizationModeName(subViewForTarget(target).overlayMode);
+    return visualization_mode_name(subViewForTarget(target).overlayMode);
 }
 
 //=============================================================================================================
@@ -960,7 +960,7 @@ const ViewVisibilityProfile& BrainViewCore::visibilityProfileForTarget(int targe
 
 SubView& BrainViewCore::subViewForTarget(int target)
 {
-    const int normalized = normalizedVisualizationTarget(target, static_cast<int>(m_subViews.size()) - 1);
+    const int normalized = normalized_visualization_target(target, static_cast<int>(m_subViews.size()) - 1);
     return (normalized < 0) ? m_singleView : m_subViews[normalized];
 }
 
@@ -968,7 +968,7 @@ SubView& BrainViewCore::subViewForTarget(int target)
 
 const SubView& BrainViewCore::subViewForTarget(int target) const
 {
-    const int normalized = normalizedVisualizationTarget(target, static_cast<int>(m_subViews.size()) - 1);
+    const int normalized = normalized_visualization_target(target, static_cast<int>(m_subViews.size()) - 1);
     return (normalized < 0) ? m_singleView : m_subViews[normalized];
 }
 
@@ -1006,8 +1006,8 @@ void BrainViewCore::updateInflatedSurfaceTransforms()
     auto lhSurf = lhIt->second;
     auto rhSurf = rhIt->second;
 
-    lhSurf->applyTransform(toEigen(itemTransform(itemForSurface(lhSurf))));
-    rhSurf->applyTransform(toEigen(itemTransform(itemForSurface(rhSurf))));
+    lhSurf->applyTransform(to_eigen(itemTransform(itemForSurface(lhSurf))));
+    rhSurf->applyTransform(to_eigen(itemTransform(itemForSurface(rhSurf))));
 
     if (!needsInflated) {
         return;
@@ -1026,7 +1026,7 @@ void BrainViewCore::updateInflatedSurfaceTransforms()
 
 void BrainViewCore::setBemShaderMode(const std::string& modeName)
 {
-    const mne::viz::ShaderMode mode = shaderModeFromName(modeName);
+    const mne::viz::ShaderMode mode = shader_mode_from_name(modeName);
 
     subViewForTarget(m_visualizationEditTarget).bemShader = mode;
 
@@ -1054,7 +1054,7 @@ void BrainViewCore::syncBemShadersToBrainShaders()
 
 void BrainViewCore::setSensorVisible(const std::string& type, bool visible)
 {
-    const std::string object = mne::viz::surface_keys::sensorTypeToObjectKey(type);
+    const std::string object = mne::viz::surface_keys::sensor_type_to_object_key(type);
     if (object.empty())
         return;
 
@@ -1112,7 +1112,7 @@ void BrainViewCore::setDipoleVisible(bool visible)
 
 void BrainViewCore::setVisualizationMode(const std::string& modeName)
 {
-    const mne::viz::VisualizationMode mode = visualizationModeFromName(modeName);
+    const mne::viz::VisualizationMode mode = visualization_mode_from_name(modeName);
     SubView& sv = subViewForTarget(m_visualizationEditTarget);
     sv.overlayMode = mode;
 
@@ -1491,7 +1491,7 @@ void BrainViewCore::loadMultiViewSettings()
         m_subViews[i].load(store, std::format("multi{}_", i), cameraRotation);
 
     const int maxIdx = static_cast<int>(m_subViews.size()) - 1;
-    m_visualizationEditTarget = normalizedVisualizationTarget(
+    m_visualizationEditTarget = normalized_visualization_target(
         settings.value("visualizationEditTarget", -1).toInt(), maxIdx);
 
     m_infoPanelVisible = settings.value("infoPanelVisible", true).toBool();
@@ -1507,7 +1507,7 @@ void BrainViewCore::loadMultiViewSettings()
     // chain would fire before any external connect() call.
     QTimer::singleShot(0, this, [this]() {
         emit viewCountChanged(m_viewCount);
-        emit shaderModeChanged(QString::fromStdString(shaderModeName(m_brainShaderMode)));
+        emit shaderModeChanged(QString::fromStdString(shader_mode_name(m_brainShaderMode)));
     });
 }
 
@@ -1789,7 +1789,7 @@ void BrainViewCore::composeScene(QSize outputSize)
     scene.head_path = m_headPath.get();
     if (m_hasIntersection && m_debugPointerSurface) {
         scene.pointer = m_debugPointerSurface.get();
-        scene.pointer_position = toEigen(m_lastIntersectionPoint);
+        scene.pointer_position = to_eigen(m_lastIntersectionPoint);
     }
     scene.lighting = m_lightingEnabled;
 
@@ -1814,9 +1814,9 @@ void BrainViewCore::composeScene(QSize outputSize)
         if (m_videoOverlay->isDepthEnabled() && m_videoOverlay->hasDepthFrame()) {
             video.depth = m_frame->cachedImage(m_frame->videoDepth, m_videoOverlay->depthFrame(), m_videoOverlay->depthFrameGeneration());
         }
-        video.focus = toEigen(m_videoOverlay->focusPosition());
+        video.focus = to_eigen(m_videoOverlay->focusPosition());
         video.size = m_videoOverlay->sizeMeters();
-        video.up_hint = toEigen(m_videoOverlay->upHint());
+        video.up_hint = to_eigen(m_videoOverlay->upHint());
         video.opacity = m_videoOverlay->opacity();
         video.depth_scale = m_videoOverlay->depthScale();
         video.depth_steps = m_videoOverlay->depthSteps();
@@ -1826,7 +1826,7 @@ void BrainViewCore::composeScene(QSize outputSize)
     // The panes, leaving the separator lines to the right and below each pane free
     const auto enabledViewports = enabledViewportIndices();
     const int numEnabled = static_cast<int>(enabledViewports.size());
-    m_camera.set_scene_center(toEigen(m_cameraFocusOverride ? m_cameraFocusCenter : m_sceneCenter));
+    m_camera.set_scene_center(to_eigen(m_cameraFocusOverride ? m_cameraFocusCenter : m_sceneCenter));
     m_camera.set_scene_size(m_cameraFocusOverride ? m_cameraFocusSize : m_sceneSize);
     std::vector<viz::BrainScenePane> panes;
     panes.reserve(static_cast<std::size_t>(numEnabled));
@@ -1850,8 +1850,8 @@ void BrainViewCore::composeScene(QSize outputSize)
         const int vp = (m_viewMode == MultiView) ? enabledViewports[slot] : 0;
         const SubView& sv = *panes[static_cast<std::size_t>(slot)].view;
         const std::vector<std::string>& keys = drawn[static_cast<std::size_t>(slot)];
-        std::string info = std::format("Shader: {}\nSurface: {}\nOverlay: {}\nDrawn: {}", shaderModeName(sv.brainShader), sv.surfaceType,
-                                       visualizationModeName(sv.overlayMode), keys.empty() ? std::string("none") : mne::join(keys, ", "));
+        std::string info = std::format("Shader: {}\nSurface: {}\nOverlay: {}\nDrawn: {}", shader_mode_name(sv.brainShader), sv.surfaceType,
+                                       visualization_mode_name(sv.overlayMode), keys.empty() ? std::string("none") : mne::join(keys, ", "));
         const bool infoChanged = (m_viewMode == MultiView)
             ? m_overlay.set_text(viz::BrainViewOverlay::Item::ViewportInfoLabel, std::move(info), vp)
             : m_overlay.set_text(viz::BrainViewOverlay::Item::SingleViewInfoLabel, std::move(info));
@@ -1866,7 +1866,7 @@ void BrainViewCore::composeScene(QSize outputSize)
 void BrainViewCore::handleMousePress(QMouseEvent* event)
 {
     syncInteraction();
-    m_interaction.handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::Press));
+    m_interaction.handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::Press));
 }
 
 //=============================================================================================================
@@ -1874,7 +1874,7 @@ void BrainViewCore::handleMousePress(QMouseEvent* event)
 void BrainViewCore::handleMouseMove(QMouseEvent* event)
 {
     syncInteraction();
-    m_interaction.handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::Move));
+    m_interaction.handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::Move));
 }
 
 //=============================================================================================================
@@ -1882,7 +1882,7 @@ void BrainViewCore::handleMouseMove(QMouseEvent* event)
 void BrainViewCore::handleMouseRelease(QMouseEvent* event)
 {
     syncInteraction();
-    m_interaction.handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::Release));
+    m_interaction.handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::Release));
 }
 
 //=============================================================================================================
@@ -1890,7 +1890,7 @@ void BrainViewCore::handleMouseRelease(QMouseEvent* event)
 bool BrainViewCore::handleMouseDoubleClick(QMouseEvent* event)
 {
     syncInteraction();
-    return m_interaction.handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::DoubleClick));
+    return m_interaction.handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::DoubleClick));
 }
 
 //=============================================================================================================
@@ -1898,7 +1898,7 @@ bool BrainViewCore::handleMouseDoubleClick(QMouseEvent* event)
 void BrainViewCore::handleWheel(QWheelEvent* event)
 {
     syncInteraction();
-    m_interaction.handle_wheel(toSceneWheelEvent(*event));
+    m_interaction.handle_wheel(to_scene_wheel_event(*event));
 }
 
 //=============================================================================================================
@@ -1911,7 +1911,7 @@ void BrainViewCore::handleKeyPress(QKeyEvent* event)
         key.key = viz::Key::Character;
         key.character = static_cast<char32_t>(event->key());
     }
-    key.timestamp_ms = sceneTimestampMs();
+    key.timestamp_ms = scene_timestamp_ms();
     syncInteraction();
     m_interaction.handle_key(key);
 }
@@ -2322,9 +2322,9 @@ bool BrainViewCore::loadSensors(const std::filesystem::path& fifPath)
         std::vector<std::unique_ptr<QStandardItem>> items;
         items.reserve(sensors.size());
         for (const BrainDataLoader::SensorPlacement& sensor : sensors) {
-            auto item = std::make_unique<SensorTreeItem>(QString::fromStdString(sensor.name), toQVector3D(sensor.position), color, scale);
+            auto item = std::make_unique<SensorTreeItem>(QString::fromStdString(sensor.name), to_qvector3d(sensor.position), color, scale);
             if (oriented) {
-                item->setOrientation(toQMatrix(sensor.orientation));
+                item->setOrientation(to_qmatrix(sensor.orientation));
             }
             items.push_back(std::move(item));
         }
@@ -2365,7 +2365,7 @@ std::map<int, QVector3D> BrainViewCore::cardinalFiducialsInMri() const
     QMatrix4x4 headToMri;
     headToMri.setToIdentity();
     if (haveTrans)
-        headToMri = toQMatrix(m_headToMriTrans.trans);
+        headToMri = to_qmatrix(m_headToMriTrans.trans);
 
     for (const auto& dp : m_cardinalDigPoints) {
         const QVector3D posHead(dp.r[0], dp.r[1], dp.r[2]);
@@ -2385,7 +2385,7 @@ bool BrainViewCore::bemTopVertexInMri(QVector3D& pos) const
     const BrainSurface* surf = it->second.get();
     Eigen::Vector3f bminEigen, bmaxEigen;
     surf->boundingBox(bminEigen, bmaxEigen);
-    QVector3D bmin = toQVector3D(bminEigen), bmax = toQVector3D(bmaxEigen);
+    QVector3D bmin = to_qvector3d(bminEigen), bmax = to_qvector3d(bmaxEigen);
 
     // Top of head = max Z in MRI/surface-RAS (Z = superior)
     pos = QVector3D((bmin.x() + bmax.x()) * 0.5f,
@@ -2540,7 +2540,7 @@ QMatrix4x4 BrainViewCore::itemTransform(const QStandardItem* item) const
     const int type = absItem->type();
     const bool inHead = type == AbstractTreeItem::itemTypeId(AbstractTreeItem::SensorItem) || type == AbstractTreeItem::itemTypeId(AbstractTreeItem::DigitizerItem) || type == AbstractTreeItem::itemTypeId(AbstractTreeItem::DipoleItem);
     if (inHead && m_applySensorTrans && !m_headToMriTrans.empty())
-        trans = toQMatrix(m_headToMriTrans.trans) * trans;
+        trans = to_qmatrix(m_headToMriTrans.trans) * trans;
     return trans;
 }
 
@@ -2550,17 +2550,17 @@ void BrainViewCore::refreshSensorTransforms()
 {
     QMatrix4x4 qmat;
     if (m_applySensorTrans && !m_headToMriTrans.empty()) {
-        qmat = toQMatrix(m_headToMriTrans.trans);
+        qmat = to_qmatrix(m_headToMriTrans.trans);
     }
 
     for (auto it = m_surfaces.begin(); it != m_surfaces.end(); ++it) {
         if ((it->first.starts_with("sens_") || it->first.starts_with("dig_")) && it->second) {
             const QStandardItem* item = itemForSurface(it->second);
-            it->second->applyTransform(toEigen(item ? itemTransform(item) : qmat));
+            it->second->applyTransform(to_eigen(item ? itemTransform(item) : qmat));
         }
     }
     for (auto it = m_itemDipoleMap.cbegin(); it != m_itemDipoleMap.cend(); ++it) {
-        it->second->applyTransform(toEigen(itemTransform(it->first)));
+        it->second->applyTransform(to_eigen(itemTransform(it->first)));
     }
 
     if (m_fieldMapper.isLoaded()) {
@@ -2598,7 +2598,7 @@ void BrainViewCore::castRay(const QPoint& pos)
     const int vp = (m_viewMode == MultiView) ? enabledViewports[activeSlot] : 0;
     const SubView& sv = (m_viewMode == MultiView) ? m_subViews[vp] : m_singleView;
 
-    m_camera.set_scene_center(toEigen(m_cameraFocusOverride ? m_cameraFocusCenter : m_sceneCenter));
+    m_camera.set_scene_center(to_eigen(m_cameraFocusOverride ? m_cameraFocusCenter : m_sceneCenter));
     m_camera.set_scene_size(m_cameraFocusOverride ? m_cameraFocusSize : m_sceneSize);
     const float aspect = float(std::max(1, activePane.width)) / float(std::max(1, activePane.height));
     const viz::CameraMatrices cam = (m_viewMode == MultiView)
@@ -2609,8 +2609,8 @@ void BrainViewCore::castRay(const QPoint& pos)
     const std::optional<viz::Ray> ray = viz::ray_from_pixel(point, activePane.to_rect(), cam.pvm());
     if (!ray)
         return;
-    const QVector3D rayOrigin = toQVector3D(ray->origin);
-    const QVector3D rayDir = toQVector3D(ray->direction);
+    const QVector3D rayOrigin = to_qvector3d(ray->origin);
+    const QVector3D rayDir = to_qvector3d(ray->direction);
 
     // ── Pick against all scene geometry ────────────────────────────────
     RayHit pickResult;
@@ -2626,7 +2626,7 @@ void BrainViewCore::castRay(const QPoint& pos)
     int hitContact = -1;
     if (hasValidPane && m_electrodes && m_electrodes->isVisible()) {
         float contactDist = 0.0f;
-        hitContact = m_electrodes->intersect(toEigen(rayOrigin), toEigen(rayDir), contactDist);
+        hitContact = m_electrodes->intersect(to_eigen(rayOrigin), to_eigen(rayDir), contactDist);
         if (hitContact >= 0 && pickResult.hit && pickResult.distance < contactDist)
             hitContact = -1;
         if (hitContact >= 0) {
@@ -2873,7 +2873,7 @@ void BrainViewCore::setLiveMarkers(const std::vector<LiveMarker>& markers)
 
     for (std::size_t i = 0; i < markers.size(); ++i) {
         auto surf = MeshFactory::createBatchedSpheres(
-            {toEigen(markers[i].position)}, markers[i].radius, toColor(markers[i].color));
+            {to_eigen(markers[i].position)}, markers[i].radius, to_color(markers[i].color));
         surf->setVisible(true);
         m_surfaces[std::format("{}{}", markers[i].transparent ? "dig_live_t_" : "dig_live_", i)] = surf;
     }
@@ -2906,7 +2906,7 @@ void BrainViewCore::setLiveRay(const QVector3D& from, const QVector3D& to,
     // Remove previous ray surface
     m_surfaces.erase("dig_ray_0");
 
-    auto surf = MeshFactory::createCylinder(toEigen(from), toEigen(to), radius, toColor(color));
+    auto surf = MeshFactory::createCylinder(to_eigen(from), to_eigen(to), radius, to_color(color));
     surf->setVisible(true);
     m_surfaces["dig_ray_0"] = surf;
 
@@ -2948,21 +2948,21 @@ void BrainViewCore::setProbeVisualization(const QVector3D& tip, const QVector3D&
     if (length > 0.0f && !direction.isNull()) {
         const QVector3D shaftEnd = tip - direction * length;
         constexpr float kShaftRadius = 0.0015f;
-        auto shaft = MeshFactory::createCylinder(toEigen(tip), toEigen(shaftEnd), kShaftRadius, toColor(color));
+        auto shaft = MeshFactory::createCylinder(to_eigen(tip), to_eigen(shaftEnd), kShaftRadius, to_color(color));
         shaft->setVisible(true);
         m_surfaces["dig_probe_shaft"] = shaft;
     }
 
     // Tip: the focal point of the probe
     constexpr float kTipRadius = 0.0010f; // 1.0 mm
-    auto tipSurf = MeshFactory::createBatchedSpheres({toEigen(tip)}, kTipRadius, toColor(color));
+    auto tipSurf = MeshFactory::createBatchedSpheres({to_eigen(tip)}, kTipRadius, to_color(color));
     tipSurf->setVisible(true);
     m_surfaces["dig_probe_tip"] = tipSurf;
 
     // Glow aura: subtle halo around the tip
     if (glowColor.alpha() > 0) {
         constexpr float kGlowTipRadius = 0.003f; // 3 mm glow
-        auto tipGlow = MeshFactory::createBatchedSpheres({toEigen(tip)}, kGlowTipRadius, toColor(glowColor));
+        auto tipGlow = MeshFactory::createBatchedSpheres({to_eigen(tip)}, kGlowTipRadius, to_color(glowColor));
         tipGlow->setVisible(true);
         m_surfaces["dig_probe_tipglow"] = tipGlow;
     }
@@ -2990,7 +2990,7 @@ void BrainViewCore::setProbeVisualization(const QVector3D& tip, const QVector3D&
         for (const auto& c : cross) {
             const QVector3D from = tip - c.dir * kCrossLen;
             const QVector3D to = tip + c.dir * kCrossLen;
-            auto cyl = MeshFactory::createCylinder(toEigen(from), toEigen(to), kCrossRadius, toColor(c.color));
+            auto cyl = MeshFactory::createCylinder(to_eigen(from), to_eigen(to), kCrossRadius, to_color(c.color));
             cyl->setVisible(true);
             m_surfaces[c.key] = cyl;
         }
@@ -3029,19 +3029,19 @@ void BrainViewCore::setProbeVisualization(const QVector3D& tip, const QVector3D&
             const QVector3D negEnd = tip - a.dir * kAxisLen;
 
             // Full axis cylinder from -axis to +axis through the tip
-            auto cyl = MeshFactory::createCylinder(toEigen(negEnd), toEigen(posEnd), kAxisRadius, toColor(a.color));
+            auto cyl = MeshFactory::createCylinder(to_eigen(negEnd), to_eigen(posEnd), kAxisRadius, to_color(a.color));
             cyl->setVisible(true);
             m_surfaces[a.cylKey] = cyl;
 
             // Positive tip: larger sphere (the "+" end)
-            auto posTip = MeshFactory::createBatchedSpheres({toEigen(posEnd)}, kPosTipR, toColor(a.color));
+            auto posTip = MeshFactory::createBatchedSpheres({to_eigen(posEnd)}, kPosTipR, to_color(a.color));
             posTip->setVisible(true);
             m_surfaces[a.posTipKey] = posTip;
 
             // Negative tip: smaller dot (the "-" end)
             QColor dimColor = a.color;
             dimColor.setAlpha(120);
-            auto negTip = MeshFactory::createBatchedSpheres({toEigen(negEnd)}, kNegTipR, toColor(dimColor));
+            auto negTip = MeshFactory::createBatchedSpheres({to_eigen(negEnd)}, kNegTipR, to_color(dimColor));
             negTip->setVisible(true);
             m_surfaces[a.negTipKey] = negTip;
         }
@@ -3090,7 +3090,7 @@ void BrainViewCore::setStaticMarkers(const std::vector<LiveMarker>& markers)
 
     for (std::size_t i = 0; i < markers.size(); ++i) {
         auto surf = MeshFactory::createBatchedSpheres(
-            {toEigen(markers[i].position)}, markers[i].radius, toColor(markers[i].color));
+            {to_eigen(markers[i].position)}, markers[i].radius, to_color(markers[i].color));
         surf->setVisible(true);
         m_surfaces[std::format("dig_static_{}", i)] = surf;
     }
@@ -3325,7 +3325,7 @@ bool BrainViewCore::intersectWorldRay(const QVector3D& origin, const QVector3D& 
     if (headIt != m_surfaces.cend() && headIt->second) {
         float dist = 0.0f;
         int vertexIdx = -1;
-        if (headIt->second->intersects(toEigen(origin), toEigen(direction), dist, vertexIdx) && dist < closestDist) {
+        if (headIt->second->intersects(to_eigen(origin), to_eigen(direction), dist, vertexIdx) && dist < closestDist) {
             closestDist = dist;
             hitPoint = origin + dist * direction;
             found = true;
@@ -3340,7 +3340,7 @@ bool BrainViewCore::intersectWorldRay(const QVector3D& origin, const QVector3D& 
                 continue;
             float dist = 0.0f;
             int vertexIdx = -1;
-            if (surf->intersects(toEigen(origin), toEigen(direction), dist, vertexIdx) && dist < closestDist) {
+            if (surf->intersects(to_eigen(origin), to_eigen(direction), dist, vertexIdx) && dist < closestDist) {
                 closestDist = dist;
                 hitPoint = origin + dist * direction;
                 found = true;
@@ -3399,7 +3399,7 @@ void BrainViewCore::setMriSlicesVisible(bool visible)
 
 QQuaternion BrainViewCore::cameraRotation() const
 {
-    return toQQuaternion(m_singleView.rotation);
+    return to_qquaternion(m_singleView.rotation);
 }
 
 //=============================================================================================================
@@ -3482,7 +3482,7 @@ QImage BrainViewCore::overlayImage(const QSize& pixelSize, qreal devicePixelRati
     const QtTextMetrics metrics(baseFont);
     QPainter painter(&image);
     painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-    paintScene(painter, m_overlay.draw(qCeil(pixelSize.width() / dpr), qCeil(pixelSize.height() / dpr), metrics), baseFont);
+    paint_scene(painter, m_overlay.draw(qCeil(pixelSize.width() / dpr), qCeil(pixelSize.height() / dpr), metrics), baseFont);
     return image;
 }
 

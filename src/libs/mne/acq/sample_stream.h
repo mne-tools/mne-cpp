@@ -25,7 +25,7 @@
  * @code
  * auto stim = source->findStream("stim");                          // output stream
  * auto writer = stim.writer();                                      // exclusive
- * const auto at = mne::mapSample(eeg.clock(), stim.clock(), peakSample) + 20 * stimRate / 1000;
+ * const auto at = mne::map_sample(eeg.clock(), stim.clock(), peakSample) + 20 * stimRate / 1000;
  * writer->pushEvent({.sample = at, .duration = 0, .code = 1});      // device fires at exactly 'at'
  * auto view = writer->beginWrite(pulse.cols, std::chrono::milliseconds(1));
  * mne::encode(pulse, *view);                                     // physical -> DAC counts, saturating

@@ -1202,7 +1202,7 @@ void AverageWindow::exportAverageLayoutPlot()
             QImage image(ui->m_averageLayout->size(), QImage::Format_ARGB32);
             image.fill(Qt::transparent);
             QPainter painter(&image);
-            paintScene(painter, figure, ui->m_averageLayout->font());
+            paint_scene(painter, figure, ui->m_averageLayout->font());
             painter.end();
             image.save(fileName);
         }

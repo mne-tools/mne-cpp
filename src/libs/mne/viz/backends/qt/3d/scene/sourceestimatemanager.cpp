@@ -29,7 +29,7 @@ using namespace mne::viz::qt;
 
 SourceEstimateManager::SourceEstimateManager(QObject* parent)
 : QObject(parent)
-, viz::SourceEstimateSession(queuedDispatcher(this))
+, viz::SourceEstimateSession(queued_dispatcher(this))
 {
     // The dispatcher delivers on this object's thread, so the callbacks emit directly
     setLoadedCallback([this](int numTimePoints) { emit loaded(numTimePoints); });

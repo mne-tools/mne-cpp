@@ -658,16 +658,16 @@ void NoiseReduction::createSpharaOperator()
     MatrixXd matSpharaMultSecond = MatrixXd::Identity(m_pInfo->chs.size(), m_pInfo->chs.size());
 
     if (m_sCurrentSystem == "VectorView") {
-        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, m_iNBaseFctsFirst, 1);   //GRADIOMETERS
-        matSpharaMultSecond = mne::makeSpharaProjector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, m_iNBaseFctsSecond, 0); //Magnetometers
+        matSpharaMultFirst = mne::make_sphara_projector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, m_iNBaseFctsFirst, 1);   //GRADIOMETERS
+        matSpharaMultSecond = mne::make_sphara_projector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, m_iNBaseFctsSecond, 0); //Magnetometers
     }
 
     if (m_sCurrentSystem == "BabyMEG") {
-        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
+        matSpharaMultFirst = mne::make_sphara_projector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
     }
 
     if (m_sCurrentSystem == "EEG") {
-        matSpharaMultFirst = mne::makeSpharaProjector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
+        matSpharaMultFirst = mne::make_sphara_projector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, m_iNBaseFctsFirst, 0); //InnerLayer
     }
 
     //Write final operator matrices to file

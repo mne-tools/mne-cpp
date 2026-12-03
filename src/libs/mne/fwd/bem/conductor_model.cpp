@@ -3104,7 +3104,7 @@ int ConductorModel::fwd_sphere_field(const Eigen::Vector3f& rd, const Eigen::Vec
        * Check for a dipole at the origin
        */
     for (k = 0; k < coils.ncoil(); k++)
-        if (FWD_IS_MEG_COIL(coils.coils[k]->coil_class))
+        if (is_meg_coil(coils.coils[k]->coil_class))
             Bval[k] = 0.0;
     r = myrd.norm();
     if (r > EPS) { /* The hard job */
@@ -3113,7 +3113,7 @@ int ConductorModel::fwd_sphere_field(const Eigen::Vector3f& rd, const Eigen::Vec
 
         for (k = 0; k < coils.ncoil(); k++) {
             this_coil = coils.coils[k].get();
-            if (FWD_IS_MEG_COIL(this_coil->coil_class)) {
+            if (is_meg_coil(this_coil->coil_class)) {
                 np = this_coil->np;
 
                 for (j = 0, sum = 0.0; j < np; j++) {
@@ -3210,7 +3210,7 @@ int ConductorModel::fwd_sphere_field_vec(const Eigen::Vector3f& rd, SensorCoilSe
     r = myrd.norm();
     for (k = 0; k < coils.ncoil(); k++) {
         this_coil = coils.coils[k].get();
-        if (FWD_IS_MEG_COIL(this_coil->coil_class)) {
+        if (is_meg_coil(this_coil->coil_class)) {
             if (r < EPS) {
                 Bval(0, k) = Bval(1, k) = Bval(2, k) = 0.0;
             } else { /* The hard job */
@@ -3314,7 +3314,7 @@ int ConductorModel::fwd_sphere_field_grad(const Eigen::Vector3f& rd, const Eigen
 
     float r = myrd.norm();
     for (k = 0; k < ncoil; k++) {
-        if (FWD_IS_MEG_COIL(coils.coils[k]->coil_class)) {
+        if (is_meg_coil(coils.coils[k]->coil_class)) {
             Bval[k] = 0.0;
             xgrad[k] = 0.0;
             ygrad[k] = 0.0;
@@ -3328,7 +3328,7 @@ int ConductorModel::fwd_sphere_field_grad(const Eigen::Vector3f& rd, const Eigen
         for (k = 0; k < ncoil; k++) {
             this_coil = coils.coils[k].get();
 
-            if (FWD_IS_MEG_COIL(this_coil->coil_class)) {
+            if (is_meg_coil(this_coil->coil_class)) {
                 np = this_coil->np;
 
                 for (j = 0; j < np; j++) {
@@ -3418,7 +3418,7 @@ int ConductorModel::fwd_mag_dipole_field(const Eigen::Vector3f& rm, const Eigen:
     Bval.setZero();
     for (k = 0; k < coils.ncoil(); k++) {
         this_coil = coils.coils[k].get();
-        if (FWD_IS_MEG_COIL(this_coil->coil_class)) {
+        if (is_meg_coil(this_coil->coil_class)) {
             np = this_coil->np;
             /*
            * Go through all points
@@ -3455,7 +3455,7 @@ int ConductorModel::fwd_mag_dipole_field_vec(const Eigen::Vector3f& rm, SensorCo
     Bval.setZero();
     for (k = 0; k < coils.ncoil(); k++) {
         this_coil = coils.coils[k].get();
-        if (FWD_IS_MEG_COIL(this_coil->coil_class)) {
+        if (is_meg_coil(this_coil->coil_class)) {
             np = this_coil->np;
             Eigen::Vector3f sum = Eigen::Vector3f::Zero();
             /*

@@ -57,7 +57,7 @@ namespace mne
  *         descriptor), or InvalidParameter (no such part), UnsupportedFormat (Int24Packed and ComplexInt16
  *         have no DLPack type), OutOfMemory.
  */
-[[nodiscard]] inline StreamExpected<DLManagedTensorVersioned*> toDLPack(const SampleBlock& view, std::size_t part = 0)
+[[nodiscard]] inline StreamExpected<DLManagedTensorVersioned*> to_dlpack(const SampleBlock& view, std::size_t part = 0)
 {
     if (part >= view.partCount()) {
         return StreamErrorCode::InvalidParameter;
@@ -89,7 +89,7 @@ namespace mne
             return StreamErrorCode::UnsupportedFormat;
     }
     const SampleBlockReadPart& run = view.part(part);
-    const auto bytes = static_cast<std::ptrdiff_t>(bytesPerSample(view.format()));
+    const auto bytes = static_cast<std::ptrdiff_t>(bytes_per_sample(view.format()));
     if (run.channelStride % bytes != 0 || run.sampleStride % bytes != 0) {
         return StreamErrorCode::UnsupportedFormat; // DLPack strides count elements
     }

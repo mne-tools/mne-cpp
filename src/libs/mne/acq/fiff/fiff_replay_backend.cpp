@@ -272,7 +272,7 @@ private:
         if (!format) {
             return format.error();
         }
-        m_sampleBytes = bytesPerSample(*format);
+        m_sampleBytes = bytes_per_sample(*format);
         m_floats = *format == SampleFormat::Float32;
         m_channels = static_cast<std::size_t>(m_raw.info.nchan);
         m_frameBytes = m_channels * m_sampleBytes;
@@ -305,7 +305,7 @@ private:
         }
         m_event = firstEventAt(m_position);
 
-        StreamInfo info = fromInfo(m_raw.info, *format);
+        StreamInfo info = from_info(m_raw.info, *format);
         info.sourceId = m_config.path;
         SampleStreamOptions options;
         options.capacitySamples = 4 * m_config.block > 65536 ? 4 * m_config.block : 0;

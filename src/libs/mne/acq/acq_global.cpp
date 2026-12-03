@@ -50,7 +50,7 @@ const char* mne::acq_build_hash_long()
 
 //=============================================================================================================
 
-std::string_view mne::sampleFormatName(SampleFormat format) noexcept
+std::string_view mne::sample_format_name(SampleFormat format) noexcept
 {
     switch (format) {
         case SampleFormat::Int16:

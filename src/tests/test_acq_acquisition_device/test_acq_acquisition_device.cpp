@@ -69,7 +69,7 @@ StreamInfo channelsInfo(std::string name, StreamDirection direction, std::size_t
 bool isError(const StreamError& error, StreamErrorCode code, std::string_view context)
 {
     const std::string text = error.text();
-    return error.code() == code && error.context() == context && text.starts_with(acqErrorInfo(code).message) &&
+    return error.code() == code && error.context() == context && text.starts_with(stream_error_info(code).message) &&
         text.find(context) != std::string::npos;
 }
 
@@ -979,10 +979,10 @@ void TestAcquisitionDevice::testSyntheticMultiRateStreams()
             const StreamEvent& eeg = streams[0].events[e];
             const StreamEvent& other = streams[i].events[e];
             QCOMPARE(other.code, eeg.code);
-            auto mapped = mapSampleExact(from, to, eeg.sample, 0, SampleRounding::Ceil);
+            auto mapped = map_sample_exact(from, to, eeg.sample, 0, SampleRounding::Ceil);
             QVERIFY(mapped);
             QCOMPARE(other.sample, *mapped);
-            const auto window = mapRangeExact(from, to, eeg.sample, eeg.sample + 1000); // a 1 s epoch
+            const auto window = map_range_exact(from, to, eeg.sample, eeg.sample + 1000); // a 1 s epoch
             QVERIFY(window && window->first == other.sample);
             QCOMPARE(window->end - window->first, static_cast<std::uint64_t>(expected[i].sfreq));
         }

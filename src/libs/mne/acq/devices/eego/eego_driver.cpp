@@ -160,7 +160,7 @@ std::vector<EegoChannel> toChannels(const ChannelInfo* channels, int count)
     return out;
 }
 
-std::vector<ChannelInfo> toInfo(const std::vector<EegoChannel>& channels, bool referenceOnly)
+std::vector<ChannelInfo> to_info(const std::vector<EegoChannel>& channels, bool referenceOnly)
 {
     std::vector<ChannelInfo> out;
     for (const EegoChannel& channel : channels) {
@@ -247,7 +247,7 @@ public:
 
     StreamError start(const EegoSetup& setup) override
     {
-        const std::vector<ChannelInfo> inputs = toInfo(m_inputs, false);
+        const std::vector<ChannelInfo> inputs = to_info(m_inputs, false);
         const int stream = m_sdk->openEegStream(m_amplifier, setup.rate, setup.reference_range, setup.bipolar_range, inputs.data(),
                                                 static_cast<int>(inputs.size()));
         if (stream < 0) {
@@ -290,7 +290,7 @@ public:
         if (m_stream >= 0) {
             return StreamError(StreamErrorCode::InvalidState, "the eego amplifier measures impedances only while stopped");
         }
-        const std::vector<ChannelInfo> inputs = toInfo(m_inputs, true);
+        const std::vector<ChannelInfo> inputs = to_info(m_inputs, true);
         const int stream = m_sdk->openImpedanceStream(m_amplifier, inputs.data(), static_cast<int>(inputs.size()));
         if (stream < 0) {
             return m_sdk->error("eego amplifier " + m_serial + " refused the impedance measurement", stream);

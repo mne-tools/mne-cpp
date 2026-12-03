@@ -66,7 +66,7 @@ constexpr float kScaleFallback = 1.0f;
 constexpr qint32 kMEGGradKind = -1;
 constexpr qint32 kMEGMagKind = -2;
 
-QColor toQColor(const viz::Color& color)
+QColor to_qcolor(const viz::Color& color)
 {
     return QColor(color.r, color.g, color.b, color.a);
 }
@@ -140,7 +140,7 @@ ChannelDataModel::ChannelDataModel(QObject* parent)
                             {FIFFV_ECG_CH, kScaleECG},
                             {FIFFV_STIM_CH, kScaleSTIM},
                             {FIFFV_MISC_CH, kScaleMISC}});
-    m_buffer.set_signal_color(toSceneColor(QColor(Qt::darkGreen)));
+    m_buffer.set_signal_color(to_scene_color(QColor(Qt::darkGreen)));
     m_buffer.set_spec_provider([this] { return channelSpecs(); });
     // The buffer may notify from any writing thread; the signals are delivered as before
     m_buffer.add_listener([this](viz::TraceBuffer::Change change) {
@@ -226,7 +226,7 @@ void ChannelDataModel::setVirtualChannels(const std::vector<ChannelDisplayInfo>&
 
 void ChannelDataModel::setSignalColor(const QColor& color)
 {
-    m_buffer.set_signal_color(toSceneColor(color));
+    m_buffer.set_signal_color(to_scene_color(color));
 }
 
 //=============================================================================================================
@@ -313,7 +313,7 @@ ChannelDisplayInfo ChannelDataModel::channelInfo(int channelIdx) const
     const std::optional<viz::TraceSource::Channel> channel = m_buffer.channel(channelIdx);
     if (!channel)
         return {};
-    return {channel->name, channel->type_label, toQColor(channel->color), channel->amplitude_max, channel->bad,
+    return {channel->name, channel->type_label, to_qcolor(channel->color), channel->amplitude_max, channel->bad,
             m_buffer.is_virtual(channelIdx)};
 }
 
@@ -387,7 +387,7 @@ std::vector<viz::TraceBuffer::ChannelSpec> ChannelDataModel::channelSpecs() cons
         spec.name = info.name;
         spec.type_label = info.typeLabel;
         if (info.color.isValid())
-            spec.color = toSceneColor(info.color);
+            spec.color = to_scene_color(info.color);
         spec.default_scale = info.amplitudeMax;
         spec.bad = info.bad;
         spec.is_virtual = true;

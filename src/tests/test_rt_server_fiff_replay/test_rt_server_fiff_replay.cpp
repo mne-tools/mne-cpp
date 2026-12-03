@@ -450,7 +450,7 @@ void TestRtServerFiffReplay::readsTheMeasurementInfo()
     server.serve();
     client.join();
     QVERIFY2(device, device ? "" : device.error().text().c_str());
-    const auto converted = mne::toInfo(*device->stream().info());
+    const auto converted = mne::to_info(*device->stream().info());
     QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
     const Info& got = *converted;
 
@@ -538,7 +538,7 @@ void TestRtServerFiffReplay::streamsTheFile()
 
     // The measurement info the client gets is the file's, at the accelerated rate and calibrated
     Raw raw = read_raw_fif(file.toStdString()).value();
-    const auto converted = mne::toInfo(*device->stream().info());
+    const auto converted = mne::to_info(*device->stream().info());
     QVERIFY2(converted, converted ? "" : converted.error().text().c_str());
     const Info& got = *converted;
     QCOMPARE(got.nchan, raw.info.nchan);

@@ -75,7 +75,7 @@ void registerBundledFonts()
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-QString mne::viz::qt::themeStyleSheet(const Theme& t)
+QString mne::viz::qt::theme_style_sheet(const Theme& t)
 {
     const int control = static_cast<int>(t.control_height);
     // Borders take two of the control height, the rest is text and padding
@@ -151,7 +151,7 @@ QToolButton {
 
 //=============================================================================================================
 
-void mne::viz::qt::applyTheme(QWidget* widget, const Theme& theme)
+void mne::viz::qt::apply_theme(QWidget* widget, const Theme& theme)
 {
     if (!widget) {
         return;
@@ -177,5 +177,5 @@ void mne::viz::qt::applyTheme(QWidget* widget, const Theme& theme)
     widget->setPalette(palette);
     widget->setAutoFillBackground(true);
     widget->setProperty("vizPanel", true);
-    widget->setStyleSheet(themeStyleSheet(theme));
+    widget->setStyleSheet(theme_style_sheet(theme));
 }

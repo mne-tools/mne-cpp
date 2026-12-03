@@ -582,7 +582,7 @@ void SensorFieldMapper::apply(
             norm = std::clamp(norm, 0.0, 1.0);
 
             const Color rgb = map_color(m_colormap, norm);
-            colors[i] = packABGR(rgb.r, rgb.g, rgb.b);
+            colors[i] = pack_abgr(rgb.r, rgb.g, rgb.b);
         }
         surface->applySourceEstimateColors(colors);
 

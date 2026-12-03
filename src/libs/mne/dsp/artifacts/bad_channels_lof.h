@@ -96,9 +96,9 @@ struct DSPSHARED_EXPORT BadChannelsLOFParams
  *
  * @return List of bad channel names.
  */
-DSPSHARED_EXPORT mne::StringList findBadChannelsLof(const Eigen::MatrixXd& data,
-                                                    const mne::Info& info,
-                                                    const BadChannelsLOFParams& params = BadChannelsLOFParams());
+DSPSHARED_EXPORT mne::StringList find_bad_channels_lof(const Eigen::MatrixXd& data,
+                                                       const mne::Info& info,
+                                                       const BadChannelsLOFParams& params = BadChannelsLOFParams());
 
 //=============================================================================================================
 /**
@@ -178,8 +178,8 @@ Eigen::Matrix<typename Derived::Scalar, Eigen::Dynamic, 1> local_outlier_factor(
  *
  * @return LOF score for each point (n_points x 1). Values > 1 indicate outliers.
  */
-DSPSHARED_EXPORT Eigen::VectorXd computeLofScores(const Eigen::MatrixXd& features,
-                                                  int k);
+DSPSHARED_EXPORT Eigen::VectorXd compute_lof_scores(const Eigen::MatrixXd& features,
+                                                    int k);
 
 } // namespace mne
 

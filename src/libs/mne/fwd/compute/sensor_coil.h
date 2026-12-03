@@ -79,7 +79,7 @@ constexpr int FWD_COIL_ACCURACY_POINT = 0;
 constexpr int FWD_COIL_ACCURACY_NORMAL = 1;
 constexpr int FWD_COIL_ACCURACY_ACCURATE = 2;
 
-inline constexpr bool FWD_IS_MEG_COIL(int x)
+inline constexpr bool is_meg_coil(int x)
 {
     return (x != FWD_COILC_EEG && x != FWD_COILC_UNKNOWN);
 }

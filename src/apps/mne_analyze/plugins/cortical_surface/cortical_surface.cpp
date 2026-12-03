@@ -1146,7 +1146,7 @@ bool CorticalSurface::pickVertex(const QVector3D& worldPoint)
     if (m_pScene) {
         PickResult pr;
         pr.kind = PickKind::CorticalVertex;
-        pr.world = toEigen(worldPoint);
+        pr.world = to_eigen(worldPoint);
         pr.objectId = bestVertex;
         pr.hemisphere = bestHemi;
         pr.sourceId = (bestHemi == 0) ? "cortex_lh" : "cortex_rh";

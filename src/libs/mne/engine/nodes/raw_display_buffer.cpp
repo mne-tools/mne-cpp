@@ -146,16 +146,16 @@ void RawDisplayBuffer::update_sphara_options(const std::string& system, int firs
     MatrixXd multSecond = MatrixXd::Identity(channels, channels);
 
     if (system == "VectorView" && m_spharaVVGrad.size() != 0 && m_spharaVVMag.size() != 0) {
-        multFirst = makeSpharaProjector(m_spharaVVGrad, m_indicesVVGrad, m_info->nchan, first, 1);
-        multSecond = makeSpharaProjector(m_spharaVVMag, m_indicesVVMag, m_info->nchan, second, 0);
+        multFirst = make_sphara_projector(m_spharaVVGrad, m_indicesVVGrad, m_info->nchan, first, 1);
+        multSecond = make_sphara_projector(m_spharaVVMag, m_indicesVVMag, m_info->nchan, second, 0);
     }
 
     if (system == "BabyMEG" && m_spharaBabyMEGInner.size() != 0) {
-        multFirst = makeSpharaProjector(m_spharaBabyMEGInner, m_indicesBabyMEGInner, m_info->nchan, first, 0);
+        multFirst = make_sphara_projector(m_spharaBabyMEGInner, m_indicesBabyMEGInner, m_info->nchan, first, 0);
     }
 
     if (system == "EEG" && m_spharaEEG.size() != 0) {
-        multFirst = makeSpharaProjector(m_spharaEEG, m_indicesEEG, m_info->nchan, first, 0);
+        multFirst = make_sphara_projector(m_spharaEEG, m_indicesEEG, m_info->nchan, first, 0);
     }
 
     const SparseMatrix<double> sparseFirst = multFirst.sparseView();

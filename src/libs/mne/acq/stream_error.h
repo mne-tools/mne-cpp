@@ -106,7 +106,7 @@ struct StreamErrorInfo
  *
  * @return The static catalogue entry of @p code; an unknown value maps to the Internal entry.
  */
-ACQSHARED_EXPORT const StreamErrorInfo& acqErrorInfo(StreamErrorCode code) noexcept;
+ACQSHARED_EXPORT const StreamErrorInfo& stream_error_info(StreamErrorCode code) noexcept;
 
 ACQ_STD_MEMBERS_BEGIN
 //=============================================================================================================
@@ -156,7 +156,7 @@ public:
     /** @return The catalogue entry of the code. */
     [[nodiscard]] const StreamErrorInfo& info() const noexcept
     {
-        return acqErrorInfo(m_code);
+        return stream_error_info(m_code);
     }
 
     /** @return "message (context). fix" ready for printing (allocates). */

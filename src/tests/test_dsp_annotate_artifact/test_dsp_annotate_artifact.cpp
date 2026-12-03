@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for annotateMusclZscore and annotateAmplitude.
+ * @brief    Tests for annotate_muscle_zscore and annotate_amplitude.
  */
 
 //=============================================================================================================
@@ -177,7 +177,7 @@ void TestDspAnnotateArtifact::testMusclZscoreMatchesPython()
     AnnotateMuscleZscoreParams params;
     params.dThreshold = threshold;
     RowVectorXd scores;
-    const Annotations annot = annotateMusclZscore(muscleData(), makeMagInfo(4), 1000.0, params, &scores);
+    const Annotations annot = annotate_muscle_zscore(muscleData(), makeMagInfo(4), 1000.0, params, &scores);
 
     // scores_muscle: sum |s| 5126.557472094637, s[1000] 3.310615511574129, s[1700] -1.4815054738007716
     QVERIFY2(std::fabs(scores.cwiseAbs().sum() - 5126.557472094637) < 1e-6 * 5126.557472094637,
@@ -201,13 +201,13 @@ void TestDspAnnotateArtifact::testMusclZscoreCleanData()
     MatrixXd data = makeCleanSine(3, 2000, sfreq, 10.0);
     // A pure tone has no band power except the filter's start transient, which mne marks too:
     // annotate_muscle_zscore on 3 mags of sin(2 pi 10 t) gives onset 0, duration 0.109.
-    const Annotations annot = annotateMusclZscore(data, makeMagInfo(3), sfreq);
+    const Annotations annot = annotate_muscle_zscore(data, makeMagInfo(3), sfreq);
     QCOMPARE(annot.size(), 1);
     QVERIFY(std::fabs(annot[0].onset) < 1e-12 && std::fabs(annot[0].duration - 0.109) < 1e-9);
     // Channels that are neither MEG nor EEG give no annotation.
     ScopedLogCapture capture;
-    QCOMPARE(annotateMusclZscore(data, Info(), sfreq).size(), 0);
-    QVERIFY2(capture.contains(mne::Log::Level::Warning, "annotateMusclZscore: no MEG or EEG channels found"), capture.dump().c_str());
+    QCOMPARE(annotate_muscle_zscore(data, Info(), sfreq).size(), 0);
+    QVERIFY2(capture.contains(mne::Log::Level::Warning, "annotate_muscle_zscore: no MEG or EEG channels found"), capture.dump().c_str());
 }
 
 //=============================================================================================================
@@ -282,7 +282,7 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
     params.peak = 5e-4;
     params.flat = 1e-9;
     StringList bads;
-    const Annotations annot = annotateAmplitude(data, info, sfreq, params, &bads);
+    const Annotations annot = annotate_amplitude(data, info, sfreq, params, &bads);
     QCOMPARE(bads, StringList({"EEG3", "EEG4"}));
     QCOMPARE(annot.size(), 2);
     QCOMPARE(annot[0].description, QStringLiteral("BAD_flat"));
@@ -294,12 +294,12 @@ void TestDspAnnotateArtifact::testAmplitudeMatchesPython()
 
     // EEG4's 201 jumps span 202 samples, exactly 10.1 %: with bad_percent=10.1 mne still calls it bad
     params.dBadPercent = 10.1;
-    QCOMPARE(annotateAmplitude(data, info, sfreq, params, &bads).size(), 2);
+    QCOMPARE(annotate_amplitude(data, info, sfreq, params, &bads).size(), 2);
     QCOMPARE(bads, StringList({"EEG3", "EEG4"}));
 
     // With bad_percent=20 mne annotates EEG4's run instead: BAD_peak onset 0.799 duration 0.201
     params.dBadPercent = 20.0;
-    const Annotations relaxed = annotateAmplitude(data, info, sfreq, params, &bads);
+    const Annotations relaxed = annotate_amplitude(data, info, sfreq, params, &bads);
     QCOMPARE(bads, StringList({"EEG3"}));
     QCOMPARE(relaxed.size(), 3);
     QCOMPARE(relaxed[1].description, QStringLiteral("BAD_peak"));
@@ -318,11 +318,11 @@ void TestDspAnnotateArtifact::testAmplitudeNoArtifact()
     AnnotateAmplitudeParams params;
     params.peak = 1000.0;
     StringList bads{"stale"};
-    QCOMPARE(annotateAmplitude(data, info, sfreq, params, &bads).size(), 0);
+    QCOMPARE(annotate_amplitude(data, info, sfreq, params, &bads).size(), 0);
     QVERIFY(bads.empty());
 
     // Without a threshold nothing is checked
-    QCOMPARE(annotateAmplitude(data, info, sfreq, AnnotateAmplitudeParams()).size(), 0);
+    QCOMPARE(annotate_amplitude(data, info, sfreq, AnnotateAmplitudeParams()).size(), 0);
 }
 
 //=============================================================================================================
@@ -334,12 +334,12 @@ void TestDspAnnotateArtifact::testEmptyData()
     MatrixXd emptyData(0, 0);
 
     AnnotateMuscleZscoreParams mParams;
-    Annotations mAnnot = annotateMusclZscore(emptyData, info, 1000.0, mParams);
+    Annotations mAnnot = annotate_muscle_zscore(emptyData, info, 1000.0, mParams);
     QCOMPARE(mAnnot.size(), 0);
 
     AnnotateAmplitudeParams aParams;
     aParams.peak = 10.0;
-    Annotations aAnnot = annotateAmplitude(emptyData, info, 1000.0, aParams);
+    Annotations aAnnot = annotate_amplitude(emptyData, info, 1000.0, aParams);
     QCOMPARE(aAnnot.size(), 0);
 }
 

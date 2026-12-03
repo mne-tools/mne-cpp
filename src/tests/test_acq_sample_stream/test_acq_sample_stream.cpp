@@ -530,7 +530,7 @@ void TestSampleStream::testCreateValidation()
     // 2^56 samples of 16 bytes (2^60 bytes) exceed every address space, so the ring cannot be mapped.
     const StreamError huge = StreamWriter::create(makeInfo(4), options(std::size_t(1) << 56U)).error();
     QVERIFY(huge == StreamErrorCode::OutOfMemory);
-    QVERIFY(huge.text().starts_with(acqErrorInfo(StreamErrorCode::OutOfMemory).message));
+    QVERIFY(huge.text().starts_with(stream_error_info(StreamErrorCode::OutOfMemory).message));
 
     auto eventsOnly = StreamWriter::create(makeInfo(0), options(64));
     QVERIFY(eventsOnly);
@@ -1395,7 +1395,7 @@ void TestSampleStream::testClockAndTimebasePublished()
     clock.source = ClockSource::Device;
     writer->setClock(clock);
     StreamTimebase tb;
-    tb.domain = acqClockDomainId("spectrum:1");
+    tb.domain = clock_domain_id("spectrum:1");
     tb.ticksPerSample = 125;
     tb.lock = ClockLockState::PhaseLocked;
     writer->stream().setTimebase(tb);
@@ -1926,7 +1926,7 @@ void TestSampleStream::testViewHelpers()
         QVERIFY(writer);
         auto reader = writer->stream().reader(StreamReader::ReadMode::Lossless);
         auto w = writer->beginWrite(2);
-        QCOMPARE(std::size_t(w->part(0).sampleStride), 3 * bytesPerSample(f));
+        QCOMPARE(std::size_t(w->part(0).sampleStride), 3 * bytes_per_sample(f));
         writer->commit(2);
         auto r = reader->acquire(2, 0ns);
         QVERIFY(!r->empty());

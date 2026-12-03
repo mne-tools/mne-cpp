@@ -363,7 +363,7 @@ int main(int argc, char* argv[])
     }
     const std::vector<double> coilFreqs{83.0};
     FilterCHPIParams chpiParams; // +-2 Hz order-4 notches on the MEG channels only
-    filterChpi(chpi, info, sFreq, coilFreqs, chpiParams);
+    filter_chpi(chpi, info, sFreq, coilFreqs, chpiParams);
     //! [filter_chpi_usage]
     double at10 = 0.0;
     double at83 = 0.0;
@@ -372,7 +372,7 @@ int main(int argc, char* argv[])
         at83 += chpi(meg[0], t) * std::sin(2.0 * kPi * 83.0 * t / sFreq);
     }
     ok &= expect(std::fabs(at10 / 1000.0 - 1.0) < 0.05 && std::fabs(at83 / 1000.0) < 0.05,
-                 std::format("filterChpi keeps 10 Hz ({:.3f}) and removes the 83 Hz coil ({:.3f})", at10 / 1000.0, at83 / 1000.0));
+                 std::format("filter_chpi keeps 10 Hz ({:.3f}) and removes the 83 Hz coil ({:.3f})", at10 / 1000.0, at83 / 1000.0));
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};

@@ -136,7 +136,7 @@ void TestVizQtPlots::testJetMonotonicity()
     bool generallyIncreasing = true;
     for (int step = 0; step <= 10; ++step) {
         const double v = 0.375 + 0.05 * step;
-        QRgb c = toQColor(map_color(Colormap::Jet, v)).rgba();
+        QRgb c = to_qcolor(map_color(Colormap::Jet, v)).rgba();
         int r = qRed(c);
         if (r < prevR - 10) { // Allow small dips due to interpolation
             generallyIncreasing = false;
@@ -155,7 +155,7 @@ void TestVizQtPlots::testHotMonotonicity()
     bool increasing = true;
     for (int step = 0; step <= 10; ++step) {
         const double v = 0.1 * step;
-        QRgb c = toQColor(map_color(Colormap::Hot, v)).rgba();
+        QRgb c = to_qcolor(map_color(Colormap::Hot, v)).rgba();
         double brightness = (qRed(c) + qGreen(c) + qBlue(c)) / 3.0;
         if (brightness < prevBrightness - 5) {
             increasing = false;
@@ -174,7 +174,7 @@ void TestVizQtPlots::testBoneMonotonicity()
     bool increasing = true;
     for (int step = 0; step <= 10; ++step) {
         const double v = 0.1 * step;
-        QRgb c = toQColor(map_color(Colormap::Bone, v)).rgba();
+        QRgb c = to_qcolor(map_color(Colormap::Bone, v)).rgba();
         double brightness = (qRed(c) + qGreen(c) + qBlue(c)) / 3.0;
         if (brightness < prevBrightness - 5) {
             increasing = false;
@@ -189,8 +189,8 @@ void TestVizQtPlots::testBoneMonotonicity()
 void TestVizQtPlots::testCoolTransitions()
 {
     // Cool: at 0 should be cyan-ish (high G, high B), at 1 should be magenta-ish (high R, high B)
-    QRgb c0 = toQColor(map_color(Colormap::Cool, 0.0)).rgba();
-    QRgb c1 = toQColor(map_color(Colormap::Cool, 1.0)).rgba();
+    QRgb c0 = to_qcolor(map_color(Colormap::Cool, 0.0)).rgba();
+    QRgb c1 = to_qcolor(map_color(Colormap::Cool, 1.0)).rgba();
 
     // At 0: expect low red, high blue
     QVERIFY(qBlue(c0) >= qRed(c0));
@@ -203,8 +203,8 @@ void TestVizQtPlots::testCoolTransitions()
 void TestVizQtPlots::testViridisLUT()
 {
     // Viridis at 0 should be dark purple, at 1 should be bright yellow
-    QRgb c0 = toQColor(map_color(Colormap::Viridis, 0.0)).rgba();
-    QRgb c1 = toQColor(map_color(Colormap::Viridis, 1.0)).rgba();
+    QRgb c0 = to_qcolor(map_color(Colormap::Viridis, 0.0)).rgba();
+    QRgb c1 = to_qcolor(map_color(Colormap::Viridis, 1.0)).rgba();
 
     // At 0: relatively dark
     double b0 = (qRed(c0) + qGreen(c0) + qBlue(c0)) / 3.0;
@@ -224,22 +224,22 @@ void TestVizQtPlots::testViridisNegatedInverse()
     // Due to floor-based discretization, floor(v*255)+floor((1-v)*255)
     // can equal 254 instead of 255, producing ±1 index offset.
     // Verify exact equality at endpoints and near-equality elsewhere.
-    QRgb v0 = toQColor(map_color(Colormap::Viridis, 0.0)).rgba();
-    QRgb n1 = toQColor(map_color(Colormap::ViridisNegated, 1.0)).rgba();
+    QRgb v0 = to_qcolor(map_color(Colormap::Viridis, 0.0)).rgba();
+    QRgb n1 = to_qcolor(map_color(Colormap::ViridisNegated, 1.0)).rgba();
     QCOMPARE(qRed(v0), qRed(n1));
     QCOMPARE(qGreen(v0), qGreen(n1));
     QCOMPARE(qBlue(v0), qBlue(n1));
 
-    QRgb v1 = toQColor(map_color(Colormap::Viridis, 1.0)).rgba();
-    QRgb n0 = toQColor(map_color(Colormap::ViridisNegated, 0.0)).rgba();
+    QRgb v1 = to_qcolor(map_color(Colormap::Viridis, 1.0)).rgba();
+    QRgb n0 = to_qcolor(map_color(Colormap::ViridisNegated, 0.0)).rgba();
     QCOMPARE(qRed(v1), qRed(n0));
     QCOMPARE(qGreen(v1), qGreen(n0));
     QCOMPARE(qBlue(v1), qBlue(n0));
 
     for (int step = 1; step < 10; ++step) {
         const double v = 0.1 * step;
-        QRgb normal = toQColor(map_color(Colormap::Viridis, v)).rgba();
-        QRgb negated = toQColor(map_color(Colormap::ViridisNegated, 1.0 - v)).rgba();
+        QRgb normal = to_qcolor(map_color(Colormap::Viridis, v)).rgba();
+        QRgb negated = to_qcolor(map_color(Colormap::ViridisNegated, 1.0 - v)).rgba();
         QVERIFY(std::abs(qRed(normal) - qRed(negated)) <= 3);
         QVERIFY(std::abs(qGreen(normal) - qGreen(negated)) <= 3);
         QVERIFY(std::abs(qBlue(normal) - qBlue(negated)) <= 3);
@@ -254,7 +254,7 @@ void TestVizQtPlots::testValueToColorDispatcher()
     QStringList maps = {"Jet", "Hot", "HotNegative1", "HotNegative2",
                         "Bone", "RedBlue", "Cool", "Viridis"};
     for (const auto& name : maps) {
-        QRgb c = toQColor(map_color(name.toStdString(), 0.5)).rgba();
+        QRgb c = to_qcolor(map_color(name.toStdString(), 0.5)).rgba();
         QVERIFY2(qRed(c) >= 0 && qRed(c) <= 255,
                  qPrintable(QString("Invalid red for map %1").arg(name)));
         QVERIFY(qGreen(c) >= 0 && qGreen(c) <= 255);
@@ -267,8 +267,8 @@ void TestVizQtPlots::testValueToColorDispatcher()
 void TestVizQtPlots::testValueToColorUnknownMap()
 {
     // Unknown map name should fall back to Jet
-    QRgb cUnknown = toQColor(map_color("NonExistentMap", 0.5)).rgba();
-    QRgb cJet = toQColor(map_color(Colormap::Jet, 0.5)).rgba();
+    QRgb cUnknown = to_qcolor(map_color("NonExistentMap", 0.5)).rgba();
+    QRgb cJet = to_qcolor(map_color(Colormap::Jet, 0.5)).rgba();
     QCOMPARE(cUnknown, cJet);
 }
 
@@ -278,13 +278,13 @@ void TestVizQtPlots::testColormapBoundaryClamp()
 {
     // Test that extreme values don't cause crashes
     for (double v : {-100.0, -1.0, 0.0, 1.0, 100.0}) {
-        QRgb jet = toQColor(map_color(Colormap::Jet, v)).rgba();
+        QRgb jet = to_qcolor(map_color(Colormap::Jet, v)).rgba();
         QVERIFY(qRed(jet) >= 0 && qRed(jet) <= 255);
 
-        QRgb hot = toQColor(map_color(Colormap::Hot, v)).rgba();
+        QRgb hot = to_qcolor(map_color(Colormap::Hot, v)).rgba();
         QVERIFY(qRed(hot) >= 0 && qRed(hot) <= 255);
 
-        QRgb bone = toQColor(map_color(Colormap::Bone, v)).rgba();
+        QRgb bone = to_qcolor(map_color(Colormap::Bone, v)).rgba();
         QVERIFY(qRed(bone) >= 0 && qRed(bone) <= 255);
     }
 }
@@ -294,17 +294,17 @@ void TestVizQtPlots::testColormapBoundaryClamp()
 void TestVizQtPlots::testRedBlueSymmetry()
 {
     // RedBlue should be symmetric: R channel at +v ≈ B channel at -v
-    QRgb cPos = toQColor(map_color(Colormap::RedBlue, 0.8)).rgba();
-    QRgb cNeg = toQColor(map_color(Colormap::RedBlue, -0.8)).rgba();
+    QRgb cPos = to_qcolor(map_color(Colormap::RedBlue, 0.8)).rgba();
+    QRgb cNeg = to_qcolor(map_color(Colormap::RedBlue, -0.8)).rgba();
     // At +0.8 should be reddish, at -0.8 should be bluish
     QVERIFY(qRed(cPos) > qBlue(cPos));
     QVERIFY(qBlue(cNeg) > qRed(cNeg));
 
     // valueToColor takes [0, 1] for every map: RedBlue runs from blue through white to red
-    QCOMPARE(toQColor(map_color("RedBlue", 0.0)).rgba(), toQColor(map_color(Colormap::RedBlue, -1.0)).rgba());
-    QCOMPARE(toQColor(map_color("RedBlue", 0.5)).rgba(), qRgb(255, 255, 255));
-    QCOMPARE(toQColor(map_color("RedBlue", 1.0)).rgba(), toQColor(map_color(Colormap::RedBlue, 1.0)).rgba());
-    QVERIFY(qBlue(toQColor(map_color("RedBlue", 0.0)).rgba()) > qRed(toQColor(map_color("RedBlue", 0.0)).rgba()));
+    QCOMPARE(to_qcolor(map_color("RedBlue", 0.0)).rgba(), to_qcolor(map_color(Colormap::RedBlue, -1.0)).rgba());
+    QCOMPARE(to_qcolor(map_color("RedBlue", 0.5)).rgba(), qRgb(255, 255, 255));
+    QCOMPARE(to_qcolor(map_color("RedBlue", 1.0)).rgba(), to_qcolor(map_color(Colormap::RedBlue, 1.0)).rgba());
+    QVERIFY(qBlue(to_qcolor(map_color("RedBlue", 0.0)).rgba()) > qRed(to_qcolor(map_color("RedBlue", 0.0)).rgba()));
 }
 
 //=============================================================================================================
@@ -312,7 +312,7 @@ void TestVizQtPlots::testRedBlueSymmetry()
 void TestVizQtPlots::testJetGreenAtCenter()
 {
     // Jet colormap should have high green at the center (0.5)
-    QRgb c = toQColor(map_color(Colormap::Jet, 0.5)).rgba();
+    QRgb c = to_qcolor(map_color(Colormap::Jet, 0.5)).rgba();
     QVERIFY(qGreen(c) >= 200);
 }
 
@@ -601,15 +601,15 @@ void TestVizQtPlots::testHeatmapPlotUpdateData()
     QImage image = img.grab().toImage();
     const QColor low = image.pixelColor(110, 150);
     const QColor high = image.pixelColor(240, 150);
-    QCOMPARE(low.rgb(), toQColor(map_color("Jet", 0.0)).rgba());
-    QCOMPARE(high.rgb(), toQColor(map_color("Jet", 1.0)).rgba());
+    QCOMPARE(low.rgb(), to_qcolor(map_color("Jet", 0.0)).rgba());
+    QCOMPARE(high.rgb(), to_qcolor(map_color("Jet", 1.0)).rgba());
 
     // A constant matrix has no range: it maps to one colour instead of NaN
     MatrixXd constant = MatrixXd::Constant(2, 2, 7.0);
     img.updateData(constant);
     image = img.grab().toImage();
     QCOMPARE(image.pixelColor(110, 150), image.pixelColor(240, 150));
-    QCOMPARE(image.pixelColor(110, 150).rgb(), toQColor(map_color("Jet", 0.0)).rgba());
+    QCOMPARE(image.pixelColor(110, 150).rgb(), to_qcolor(map_color("Jet", 0.0)).rgba());
 }
 
 //=============================================================================================================
@@ -628,13 +628,13 @@ void TestVizQtPlots::testHeatmapPlotColorRangeAndExtent()
     QList<QRgb> colors;
     for (int x = 0; x < image.width(); ++x) {
         const QRgb c = image.pixel(x, 150);
-        if (colors.isEmpty() ? c == toQColor(map_color("Jet", 0.0)).rgba() : c != colors.last()) {
+        if (colors.isEmpty() ? c == to_qcolor(map_color("Jet", 0.0)).rgba() : c != colors.last()) {
             colors.append(c);
         }
     }
     QVERIFY(colors.size() >= 3);
-    QCOMPARE(colors[1], toQColor(map_color("Jet", 0.5)).rgba());
-    QCOMPARE(colors[2], toQColor(map_color("Jet", 1.0)).rgba());
+    QCOMPARE(colors[1], to_qcolor(map_color("Jet", 0.5)).rgba());
+    QCOMPARE(colors[2], to_qcolor(map_color("Jet", 1.0)).rgba());
 
     // Axis ticks follow the extent: the plot gains a label wider than any column index
     QImage indices = img.grab().toImage();
@@ -721,8 +721,8 @@ QImage paintFigure(const Figure& figure, int width, int height)
     const QFont font;
     const QtTextMetrics metrics(font);
     Canvas canvas(width, height);
-    figure.draw(canvas, metrics, toSceneFont(font));
-    paintScene(painter, canvas.display_list(), font);
+    figure.draw(canvas, metrics, to_scene_font(font));
+    paint_scene(painter, canvas.display_list(), font);
     return image;
 }
 

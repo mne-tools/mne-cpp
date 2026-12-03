@@ -195,8 +195,8 @@ ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode(const StridedMatrixRe
  * @return ShapeMismatch, UnsupportedFormat (non-integer format), InvalidParameter (a field outside its
  *         channel's digitalBits), DeviceMemory, or success.
  */
-ACQSHARED_EXPORT StreamError decodeBits(const SampleBlock& view, std::span<const SampleBitField> fields,
-                                        const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn = 0) noexcept;
+ACQSHARED_EXPORT StreamError decode_bits(const SampleBlock& view, std::span<const SampleBitField> fields,
+                                         const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn = 0) noexcept;
 
 //=============================================================================================================
 /**
@@ -210,10 +210,10 @@ ACQSHARED_EXPORT StreamError decodeBits(const SampleBlock& view, std::span<const
  *
  * @return Clipping count, or ShapeMismatch / UnsupportedFormat / InvalidParameter / DeviceMemory.
  */
-ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encodeBits(const StridedMatrixRef<const std::uint32_t>& in,
-                                                               std::span<const SampleBitField> fields,
-                                                               const SampleBlockWriter& view,
-                                                               std::size_t firstColumn = 0) noexcept;
+ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode_bits(const StridedMatrixRef<const std::uint32_t>& in,
+                                                                std::span<const SampleBitField> fields,
+                                                                const SampleBlockWriter& view,
+                                                                std::size_t firstColumn = 0) noexcept;
 
 //=============================================================================================================
 /**
@@ -228,9 +228,9 @@ ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encodeBits(const StridedMatr
  *
  * @return ShapeMismatch, UnsupportedFormat, or success.
  */
-ACQSHARED_EXPORT StreamError decodePart(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
-                                        std::span<const double> offsets, const StridedMatrixRef<float>& out,
-                                        SampleScaling scaling) noexcept;
+ACQSHARED_EXPORT StreamError decode_part(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
+                                         std::span<const double> offsets, const StridedMatrixRef<float>& out,
+                                         SampleScaling scaling) noexcept;
 
 } // namespace mne
 

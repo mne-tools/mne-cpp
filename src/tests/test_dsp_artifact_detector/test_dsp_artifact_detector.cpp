@@ -481,9 +481,9 @@ private slots:
     void peakFinderMatchesMnePython()
     {
         const VectorXd x = (VectorXd(14) << 0, 1, 3, 2, 2, 5, 1, 0, 4, 4, 1, 0, 2.5, 0.0).finished();
-        const std::vector<std::pair<int, double>> maxima = peakFinderMne(x);
+        const std::vector<std::pair<int, double>> maxima = peak_finder_mne(x);
         QCOMPARE(maxima, (std::vector<std::pair<int, double>>{{5, 5.0}, {8, 4.0}, {12, 2.5}}));
-        const std::vector<std::pair<int, double>> minima = peakFinderMne(x, 1.5, -1);
+        const std::vector<std::pair<int, double>> minima = peak_finder_mne(x, 1.5, -1);
         QCOMPARE(minima, (std::vector<std::pair<int, double>>{{0, 0.0}, {7, 0.0}, {11, 0.0}, {13, 0.0}}));
     }
 };

@@ -666,10 +666,10 @@ private slots:
         // Filtered epochs are the epochs of the filtered recording, sampled like mne.Epochs
         const RowVectorXi picks = RowVectorXi::LinSpaced(raw.info.nchan, 0, raw.info.nchan - 1);
         const FilterKernel kernel("data_bp", 2, 256, 10.0 / raw.info.sfreq, 30.0 / raw.info.sfreq, 1.0 / raw.info.sfreq, raw.info.sfreq, 0);
-        const Evoked filtered = mne::computeFilteredAverage(raw, events, -0.1f, 0.3f, codes.front(), true, -0.1f, 0.0f, {}, kernel);
+        const Evoked filtered = mne::compute_filtered_average(raw, events, -0.1f, 0.3f, codes.front(), true, -0.1f, 0.0f, {}, kernel);
         MatrixXd all, allTimes;
         QVERIFY(raw.read_raw_segment(all, allTimes, raw.first_samp, raw.last_samp, picks));
-        const MatrixXd allFiltered = mne::filterData(all, kernel);
+        const MatrixXd allFiltered = mne::filter_data(all, kernel);
         const int delay = kernel.filter_order() / 2;
         MatrixXd sum = MatrixXd::Zero(all.rows(), to - from + 1);
         int nave = 0;
@@ -690,7 +690,7 @@ private slots:
         QVERIFY2((filtered.data - sum / nave).cwiseAbs().maxCoeff() < 1e-6 * sum.cwiseAbs().maxCoeff() / nave,
                  qPrintable(QString::number((filtered.data - sum / nave).cwiseAbs().maxCoeff())));
         QVERIFY(qAbs(filtered.baseline.first + 0.1f) < 1e-6f);
-        QCOMPARE(mne::computeFilteredAverage(raw, events, -0.1f, 0.3f, 9999, false, 0.0f, 0.0f, {}, kernel).data.size(), Index(0));
+        QCOMPARE(mne::compute_filtered_average(raw, events, -0.1f, 0.3f, 9999, false, 0.0f, 0.0f, {}, kernel).data.size(), Index(0));
     }
 
     //=========================================================================

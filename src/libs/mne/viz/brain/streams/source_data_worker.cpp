@@ -313,7 +313,7 @@ std::vector<uint32_t> SourceDataWorker::computeHemiColors(
                 uint32_t rG = (aG * alpha + bG * (255 - alpha)) / 255;
                 uint32_t rB = (aB * alpha + bB * (255 - alpha)) / 255;
 
-                colors[i] = packABGR(rR, rG, rB);
+                colors[i] = pack_abgr(rR, rG, rB);
                 continue;
             }
         }
@@ -331,7 +331,7 @@ uint32_t SourceDataWorker::valueToColor(double value, uint8_t alpha) const
     const Color rgb = map_color(m_sColormapType, value);
 
     // Pack as ABGR (same format as BrainSurface uses)
-    return packABGR(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(alpha));
+    return pack_abgr(rgb.r, rgb.g, rgb.b, static_cast<uint32_t>(alpha));
 }
 
 //=============================================================================================================

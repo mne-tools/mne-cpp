@@ -71,8 +71,9 @@ Include guards follow `<MODULE>_<FILE>_H`, e.g. `BASE_XML_H`.
 
 ## Naming
 
-Classes `MyClass`, member functions `myFunction`, member variables `m_typeMeaningfulName`. Document new APIs with
-Doxygen comments including `@since`.
+Classes `MyClass`, member functions `myFunction`, free functions `my_function` (snake case, checked by
+`check_free_functions.py`), member variables `m_typeMeaningfulName`. Document new APIs with Doxygen comments
+including `@since`.
 
 ## Commits
 

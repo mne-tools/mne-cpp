@@ -131,7 +131,7 @@ void mne::detail::cpuRelax() noexcept
 
 StreamExpected<std::shared_ptr<SampleStreamCore>> SampleStreamCore::create(StreamInfo info, const SampleStreamOptions& options)
 {
-    const std::size_t bps = mne::bytesPerSample(info.format);
+    const std::size_t bps = mne::bytes_per_sample(info.format);
     if (bps == 0 || (info.layout != SampleLayout::Interleaved && info.layout != SampleLayout::Planar)) {
         return StreamErrorCode::UnsupportedFormat;
     }

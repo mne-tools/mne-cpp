@@ -201,7 +201,7 @@ void TestSensorFieldMapper::fieldMapsMatchPython()
     MatrixX3i tris(4, 3);
     tris << 0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4;
     auto head = std::make_shared<BrainSurface>();
-    head->createFromData(rr, tris, toColor(QColor(Qt::gray)));
+    head->createFromData(rr, tris, to_color(QColor(Qt::gray)));
     std::map<std::string, std::shared_ptr<BrainSurface>> surfaces{{"bem_head", head}};
 
     SensorFieldMapper mapper;
@@ -248,7 +248,7 @@ void TestSensorFieldMapper::fieldMapsMatchPython()
         0.06f, 0.11f;
     const MatrixX3f helmetNn = helmetRr.rowwise().normalized();
     auto helmet = std::make_shared<BrainSurface>();
-    helmet->createFromData(helmetRr, helmetNn, tris, toColor(QColor(Qt::gray)));
+    helmet->createFromData(helmetRr, helmetNn, tris, to_color(QColor(Qt::gray)));
     surfaces.insert_or_assign("sens_surface_meg", helmet);
     QVERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
     QCOMPARE(mapper.megSurfaceKey(), std::string("sens_surface_meg"));

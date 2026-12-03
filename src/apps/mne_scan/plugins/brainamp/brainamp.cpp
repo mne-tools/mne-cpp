@@ -127,7 +127,7 @@ bool BrainAMP::start()
         Log::warning("[BrainAMP::start] {}", QString::fromStdString(device.error().text()).toStdString());
         return false;
     }
-    auto fiffInfo = mne::toInfo(*device->stream().info());
+    auto fiffInfo = mne::to_info(*device->stream().info());
     auto reader = device->stream().reader(mne::StreamReader::ReadMode::Lossless);
     if (!fiffInfo || !reader) {
         Log::warning("[BrainAMP::start] {}", QString::fromStdString((fiffInfo ? reader.error() : fiffInfo.error()).text()).toStdString());

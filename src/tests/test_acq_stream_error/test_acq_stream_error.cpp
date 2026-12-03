@@ -64,7 +64,7 @@ void TestStreamError::testCatalogueIsComplete()
     std::size_t entries = 0;
     for (int v = 0; v <= 0xFFFF; ++v) {
         const auto code = static_cast<StreamErrorCode>(v);
-        const StreamErrorInfo& info = acqErrorInfo(code);
+        const StreamErrorInfo& info = stream_error_info(code);
         if (info.code != code) {
             continue;
         }
@@ -86,7 +86,7 @@ void TestStreamError::testCatalogueIsComplete()
 
 void TestStreamError::testUnknownCodeMapsToInternal()
 {
-    const StreamErrorInfo& info = acqErrorInfo(static_cast<StreamErrorCode>(4242));
+    const StreamErrorInfo& info = stream_error_info(static_cast<StreamErrorCode>(4242));
     QCOMPARE(info.code, StreamErrorCode::Internal);
 }
 
@@ -164,16 +164,16 @@ void TestStreamError::testExpectedMoveOnly()
 
 void TestStreamError::testSampleFormatNamesAndBuildInfo()
 {
-    QVERIFY(sampleFormatName(SampleFormat::Int16) == "int16");
-    QVERIFY(sampleFormatName(SampleFormat::Int24Packed) == "int24");
-    QVERIFY(sampleFormatName(SampleFormat::Int32) == "int32");
-    QVERIFY(sampleFormatName(SampleFormat::Float32) == "float32");
-    QVERIFY(sampleFormatName(SampleFormat::Float64) == "float64");
-    QVERIFY(sampleFormatName(SampleFormat::ComplexInt16) == "cint16");
-    QVERIFY(sampleFormatName(SampleFormat::ComplexFloat32) == "cfloat32");
-    QVERIFY(sampleFormatName(static_cast<SampleFormat>(0)) == "unknown");
-    QCOMPARE(bytesPerSample(static_cast<SampleFormat>(0)), std::size_t(0));
-    QVERIFY(isComplex(SampleFormat::ComplexInt16) && !isComplex(SampleFormat::Float64));
+    QVERIFY(sample_format_name(SampleFormat::Int16) == "int16");
+    QVERIFY(sample_format_name(SampleFormat::Int24Packed) == "int24");
+    QVERIFY(sample_format_name(SampleFormat::Int32) == "int32");
+    QVERIFY(sample_format_name(SampleFormat::Float32) == "float32");
+    QVERIFY(sample_format_name(SampleFormat::Float64) == "float64");
+    QVERIFY(sample_format_name(SampleFormat::ComplexInt16) == "cint16");
+    QVERIFY(sample_format_name(SampleFormat::ComplexFloat32) == "cfloat32");
+    QVERIFY(sample_format_name(static_cast<SampleFormat>(0)) == "unknown");
+    QCOMPARE(bytes_per_sample(static_cast<SampleFormat>(0)), std::size_t(0));
+    QVERIFY(is_complex(SampleFormat::ComplexInt16) && !is_complex(SampleFormat::Float64));
     Int24 negative{{0xFF, 0xFF, 0xFF}};
     QCOMPARE(negative.value(), -1);
     QVERIFY(std::strlen(acq_build_date_time()) > 0 && std::strlen(acq_build_hash()) > 0 && std::strlen(acq_build_hash_long()) > 0);

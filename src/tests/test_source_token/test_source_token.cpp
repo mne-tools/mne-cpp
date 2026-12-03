@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Round-trips every SourceEstimate layer through tokenize / fromTokens.
+ * @brief    Round-trips every SourceEstimate layer through tokenize / from_tokens.
  *
  * The oracle is the estimate itself: every field the token vocabulary can carry
  * must come back unchanged (up to float32 rounding of values), including every
@@ -130,7 +130,7 @@ private slots:
 void TestSourceToken::roundTripsAllLayers()
 {
     const SourceEstimate est = makeEstimate();
-    const SourceEstimate back = fromTokens(tokenize(est));
+    const SourceEstimate back = from_tokens(tokenize(est));
 
     QCOMPARE(back.method, est.method);
     QCOMPARE(back.sourceSpaceType, est.sourceSpaceType);
@@ -184,11 +184,11 @@ void TestSourceToken::roundTripsAllLayers()
     // and so does one without its leading Bos
     const std::vector<SourceToken> tokens = tokenize(est);
     for (size_t n = 0; n < tokens.size(); ++n) {
-        const SourceEstimate part = fromTokens(std::vector<SourceToken>(tokens.begin(), tokens.begin() + static_cast<std::ptrdiff_t>(n)));
+        const SourceEstimate part = from_tokens(std::vector<SourceToken>(tokens.begin(), tokens.begin() + static_cast<std::ptrdiff_t>(n)));
         QVERIFY(part.data.rows() <= est.data.rows() && part.couplings.size() <= est.couplings.size());
         QVERIFY(part.focalDipoles.size() <= 1 && part.connectivity.size() <= 1);
     }
-    QCOMPARE(fromTokens(std::vector<SourceToken>(tokens.begin() + 1, tokens.end())).data.rows(), est.data.rows());
+    QCOMPARE(from_tokens(std::vector<SourceToken>(tokens.begin() + 1, tokens.end())).data.rows(), est.data.rows());
 }
 
 //=============================================================================================================
@@ -212,7 +212,7 @@ void TestSourceToken::roundTripsLabels()
     est.method = static_cast<InverseMethod>(method);
     est.sourceSpaceType = static_cast<SourceSpaceType>(space);
     est.orientationType = static_cast<SourceOrientation>(orient);
-    const SourceEstimate back = fromTokens(tokenize(est));
+    const SourceEstimate back = from_tokens(tokenize(est));
     QCOMPARE(back.method, est.method);
     QCOMPARE(back.sourceSpaceType, est.sourceSpaceType);
     QCOMPARE(back.orientationType, est.orientationType);
@@ -235,7 +235,7 @@ void TestSourceToken::roundTripsMeasures()
     other.matrix = MatrixXd::Identity(2, 2);
     est.connectivity.push_back(other);
 
-    const SourceEstimate back = fromTokens(tokenize(est));
+    const SourceEstimate back = from_tokens(tokenize(est));
     QCOMPARE(back.connectivity.size(), est.connectivity.size());
     for (size_t k = 0; k < measures.size(); ++k)
         QCOMPARE(back.connectivity[k].measure, measures[k]);
@@ -257,7 +257,7 @@ void TestSourceToken::subSamplingKeepsTimeAxis()
     SourceTokenizeOptions opts;
     opts.maxSources = 5;    // every 2nd source
     opts.maxTimePoints = 3; // every 3rd sample
-    const SourceEstimate back = fromTokens(tokenize(est, opts));
+    const SourceEstimate back = from_tokens(tokenize(est, opts));
 
     QCOMPARE(back.data.rows(), 5);
     QCOMPARE(back.data.cols(), 3);
@@ -276,7 +276,7 @@ void TestSourceToken::subSamplingKeepsTimeAxis()
     SourceEstimate wide(MatrixXd::Ones(10, 421), verts, 0.0f, 0.001f);
     opts.maxSources = 4;
     opts.maxTimePoints = 10;
-    const SourceEstimate capped = fromTokens(tokenize(wide, opts));
+    const SourceEstimate capped = from_tokens(tokenize(wide, opts));
     QCOMPARE(capped.data.rows(), 4);
     QCOMPARE(capped.data.cols(), 10);
 }

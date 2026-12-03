@@ -33,7 +33,7 @@ private:
 
 private slots:
     //=========================================================================
-    // filterData - various filter types with explicit picks
+    // filter_data - various filter types with explicit picks
     //=========================================================================
     void filterData_lpfMultiChannel()
     {
@@ -41,7 +41,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nCh, N);
         RowVectorXi picks = makePicks(nCh);
 
-        MatrixXd filtered = filterData(data, 0, 40.0, 0.0, 5.0, 1000.0, 128, 0, picks);
+        MatrixXd filtered = filter_data(data, 0, 40.0, 0.0, 5.0, 1000.0, 128, 0, picks);
         QCOMPARE(filtered.rows(), nCh);
         QCOMPARE(filtered.cols(), N);
     }
@@ -52,7 +52,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nCh, N);
         RowVectorXi picks = makePicks(nCh);
 
-        MatrixXd filtered = filterData(data, 1, 0.0, 5.0, 2.0, 1000.0, 128, 0, picks);
+        MatrixXd filtered = filter_data(data, 1, 0.0, 5.0, 2.0, 1000.0, 128, 0, picks);
         QCOMPARE(filtered.rows(), nCh);
     }
 
@@ -62,7 +62,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nCh, N);
         RowVectorXi picks = makePicks(nCh);
 
-        MatrixXd filtered = filterData(data, 2, 20.0, 10.0, 5.0, 1000.0, 128, 0, picks);
+        MatrixXd filtered = filter_data(data, 2, 20.0, 10.0, 5.0, 1000.0, 128, 0, picks);
         QCOMPARE(filtered.rows(), nCh);
     }
 
@@ -73,12 +73,12 @@ private slots:
         RowVectorXi picks = makePicks(nCh);
 
         FilterKernel fk("LPF", 0, 128, 0.2, 0.0, 0.01, 1000.0, 0);
-        MatrixXd filtered = filterData(data, fk, picks);
+        MatrixXd filtered = filter_data(data, fk, picks);
         QCOMPARE(filtered.rows(), nCh);
 
         // Default picks must mean every channel; Eigen's integer LinSpaced(n, 0, n) overruns only for n <= 2
         const MatrixXd twoChannels = data.topRows(2);
-        const MatrixXd allChannels = filterData(twoChannels, fk);
+        const MatrixXd allChannels = filter_data(twoChannels, fk);
         QVERIFY((allChannels - filtered.topRows(2)).cwiseAbs().maxCoeff() < 1e-12);
     }
 
@@ -89,13 +89,13 @@ private slots:
         RowVectorXi picks = makePicks(nCh);
 
         FilterKernel fk("LPF", 0, 64, 0.2, 0.0, 0.01, 1000.0, 0);
-        MatrixXd filtered = filterData(data, fk, picks, true, true);
+        MatrixXd filtered = filter_data(data, fk, picks, true, true);
         QCOMPARE(filtered.rows(), nCh);
         QVERIFY(filtered.cols() >= N);
     }
 
     //=========================================================================
-    // filterDataBlock
+    // filter_data_block
     //=========================================================================
     void filterDataBlock_multiChannel()
     {
@@ -104,7 +104,7 @@ private slots:
         RowVectorXi picks = makePicks(nCh);
 
         FilterKernel fk("LPF", 0, 32, 0.2, 0.0, 0.01, 1000.0, 0);
-        MatrixXd filtered = filterDataBlock(data, picks, fk, false);
+        MatrixXd filtered = filter_data_block(data, picks, fk, false);
         QCOMPARE(filtered.rows(), nCh);
     }
 
@@ -115,7 +115,7 @@ private slots:
         RowVectorXi picks = makePicks(nCh);
 
         FilterKernel fk("LPF", 0, 32, 0.2, 0.0, 0.01, 1000.0, 0);
-        MatrixXd filtered = filterDataBlock(data, picks, fk, true);
+        MatrixXd filtered = filter_data_block(data, picks, fk, true);
         QCOMPARE(filtered.rows(), nCh);
     }
 
@@ -180,7 +180,7 @@ private slots:
     }
 
     //=========================================================================
-    // filterFile from raw data
+    // filter_file from raw data
     //=========================================================================
     void filterFile_fromRawData()
     {
@@ -197,7 +197,7 @@ private slots:
         RowVectorXi picks(3);
         picks << 0, 1, 2;
         FilterKernel fk("LPF", 0, 64, 0.2, 0.0, 0.01, raw->info.sfreq, 0);
-        bool ok = filterFile(outPath.toStdU16String(), raw, fk, picks);
+        bool ok = filter_file(outPath.toStdU16String(), raw, fk, picks);
         QVERIFY(ok);
 
         // Same samples, and the channels not picked are copied unchanged at their own times
@@ -212,12 +212,12 @@ private slots:
         QCOMPARE(b.row(stim), a.row(stim));
         QVERIFY((b.row(3) - a.row(3)).cwiseAbs().maxCoeff() <= 1e-6 * a.row(3).cwiseAbs().maxCoeff());
         // Block-wise overlap-add gives the picked channels the same values as filtering the whole recording at once
-        const MatrixXd whole = filterData(a.topRows(3), fk, picks, false, false);
+        const MatrixXd whole = filter_data(a.topRows(3), fk, picks, false, false);
         QCOMPARE(whole.cols(), a.cols());
         QVERIFY2((b.topRows(3) - whole).cwiseAbs().maxCoeff() <= 1e-4 * whole.cwiseAbs().maxCoeff(),
                  qPrintable(QString::number((b.topRows(3) - whole).cwiseAbs().maxCoeff() / whole.cwiseAbs().maxCoeff())));
 
-        QVERIFY(!filterFile(tmpDir.filePath(QStringLiteral("no/such/dir/out.fif")).toStdU16String(), raw, fk, picks));
+        QVERIFY(!filter_file(tmpDir.filePath(QStringLiteral("no/such/dir/out.fif")).toStdU16String(), raw, fk, picks));
     }
 };
 

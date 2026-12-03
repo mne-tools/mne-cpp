@@ -213,11 +213,11 @@ int main(int argc, char* argv[])
 
     VectorXd trace(10);
     trace << 0, 1, 0, 3, 0, 2, 0, 5, 1, 0;
-    const std::vector<std::pair<int, double>> allPeaks = peakFinder(trace);
+    const std::vector<std::pair<int, double>> allPeaks = peak_finder(trace);
     PeakFinderParams params;
     params.dProminence = 2.5;
-    const std::vector<std::pair<int, double>> strongPeaks = peakFinder(trace, params);
-    const VectorXd prominences = peakProminences(trace, {1, 3, 5, 7});
+    const std::vector<std::pair<int, double>> strongPeaks = peak_finder(trace, params);
+    const VectorXd prominences = peak_prominences(trace, {1, 3, 5, 7});
     // scipy.signal.find_peaks / peak_prominences
     ok &= expect(allPeaks.size() == 4 && allPeaks[3].first == 7 && strongPeaks.size() == 2 && strongPeaks[0].first == 3 && maxError(prominences, {1.0, 3.0, 2.0, 5.0}) == 0.0,
                  "peaks [1, 3, 5, 7], prominences [1, 3, 2, 5], prominence >= 2.5 keeps [3, 7] (scipy)");

@@ -132,12 +132,12 @@ QDockWidget* ControlManager::getControl()
     RawViewPanel::Callbacks rawViewCallbacks;
     rawViewCallbacks.signal_color_changed = [self](const Color& color) {
         if (self) {
-            self->onSignalColorChanged(toQColor(color));
+            self->onSignalColorChanged(to_qcolor(color));
         }
     };
     rawViewCallbacks.background_color_changed = [self](const Color& color) {
         if (self) {
-            self->onBackgroundColorChanged(toQColor(color));
+            self->onBackgroundColorChanged(to_qcolor(color));
         }
     };
     rawViewCallbacks.zoom_changed = [self](double zoom) {
@@ -165,8 +165,8 @@ QDockWidget* ControlManager::getControl()
 
     pTabWidget->addTab(pFiffViewSettings, "Controls");
 
-    m_ViewParameters.m_colorSignal = toQColor(pRawView->signal_color());
-    m_ViewParameters.m_colorBackground = toQColor(pRawView->background_color());
+    m_ViewParameters.m_colorSignal = to_qcolor(pRawView->signal_color());
+    m_ViewParameters.m_colorBackground = to_qcolor(pRawView->background_color());
     m_ViewParameters.m_dZoomValue = pRawView->zoom();
     m_ViewParameters.m_iTimeWindow = pRawView->window_size();
     m_ViewParameters.m_iTimeSpacers = pRawView->time_spacer();
@@ -177,7 +177,7 @@ QDockWidget* ControlManager::getControl()
     Control3DPanel::Callbacks control3DCallbacks;
     control3DCallbacks.scene_color_changed = [self](const Color& color) {
         if (self) {
-            self->onSceneColorChange(toQColor(color));
+            self->onSceneColorChange(to_qcolor(color));
         }
     };
     control3DCallbacks.rotation_changed = [self](bool on) {
@@ -197,7 +197,7 @@ QDockWidget* ControlManager::getControl()
     };
     control3DCallbacks.light_color_changed = [self](const Color& color) {
         if (self) {
-            self->onLightColorChanged(toQColor(color));
+            self->onLightColorChanged(to_qcolor(color));
         }
     };
     control3DCallbacks.light_intensity_changed = [self](double value) {

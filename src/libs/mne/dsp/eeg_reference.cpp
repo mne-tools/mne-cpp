@@ -72,16 +72,16 @@ static std::vector<int> findAllEegIndices(const Info& info)
 // FUNCTION IMPLEMENTATIONS
 //=============================================================================================================
 
-void mne::setEegReference(MatrixXd& data,
-                          Info& info,
-                          const StringList& refChannels,
-                          bool projection)
+void mne::set_eeg_reference(MatrixXd& data,
+                            Info& info,
+                            const StringList& refChannels,
+                            bool projection)
 {
     const bool useAverage = refChannels.empty() || (refChannels.size() == 1 && mne::iequals(refChannels.front(), "average"));
 
     if (projection) {
         if (!useAverage) {
-            Log::warning("setEegReference: projection is only supported for the average reference.");
+            Log::warning("set_eeg_reference: projection is only supported for the average reference.");
             return;
         }
         for (const Projection& proj : std::as_const(info.projs)) {
@@ -92,7 +92,7 @@ void mne::setEegReference(MatrixXd& data,
         for (int idx : findGoodEegIndices(info))
             names.push_back(info.ch_names[idx]);
         if (names.empty()) {
-            Log::warning("setEegReference: no good EEG channels for an average reference projector.");
+            Log::warning("set_eeg_reference: no good EEG channels for an average reference projector.");
             return;
         }
         NamedMatrix vec(1, static_cast<int>(names.size()), StringList(), names,
@@ -102,7 +102,7 @@ void mne::setEegReference(MatrixXd& data,
     }
 
     if (data.rows() != info.nchan) {
-        Log::warning("setEegReference: data row count ({}) does not match info.nchan ({}).", static_cast<long long>(data.rows()), info.nchan);
+        Log::warning("set_eeg_reference: data row count ({}) does not match info.nchan ({}).", static_cast<long long>(data.rows()), info.nchan);
         return;
     }
 
@@ -113,7 +113,7 @@ void mne::setEegReference(MatrixXd& data,
     // As mne.set_eeg_reference, bad EEG channels are neither reference nor re-referenced
     const std::vector<int> goodEegIdx = findGoodEegIndices(info);
     if (findAllEegIndices(info).empty()) {
-        Log::warning("setEegReference: no EEG channels found in info.");
+        Log::warning("set_eeg_reference: no EEG channels found in info.");
         return;
     }
 
@@ -123,7 +123,7 @@ void mne::setEegReference(MatrixXd& data,
     if (useAverage) {
         // Average reference: mean of all good EEG channels
         if (goodEegIdx.empty()) {
-            Log::warning("setEegReference: all EEG channels are marked as bad.");
+            Log::warning("set_eeg_reference: all EEG channels are marked as bad.");
             return;
         }
         refSignal = RowVectorXd::Zero(data.cols());
@@ -137,7 +137,7 @@ void mne::setEegReference(MatrixXd& data,
         for (const std::string& name : refChannels) {
             int idx = mne::channel_index(info.ch_names, name);
             if (idx < 0) {
-                Log::warning("setEegReference: reference channel '{}' not found.", name);
+                Log::warning("set_eeg_reference: reference channel '{}' not found.", name);
                 return;
             }
             refIdx.push_back(idx);
@@ -156,9 +156,9 @@ void mne::setEegReference(MatrixXd& data,
 
 //=============================================================================================================
 
-void mne::addReferenceChannels(MatrixXd& data,
-                               Info& info,
-                               const StringList& chNames)
+void mne::add_reference_channels(MatrixXd& data,
+                                 Info& info,
+                                 const StringList& chNames)
 {
     if (chNames.empty()) {
         return;
@@ -205,14 +205,14 @@ void mne::addReferenceChannels(MatrixXd& data,
 
 //=============================================================================================================
 
-void mne::setBipolarReference(MatrixXd& data,
-                              Info& info,
-                              const StringList& anodes,
-                              const StringList& cathodes,
-                              bool dropOriginals)
+void mne::set_bipolar_reference(MatrixXd& data,
+                                Info& info,
+                                const StringList& anodes,
+                                const StringList& cathodes,
+                                bool dropOriginals)
 {
     if (anodes.size() != cathodes.size()) {
-        Log::warning("setBipolarReference: anodes and cathodes must have the same length ({} vs {}).", static_cast<long long>(anodes.size()), static_cast<long long>(cathodes.size()));
+        Log::warning("set_bipolar_reference: anodes and cathodes must have the same length ({} vs {}).", static_cast<long long>(anodes.size()), static_cast<long long>(cathodes.size()));
         return;
     }
 
@@ -221,7 +221,7 @@ void mne::setBipolarReference(MatrixXd& data,
     }
 
     if (data.rows() != info.nchan) {
-        Log::warning("setBipolarReference: data row count ({}) does not match info.nchan ({}).", static_cast<long long>(data.rows()), info.nchan);
+        Log::warning("set_bipolar_reference: data row count ({}) does not match info.nchan ({}).", static_cast<long long>(data.rows()), info.nchan);
         return;
     }
 
@@ -233,12 +233,12 @@ void mne::setBipolarReference(MatrixXd& data,
     for (int i = 0; i < nPairs; ++i) {
         anodeIdx[i] = mne::channel_index(info.ch_names, anodes[i]);
         if (anodeIdx[i] < 0) {
-            Log::warning("setBipolarReference: anode channel '{}' not found.", anodes[i]);
+            Log::warning("set_bipolar_reference: anode channel '{}' not found.", anodes[i]);
             return;
         }
         cathodeIdx[i] = mne::channel_index(info.ch_names, cathodes[i]);
         if (cathodeIdx[i] < 0) {
-            Log::warning("setBipolarReference: cathode channel '{}' not found.", cathodes[i]);
+            Log::warning("set_bipolar_reference: cathode channel '{}' not found.", cathodes[i]);
             return;
         }
     }

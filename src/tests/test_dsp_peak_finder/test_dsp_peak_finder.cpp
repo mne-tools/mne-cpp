@@ -65,7 +65,7 @@ private slots:
             data(i) = std::sin(2.0 * std::numbers::pi * 3.0 * static_cast<double>(i) / static_cast<double>(n));
         }
 
-        auto peaks = peakFinder(data);
+        auto peaks = peak_finder(data);
         QCOMPARE(peaks.size(), 3);
 
         // Peaks should be near +1.0
@@ -83,7 +83,7 @@ private slots:
         PeakFinderParams params;
         params.dMinHeight = 1.5;
 
-        auto peaks = peakFinder(data, params);
+        auto peaks = peak_finder(data, params);
         QCOMPARE(peaks.size(), 2); // Only peaks at 2.0 and 3.0
         QCOMPARE(peaks[0].first, 5);
         QCOMPARE(peaks[1].first, 9);
@@ -103,7 +103,7 @@ private slots:
         PeakFinderParams params;
         params.iMinDistance = 5;
 
-        auto peaks = peakFinder(data, params);
+        auto peaks = peak_finder(data, params);
 
         // Check minimum distance between peaks
         for (int i = 1; i < std::ssize(peaks); ++i) {
@@ -126,7 +126,7 @@ private slots:
         PeakFinderParams params;
         params.dProminence = 2.0;
 
-        auto peaks = peakFinder(data, params);
+        auto peaks = peak_finder(data, params);
 
         // Only the high-prominence peak should remain
         bool foundBigPeak = false;
@@ -141,14 +141,14 @@ private slots:
     {
         VectorXd data(2);
         data << 1, 0;
-        auto peaks = peakFinder(data);
+        auto peaks = peak_finder(data);
         QVERIFY(peaks.empty());
     }
 
     void testFlatSignal()
     {
         VectorXd data = VectorXd::Constant(100, 5.0);
-        auto peaks = peakFinder(data);
+        auto peaks = peak_finder(data);
         QVERIFY(peaks.empty());
     }
 
@@ -156,7 +156,7 @@ private slots:
     {
         VectorXd data(5);
         data << 0, 1, 3, 1, 0;
-        auto peaks = peakFinder(data);
+        auto peaks = peak_finder(data);
         QCOMPARE(peaks.size(), 1);
         QCOMPARE(peaks[0].first, 2);
         QCOMPARE(peaks[0].second, 3.0);
@@ -168,7 +168,7 @@ private slots:
         data << 0, 3, 0, 1, 0, 5, 0, 2, 0;
 
         std::vector<int> peakIdx = {1, 3, 5, 7};
-        VectorXd proms = peakProminences(data, peakIdx);
+        VectorXd proms = peak_prominences(data, peakIdx);
 
         QCOMPARE(proms.size(), static_cast<Eigen::Index>(4));
         // Peak at 5 (value=5.0) has prominence 5.0 (goes down to 0)
@@ -184,7 +184,7 @@ private slots:
             data(i) = std::sin(2.0 * std::numbers::pi * 5.0 * static_cast<double>(i) / 100.0);
         }
 
-        auto peaks = peakFinder(data);
+        auto peaks = peak_finder(data);
         for (int i = 1; i < std::ssize(peaks); ++i) {
             QVERIFY(peaks[i].first > peaks[i - 1].first);
         }

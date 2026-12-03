@@ -251,7 +251,7 @@ private slots:
         MatrixXd data = MatrixXd::Random(nCh, nSamples);
 
         // LPF at 100 Hz, sFreq 1000
-        MatrixXd filtered = filterData(data, 0, 100.0, 0.0, 5.0, 1000.0, 64, 0);
+        MatrixXd filtered = filter_data(data, 0, 100.0, 0.0, 5.0, 1000.0, 64, 0);
         QCOMPARE(filtered.rows(), nCh);
         QVERIFY(filtered.cols() > 0);
     }
@@ -266,7 +266,7 @@ private slots:
         RowVectorXi picks(nCh);
         for (int i = 0; i < nCh; ++i)
             picks(i) = i;
-        MatrixXd filtered = filterData(data, fk, picks);
+        MatrixXd filtered = filter_data(data, fk, picks);
         QCOMPARE(filtered.rows(), nCh);
     }
 
@@ -280,7 +280,7 @@ private slots:
         RowVectorXi picks(nCh);
         for (int i = 0; i < nCh; ++i)
             picks(i) = i;
-        MatrixXd filtered = filterDataBlock(data, picks, fk, false);
+        MatrixXd filtered = filter_data_block(data, picks, fk, false);
         QCOMPARE(filtered.rows(), nCh);
     }
 
@@ -299,13 +299,13 @@ private slots:
             data(2, i) = data(0, i);
         }
 
-        // Provide explicit picks to avoid LinSpaced bug in filterData
+        // Provide explicit picks to avoid LinSpaced bug in filter_data
         RowVectorXi picks(nCh);
         for (int i = 0; i < nCh; ++i)
             picks(i) = i;
 
         // Low-pass at 50 Hz
-        MatrixXd filtered = filterData(data, 0, 50.0, 0.0, 5.0, sFreq, 128, 0, picks);
+        MatrixXd filtered = filter_data(data, 0, 50.0, 0.0, 5.0, sFreq, 128, 0, picks);
 
         // The 200 Hz component should be attenuated
         double origVar = data.block(0, 256, 1, 512).squaredNorm() / 512.0;

@@ -84,7 +84,7 @@ struct RenderSurfaceView::Impl : public viz::RenderSurface
 
     std::int64_t now_ms() const override
     {
-        return sceneTimestampMs();
+        return scene_timestamp_ms();
     }
 
     RenderSurfaceView& widget;
@@ -183,7 +183,7 @@ void RenderSurfaceView::renderFrame(QRhi* rhi, QRhiRenderTarget* target, QRhiCom
     if (!client) {
         return;
     }
-    const bool animating = client->tick(sceneTimestampMs());
+    const bool animating = client->tick(scene_timestamp_ms());
     const qreal ratio = width() > 0 ? static_cast<qreal>(target->pixelSize().width()) / width() : devicePixelRatioF();
     const viz::GPUFrame frame = client->frame(RhiFrameRenderer::frameTarget(rhi, target, ratio));
     m_impl->renderer.render(rhi, target, cb, frame, client->resources());
@@ -238,7 +238,7 @@ void RenderSurfaceView::updateFont()
 
 bool RenderSurfaceView::forwardPointer(QMouseEvent* event, viz::PointerEvent::Type type)
 {
-    if (!m_impl->client || !m_impl->client->handle_pointer(toScenePointerEvent(*event, type))) {
+    if (!m_impl->client || !m_impl->client->handle_pointer(to_scene_pointer_event(*event, type))) {
         return false;
     }
     event->accept();
@@ -285,7 +285,7 @@ void RenderSurfaceView::mouseDoubleClickEvent(QMouseEvent* event)
 
 void RenderSurfaceView::wheelEvent(QWheelEvent* event)
 {
-    if (m_impl->client && m_impl->client->handle_wheel(toSceneWheelEvent(*event))) {
+    if (m_impl->client && m_impl->client->handle_wheel(to_scene_wheel_event(*event))) {
         event->accept();
         return;
     }
@@ -296,7 +296,7 @@ void RenderSurfaceView::wheelEvent(QWheelEvent* event)
 
 void RenderSurfaceView::keyPressEvent(QKeyEvent* event)
 {
-    if (m_impl->client && m_impl->client->handle_key(toSceneKeyEvent(*event))) {
+    if (m_impl->client && m_impl->client->handle_key(to_scene_key_event(*event))) {
         event->accept();
         return;
     }

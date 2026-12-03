@@ -9970,7 +9970,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Bit-field descriptor of StreamInfo, consumed by decodeBits() and encodeBits()."
+      "example_exempt_reason": "Bit-field descriptor of StreamInfo, consumed by decode_bits() and encode_bits()."
     },
     {
       "name": "SampleBlockLease",
@@ -11249,7 +11249,7 @@
       "python_equiv": null,
       "python_url": null,
       "example_exempt": true,
-      "example_exempt_reason": "Head-up display of the 3-D brain view; painted by viz::qt::BrainViewCore with paintScene() and exercised by test_viz_brain_view with a golden SVG."
+      "example_exempt_reason": "Head-up display of the 3-D brain view; painted by viz::qt::BrainViewCore with paint_scene() and exercised by test_viz_brain_view with a golden SVG."
     },
     {
       "name": "TraceBuffer",
@@ -13696,7 +13696,7 @@
       {
         "python": "mne.add_reference_channels",
         "status": "implemented",
-        "mne_cpp": "mne::addReferenceChannels",
+        "mne_cpp": "mne::add_reference_channels",
         "note": "",
         "test": "test_dsp_eeg_reference",
         "equivalence": "equivalent"
@@ -15242,7 +15242,7 @@
       {
         "python": "mne.preprocessing.annotate_amplitude",
         "status": "implemented",
-        "mne_cpp": "mne::annotateAmplitude",
+        "mne_cpp": "mne::annotate_amplitude",
         "note": "scalar thresholds for all data channels; BAD_ACQ_SKIP spans not skipped; a channel bad for both reasons listed once",
         "test": "test_dsp_annotate_artifact",
         "equivalence": "equivalent"
@@ -15262,7 +15262,7 @@
       {
         "python": "mne.preprocessing.annotate_muscle_zscore",
         "status": "implemented",
-        "mne_cpp": "mne::annotateMusclZscore",
+        "mne_cpp": "mne::annotate_muscle_zscore",
         "note": "automatic channel-type choice only",
         "test": "test_dsp_annotate_artifact",
         "equivalence": "equivalent"
@@ -15445,7 +15445,7 @@
       {
         "python": "mne.preprocessing.peak_finder",
         "status": "implemented",
-        "mne_cpp": "mne::peakFinderMne",
+        "mne_cpp": "mne::peak_finder_mne",
         "note": "",
         "test": "test_dsp_artifact_detector",
         "equivalence": "equivalent"
@@ -15739,7 +15739,7 @@
       {
         "python": "mne.set_bipolar_reference",
         "status": "implemented",
-        "mne_cpp": "mne::setBipolarReference",
+        "mne_cpp": "mne::set_bipolar_reference",
         "note": "",
         "test": "test_dsp_eeg_reference",
         "equivalence": "equivalent"
@@ -15747,7 +15747,7 @@
       {
         "python": "mne.set_eeg_reference",
         "status": "implemented",
-        "mne_cpp": "mne::setEegReference",
+        "mne_cpp": "mne::set_eeg_reference",
         "note": "",
         "test": "test_dsp_eeg_reference",
         "equivalence": "equivalent"
@@ -15806,7 +15806,7 @@
       {
         "python": "mne.simulation.simulate_evoked",
         "status": "partial",
-        "mne_cpp": "mne::simulateEvoked",
+        "mne_cpp": "mne::simulate_evoked",
         "note": "no iir_filter; STC rows must equal forward columns",
         "test": "test_dsp_simulate"
       },
@@ -15819,14 +15819,14 @@
       {
         "python": "mne.simulation.simulate_sparse_stc",
         "status": "partial",
-        "mne_cpp": "mne::simulateStc",
+        "mne_cpp": "mne::simulate_stc",
         "note": "caller picks vertices; fixed Gaussian envelopes",
         "test": "test_dsp_simulate"
       },
       {
         "python": "mne.simulation.simulate_stc",
         "status": "partial",
-        "mne_cpp": "mne::simulateStcFromWaveforms",
+        "mne_cpp": "mne::simulate_stc_from_waveforms",
         "note": "vertex list + waveforms; no labels/src/value_fun",
         "test": "test_dsp_simulate"
       },

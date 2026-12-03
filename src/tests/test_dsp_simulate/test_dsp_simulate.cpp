@@ -60,7 +60,7 @@ private slots:
     {
     }
 
-    //--- simulateStc tests ---
+    //--- simulate_stc tests ---
 
     void testSimulateStcDimensions()
     {
@@ -76,7 +76,7 @@ private slots:
         params.tmin = 0.0f;
         params.duration = 0.5f;
 
-        SourceEstimate stc = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc = simulate_stc(activeVerts, allVerts, params);
 
         QVERIFY(!stc.empty());
         QCOMPARE(stc.data.rows(), static_cast<Eigen::Index>(20));
@@ -97,7 +97,7 @@ private slots:
         params.sfreq = 100.0f;
         params.duration = 1.0f;
 
-        SourceEstimate stc = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc = simulate_stc(activeVerts, allVerts, params);
 
         QVERIFY(!stc.empty());
 
@@ -124,8 +124,8 @@ private slots:
         params.sfreq = 100.0f;
         params.duration = 0.1f;
 
-        SourceEstimate stc1 = simulateStc(activeVerts, allVerts, params);
-        SourceEstimate stc2 = simulateStc(activeVerts, allVerts, params);
+        SourceEstimate stc1 = simulate_stc(activeVerts, allVerts, params);
+        SourceEstimate stc2 = simulate_stc(activeVerts, allVerts, params);
 
         QVERIFY((stc1.data - stc2.data).norm() < 1e-15);
     }
@@ -137,11 +137,11 @@ private slots:
         VectorXi activeVerts(1);
         activeVerts << 999; // not in allVerts
 
-        SourceEstimate stc = simulateStc(activeVerts, allVerts);
+        SourceEstimate stc = simulate_stc(activeVerts, allVerts);
         QVERIFY(stc.empty());
     }
 
-    //--- simulateStcFromWaveforms tests ---
+    //--- simulate_stc_from_waveforms tests ---
 
     void testSimulateFromWaveforms()
     {
@@ -155,7 +155,7 @@ private slots:
         waveforms.row(0) = VectorXd::Ones(100).transpose();
         waveforms.row(1) = VectorXd::Ones(100).transpose() * 2.0;
 
-        SourceEstimate stc = simulateStcFromWaveforms(waveforms, activeVerts, allVerts, 0.0f, 0.001f);
+        SourceEstimate stc = simulate_stc_from_waveforms(waveforms, activeVerts, allVerts, 0.0f, 0.001f);
 
         QVERIFY(!stc.empty());
         QCOMPARE(stc.data.rows(), static_cast<Eigen::Index>(5));
@@ -176,11 +176,11 @@ private slots:
 
         MatrixXd waveforms(3, 10); // 3 rows but only 2 active verts
 
-        SourceEstimate stc = simulateStcFromWaveforms(waveforms, activeVerts, allVerts);
+        SourceEstimate stc = simulate_stc_from_waveforms(waveforms, activeVerts, allVerts);
         QVERIFY(stc.empty());
     }
 
-    //--- simulateEvoked tests ---
+    //--- simulate_evoked tests ---
 
     void testSimulateEvokedNoiselessDimensions()
     {
@@ -210,7 +210,7 @@ private slots:
             info.ch_names.push_back(ch.ch_name);
         }
 
-        Evoked evoked = simulateEvokedNoiseless(fwd, stc, info);
+        Evoked evoked = simulate_evoked_noiseless(fwd, stc, info);
 
         QCOMPARE(evoked.data.rows(), static_cast<Eigen::Index>(nChan));
         QCOMPARE(evoked.data.cols(), static_cast<Eigen::Index>(nTimes));
@@ -245,7 +245,7 @@ private slots:
             info.ch_names.push_back(ch.ch_name);
         }
 
-        Evoked evoked = simulateEvokedNoiseless(fwd, stc, info);
+        Evoked evoked = simulate_evoked_noiseless(fwd, stc, info);
 
         // Row 0 should equal source 0 data
         QVERIFY(std::abs(evoked.data(0, 0) - 1.0) < 1e-10);
@@ -289,7 +289,7 @@ private slots:
         noiseCov.data = MatrixXd::Identity(nChan, nChan) * 1e-24;
         noiseCov.kind = 1;
 
-        Evoked evoked = simulateEvoked(fwd, stc, info, noiseCov, 1, 42);
+        Evoked evoked = simulate_evoked(fwd, stc, info, noiseCov, 1, 42);
 
         // Source is zero, so evoked should be purely noise
         QVERIFY(evoked.data.norm() > 0.0); // noise should be non-zero
@@ -336,7 +336,7 @@ private slots:
         fwd.sol.data = MatrixXd::Zero(nChan, 1);
         const SourceEstimate stc(MatrixXd::Zero(1, nTimes), VectorXi::Zero(1), 0.0f, 0.001f);
 
-        const Evoked evoked = simulateEvoked(fwd, stc, info, cov, nave, 7);
+        const Evoked evoked = simulate_evoked(fwd, stc, info, cov, nave, 7);
         QCOMPARE(evoked.data.rows(), Eigen::Index(nChan));
         const MatrixXd empirical = (evoked.data * evoked.data.transpose() / nTimes * nave).cwiseQuotient(scale * scale.transpose());
         QVERIFY2((empirical - expected).cwiseAbs().maxCoeff() < 0.05,
@@ -350,7 +350,7 @@ private slots:
         Info info;
         Covariance cov;
 
-        Evoked evoked = simulateEvoked(fwd, stc, info, cov);
+        Evoked evoked = simulate_evoked(fwd, stc, info, cov);
         QCOMPARE(evoked.data.size(), static_cast<Eigen::Index>(0));
     }
 

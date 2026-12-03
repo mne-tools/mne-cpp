@@ -492,7 +492,7 @@ private:
         if (!reader) {
             return fail(reader.error().text());
         }
-        auto fiffInfo = toInfo(*device->stream().info());
+        auto fiffInfo = to_info(*device->stream().info());
         if (!fiffInfo) {
             return fail(fiffInfo.error().text());
         }

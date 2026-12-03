@@ -281,8 +281,8 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         viz::RawViewPanel::Callbacks viewCallbacks;
         viewCallbacks.background_color_changed = [self](const viz::Color& color) {
             if (self) {
-                self->m_pAverageLayoutView->figureViewport()->setBackgroundColor(toQColor(color));
-                self->m_pButterflyView->figureViewport()->setBackgroundColor(toQColor(color));
+                self->m_pAverageLayoutView->figureViewport()->setBackgroundColor(to_qcolor(color));
+                self->m_pButterflyView->figureViewport()->setBackgroundColor(to_qcolor(color));
                 self->m_pButterfly->butterfly().set_background(color);
             }
         };
@@ -296,8 +296,8 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         pChannelDataSettingsView->setObjectName("group_tab_View_General");
         lControlWidgets.append(pChannelDataSettingsView);
 
-        m_pAverageLayoutView->figureViewport()->setBackgroundColor(toQColor(pChannelDataSettings->background_color()));
-        m_pButterflyView->figureViewport()->setBackgroundColor(toQColor(pChannelDataSettings->background_color()));
+        m_pAverageLayoutView->figureViewport()->setBackgroundColor(to_qcolor(pChannelDataSettings->background_color()));
+        m_pButterflyView->figureViewport()->setBackgroundColor(to_qcolor(pChannelDataSettings->background_color()));
         m_pButterfly->butterfly().set_background(pChannelDataSettings->background_color());
 
         // Quick control modality selection
@@ -315,7 +315,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
 
         // Quick control average selection
         const auto setViewColors = [this](const std::shared_ptr<std::map<std::string, QColor>>& colors) {
-            const auto viewColors = colors ? toColors(*colors) : std::map<std::string, viz::Color>{};
+            const auto viewColors = colors ? to_colors(*colors) : std::map<std::string, viz::Color>{};
             m_pAverageLayout->set_average_colors(viewColors);
             m_pButterfly->set_average_colors(viewColors);
         };
@@ -329,7 +329,7 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
         viz::AverageSelectionPanel::Callbacks selectionCallbacks;
         selectionCallbacks.colors_changed = [self, setViewColors](const std::map<std::string, viz::Color>& colors) {
             if (self) {
-                setViewColors(std::make_shared<std::map<std::string, QColor>>(toQColors(colors)));
+                setViewColors(std::make_shared<std::map<std::string, QColor>>(to_qcolors(colors)));
             }
         };
         selectionCallbacks.activation_changed = [self, setViewActivation](const std::map<std::string, bool>& activation) {
@@ -348,13 +348,13 @@ void RealTimeEvokedSetWidget::initDisplayControllWidgets()
                 });
         connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageColorMap,
                 pAverageSelectionView, [pAverageSelection](const std::shared_ptr<std::map<std::string, QColor>>& colors) {
-                    pAverageSelection->set_average_colors(colors ? toColors(*colors) : std::map<std::string, viz::Color>{});
+                    pAverageSelection->set_average_colors(colors ? to_colors(*colors) : std::map<std::string, viz::Color>{});
                 });
 
         connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageColorMap, this, setViewColors);
         connect(m_pEvokedSetModel.get(), &EvokedSetModel::newAverageActivationMap, this, setViewActivation);
 
-        const auto averageColors = std::make_shared<std::map<std::string, QColor>>(toQColors(pAverageSelection->average_colors()));
+        const auto averageColors = std::make_shared<std::map<std::string, QColor>>(to_qcolors(pAverageSelection->average_colors()));
         const auto averageActivation = std::make_shared<std::map<std::string, bool>>(pAverageSelection->average_activation());
         m_pEvokedSetModel->setAverageActivation(averageActivation);
         m_pEvokedSetModel->setAverageColor(averageColors);

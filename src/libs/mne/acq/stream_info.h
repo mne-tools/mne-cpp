@@ -241,7 +241,7 @@ struct StreamSegmentation
  * input): the lines occupy the top StreamChannelInfo::digitalBits bits of the channel's word, allocated
  * from bit 15 downwards; the analog value is the remaining low bits in two's complement, i.e. the
  * full-scale value shifted right by digitalBits. decode()/encode() undo/apply that shift, so
- * StreamChannelInfo::scale stays the full-word scale; decodeBits()/encodeBits() touch only the fields.
+ * StreamChannelInfo::scale stays the full-word scale; decode_bits()/encode_bits() touch only the fields.
  * For complex int16 the field lives in the I component.
  */
 struct SampleBitField
@@ -299,7 +299,7 @@ struct StreamInfo
     /** @return Bytes of one frame (all channels of one sample index). */
     [[nodiscard]] std::size_t frameBytes() const noexcept
     {
-        return channels.size() * bytesPerSample(format);
+        return channels.size() * bytes_per_sample(format);
     }
 };
 

@@ -142,7 +142,7 @@ void EEGoSportsImpedanceWidget::updateGraphicScene(const VectorXd& matValue)
                 thresholdColor.setRed(255);
             item->setColor(thresholdColor);
         } else if (m_pUi->m_radioButton_Colormap->isChecked())
-            item->setColor(mne::viz::qt::toQColor(mne::viz::map_color(mne::viz::Colormap::Jet, std::min(colormapmax, impedanceValue / colormapmax))).rgba());
+            item->setColor(mne::viz::qt::to_qcolor(mne::viz::map_color(mne::viz::Colormap::Jet, std::min(colormapmax, impedanceValue / colormapmax))).rgba());
 
         item->setImpedanceValue(impedanceValue);
     }
@@ -173,7 +173,7 @@ void EEGoSportsImpedanceWidget::initGraphicScene()
 
 void EEGoSportsImpedanceWidget::addElectrodeItem(const QString& electrodeName, const QVector2D& position)
 {
-    EEGoSportsElectrodeItem* item = new EEGoSportsElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(mne::viz::qt::toQColor(mne::viz::map_color(mne::viz::Colormap::Jet, 1)).rgba()), m_qmElectrodeNameIndex[electrodeName]);
+    EEGoSportsElectrodeItem* item = new EEGoSportsElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(mne::viz::qt::to_qcolor(mne::viz::map_color(mne::viz::Colormap::Jet, 1)).rgba()), m_qmElectrodeNameIndex[electrodeName]);
     item->setPos(QPointF(position.x(), position.y()));
     m_qGScene->addItem(item);
 }

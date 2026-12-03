@@ -46,7 +46,7 @@ namespace mne::viz::qt
  * @return A dispatcher that queues each task to the event loop of @p context's thread.
  * @since 3.0.0
  */
-inline viz::Dispatcher queuedDispatcher(QObject* context)
+inline viz::Dispatcher queued_dispatcher(QObject* context)
 {
     return [context](std::function<void()> task) {
         QMetaObject::invokeMethod(context, std::move(task), Qt::QueuedConnection);

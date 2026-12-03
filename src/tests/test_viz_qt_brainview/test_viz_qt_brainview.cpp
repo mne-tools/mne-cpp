@@ -973,7 +973,7 @@ void TestVizQtBrainview::sourceEstimateManager_basics()
     Eigen::MatrixX3i tris(2, 3);
     tris << 0, 1, 2, 1, 3, 2;
     auto lh = std::make_shared<BrainSurface>();
-    lh->createFromData(rr, tris, toColor(QColor(Qt::gray)));
+    lh->createFromData(rr, tris, to_color(QColor(Qt::gray)));
     lh->setHemi(0);
     surfaces.insert_or_assign("lh_pial", lh);
 
@@ -1043,7 +1043,7 @@ void TestVizQtBrainview::rtSensorStreamManager_basics()
     Eigen::MatrixX3i tris(4, 3);
     tris << 0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4;
     auto head = std::make_shared<BrainSurface>();
-    head->createFromData(rr, tris, toColor(QColor(Qt::gray)));
+    head->createFromData(rr, tris, to_color(QColor(Qt::gray)));
     surfaces.insert_or_assign("bem_head", head);
     QVERIFY(mapper.buildMapping(surfaces, mne::Transform(), false));
     QVERIFY(!manager.startStreaming("ECoG", mapper, surfaces));
@@ -1113,7 +1113,7 @@ void TestVizQtBrainview::stcLoadingWorker_basics()
     rr << 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.0f, 0.0f, 0.01f, 0.0f, 0.01f, 0.01f, 0.0f;
     Eigen::MatrixX3i tris(2, 3);
     tris << 0, 1, 2, 1, 3, 2;
-    lhSurface.createFromData(rr, tris, toColor(QColor(Qt::gray)));
+    lhSurface.createFromData(rr, tris, to_color(QColor(Qt::gray)));
     STCLoadingWorker loader(lhPath.toStdU16String(), {}, &lhSurface, &rhSurface, 0.05);
     QList<QList<QVariant>> loadedSpy;
     loader.setFinishedCallback(recordInto(loadedSpy));
@@ -1138,7 +1138,7 @@ void TestVizQtBrainview::stcLoadingWorker_basics()
     // The Qt-free session loads in the background and, with the immediate dispatcher, reports on the loading thread
     {
         auto lhPial = std::make_shared<BrainSurface>();
-        lhPial->createFromData(rr, tris, toColor(QColor(Qt::gray)));
+        lhPial->createFromData(rr, tris, to_color(QColor(Qt::gray)));
         const std::map<std::string, std::shared_ptr<BrainSurface>> surfaces = {{"lh_pial", lhPial}};
         SourceEstimateSession session;
         std::atomic<int> loadedPoints{-1};
@@ -1487,7 +1487,7 @@ void TestVizQtBrainview::rayPicker_basics()
         Eigen::MatrixX3i tris(2, 3);
         tris << 0, 1, 2, 1, 3, 2;
         auto surface = std::make_shared<BrainSurface>();
-        surface->createFromData(rr, tris, toColor(QColor(Qt::gray)));
+        surface->createFromData(rr, tris, to_color(QColor(Qt::gray)));
         return surface;
     };
     surfaces.insert_or_assign("bem_outer_skin", plane(1.0f));
@@ -1698,7 +1698,7 @@ void TestVizQtBrainview::brainSurface_advanced()
         0.0f, 0.01f, 0.0f;
     Eigen::MatrixX3i tris(1, 3);
     tris << 0, 1, 2;
-    surf.createFromData(verts, tris, toColor(QColor(QColor(200, 200, 200))));
+    surf.createFromData(verts, tris, to_color(QColor(QColor(200, 200, 200))));
 
     QCOMPARE(surf.vertexPositions().rows(), 3);
     QCOMPARE(surf.vertexNormals().rows(), 3);
@@ -1712,20 +1712,20 @@ void TestVizQtBrainview::brainSurface_advanced()
     surf.setSelectedRegion(-1);
     surf.setUseDefaultColor(true);
     surf.setUseDefaultColor(false);
-    QCOMPARE(surf.colorsRef()[1], packABGR(255, 255, 255, 255));
-    surf.setColor(toColor(QColor(10, 20, 30, 128)));
-    QCOMPARE(surf.colorsRef()[1], packABGR(10, 20, 30, 128));
+    QCOMPARE(surf.colorsRef()[1], pack_abgr(255, 255, 255, 255));
+    surf.setColor(to_color(QColor(10, 20, 30, 128)));
+    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     surf.setUseDefaultColor(true);
-    QCOMPARE(surf.colorsRef()[1], packABGR(10, 20, 30, 128));
+    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     // Placing the surface keeps its colours
     QMatrix4x4 shift;
     shift.translate(0.0f, 0.0f, 0.01f);
-    surf.applyTransform(toEigen(shift));
+    surf.applyTransform(to_eigen(shift));
     QVERIFY((surf.vertexDataRef()[1].pos - Eigen::Vector3f(0.01f, 0.0f, 0.01f)).norm() < 1e-6f);
-    QCOMPARE(surf.colorsRef()[1], packABGR(10, 20, 30, 128));
+    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     surf.applyTransform(Eigen::Matrix4f::Identity());
     QVERIFY((surf.vertexDataRef()[1].pos - Eigen::Vector3f(0.01f, 0.0f, 0.0f)).norm() < 1e-6f);
-    QCOMPARE(surf.colorsRef()[1], packABGR(10, 20, 30, 128));
+    QCOMPARE(surf.colorsRef()[1], pack_abgr(10, 20, 30, 128));
     surf.setVisualizationMode(mne::viz::ModeSurface);
     surf.setVisualizationMode(mne::viz::ModeScientific);
     surf.setVisualizationMode(mne::viz::ModeSourceEstimate);
@@ -2197,14 +2197,14 @@ void TestVizQtBrainview::sourceEstimateOverlay_colorsSurface()
     Eigen::MatrixX3i tris(2, 3);
     tris << 0, 1, 2, 1, 3, 2;
     BrainSurface surface;
-    surface.createFromData(rr, tris, toColor(QColor(Qt::gray)));
+    surface.createFromData(rr, tris, to_color(QColor(Qt::gray)));
     surface.setHemi(0);
 
     // Time 0: vertex 2 is at the maximum (opaque, top of the map); vertex 0 at the minimum is transparent
     overlay.setColormap("Hot");
     overlay.applyToSurface(&surface, 0);
     const auto& colors = surface.colorsRef();
-    const QRgb top = toQColor(map_color("Hot", 1.0)).rgba();
+    const QRgb top = to_qcolor(map_color("Hot", 1.0)).rgba();
     const uint32_t vertex2 = colors[2];
     QCOMPARE(static_cast<int>(vertex2 & 0xFFu), qRed(top));
     QCOMPARE(static_cast<int>((vertex2 >> 8) & 0xFFu), qGreen(top));
@@ -2232,7 +2232,7 @@ void TestVizQtBrainview::sourceEstimateOverlay_colorsSurface()
 
     // A surface of the other hemisphere without data stays untouched
     BrainSurface other;
-    other.createFromData(rr, tris, toColor(QColor(Qt::gray)));
+    other.createFromData(rr, tris, to_color(QColor(Qt::gray)));
     other.setHemi(2);
     const uint32_t before = other.colorsRef()[0];
     overlay.applyToSurface(&other, 0);

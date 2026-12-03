@@ -55,7 +55,7 @@ namespace mne::viz::qt
  * @param[in] v   A Qt vector.
  * @return The Eigen vector.
  */
-inline Eigen::Vector3f toEigen(const QVector3D& v)
+inline Eigen::Vector3f to_eigen(const QVector3D& v)
 {
     return {v.x(), v.y(), v.z()};
 }
@@ -64,7 +64,7 @@ inline Eigen::Vector3f toEigen(const QVector3D& v)
  * @param[in] v   A Qt vector.
  * @return The Eigen vector.
  */
-inline Eigen::Vector2f toEigen(const QVector2D& v)
+inline Eigen::Vector2f to_eigen(const QVector2D& v)
 {
     return {v.x(), v.y()};
 }
@@ -73,7 +73,7 @@ inline Eigen::Vector2f toEigen(const QVector2D& v)
  * @param[in] q   A Qt quaternion.
  * @return The Eigen quaternion.
  */
-inline Eigen::Quaternionf toEigen(const QQuaternion& q)
+inline Eigen::Quaternionf to_eigen(const QQuaternion& q)
 {
     return {q.scalar(), q.x(), q.y(), q.z()};
 }
@@ -82,7 +82,7 @@ inline Eigen::Quaternionf toEigen(const QQuaternion& q)
  * @param[in] m   A Qt matrix.
  * @return The Eigen matrix.
  */
-inline Eigen::Matrix4f toEigen(const QMatrix4x4& m)
+inline Eigen::Matrix4f to_eigen(const QMatrix4x4& m)
 {
     Eigen::Matrix4f result;
     for (int r = 0; r < 4; ++r) {
@@ -97,7 +97,7 @@ inline Eigen::Matrix4f toEigen(const QMatrix4x4& m)
  * @param[in] v   An Eigen vector.
  * @return The Qt vector.
  */
-inline QVector3D toQVector3D(const Eigen::Vector3f& v)
+inline QVector3D to_qvector3d(const Eigen::Vector3f& v)
 {
     return {v.x(), v.y(), v.z()};
 }
@@ -106,7 +106,7 @@ inline QVector3D toQVector3D(const Eigen::Vector3f& v)
  * @param[in] v   An Eigen vector.
  * @return The Qt vector.
  */
-inline QVector2D toQVector2D(const Eigen::Vector2f& v)
+inline QVector2D to_qvector2d(const Eigen::Vector2f& v)
 {
     return {v.x(), v.y()};
 }
@@ -115,7 +115,7 @@ inline QVector2D toQVector2D(const Eigen::Vector2f& v)
  * @param[in] q   An Eigen quaternion.
  * @return The Qt quaternion.
  */
-inline QQuaternion toQQuaternion(const Eigen::Quaternionf& q)
+inline QQuaternion to_qquaternion(const Eigen::Quaternionf& q)
 {
     return {q.w(), q.x(), q.y(), q.z()};
 }
@@ -124,7 +124,7 @@ inline QQuaternion toQQuaternion(const Eigen::Quaternionf& q)
  * @param[in] m   An Eigen matrix.
  * @return The Qt matrix.
  */
-inline QMatrix4x4 toQMatrix(const Eigen::Matrix4f& m)
+inline QMatrix4x4 to_qmatrix(const Eigen::Matrix4f& m)
 {
     QMatrix4x4 result;
     for (int r = 0; r < 4; ++r) {
@@ -139,12 +139,12 @@ inline QMatrix4x4 toQMatrix(const Eigen::Matrix4f& m)
  * @param[in] v   Qt vectors.
  * @return The Eigen vectors.
  */
-inline std::vector<Eigen::Vector3f> toEigen(const std::vector<QVector3D>& v)
+inline std::vector<Eigen::Vector3f> to_eigen(const std::vector<QVector3D>& v)
 {
     std::vector<Eigen::Vector3f> result;
     result.reserve(v.size());
     for (const auto& p : v) {
-        result.push_back(toEigen(p));
+        result.push_back(to_eigen(p));
     }
     return result;
 }
@@ -153,7 +153,7 @@ inline std::vector<Eigen::Vector3f> toEigen(const std::vector<QVector3D>& v)
  * @param[in] c   A Qt colour.
  * @return The mne_viz colour.
  */
-inline viz::Color toColor(const QColor& c)
+inline viz::Color to_color(const QColor& c)
 {
     return {static_cast<std::uint8_t>(c.red()), static_cast<std::uint8_t>(c.green()), static_cast<std::uint8_t>(c.blue()),
             static_cast<std::uint8_t>(c.alpha())};
@@ -163,7 +163,7 @@ inline viz::Color toColor(const QColor& c)
  * @param[in] c   An mne_viz colour.
  * @return The Qt colour.
  */
-inline QColor toQColor(const viz::Color& c)
+inline QColor to_qcolor(const viz::Color& c)
 {
     return QColor(c.r, c.g, c.b, c.a);
 }
@@ -172,11 +172,11 @@ inline QColor toQColor(const viz::Color& c)
  * @param[in] colors   Qt colours by name.
  * @return The mne_viz colours by name.
  */
-inline std::map<std::string, viz::Color> toColors(const std::map<std::string, QColor>& colors)
+inline std::map<std::string, viz::Color> to_colors(const std::map<std::string, QColor>& colors)
 {
     std::map<std::string, viz::Color> result;
     for (const auto& [name, color] : colors) {
-        result.emplace(name, toColor(color));
+        result.emplace(name, to_color(color));
     }
     return result;
 }
@@ -185,11 +185,11 @@ inline std::map<std::string, viz::Color> toColors(const std::map<std::string, QC
  * @param[in] colors   mne_viz colours by name.
  * @return The Qt colours by name.
  */
-inline std::map<std::string, QColor> toQColors(const std::map<std::string, viz::Color>& colors)
+inline std::map<std::string, QColor> to_qcolors(const std::map<std::string, viz::Color>& colors)
 {
     std::map<std::string, QColor> result;
     for (const auto& [name, color] : colors) {
-        result.emplace(name, toQColor(color));
+        result.emplace(name, to_qcolor(color));
     }
     return result;
 }

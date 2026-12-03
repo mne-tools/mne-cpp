@@ -44,7 +44,7 @@
  * const mne::StreamTimebase& rxTb = view.timebase();                // from the input view
  * const mne::StreamTimebase txTb = tx.timebase();                    // output stream of the same domain
  * const auto twoMs = static_cast<std::int64_t>(rxTb.ticksPerSecond / 500);
- * auto at = mne::mapSampleExact(rxTb, txTb, eventSample, twoMs, mne::SampleRounding::Exact);
+ * auto at = mne::map_sample_exact(rxTb, txTb, eventSample, twoMs, mne::SampleRounding::Exact);
  * if (at && *at >= writer.earliestWritableSample()) {
  *     auto out = writer.beginWriteAt(*at, pulseSamples, std::chrono::microseconds(200));
  *     // encode the pulse and the T/R switch bit into *out, then writer.commit(pulseSamples)
@@ -99,7 +99,7 @@ enum class ClockLockState : std::uint8_t
  */
 struct StreamTimebase
 {
-    std::uint64_t domain = 0;                   /**< acqClockDomainId(name); 0 = free-running. */
+    std::uint64_t domain = 0;                   /**< clock_domain_id(name); 0 = free-running. */
     std::uint64_t ticksPerSecond = 0;           /**< Domain tick rate in Hz (integer, as hardware clocks are). */
     std::uint64_t ticksPerSample = 1;           /**< Integer by construction of the domain tick. */
     std::uint32_t sampleAlignment = 1;          /**< Step in samples on which this stream can schedule. */
@@ -124,7 +124,7 @@ struct StreamTimebase
  *
  * @return The stable domain id (FNV-1a 64, never 0).
  */
-[[nodiscard]] constexpr std::uint64_t acqClockDomainId(std::string_view name) noexcept
+[[nodiscard]] constexpr std::uint64_t clock_domain_id(std::string_view name) noexcept
 {
     std::uint64_t h = 14695981039346656037ULL;
     for (const char c : name) {
@@ -135,7 +135,7 @@ struct StreamTimebase
 
 //=============================================================================================================
 /**
- * What mapSampleExact() does with an instant that is not on the target's schedulable grid.
+ * What map_sample_exact() does with an instant that is not on the target's schedulable grid.
  */
 enum class SampleRounding : std::uint8_t
 {
@@ -158,9 +158,9 @@ enum class SampleRounding : std::uint8_t
  * @return The sample index in @p to; NotSynchronized unless both are PhaseLocked in the same domain;
  *         BeforeStart before sample 0 of @p to; NotOnGrid for an off-grid instant with Exact.
  */
-[[nodiscard]] inline StreamExpected<std::uint64_t> mapSampleExact(const StreamTimebase& from, const StreamTimebase& to,
-                                                                  std::uint64_t sample, std::int64_t offsetTicks = 0,
-                                                                  SampleRounding rounding = SampleRounding::Exact) noexcept
+[[nodiscard]] inline StreamExpected<std::uint64_t> map_sample_exact(const StreamTimebase& from, const StreamTimebase& to,
+                                                                    std::uint64_t sample, std::int64_t offsetTicks = 0,
+                                                                    SampleRounding rounding = SampleRounding::Exact) noexcept
 {
     if (from.domain == 0 || from.domain != to.domain || from.lock != ClockLockState::PhaseLocked ||
         to.lock != ClockLockState::PhaseLocked || to.ticksPerSample == 0 || to.sampleAlignment == 0) {
@@ -184,7 +184,7 @@ enum class SampleRounding : std::uint8_t
 
 //=============================================================================================================
 /**
- * Half-open range of sample indices [first, end), e.g. the samples mapRangeExact() finds in another stream.
+ * Half-open range of sample indices [first, end), e.g. the samples map_range_exact() finds in another stream.
  *
  * @snippet ex_acq_oddball/main.cpp acq_map_range
  */
@@ -211,8 +211,8 @@ struct SampleRange
  *
  * @snippet ex_acq_oddball/main.cpp acq_map_range
  */
-[[nodiscard]] inline StreamExpected<SampleRange> mapRangeExact(const StreamTimebase& from, const StreamTimebase& to,
-                                                               std::uint64_t first, std::uint64_t end) noexcept
+[[nodiscard]] inline StreamExpected<SampleRange> map_range_exact(const StreamTimebase& from, const StreamTimebase& to,
+                                                                 std::uint64_t first, std::uint64_t end) noexcept
 {
     if (from.domain == 0 || from.domain != to.domain || from.lock != ClockLockState::PhaseLocked ||
         to.lock != ClockLockState::PhaseLocked || to.ticksPerSample == 0) {

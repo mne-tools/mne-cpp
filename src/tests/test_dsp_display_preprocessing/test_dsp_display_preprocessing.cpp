@@ -348,14 +348,14 @@ public:
         MatrixXd multFirst = MatrixXd::Identity(n, n);
         MatrixXd multSecond = MatrixXd::Identity(n, n);
         if (system == "VectorView" && m_matSpharaVVGradLoaded.size() != 0 && m_matSpharaVVMagLoaded.size() != 0) {
-            multFirst = makeSpharaProjector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, first, 1);
-            multSecond = makeSpharaProjector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, second, 0);
+            multFirst = make_sphara_projector(m_matSpharaVVGradLoaded, m_vecIndicesFirstVV, m_pInfo->nchan, first, 1);
+            multSecond = make_sphara_projector(m_matSpharaVVMagLoaded, m_vecIndicesSecondVV, m_pInfo->nchan, second, 0);
         }
         if (system == "BabyMEG" && m_matSpharaBabyMEGInnerLoaded.size() != 0) {
-            multFirst = makeSpharaProjector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, first, 0);
+            multFirst = make_sphara_projector(m_matSpharaBabyMEGInnerLoaded, m_vecIndicesFirstBabyMEG, m_pInfo->nchan, first, 0);
         }
         if (system == "EEG" && m_matSpharaEEGLoaded.size() != 0) {
-            multFirst = makeSpharaProjector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, first, 0);
+            multFirst = make_sphara_projector(m_matSpharaEEGLoaded, m_vecIndicesFirstEEG, m_pInfo->nchan, first, 0);
         }
         const SparseMatrix<double> sparseFirst = multFirst.sparseView();
         const SparseMatrix<double> sparseSecond = multSecond.sparseView();

@@ -264,7 +264,7 @@ struct BrowserHost
     }
 };
 
-/** The image path of a raw browser: the traces as shown, drawn with draw_trace_figure() and paintScene(). */
+/** The image path of a raw browser: the traces as shown, drawn with draw_trace_figure() and paint_scene(). */
 QImage renderBrowserImage(TraceBrowserClient& browser, const QSize& size)
 {
     if (size.isEmpty()) {
@@ -278,7 +278,7 @@ QImage renderBrowserImage(TraceBrowserClient& browser, const QSize& size)
     const Color background = browser.background_color();
     image.fill(QColor(background.r, background.g, background.b));
     QPainter painter(&image);
-    paintScene(painter, canvas.display_list(), font);
+    paint_scene(painter, canvas.display_list(), font);
     return image;
 }
 
@@ -447,7 +447,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * Verifies the image path of the browser, draw_trace_figure() with paintScene(): rows, scales, clipping,
+     * Verifies the image path of the browser, draw_trace_figure() with paint_scene(): rows, scales, clipping,
      * butterfly and z-score as on screen.
      */
     void traceBrowser_renderToImage();
@@ -1970,7 +1970,7 @@ void TestVizQtViewers2::butterflyPanel_drawsAveragesAcrossTheFullWidth()
     picture.fill(Qt::white);
     {
         QPainter painter(&picture);
-        paintScene(painter, viewport->picture(viewport->size()), view.font());
+        paint_scene(painter, viewport->picture(viewport->size()), view.font());
     }
     // Text rasterises slightly differently per platform, so the frames agree in all but a few pixels
     const QImage shown = frame.convertToFormat(QImage::Format_RGB32);
@@ -2134,9 +2134,9 @@ void TestVizQtViewers2::averageLayoutPanel_drawsEachChannelsAverage()
     {
         mne::viz::Canvas canvas(480, 120);
         canvas.translate(240, 60);
-        layout.average_layout().draw(canvas, toSceneFont(view.font()));
+        layout.average_layout().draw(canvas, to_scene_font(view.font()));
         QPainter painter(&image);
-        paintScene(painter, canvas.display_list(), view.font());
+        paint_scene(painter, canvas.display_list(), view.font());
     }
     auto darkAt = [&image](int x, int y) {
         return qGray(image.pixel(x, y)) < 160;
@@ -2913,9 +2913,9 @@ void TestVizQtViewers2::averageLayoutFigure_paintsScaledClampedCurves()
     channel.first_sample = -30;
     channel.averages = {{"aud", aud.data() + 1, 120, 2}, {"vis", vis.data() + 1, 120, 2}};
     figure->set_channels({channel});
-    figure->set_signal_color(toSceneColor(Qt::darkGray));
+    figure->set_signal_color(to_scene_color(Qt::darkGray));
     figure->set_scale_map({{FIFF_UNIT_T, 1e-12f}});
-    figure->set_average_colors({{"aud", toSceneColor(Qt::blue)}});
+    figure->set_average_colors({{"aud", to_scene_color(Qt::blue)}});
     figure->set_average_activation({{"aud", true}, {"vis", false}});
     QCOMPARE(figure->average_layout().tiles().front().box, (mne::viz::Rect{-60, -30, 120, 60}));
 
@@ -2923,11 +2923,11 @@ void TestVizQtViewers2::averageLayoutFigure_paintsScaledClampedCurves()
     auto render = [&widget, &figure]() {
         mne::viz::Canvas canvas(120, 60);
         canvas.translate(60, 30);
-        figure->average_layout().draw(canvas, toSceneFont(widget.font()));
+        figure->average_layout().draw(canvas, to_scene_font(widget.font()));
         QImage image(120, 60, QImage::Format_RGB32);
         image.fill(Qt::white);
         QPainter painter(&image);
-        paintScene(painter, canvas.display_list(), widget.font());
+        paint_scene(painter, canvas.display_list(), widget.font());
         return image;
     };
     // Antialiased one-pixel lines fall between pixels and show at half intensity
@@ -2967,7 +2967,7 @@ void TestVizQtViewers2::averageLayoutFigure_paintsScaledClampedCurves()
     image = render();
     const QList<int> gray = rowsWhere(image, 45, isGray);
     QVERIFY2(!gray.isEmpty() && std::abs(gray.first() - 45) <= 1, qPrintable(QString::number(gray.value(0, -1))));
-    figure->set_signal_color(toSceneColor(Qt::green));
+    figure->set_signal_color(to_scene_color(Qt::green));
     image = render();
     QVERIFY(!rowsWhere(image, 45, [](QRgb c) { return qGreen(c) > 100 && qRed(c) < qGreen(c) - 50 && qBlue(c) < qGreen(c) - 50; }).isEmpty());
 
@@ -3790,7 +3790,7 @@ void TestVizQtViewers2::rtRawBrowser_inSurfaceView()
     image.fill(Qt::transparent);
     {
         QPainter painter(&image);
-        paintScene(painter, figure, view.font());
+        paint_scene(painter, figure, view.font());
     }
     bool cursorDrawn = false;
     for (int x = 78; x <= 82; ++x) {

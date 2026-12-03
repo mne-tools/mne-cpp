@@ -29,7 +29,7 @@ using namespace mne::viz::qt;
 
 SensorStreamManager::SensorStreamManager(QObject* parent)
 : QObject(parent)
-, viz::SensorStreamSession(queuedDispatcher(this))
+, viz::SensorStreamSession(queued_dispatcher(this))
 {
     // The dispatcher delivers on this object's thread, so the callbacks emit directly
     setColorsAvailableCallback([this](const std::string& surfaceKey, const std::vector<uint32_t>& colors) { emit colorsAvailable(surfaceKey, colors); });

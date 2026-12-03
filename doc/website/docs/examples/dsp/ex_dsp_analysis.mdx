@@ -227,15 +227,15 @@ int main(int argc, char* argv[])
     PeakFinderParams params;
     params.dMinHeight = 0.5; // like scipy.signal.find_peaks(height=0.5, distance=30)
     params.iMinDistance = 30;
-    const std::vector<std::pair<int, double>> peaks = peakFinder(wave, params); // (sample, value), sorted by sample
-    const VectorXd prominence = peakProminences(wave, {2, 9, 15});
+    const std::vector<std::pair<int, double>> peaks = peak_finder(wave, params); // (sample, value), sorted by sample
+    const VectorXd prominence = peak_prominences(wave, {2, 9, 15});
     //! [peak_finder_usage]
     PeakFinderParams byProminence;
     byProminence.dProminence = 0.5;
     PeakFinderParams byDistance;
     byDistance.iMinDistance = 10;
-    ok &= expect(indices(peaks) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peakFinder(wave, byProminence)) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peakFinder(wave, byDistance)) == std::vector<int>({9, 22, 37, 51, 64, 79, 92, 114, 128, 141, 156, 170, 183, 198}) && (prominence - Vector3d(0.18086696, 1.298166714, 0.289199146)).cwiseAbs().maxCoeff() < 1e-8,
-                 "peakFinder (height, distance, prominence) and peakProminences match scipy");
+    ok &= expect(indices(peaks) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byProminence)) == std::vector<int>({9, 51, 92, 128, 170}) && indices(peak_finder(wave, byDistance)) == std::vector<int>({9, 22, 37, 51, 64, 79, 92, 114, 128, 141, 156, 170, 183, 198}) && (prominence - Vector3d(0.18086696, 1.298166714, 0.289199146)).cwiseAbs().maxCoeff() < 1e-8,
+                 "peak_finder (height, distance, prominence) and peak_prominences match scipy");
 
     // a and b share a 1/128 envelope; c has its own 1/50 envelope
     MatrixXd envelopeSignals(3, 256);
@@ -260,8 +260,8 @@ int main(int argc, char* argv[])
     basis.col(2) << 1.0 / std::sqrt(6.0), -2.0 / std::sqrt(6.0), 1.0 / std::sqrt(6.0);
 
     //! [sphara_projector_usage]
-    const VectorXi channels = (VectorXi(3) << 1, 3, 5).finished();         // rows the basis belongs to
-    const MatrixXd projector = makeSpharaProjector(basis, channels, 6, 1); // keep the first basis function
+    const VectorXi channels = (VectorXi(3) << 1, 3, 5).finished();           // rows the basis belongs to
+    const MatrixXd projector = make_sphara_projector(basis, channels, 6, 1); // keep the first basis function
     //! [sphara_projector_usage]
     VectorXd sample(6);
     sample << 7.0, 1.0, 7.0, 2.0, 7.0, 6.0;
@@ -274,15 +274,15 @@ int main(int argc, char* argv[])
     MatrixXd waveforms(2, 4);
     waveforms << 1.0, 2.0, 3.0, 4.0,
         -1.0, 0.0, 1.0, 0.0;
-    const mne::SourceEstimate stc = simulateStcFromWaveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
+    const mne::SourceEstimate stc = simulate_stc_from_waveforms(waveforms, (VectorXi(2) << 101, 104).finished(), vertices, 0.0f, 0.01f);
 
     SimulateSTCParams gaussians; // one Gaussian bump per active vertex, seeded
     gaussians.sfreq = 200.0f;
     gaussians.duration = 0.5f;
-    const mne::SourceEstimate random = simulateStc((VectorXi(1) << 102).finished(), vertices, gaussians);
+    const mne::SourceEstimate random = simulate_stc((VectorXi(1) << 102).finished(), vertices, gaussians);
     //! [simulate_stc_usage]
     ok &= expect(stc.data.rows() == 5 && stc.data.row(1) == waveforms.row(0) && stc.data.row(4) == waveforms.row(1) && stc.data.row(0).isZero() && std::fabs(stc.tstep - 0.01f) < 1e-7f && random.data.cols() == 100 && std::fabs(random.data.row(2).maxCoeff() - 1.0) < 0.01 && random.data.row(0).isZero(),
-                 "simulateStcFromWaveforms places rows on their vertices; simulateStc draws a unit Gaussian bump");
+                 "simulate_stc_from_waveforms places rows on their vertices; simulate_stc draws a unit Gaussian bump");
 
     const viz::FontTextMetrics metrics(viz::FontLibrary::shared());
     const viz::Font font{"", 0.0, 13.0};
@@ -300,12 +300,12 @@ int main(int argc, char* argv[])
     spectra.set_y_label("PSD (unit\u00b2/Hz)");
     spectra.add_series(values(freqs), values(psd), "original");
     spectra.add_series(values(freqs), values(lowPassed.matPsd.row(0).head(shown)), "20 Hz FIR low-pass", viz::Color{230, 120, 0});
-    std::string peakLabel = "peakFinder";
-    for (const auto& [bin, power] : peakFinder(psd.transpose(), onSpectrum)) {
+    std::string peakLabel = "peak_finder";
+    for (const auto& [bin, power] : peak_finder(psd.transpose(), onSpectrum)) {
         spectra.add_series({freqs(bin), freqs(bin)}, {0.0, power}, std::exchange(peakLabel, std::string()), viz::Color{200, 0, 0}, viz::LineStyle::Dash);
     }
     viz::FigureWriter::save(spectra.render(900, 480, metrics, font), "welch_peaks",
-                            "Welch PSD of the two tones with the peaks peakFinder detects at 10 and 40 Hz (red); the 20 Hz FIR low-pass keeps 10 Hz and removes 40 Hz.");
+                            "Welch PSD of the two tones with the peaks peak_finder detects at 10 and 40 Hz (red); the 20 Hz FIR low-pass keeps 10 Hz and removes 40 Hz.");
 
     // Envelope correlation of the three signals, plain and orthogonalized, side by side
     viz::DisplayList matrices{900, 450, viz::Color::white(), {}};

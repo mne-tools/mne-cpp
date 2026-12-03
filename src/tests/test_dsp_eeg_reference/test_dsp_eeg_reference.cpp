@@ -124,7 +124,7 @@ private slots:
         MatrixXd data = makeTestData();
 
         // EEG mean = (10 + 20 + 30) / 3 = 20
-        setEegReference(data, info);
+        set_eeg_reference(data, info);
 
         // EEG1: 10 - 20 = -10
         QVERIFY(data.row(0).isApprox(RowVectorXd::Constant(10, -10.0), 1e-10));
@@ -143,7 +143,7 @@ private slots:
         Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
-        setEegReference(data, info);
+        set_eeg_reference(data, info);
 
         // MEG channels unchanged
         QVERIFY(data.row(3).isApprox(RowVectorXd::Constant(10, 100.0), 1e-10));
@@ -160,7 +160,7 @@ private slots:
         MatrixXd data = makeTestData();
 
         // Re-reference to EEG2 (value 20)
-        setEegReference(data, info, StringList{"EEG2"});
+        set_eeg_reference(data, info, StringList{"EEG2"});
 
         // EEG1: 10 - 20 = -10
         QVERIFY(data.row(0).isApprox(RowVectorXd::Constant(10, -10.0), 1e-10));
@@ -182,7 +182,7 @@ private slots:
         MatrixXd data = makeTestData();
 
         // Re-reference to mean of EEG1 and EEG3: (10+30)/2 = 20
-        setEegReference(data, info, StringList{"EEG1", "EEG3"});
+        set_eeg_reference(data, info, StringList{"EEG1", "EEG3"});
 
         // EEG1: 10 - 20 = -10
         QVERIFY(data.row(0).isApprox(RowVectorXd::Constant(10, -10.0), 1e-10));
@@ -194,14 +194,14 @@ private slots:
 
     //=========================================================================================================
     /**
-     * @brief addReferenceChannels adds zero rows and updates info.
+     * @brief add_reference_channels adds zero rows and updates info.
      */
     void testAddReferenceChannels()
     {
         Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
-        addReferenceChannels(data, info, StringList{"REF1", "REF2"});
+        add_reference_channels(data, info, StringList{"REF1", "REF2"});
 
         // Data should have 7 rows now
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(7));
@@ -227,7 +227,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * @brief setBipolarReference computes anode - cathode.
+     * @brief set_bipolar_reference computes anode - cathode.
      */
     void testBipolarReference()
     {
@@ -235,10 +235,10 @@ private slots:
         MatrixXd data = makeTestData();
 
         // EEG1 - EEG2: 10 - 20 = -10
-        setBipolarReference(data, info,
-                            StringList{"EEG1"},
-                            StringList{"EEG2"},
-                            false);
+        set_bipolar_reference(data, info,
+                              StringList{"EEG1"},
+                              StringList{"EEG2"},
+                              false);
 
         // With dropOriginals=false, original rows are kept plus one bipolar row
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(6));
@@ -253,7 +253,7 @@ private slots:
 
     //=========================================================================================================
     /**
-     * @brief setBipolarReference with dropOriginals removes anode/cathode channels.
+     * @brief set_bipolar_reference with dropOriginals removes anode/cathode channels.
      */
     void testBipolarReferenceDropOriginals()
     {
@@ -261,10 +261,10 @@ private slots:
         MatrixXd data = makeTestData();
 
         // EEG1 - EEG2 with drop originals
-        setBipolarReference(data, info,
-                            StringList{"EEG1"},
-                            StringList{"EEG2"},
-                            true);
+        set_bipolar_reference(data, info,
+                              StringList{"EEG1"},
+                              StringList{"EEG2"},
+                              true);
 
         // 5 original - 2 dropped + 1 bipolar = 4 rows
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(4));
@@ -285,17 +285,17 @@ private slots:
 
     //=========================================================================================================
     /**
-     * @brief setBipolarReference with dropOriginals=false keeps originals.
+     * @brief set_bipolar_reference with dropOriginals=false keeps originals.
      */
     void testBipolarReferencekeepOriginals()
     {
         Info info = makeTestInfo();
         MatrixXd data = makeTestData();
 
-        setBipolarReference(data, info,
-                            StringList{"EEG2"},
-                            StringList{"EEG3"},
-                            false);
+        set_bipolar_reference(data, info,
+                              StringList{"EEG2"},
+                              StringList{"EEG3"},
+                              false);
 
         // 5 original + 1 bipolar = 6 rows
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(6));
@@ -324,7 +324,7 @@ private slots:
         info.bads.push_back("EEG3");
 
         // Average ref should use only EEG1 and EEG2: (10 + 20) / 2 = 15
-        setEegReference(data, info);
+        set_eeg_reference(data, info);
 
         // EEG1: 10 - 15 = -5
         QVERIFY(data.row(0).isApprox(RowVectorXd::Constant(10, -5.0), 1e-10));
@@ -390,13 +390,13 @@ private slots:
                 data(k, t) = std::sin(t + k) * (k + 1);
 
         if (op == "addref")
-            addReferenceChannels(data, info, {"REF"});
+            add_reference_channels(data, info, {"REF"});
         else if (op == "bipolar")
-            setBipolarReference(data, info, {"E1", "E2"}, {"E2", "E4"});
+            set_bipolar_reference(data, info, {"E1", "E2"}, {"E2", "E4"});
         else if (op == "bipolarkeep")
-            setBipolarReference(data, info, {"E1"}, {"E4"}, false);
+            set_bipolar_reference(data, info, {"E1"}, {"E4"}, false);
         else
-            setEegReference(data, info, toStd(op.split(',')));
+            set_eeg_reference(data, info, toStd(op.split(',')));
 
         QCOMPARE(info.ch_names, toStd(names));
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(expected.size()));
@@ -418,9 +418,9 @@ private slots:
         MatrixXd data = makeTestData();
         const MatrixXd orig = data;
 
-        setEegReference(data, info, {}, true);
-        setEegReference(data, info, {}, true);
-        setEegReference(data, info, {"EEG1"}, true);
+        set_eeg_reference(data, info, {}, true);
+        set_eeg_reference(data, info, {}, true);
+        set_eeg_reference(data, info, {"EEG1"}, true);
 
         QCOMPARE(data, orig);
         QCOMPARE(info.projs.size(), 1);
@@ -443,14 +443,14 @@ private slots:
         MatrixXd data(0, 0);
 
         // Should not crash
-        setEegReference(data, info);
+        set_eeg_reference(data, info);
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(0));
         QCOMPARE(data.cols(), static_cast<Eigen::Index>(0));
 
-        addReferenceChannels(data, info, StringList{});
+        add_reference_channels(data, info, StringList{});
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(0));
 
-        setBipolarReference(data, info, StringList{}, StringList{});
+        set_bipolar_reference(data, info, StringList{}, StringList{});
         QCOMPARE(data.rows(), static_cast<Eigen::Index>(0));
     }
 };

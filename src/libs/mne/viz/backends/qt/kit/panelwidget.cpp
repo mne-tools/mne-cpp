@@ -93,7 +93,7 @@ PanelWidget::~PanelWidget()
 
 void PanelWidget::setTheme(const viz::Theme& theme)
 {
-    applyTheme(this, theme);
+    apply_theme(this, theme);
     m_formPanel->setTheme(theme);
     if (m_figureViewport) {
         m_figureViewport->setTheme(theme);

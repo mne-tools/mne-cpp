@@ -13,7 +13,7 @@
  * derived from it by a linear model anchored at one sample, with an estimated rate correction, the
  * device pipeline delay (ADC group delay, DAC/RF output latency) and a stated uncertainty. Closed-loop
  * code maps an input sample to the output sample that is emitted at the same physical time with
- * mapSample().
+ * map_sample().
  */
 
 #ifndef ACQ_CLOCK_MODEL_H
@@ -104,7 +104,7 @@ struct ClockModel
 /**
  * Maps a sample of one stream to the sample of another stream at the same physical time through host
  * time, so the result carries both clocks' uncertainty. Use it across clock domains (EEG -> TMS on a
- * different device); within one domain use the sample-exact mapSampleExact() of stream_timebase.h.
+ * different device); within one domain use the sample-exact map_sample_exact() of stream_timebase.h.
  *
  * @param[in] from     Clock model of the stream @p sample belongs to.
  * @param[in] to       Clock model of the target stream.
@@ -112,8 +112,8 @@ struct ClockModel
  *
  * @return Sample index in @p to.
  */
-[[nodiscard]] inline std::uint64_t mapSample(const ClockModel& from, const ClockModel& to,
-                                             std::uint64_t sample) noexcept
+[[nodiscard]] inline std::uint64_t map_sample(const ClockModel& from, const ClockModel& to,
+                                              std::uint64_t sample) noexcept
 {
     return to.sampleAt(from.physicalNs(sample));
 }

@@ -29,7 +29,7 @@ GATE_COMMANDS = [
     "validate_test_inventory.py", "extract_setup_commands.py --check", "gap_analysis.py --check",
     "audit_dependencies.py --check", "audit_maintainability.py --ceilings", "scripts.license_headers.validate",
     "check_fixtures.py --check", "generate_quality_report.py --check", "actionlint",
-    "check_duplicate_symbols.py --classes", "audit_reachability.py --check",
+    "check_duplicate_symbols.py --classes", "check_free_functions.py", "audit_reachability.py --check",
 ]
 
 

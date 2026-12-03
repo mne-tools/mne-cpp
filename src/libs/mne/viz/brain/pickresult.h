@@ -128,7 +128,7 @@ struct VIZSHARED_EXPORT PickResult
  * @param[in] r   Pick result to test.
  * @return True iff the pick reports a hit (`kind != None`).
  */
-inline bool isHit(const PickResult& r) noexcept
+inline bool is_hit(const PickResult& r) noexcept
 {
     return r.kind != PickKind::None;
 }

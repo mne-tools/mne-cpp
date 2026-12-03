@@ -96,7 +96,7 @@ inline constexpr std::string_view kRhInflated = "rh_inflated";
  * @param[in] uiType   UI-facing type string.
  * @return              Corresponding object key, or empty string if unknown.
  */
-inline std::string sensorTypeToObjectKey(std::string_view uiType)
+inline std::string sensor_type_to_object_key(std::string_view uiType)
 {
     static const std::unordered_map<std::string_view, std::string_view> map = {
         {"MEG", "sens_meg"},
@@ -122,7 +122,7 @@ inline std::string sensorTypeToObjectKey(std::string_view uiType)
  * @param[in] parentText   Text of the parent tree item.
  * @return                 Key prefix string.
  */
-inline std::string sensorParentToKeyPrefix(std::string_view parentText)
+inline std::string sensor_parent_to_key_prefix(std::string_view parentText)
 {
     if (parentText.contains("MEG/Grad"))
         return "sens_meg_grad_";

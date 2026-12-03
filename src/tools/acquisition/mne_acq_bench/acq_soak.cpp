@@ -607,7 +607,7 @@ public:
         const SampleStream stream = device->stream();
         const std::shared_ptr<const StreamInfo> info = stream.info();
         m_result.channels = info->channelCount();
-        m_sampleBytes = bytesPerSample(info->format);
+        m_sampleBytes = bytes_per_sample(info->format);
         m_frames.resize(kMaxView * info->frameBytes());
         m_capacity = stream.stats().capacitySamples;
         auto reader = stream.reader(StreamReader::ReadMode::Lossless);
@@ -855,7 +855,7 @@ std::unique_ptr<Oracle> oracleOf(const std::string& source, const SourcePlan& pl
         }
         return std::make_unique<PayloadOracle>(info.channelCount());
     }
-    const std::size_t sampleBytes = bytesPerSample(info.format);
+    const std::size_t sampleBytes = bytes_per_sample(info.format);
     auto oracle = source == "synthetic" ? SessionOracle::open(plan.referenceUri, sampleBytes, info.frameBytes())
                                         : FileOracle::open(plan.referenceUri, sampleBytes, info.frameBytes());
     if (!oracle) {

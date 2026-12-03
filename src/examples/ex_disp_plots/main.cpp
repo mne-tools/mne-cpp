@@ -103,8 +103,8 @@ QImage renderFigure(const Figure& figure)
     const QFont font;
     const QtTextMetrics metrics(font);
     viz::Canvas canvas(image.width(), image.height());
-    figure.draw(canvas, metrics, toSceneFont(font));
-    paintScene(painter, canvas.display_list(), font);
+    figure.draw(canvas, metrics, to_scene_font(font));
+    paint_scene(painter, canvas.display_list(), font);
     return image;
 }
 
@@ -121,12 +121,12 @@ int main(int argc, char* argv[])
     const QRgb steelBlue = qRgb(70, 130, 180);
 
     //! [colormap_usage]
-    const QRgb low = toQColor(map_color("Viridis", 0.0)).rgba(); // v in [0, 1]
-    const QRgb mid = toQColor(map_color("Viridis", 0.5)).rgba();
-    const QRgb jet = toQColor(map_color(Colormap::Jet, 0.25)).rgba();
+    const QRgb low = to_qcolor(map_color("Viridis", 0.0)).rgba(); // v in [0, 1]
+    const QRgb mid = to_qcolor(map_color("Viridis", 0.5)).rgba();
+    const QRgb jet = to_qcolor(map_color(Colormap::Jet, 0.25)).rgba();
     //! [colormap_usage]
     // matplotlib.colormaps["viridis"](0, 0.5, 1) and ["jet"](0.25, 0.5), ["cool"](0.5); bone is MNE-C's piecewise ramp, not matplotlib's
-    ok &= expect(close(low, qRgb(68, 1, 84), 1) && close(mid, qRgb(33, 145, 140), 1) && close(toQColor(map_color("Viridis", 1.0)).rgba(), qRgb(253, 231, 37), 1) && close(jet, qRgb(0, 128, 255), 1) && close(toQColor(map_color(Colormap::Jet, 0.5)).rgba(), qRgb(125, 255, 122), 5) && close(toQColor(map_color(Colormap::Cool, 0.5)).rgba(), qRgb(128, 127, 255), 1),
+    ok &= expect(close(low, qRgb(68, 1, 84), 1) && close(mid, qRgb(33, 145, 140), 1) && close(to_qcolor(map_color("Viridis", 1.0)).rgba(), qRgb(253, 231, 37), 1) && close(jet, qRgb(0, 128, 255), 1) && close(to_qcolor(map_color(Colormap::Jet, 0.5)).rgba(), qRgb(125, 255, 122), 5) && close(to_qcolor(map_color(Colormap::Cool, 0.5)).rgba(), qRgb(128, 127, 255), 1),
                  "Colormap viridis, jet and cool match matplotlib to 1-5 levels");
 
     //! [bar_usage]
@@ -231,7 +231,7 @@ int main(int argc, char* argv[])
     TimeFrequencyPlot tfPlot(tf, 100.0, 0.0, 50.0, Jet);
     //! [tf_plot_usage]
     const QImage tfImage = render(tfPlot);
-    ok &= expect(countColor(tfImage, toQColor(map_color(Colormap::Jet, 1.0)).rgba(), 10) > 100 && countColor(tfImage, toQColor(map_color(Colormap::Jet, 0.0)).rgba(), 10) > countColor(tfImage, toQColor(map_color(Colormap::Jet, 1.0)).rgba(), 10),
+    ok &= expect(countColor(tfImage, to_qcolor(map_color(Colormap::Jet, 1.0)).rgba(), 10) > 100 && countColor(tfImage, to_qcolor(map_color(Colormap::Jet, 0.0)).rgba(), 10) > countColor(tfImage, to_qcolor(map_color(Colormap::Jet, 1.0)).rgba(), 10),
                  "TimeFrequencyPlot draws the 20-30 Hz band in the top colour over a bottom-colour background");
 
     //! [filter_plot_usage]

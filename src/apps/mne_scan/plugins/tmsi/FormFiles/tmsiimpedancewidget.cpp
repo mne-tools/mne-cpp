@@ -121,7 +121,7 @@ void TMSIImpedanceWidget::updateGraphicScene(const VectorXd& matValue)
         const double impedanceValue = matValue[matIndex];
         const double valueScaledNormalized = (scale * impedanceValue) / (scale * impedanceValue + 1);
 
-        item->setColor(toQColor(map_color(Colormap::Jet, valueScaledNormalized)).rgba());
+        item->setColor(to_qcolor(map_color(Colormap::Jet, valueScaledNormalized)).rgba());
         item->setImpedanceValue(impedanceValue);
     }
 
@@ -150,7 +150,7 @@ void TMSIImpedanceWidget::initGraphicScene()
 
 void TMSIImpedanceWidget::addElectrodeItem(const QString& electrodeName, QVector2D position)
 {
-    TMSIElectrodeItem* item = new TMSIElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(toQColor(map_color(Colormap::Jet, 1)).rgba()), m_qmElectrodeNameIndex[electrodeName]);
+    TMSIElectrodeItem* item = new TMSIElectrodeItem(electrodeName, QPointF(position.x(), position.y()), QColor(to_qcolor(map_color(Colormap::Jet, 1)).rgba()), m_qmElectrodeNameIndex[electrodeName]);
     item->setPos(QPointF(position.x(), position.y()));
     m_qGScene->addItem(item);
 }

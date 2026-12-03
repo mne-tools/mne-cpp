@@ -10,7 +10,7 @@
  * @brief    The QPainter backend of mne_scene: draws display lists and measures text with Qt's fonts.
  *
  * Widgets keep their figures as Qt-free mne::viz models, build a display list in paintEvent() with
- * QtTextMetrics and draw it with paintScene(). The same models render to SVG or PNG without Qt.
+ * QtTextMetrics and draw it with paint_scene(). The same models render to SVG or PNG without Qt.
  */
 
 #ifndef DISP_SCENEPAINTER_H
@@ -49,7 +49,7 @@ namespace mne::viz::qt
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT void paintScene(QPainter& painter, const viz::DisplayList& list, const QFont& baseFont);
+VIZQTSHARED_EXPORT void paint_scene(QPainter& painter, const viz::DisplayList& list, const QFont& baseFont);
 
 /**
  * @param[in] font       Scene font.
@@ -59,7 +59,7 @@ VIZQTSHARED_EXPORT void paintScene(QPainter& painter, const viz::DisplayList& li
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT QFont toQFont(const viz::Font& font, const QFont& baseFont);
+VIZQTSHARED_EXPORT QFont to_qfont(const viz::Font& font, const QFont& baseFont);
 
 /**
  * @param[in] font   Qt font.
@@ -68,7 +68,7 @@ VIZQTSHARED_EXPORT QFont toQFont(const viz::Font& font, const QFont& baseFont);
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT viz::Font toSceneFont(const QFont& font);
+VIZQTSHARED_EXPORT viz::Font to_scene_font(const QFont& font);
 
 /**
  * @param[in] color   Qt colour.
@@ -77,7 +77,7 @@ VIZQTSHARED_EXPORT viz::Font toSceneFont(const QFont& font);
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT viz::Color toSceneColor(const QColor& color);
+VIZQTSHARED_EXPORT viz::Color to_scene_color(const QColor& color);
 
 /**
  * @param[in] style   Qt pen style.
@@ -86,7 +86,7 @@ VIZQTSHARED_EXPORT viz::Color toSceneColor(const QColor& color);
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT viz::LineStyle toSceneLineStyle(Qt::PenStyle style);
+VIZQTSHARED_EXPORT viz::LineStyle to_scene_line_style(Qt::PenStyle style);
 
 /**
  * @brief Measures scene text with QFontMetrics, so layouts match what QPainter draws.

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.3.0
  * @date     May, 2026
- * @brief    Tests for fixStimArtifact.
+ * @brief    Tests for fix_stim_artifact.
  */
 
 //=============================================================================================================
@@ -37,7 +37,7 @@ using namespace Eigen;
 
 //=============================================================================================================
 /**
- * @brief Tests for fixStimArtifact function.
+ * @brief Tests for fix_stim_artifact function.
  */
 class TestDspStimArtifact : public QObject
 {
@@ -68,7 +68,7 @@ void TestDspStimArtifact::testLinearInterpolation()
     events << 5, 0, 1;
 
     // sfreq = 1000 Hz, tmin = 0.0, tmax = 0.005 => window [5, 10]
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
 
     // With constant data, linear interpolation between 1.0 and 1.0 should give 1.0
     for (int s = 5; s <= 10; ++s) {
@@ -85,7 +85,7 @@ void TestDspStimArtifact::testLinearInterpolation()
     data(0, 8) = 999.0;
     data(0, 9) = 999.0;
 
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
 
     // Boundary values: data(0,5)=5.0, data(0,10)=10.0 (end boundary taken from original)
     // But wait: data(0,10) was not modified in our setup (still 10.0)
@@ -108,7 +108,7 @@ void TestDspStimArtifact::testZeroPadding()
     MatrixXi events(1, 3);
     events << 5, 0, 1;
 
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Window);
 
     // Samples [5..10] should be zero
     for (int s = 5; s <= 10; ++s) {
@@ -131,7 +131,7 @@ void TestDspStimArtifact::testEventIdFilter()
         20, 0, 2;
 
     // Only process event id 2
-    fixStimArtifact(data, events, 1000.0, 2, 0.0, 0.003, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, 2, 0.0, 0.003, StimArtifactMode::Window);
 
     // Event at sample 5 (id=1) should be untouched
     QCOMPARE(data(0, 5), 1.0);
@@ -157,7 +157,7 @@ void TestDspStimArtifact::testAllEvents()
         20, 0, 2;
 
     // eventId = -1 processes all events
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.002, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.002, StimArtifactMode::Window);
 
     // Both windows should be zeroed: [5..7] and [20..22]
     QCOMPARE(data(0, 5), 0.0);
@@ -185,7 +185,7 @@ void TestDspStimArtifact::testNegativeTmin()
     events << 10, 0, 1;
 
     // tmin = -0.003, tmax = 0.002 => offsets: -3..+2 => window [7..12]
-    fixStimArtifact(data, events, 1000.0, -1, -0.003, 0.002, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, -0.003, 0.002, StimArtifactMode::Window);
 
     QCOMPARE(data(0, 6), 1.0); // before window
     for (int s = 7; s <= 12; ++s) {
@@ -205,7 +205,7 @@ void TestDspStimArtifact::testBoundaryClamp()
     MatrixXi events(1, 3);
     events << 2, 0, 1;
 
-    fixStimArtifact(data, events, 1000.0, -1, -0.005, 0.003, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, -0.005, 0.003, StimArtifactMode::Window);
 
     for (int s = 0; s <= 5; ++s) {
         QCOMPARE(data(0, s), 0.0);
@@ -217,7 +217,7 @@ void TestDspStimArtifact::testBoundaryClamp()
     MatrixXi events2(1, 3);
     events2 << 8, 0, 1;
 
-    fixStimArtifact(data, events2, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Window);
+    fix_stim_artifact(data, events2, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Window);
 
     QCOMPARE(data(0, 7), 1.0);
     QCOMPARE(data(0, 8), 0.0);
@@ -236,7 +236,7 @@ void TestDspStimArtifact::testMultipleEvents()
         20, 0, 1,
         35, 0, 1;
 
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.003, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.003, StimArtifactMode::Window);
 
     // Windows: [5..8], [20..23], [35..38]
     auto verifyWindow = [&](int start, int end) {
@@ -264,7 +264,7 @@ void TestDspStimArtifact::testEmptyEvents()
 
     MatrixXi events(0, 3);
 
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
 
     QVERIFY(data.isApprox(dataCopy));
 }
@@ -280,7 +280,7 @@ void TestDspStimArtifact::testSingleSampleWindow()
 
     // tmin == tmax => iMinOffset == iMaxOffset => iEnd == iStart => window skipped (iEnd <= iStart)
     MatrixXd dataCopy = data;
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.0, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.0, StimArtifactMode::Window);
 
     // Data should be unchanged since window has zero width
     QVERIFY(data.isApprox(dataCopy));
@@ -300,7 +300,7 @@ void TestDspStimArtifact::testMultiChannel()
     events << 10, 0, 1;
 
     // Window mode: [10..15]
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Window);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Window);
 
     // All channels should be zeroed in the window
     for (int ch = 0; ch < 3; ++ch) {
@@ -330,7 +330,7 @@ void TestDspStimArtifact::testMultiChannel()
         }
     }
 
-    fixStimArtifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
+    fix_stim_artifact(data, events, 1000.0, -1, 0.0, 0.005, StimArtifactMode::Linear);
 
     // Verify linear interpolation for each channel
     for (int ch = 0; ch < 3; ++ch) {

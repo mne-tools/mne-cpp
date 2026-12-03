@@ -117,7 +117,7 @@ bool writeFixture(const QString& path, fiff_int_t type, fiff_int_t lastType = -1
     stim.kind = StreamChannelKind::Stim;
     stim.unit = StreamUnit::None;
     stream.channels.push_back(stim);
-    auto info = toInfo(stream);
+    auto info = to_info(stream);
     if (!info) {
         return false;
     }
@@ -415,7 +415,7 @@ void TestAcqFiffReplay::rejectsBadUris()
     const StreamError notFound = AcquisitionDevice::open(uriOf(QString::fromStdString(missing))).error();
     const std::string expected = "fiff://" + missing + ": no such file";
     QVERIFY(notFound.context() == expected);
-    QVERIFY(notFound.text().starts_with(acqErrorInfo(StreamErrorCode::DeviceNotFound).message));
+    QVERIFY(notFound.text().starts_with(stream_error_info(StreamErrorCode::DeviceNotFound).message));
     QCOMPARE(code(uriOf(m_float, "start=0.25")), StreamErrorCode::InvalidParameter);
     QCOMPARE(code(uriOf(m_float, "stim=STI%20999")), StreamErrorCode::InvalidParameter);
     QCOMPARE(code(uriOf(m_float, "speed=0")), StreamErrorCode::InvalidParameter);

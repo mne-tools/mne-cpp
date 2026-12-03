@@ -370,12 +370,12 @@ void NetworkObject::buildNodeInstances()
         float scaleFactor = (static_cast<float>(degree) / static_cast<float>(iMaxDegree)) * (0.005f - 0.0006f) + 0.0006f;
 
         InstanceData inst;
-        storeMatrix(modelMatrix(vert, Eigen::Quaternionf::Identity(), Eigen::Vector3f::Constant(scaleFactor)), inst.model);
+        store_matrix(model_matrix(vert, Eigen::Quaternionf::Identity(), Eigen::Vector3f::Constant(scaleFactor)), inst.model);
 
         // Color: colormap-based or fixed
         if (vizInfo.coloring == NetworkStyle::Coloring::colormap) {
             float normalized = static_cast<float>(degree) / static_cast<float>(iMaxDegree);
-            storeColor(map_color(colormap, normalized), inst.color);
+            store_color(map_color(colormap, normalized), inst.color);
             inst.color[3] = std::pow(normalized, 4.0f);
         } else {
             inst.color[0] = vizInfo.node_color[0] / 255.0f;
@@ -439,12 +439,12 @@ void NetworkObject::buildEdgeInstances()
         float edgeRadius = 0.0001f + normalizedWeight * 0.0009f;
 
         InstanceData inst;
-        storeMatrix(segmentMatrix(vStart, vEnd, edgeRadius), inst.model);
+        store_matrix(segment_matrix(vStart, vEnd, edgeRadius), inst.model);
 
         // Color
         if (vizInfo.coloring == NetworkStyle::Coloring::colormap) {
             float normalized = (dMaxWeight != 0.0) ? static_cast<float>(std::fabs(dWeight / dMaxWeight)) : 0.0f;
-            storeColor(map_color(colormap, normalized), inst.color);
+            store_color(map_color(colormap, normalized), inst.color);
             inst.color[3] = std::pow(normalized, 1.5f);
         } else {
             inst.color[0] = vizInfo.edge_color[0] / 255.0f;

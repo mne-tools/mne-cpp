@@ -55,12 +55,12 @@ using namespace mne;
 namespace
 {
 
-std::array<float, 3> toArray(const QVector3D& v)
+std::array<float, 3> to_array(const QVector3D& v)
 {
     return {v.x(), v.y(), v.z()};
 }
 
-std::array<float, 4> toArray(const QQuaternion& q)
+std::array<float, 4> to_array(const QQuaternion& q)
 {
     return {q.scalar(), q.x(), q.y(), q.z()};
 }
@@ -257,7 +257,7 @@ void TestPolhemusCoregistration::defaultsAndConfiguration()
     QCOMPARE(coreg.probe_station(), 7);
 
     const QVector3D tipOffset(0.001f, -0.002f, 0.003f);
-    coreg.set_pen_tip_offset(toArray(tipOffset));
+    coreg.set_pen_tip_offset(to_array(tipOffset));
     coreg.set_tip_offset_enabled(true);
     QCOMPARE(toQt(coreg.pen_tip_offset()), tipOffset);
     QVERIFY(coreg.tip_offset_enabled());
@@ -268,7 +268,7 @@ void TestPolhemusCoregistration::defaultsAndConfiguration()
 
     const QVector3D trackerOffset(0.01f, 0.02f, -0.03f);
     const QQuaternion trackerRotation = QQuaternion::fromAxisAndAngle(QVector3D(0, 0, 1), 25.0f);
-    coreg.set_tracker_to_device_offset(toArray(trackerOffset), toArray(trackerRotation));
+    coreg.set_tracker_to_device_offset(to_array(trackerOffset), to_array(trackerRotation));
     QCOMPARE(toQt(coreg.tracker_to_device_translation()), trackerOffset);
     QCOMPARE(toQt(coreg.tracker_to_device_rotation()), trackerRotation);
 
@@ -295,7 +295,7 @@ void TestPolhemusCoregistration::liveDataOperationsRequireSamples()
     float correctionDeg = -1.0f;
     QVERIFY(!optical_ray_in_world(coreg, origin, direction));
     QVERIFY(!optical_up_in_world(coreg, up));
-    QVERIFY(!coreg.apply_optical_axis_fine_adjust(toArray(QVector3D(0.0f, 0.0f, 1.0f)), correctionDeg));
+    QVERIFY(!coreg.apply_optical_axis_fine_adjust(to_array(QVector3D(0.0f, 0.0f, 1.0f)), correctionDeg));
 
     coreg.clear_optical_calib_samples();
     coreg.clear_objective_center();
@@ -324,7 +324,7 @@ void TestPolhemusCoregistration::pivotAndRegistrationReset()
     QCOMPARE(coreg.pivot_sample_count(), 0);
     QCOMPARE(events.pivot_states, 2);
 
-    coreg.set_model_vertex(toArray(QVector3D(0.0f, 0.1f, 0.1f)));
+    coreg.set_model_vertex(to_array(QVector3D(0.0f, 0.1f, 0.1f)));
     QVERIFY(coreg.has_model_vertex());
     coreg.reset_registration();
     QVERIFY(!coreg.registration_valid());
@@ -574,7 +574,7 @@ void TestPolhemusCoregistration::sessionState_namesTheFiducials()
     for (const auto& [id, pos] : {std::pair{FiducialId::LPA, lpa}, std::pair{FiducialId::NAS, nas}, std::pair{FiducialId::RPA, rpa}}) {
         feed(coreg, 1, pos, QQuaternion());
         QVERIFY(coreg.capture_current_pen_position_as_fiducial(id));
-        coreg.set_model_fiducial(id, toArray(pos));
+        coreg.set_model_fiducial(id, to_array(pos));
     }
     const JSONObject saved = coreg.session_state();
     for (const auto& [name, pos] : {std::pair{"LPA", lpa}, std::pair{"NAS", nas}, std::pair{"RPA", rpa}}) {
@@ -624,7 +624,7 @@ void TestPolhemusCoregistration::sessionState_roundTrip()
 
 void TestPolhemusCoregistration::feed(PolhemusCoregistration& coreg, int station, const QVector3D& pos, const QQuaternion& ori)
 {
-    coreg.on_pose(station, toArray(pos), toArray(ori));
+    coreg.on_pose(station, to_array(pos), to_array(ori));
 }
 
 //=============================================================================================================
@@ -637,7 +637,7 @@ void TestPolhemusCoregistration::liveTracking_stationsMirrorTipAndGimbalGuard()
     // Tracker (station 2): device_to_world = T(pos) R(ori) T(offset) R(offsetRot)
     const QQuaternion tracker_ori = QQuaternion::fromAxisAndAngle(QVector3D(0, 0, 1), 30.0f);
     const QQuaternion offsetRot = QQuaternion::fromAxisAndAngle(QVector3D(1, 0, 0), 90.0f);
-    coreg.set_tracker_to_device_offset(std::array<float, 3>{0.01f, 0.0f, 0.0f}, toArray(offsetRot));
+    coreg.set_tracker_to_device_offset(std::array<float, 3>{0.01f, 0.0f, 0.0f}, to_array(offsetRot));
     feed(coreg, 2, QVector3D(0.1f, 0.2f, 0.3f), tracker_ori);
     QCOMPARE(events.device_poses, 1);
     const QVector3D deviceOrigin = toQt(coreg.device_to_world()).map(QVector3D());
@@ -649,7 +649,7 @@ void TestPolhemusCoregistration::liveTracking_stationsMirrorTipAndGimbalGuard()
     // Pen (station 1): mirrored X/Y, tip offset rotated by the sensor orientation
     const QQuaternion penOri = QQuaternion::fromAxisAndAngle(QVector3D(1, 0, 0), 90.0f);
     coreg.set_axis_mirror(true, true);
-    coreg.set_pen_tip_offset(toArray(QVector3D(0.0f, 0.0f, -0.1f)));
+    coreg.set_pen_tip_offset(to_array(QVector3D(0.0f, 0.0f, -0.1f)));
     coreg.set_tip_offset_enabled(true);
     feed(coreg, 1, QVector3D(0.05f, 0.06f, 0.07f), penOri);
     QVERIFY(coreg.have_live_pen_position());
@@ -702,9 +702,9 @@ void TestPolhemusCoregistration::liveCapture_fiducialsHeadShapeVertexAndButton()
     QCOMPARE(toQt(coreg.pen_vertex()), QVector3D(0.0f, 0.02f, 0.1f));
 
     // The pen button is forwarded only for the pen station, with the tip-adjusted position
-    coreg.on_button(3, toArray(QVector3D(1, 1, 1)), kIdentity);
+    coreg.on_button(3, to_array(QVector3D(1, 1, 1)), kIdentity);
     QCOMPARE(events.button_presses.size(), std::size_t(0));
-    coreg.on_button(1, toArray(QVector3D(0.03f, 0.0f, 0.0f)), kIdentity);
+    coreg.on_button(1, to_array(QVector3D(0.03f, 0.0f, 0.0f)), kIdentity);
     QCOMPARE(events.button_presses.size(), std::size_t(1));
     QCOMPARE(toQt(events.button_presses.front()), QVector3D(0.03f, 0.0f, 0.0f));
 }
@@ -759,7 +759,7 @@ void TestPolhemusCoregistration::pivotCalibration_recoversTipOffset()
     const QVector3D tip(0.1f, 0.2f, 0.05f);
     const QVector3D offset(0.01f, -0.02f, -0.12f);
     coreg.start_pivot_calibration();
-    coreg.on_button(1, toArray(tip), kIdentity);
+    coreg.on_button(1, to_array(tip), kIdentity);
     QCOMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Collecting);
 
     for (int i = 0; i < 14; ++i) {
@@ -774,7 +774,7 @@ void TestPolhemusCoregistration::pivotCalibration_recoversTipOffset()
     QCOMPARE(events.pivot_spans.size(), std::size_t(14));
     QVERIFY(events.pivot_spans.back() > 30.0f);
 
-    coreg.on_button(1, toArray(tip), kIdentity);
+    coreg.on_button(1, to_array(tip), kIdentity);
     QCOMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Done);
     QCOMPARE(events.pivot_done, 1);
     QVERIFY2((toQt(coreg.pen_tip_offset()) - offset).length() < 1e-5f,
@@ -791,23 +791,23 @@ void TestPolhemusCoregistration::pivotCalibration_rejectsTooFewOrSingleAxisSampl
 
     // Fewer than 10 samples
     coreg.start_pivot_calibration();
-    coreg.on_button(1, toArray(QVector3D()), kIdentity);
+    coreg.on_button(1, to_array(QVector3D()), kIdentity);
     for (int i = 0; i < 5; ++i) {
         const QQuaternion r = QQuaternion::fromAxisAndAngle(QVector3D(1, 0, 0), 10.0f * i);
         feed(coreg, 1, -r.rotatedVector(offset), r);
     }
-    coreg.on_button(1, toArray(QVector3D()), kIdentity);
+    coreg.on_button(1, to_array(QVector3D()), kIdentity);
     QCOMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Idle);
 
     // Rotations about the pen's own axis leave tip depth and offset length indistinguishable
     coreg.start_pivot_calibration();
-    coreg.on_button(1, toArray(QVector3D()), kIdentity);
+    coreg.on_button(1, to_array(QVector3D()), kIdentity);
     for (int i = 0; i < 12; ++i) {
         const QQuaternion r = QQuaternion::fromAxisAndAngle(QVector3D(0, 0, 1), 10.0f * i);
         feed(coreg, 1, -r.rotatedVector(offset), r);
     }
     QCOMPARE(coreg.pivot_sample_count(), 12);
-    coreg.on_button(1, toArray(QVector3D()), kIdentity);
+    coreg.on_button(1, to_array(QVector3D()), kIdentity);
     QCOMPARE(coreg.pivot_state(), PolhemusCoregistration::PivotState::Idle);
     QCOMPARE(toQt(coreg.pen_tip_offset()), QVector3D());
 }
@@ -888,15 +888,15 @@ void TestPolhemusCoregistration::opticalCalibration_recoversAxis()
     // Fine adjustment towards a target 2 degrees off the axis, then undo
     const QVector3D tilted = QQuaternion::fromAxisAndAngle(up, 2.0f).rotatedVector(direction);
     float correction = 0.0f;
-    QVERIFY(coreg.apply_optical_axis_fine_adjust(toArray(origin + 0.3f * tilted), correction));
+    QVERIFY(coreg.apply_optical_axis_fine_adjust(to_array(origin + 0.3f * tilted), correction));
     QVERIFY(std::fabs(correction - 2.0f) < 0.01f);
     QVERIFY(coreg.optical_fine_adjust_applied());
     QCOMPARE(coreg.optical_fine_adjust_deg(), correction);
     QVERIFY(optical_ray_in_world(coreg, origin, direction));
     QVERIFY((direction - tilted).length() < 1e-4f);
-    QVERIFY(!coreg.apply_optical_axis_fine_adjust(toArray(origin + 0.3f * QQuaternion::fromAxisAndAngle(up, 20.0f).rotatedVector(direction)), correction));
+    QVERIFY(!coreg.apply_optical_axis_fine_adjust(to_array(origin + 0.3f * QQuaternion::fromAxisAndAngle(up, 20.0f).rotatedVector(direction)), correction));
     QVERIFY(correction > 10.0f);
-    QVERIFY(!coreg.apply_optical_axis_fine_adjust(toArray(origin), correction));
+    QVERIFY(!coreg.apply_optical_axis_fine_adjust(to_array(origin), correction));
     coreg.clear_optical_fine_adjust();
     QVERIFY(!coreg.optical_fine_adjust_applied());
     QVERIFY((toQt(coreg.optical_axis_local()) - axis).length() < 1e-4f);
@@ -921,8 +921,8 @@ void TestPolhemusCoregistration::opticalSession_roundTripAndRestoreReplacesFiduc
     QVector3D origin, direction;
     QVERIFY(optical_ray_in_world(first, origin, direction));
     float correction = 0.0f;
-    QVERIFY(first.apply_optical_axis_fine_adjust(toArray(origin + 0.3f * QQuaternion::fromAxisAndAngle(QVector3D(1, 0, 0), 1.0f).rotatedVector(direction)), correction));
-    first.set_model_vertex(toArray(QVector3D(0.0f, 0.0f, 0.12f)));
+    QVERIFY(first.apply_optical_axis_fine_adjust(to_array(origin + 0.3f * QQuaternion::fromAxisAndAngle(QVector3D(1, 0, 0), 1.0f).rotatedVector(direction)), correction));
+    first.set_model_vertex(to_array(QVector3D(0.0f, 0.0f, 0.12f)));
     feed(first, 1, QVector3D(0.0f, 0.01f, 0.11f), QQuaternion());
     QVERIFY(first.capture_current_pen_position_as_vertex());
     const QVector<std::pair<FiducialId, QVector3D>> fids = {
@@ -1001,7 +1001,7 @@ void TestPolhemusCoregistration::digitizer_feedsTheSimulatedStylusAndTracker()
     },
                             5000));
     // The simulated stylus sweeps a head of 10 cm radius
-    QVERIFY(std::abs(mne::toEigen(coreg.pen_position()).head<2>().norm() - 0.10f) < 1e-3f);
+    QVERIFY(std::abs(mne::to_eigen(coreg.pen_position()).head<2>().norm() - 0.10f) < 1e-3f);
     QVERIFY(QTest::qWaitFor([&] {
         digitizer.poll();
         return stations.size() >= 20;
@@ -1071,7 +1071,7 @@ void TestPolhemusCoregistration::alignSession_transformsFromFiducials()
     QVERIFY((head(lpa) - Eigen::Vector3f(-0.08f, 0.0f, 0.0f)).norm() < 1e-5f);
     QVERIFY((head(nas) - Eigen::Vector3f(0.0f, 0.09f, 0.0f)).norm() < 1e-5f);
     for (const auto& [id, p] : {std::pair{FiducialId::LPA, lpa}, std::pair{FiducialId::NAS, nas}, std::pair{FiducialId::RPA, rpa}}) {
-        points.set_twin_fiducial(id, mne::toArray(Eigen::Vector3f(turn * head(p))));
+        points.set_twin_fiducial(id, mne::to_array(Eigen::Vector3f(turn * head(p))));
     }
     MNEALIGN::AlignTransforms aligned = MNEALIGN::computeAlignment(points);
     const Eigen::Matrix3f rotation = aligned.headToMri.block(0, 0, 3, 3);

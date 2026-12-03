@@ -178,11 +178,11 @@ private slots:
         QVERIFY(!tokens.empty());
 
         // Extract IDs
-        std::vector<int32_t> ids = mne::tokenIds(tokens);
+        std::vector<int32_t> ids = mne::token_ids(tokens);
         QCOMPARE(ids.size(), tokens.size());
 
         // Extract values
-        std::vector<float> vals = mne::tokenValues(tokens);
+        std::vector<float> vals = mne::token_values(tokens);
         QCOMPARE(vals.size(), tokens.size());
     }
 
@@ -240,7 +240,7 @@ private slots:
 
         // Tokenize and reconstruct
         std::vector<SourceToken> tokens = mne::tokenize(stc);
-        SourceEstimate reconstructed = mne::fromTokens(tokens);
+        SourceEstimate reconstructed = mne::from_tokens(tokens);
 
         // Verify basic properties match
         QVERIFY(!reconstructed.empty());

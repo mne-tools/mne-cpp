@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of filterChpi — cHPI signal removal by notch filtering.
+ * @brief    Implementation of filter_chpi — cHPI signal removal by notch filtering.
  */
 
 //=============================================================================================================
@@ -56,18 +56,18 @@ static std::vector<int> megChannelIndices(const Info& info)
 // DEFINITIONS
 //=============================================================================================================
 
-void mne::filterChpi(MatrixXd& data,
-                     const Info& info,
-                     double sfreq,
-                     const std::vector<double>& hpiFreqs,
-                     const FilterCHPIParams& params)
+void mne::filter_chpi(MatrixXd& data,
+                      const Info& info,
+                      double sfreq,
+                      const std::vector<double>& hpiFreqs,
+                      const FilterCHPIParams& params)
 {
     if (hpiFreqs.empty()) {
         return;
     }
 
     if (sfreq <= 0.0) {
-        Log::warning("filterChpi: Invalid sampling frequency {} Hz. Skipping.", sfreq);
+        Log::warning("filter_chpi: Invalid sampling frequency {} Hz. Skipping.", sfreq);
         return;
     }
 
@@ -79,11 +79,11 @@ void mne::filterChpi(MatrixXd& data,
         const double fLow = freq - params.dNotchWidth;
         const double fHigh = freq + params.dNotchWidth;
         if (freq <= 0.0 || fHigh >= dNyquist) {
-            Log::warning("filterChpi: Skipping invalid cHPI frequency {} Hz (Nyquist = {} Hz).", freq, dNyquist);
+            Log::warning("filter_chpi: Skipping invalid cHPI frequency {} Hz (Nyquist = {} Hz).", freq, dNyquist);
             continue;
         }
         if (fLow <= 0.0) {
-            Log::warning("filterChpi: Skipping cHPI frequency {} Hz (notch lower edge <= 0 Hz).", freq);
+            Log::warning("filter_chpi: Skipping cHPI frequency {} Hz (notch lower edge <= 0 Hz).", freq);
             continue;
         }
         validFreqs.push_back(freq);
@@ -97,7 +97,7 @@ void mne::filterChpi(MatrixXd& data,
         // Filter only MEG channels
         const std::vector<int> megIdx = megChannelIndices(info);
         if (megIdx.empty()) {
-            Log::warning("filterChpi: No MEG channels found in Info. Nothing to filter.");
+            Log::warning("filter_chpi: No MEG channels found in Info. Nothing to filter.");
             return;
         }
 
@@ -138,15 +138,15 @@ void mne::filterChpi(MatrixXd& data,
 
 //=============================================================================================================
 
-void mne::filterChpi(MatrixXd& data,
-                     const Info& info,
-                     double sfreq,
-                     const FilterCHPIParams& params)
+void mne::filter_chpi(MatrixXd& data,
+                      const Info& info,
+                      double sfreq,
+                      const FilterCHPIParams& params)
 {
     if (info.hpi_coil_freqs.empty()) {
-        Log::warning("filterChpi: The measurement info has no HPI coil frequencies; pass them explicitly.");
+        Log::warning("filter_chpi: The measurement info has no HPI coil frequencies; pass them explicitly.");
         return;
     }
     const std::vector<double> hpiFreqs(info.hpi_coil_freqs.begin(), info.hpi_coil_freqs.end());
-    filterChpi(data, info, sfreq, hpiFreqs, params);
+    filter_chpi(data, info, sfreq, hpiFreqs, params);
 }

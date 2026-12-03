@@ -6,7 +6,7 @@
 // test_inv_rt_library.cpp -- Tests for the Inverse and RT Processing libraries
 //
 // Covers: DipoleFitSettings, RAPMUSIC, MUSICDipole, MUSICDipolePair,
-//         ConnectivityStream, HeadPositionStream, SourceEstimateStream, EvokedStream, NoisePSDStream, filterFile
+//         ConnectivityStream, HeadPositionStream, SourceEstimateStream, EvokedStream, NoisePSDStream, filter_file
 //=============================================================================================================
 
 #include <QtTest/QtTest>
@@ -118,7 +118,7 @@ private slots:
     void rtNoise_hanningWindow();
     void rtNoise_lifecycle();
 
-    // ---- RT Processing: filterFile ----
+    // ---- RT Processing: filter_file ----
     void rtprocessing_filterFile();
 
     // ---- HPI Fit (from boost) ----
@@ -598,7 +598,7 @@ void TestInvRtLibrary::rtNoise_lifecycle()
 }
 
 //=============================================================================================================
-// RT Processing: filterFile
+// RT Processing: filter_file
 //=============================================================================================================
 
 void TestInvRtLibrary::rtprocessing_filterFile()
@@ -611,8 +611,8 @@ void TestInvRtLibrary::rtprocessing_filterFile()
     tmpFile.setAutoRemove(true);
     QVERIFY(tmpFile.open());
 
-    bool ok = mne::filterFile(tmpFile.fileName().toStdU16String(), pRaw, 2, 10.0, 5.0, 2.0,
-                              pRaw->info.sfreq, 512);
+    bool ok = mne::filter_file(tmpFile.fileName().toStdU16String(), pRaw, 2, 10.0, 5.0, 2.0,
+                               pRaw->info.sfreq, 512);
     QVERIFY(ok);
     QVERIFY(tmpFile.size() > 0);
 }
@@ -831,7 +831,7 @@ void TestInvRtLibrary::filter_applyToRawData()
     raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 4000);
     FilterKernel kernel("test_lp", 0, 256, 40.0, 0.0, 0.0, raw.info.sfreq, 0);
     MatrixXd subData = data.block(0, 0, qMin(5, static_cast<int>(data.rows())), data.cols());
-    MatrixXd filtered = mne::filterData(subData, kernel);
+    MatrixXd filtered = mne::filter_data(subData, kernel);
     QVERIFY(filtered.rows() > 0);
     QVERIFY(filtered.cols() > 0);
 }
@@ -845,7 +845,7 @@ void TestInvRtLibrary::filter_applyWithChannelSelection()
     raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 2000);
     FilterKernel kernel("test_hp", 1, 128, 0.0, 1.0, 0.0, raw.info.sfreq, 0);
     MatrixXd subData = data.block(0, 0, qMin(3, static_cast<int>(data.rows())), data.cols());
-    MatrixXd filtered = mne::filterData(subData, kernel);
+    MatrixXd filtered = mne::filter_data(subData, kernel);
     QVERIFY(filtered.rows() > 0);
 }
 
@@ -875,8 +875,8 @@ void TestInvRtLibrary::filterData_paramOverload()
     MatrixXd data = MatrixXd::Random(3, 1024);
     RowVectorXi picks(3);
     picks << 0, 1, 2;
-    MatrixXd result = mne::filterData(data, 0, 40.0, 0.0, 5.0, 1000.0, 128, 0,
-                                      picks, false, false);
+    MatrixXd result = mne::filter_data(data, 0, 40.0, 0.0, 5.0, 1000.0, 128, 0,
+                                       picks, false, false);
     QVERIFY(result.rows() == data.rows());
     QVERIFY(result.cols() > 0);
 }

@@ -10,7 +10,7 @@
  * @brief    Token vocabulary, tokenisation options and the tokeniser that turn an @ref mne::SourceEstimate into a flat sequence for foundation-model architectures.
  *
  * Defines @ref mne::SourceTokenId — the integer vocabulary of the
- * tokeniser @ref mne::tokenize / @ref mne::fromTokens — organised into stable
+ * tokeniser @ref mne::tokenize / @ref mne::from_tokens — organised into stable
  * ID ranges for special markers, section brackets, method / source-space
  * / orientation labels, value-carrier tokens (amplitude, vertex,
  * position, time, correlation, ...), booleans, dimension sizes,
@@ -245,7 +245,7 @@ struct SourceTokenizeOptions
  * @param[in] tokens    The token sequence.
  * @return Vector of int32_t token IDs.
  */
-inline std::vector<int32_t> tokenIds(const std::vector<SourceToken>& tokens)
+inline std::vector<int32_t> token_ids(const std::vector<SourceToken>& tokens)
 {
     std::vector<int32_t> ids(tokens.size());
     for (size_t i = 0; i < tokens.size(); ++i)
@@ -261,7 +261,7 @@ inline std::vector<int32_t> tokenIds(const std::vector<SourceToken>& tokens)
  * @param[in] tokens    The token sequence.
  * @return Vector of float values.
  */
-inline std::vector<float> tokenValues(const std::vector<SourceToken>& tokens)
+inline std::vector<float> token_values(const std::vector<SourceToken>& tokens)
 {
     std::vector<float> vals(tokens.size());
     for (size_t i = 0; i < tokens.size(); ++i)
@@ -285,7 +285,7 @@ inline std::vector<float> tokenValues(const std::vector<SourceToken>& tokens)
  * @param[in] options    Controls layer inclusion and sub-sampling (default: all layers, no sub-sampling).
  * @return A vector of SourceToken representing the serialised estimate.
  *
- * @sa fromTokens, SourceTokenizeOptions, SourceToken
+ * @sa from_tokens, SourceTokenizeOptions, SourceToken
  */
 INVSHARED_EXPORT std::vector<SourceToken> tokenize(const SourceEstimate& estimate,
                                                    const SourceTokenizeOptions& options = SourceTokenizeOptions());
@@ -304,7 +304,7 @@ INVSHARED_EXPORT std::vector<SourceToken> tokenize(const SourceEstimate& estimat
  *
  * @sa tokenize, SourceToken
  */
-INVSHARED_EXPORT SourceEstimate fromTokens(const std::vector<SourceToken>& tokens);
+INVSHARED_EXPORT SourceEstimate from_tokens(const std::vector<SourceToken>& tokens);
 
 } // NAMESPACE mne_inv
 

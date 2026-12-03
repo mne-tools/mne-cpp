@@ -307,7 +307,7 @@ void TestChannelsIeeg::bipolarPairsFollowLeads()
     }
     Eigen::MatrixXd derived = Eigen::MatrixXd::Random(contacts.size(), 5);
     const Eigen::MatrixXd expected = ChannelDerivation::apply(derived, contactNames, pairs).first;
-    mne::setBipolarReference(derived, info, anodes, cathodes);
+    mne::set_bipolar_reference(derived, info, anodes, cathodes);
     QCOMPARE(derived.bottomRows(pairs.size()), expected);
     QCOMPARE(StringList(info.ch_names.begin() + info.nchan - int(pairs.size()), info.ch_names.end()), names);
 }

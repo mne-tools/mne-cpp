@@ -102,7 +102,7 @@ constexpr std::array<StreamErrorInfo, 29> kCatalogue{{
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-const StreamErrorInfo& mne::acqErrorInfo(StreamErrorCode code) noexcept
+const StreamErrorInfo& mne::stream_error_info(StreamErrorCode code) noexcept
 {
     for (const StreamErrorInfo& info : kCatalogue) {
         if (info.code == code) {

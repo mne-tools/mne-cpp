@@ -35,7 +35,7 @@ void TestDspSphara::makeSpharaProjector_emptyBasis_returnsIdentity()
     VectorXi indices(3);
     indices << 0, 1, 2;
 
-    MatrixXd projector = makeSpharaProjector(basis, indices, 3, 1);
+    MatrixXd projector = make_sphara_projector(basis, indices, 3, 1);
     QVERIFY(projector.isApprox(MatrixXd::Identity(3, 3)));
 }
 
@@ -49,7 +49,7 @@ void TestDspSphara::makeSpharaProjector_simpleProjector_matchesExpectedBlock()
     VectorXi indices(3);
     indices << 2, 0, 3;
 
-    MatrixXd projector = makeSpharaProjector(basis, indices, 5, 1);
+    MatrixXd projector = make_sphara_projector(basis, indices, 5, 1);
     MatrixXd expected = MatrixXd::Identity(5, 5);
     expected(2, 2) = 1.0;
     expected(2, 0) = 0.0;
@@ -73,7 +73,7 @@ void TestDspSphara::makeSpharaProjector_skipReplicatesAcrossSensorGroups()
     VectorXi indices(4);
     indices << 0, 1, 2, 3;
 
-    MatrixXd projector = makeSpharaProjector(basis, indices, 4, 1, 1);
+    MatrixXd projector = make_sphara_projector(basis, indices, 4, 1, 1);
     MatrixXd expected = MatrixXd::Identity(4, 4);
     expected(0, 0) = 1.0;
     expected(0, 2) = 0.0;

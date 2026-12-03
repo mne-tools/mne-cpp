@@ -40,16 +40,16 @@ using namespace Eigen;
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-VectorXd mne::computeLofScores(const MatrixXd& features, int k)
+VectorXd mne::compute_lof_scores(const MatrixXd& features, int k)
 {
     return local_outlier_factor(features, k);
 }
 
 //=============================================================================================================
 
-mne::StringList mne::findBadChannelsLof(const MatrixXd& data,
-                                        const Info& info,
-                                        const BadChannelsLOFParams& params)
+mne::StringList mne::find_bad_channels_lof(const MatrixXd& data,
+                                           const Info& info,
+                                           const BadChannelsLOFParams& params)
 {
     // Select channel indices based on type filter
     std::vector<int> chIdx;
@@ -104,7 +104,7 @@ mne::StringList mne::findBadChannelsLof(const MatrixXd& data,
 
     // Compute LOF scores
     int k = std::min(params.iNNeighbors, nCh - 1);
-    VectorXd lof = computeLofScores(features, k);
+    VectorXd lof = compute_lof_scores(features, k);
 
     // Flag channels above threshold
     StringList badChannels;

@@ -54,17 +54,17 @@ using namespace Eigen;
 // DEFINE GLOBAL mne_dsp METHODS
 //=============================================================================================================
 
-bool mne::filterFile(const std::filesystem::path& path,
-                     const std::shared_ptr<Raw>& pRaw,
-                     int type,
-                     double dCenterfreq,
-                     double bandwidth,
-                     double dTransition,
-                     double dSFreq,
-                     int iOrder,
-                     int designMethod,
-                     const RowVectorXi& vecPicks,
-                     bool bUseThreads)
+bool mne::filter_file(const std::filesystem::path& path,
+                      const std::shared_ptr<Raw>& pRaw,
+                      int type,
+                      double dCenterfreq,
+                      double bandwidth,
+                      double dTransition,
+                      double dSFreq,
+                      int iOrder,
+                      int designMethod,
+                      const RowVectorXi& vecPicks,
+                      bool bUseThreads)
 {
     // Normalize cut off frequencies to nyquist
     dCenterfreq = dCenterfreq / (dSFreq / 2.0);
@@ -81,20 +81,20 @@ bool mne::filterFile(const std::filesystem::path& path,
                                        dSFreq,
                                        designMethod);
 
-    return filterFile(path,
-                      pRaw,
-                      filter,
-                      vecPicks,
-                      bUseThreads);
+    return filter_file(path,
+                       pRaw,
+                       filter,
+                       vecPicks,
+                       bUseThreads);
 }
 
 //=============================================================================================================
 
-bool mne::filterFile(const std::filesystem::path& path,
-                     const std::shared_ptr<Raw>& pRaw,
-                     const FilterKernel& filterKernel,
-                     const RowVectorXi& vecPicks,
-                     bool bUseThreads)
+bool mne::filter_file(const std::filesystem::path& path,
+                      const std::shared_ptr<Raw>& pRaw,
+                      const FilterKernel& filterKernel,
+                      const RowVectorXi& vecPicks,
+                      bool bUseThreads)
 {
     int iOrder = filterKernel.filter_order();
 
@@ -120,7 +120,7 @@ bool mne::filterFile(const std::filesystem::path& path,
         residual = (to - from) % iSize;
 
         if ((iSize < iOrder)) {
-            Log::info("[Filter::filterData] Sliced data block size is too small. Filtering whole block at once.");
+            Log::info("[filter_file] Sliced data block size is too small. Filtering whole block at once.");
             iSize = to - from;
             break;
         }
@@ -143,7 +143,7 @@ bool mne::filterFile(const std::filesystem::path& path,
         }
 
         if (!pRaw->read_raw_segment(matData, times, mult, first, last, sel)) {
-            Log::warning("[Filter::filterData] Error during read_raw_segment\n");
+            Log::warning("[filter_file] Error during read_raw_segment\n");
             return false;
         }
 
@@ -156,10 +156,10 @@ bool mne::filterFile(const std::filesystem::path& path,
             first_buffer = false;
         }
 
-        matData = filterDataBlock(matData,
-                                  vecPicks,
-                                  filterKernel,
-                                  bUseThreads);
+        matData = filter_data_block(matData,
+                                    vecPicks,
+                                    filterKernel,
+                                    bUseThreads);
 
         // Output column c holds sample first + c - iOrder / 2; the last iOrder columns still get the next block's head
         const bool lastBlock = last == to;
@@ -180,21 +180,21 @@ bool mne::filterFile(const std::filesystem::path& path,
 
 //=============================================================================================================
 
-MatrixXd mne::filterData(const MatrixXd& matData,
-                         int type,
-                         double dCenterfreq,
-                         double bandwidth,
-                         double dTransition,
-                         double dSFreq,
-                         int iOrder,
-                         int designMethod,
-                         const RowVectorXi& vecPicks,
-                         bool bUseThreads,
-                         bool bKeepOverhead)
+MatrixXd mne::filter_data(const MatrixXd& matData,
+                          int type,
+                          double dCenterfreq,
+                          double bandwidth,
+                          double dTransition,
+                          double dSFreq,
+                          int iOrder,
+                          int designMethod,
+                          const RowVectorXi& vecPicks,
+                          bool bUseThreads,
+                          bool bKeepOverhead)
 {
     // Check for size of data
     if (matData.cols() < iOrder) {
-        Log::warning("[Filter::filterData] Filter length/order is bigger than data length. Returning.");
+        Log::warning("[filter_data] Filter length/order is bigger than data length. Returning.");
         return matData;
     }
 
@@ -213,26 +213,26 @@ MatrixXd mne::filterData(const MatrixXd& matData,
                                        dSFreq,
                                        designMethod);
 
-    return filterData(matData,
-                      filter,
-                      vecPicks,
-                      bUseThreads,
-                      bKeepOverhead);
+    return filter_data(matData,
+                       filter,
+                       vecPicks,
+                       bUseThreads,
+                       bKeepOverhead);
 }
 
 //=============================================================================================================
 
-MatrixXd mne::filterData(const MatrixXd& matData,
-                         const FilterKernel& filterKernel,
-                         const RowVectorXi& vecPicks,
-                         bool bUseThreads,
-                         bool bKeepOverhead)
+MatrixXd mne::filter_data(const MatrixXd& matData,
+                          const FilterKernel& filterKernel,
+                          const RowVectorXi& vecPicks,
+                          bool bUseThreads,
+                          bool bKeepOverhead)
 {
     int iOrder = filterKernel.filter_order();
 
     // Check for size of data
     if (matData.cols() < iOrder) {
-        Log::warning("[Filter::filterData] Filter length/order is bigger than data length. Returning.");
+        Log::warning("[filter_data] Filter length/order is bigger than data length. Returning.");
         return matData;
     }
 
@@ -267,10 +267,10 @@ MatrixXd mne::filterData(const MatrixXd& matData,
             }
 
             // Filter the data block. This will return data with a fitler delay of iOrder/2 in front and back
-            sliceFiltered = filterDataBlock(matData.block(0, from, matData.rows(), iSize),
-                                            vecPicks,
-                                            filterKernel,
-                                            bUseThreads);
+            sliceFiltered = filter_data_block(matData.block(0, from, matData.rows(), iSize),
+                                              vecPicks,
+                                              filterKernel,
+                                              bUseThreads);
 
             // Perform overlap add
             if (i == 0) {
@@ -282,10 +282,10 @@ MatrixXd mne::filterData(const MatrixXd& matData,
             from += iSize;
         }
     } else {
-        matDataOut = filterDataBlock(matData,
-                                     vecPicks,
-                                     filterKernel,
-                                     bUseThreads);
+        matDataOut = filter_data_block(matData,
+                                       vecPicks,
+                                       filterKernel,
+                                       bUseThreads);
     }
 
     if (bKeepOverhead) {
@@ -297,16 +297,16 @@ MatrixXd mne::filterData(const MatrixXd& matData,
 
 //=============================================================================================================
 
-MatrixXd mne::filterDataBlock(const MatrixXd& matData,
-                              const RowVectorXi& vecPicks,
-                              const FilterKernel& filterKernel,
-                              bool bUseThreads)
+MatrixXd mne::filter_data_block(const MatrixXd& matData,
+                                const RowVectorXi& vecPicks,
+                                const FilterKernel& filterKernel,
+                                bool bUseThreads)
 {
     int iOrder = filterKernel.filter_order();
 
     // Check for size of data
     if (matData.cols() < iOrder) {
-        Log::warning("[Filter::filterDataBlock] Filter length/order is bigger than data length. Returning.");
+        Log::warning("[filter_data_block] Filter length/order is bigger than data length. Returning.");
         return matData;
     }
 
@@ -364,7 +364,7 @@ MatrixXd OverlapAddFilter::calculate(const MatrixXd& matData,
 {
     // Check for size of data
     if (matData.cols() < iOrder) {
-        Log::warning("[Filter::filterData] Filter length/order is bigger than data length. Returning.");
+        Log::warning("[OverlapAddFilter::calculate] Filter length/order is bigger than data length. Returning.");
         return matData;
     }
 
@@ -404,7 +404,7 @@ MatrixXd OverlapAddFilter::calculate(const MatrixXd& matData,
 
     // Check for size of data
     if (matData.cols() < iOrder) {
-        Log::warning("[Filter::filterData] Filter length/order is bigger than data length. Returning.");
+        Log::warning("[OverlapAddFilter::calculate] Filter length/order is bigger than data length. Returning.");
         return matData;
     }
 
@@ -450,10 +450,10 @@ MatrixXd OverlapAddFilter::calculate(const MatrixXd& matData,
             }
 
             // Filter the data block. This will return data with a fitler delay of iOrder/2 in front and back
-            sliceFiltered = filterDataBlock(matData.block(0, from, matData.rows(), iSize),
-                                            vecPicks,
-                                            filterKernel,
-                                            bUseThreads);
+            sliceFiltered = filter_data_block(matData.block(0, from, matData.rows(), iSize),
+                                              vecPicks,
+                                              filterKernel,
+                                              bUseThreads);
 
             if (i == 0) {
                 matDataOut.block(0, 0, matData.rows(), sliceFiltered.cols()) += sliceFiltered;
@@ -470,10 +470,10 @@ MatrixXd OverlapAddFilter::calculate(const MatrixXd& matData,
             from += iSize;
         }
     } else {
-        matDataOut = filterDataBlock(matData,
-                                     vecPicks,
-                                     filterKernel,
-                                     bUseThreads);
+        matDataOut = filter_data_block(matData,
+                                       vecPicks,
+                                       filterKernel,
+                                       bUseThreads);
 
         if (bFilterEnd) {
             matDataOut.block(0, 0, matDataOut.rows(), iOrder) += m_matOverlapBack;
@@ -503,18 +503,18 @@ void OverlapAddFilter::reset()
 
 //=============================================================================================================
 
-Evoked mne::computeFilteredAverage(const Raw& raw,
-                                   const MatrixXi& matEvents,
-                                   float fTMinS,
-                                   float fTMaxS,
-                                   int eventType,
-                                   bool bApplyBaseline,
-                                   float fTBaselineFromS,
-                                   float fTBaselineToS,
-                                   const std::map<std::string, double>& mapReject,
-                                   const FilterKernel& filterKernel,
-                                   const StringList& lExcludeChs,
-                                   const RowVectorXi& picks)
+Evoked mne::compute_filtered_average(const Raw& raw,
+                                     const MatrixXi& matEvents,
+                                     float fTMinS,
+                                     float fTMaxS,
+                                     int eventType,
+                                     bool bApplyBaseline,
+                                     float fTBaselineFromS,
+                                     float fTBaselineToS,
+                                     const std::map<std::string, double>& mapReject,
+                                     const FilterKernel& filterKernel,
+                                     const StringList& lExcludeChs,
+                                     const RowVectorXi& picks)
 {
     Epochs lstEpochDataList;
 
@@ -530,7 +530,7 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
     }
     selected.conservativeResize(1, count);
     if (count > 0) {
-        Log::info("[mne::computeFilteredAverage] {} matching events found", count);
+        Log::info("[mne::compute_filtered_average] {} matching events found", count);
     }
 
     // If picks are empty, pick all
@@ -561,7 +561,7 @@ Evoked mne::computeFilteredAverage(const Raw& raw,
 
         if (raw.read_raw_segment(epoch->data, timesDummy, from - iFilterDelay, to + iFilterDelay, picksNew)) {
             // Filter the data
-            epoch->data = mne::filterData(epoch->data, filterKernel).block(0, iFilterDelay, epoch->data.rows(), to - from + 1);
+            epoch->data = mne::filter_data(epoch->data, filterKernel).block(0, iFilterDelay, epoch->data.rows(), to - from + 1);
 
             if (p == 0) {
                 times.resize(1, to - from + 1);

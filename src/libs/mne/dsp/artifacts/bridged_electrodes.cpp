@@ -40,8 +40,8 @@ using namespace Eigen;
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-MatrixXd mne::computeElectricalDistance(const MatrixXd& data,
-                                        const Info& info)
+MatrixXd mne::compute_electrical_distance(const MatrixXd& data,
+                                          const Info& info)
 {
     // Find EEG channel indices
     std::vector<int> eegIdx;
@@ -53,7 +53,7 @@ MatrixXd mne::computeElectricalDistance(const MatrixXd& data,
 
     const int nEeg = static_cast<int>(eegIdx.size());
     if (nEeg < 2) {
-        Log::warning("[computeElectricalDistance] Need at least 2 EEG channels, found {}", nEeg);
+        Log::warning("[compute_electrical_distance] Need at least 2 EEG channels, found {}", nEeg);
         return MatrixXd::Zero(nEeg, nEeg);
     }
 
@@ -91,7 +91,7 @@ MatrixXd mne::computeElectricalDistance(const MatrixXd& data,
 
 //=============================================================================================================
 
-std::vector<std::pair<int, int>> mne::computeBridgedElectrodes(
+std::vector<std::pair<int, int>> mne::compute_bridged_electrodes(
     const MatrixXd& data,
     const Info& info,
     const BridgedElectrodeParams& params)
@@ -111,7 +111,7 @@ std::vector<std::pair<int, int>> mne::computeBridgedElectrodes(
         return bridged;
     }
 
-    MatrixXd edist = computeElectricalDistance(data, info);
+    MatrixXd edist = compute_electrical_distance(data, info);
 
     // Find pairs below threshold
     for (int i = 0; i < nEeg; ++i) {

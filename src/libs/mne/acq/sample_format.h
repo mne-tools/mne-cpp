@@ -105,7 +105,7 @@ static_assert(sizeof(ComplexInt16) == 4, "ComplexInt16 must be packed");
  *
  * @return Bytes per sample of one channel (an I/Q pair counts as one sample); 0 for an invalid value.
  */
-[[nodiscard]] constexpr std::size_t bytesPerSample(SampleFormat format) noexcept
+[[nodiscard]] constexpr std::size_t bytes_per_sample(SampleFormat format) noexcept
 {
     switch (format) {
         case SampleFormat::Int16:
@@ -131,7 +131,7 @@ static_assert(sizeof(ComplexInt16) == 4, "ComplexInt16 must be packed");
  *
  * @return true for the complex formats.
  */
-[[nodiscard]] constexpr bool isComplex(SampleFormat format) noexcept
+[[nodiscard]] constexpr bool is_complex(SampleFormat format) noexcept
 {
     return format == SampleFormat::ComplexInt16 || format == SampleFormat::ComplexFloat32;
 }
@@ -141,7 +141,7 @@ static_assert(sizeof(ComplexInt16) == 4, "ComplexInt16 must be packed");
  *
  * @return The stable lowercase name, e.g. "float32", "cint16"; "unknown" for invalid values.
  */
-[[nodiscard]] ACQSHARED_EXPORT std::string_view sampleFormatName(SampleFormat format) noexcept;
+[[nodiscard]] ACQSHARED_EXPORT std::string_view sample_format_name(SampleFormat format) noexcept;
 
 //=============================================================================================================
 /// @cond INTERNAL

@@ -46,7 +46,7 @@ using namespace mne::viz;
 using mne::viz::qt::ChannelDataModel;
 using mne::viz::qt::DetrendMode;
 using mne::viz::qt::RenderSurfaceView;
-using mne::viz::qt::toSceneColor;
+using mne::viz::qt::to_scene_color;
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -194,7 +194,7 @@ void RawView::setEvents(const std::vector<EventMarker>& events)
     std::vector<TraceMarkers::Event> sceneEvents;
     sceneEvents.reserve(events.size());
     for (const EventMarker& event : events) {
-        sceneEvents.push_back({event.sample, event.type, toSceneColor(event.color), event.label});
+        sceneEvents.push_back({event.sample, event.type, to_scene_color(event.color), event.label});
     }
     m_browser->set_events(std::move(sceneEvents));
 }
@@ -206,7 +206,7 @@ void RawView::setAnnotations(const std::vector<AnnotationSpan>& annotations)
     std::vector<TraceView::Annotation> spans;
     spans.reserve(annotations.size());
     for (const AnnotationSpan& span : annotations) {
-        spans.push_back({span.startSample, span.endSample, toSceneColor(span.color), span.label});
+        spans.push_back({span.startSample, span.endSample, to_scene_color(span.color), span.label});
     }
     m_browser->set_annotations(std::move(spans));
 }
@@ -218,7 +218,7 @@ void RawView::setReferenceMarkers(const std::vector<ReferenceMark>& marks)
     std::vector<TraceBrowserClient::ReferenceMark> sceneMarks;
     sceneMarks.reserve(marks.size());
     for (const ReferenceMark& mark : marks) {
-        sceneMarks.push_back({mark.sample, toSceneColor(mark.color), mark.label});
+        sceneMarks.push_back({mark.sample, to_scene_color(mark.color), mark.label});
     }
     m_browser->set_reference_markers(std::move(sceneMarks));
 }
@@ -254,7 +254,7 @@ void RawView::applyWindow()
 void RawView::setBackgroundColor(const QColor& color)
 {
     m_bgColor = color;
-    m_browser->set_background_color(toSceneColor(color));
+    m_browser->set_background_color(to_scene_color(color));
     saveSettings();
 }
 
@@ -347,7 +347,7 @@ QImage RawView::renderToImage(const QSize& size) const
     QImage image(width, height, QImage::Format_RGB32);
     image.fill(m_bgColor.rgb());
     QPainter painter(&image);
-    qt::paintScene(painter, canvas.display_list(), font());
+    qt::paint_scene(painter, canvas.display_list(), font());
     return image;
 }
 
@@ -382,6 +382,6 @@ void RawView::loadSettings()
         m_signalColor = settings.value(m_sSettingsPath + "/signalColor", QColor(Qt::darkGreen)).value<QColor>();
     }
     applyWindow();
-    m_browser->set_background_color(toSceneColor(m_bgColor));
+    m_browser->set_background_color(to_scene_color(m_bgColor));
     m_pModel->setSignalColor(m_signalColor);
 }

@@ -80,7 +80,7 @@ mne::viz::DisplayList FilterPlot::figure(const QSize& size) const
 {
     viz::FilterResponsePlot printable = m_plot;
     printable.set_colors(viz::Color::black());
-    return printable.render(size.width(), size.height(), QtTextMetrics(font()), toSceneFont(font()));
+    return printable.render(size.width(), size.height(), QtTextMetrics(font()), to_scene_font(font()));
 }
 
 //=============================================================================================================
@@ -89,9 +89,9 @@ void FilterPlot::paintEvent(QPaintEvent* /*event*/)
 {
     // In the palette's text colour, which follows the light or dark style
     viz::FilterResponsePlot onScreen = m_plot;
-    onScreen.set_colors(toSceneColor(palette().text().color()));
+    onScreen.set_colors(to_scene_color(palette().text().color()));
     QPainter painter(this);
     viz::Canvas canvas(width(), height());
-    onScreen.draw(canvas, QtTextMetrics(font()), toSceneFont(font()));
-    paintScene(painter, canvas.display_list(), font());
+    onScreen.draw(canvas, QtTextMetrics(font()), to_scene_font(font()));
+    paint_scene(painter, canvas.display_list(), font());
 }

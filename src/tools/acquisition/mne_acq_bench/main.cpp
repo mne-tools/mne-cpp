@@ -196,14 +196,14 @@ void pinTo(int cpu)
 {
     if (cpu >= 0) {
         const auto c = static_cast<unsigned>(cpu);
-        static_cast<void>(acqPinThisThread(std::span<const unsigned>(&c, 1)));
+        static_cast<void>(pin_this_thread(std::span<const unsigned>(&c, 1)));
     }
 }
 
 /** @return Two CPUs of NUMA node 0, the ring's node, or nothing where threads cannot be pinned (macOS). */
 std::optional<CpuPair> pinnablePair()
 {
-    const auto cpus = acqNumaNodeCpus(0);
+    const auto cpus = numa_node_cpus(0);
     if (!cpus || cpus->size() < 2) {
         return std::nullopt;
     }
@@ -212,7 +212,7 @@ std::optional<CpuPair> pinnablePair()
     bool pinned = false;
     std::thread([&] {
         const auto c = static_cast<unsigned>(pair[0]);
-        pinned = acqPinThisThread(std::span<const unsigned>(&c, 1)).ok();
+        pinned = pin_this_thread(std::span<const unsigned>(&c, 1)).ok();
     }).join();
     return pinned ? std::optional<CpuPair>(pair) : std::nullopt;
 }
@@ -323,7 +323,7 @@ struct StreamResult
  */
 StreamResult streamThroughput(const StreamCase& c)
 {
-    const std::size_t frame = c.channels * bytesPerSample(c.format);
+    const std::size_t frame = c.channels * bytes_per_sample(c.format);
     const std::size_t block =
         c.rate > 0.0 ? std::bit_floor(std::max<std::size_t>(1, static_cast<std::size_t>(c.rate / 1000.0)))
                      : std::bit_floor(std::max<std::size_t>(1, 65536 / frame));
@@ -536,7 +536,7 @@ RecordResult recordRun(std::size_t channels, SampleFormat format, double rate, s
         ch.offset = 0.0; // native samples, no physical conversion
     }
     info.sfreq = rate > 0.0 ? rate : 1000.0;
-    const std::size_t frame = channels * bytesPerSample(format);
+    const std::size_t frame = channels * bytes_per_sample(format);
     const std::size_t block = rate > 0.0 ? std::bit_floor(std::max<std::size_t>(1, static_cast<std::size_t>(rate / 1000.0)))
                                          : std::bit_floor(std::max<std::size_t>(1, 65536 / frame));
     auto writer = StreamWriter::create(info, ringOptions(std::max<std::size_t>(65536, 2 * static_cast<std::size_t>(rate))));
@@ -594,7 +594,7 @@ double decodeRate(SampleFormat format, int trials)
     auto reader = writer->stream().reader(StreamReader::ReadMode::Lossless);
     auto in = writer->beginWrite(kBlock);
     for (std::size_t p = 0; p < in->partCount(); ++p) {
-        std::memset(in->part(p).data, 1, in->part(p).samples * kChannels * bytesPerSample(format));
+        std::memset(in->part(p).data, 1, in->part(p).samples * kChannels * bytes_per_sample(format));
     }
     writer->commit(kBlock);
     auto view = reader->acquire(kBlock, 0ns);
@@ -745,7 +745,7 @@ std::vector<Metric> run(const Settings& s)
         if (!wanted(s, {name})) {
             return;
         }
-        const double bytesPerSecond = rate * static_cast<double>(channels * bytesPerSample(format));
+        const double bytesPerSecond = rate * static_cast<double>(channels * bytes_per_sample(format));
         const StreamCase c{channels, format, Feed::Copy, display, rate,
                            static_cast<std::uint64_t>(pacedSeconds * bytesPerSecond), options};
         const StreamResult result = streamThroughput(c);
@@ -775,7 +775,7 @@ std::vector<Metric> run(const Settings& s)
     const int trials = s.quick ? 50 : 200;
     for (const SampleFormat f : {SampleFormat::Int16, SampleFormat::Int24Packed, SampleFormat::Int32,
                                  SampleFormat::Float32}) {
-        const std::string name = "decode_" + std::string(sampleFormatName(f)) + "_to_float";
+        const std::string name = "decode_" + std::string(sample_format_name(f)) + "_to_float";
         if (wanted(s, {name})) {
             metrics.push_back({name, best(s, true, [&] { return decodeRate<float>(f, trials); }), "Gelem/s", true});
         }
@@ -786,7 +786,7 @@ std::vector<Metric> run(const Settings& s)
                            "Gelem/s", true});
     }
     for (const SampleFormat f : {SampleFormat::Int16, SampleFormat::Float32}) {
-        const std::string name = "encode_float_to_" + std::string(sampleFormatName(f));
+        const std::string name = "encode_float_to_" + std::string(sample_format_name(f));
         if (wanted(s, {name})) {
             metrics.push_back({name, best(s, true, [&] { return encodeRate(f, trials); }), "Gelem/s", true});
         }

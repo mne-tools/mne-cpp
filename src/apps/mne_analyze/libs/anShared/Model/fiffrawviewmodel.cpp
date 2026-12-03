@@ -228,7 +228,7 @@ bool FiffRawViewModel::saveToFile(const QString& sPath)
     const std::filesystem::path path = target.toStdU16String();
     // The same channels as in the view; an empty pick list would filter every channel, triggers included
     const bool ok = m_bPerformFiltering && m_lFilterChannelList.size() > 0
-        ? mne::filterFile(path, m_pFiffIO->raw[0], m_filterKernel, m_lFilterChannelList)
+        ? mne::filter_file(path, m_pFiffIO->raw[0], m_filterKernel, m_lFilterChannelList)
         : m_pFiffIO->write_raw(path, 0);
 #ifdef WASMBUILD
     QFile file(target);

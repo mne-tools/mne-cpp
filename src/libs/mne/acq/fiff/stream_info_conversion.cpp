@@ -112,7 +112,7 @@ bool deserialize(const std::vector<std::byte>& data, Info& info)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-StreamInfo mne::fromInfo(const Info& info, SampleFormat format)
+StreamInfo mne::from_info(const Info& info, SampleFormat format)
 {
     StreamInfo stream;
     stream.name = "raw";
@@ -157,9 +157,9 @@ StreamInfo mne::fromInfo(const Info& info, SampleFormat format)
 
 //=============================================================================================================
 
-StreamExpected<Info> mne::toInfo(const StreamInfo& info)
+StreamExpected<Info> mne::to_info(const StreamInfo& info)
 {
-    if (isComplex(info.format) || info.segmentation.mode != StreamSegmentation::Mode::Continuous) {
+    if (is_complex(info.format) || info.segmentation.mode != StreamSegmentation::Mode::Continuous) {
         return StreamError(StreamErrorCode::UnsupportedFormat, "FIFF raw data holds continuous real samples only");
     }
     Info fiff;

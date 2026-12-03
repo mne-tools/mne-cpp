@@ -805,7 +805,7 @@ struct FIFFRecorder::Impl
     /** Copies @p run into the snapshot buffer and returns a run with the same layout over the copy. */
     SampleBlockReadPart snapshotPart(const SampleBlockReadPart& run)
     {
-        const std::size_t sampleBytes = bytesPerSample(info->format);
+        const std::size_t sampleBytes = bytes_per_sample(info->format);
         const std::size_t bytes = run.samples * channels * sampleBytes;
         if (snapshot.size() < bytes) {
             snapshot.resize(bytes);
@@ -1006,7 +1006,7 @@ struct FIFFRecorder::Impl
         if (options.splitBytes > kMaxSplitBytes) {
             return StreamError(StreamErrorCode::InvalidParameter, "splitBytes above 2 GiB");
         }
-        auto converted = toInfo(*info);
+        auto converted = to_info(*info);
         if (!converted) {
             return converted.error();
         }
@@ -1052,7 +1052,7 @@ struct FIFFRecorder::Impl
         if (kTagHeader + bufferSamples * frameBytes > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
             return StreamError(StreamErrorCode::InvalidParameter, "bufferSamples too large for a FIFF tag");
         }
-        snapshot.resize(bufferSamples * channels * bytesPerSample(info->format)); // no allocation while recording
+        snapshot.resize(bufferSamples * channels * bytes_per_sample(info->format)); // no allocation while recording
 
         auto attached = source.reader(StreamReader::ReadMode::Lossless);
         if (!attached) {

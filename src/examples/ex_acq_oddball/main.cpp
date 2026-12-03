@@ -15,7 +15,7 @@
  * baseline-corrected and added to running sums per condition, so memory stays constant however long the session runs.
  *
  * The default session also records 8 ECoG contacts at 2 kHz in a stream of their own on the same clock. Each EEG
- * epoch is cut from that stream too: mapRangeExact() gives the ECoG samples in the time span of the EEG epoch,
+ * epoch is cut from that stream too: map_range_exact() gives the ECoG samples in the time span of the EEG epoch,
  * in integer arithmetic, so the two averages are aligned to the sample whatever the ratio of the rates. Any further
  * stream with ECoG channels on the clock of the EEG is averaged like this.
  *
@@ -270,7 +270,7 @@ int main(int argc, char* argv[])
             eeg.push_back(c);
         }
     }
-    if (eeg.empty() || isComplex(info->format) || info->sfreq <= 0.0) {
+    if (eeg.empty() || is_complex(info->format) || info->sfreq <= 0.0) {
         std::fprintf(stderr, "%s needs a regularly sampled real-valued stream with EEG channels\n", uri.c_str());
         return 1;
     }
@@ -324,7 +324,7 @@ int main(int argc, char* argv[])
     for (std::size_t i = 1; i < device->streams().size(); ++i) {
         const SampleStream other = device->stream(i);
         const auto otherInfo = other.info();
-        if (otherInfo->direction != StreamDirection::Input || isComplex(otherInfo->format) || otherInfo->sfreq <= 0.0) {
+        if (otherInfo->direction != StreamDirection::Input || is_complex(otherInfo->format) || otherInfo->sfreq <= 0.0) {
             continue;
         }
         EcogStream ecog;
@@ -337,7 +337,7 @@ int main(int argc, char* argv[])
         StreamReaderOptions fromStart;
         fromStart.startAtOldest = true; // the device is already running
         auto otherReader = other.reader(StreamReader::ReadMode::Lossless, fromStart);
-        if (ecog.channels.empty() || !otherReader || !mapRangeExact(eegClock, other.timebase(), 0, 0)) {
+        if (ecog.channels.empty() || !otherReader || !map_range_exact(eegClock, other.timebase(), 0, 0)) {
             continue; // no ECoG, or not on the clock of the EEG
         }
         ecog.name = otherInfo->name;
@@ -432,7 +432,7 @@ int main(int argc, char* argv[])
     //! [acq_map_range]
     // The ECoG samples in the time span of an EEG epoch, exact in integer arithmetic
     const auto ecogWindow = [&eegClock, pre, post](const EcogStream& ecog, std::uint64_t stimulus) {
-        return mapRangeExact(eegClock, ecog.clock, stimulus - pre, stimulus + post);
+        return map_range_exact(eegClock, ecog.clock, stimulus - pre, stimulus + post);
     };
     //! [acq_map_range]
 

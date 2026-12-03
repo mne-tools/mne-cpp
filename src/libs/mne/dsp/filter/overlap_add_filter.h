@@ -16,7 +16,7 @@
  * The functions in this header wrap @ref mne::FilterKernel and the
  * design back-ends so an incoming raw data file or live data block can be
  * low-pass, high-pass, band-pass or notch-filtered in place with a single
- * call. @ref mne::filterFile "filterFile" streams a @ref mne::Raw source through
+ * call. @ref mne::filter_file "filter_file" streams a @ref mne::Raw source through
  * a user-designed kernel and writes the filtered output to a FIFF file, optionally
  * filtering the channels in parallel on the global thread pool. All cutoff and
  * transition values are specified in Hz — normalisation against the sampling rate
@@ -85,17 +85,17 @@ namespace mne
  *
  * @return Returns true if successful, false otherwise.
  */
-DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
-                                 const std::shared_ptr<mne::Raw>& pRaw,
-                                 int type,
-                                 double dCenterfreq,
-                                 double dBandwidth,
-                                 double dTransition,
-                                 double dSFreq,
-                                 int iOrder = 4096,
-                                 int designMethod = mne::FilterKernel::design_method_index("Cosine"),
-                                 const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
-                                 bool bUseThreads = true);
+DSPSHARED_EXPORT bool filter_file(const std::filesystem::path& path,
+                                  const std::shared_ptr<mne::Raw>& pRaw,
+                                  int type,
+                                  double dCenterfreq,
+                                  double dBandwidth,
+                                  double dTransition,
+                                  double dSFreq,
+                                  int iOrder = 4096,
+                                  int designMethod = mne::FilterKernel::design_method_index("Cosine"),
+                                  const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
+                                  bool bUseThreads = true);
 
 //=========================================================================================================
 /**
@@ -110,11 +110,11 @@ DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
  *
  * @return Returns true if successful, false otherwise.
  */
-DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
-                                 const std::shared_ptr<mne::Raw>& pRaw,
-                                 const mne::FilterKernel& filterKernel,
-                                 const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
-                                 bool bUseThreads = false);
+DSPSHARED_EXPORT bool filter_file(const std::filesystem::path& path,
+                                  const std::shared_ptr<mne::Raw>& pRaw,
+                                  const mne::FilterKernel& filterKernel,
+                                  const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
+                                  bool bUseThreads = false);
 
 //=========================================================================================================
 /**
@@ -135,17 +135,17 @@ DSPSHARED_EXPORT bool filterFile(const std::filesystem::path& path,
  *
  * @return The filtered data in form of a matrix.
  */
-DSPSHARED_EXPORT Eigen::MatrixXd filterData(const Eigen::MatrixXd& matData,
-                                            int type,
-                                            double dCenterfreq,
-                                            double dBandwidth,
-                                            double dTransition,
-                                            double dSFreq,
-                                            int iOrder = 1024,
-                                            int designMethod = mne::FilterKernel::design_method_index("Cosine"),
-                                            const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
-                                            bool bUseThreads = true,
-                                            bool bKeepOverhead = false);
+DSPSHARED_EXPORT Eigen::MatrixXd filter_data(const Eigen::MatrixXd& matData,
+                                             int type,
+                                             double dCenterfreq,
+                                             double dBandwidth,
+                                             double dTransition,
+                                             double dSFreq,
+                                             int iOrder = 1024,
+                                             int designMethod = mne::FilterKernel::design_method_index("Cosine"),
+                                             const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
+                                             bool bUseThreads = true,
+                                             bool bKeepOverhead = false);
 
 //=========================================================================================================
 /**
@@ -160,11 +160,11 @@ DSPSHARED_EXPORT Eigen::MatrixXd filterData(const Eigen::MatrixXd& matData,
  *
  * @return The filtered data in form of a matrix.
  */
-DSPSHARED_EXPORT Eigen::MatrixXd filterData(const Eigen::MatrixXd& matData,
-                                            const mne::FilterKernel& filterKernel,
-                                            const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
-                                            bool bUseThreads = true,
-                                            bool bKeepOverhead = false);
+DSPSHARED_EXPORT Eigen::MatrixXd filter_data(const Eigen::MatrixXd& matData,
+                                             const mne::FilterKernel& filterKernel,
+                                             const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi(),
+                                             bool bUseThreads = true,
+                                             bool bKeepOverhead = false);
 
 //=========================================================================================================
 /**
@@ -178,10 +178,10 @@ DSPSHARED_EXPORT Eigen::MatrixXd filterData(const Eigen::MatrixXd& matData,
  *
  * @return The filtered data in form of a matrix with half the filter length delay in the front and back.
  */
-DSPSHARED_EXPORT Eigen::MatrixXd filterDataBlock(const Eigen::MatrixXd& matData,
-                                                 const Eigen::RowVectorXi& vecPicks,
-                                                 const mne::FilterKernel& filterKernel,
-                                                 bool bUseThreads = true);
+DSPSHARED_EXPORT Eigen::MatrixXd filter_data_block(const Eigen::MatrixXd& matData,
+                                                   const Eigen::RowVectorXi& vecPicks,
+                                                   const mne::FilterKernel& filterKernel,
+                                                   bool bUseThreads = true);
 
 //=========================================================================================================
 /**
@@ -204,18 +204,18 @@ DSPSHARED_EXPORT Eigen::MatrixXd filterDataBlock(const Eigen::MatrixXd& matData,
  *
  * @return The filtered, averaged evoked data.
  */
-DSPSHARED_EXPORT mne::Evoked computeFilteredAverage(const mne::Raw& raw,
-                                                    const Eigen::MatrixXi& matEvents,
-                                                    float fTMinS,
-                                                    float fTMaxS,
-                                                    int eventType,
-                                                    bool bApplyBaseline,
-                                                    float fTBaselineFromS,
-                                                    float fTBaselineToS,
-                                                    const std::map<std::string, double>& mapReject,
-                                                    const mne::FilterKernel& filterKernel,
-                                                    const mne::StringList& lExcludeChs = {},
-                                                    const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi());
+DSPSHARED_EXPORT mne::Evoked compute_filtered_average(const mne::Raw& raw,
+                                                      const Eigen::MatrixXi& matEvents,
+                                                      float fTMinS,
+                                                      float fTMaxS,
+                                                      int eventType,
+                                                      bool bApplyBaseline,
+                                                      float fTBaselineFromS,
+                                                      float fTBaselineToS,
+                                                      const std::map<std::string, double>& mapReject,
+                                                      const mne::FilterKernel& filterKernel,
+                                                      const mne::StringList& lExcludeChs = {},
+                                                      const Eigen::RowVectorXi& vecPicks = Eigen::RowVectorXi());
 
 //=============================================================================================================
 /**

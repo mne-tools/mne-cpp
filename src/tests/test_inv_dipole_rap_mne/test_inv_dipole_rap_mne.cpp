@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_dipole_rap_mne.cpp — Tests for inverse dipole fitting, RAP-MUSIC, and minimum norm
 //
-// Covers: InvSourceEstimateToken (tokenize/fromTokens), RAPMUSIC, PowellRAPMUSIC,
+// Covers: InvSourceEstimateToken (tokenize/from_tokens), RAPMUSIC, PowellRAPMUSIC,
 //         DipoleFitSettings, DipoleFitData (ad_hoc_noise, setup), DipoleGuessGrid,
 //         Dipole (read/write), MUSICDipole, MinimumNorm (additional paths),
 //         SourceEstimate (grid/coupling/focal/connectivity layers)
@@ -407,7 +407,7 @@ void TestInvDipoleRapMne::token_tokenizeAndReconstruct()
     QVERIFY(!tokens.empty());
 
     // Reconstruct from tokens
-    SourceEstimate stcRecon = fromTokens(tokens);
+    SourceEstimate stcRecon = from_tokens(tokens);
 
     // Verify reconstruction matches original
     QCOMPARE(stcRecon.data.rows(), stcOrig.data.rows());
@@ -472,7 +472,7 @@ void TestInvDipoleRapMne::token_roundTripWithCouplings()
     stc.couplings.push_back(c);
 
     auto tokens = tokenize(stc);
-    SourceEstimate stcRecon = fromTokens(tokens);
+    SourceEstimate stcRecon = from_tokens(tokens);
 
     QVERIFY(stcRecon.has_couplings());
     QCOMPARE(stcRecon.couplings.size(), (size_t)1);
@@ -1027,7 +1027,7 @@ void TestInvDipoleRapMne::tokenize_roundtrip()
     stc.orientationType = SourceOrientation::Free;
 
     std::vector<SourceToken> tokens = mne::tokenize(stc);
-    SourceEstimate recovered = mne::fromTokens(tokens);
+    SourceEstimate recovered = mne::from_tokens(tokens);
 
     QCOMPARE(recovered.data.rows(), stc.data.rows());
     QCOMPARE(recovered.data.cols(), stc.data.cols());
@@ -1165,7 +1165,7 @@ void TestInvDipoleRapMne::tokenize_withConnectivity()
     QVERIFY(hasConnBegin);
 
     // Round-trip
-    SourceEstimate recovered = mne::fromTokens(tokens);
+    SourceEstimate recovered = mne::from_tokens(tokens);
     QCOMPARE(recovered.connectivity.size(), static_cast<size_t>(1));
 }
 
@@ -1208,13 +1208,13 @@ void TestInvDipoleRapMne::tokenIds_and_values()
     SourceEstimate stc(data, vertices, 0.0f, 0.001f);
     std::vector<SourceToken> tokens = mne::tokenize(stc);
 
-    // tokenIds extracts just IDs
-    std::vector<int32_t> ids = mne::tokenIds(tokens);
+    // token_ids extracts just IDs
+    std::vector<int32_t> ids = mne::token_ids(tokens);
     QCOMPARE(ids.size(), tokens.size());
     QCOMPARE(ids.front(), static_cast<int32_t>(SourceTokenId::Bos));
 
-    // tokenValues extracts just values
-    std::vector<float> vals = mne::tokenValues(tokens);
+    // token_values extracts just values
+    std::vector<float> vals = mne::token_values(tokens);
     QCOMPARE(vals.size(), tokens.size());
 }
 

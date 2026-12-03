@@ -101,7 +101,7 @@ public:
 
     //=========================================================================================================
     /**
-     * Sets the colours of status texts; the rest of the look comes from applyTheme() on a parent.
+     * Sets the colours of status texts; the rest of the look comes from apply_theme() on a parent.
      *
      * @param[in] theme   Theme of the panels.
      *

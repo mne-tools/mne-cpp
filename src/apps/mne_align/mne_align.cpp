@@ -435,7 +435,7 @@ void MneAlign::onWizardSaveTrans(const QString& outPath)
     if (!m_pView3d)
         return;
 
-    if (!saveTrans(outPath.toStdU16String(), mne::viz::qt::toEigen(m_pView3d->headToMri()))) {
+    if (!saveTrans(outPath.toStdU16String(), mne::viz::qt::to_eigen(m_pView3d->headToMri()))) {
         QMessageBox::warning(this, windowTitle(),
                              QStringLiteral("Cannot open %1 for writing.").arg(outPath));
         return;
@@ -477,13 +477,13 @@ void MneAlign::onIcpFit()
 
     // Refine the progressive alignment; points stay in raw tracker space, the view applies the transform
     constexpr int kIterations = 20;
-    const auto result = refineByIcp((*bem)[0], m_points, mne::viz::qt::toEigen(m_pView3d->trackerToMri()),
-                                    mne::viz::qt::toEigen(m_pView3d->deviceToHead()), kIterations);
+    const auto result = refineByIcp((*bem)[0], m_points, mne::viz::qt::to_eigen(m_pView3d->trackerToMri()),
+                                    mne::viz::qt::to_eigen(m_pView3d->deviceToHead()), kIterations);
     if (!result) {
         QMessageBox::warning(this, windowTitle(), QString::fromStdString(result.error()));
         return;
     }
-    const QMatrix4x4 refinedHeadToMri = mne::viz::qt::toQMatrix(result->headToMri);
+    const QMatrix4x4 refinedHeadToMri = mne::viz::qt::to_qmatrix(result->headToMri);
     const float rmse = result->rmse;
 
     // Push override into the 3D view (it bypasses the fiducial-only fit).

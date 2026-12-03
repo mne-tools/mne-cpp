@@ -991,8 +991,8 @@ StreamExpected<SampleEncodeResult> mne::encode(const StridedMatrixRef<const std:
 
 //=============================================================================================================
 
-StreamError mne::decodeBits(const SampleBlock& view, std::span<const SampleBitField> fields,
-                            const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn) noexcept
+StreamError mne::decode_bits(const SampleBlock& view, std::span<const SampleBitField> fields,
+                             const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn) noexcept
 {
     if (!view.memory().hostAccessible()) {
         return StreamErrorCode::DeviceMemory;
@@ -1021,9 +1021,9 @@ StreamError mne::decodeBits(const SampleBlock& view, std::span<const SampleBitFi
 
 //=============================================================================================================
 
-StreamExpected<SampleEncodeResult> mne::encodeBits(const StridedMatrixRef<const std::uint32_t>& in,
-                                                   std::span<const SampleBitField> fields, const SampleBlockWriter& view,
-                                                   std::size_t firstColumn) noexcept
+StreamExpected<SampleEncodeResult> mne::encode_bits(const StridedMatrixRef<const std::uint32_t>& in,
+                                                    std::span<const SampleBitField> fields, const SampleBlockWriter& view,
+                                                    std::size_t firstColumn) noexcept
 {
     if (!view.memory().hostAccessible()) {
         return StreamErrorCode::DeviceMemory;
@@ -1057,9 +1057,9 @@ StreamExpected<SampleEncodeResult> mne::encodeBits(const StridedMatrixRef<const 
 
 //=============================================================================================================
 
-StreamError mne::decodePart(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
-                            std::span<const double> offsets, const StridedMatrixRef<float>& out,
-                            SampleScaling scaling) noexcept
+StreamError mne::decode_part(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
+                             std::span<const double> offsets, const StridedMatrixRef<float>& out,
+                             SampleScaling scaling) noexcept
 {
     if (out.data == nullptr || out.cols < part.samples ||
         (scaling == SampleScaling::Physical && (scales.size() != out.rows || offsets.size() != out.rows))) {

@@ -54,12 +54,12 @@ bool RayPicker::unproject(const QPoint& screenPos,
         {static_cast<double>(screenPos.x()), static_cast<double>(screenPos.y())},
         {static_cast<double>(paneRect.x()), static_cast<double>(paneRect.y()), static_cast<double>(paneRect.width()),
          static_cast<double>(paneRect.height())},
-        toEigen(pvm));
+        to_eigen(pvm));
     if (!ray) {
         return false;
     }
-    rayOrigin = toQVector3D(ray->origin);
-    rayDir = toQVector3D(ray->direction);
+    rayOrigin = to_qvector3d(ray->origin);
+    rayDir = to_qvector3d(ray->direction);
     return true;
 }
 
@@ -96,7 +96,7 @@ RayHit RayPicker::pick(const QVector3D& rayOrigin,
 
         float dist = 0.0f;
         int vertexIdx = -1;
-        if (surf->intersects(toEigen(rayOrigin), toEigen(rayDir), dist, vertexIdx)) {
+        if (surf->intersects(to_eigen(rayOrigin), to_eigen(rayDir), dist, vertexIdx)) {
             if (dist < closestDist) {
                 closestDist = dist;
                 result.hit = true;
@@ -137,7 +137,7 @@ RayHit RayPicker::pick(const QVector3D& rayOrigin,
             continue;
 
         float dist = 0.0f;
-        int dipIdx = dipole->intersect(toEigen(rayOrigin), toEigen(rayDir), dist);
+        int dipIdx = dipole->intersect(to_eigen(rayOrigin), to_eigen(rayDir), dist);
         if (dipIdx != -1 && dist < closestDist) {
             closestDist = dist;
             result.hit = true;

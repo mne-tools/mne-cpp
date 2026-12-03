@@ -69,7 +69,7 @@ public:
 
     std::int64_t now_ms() const override
     {
-        return sceneTimestampMs();
+        return scene_timestamp_ms();
     }
 
 private:
@@ -113,8 +113,8 @@ void SceneViewport::setFigure(std::shared_ptr<viz::SceneFigure> figure)
     m_figure = std::move(figure);
     if (m_figure) {
         m_view = std::make_unique<viz::FigureView>(*m_figure, *m_theme);
-        m_view->set_background(toSceneColor(m_background));
-        m_view->set_font(toSceneFont(font()));
+        m_view->set_background(to_scene_color(m_background));
+        m_view->set_font(to_scene_font(font()));
         m_view->set_text_metrics(m_metrics.get());
         m_view->attach(m_surface.get());
         m_view->set_view_size(width(), height());
@@ -152,7 +152,7 @@ void SceneViewport::setBackgroundColor(const QColor& color)
 {
     m_background = color;
     if (m_view) {
-        m_view->set_background(toSceneColor(color));
+        m_view->set_background(to_scene_color(color));
     }
     update();
 }
@@ -225,7 +225,7 @@ QPointF SceneViewport::mapFromScene(viz::Point point) const
 mne::viz::DisplayList SceneViewport::picture(const QSize& size) const
 {
     if (!m_view) {
-        return viz::Canvas(size.width(), size.height(), toSceneColor(m_background)).take();
+        return viz::Canvas(size.width(), size.height(), to_scene_color(m_background)).take();
     }
     return m_view->picture(size.width(), size.height());
 }
@@ -239,7 +239,7 @@ void SceneViewport::paintEvent(QPaintEvent* /*event*/)
         painter.fillRect(rect(), m_background);
         return;
     }
-    paintScene(painter, m_view->draw(), font());
+    paint_scene(painter, m_view->draw(), font());
 }
 
 //=============================================================================================================
@@ -257,7 +257,7 @@ void SceneViewport::resizeEvent(QResizeEvent* event)
 void SceneViewport::wheelEvent(QWheelEvent* event)
 {
     if (m_view) {
-        m_view->handle_wheel(toSceneWheelEvent(*event));
+        m_view->handle_wheel(to_scene_wheel_event(*event));
     }
     event->accept();
 }
@@ -267,7 +267,7 @@ void SceneViewport::wheelEvent(QWheelEvent* event)
 void SceneViewport::mousePressEvent(QMouseEvent* event)
 {
     if (m_view) {
-        m_view->handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::Press));
+        m_view->handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::Press));
     }
     event->accept();
 }
@@ -277,7 +277,7 @@ void SceneViewport::mousePressEvent(QMouseEvent* event)
 void SceneViewport::mouseMoveEvent(QMouseEvent* event)
 {
     if (m_view) {
-        m_view->handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::Move));
+        m_view->handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::Move));
     }
     event->accept();
 }
@@ -287,7 +287,7 @@ void SceneViewport::mouseMoveEvent(QMouseEvent* event)
 void SceneViewport::mouseReleaseEvent(QMouseEvent* event)
 {
     if (m_view) {
-        m_view->handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::Release));
+        m_view->handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::Release));
     }
     event->accept();
 }
@@ -297,7 +297,7 @@ void SceneViewport::mouseReleaseEvent(QMouseEvent* event)
 void SceneViewport::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (m_view) {
-        m_view->handle_pointer(toScenePointerEvent(*event, viz::PointerEvent::Type::DoubleClick));
+        m_view->handle_pointer(to_scene_pointer_event(*event, viz::PointerEvent::Type::DoubleClick));
     }
     event->accept();
 }
@@ -339,6 +339,6 @@ void SceneViewport::fontChanged()
     m_metrics = std::make_unique<QtTextMetrics>(font());
     if (m_view) {
         m_view->set_text_metrics(m_metrics.get());
-        m_view->set_font(toSceneFont(font()));
+        m_view->set_font(to_scene_font(font()));
     }
 }

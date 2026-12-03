@@ -44,7 +44,7 @@ namespace mne::viz::qt
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT QString themeStyleSheet(const viz::Theme& theme);
+VIZQTSHARED_EXPORT QString theme_style_sheet(const viz::Theme& theme);
 
 //=============================================================================================================
 /**
@@ -55,7 +55,7 @@ VIZQTSHARED_EXPORT QString themeStyleSheet(const viz::Theme& theme);
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT void applyTheme(QWidget* widget, const viz::Theme& theme);
+VIZQTSHARED_EXPORT void apply_theme(QWidget* widget, const viz::Theme& theme);
 
 } // namespace mne::viz::qt
 

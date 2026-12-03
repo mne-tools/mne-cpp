@@ -777,8 +777,8 @@ void TestSensorStreaming::testWorkerMneColormapIsDiverging()
     worker.streamData();
     QCOMPARE(spy.count(), 1);
     const std::vector<uint32_t> colors = spy.takeFirst().at(1).value<std::vector<uint32_t>>();
-    const Color zero = mneAnalyzeColor(0.5);
-    QCOMPARE(colors.at(1), packABGR(zero.r, zero.g, zero.b));
+    const Color zero = mne_analyze_color(0.5);
+    QCOMPARE(colors.at(1), pack_abgr(zero.r, zero.g, zero.b));
 }
 
 //=============================================================================================================

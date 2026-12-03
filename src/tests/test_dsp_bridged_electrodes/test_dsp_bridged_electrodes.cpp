@@ -109,7 +109,7 @@ private slots:
         Info info = makeTestInfo(8);
         MatrixXd data = makeTestData(8, 1000, 2, 5); // EEG3 and EEG6 bridged
 
-        auto bridged = computeBridgedElectrodes(data, info);
+        auto bridged = compute_bridged_electrodes(data, info);
 
         // Should detect at least one bridge
         QVERIFY2(!bridged.empty(), "Should detect bridged electrodes");
@@ -134,7 +134,7 @@ private slots:
         BridgedElectrodeParams params;
         params.dElectricalDistanceThreshold = 0.1; // Strict threshold
 
-        auto bridged = computeBridgedElectrodes(data, info, params);
+        auto bridged = compute_bridged_electrodes(data, info, params);
         QVERIFY2(bridged.empty(), "Clean data should have no bridges");
     }
 
@@ -143,7 +143,7 @@ private slots:
         Info info = makeTestInfo(4);
         MatrixXd data = makeTestData(4, 1000, 0, 1); // Bridge channels 0 and 1
 
-        MatrixXd edist = computeElectricalDistance(data, info);
+        MatrixXd edist = compute_electrical_distance(data, info);
 
         QCOMPARE(edist.rows(), static_cast<Eigen::Index>(4));
         QCOMPARE(edist.cols(), static_cast<Eigen::Index>(4));
@@ -167,7 +167,7 @@ private slots:
         Info info = makeTestInfo(5);
         MatrixXd data = makeTestData(5, 500);
 
-        MatrixXd edist = computeElectricalDistance(data, info);
+        MatrixXd edist = compute_electrical_distance(data, info);
 
         double asymmetry = (edist - edist.transpose()).norm();
         QVERIFY2(asymmetry < 1e-12,
@@ -185,8 +185,8 @@ private slots:
         BridgedElectrodeParams relaxed;
         relaxed.dElectricalDistanceThreshold = 0.5;
 
-        auto bridgedStrict = computeBridgedElectrodes(data, info, strict);
-        auto bridgedRelaxed = computeBridgedElectrodes(data, info, relaxed);
+        auto bridgedStrict = compute_bridged_electrodes(data, info, strict);
+        auto bridgedRelaxed = compute_bridged_electrodes(data, info, relaxed);
 
         QVERIFY2(bridgedRelaxed.size() >= bridgedStrict.size(),
                  "Relaxed threshold should find >= bridges than strict");
@@ -211,7 +211,7 @@ private slots:
         }
 
         MatrixXd data = MatrixXd::Random(3, 100);
-        auto bridged = computeBridgedElectrodes(data, info);
+        auto bridged = compute_bridged_electrodes(data, info);
         QVERIFY(bridged.empty());
     }
 
@@ -219,7 +219,7 @@ private slots:
     {
         Info info = makeTestInfo(1);
         MatrixXd data = MatrixXd::Random(1, 100);
-        auto bridged = computeBridgedElectrodes(data, info);
+        auto bridged = compute_bridged_electrodes(data, info);
         QVERIFY(bridged.empty());
     }
 

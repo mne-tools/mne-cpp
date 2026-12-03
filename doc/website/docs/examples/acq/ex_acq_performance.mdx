@@ -312,9 +312,9 @@ std::thread startGated(std::atomic<bool>& go, Body body, const ThreadPolicy& pol
     std::atomic<bool> placed{false};
     std::thread thread([&go, &placed, body, policy] {
         if (!policy.cpus.empty()) {
-            static_cast<void>(acqPinThisThread(policy.cpus));
+            static_cast<void>(pin_this_thread(policy.cpus));
         }
-        static_cast<void>(acqSetThisThreadPriority(policy.priority));
+        static_cast<void>(set_this_thread_priority(policy.priority));
         placed.store(true, std::memory_order_release); // the thread's last access to placed
         while (!go.load(std::memory_order_acquire)) {
             std::this_thread::yield();
@@ -634,7 +634,7 @@ void runController(StreamReader& reader, StreamWriter& stimulator, ClosedLoopSta
                     //! [acq_writer_schedule]
                     // The output sample whose instant is kStimDelay clock ticks after input sample s.
                     bool scheduled = false;
-                    if (auto at = mapSampleExact(inClock, outClock, s, kStimDelayTicks)) {
+                    if (auto at = map_sample_exact(inClock, outClock, s, kStimDelayTicks)) {
                         if (auto pulse = stimulator.beginWriteAt(*at, kStimWidth, 0ns)) {
                             // encode() handles a pulse that crosses the end of the ring (two parts).
                             SampleConvertOptions raw;
@@ -792,7 +792,7 @@ bool runClosedLoop(double seconds)
     // One card, one clock: both streams start on the same hardware trigger, so their samples are
     // phase-locked and the controller can schedule a delay sample-exact from input to output.
     StreamTimebase cardClock;
-    cardClock.domain = acqClockDomainId("demo-card:0");
+    cardClock.domain = clock_domain_id("demo-card:0");
     cardClock.ticksPerSecond = static_cast<std::uint64_t>(kSfreq);
     cardClock.lock = ClockLockState::PhaseLocked;
     input->stream().setTimebase(cardClock);
@@ -812,7 +812,7 @@ bool runClosedLoop(double seconds)
     // wakes up on a cold cache after the scheduler moved it, and raise it above other work.
     ThreadPolicy controllerPolicy;
     controllerPolicy.priority = ThreadPriority::High;
-    if (const auto cpus = acqNumaNodeCpus(std::max(0, input->stream().stats().numaNode)); cpus && cpus->size() > 1) {
+    if (const auto cpus = numa_node_cpus(std::max(0, input->stream().stats().numaNode)); cpus && cpus->size() > 1) {
         controllerPolicy.cpus = {cpus->back()};
     }
     std::thread loop = startGated(go, [&] { runController(*controller, *stimulator, st); }, controllerPolicy);

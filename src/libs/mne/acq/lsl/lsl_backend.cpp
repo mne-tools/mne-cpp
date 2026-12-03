@@ -255,7 +255,7 @@ public:
                 return 0;
             }
         }
-        const std::size_t size = bytesPerSample(m_format);
+        const std::size_t size = bytes_per_sample(m_format);
         std::size_t n = 0;
         for (; n < frames && m_next < m_pending.size(); ++n, ++m_next) {
             const std::vector<double>& sample = m_pending[m_next];
@@ -563,7 +563,7 @@ private:
 
     StreamError addStream(StreamInfo stream)
     {
-        m_frameBytes = stream.channels.size() * bytesPerSample(stream.format);
+        m_frameBytes = stream.channels.size() * bytes_per_sample(stream.format);
         m_sfreq = stream.sfreq;
         m_block = static_cast<std::size_t>(std::max(1.0, std::round(m_sfreq / 100.0)));
         m_scratch.resize(m_block * stream.channels.size() * 8);

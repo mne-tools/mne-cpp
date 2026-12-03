@@ -45,37 +45,37 @@ namespace mne::viz::qt
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT std::int64_t sceneTimestampMs();
+VIZQTSHARED_EXPORT std::int64_t scene_timestamp_ms();
 
 /**
  * @param[in] event   Mouse event in logical coordinates of the view.
  * @param[in] type    Kind of pointer event.
  *
- * @return The position, buttons and modifiers of @p event, stamped with sceneTimestampMs().
+ * @return The position, buttons and modifiers of @p event, stamped with scene_timestamp_ms().
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT viz::PointerEvent toScenePointerEvent(const QMouseEvent& event, viz::PointerEvent::Type type);
+VIZQTSHARED_EXPORT viz::PointerEvent to_scene_pointer_event(const QMouseEvent& event, viz::PointerEvent::Type type);
 
 /**
  * @param[in] event   Wheel event in logical coordinates of the view.
  *
- * @return The position, angle deltas and modifiers of @p event, stamped with sceneTimestampMs().
+ * @return The position, angle deltas and modifiers of @p event, stamped with scene_timestamp_ms().
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT viz::WheelEvent toSceneWheelEvent(const QWheelEvent& event);
+VIZQTSHARED_EXPORT viz::WheelEvent to_scene_wheel_event(const QWheelEvent& event);
 
 //=============================================================================================================
 /**
  * @param[in] event   Key press.
  *
  * @return The key, its character for printable keys (typed text, or the key's letter in upper case) and the
- *         modifiers of @p event, stamped with sceneTimestampMs().
+ *         modifiers of @p event, stamped with scene_timestamp_ms().
  *
  * @since 3.0.0
  */
-VIZQTSHARED_EXPORT viz::KeyEvent toSceneKeyEvent(const QKeyEvent& event);
+VIZQTSHARED_EXPORT viz::KeyEvent to_scene_key_event(const QKeyEvent& event);
 
 } // namespace mne::viz::qt
 

@@ -56,7 +56,7 @@ namespace mne::viz
  * @param[in] a  Alpha channel (0–255, default 255).
  * @return Packed ABGR colour.
  */
-inline uint32_t packABGR(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 0xFF)
+inline uint32_t pack_abgr(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 0xFF)
 {
     return (a << 24) | (b << 16) | (g << 8) | r;
 }
@@ -171,7 +171,7 @@ private:
  * @return The bytes of @p records.
  */
 template<typename T>
-std::vector<std::byte> toByteBuffer(const std::vector<T>& records)
+std::vector<std::byte> to_byte_buffer(const std::vector<T>& records)
 {
     const std::span<const std::byte> bytes = std::as_bytes(std::span(records));
     return {bytes.begin(), bytes.end()};

@@ -9,7 +9,7 @@
  *           Ruben Doerfel <doerfelruben@aol.com>
  * @since    0.1.0
  * @date     12, 2019
- * @brief     test for filterData function that calls rtproceesing and utils library.
+ * @brief     test for filter_data function that calls rtproceesing and utils library.
  */
 
 //=============================================================================================================
@@ -148,15 +148,15 @@ void TestFiltering::initTestCase()
 
     // Filtering
     printf("Filtering...");
-    mFirstFiltered = mne::filterData(mFirstInData,
-                                     type,
-                                     dCenterfreq,
-                                     dBandwidth,
-                                     dTransition,
-                                     dSFreq,
-                                     1024,
-                                     mne::FilterKernel::design_method_index("Cosine"),
-                                     vPicks);
+    mFirstFiltered = mne::filter_data(mFirstInData,
+                                      type,
+                                      dCenterfreq,
+                                      dBandwidth,
+                                      dTransition,
+                                      dSFreq,
+                                      1024,
+                                      mne::FilterKernel::design_method_index("Cosine"),
+                                      vPicks);
     printf("[done]\n");
 
     // Writing

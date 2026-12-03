@@ -82,8 +82,8 @@ struct DSPSHARED_EXPORT PeakFinderParams
  *
  * @return List of (peak_index, peak_value) pairs, sorted by index.
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, double>> peakFinder(const Eigen::VectorXd& data,
-                                                                const PeakFinderParams& params = PeakFinderParams());
+DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder(const Eigen::VectorXd& data,
+                                                                 const PeakFinderParams& params = PeakFinderParams());
 
 //=============================================================================================================
 /**
@@ -97,8 +97,8 @@ DSPSHARED_EXPORT std::vector<std::pair<int, double>> peakFinder(const Eigen::Vec
  *
  * @return Prominence value for each peak.
  */
-DSPSHARED_EXPORT Eigen::VectorXd peakProminences(const Eigen::VectorXd& data,
-                                                 const std::vector<int>& peakIndices);
+DSPSHARED_EXPORT Eigen::VectorXd peak_prominences(const Eigen::VectorXd& data,
+                                                  const std::vector<int>& peakIndices);
 
 /**
  * @brief Noise-tolerant extrema search of @c mne.preprocessing.peak_finder.
@@ -112,9 +112,9 @@ DSPSHARED_EXPORT Eigen::VectorXd peakProminences(const Eigen::VectorXd& data,
  *
  * @return List of (peak_index, peak_value) pairs, sorted by index.
  */
-DSPSHARED_EXPORT std::vector<std::pair<int, double>> peakFinderMne(const Eigen::VectorXd& data,
-                                                                   double thresh = std::numeric_limits<double>::quiet_NaN(),
-                                                                   int extrema = 1);
+DSPSHARED_EXPORT std::vector<std::pair<int, double>> peak_finder_mne(const Eigen::VectorXd& data,
+                                                                     double thresh = std::numeric_limits<double>::quiet_NaN(),
+                                                                     int extrema = 1);
 
 } // namespace mne
 

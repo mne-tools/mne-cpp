@@ -179,7 +179,7 @@ void TestDLPackExport::testUnsupported()
         writer->commit(4);
         auto view = reader->acquire(4, 0ns);
         QVERIFY(view);
-        QVERIFY(toDLPack(*view).error() == StreamErrorCode::UnsupportedFormat);
+        QVERIFY(to_dlpack(*view).error() == StreamErrorCode::UnsupportedFormat);
         QVERIFY(reader->release(*view).ok());
     }
     auto writer = StreamWriter::create(makeInfo(SampleFormat::Float32, 2));
@@ -188,7 +188,7 @@ void TestDLPackExport::testUnsupported()
     writer->commit(4);
     auto view = reader->acquire(4, 0ns);
     QVERIFY(view && view->partCount() == 1);
-    QVERIFY(toDLPack(*view, 1).error() == StreamErrorCode::InvalidParameter);
+    QVERIFY(to_dlpack(*view, 1).error() == StreamErrorCode::InvalidParameter);
     QVERIFY(reader->release(*view).ok());
 }
 
@@ -224,7 +224,7 @@ void TestDLPackExport::testMemoryKinds()
         writer->commit(8);
         auto view = reader->acquire(8, 0ns);
         QVERIFY(view);
-        auto tensor = toDLPack(*view);
+        auto tensor = to_dlpack(*view);
         QVERIFY(tensor);
         QCOMPARE(int((*tensor)->dl_tensor.device.device_type), int(k.type));
         QCOMPARE((*tensor)->dl_tensor.device.device_id, 2);

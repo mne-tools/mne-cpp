@@ -209,11 +209,11 @@ int main(int argc, char* argv[])
     data.row(1) = 0.5 * tone(10.0, n) + tone(100.0, n);
 
     //! [filter_data_usage]
-    const MatrixXd filtered = filterData(data, lowPass); // zero-phase: the filter delay is removed
+    const MatrixXd filtered = filter_data(data, lowPass); // zero-phase: the filter delay is removed
     //! [filter_data_usage]
     const double filterErr = (filtered.row(0) - tone(10.0, n)).segment(500, n - 1000).cwiseAbs().maxCoeff();
     ok &= expect(filtered.cols() == n && filterErr < 0.02,
-                 std::format("filterData removes 100 Hz and keeps 10 Hz in phase (max error {:g})", filterErr));
+                 std::format("filter_data removes 100 Hz and keeps 10 Hz in phase (max error {:g})", filterErr));
 
     //! [filter_overlap_add_usage]
     OverlapAddFilter overlapAdd; // keeps the filter tail between calls
@@ -288,9 +288,9 @@ int main(int argc, char* argv[])
     traces.setXLabel("Time [ms]");
     traces.setYLabel("Amplitude");
     traces.addSeries(ms, input, "input", QColor(190, 190, 190));
-    traces.addSeries(ms, once, "filterData (zero phase)");
+    traces.addSeries(ms, once, "filter_data (zero phase)");
     traces.addSeries(ms, stream, "OverlapAddFilter, delay removed", QColor(), Qt::DashLine);
-    FigureExporter::save(traces, "filtered_signal", "filterData and the block-wise OverlapAddFilter both keep the 10 Hz tone and remove the 100 Hz tone.");
+    FigureExporter::save(traces, "filtered_signal", "filter_data and the block-wise OverlapAddFilter both keep the 10 Hz tone and remove the 100 Hz tone.");
 
     std::println("{}", ok ? "All dsp filter checks passed." : "dsp filter checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;

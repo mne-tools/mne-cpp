@@ -71,36 +71,36 @@ private slots:
 
 void TestThreadPolicy::testNumaNodeCpus()
 {
-    auto cpus = acqNumaNodeCpus(0);
+    auto cpus = numa_node_cpus(0);
     QVERIFY(cpus);
     QVERIFY(!cpus->empty());
     QVERIFY(std::is_sorted(cpus->begin(), cpus->end()));
     QVERIFY(std::adjacent_find(cpus->begin(), cpus->end()) == cpus->end());
     QVERIFY(cpus->back() < std::max(1U, std::thread::hardware_concurrency()) + 4096U);
-    QVERIFY(acqNumaNodeCpus(-1).error() == StreamErrorCode::InvalidParameter);
-    QVERIFY(acqNumaNodeCpus(1 << 20).error() == StreamErrorCode::InvalidParameter);
+    QVERIFY(numa_node_cpus(-1).error() == StreamErrorCode::InvalidParameter);
+    QVERIFY(numa_node_cpus(1 << 20).error() == StreamErrorCode::InvalidParameter);
 }
 
 //=============================================================================================================
 
 void TestThreadPolicy::testPinThisThread()
 {
-    const std::vector<unsigned> all = acqNumaNodeCpus(0).value();
+    const std::vector<unsigned> all = numa_node_cpus(0).value();
     StreamError pinned;
     StreamError unpinned;
     std::vector<int> seen;
     int target = -1;
     std::thread worker([&] {
         // The CPU the thread runs on is one this process may use, even in a container with a CPU quota.
-        target = acqCurrentCpu();
+        target = current_cpu();
         const unsigned cpu = target >= 0 ? static_cast<unsigned>(target) : all.back();
-        pinned = acqPinThisThread(std::span<const unsigned>(&cpu, 1));
+        pinned = pin_this_thread(std::span<const unsigned>(&cpu, 1));
         // The scheduler may not move the thread off its only CPU, however often it yields.
         for (int i = 0; i < 1000; ++i) {
-            seen.push_back(acqCurrentCpu());
+            seen.push_back(current_cpu());
             std::this_thread::yield();
         }
-        unpinned = acqPinThisThread(all);
+        unpinned = pin_this_thread(all);
     });
     worker.join();
     if (!kCanPin) {
@@ -119,13 +119,13 @@ void TestThreadPolicy::testPinThisThread()
 void TestThreadPolicy::testPinRejectsBadCpus()
 {
     const StreamErrorCode expected = kCanPin ? StreamErrorCode::InvalidParameter : StreamErrorCode::PlatformUnsupported;
-    QVERIFY(acqPinThisThread({}).code() == expected);
+    QVERIFY(pin_this_thread({}).code() == expected);
     const unsigned missing = 1U << 20;
-    QVERIFY(acqPinThisThread(std::span<const unsigned>(&missing, 1)).code() == expected);
+    QVERIFY(pin_this_thread(std::span<const unsigned>(&missing, 1)).code() == expected);
     ThreadPolicy policy;
-    QVERIFY(acqApplyThreadPolicy(policy).ok()); // no CPUs, normal priority: nothing to change
+    QVERIFY(apply_thread_policy(policy).ok()); // no CPUs, normal priority: nothing to change
     policy.cpus = {missing};
-    QVERIFY(acqApplyThreadPolicy(policy).code() == expected);
+    QVERIFY(apply_thread_policy(policy).code() == expected);
 }
 
 //=============================================================================================================
@@ -137,7 +137,7 @@ void TestThreadPolicy::testPriority()
     std::vector<StreamError> results;
     std::thread worker([&] {
         for (const P p : sequence) {
-            results.push_back(acqSetThisThreadPriority(p));
+            results.push_back(set_this_thread_priority(p));
         }
     });
     worker.join();
@@ -171,8 +171,8 @@ void TestThreadPolicy::testPriorityPermissionDenied()
     QCOMPARE(setrlimit(RLIMIT_RTPRIO, &none), 0);
     StreamError refused;
     std::thread worker([&refused] {
-        refused = acqSetThisThreadPriority(ThreadPriority::Realtime);
-        static_cast<void>(acqSetThisThreadPriority(ThreadPriority::Normal));
+        refused = set_this_thread_priority(ThreadPriority::Realtime);
+        static_cast<void>(set_this_thread_priority(ThreadPriority::Normal));
     });
     worker.join();
     QCOMPARE(setrlimit(RLIMIT_RTPRIO, &original), 0);
@@ -181,7 +181,7 @@ void TestThreadPolicy::testPriorityPermissionDenied()
     }
     QCOMPARE(refused.code(), StreamErrorCode::PermissionDenied);
     QVERIFY(refused.context().starts_with("SCHED_FIFO: "));
-    QVERIFY(refused.text().starts_with(acqErrorInfo(StreamErrorCode::PermissionDenied).message));
+    QVERIFY(refused.text().starts_with(stream_error_info(StreamErrorCode::PermissionDenied).message));
 #endif
 }
 

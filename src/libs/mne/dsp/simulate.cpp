@@ -49,7 +49,7 @@ using namespace Eigen;
 // DEFINE FUNCTIONS
 //=============================================================================================================
 
-SourceEstimate mne::simulateStc(
+SourceEstimate mne::simulate_stc(
     const VectorXi& activeVertices,
     const VectorXi& allVertices,
     const SimulateSTCParams& params)
@@ -60,7 +60,7 @@ SourceEstimate mne::simulateStc(
     const int nTimes = static_cast<int>(params.duration * params.sfreq);
 
     if (nTimes <= 0 || nAll <= 0) {
-        Log::warning("[simulateStc] Invalid parameters.");
+        Log::warning("[simulate_stc] Invalid parameters.");
         return SourceEstimate();
     }
 
@@ -76,7 +76,7 @@ SourceEstimate mne::simulateStc(
             }
         }
         if (!found) {
-            Log::warning("[simulateStc] Active vertex {} not in allVertices.", activeVertices(a));
+            Log::warning("[simulate_stc] Active vertex {} not in allVertices.", activeVertices(a));
             return SourceEstimate();
         }
     }
@@ -104,7 +104,7 @@ SourceEstimate mne::simulateStc(
 
 //=============================================================================================================
 
-SourceEstimate mne::simulateStcFromWaveforms(
+SourceEstimate mne::simulate_stc_from_waveforms(
     const MatrixXd& waveforms,
     const VectorXi& activeVertices,
     const VectorXi& allVertices,
@@ -116,7 +116,7 @@ SourceEstimate mne::simulateStcFromWaveforms(
     const int nTimes = static_cast<int>(waveforms.cols());
 
     if (waveforms.rows() != nActive) {
-        Log::warning("[simulateStcFromWaveforms] waveforms.rows() != activeVertices.size()");
+        Log::warning("[simulate_stc_from_waveforms] waveforms.rows() != activeVertices.size()");
         return SourceEstimate();
     }
 
@@ -136,7 +136,7 @@ SourceEstimate mne::simulateStcFromWaveforms(
 
 //=============================================================================================================
 
-Evoked mne::simulateEvoked(
+Evoked mne::simulate_evoked(
     const Forward& fwd,
     const SourceEstimate& stc,
     const Info& info,
@@ -145,7 +145,7 @@ Evoked mne::simulateEvoked(
     int seed)
 {
     // First generate noiseless data
-    Evoked evoked = simulateEvokedNoiseless(fwd, stc, info);
+    Evoked evoked = simulate_evoked_noiseless(fwd, stc, info);
 
     if (evoked.data.size() == 0)
         return evoked;
@@ -159,7 +159,7 @@ Evoked mne::simulateEvoked(
         // MEG and EEG decomposed separately), so the noise has no MEG-EEG covariance; divided by sqrt(nave).
         const Covariance prepared = noiseCov.prepare_noise_cov(evoked.info, evoked.info.ch_names);
         if (prepared.eig.size() != nChan) {
-            Log::warning("[simulateEvoked] Noise covariance does not cover the forward channels.");
+            Log::warning("[simulate_evoked] Noise covariance does not cover the forward channels.");
             return evoked;
         }
         const MatrixXd sqrtCov = prepared.eigvec.transpose() * prepared.eig.cwiseMax(0.0).cwiseSqrt().asDiagonal();
@@ -184,7 +184,7 @@ Evoked mne::simulateEvoked(
 
 //=============================================================================================================
 
-Evoked mne::simulateEvokedNoiseless(
+Evoked mne::simulate_evoked_noiseless(
     const Forward& fwd,
     const SourceEstimate& stc,
     const Info& info)

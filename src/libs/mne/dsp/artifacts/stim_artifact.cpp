@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.1
  * @date     May 2026
- * @brief    Implementation of fixStimArtifact.
+ * @brief    Implementation of fix_stim_artifact.
  */
 
 //=============================================================================================================
@@ -34,13 +34,13 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void mne::fixStimArtifact(MatrixXd& data,
-                          const MatrixXi& events,
-                          double sfreq,
-                          int eventId,
-                          double tmin,
-                          double tmax,
-                          StimArtifactMode mode)
+void mne::fix_stim_artifact(MatrixXd& data,
+                            const MatrixXi& events,
+                            double sfreq,
+                            int eventId,
+                            double tmin,
+                            double tmax,
+                            StimArtifactMode mode)
 {
     if (events.rows() == 0 || events.cols() < 3 || data.cols() == 0 || data.rows() == 0) {
         return;
