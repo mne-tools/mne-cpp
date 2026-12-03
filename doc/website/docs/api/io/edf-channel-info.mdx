@@ -55,7 +55,7 @@ const std::vector<EDFChannelInfo>& edfChannels = static_cast<EDFReader*>(edf.get
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 188"
+````cpp title="src/examples/ex_bids/main.cpp, line 187"
 const std::vector<EDFChannelInfo>& edfChannels = static_cast<EDFReader*>(edf.get())->measurement_channel_infos(); // header fields per signal
 // mne.io.read_raw_edf: physical_max of the first two signals 175946, -217624
 ok &= expect(edfChannels.size() == 25 && edfChannels[0].label == "EEG Fp1" && edfChannels[0].physicalMax == 175946.0f && edfChannels[1].physicalMax == -217624.0f && edfChannels[0].frequency == 128.0f,

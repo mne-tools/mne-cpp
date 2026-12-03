@@ -1,25 +1,23 @@
 ---
-id: bids-coordinate-system
-title: "mne::BIDSCoordinateSystem"
-sidebar_label: BIDSCoordinateSystem
-sidebar_position: 8
+id: bids-electrode
+title: "mne::BIDSElectrode"
+sidebar_label: BIDSElectrode
+sidebar_position: 54
 ---
 
-# BIDSCoordinateSystem
+# BIDSElectrode
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_coordinate_system.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_coordinate_system.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_electrode.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_electrode.h)
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_coordinate_system.h>`
+Minimal include: `#include <mne/io/bids/bids_electrode.h>`
 
 ```cpp
-struct mne::BIDSCoordinateSystem
+struct mne::BIDSElectrode
 ```
 
-Coordinate system metadata from *_coordsystem.json.
-
-Describes the spatial reference frame used for electrode positions.
+Electrode position record corresponding to one row in *_electrodes.tsv.
 
 ```cpp title="src/examples/ex_bids/main.cpp"
 const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
@@ -31,61 +29,60 @@ const BIDSCoordinateSystem coords = BIDSCoordinateSystem::read_json(ieeg.coordsy
 
 ---
 
-## Public Methods
-
-### to_fiff_coord_trans(fromFrame, toFrame)
-
-Convert parsed transform to a [`Transform`](/docs/api/core/transform).
-
-**Parameters:**
-
-- **fromFrame** : *int*
-  Source coordinate frame (default FIFFV_COORD_MRI = 5).
-
-- **toFrame** : *int*
-  Destination coordinate frame (default FIFFV_COORD_HEAD = 4).
-
-**Returns:**
-
-- *[Transform](/docs/api/core/transform)* — [`Transform`](/docs/api/core/transform) populated with the parsed 4x4 matrix.
-
----
-
 ## Static Methods
 
-### read_json(path)
+### read_tsv(path)
 
-Read a BIDS *_coordsystem.json file.
+Read a BIDS *_electrodes.tsv file.
 
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
-  Path to the coordsystem.json file.
+  Path to the electrodes.tsv file.
 
 **Returns:**
 
-- *[BIDSCoordinateSystem](/docs/api/bids/bids-coordinate-system)* — Populated coordinate system, or default if file cannot be read.
+- *std::vector&lt; [BIDSElectrode](/docs/api/io/bids-electrode) &gt;* — List of electrode records.
 
 ---
 
-### write_json(path, cs, sModality)
+### write_tsv(path, electrodes)
 
-Write a BIDS *_coordsystem.json file.
+Write a BIDS *_electrodes.tsv file.
 
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
   Output path.
 
-- **cs** : *const [BIDSCoordinateSystem](/docs/api/bids/bids-coordinate-system) &*
-  Coordinate system metadata.
-
-- **sModality** : *std::string_view*
-  Key prefix of the datatype: "iEEG", "EEG" or "MEG".
+- **electrodes** : *std::span&lt; const [BIDSElectrode](/docs/api/io/bids-electrode) &gt;*
+  List of electrode records.
 
 **Returns:**
 
 - *bool* — true on success.
+
+---
+
+### to_fiff_dig_points(electrodes, trans)
+
+Convert a list of BIDS electrodes to a FIFF digitizer point set.
+
+Each electrode with valid numeric x/y/z coordinates is converted to a [`DigPoint`](/docs/api/core/dig-point) with kind FIFFV_POINT_EEG. Electrodes with "n/a" coordinates are skipped.
+
+If a coordinate transform is supplied, the positions are transformed from the BIDS coordinate frame into the FIFF head frame before insertion, and the points are in its target frame; otherwise their frame is FIFFV_COORD_UNKNOWN.
+
+**Parameters:**
+
+- **electrodes** : *std::span&lt; const [BIDSElectrode](/docs/api/io/bids-electrode) &gt;*
+  List of BIDS electrode records.
+
+- **trans** : *const [Transform](/docs/api/core/transform) &*
+  Optional coordinate transform (BIDS frame → head). Pass a default-constructed [`Transform`](/docs/api/core/transform) to skip.
+
+**Returns:**
+
+- *[DigPointSet](/docs/api/core/dig-point-set)* — [`DigPointSet`](/docs/api/core/dig-point-set) with one point per valid electrode.
 
 ---
 
@@ -101,7 +98,8 @@ Write a BIDS *_coordsystem.json file.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 152"
+````cpp title="src/examples/ex_bids/main.cpp, line 150"
+const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
 const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel
 const std::vector<BIDSEvent> events = BIDSEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type
 const std::vector<BIDSElectrode> electrodes = BIDSElectrode::read_tsv(ieeg.electrodes_tsv_path().file_path());

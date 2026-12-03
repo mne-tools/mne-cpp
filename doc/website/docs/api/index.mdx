@@ -64,9 +64,8 @@ middle, and visualization at the top.
 | [**Math**](/docs/api/math/) | `mne` | Mathematical algorithms and geometry: linear algebra, optimization, spectral estimation, K-Means, sphere fitting |
 | [**Fs**](/docs/api/fs/) | `mne` | FreeSurfer surface and annotation I/O |
 | [**Core**](/docs/api/core/) | `mne` | The data model independent of file formats: measurement info, channels, digitization, transforms, projections, compensation, raw data, epochs, evoked responses, covariance, events, annotations |
-| [**IO**](/docs/api/io/) | `mne` | File formats of the data model: FIFF (`io/fiff`) — reading and writing raw data, evoked responses, covariances, transforms, events and annotations |
+| [**IO**](/docs/api/io/) | `mne` | The data model at rest, in file formats and datasets: FIFF (`io/fiff`) — reading and writing raw data, evoked responses, covariances, transforms, events and annotations; EDF (`io/edf`), BrainVision (`io/brainvision`); BIDS datasets, paths and sidecars for iEEG/EEG/MEG (`io/bids`) |
 | [**Mri**](/docs/api/mri/) | `mne` | MRI volume and coordinate-system I/O (volumes, voxel geometry, transforms) |
-| [**Bids**](/docs/api/bids/) | `mne` | BIDS dataset reading, writing, path construction, and sidecar metadata handling for iEEG/EEG/MEG |
 
 ### Processing Libraries
 
@@ -76,7 +75,7 @@ middle, and visualization at the top.
 | [**Inv**](/docs/api/inv/) | `mne` | Inverse source estimation: MNE, dSPM, sLORETA, beamforming, dipole fitting, HPI fitting, RAP-MUSIC |
 | [**Dsp**](/docs/api/dsp/) | `mne` | Digital signal processing: filtering, spectrograms, real-time averaging, trigger detection, SPHARA, HPI, noise reduction |
 | [**Connectivity**](/docs/api/connectivity/) | `mne` | Functional connectivity metrics: Coherence, Cross-Correlation, PLV, PLI, WPLI, and variants |
-| [**Lsl**](/docs/api/lsl/) | `mne` | Lab Streaming Layer (LSL) integration for real-time data exchange |
+| [**Acq**](/docs/api/acq/) | `mne` | The data model in motion: devices, streams and clocks for acquisition and stimulation (`acq/devices`); the Lab Streaming Layer in both directions (`acq/lsl`) |
 | [**Network**](/docs/api/network/) | `mne` | TCP and UDP transports with timeouts: connections, servers, datagrams |
 | [**Mna**](/docs/api/mna/) | `mne` | MNA graph engine: analysis pipeline specification (`.mna`/`.mnx`), operator schemas, batch and stream execution |
 | [**Ml**](/docs/api/ml/) | `mne` | Machine learning: ONNX Runtime inference, linear models, feature pipelines, scalers, tensors; spatial decoders CSP, SPoC, SSD (`ml/decoding`) |

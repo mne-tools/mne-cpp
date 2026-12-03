@@ -2,16 +2,16 @@
 id: lsl-channel-description
 title: "mne::LSLChannelDescription"
 sidebar_label: LSLChannelDescription
-sidebar_position: 4
+sidebar_position: 62
 ---
 
 # LSLChannelDescription
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_info.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/lsl/lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_info.h)
 
-`#include <mne/lsl/lsl.h>`
+`#include <mne/acq/acq.h>`
 
-Minimal include: `#include <mne/lsl/lsl_stream_info.h>`
+Minimal include: `#include <mne/acq/lsl/lsl_stream_info.h>`
 
 ```cpp
 struct mne::LSLChannelDescription
@@ -29,20 +29,20 @@ LSLStreamOutlet labelled(described);
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/viz/ex_lsl.mdx)
+### [ex_lsl](../../examples/acq/ex_lsl.mdx)
 
-LSL library: publish a stream, discover it and receive its samples over loopback.
+LSL in acq: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 90"
 LSLStreamInlet labelledInlet(labelledSource);
-const LSLStreamInfo full = labelledInlet.info(); // the full info, fetched from the outlet once
-ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",
+const StreamExpected<LSLStreamInfo> full = labelledInlet.info(); // the full info, fetched from the outlet once
+ok &= expect(full && full->channels().size() == 2 && full->channels()[0].label == "Fz" && full->channels()[1].unit == "microvolts",
              "LSLChannelDescription: labels and units travel with the stream's full info");
 ok &= expect(outlet.info().name() == "ex_lsl_eeg" && outlet.info().channel_count() == 3 && outlet.info().nominal_srate() == 250.0 && outlet.info().data_port() > 0 && !outlet.info().uid().empty(),
              std::format("LSLStreamInfo: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));

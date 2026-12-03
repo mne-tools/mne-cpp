@@ -2,16 +2,16 @@
 id: lsl-stream-inlet
 title: "mne::LSLStreamInlet"
 sidebar_label: LSLStreamInlet
-sidebar_position: 2
+sidebar_position: 60
 ---
 
 # LSLStreamInlet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_inlet.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/lsl/lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_inlet.h)
 
-`#include <mne/lsl/lsl.h>`
+`#include <mne/acq/acq.h>`
 
-Minimal include: `#include <mne/lsl/lsl_stream_inlet.h>`
+Minimal include: `#include <mne/acq/lsl/lsl_stream_inlet.h>`
 
 ```cpp
 class mne::LSLStreamInlet
@@ -23,7 +23,7 @@ Client-side LSL endpoint: connects to a resolved outlet over TCP and exposes pul
 LSLStreamInfo source = outlet.info(); // normally an entry of resolve_stream("name", "ex_lsl_eeg")
 source.set_data_host("127.0.0.1");
 LSLStreamInlet inlet(source);
-inlet.open_stream();
+ok &= expect(inlet.open_stream().ok(), "LSLStreamInlet connects to the outlet"); // an error value, as everywhere in acq
 QElapsedTimer clock;
 clock.start();
 while (!outlet.have_consumers() && clock.elapsed() < 5000) { // samples pushed before the outlet accepts the inlet are not delivered
@@ -53,12 +53,12 @@ const std::vector<LSLStreamInfo> found = resolve_stream("name", "ex_lsl_eeg", 1.
 
 ### LSLStreamInlet(info)
 
-Construct a new [`LSLStreamInlet`](/docs/api/lsl/lsl-stream-inlet) from a resolved [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info).
+Construct a new [`LSLStreamInlet`](/docs/api/acq/lsl-stream-inlet) from a resolved [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info).
 
 **Parameters:**
 
-- **info** : *const [LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &*
-  A [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) object (typically obtained from resolve_streams).
+- **info** : *const [LSLStreamInfo](/docs/api/acq/lsl-stream-info) &*
+  A [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) object (typically obtained from resolve_streams).
 
 ---
 
@@ -73,6 +73,12 @@ Closes the connection if still open.
 ### open_stream()
 
 Open the TCP connection to the outlet and begin receiving data.
+
+Unlike liblsl's `open_stream()`, which throws, it reports failure as an error value, as everything in mne_acq does (mne_acq builds without exceptions).
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success (also if the stream is already open); InvalidParameter if the info names no data host and port or no channel format; DeviceNotFound if the outlet cannot be reached; DeviceIo if the outlet refuses the stream or its test-pattern samples do not match the protocol.
 
 ---
 
@@ -169,7 +175,7 @@ Unlike the info from discovery it carries the channel description.
 
 **Returns:**
 
-- *[LSLStreamInfo](/docs/api/lsl/lsl-stream-info)* — The stream info with its channel description.
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; [LSLStreamInfo](/docs/api/acq/lsl-stream-info) &gt;* — The stream info with its channel description; InvalidParameter if the info names no data host and port, DeviceNotFound if the outlet cannot be reached, DeviceIo if it sends no valid info within `timeout`.
 
 ---
 
@@ -192,22 +198,22 @@ It sends at least 8 probes and goes on, up to 64, until one returns within 1 ms,
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/viz/ex_lsl.mdx)
+### [ex_lsl](../../examples/acq/ex_lsl.mdx)
 
-LSL library: publish a stream, discover it and receive its samples over loopback.
+LSL in acq: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 88"
 LSLStreamInfo labelledSource = labelled.info();
 labelledSource.set_data_host("127.0.0.1");
 LSLStreamInlet labelledInlet(labelledSource);
-const LSLStreamInfo full = labelledInlet.info(); // the full info, fetched from the outlet once
-ok &= expect(full.channels().size() == 2 && full.channels()[0].label == "Fz" && full.channels()[1].unit == "microvolts",
+const StreamExpected<LSLStreamInfo> full = labelledInlet.info(); // the full info, fetched from the outlet once
+ok &= expect(full && full->channels().size() == 2 && full->channels()[0].label == "Fz" && full->channels()[1].unit == "microvolts",
              "LSLChannelDescription: labels and units travel with the stream's full info");
 ok &= expect(outlet.info().name() == "ex_lsl_eeg" && outlet.info().channel_count() == 3 && outlet.info().nominal_srate() == 250.0 && outlet.info().data_port() > 0 && !outlet.info().uid().empty(),
              std::format("LSLStreamInfo: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));

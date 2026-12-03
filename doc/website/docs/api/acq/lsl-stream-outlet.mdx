@@ -2,16 +2,16 @@
 id: lsl-stream-outlet
 title: "mne::LSLStreamOutlet"
 sidebar_label: LSLStreamOutlet
-sidebar_position: 3
+sidebar_position: 61
 ---
 
 # LSLStreamOutlet
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_outlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_outlet.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/lsl/lsl_stream_outlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_outlet.h)
 
-`#include <mne/lsl/lsl.h>`
+`#include <mne/acq/acq.h>`
 
-Minimal include: `#include <mne/lsl/lsl_stream_outlet.h>`
+Minimal include: `#include <mne/acq/lsl/lsl_stream_outlet.h>`
 
 ```cpp
 class mne::LSLStreamOutlet
@@ -30,14 +30,14 @@ LSLStreamOutlet outlet(info);                                                   
 
 ### LSLStreamOutlet(info)
 
-Construct a [`LSLStreamOutlet`](/docs/api/lsl/lsl-stream-outlet) for the given [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info).
+Construct a [`LSLStreamOutlet`](/docs/api/acq/lsl-stream-outlet) for the given [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info).
 
 This immediately starts the TCP data server and the UDP query responders.
 
 **Parameters:**
 
-- **info** : *const [LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &*
-  The [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) describing this outlet's stream.
+- **info** : *const [LSLStreamInfo](/docs/api/acq/lsl-stream-info) &*
+  The [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) describing this outlet's stream.
 
 ---
 
@@ -106,11 +106,11 @@ Push a chunk of samples of any numeric type, as liblsl's push_chunk&lt;T&gt;; fl
 
 ### info()
 
-Get the [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) associated with this outlet (including the assigned data port).
+Get the [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) associated with this outlet (including the assigned data port).
 
 **Returns:**
 
-- *[LSLStreamInfo](/docs/api/lsl/lsl-stream-info)* — The [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) for this outlet.
+- *[LSLStreamInfo](/docs/api/acq/lsl-stream-info)* — The [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) for this outlet.
 
 ---
 
@@ -126,15 +126,15 @@ Check whether any consumers are currently connected.
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/viz/ex_lsl.mdx)
+### [ex_lsl](../../examples/acq/ex_lsl.mdx)
 
-LSL library: publish a stream, discover it and receive its samples over loopback.
+LSL in acq: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 79"
 LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz

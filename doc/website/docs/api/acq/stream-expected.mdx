@@ -160,6 +160,23 @@ Holds an error without context.
 - Full source: [`src/examples/ex_acq_performance/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_acq_performance/main.cpp)
 - Build target: `ex_acq_performance` (runs under CTest)
 
+## Used in examples
+
+### [ex_lsl](../../examples/acq/ex_lsl.mdx)
+
+LSL in acq: publish a stream, discover it and receive its samples over loopback.
+
+````cpp title="src/examples/ex_lsl/main.cpp, line 88"
+LSLStreamInfo labelledSource = labelled.info();
+labelledSource.set_data_host("127.0.0.1");
+LSLStreamInlet labelledInlet(labelledSource);
+const StreamExpected<LSLStreamInfo> full = labelledInlet.info(); // the full info, fetched from the outlet once
+ok &= expect(full && full->channels().size() == 2 && full->channels()[0].label == "Fz" && full->channels()[1].unit == "microvolts",
+             "LSLChannelDescription: labels and units travel with the stream's full info");
+ok &= expect(outlet.info().name() == "ex_lsl_eeg" && outlet.info().channel_count() == 3 && outlet.info().nominal_srate() == 250.0 && outlet.info().data_port() > 0 && !outlet.info().uid().empty(),
+             std::format("LSLStreamInfo: 3 channels at 250 Hz, served on port {}", outlet.info().data_port()));
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

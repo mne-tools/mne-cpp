@@ -12,7 +12,7 @@ BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round 
 
 <ExampleFacts name="ex_bids" />
 
-**Libraries:** [Visualization](../../api/viz/index.mdx), [BIDS](../../api/bids/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
+**Libraries:** [Visualization](../../api/viz/index.mdx), [File I/O](../../api/io/index.mdx), [Base](../../api/base/index.mdx)
 
 ## What it demonstrates
 
@@ -43,26 +43,26 @@ The documented classes this example uses most:
 
 | Class | Library |
 |---|---|
-| [`BIDSPath`](../../api/bids/bids-path.mdx) | BIDS |
-| [`BIDSRawData`](../../api/bids/bids-raw-data.mdx) | BIDS |
-| [`BIDSElectrode`](../../api/bids/bids-electrode.mdx) | BIDS |
+| [`BIDSPath`](../../api/io/bids-path.mdx) | File I/O |
+| [`BIDSRawData`](../../api/io/bids-raw-data.mdx) | File I/O |
+| [`BIDSElectrode`](../../api/io/bids-electrode.mdx) | File I/O |
 | [`DisplayList`](../../api/viz/display-list.mdx) | Visualization |
 | [`EDFReader`](../../api/io/edf-reader.mdx) | File I/O |
-| [`BIDSTSVFile`](../../api/bids/bidstsv-file.mdx) | BIDS |
+| [`BIDSTSVFile`](../../api/io/bidstsv-file.mdx) | File I/O |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
 | [`Font`](../../api/viz/font.mdx) | Visualization |
 
 ## Used in the API reference
 
 - [Expected](../../api/base/expected.mdx)
-- [BIDSChannel](../../api/bids/bids-channel.mdx)
-- [BIDSCoordinateSystem](../../api/bids/bids-coordinate-system.mdx)
-- [BIDSDatasetDescription](../../api/bids/bids-dataset-description.mdx)
-- [BIDSElectrode](../../api/bids/bids-electrode.mdx)
-- [BIDSEvent](../../api/bids/bids-event.mdx)
-- [BIDSPath](../../api/bids/bids-path.mdx)
-- [BIDSRawData](../../api/bids/bids-raw-data.mdx)
-- [BIDSTSVFile](../../api/bids/bidstsv-file.mdx)
+- [BIDSChannel](../../api/io/bids-channel.mdx)
+- [BIDSCoordinateSystem](../../api/io/bids-coordinate-system.mdx)
+- [BIDSDatasetDescription](../../api/io/bids-dataset-description.mdx)
+- [BIDSElectrode](../../api/io/bids-electrode.mdx)
+- [BIDSEvent](../../api/io/bids-event.mdx)
+- [BIDSPath](../../api/io/bids-path.mdx)
+- [BIDSRawData](../../api/io/bids-raw-data.mdx)
+- [BIDSTSVFile](../../api/io/bidstsv-file.mdx)
 - [BrainVisionChannelInfo](../../api/io/brain-vision-channel-info.mdx)
 - [BrainVisionMarker](../../api/io/brain-vision-marker.mdx)
 - [BrainVisionReader](../../api/io/brain-vision-reader.mdx)
@@ -97,7 +97,6 @@ The documented classes this example uses most:
 //=============================================================================================================
 
 #include <mne/base/base.h>
-#include <mne/bids/bids.h>
 #include <mne/io/io.h>
 #include <mne/viz/viz.h>
 

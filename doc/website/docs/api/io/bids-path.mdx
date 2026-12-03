@@ -2,20 +2,20 @@
 id: bids-path
 title: "mne::BIDSPath"
 sidebar_label: BIDSPath
-sidebar_position: 1
+sidebar_position: 45
 ---
 
 # BIDSPath
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_path.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_path.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_path.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_path.h)
 
 :::info[Python equivalent]
 `mne_bids.BIDSPath` in MNE-Python.
 :::
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_path.h>`
+Minimal include: `#include <mne/io/bids/bids_path.h>`
 
 ```cpp
 class mne::BIDSPath
@@ -23,7 +23,7 @@ class mne::BIDSPath
 
 Manages BIDS-compliant file paths.
 
-A [`BIDSPath`](/docs/api/bids/bids-path) encodes the BIDS entities (subject, session, task, acquisition, run, etc.) together with a datatype, suffix, extension, and root directory to produce fully qualified file paths that conform to the BIDS specification.
+A [`BIDSPath`](/docs/api/io/bids-path) encodes the BIDS entities (subject, session, task, acquisition, run, etc.) together with a datatype, suffix, extension, and root directory to produce fully qualified file paths that conform to the BIDS specification.
 
 BIDS-compliant path and filename construction.
 
@@ -39,13 +39,13 @@ const std::filesystem::path channelsTsv = ieeg.channels_tsv_path().file_path(); 
 
 ### BIDSPath()
 
-Constructs an empty [`BIDSPath`](/docs/api/bids/bids-path).
+Constructs an empty [`BIDSPath`](/docs/api/io/bids-path).
 
 ---
 
 ### BIDSPath(sRoot, sSubject, sSession, sTask, sDatatype, sSuffix, sExtension)
 
-Constructs a [`BIDSPath`](/docs/api/bids/bids-path) with the most common entities.
+Constructs a [`BIDSPath`](/docs/api/io/bids-path) with the most common entities.
 
 **Parameters:**
 
@@ -380,7 +380,7 @@ Constructs the full file path: `directory()` / `basename()`.
 
 ### with_suffix(sSuffix, sExtension)
 
-Returns a copy of this [`BIDSPath`](/docs/api/bids/bids-path) with updated suffix and extension.
+Returns a copy of this [`BIDSPath`](/docs/api/io/bids-path) with updated suffix and extension.
 
 Useful for deriving sidecar paths from a data path.
 
@@ -394,7 +394,7 @@ Useful for deriving sidecar paths from a data path.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — A new [`BIDSPath`](/docs/api/bids/bids-path) with the updated suffix and extension.
+- *[BIDSPath](/docs/api/io/bids-path)* — A new [`BIDSPath`](/docs/api/io/bids-path) with the updated suffix and extension.
 
 ---
 
@@ -404,7 +404,7 @@ Returns the path for the channels.tsv sidecar.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) pointing to the *_channels.tsv file.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) pointing to the *_channels.tsv file.
 
 ---
 
@@ -414,7 +414,7 @@ Returns the path for the electrodes.tsv sidecar.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) pointing to the *_electrodes.tsv file.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) pointing to the *_electrodes.tsv file.
 
 ---
 
@@ -424,7 +424,7 @@ Returns the path for the coordsystem.json sidecar.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) pointing to the *_coordsystem.json file.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) pointing to the *_coordsystem.json file.
 
 ---
 
@@ -434,7 +434,7 @@ Returns the path for the events.tsv sidecar.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) pointing to the *_events.tsv file.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) pointing to the *_events.tsv file.
 
 ---
 
@@ -446,7 +446,7 @@ Returns the path for the sidecar JSON metadata file (e.g.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) pointing to the sidecar JSON file.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) pointing to the sidecar JSON file.
 
 ---
 
@@ -476,7 +476,7 @@ Searches the BIDS root (all subject, session and datatype folders) for files who
 
 **Returns:**
 
-- *std::vector&lt; [BIDSPath](/docs/api/bids/bids-path) &gt;* — Matching paths, sorted by file path.
+- *std::vector&lt; [BIDSPath](/docs/api/io/bids-path) &gt;* — Matching paths, sorted by file path.
 
 ---
 
@@ -484,7 +484,7 @@ Searches the BIDS root (all subject, session and datatype folders) for files who
 
 **Parameters:**
 
-- **other** : *const [BIDSPath](/docs/api/bids/bids-path) &*
+- **other** : *const [BIDSPath](/docs/api/io/bids-path) &*
   Another path.
 
 **Returns:**
@@ -523,12 +523,33 @@ Validates entity values: BIDS labels are alphanumeric ASCII.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 135"
+````cpp title="src/examples/ex_bids/main.cpp, line 134"
 BIDSPath ieeg(root, "01", "01", "rest", "ieeg", "ieeg", ".vhdr");               // root, sub, ses, task, datatype, suffix, ext
 const std::filesystem::path vhdr = ieeg.file_path();                            // <root>/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_ieeg.vhdr
 const std::filesystem::path channelsTsv = ieeg.channels_tsv_path().file_path(); // sibling sidecars share the entities
 ok &= expect(ieeg.exists() && ieeg.basename() == "sub-01_ses-01_task-rest_ieeg.vhdr" && channelsTsv.filename() == "sub-01_ses-01_task-rest_channels.tsv",
              "BIDSPath builds the entity filename and its channels.tsv sidecar");
+````
+
+### [ex_acq_record](../../examples/acq/ex_acq_record.mdx)
+
+Record an acquisition source to FIFF and to a BIDS dataset while it runs, and read the file back.
+
+````cpp title="src/examples/ex_acq_record/main.cpp, line 141"
+const BIDSPath bids(path_from_utf8(QDir(directory).filePath("bids").toStdString()), "01", "1", "oddball");
+FIFFRecorderOptions bidsOptions = options;
+bidsOptions.datasetName = "Simulated oddball";
+auto bidsRecorder = FIFFRecorder::start(session->stream(), bids, bidsOptions);
+if (!bidsRecorder || !session->start().ok()) {
+    return 1;
+}
+while (bidsRecorder->isRecording()) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+}
+session->close();
+if (!bidsRecorder->stop().ok()) { // writes channels.tsv, events.tsv, meg.json and dataset_description.json
+    return 1;
+}
 ````
 
 ## Authors of this file

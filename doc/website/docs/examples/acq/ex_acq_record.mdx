@@ -40,11 +40,11 @@ The documented classes this example uses most:
 | [`AcquisitionDevice`](../../api/acq/acquisition-device.mdx) | Acquisition |
 | [`FIFFRecorder`](../../api/acq/fiff-recorder.mdx) | Acquisition |
 | [`FIFFRecorderOptions`](../../api/acq/fiff-recorder-options.mdx) | Acquisition |
+| [`BIDSPath`](../../api/io/bids-path.mdx) | File I/O |
 | [`DeviceInfo`](../../api/core/device-info.mdx) | Data Model |
 | [`DeviceURI`](../../api/acq/device-uri.mdx) | Acquisition |
 | [`FIFFRecorderStats`](../../api/acq/fiff-recorder-stats.mdx) | Acquisition |
 | [`FigureExporter`](../../api/viz-qt/figure-exporter.mdx) | Visualization (Qt) |
-| [`LinePlot`](../../api/viz-qt/line-plot.mdx) | Visualization (Qt) |
 
 ## Used in the API reference
 
@@ -56,6 +56,7 @@ The documented classes this example uses most:
 - [StreamError](../../api/acq/stream-error.mdx)
 - [StreamReaderOptions](../../api/acq/stream-reader-options.mdx)
 - [DeviceInfo](../../api/core/device-info.mdx)
+- [BIDSPath](../../api/io/bids-path.mdx)
 
 ## Source
 
@@ -259,4 +260,5 @@ int main(int argc, char* argv[])
 - [Recover the P300 from a streaming oddball session](../acq/ex_acq_oddball.mdx) — Recover the P300 from a streaming oddball session by trigger-locked averaging.
 - [Closed-loop acquisition and stimulation at full rate](../acq/ex_acq_performance.mdx) — Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
 - [Watch a multi-channel stream live with a closed-loop stimulator](../acq/ex_acq_scope.mdx) — Live multi-channel, multi-rate scope of a streaming source with a closed-loop stimulator on the same clock.
+- [Stream data with Lab Streaming Layer](../acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 

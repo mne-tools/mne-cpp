@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # File List
 
-All 567 documented header and source files in the MNE-CPP library tree, grouped by library directory.
+All 560 documented header and source files in the MNE-CPP library tree, grouped by library directory.
 
 ### Acquisition Library (`acq/`)
 
@@ -47,9 +47,11 @@ All 567 documented header and source files in the MNE-CPP library tree, grouped 
 | [`fiff_recorder.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/fiff_recorder.h) | `acq/fiff/fiff_recorder.h` |
 | [`fiff_replay_backend.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/fiff_replay_backend.h) | `acq/fiff/fiff_replay_backend.h` |
 | [`stream_info_conversion.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/fiff/stream_info_conversion.h) | `acq/fiff/stream_info_conversion.h` |
-| [`acq_lsl.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/acq_lsl.h) | `acq/lsl/acq_lsl.h` |
-| [`acq_lsl_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/acq_lsl_global.h) | `acq/lsl/acq_lsl_global.h` |
 | [`lsl_backend.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_backend.h) | `acq/lsl/lsl_backend.h` |
+| [`lsl_stream_discovery.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_discovery.h) | `acq/lsl/lsl_stream_discovery.h` |
+| [`lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_info.h) | `acq/lsl/lsl_stream_info.h` |
+| [`lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_inlet.h) | `acq/lsl/lsl_stream_inlet.h` |
+| [`lsl_stream_outlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_outlet.h) | `acq/lsl/lsl_stream_outlet.h` |
 | [`ring_memory_location.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/ring_memory_location.h) | `acq/ring_memory_location.h` |
 | [`sample_block.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_block.h) | `acq/sample_block.h` |
 | [`sample_convert.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/sample_convert.h) | `acq/sample_convert.h` |
@@ -83,23 +85,6 @@ All 567 documented header and source files in the MNE-CPP library tree, grouped 
 | [`thread_pool.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/thread_pool.h) | `base/thread_pool.h` |
 | [`xml.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/xml.h) | `base/xml.h` |
 
-### BIDS Library (`bids/`)
-
-| File | Path |
-|------|------|
-| [`bids.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids.h) | `bids/bids.h` |
-| [`bids_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_channel.h) | `bids/bids_channel.h` |
-| [`bids_const.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_const.h) | `bids/bids_const.h` |
-| [`bids_coordinate_system.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_coordinate_system.h) | `bids/bids_coordinate_system.h` |
-| [`bids_dataset_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_dataset_description.h) | `bids/bids_dataset_description.h` |
-| [`bids_electrode.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_electrode.h) | `bids/bids_electrode.h` |
-| [`bids_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_event.h) | `bids/bids_event.h` |
-| [`bids_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_global.h) | `bids/bids_global.h` |
-| [`bids_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_implantation.h) | `bids/bids_implantation.h` |
-| [`bids_path.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_path.h) | `bids/bids_path.h` |
-| [`bids_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_raw_data.h) | `bids/bids_raw_data.h` |
-| [`bids_tsv_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_tsv_file.h) | `bids/bids_tsv_file.h` |
-
 ### Channels Library (`channels/`)
 
 | File | Path |
@@ -111,6 +96,7 @@ All 567 documented header and source files in the MNE-CPP library tree, grouped 
 | [`channels.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/channels.h) | `channels/channels.h` |
 | [`channels_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/channels_global.h) | `channels/channels_global.h` |
 | [`dig_montage.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/dig_montage.h) | `channels/dig_montage.h` |
+| [`bids_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/bids_implantation.h) | `channels/ieeg/bids_implantation.h` |
 | [`ieeg_implantation.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_implantation.h) | `channels/ieeg/ieeg_implantation.h` |
 | [`ieeg_surface_map.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/ieeg/ieeg_surface_map.h) | `channels/ieeg/ieeg_surface_map.h` |
 | [`layout.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/channels/layout.h) | `channels/layout.h` |
@@ -341,6 +327,15 @@ All 567 documented header and source files in the MNE-CPP library tree, grouped 
 
 | File | Path |
 |------|------|
+| [`bids_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_channel.h) | `io/bids/bids_channel.h` |
+| [`bids_const.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_const.h) | `io/bids/bids_const.h` |
+| [`bids_coordinate_system.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_coordinate_system.h) | `io/bids/bids_coordinate_system.h` |
+| [`bids_dataset_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_dataset_description.h) | `io/bids/bids_dataset_description.h` |
+| [`bids_electrode.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_electrode.h) | `io/bids/bids_electrode.h` |
+| [`bids_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_event.h) | `io/bids/bids_event.h` |
+| [`bids_path.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_path.h) | `io/bids/bids_path.h` |
+| [`bids_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_raw_data.h) | `io/bids/bids_raw_data.h` |
+| [`bids_tsv_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_tsv_file.h) | `io/bids/bids_tsv_file.h` |
 | [`brainvision_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/brainvision/brainvision_reader.h) | `io/brainvision/brainvision_reader.h` |
 | [`edf_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/edf/edf_reader.h) | `io/edf/edf_reader.h` |
 | [`fiff_annotations_io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/fiff/fiff_annotations_io.h) | `io/fiff/fiff_annotations_io.h` |
@@ -371,18 +366,6 @@ All 567 documented header and source files in the MNE-CPP library tree, grouped 
 | [`io.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/io.h) | `io/io.h` |
 | [`io_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/io_global.h) | `io/io_global.h` |
 | [`raw_reader.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/raw_reader.h) | `io/raw_reader.h` |
-
-### LSL Library (`lsl/`)
-
-| File | Path |
-|------|------|
-| [`lsl.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl.h) | `lsl/lsl.h` |
-| [`lsl_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_global.h) | `lsl/lsl_global.h` |
-| [`lsl_protocol.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_protocol.h) | `lsl/lsl_protocol.h` |
-| [`lsl_stream_discovery.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_discovery.h) | `lsl/lsl_stream_discovery.h` |
-| [`lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_info.h) | `lsl/lsl_stream_info.h` |
-| [`lsl_stream_inlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_inlet.h) | `lsl/lsl_stream_inlet.h` |
-| [`lsl_stream_outlet.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_outlet.h) | `lsl/lsl_stream_outlet.h` |
 
 ### Math Library (`math/`)
 

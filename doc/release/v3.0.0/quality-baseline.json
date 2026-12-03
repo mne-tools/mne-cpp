@@ -598,8 +598,8 @@
     },
     "G13_less_qt": {
       "libraries": {
-        "count": 26,
-        "qt_free": 25,
+        "count": 23,
+        "qt_free": 22,
         "qt_by_design": [
           "viz/backends/qt"
         ],

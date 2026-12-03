@@ -1,23 +1,25 @@
 ---
-id: bids-electrode
-title: "mne::BIDSElectrode"
-sidebar_label: BIDSElectrode
-sidebar_position: 10
+id: bids-event
+title: "mne::BIDSEvent"
+sidebar_label: BIDSEvent
+sidebar_position: 55
 ---
 
-# BIDSElectrode
+# BIDSEvent
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_electrode.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_electrode.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_event.h)
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_electrode.h>`
+Minimal include: `#include <mne/io/bids/bids_event.h>`
 
 ```cpp
-struct mne::BIDSElectrode
+struct mne::BIDSEvent
 ```
 
-Electrode position record corresponding to one row in *_electrodes.tsv.
+Single event annotation, typically parsed from or written to *_events.tsv.
+
+Each event represents a discrete occurrence during the recording, such as a stimulus presentation, button press, or seizure onset.
 
 ```cpp title="src/examples/ex_bids/main.cpp"
 const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
@@ -33,56 +35,36 @@ const BIDSCoordinateSystem coords = BIDSCoordinateSystem::read_json(ieeg.coordsy
 
 ### read_tsv(path)
 
-Read a BIDS *_electrodes.tsv file.
+Read a BIDS *_events.tsv file.
+
+Parses onset, duration, sample, value, and trial_type columns. Missing or "n/a" fields default to zero / empty.
 
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
-  Path to the electrodes.tsv file.
+  Path to the events.tsv file.
 
 **Returns:**
 
-- *std::vector&lt; [BIDSElectrode](/docs/api/bids/bids-electrode) &gt;* — List of electrode records.
+- *std::vector&lt; [BIDSEvent](/docs/api/io/bids-event) &gt;* — List of events.
 
 ---
 
-### write_tsv(path, electrodes)
+### write_tsv(path, events)
 
-Write a BIDS *_electrodes.tsv file.
+Write a BIDS *_events.tsv file.
 
 **Parameters:**
 
 - **path** : *const std::filesystem::path &*
   Output path.
 
-- **electrodes** : *std::span&lt; const [BIDSElectrode](/docs/api/bids/bids-electrode) &gt;*
-  List of electrode records.
+- **events** : *std::span&lt; const [BIDSEvent](/docs/api/io/bids-event) &gt;*
+  List of events.
 
 **Returns:**
 
 - *bool* — true on success.
-
----
-
-### to_fiff_dig_points(electrodes, trans)
-
-Convert a list of BIDS electrodes to a FIFF digitizer point set.
-
-Each electrode with valid numeric x/y/z coordinates is converted to a [`DigPoint`](/docs/api/core/dig-point) with kind FIFFV_POINT_EEG. Electrodes with "n/a" coordinates are skipped.
-
-If a coordinate transform is supplied, the positions are transformed from the BIDS coordinate frame into the FIFF head frame before insertion, and the points are in its target frame; otherwise their frame is FIFFV_COORD_UNKNOWN.
-
-**Parameters:**
-
-- **electrodes** : *std::span&lt; const [BIDSElectrode](/docs/api/bids/bids-electrode) &gt;*
-  List of BIDS electrode records.
-
-- **trans** : *const [Transform](/docs/api/core/transform) &*
-  Optional coordinate transform (BIDS frame → head). Pass a default-constructed [`Transform`](/docs/api/core/transform) to skip.
-
-**Returns:**
-
-- *[DigPointSet](/docs/api/core/dig-point-set)* — [`DigPointSet`](/docs/api/core/dig-point-set) with one point per valid electrode.
 
 ---
 
@@ -98,7 +80,7 @@ If a coordinate transform is supplied, the positions are transformed from the BI
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 151"
+````cpp title="src/examples/ex_bids/main.cpp, line 150"
 const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
 const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel
 const std::vector<BIDSEvent> events = BIDSEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type

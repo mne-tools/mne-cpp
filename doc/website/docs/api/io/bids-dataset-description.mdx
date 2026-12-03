@@ -2,16 +2,16 @@
 id: bids-dataset-description
 title: "mne::BIDSDatasetDescription"
 sidebar_label: BIDSDatasetDescription
-sidebar_position: 9
+sidebar_position: 53
 ---
 
 # BIDSDatasetDescription
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_dataset_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_dataset_description.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_dataset_description.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_dataset_description.h)
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_dataset_description.h>`
+Minimal include: `#include <mne/io/bids/bids_dataset_description.h>`
 
 ```cpp
 struct mne::BIDSDatasetDescription
@@ -44,7 +44,7 @@ Read a dataset_description.json file.
 
 **Returns:**
 
-- *[BIDSDatasetDescription](/docs/api/bids/bids-dataset-description)* — Populated description, or default if file cannot be read.
+- *[BIDSDatasetDescription](/docs/api/io/bids-dataset-description)* — Populated description, or default if file cannot be read.
 
 ---
 
@@ -57,7 +57,7 @@ Write a dataset_description.json file.
 - **path** : *const std::filesystem::path &*
   Output path.
 
-- **desc** : *const [BIDSDatasetDescription](/docs/api/bids/bids-dataset-description) &*
+- **desc** : *const [BIDSDatasetDescription](/docs/api/io/bids-dataset-description) &*
   Dataset description to write.
 
 **Returns:**
@@ -78,7 +78,7 @@ Write a dataset_description.json file.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 151"
+````cpp title="src/examples/ex_bids/main.cpp, line 150"
 const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
 const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel
 const std::vector<BIDSEvent> events = BIDSEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type

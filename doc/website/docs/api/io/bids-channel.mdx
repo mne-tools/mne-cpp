@@ -2,16 +2,16 @@
 id: bids-channel
 title: "mne::BIDSChannel"
 sidebar_label: BIDSChannel
-sidebar_position: 7
+sidebar_position: 51
 ---
 
 # BIDSChannel
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_channel.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_channel.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_channel.h)
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_channel.h>`
+Minimal include: `#include <mne/io/bids/bids_channel.h>`
 
 ```cpp
 struct mne::BIDSChannel
@@ -42,7 +42,7 @@ Read a BIDS *_channels.tsv file.
 
 **Returns:**
 
-- *std::vector&lt; [BIDSChannel](/docs/api/bids/bids-channel) &gt;* — List of channel records.
+- *std::vector&lt; [BIDSChannel](/docs/api/io/bids-channel) &gt;* — List of channel records.
 
 ---
 
@@ -55,7 +55,7 @@ Write a BIDS *_channels.tsv file.
 - **path** : *const std::filesystem::path &*
   Output path.
 
-- **channels** : *std::span&lt; const [BIDSChannel](/docs/api/bids/bids-channel) &gt;*
+- **channels** : *std::span&lt; const [BIDSChannel](/docs/api/io/bids-channel) &gt;*
   List of channel records.
 
 **Returns:**
@@ -76,7 +76,7 @@ Write a BIDS *_channels.tsv file.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 151"
+````cpp title="src/examples/ex_bids/main.cpp, line 150"
 const BIDSDatasetDescription description = BIDSDatasetDescription::read(root / "dataset_description.json");
 const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel
 const std::vector<BIDSEvent> events = BIDSEvent::read_tsv(ieeg.events_tsv_path().file_path()); // onset, duration, sample, value, trial_type

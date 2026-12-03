@@ -62,7 +62,7 @@ std::printf("recorded %llu samples (%llu lost) and %llu events in %llu buffers, 
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 355"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 354"
         static_cast<void>(m_recorder->stop());
         const FIFFRecorderStats stats = m_recorder->stats();
         m_recorder.reset();

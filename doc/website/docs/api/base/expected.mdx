@@ -98,7 +98,7 @@ ok &= expect(firstSensor == "Fp1" && layout && *layout->children.front().attribu
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 195"
+````cpp title="src/examples/ex_bids/main.cpp, line 194"
 const mne::Expected<mne::Raw> edfRaw = mne::read_raw(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path()); // reader chosen from the extension
 MatrixXd edfSamples;
 MatrixXd edfSampleTimes;

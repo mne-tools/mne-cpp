@@ -84,7 +84,15 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/io/fiff-file',
         'api/io/fiff-explain',
         'api/io/fiff-raw-source',
-        'api/io/raw-reader-source'
+        'api/io/raw-reader-source',
+        'api/io/bids-path',
+        'api/io/bids-raw-data',
+        'api/io/bidstsv-file',
+        'api/io/bids-channel',
+        'api/io/bids-coordinate-system',
+        'api/io/bids-dataset-description',
+        'api/io/bids-electrode',
+        'api/io/bids-event'
       ],
     },
     {
@@ -369,23 +377,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
     },
     {
       type: 'category',
-      label: "BIDS Library",
-      collapsible: true,
-      collapsed: true,
-      link: {type: 'doc', id: 'api/bids/index'},
-      items: [
-        'api/bids/bids-path',
-        'api/bids/bids-raw-data',
-        'api/bids/bidstsv-file',
-        'api/bids/bids-channel',
-        'api/bids/bids-coordinate-system',
-        'api/bids/bids-dataset-description',
-        'api/bids/bids-electrode',
-        'api/bids/bids-event'
-      ],
-    },
-    {
-      type: 'category',
       label: "Base Library",
       collapsible: true,
       collapsed: true,
@@ -469,19 +460,6 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/network/udp-socket',
         'api/network/tcp-server',
         'api/network/udp-datagram'
-      ],
-    },
-    {
-      type: 'category',
-      label: "LSL Library",
-      collapsible: true,
-      collapsed: true,
-      link: {type: 'doc', id: 'api/lsl/index'},
-      items: [
-        'api/lsl/lsl-stream-info',
-        'api/lsl/lsl-stream-inlet',
-        'api/lsl/lsl-stream-outlet',
-        'api/lsl/lsl-channel-description'
       ],
     },
     {
@@ -873,11 +851,14 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/digitized-point',
         'api/acq/device-control-info',
         'api/acq/device-control-event',
-        'api/acq/serial-port'
+        'api/acq/serial-port',
+        'api/acq/lsl-stream-info',
+        'api/acq/lsl-stream-inlet',
+        'api/acq/lsl-stream-outlet',
+        'api/acq/lsl-channel-description'
       ],
     },
-    {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"},
-    {type: 'doc', id: 'api/acq-lsl/index', label: "Acquisition: LSL Backend"}
+    {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}
 ];
 
 export default apiSidebar;

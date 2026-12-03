@@ -40,8 +40,6 @@
     "viz": "Visualization",
     "engine": "Engine",
     "dsp": "Signal Processing",
-    "bids": "BIDS",
-    "lsl": "Lab Streaming Layer",
     "network": "Network",
     "mna": "MNA Pipelines",
     "mri": "MRI",
@@ -232,7 +230,6 @@
       "library": "viz",
       "libraries": [
         "viz",
-        "bids",
         "io",
         "base"
       ],
@@ -1396,12 +1393,12 @@
     {
       "name": "ex_lsl",
       "title": "Stream data with Lab Streaming Layer",
-      "brief": "LSL library: publish a stream, discover it and receive its samples over loopback",
-      "url": "/docs/examples/viz/ex_lsl/",
-      "library": "viz",
+      "brief": "LSL in acq: publish a stream, discover it and receive its samples over loopback",
+      "url": "/docs/examples/acq/ex_lsl/",
+      "library": "acq",
       "libraries": [
-        "viz",
-        "lsl"
+        "acq",
+        "viz"
       ],
       "tasks": [
         "real-time",
@@ -2891,8 +2888,8 @@
           "name": "ex_lsl",
           "start": false,
           "title": "Stream data with Lab Streaming Layer",
-          "brief": "LSL library: publish a stream, discover it and receive its samples over loopback",
-          "url": "/docs/examples/viz/ex_lsl/"
+          "brief": "LSL in acq: publish a stream, discover it and receive its samples over loopback",
+          "url": "/docs/examples/acq/ex_lsl/"
         }
       ]
     }

@@ -31,9 +31,8 @@ Public API units (exported classes, registered function namespaces and header-on
 
 | Library | Public | Registered | Test | Eligible | Registry example | Used by example | Snippet |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `acq` | 57 | 55 | 55 | 40 | 38 | 3 | 51 |
+| `acq` | 61 | 59 | 59 | 44 | 42 | 3 | 55 |
 | `base` | 30 | 30 | 30 | 30 | 30 | 0 | 30 |
-| `bids` | 8 | 8 | 2 | 8 | 8 | 0 | 8 |
 | `channels` | 14 | 14 | 13 | 14 | 14 | 0 | 14 |
 | `connectivity` | 21 | 21 | 11 | 21 | 21 | 0 | 21 |
 | `core` | 30 | 30 | 12 | 28 | 28 | 0 | 29 |
@@ -42,8 +41,7 @@ Public API units (exported classes, registered function namespaces and header-on
 | `fs` | 8 | 8 | 4 | 8 | 8 | 0 | 8 |
 | `fwd` | 26 | 26 | 7 | 20 | 20 | 0 | 20 |
 | `inv` | 49 | 46 | 30 | 45 | 42 | 0 | 44 |
-| `io` | 20 | 20 | 8 | 19 | 19 | 0 | 19 |
-| `lsl` | 4 | 4 | 4 | 4 | 4 | 0 | 4 |
+| `io` | 28 | 28 | 10 | 27 | 27 | 0 | 27 |
 | `math` | 10 | 10 | 10 | 9 | 9 | 0 | 10 |
 | `ml` | 9 | 9 | 9 | 9 | 9 | 0 | 9 |
 | `mna` | 16 | 16 | 16 | 16 | 16 | 0 | 16 |

@@ -2,20 +2,20 @@
 id: bids-raw-data
 title: "mne::BIDSRawData"
 sidebar_label: BIDSRawData
-sidebar_position: 2
+sidebar_position: 46
 ---
 
 # BIDSRawData
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_raw_data.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_raw_data.h)
 
 :::info[Python equivalent]
 `mne_bids.read_raw_bids` in MNE-Python.
 :::
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_raw_data.h>`
+Minimal include: `#include <mne/io/bids/bids_raw_data.h>`
 
 ```cpp
 class mne::BIDSRawData
@@ -23,7 +23,7 @@ class mne::BIDSRawData
 
 Central container for a BIDS raw dataset, bundling electrophysiological data with all associated sidecar metadata.
 
-[`BIDSRawData`](/docs/api/bids/bids-raw-data) is the primary data object of the BIDS library, analogous to [`Raw`](/docs/api/core/raw) for the FIFF library. It owns both the data and the I/O logic:
+[`BIDSRawData`](/docs/api/io/bids-raw-data) is the primary data object of io/bids, analogous to [`Raw`](/docs/api/core/raw) for the FIFF library. It owns both the data and the I/O logic:
 
 - **`read()`** — static factory that loads a BIDS dataset from disk.
 - **`write()`** — member that writes the current dataset to a BIDS directory.
@@ -50,7 +50,7 @@ const BIDSRawData readBack = BIDSRawData::read(written);
 
 Default constructor.
 
-Creates an empty, invalid [`BIDSRawData`](/docs/api/bids/bids-raw-data).
+Creates an empty, invalid [`BIDSRawData`](/docs/api/io/bids-raw-data).
 
 ---
 
@@ -103,8 +103,8 @@ dataset_description.json
 
 **Parameters:**
 
-- **bidsPath** : *const [BIDSPath](/docs/api/bids/bids-path) &*
-  Target [`BIDSPath`](/docs/api/bids/bids-path) (root, subject, task, datatype, suffix, extension).
+- **bidsPath** : *const [BIDSPath](/docs/api/io/bids-path) &*
+  Target [`BIDSPath`](/docs/api/io/bids-path) (root, subject, task, datatype, suffix, extension).
 
 - **sourcePath** : *const std::filesystem::path &*
   Path to the original raw data file to copy. If empty, the raw data file is not copied.
@@ -114,7 +114,7 @@ dataset_description.json
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) of the written data file, or empty [`BIDSPath`](/docs/api/bids/bids-path) on failure.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) of the written data file, or empty [`BIDSPath`](/docs/api/io/bids-path) on failure.
 
 ---
 
@@ -124,15 +124,15 @@ Convenience overload — write with default options.
 
 **Parameters:**
 
-- **bidsPath** : *const [BIDSPath](/docs/api/bids/bids-path) &*
-  Target [`BIDSPath`](/docs/api/bids/bids-path) (root, subject, task, datatype, suffix, extension).
+- **bidsPath** : *const [BIDSPath](/docs/api/io/bids-path) &*
+  Target [`BIDSPath`](/docs/api/io/bids-path) (root, subject, task, datatype, suffix, extension).
 
 - **sourcePath** : *const std::filesystem::path &*
   Path to the original raw data file to copy; if empty, it is not copied.
 
 **Returns:**
 
-- *[BIDSPath](/docs/api/bids/bids-path)* — [`BIDSPath`](/docs/api/bids/bids-path) of the written data file, or empty [`BIDSPath`](/docs/api/bids/bids-path) on failure.
+- *[BIDSPath](/docs/api/io/bids-path)* — [`BIDSPath`](/docs/api/io/bids-path) of the written data file, or empty [`BIDSPath`](/docs/api/io/bids-path) on failure.
 
 ---
 
@@ -184,16 +184,16 @@ Static factory that orchestrates reading of:
 
 *_\{datatype\}.json → line frequency and recording metadata
 
-The [`BIDSPath`](/docs/api/bids/bids-path) must have at minimum: root, subject, datatype, suffix, extension.
+The [`BIDSPath`](/docs/api/io/bids-path) must have at minimum: root, subject, datatype, suffix, extension.
 
 **Parameters:**
 
-- **bidsPath** : *const [BIDSPath](/docs/api/bids/bids-path) &*
-  Fully specified [`BIDSPath`](/docs/api/bids/bids-path) pointing to the raw data file.
+- **bidsPath** : *const [BIDSPath](/docs/api/io/bids-path) &*
+  Fully specified [`BIDSPath`](/docs/api/io/bids-path) pointing to the raw data file.
 
 **Returns:**
 
-- *[BIDSRawData](/docs/api/bids/bids-raw-data)* — Populated [`BIDSRawData`](/docs/api/bids/bids-raw-data). Check `is_valid()` to determine success.
+- *[BIDSRawData](/docs/api/io/bids-raw-data)* — Populated [`BIDSRawData`](/docs/api/io/bids-raw-data). Check `is_valid()` to determine success.
 
 ---
 
@@ -225,7 +225,7 @@ Create the appropriate format reader for a given file extension.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 178"
+````cpp title="src/examples/ex_bids/main.cpp, line 177"
 std::unique_ptr<RawReader> edf = BIDSRawData::create_reader(".edf"); // or construct EDFReader directly
 const bool edfOpen = edf->open(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path());
 const mne::Info edfInfo = edf->info();

@@ -54,7 +54,7 @@ for (std::size_t e = 0; e < view->events().size(); ++e) {
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 605"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 604"
     const auto width = static_cast<std::uint64_t>(m_width);
     std::erase_if(m_events, [&](const StreamEvent& e) { return e.sample + width < m_next; }); // overwritten
     std::vector<TraceMarkers::Event> markers;

@@ -2,16 +2,16 @@
 id: lsl-stream-info
 title: "mne::LSLStreamInfo"
 sidebar_label: LSLStreamInfo
-sidebar_position: 1
+sidebar_position: 59
 ---
 
 # LSLStreamInfo
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** LSL Library &nbsp;·&nbsp; **Source:** [`lsl/lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/lsl/lsl_stream_info.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/lsl/lsl_stream_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/lsl/lsl_stream_info.h)
 
-`#include <mne/lsl/lsl.h>`
+`#include <mne/acq/acq.h>`
 
-Minimal include: `#include <mne/lsl/lsl_stream_info.h>`
+Minimal include: `#include <mne/acq/lsl/lsl_stream_info.h>`
 
 ```cpp
 class mne::LSLStreamInfo
@@ -32,13 +32,13 @@ LSLStreamOutlet outlet(info);                                                   
 
 Default constructor.
 
-Creates an empty / invalid [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info).
+Creates an empty / invalid [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info).
 
 ---
 
 ### LSLStreamInfo(name, type, channel_count, nominal_srate, channel_format, source_id)
 
-Construct a new [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) object.
+Construct a new [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) object.
 
 **Parameters:**
 
@@ -69,7 +69,7 @@ Copy constructor.
 **Parameters:**
 
 - **other** : *const LSLStreamInfo &*
-  [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) to copy.
+  [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) to copy.
 
 ---
 
@@ -79,26 +79,26 @@ Copy assignment operator.
 
 **Parameters:**
 
-- **other** : *const [LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &*
-  [`LSLStreamInfo`](/docs/api/lsl/lsl-stream-info) to copy.
+- **other** : *const [LSLStreamInfo](/docs/api/acq/lsl-stream-info) &*
+  [`LSLStreamInfo`](/docs/api/acq/lsl-stream-info) to copy.
 
 **Returns:**
 
-- *[LSLStreamInfo](/docs/api/lsl/lsl-stream-info) &* — Reference to this object.
+- *[LSLStreamInfo](/docs/api/acq/lsl-stream-info) &* — Reference to this object.
 
 ---
 
 ## Example
 
-- Start here: [ex_lsl](../../examples/viz/ex_lsl.mdx) — LSL library: publish a stream, discover it and receive its samples over loopback.
+- Start here: [ex_lsl](../../examples/acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - Full source: [`src/examples/ex_lsl/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_lsl/main.cpp)
 - Build target: `ex_lsl` (runs under CTest)
 
 ## Used in examples
 
-### [ex_lsl](../../examples/viz/ex_lsl.mdx)
+### [ex_lsl](../../examples/acq/ex_lsl.mdx)
 
-LSL library: publish a stream, discover it and receive its samples over loopback.
+LSL in acq: publish a stream, discover it and receive its samples over loopback.
 
 ````cpp title="src/examples/ex_lsl/main.cpp, line 79"
 LSLStreamInfo info("ex_lsl_eeg", "EEG", 3, 250.0, LSLChannelFormat::Float32, "ex_lsl"); // name, type, channels, Hz

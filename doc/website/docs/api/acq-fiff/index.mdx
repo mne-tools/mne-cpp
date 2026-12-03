@@ -11,8 +11,8 @@ sidebar_position: 0
 
 `mne_acq_fiff` (namespace `mne`, `src/libs/mne/acq/fiff`) connects the live streams of
 [`mne_acq`](/docs/api/acq/) with the files of [`mne_io`](/docs/api/io/), so that `mne_acq` itself stays free of file
-formats. `FIFFRecorder` records any stream to a raw FIFF file — or to a BIDS dataset through
-[`mne_bids`](/docs/api/bids/) — while it is acquired, in the stream's native sample format and with its events as
+formats. `FIFFRecorder` records any stream to a raw FIFF file — or to a BIDS dataset through `io/bids` of
+[`mne_io`](/docs/api/io/) — while it is acquired, in the stream's native sample format and with its events as
 annotations and a stim channel; it reads through its own lossless reader, so a slow disk never slows the device. The
 `fiff://` scheme replays a raw FIFF file as a device, with the changes of its trigger channel as events.
 `from_info()` and `to_info()` convert between the `StreamInfo` of a stream and the measurement `Info` without loss.
@@ -26,7 +26,7 @@ target_link_libraries(my_app PRIVATE MNE-CPP::acq_fiff)
 #include <mne/acq/fiff/acq_fiff.h>   // the whole library
 ```
 
-Dependencies: `mne_acq`, `mne_io`, `mne_bids`, `mne_base` (public), Eigen3 (private).
+Dependencies: `mne_acq`, `mne_io`, `mne_base` (public), Eigen3 (private).
 
 ## Class Inventory
 

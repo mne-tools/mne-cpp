@@ -2,16 +2,16 @@
 id: bidstsv-file
 title: "mne::BIDSTSVFile"
 sidebar_label: BIDSTSVFile
-sidebar_position: 4
+sidebar_position: 48
 ---
 
 # BIDSTSVFile
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** BIDS Library &nbsp;·&nbsp; **Source:** [`bids/bids_tsv_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/bids/bids_tsv_file.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** IO Library &nbsp;·&nbsp; **Source:** [`io/bids/bids_tsv_file.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/io/bids/bids_tsv_file.h)
 
-`#include <mne/bids/bids.h>`
+`#include <mne/io/io.h>`
 
-Minimal include: `#include <mne/bids/bids_tsv_file.h>`
+Minimal include: `#include <mne/io/bids/bids_tsv_file.h>`
 
 ```cpp
 class mne::BIDSTSVFile
@@ -25,7 +25,7 @@ BIDS TSV files are tab-separated value files with:
 - "n/a" for missing values.
 - UTF-8 encoding, LF line endings.
 
-Domain-specific TSV I/O (channels, electrodes, events) is handled by [`BIDSChannel`](/docs/api/bids/bids-channel), [`BIDSElectrode`](/docs/api/bids/bids-electrode), and [`BIDSEvent`](/docs/api/bids/bids-event) respectively.
+Domain-specific TSV I/O (channels, electrodes, events) is handled by [`BIDSChannel`](/docs/api/io/bids-channel), [`BIDSElectrode`](/docs/api/io/bids-electrode), and [`BIDSEvent`](/docs/api/io/bids-event) respectively.
 
 Generic BIDS TSV file I/O.
 
@@ -110,7 +110,7 @@ Writes rows to a TSV file, writing "n/a" for empty and missing values.
 
 BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
-````cpp title="src/examples/ex_bids/main.cpp, line 143"
+````cpp title="src/examples/ex_bids/main.cpp, line 142"
 std::vector<std::string> headers;
 const std::vector<BIDSTSVRow> rows = BIDSTSVFile::read_tsv(ieeg.events_tsv_path().file_path(), headers);
 // each row maps column name -> cell text, e.g. rows[1].at("trial_type") == "response"

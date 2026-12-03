@@ -171,7 +171,7 @@ BIDS stores FIFF under the meg datatype, whatever the channel types: the file is
 - **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
   As `start(const SampleStream&, const std::string&, const FIFFRecorderOptions&)`.
 
-- **bids** : *const [BIDSPath](/docs/api/bids/bids-path) &*
+- **bids** : *const [BIDSPath](/docs/api/io/bids-path) &*
   Dataset root (created if missing) and entities; subject and task are required.
 
 - **options** : *const [FIFFRecorderOptions](/docs/api/acq/fiff-recorder-options) &*
@@ -195,7 +195,7 @@ BIDS stores FIFF under the meg datatype, whatever the channel types: the file is
 
 Pick an acquisition device or its simulator, watch it, record it to FIFF and play the recording back.
 
-````cpp title="src/examples/ex_acq_devices/main.cpp, line 503"
+````cpp title="src/examples/ex_acq_devices/main.cpp, line 502"
     m_path = m_folder / name;
     FIFFRecorderOptions options;
     options.device = device->description();

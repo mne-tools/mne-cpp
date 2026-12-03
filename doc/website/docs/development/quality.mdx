@@ -31,7 +31,7 @@ may only fall ([Qt usage report](https://github.com/mne-tools/mne-cpp/tree/stagi
 
 | Criterion | Current | Status |
 |---|---|---|
-| Libraries Qt-free except `viz_qt` | 25 of 26 libraries Qt-free; 2,450 Qt tokens in `viz/backends/qt` | met |
+| Libraries Qt-free except `viz_qt` | 22 of 23 libraries Qt-free; 2,450 Qt tokens in `viz/backends/qt` | met |
 | Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | Applications: no Qt in non-UI files | 149 non-UI files with 3,069 Qt tokens in 23 of 28 applications and MNE Scan plugins; 282 UI files, 21,842 Qt tokens in all | **open** |
 
@@ -42,9 +42,9 @@ among example-eligible APIs.
 
 | Library | Line | Branch | Tests | Examples |
 |---|---:|---:|---:|---:|
-| `acq` | 92.0% | 73.0% | 9 | 38 / 40 (95%) |
+| `acq` | 92.0% | 73.0% | 10 | 42 / 44 (95%) |
 | `base` | 94.5% | 83.6% | 12 | 30 / 30 (100%) |
-| `bids` | 91.9% | 76.7% | 1 | 8 / 8 (100%) |
+| `bids` | 91.9% | 76.7% | 0 | — |
 | `channels` | 96.4% | 86.3% | 4 | 14 / 14 (100%) |
 | `connectivity` | 91.7% | 67.6% | 4 | 21 / 21 (100%) |
 | `dsp` | 95.6% | 66.1% | 32 | 54 / 54 (100%) |
@@ -52,7 +52,7 @@ among example-eligible APIs.
 | `fs` | 92.7% | 65.5% | 3 | 8 / 8 (100%) |
 | `fwd` | 92.8% | 69.0% | 5 | 20 / 20 (100%) |
 | `inv` | 93.5% | 65.6% | 22 | 42 / 45 (93%) |
-| `lsl` | 88.1% | 63.8% | 1 | 4 / 4 (100%) |
+| `lsl` | 88.1% | 63.8% | 0 | — |
 | `math` | 97.1% | 65.2% | 7 | 9 / 9 (100%) |
 | `ml` | 92.8% | 58.4% | 6 | 9 / 9 (100%) |
 | `mna` | 90.4% | 81.9% | 3 | 16 / 16 (100%) |
