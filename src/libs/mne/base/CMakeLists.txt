@@ -69,6 +69,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  base.h
   base_global.h
   byte_stream.h
   endian.h

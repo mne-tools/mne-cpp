@@ -17,6 +17,7 @@ set(PRIVATE_HEADERS
 )
 
 set(HEADERS
+    network.h
     network_global.h
     tcp_server.h
     tcp_socket.h

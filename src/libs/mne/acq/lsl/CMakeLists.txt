@@ -13,6 +13,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  acq_lsl.h
   acq_lsl_global.h
   lsl_backend.h
 )

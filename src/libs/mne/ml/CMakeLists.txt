@@ -16,6 +16,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  ml.h
   ml_global.h
   ml_types.h
   inference_tensor.h

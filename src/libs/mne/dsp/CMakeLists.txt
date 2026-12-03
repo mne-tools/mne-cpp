@@ -46,6 +46,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  dsp.h
   dsp_global.h
   eeg_reference.h
   peak_finder.h

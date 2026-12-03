@@ -1,0 +1,40 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     base.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     November 2026
+ * @brief    Access header of mne_base, the foundation of all libraries, in a single include.
+ *
+ * mne_base holds what every library needs and no library owns: errors and logging, JSON, CBOR and XML, byte streams
+ * and circular buffers, threads and processes, strings, hashing, raster images and the command line.
+ */
+
+#ifndef BASE_BASE_H
+#define BASE_BASE_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "base_global.h"
+#include "byte_stream.h"
+#include "cbor.h"
+#include "circular_buffer.h"
+#include "command_line.h"
+#include "endian.h"
+#include "error.h"
+#include "json.h"
+#include "json_stream_parser.h"
+#include "log.h"
+#include "process.h"
+#include "raster_image.h"
+#include "sha256.h"
+#include "string_utils.h"
+#include "thread_pool.h"
+#include "xml.h"
+
+#endif // BASE_BASE_H

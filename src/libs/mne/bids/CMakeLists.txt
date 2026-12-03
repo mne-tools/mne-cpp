@@ -20,6 +20,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  bids.h
   bids_global.h
   bids_const.h
   bids_event.h

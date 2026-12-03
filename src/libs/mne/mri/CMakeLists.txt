@@ -18,6 +18,7 @@ set(PRIVATE_HEADERS
 )
 
 set(HEADERS
+    mri.h
     mri_global.h
     mri_types.h
     mri_volume.h

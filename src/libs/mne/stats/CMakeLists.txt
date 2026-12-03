@@ -15,6 +15,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    stats.h
     stats_global.h
     stats_types.h
     t_test.h

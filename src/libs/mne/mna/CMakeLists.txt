@@ -25,6 +25,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  mna.h
   mna_global.h
   mna_types.h
   mna_codec.h

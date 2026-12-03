@@ -86,6 +86,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    viz_qt.h
     viz_qt_global.h
     plots/heatmap_plot.h
     plots/plot.h

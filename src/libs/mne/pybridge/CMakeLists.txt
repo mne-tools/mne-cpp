@@ -12,6 +12,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  pybridge.h
   pybridge_global.h
   python_runner.h
 )

@@ -9,7 +9,6 @@ set(SOURCES
     minimum_norm/minimum_norm.cpp
     rap_music/rap_music.cpp
     rap_music/powell_rap_music.cpp
-    rap_music/music_dipole.cpp
     rap_music/trap_music.cpp
     source_coupling.cpp
     source_estimate.cpp
@@ -52,6 +51,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    inv.h
     inv_global.h
     minimum_norm/minimum_norm.h
     rap_music/rap_music.h

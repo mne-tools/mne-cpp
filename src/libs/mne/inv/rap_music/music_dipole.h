@@ -18,9 +18,9 @@
  * dipoles returned by one iteration of the RAP-MUSIC search. The
  * templates are kept separate from the rest of mne_inv so that
  * scanning code can run in @c float, @c double or even integer-index
- * mode without forcing a global precision choice. The header
- * includes its own @c .cpp at the bottom because the templates have to
- * be visible at the first point of instantiation.
+ * mode without forcing a global precision choice. The member
+ * definitions are in this header because the templates have to be
+ * visible at the first point of instantiation.
  */
 
 #ifndef INV_MUSIC_DIPOLE_H
@@ -172,7 +172,40 @@ typedef mne::MUSICDipole<int> MUSICDipole_INT;
 typedef mne::MUSICDipole<float> MUSICDipole_FLOAT;
 typedef mne::MUSICDipole<double> MUSICDipole_DOUBLE;
 
-//Make the template definition visible to compiler in the first point of instantiation
-#include "music_dipole.cpp"
+//=============================================================================================================
+// INLINE DEFINITIONS
+//=============================================================================================================
+
+namespace mne
+{
+
+template<class T>
+MUSICDipole<T>::MUSICDipole()
+: m_vecPosition(Eigen::Matrix<T, 3, 1>::Zero(3))
+, m_vecDirection(Eigen::Matrix<T, 3, 1>::Zero(3))
+, m_dLength(1)
+, m_dFrequency(0)
+{
+}
+
+//=============================================================================================================
+
+template<class T>
+MUSICDipole<T>::~MUSICDipole()
+{
+}
+
+//=============================================================================================================
+
+template<class T>
+void MUSICDipole<T>::clean()
+{
+    m_vecPosition.setZero();
+    m_vecDirection.setZero();
+    m_dLength = 1;
+    m_dFrequency = 0;
+}
+
+} // namespace mne
 
 #endif // INV_MUSIC_DIPOLE_H

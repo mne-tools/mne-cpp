@@ -18,6 +18,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  viz_sdl.h
   viz_sdl_global.h
   sdl_host.h
 )

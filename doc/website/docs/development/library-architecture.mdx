@@ -83,8 +83,13 @@ without aliases or forwarding headers, and the release notes list every change.
   `scripts/quality/audit_reachability.py` reports the classes nothing reaches; the
   ones still unreached are listed with a reason in
   `scripts/quality/reachability_policy.json`, and the list may only shrink.
-- **Every library has an umbrella header**, `<mne/inv/inv.h>`, as `acq` and `lsl`
-  already do.
+- **Every library has an access header** named after the library, which includes its
+  complete public API: `<mne/inv/inv.h>`, `<mne/acq/fiff/acq_fiff.h>` for `acq_fiff`,
+  `<mne/viz/backends/qt/viz_qt.h>` for `viz_qt`. The access headers are generated
+  (`scripts/quality/check_headers.py --fix`), and CI fails on one that is missing,
+  incomplete or stale. `<mne/viz/viz.h>` includes no GUI toolkit; Qt and SDL come only
+  with the backends' access headers. Libraries never include another library's access
+  header, only the headers they use.
 - **No new granular libraries.** 3.0 adds two: `core`, the data model taken out of
   `fiff` and `mne`, and `engine`.
 
@@ -253,7 +258,7 @@ Smaller fixes that make the libraries read as one:
   that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
   minimum norm in `inv`, which uses `ONNXModel` directly today, moves to the
   interface, so `inv` no longer pulls in ONNX Runtime.
-- **A module page per library** in the documentation, with its purpose, its umbrella
+- **A module page per library** in the documentation, with its purpose, its access
   header, its classes and an example, as Qt has for each module.
 
 ## Alternatives considered
@@ -306,7 +311,7 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 
 1. **Policy.** New levels in `scripts/quality/dependency_policy.json`, checked by the
    dependency audit, with each merge's allowed dependencies as listed above, and a
-   check that every library has its umbrella header.
+   check that every library has its access header.
 2. **Renames and merges.** `network`, `stats`, `ml/decoding`,
    `channels/ieeg` and `acq`.
 3. **Data model and formats.** `core` with the data structures of `fiff` and `mne`,

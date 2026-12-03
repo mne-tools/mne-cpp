@@ -1,15 +1,34 @@
 {
-  "$comment": "Policy for scripts/quality/check_headers.py (T11.1). The access header of a library is <mne/<lib>/<lib>.h>; its public headers are the ones its CMakeLists.txt installs. Ceilings may only fall: lower them in the commit that removes a violation (check_headers.py --print-ceilings).",
-  "$enforced_comment": "Libraries whose access header must be complete; check_headers.py --fix regenerates these (sorted, grouped by subdirectory). Measured 29 Nov 2026: acq (with its devices since T13.2), connectivity, fiff, fwd, lsl and mne have complete access headers (the Fiff, MNE and Fwd facade classes are gone; fiff.h, mne.h and fwd.h only include their library). viz.h misses 77 of 124 public headers (panels, brain, figures, host, models, views) and stays reported until T11.2. Generation for the other libraries is off until T13.2 renames them; they are reported, not enforced.",
+  "$comment": "Policy for scripts/quality/check_headers.py (T11.1, T11.2). The access header of a library is <mne/<lib>/<lib>.h>, named after the library without its mne_ prefix (<mne/acq/fiff/acq_fiff.h> for mne_acq_fiff, <mne/viz/backends/qt/viz_qt.h> for mne_viz_qt); its public headers are the ones its CMakeLists.txt installs. Ceilings may only fall: lower them in the commit that removes a violation (check_headers.py --print-ceilings).",
+  "$enforced_comment": "Libraries whose access header is generated and must be complete and current; check_headers.py --fix regenerates these (sorted, grouped by subdirectory; the comment block and include guard of an existing header are kept). Since T11.2 (December 2026) every library is enforced, and require_every_library fails a library that is not listed, so a new library gets its access header with its first commit.",
   "enforced": [
     "mne_acq",
+    "mne_acq_fiff",
+    "mne_acq_lsl",
+    "mne_base",
+    "mne_bids",
+    "mne_channels",
     "mne_connectivity",
     "mne_core",
-    "mne_io",
+    "mne_dsp",
+    "mne_engine",
+    "mne_fs",
     "mne_fwd",
+    "mne_inv",
+    "mne_io",
     "mne_lsl",
-    "mne_engine"
+    "mne_math",
+    "mne_ml",
+    "mne_mna",
+    "mne_mri",
+    "mne_network",
+    "mne_pybridge",
+    "mne_stats",
+    "mne_viz",
+    "mne_viz_qt",
+    "mne_viz_sdl"
   ],
+  "require_every_library": true,
   "$not_access_headers_comment": "Library -> reason, for a header at the access-header path that is not an access header today. Including it from another library is not an access-header include, and its completeness is not reported.",
   "not_access_headers": {},
   "$optional_comment": "Library -> {public header: reason} for public headers an access header leaves out on purpose.",
@@ -23,7 +42,7 @@
   },
   "$generated_author_comment": "@author of an access header that --fix creates from scratch; an existing header keeps its own block.",
   "generated_author": "Christoph Dinh <christoph.dinh@mne-cpp.org>",
-  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
+  "$ceilings_comment": "Rule -> library -> findings allowed (measured 29 Nov 2026; relative lowered for mne_viz and mne_viz_qt on 3 Dec 2026). access: another library's access header included; style: <mne/...> across libraries, \"file.h\" within one; relative: an include path with '..'. A library without an entry has ceiling 0.",
   "ceilings": {
     "access": {},
     "style": {
@@ -36,8 +55,8 @@
       "mne_acq_lsl": 7,
       "mne_connectivity": 72,
       "mne_inv": 34,
-      "mne_viz": 244,
-      "mne_viz_qt": 118
+      "mne_viz": 215,
+      "mne_viz_qt": 78
     }
   }
 }

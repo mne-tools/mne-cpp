@@ -18,6 +18,7 @@ set(SOURCES
 )
 
 set(HEADERS
+    fs.h
     freesurfer_annotation.h
     atlas_lookup.h
     fs_global.h

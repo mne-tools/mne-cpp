@@ -98,11 +98,16 @@ Inside `src/libs/mne`, include a header of another library as `<mne/<lib>/file.h
 and a header of the same library as `"file.h"`, relative to the including file;
 use `<mne/<lib>/...>` within a library only where the quoted path would need
 `../`. Never include another library's access header (`<mne/io/io.h>`): include
-the headers the file uses. An access header `<mne/<lib>/<lib>.h>` includes every
-public header of its library (the headers its `CMakeLists.txt` installs) and no
-private one (`*_p.h`, `detail/`, `backends/`). `scripts/quality/check_headers.py`
-checks these rules against the ceilings in `header_policy.json`, which may only
-fall; `--fix` regenerates the access headers the policy enforces.
+the headers the file uses. Every library has an access header named after the
+library without its `mne_` prefix (`<mne/inv/inv.h>`, `<mne/acq/fiff/acq_fiff.h>`,
+`<mne/viz/backends/qt/viz_qt.h>`); it is installed and includes every public header
+of its library (the headers its `CMakeLists.txt` installs) and no private one
+(`*_p.h`, `detail/`, `backends/`). Access headers are generated: after adding or
+removing a public header, run `python3 scripts/quality/check_headers.py --fix`, which
+rewrites the include list and keeps the comment block and include guard.
+`scripts/quality/check_headers.py` fails on a missing, incomplete or stale access
+header and checks the include rules against the ceilings in `header_policy.json`,
+which may only fall.
 
 Use exactly this version: other clang-format releases lay out some constructs
 differently and the check would fail. Most IDEs can run clang-format on save;

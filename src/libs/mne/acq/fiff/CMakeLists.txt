@@ -20,6 +20,7 @@ set(PRIVATE_HEADERS
 )
 
 set(HEADERS
+  acq_fiff.h
   acq_fiff_global.h
   stream_info_conversion.h
   fiff_replay_backend.h

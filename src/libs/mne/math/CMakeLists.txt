@@ -18,6 +18,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  math.h
   math_global.h
   linalg.h
   numerics.h

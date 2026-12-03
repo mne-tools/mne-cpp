@@ -19,6 +19,7 @@ set(SOURCES
 )
 
 set(HEADERS
+  channels.h
   channels_global.h
   asa_electrode_reader.h
   channel_derivation.h
