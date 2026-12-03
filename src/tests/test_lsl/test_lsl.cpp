@@ -1023,19 +1023,18 @@ void TestLsl::testResolveStreamsMultipleOutlets()
 
     QThread::msleep(600);
 
-    auto streams = resolve_streams(1.5);
-
-    if (streams.empty()) {
-        QSKIP("Multicast discovery not available in this environment");
-    }
-
-    // Find both streams
+    // Discovery runs over UDP, which may drop an answer on a loaded machine: ask again, at most three times
     bool found1 = false, found2 = false;
-    for (const auto& s : streams) {
-        if (s.uid() == outlet1.info().uid())
-            found1 = true;
-        if (s.uid() == outlet2.info().uid())
-            found2 = true;
+    bool anyAnswer = false;
+    for (int attempt = 0; attempt < 3 && !(found1 && found2); ++attempt) {
+        for (const auto& s : resolve_streams(1.5)) {
+            anyAnswer = true;
+            found1 |= s.uid() == outlet1.info().uid();
+            found2 |= s.uid() == outlet2.info().uid();
+        }
+    }
+    if (!anyAnswer) {
+        QSKIP("Multicast discovery not available in this environment");
     }
     QVERIFY(found1);
     QVERIFY(found2);
