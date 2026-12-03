@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_script.h
+ * @file     pipeline_script.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    Inline source code carried by a Script-mode graph node — language, interpreter command, code body, optional authoring URI and integrity hash.
  *
- * @ref mne::MnaScript is the payload that turns a generic @ref mne::MnaNode
+ * @ref mne::PipelineScript is the payload that turns a generic @ref mne::PipelineNode
  * into a one-off custom step without forcing every user-written
  * snippet through the @ref mne::OperationRegistry. When the host node's
- * @c exec_mode is @c MnaNodeExecMode::Script the executor writes
+ * @c exec_mode is @c ExecutionMode::Script the executor writes
  * @c code to a temporary file, launches @c interpreter (auto-
  * detected from @c language when unset) with @c interpreter_args
  * prepended, captures stdout/stderr and the exit code, and marshals
@@ -27,8 +27,8 @@
  * a debug aid that preserves the on-disk script after execution.
  */
 
-#ifndef MNA_SCRIPT_H
-#define MNA_SCRIPT_H
+#ifndef MNA_PIPELINE_SCRIPT_H
+#define MNA_PIPELINE_SCRIPT_H
 
 //=============================================================================================================
 // INCLUDES
@@ -55,11 +55,11 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Inline interpreter-launched source code carried by a Script-mode @ref MnaNode.
+ * @brief Inline interpreter-launched source code carried by a Script-mode @ref PipelineNode.
  *
  * @snippet ex_mna/main.cpp mna_project_files
  */
-struct MNASHARED_EXPORT MnaScript
+struct MNASHARED_EXPORT PipelineScript
 {
     std::string language;        ///< "python", "shell", "r", "matlab", "octave", "julia"
     std::string interpreter;     ///< Interpreter command (e.g. "python3", "/bin/bash", "Rscript")
@@ -73,15 +73,15 @@ struct MNASHARED_EXPORT MnaScript
     JSONObject to_json() const;
 
     /** @param[in] json   A script as written by to_json(). @return The script. */
-    static MnaScript from_json(const JSONObject& json);
+    static PipelineScript from_json(const JSONObject& json);
 
     /** @return The script as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A script as written by to_cbor(). @return The script. */
-    static MnaScript from_cbor(const CBORMap& cbor);
+    static PipelineScript from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne
 
-#endif // MNA_SCRIPT_H
+#endif // MNA_PIPELINE_SCRIPT_H

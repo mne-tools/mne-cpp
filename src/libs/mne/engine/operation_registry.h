@@ -56,7 +56,7 @@
 
 namespace mne
 {
-class MnaGraph;
+class PipelineGraph;
 }
 
 //=============================================================================================================
@@ -78,7 +78,7 @@ class ENGINESHARED_EXPORT OperationRegistry
 {
 public:
     /** Implementation of an operation: input values by port name and the node attributes in, output values out. */
-    using OpFunc = std::function<MnaValues(const MnaValues& inputs, const JSONObject& attributes)>;
+    using OpFunc = std::function<PortValues(const PortValues& inputs, const JSONObject& attributes)>;
 
     /** @return The registry, loaded from resources/mna on first use. */
     static OperationRegistry& instance();
@@ -124,7 +124,7 @@ public:
      *
      * @since 3.0.0
      */
-    StringList validate(const MnaGraph& graph) const;
+    StringList validate(const PipelineGraph& graph) const;
 
 private:
     OperationRegistry();

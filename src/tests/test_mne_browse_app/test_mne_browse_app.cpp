@@ -41,7 +41,7 @@
 #include <mne/fwd/forward.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/inv/source_estimate.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -879,16 +879,16 @@ void TestMneBrowseApp::savesAndOpensProjects()
     const QString mnxPath = dir.filePath("study.mnx");
     chooseFile(mnxPath);
     findAction(first, QStringLiteral("Save Project (.mna/.mnx)..."))->trigger();
-    const mne::MnaProject mnx = mne::MnaFile::read(mne::path_from_utf8(mnxPath.toStdString())).value();
+    const mne::Project mnx = mne::MnaFile::read(mne::path_from_utf8(mnxPath.toStdString())).value();
     QCOMPARE(mnx.subjects.size(), std::size_t(1));
-    const mne::MnaFileRef& rawRef = mnx.subjects[0].sessions[0].recordings[0].files.front();
-    QCOMPARE(rawRef.role, mne::MnaFileRole::Raw);
+    const mne::ProjectFileRef& rawRef = mnx.subjects[0].sessions[0].recordings[0].files.front();
+    QCOMPARE(rawRef.role, mne::ProjectFileRole::Raw);
     QVERIFY(rawRef.embedded);
     QCOMPARE(static_cast<qint64>(rawRef.data.size()), QFileInfo(rawPath).size());
     // The events detected on load travel with it, like mne.find_events(raw, "STI 014") (mne 1.11.0)
-    mne::MnaFileRef eventRef;
-    for (const mne::MnaFileRef& ref : mnx.subjects[0].sessions[0].recordings[0].files) {
-        if (ref.role == mne::MnaFileRole::Event)
+    mne::ProjectFileRef eventRef;
+    for (const mne::ProjectFileRef& ref : mnx.subjects[0].sessions[0].recordings[0].files) {
+        if (ref.role == mne::ProjectFileRole::Event)
             eventRef = ref;
     }
     const std::filesystem::path eventFile = mne::path_from_utf8(dir.filePath("embedded-eve.fif").toStdString());
@@ -911,8 +911,8 @@ void TestMneBrowseApp::savesAndOpensProjects()
     chooseFile(mnaPath);
     findAction(second, QStringLiteral("Save Project (.mna/.mnx)..."))->trigger();
     second->hide();
-    const mne::MnaProject mna = mne::MnaFile::read(mne::path_from_utf8(mnaPath.toStdString())).value();
-    const mne::MnaFileRef& mnaRaw = mna.subjects[0].sessions[0].recordings[0].files.front();
+    const mne::Project mna = mne::MnaFile::read(mne::path_from_utf8(mnaPath.toStdString())).value();
+    const mne::ProjectFileRef& mnaRaw = mna.subjects[0].sessions[0].recordings[0].files.front();
     QVERIFY(!mnaRaw.embedded);
     const QString referenced = QDir(dir.path()).absoluteFilePath(QString::fromStdString(mnaRaw.path));
     QVERIFY2(QFileInfo(referenced).absolutePath() == QFileInfo(mnaPath).absolutePath(), mnaRaw.path.c_str());

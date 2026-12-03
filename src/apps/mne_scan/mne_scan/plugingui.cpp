@@ -28,10 +28,10 @@
 #include <scShared/Plugins/abstractsensor.h>
 #include <scShared/Plugins/abstractalgorithm.h>
 
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_graph.h>
-#include <mne/mna/mna_node.h>
+#include <mne/mna/pipeline_graph.h>
+#include <mne/mna/pipeline_node.h>
 #include <scShared/Management/mna_scan_types.h>
 
 #include <mne/base/string_utils.h>
@@ -197,18 +197,18 @@ void PluginGui::loadConfig(const QString& sPath, const QString& sFileName)
 
 void PluginGui::loadConfigMna(const QString& fullPath)
 {
-    mne::Expected<mne::MnaProject> read = mne::MnaFile::read(mne::path_from_utf8(fullPath.toStdString()));
+    mne::Expected<mne::Project> read = mne::MnaFile::read(mne::path_from_utf8(fullPath.toStdString()));
     if (!read || read->pipeline.empty()) {
         mne::Log::warning("Empty or invalid MNA pipeline in {} {}", fullPath.toStdString(), (read ? "" : read.error().what()));
         return;
     }
-    mne::MnaProject& project = *read;
+    mne::Project& project = *read;
 
     clearScene();
 
     // Phase 1: Create plugins from pipeline nodes
     std::map<std::string, PluginItem*, std::less<>> itemMap;
-    for (const mne::MnaNode& node : project.pipeline) {
+    for (const mne::PipelineNode& node : project.pipeline) {
         QAction* pCurrentAction = nullptr;
         for (int i = 0; i < m_pActionGroupPlugins->actions().size(); ++i) {
             if (m_pActionGroupPlugins->actions()[i]->text().toStdString() == node.op_type) {
@@ -261,8 +261,8 @@ void PluginGui::loadConfigMna(const QString& fullPath)
     }
 
     // Phase 2: Create connections from port links
-    for (const mne::MnaNode& node : project.pipeline) {
-        for (const mne::MnaPort& inPort : node.inputs) {
+    for (const mne::PipelineNode& node : project.pipeline) {
+        for (const mne::PipelinePort& inPort : node.inputs) {
             const auto start = itemMap.find(inPort.source_node_id);
             const auto end = itemMap.find(node.id);
             if (inPort.source_node_id.empty() || start == itemMap.end() || end == itemMap.end())
@@ -346,7 +346,7 @@ void PluginGui::saveConfigMna(const QString& fullPath)
     m_pPluginSceneManager->refreshGraphNodeAttributes();
 
     // ── Enriching mode: start from loaded project to preserve foreign data ──
-    mne::MnaProject project;
+    mne::Project project;
     if (!m_loadedMnaProject.subjects.empty() || !m_loadedMnaProject.pipeline.empty()) {
         project = m_loadedMnaProject;
     } else {

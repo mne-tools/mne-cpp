@@ -3,27 +3,27 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_session.cpp
+ * @file     recording.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaSession — ordered @ref MnaRecording list plus opaque id and forward-compatible @c extras.
+ * @brief    JSON and CBOR codecs for @ref Recording — ordered @ref ProjectFileRef list plus opaque id and forward-compatible @c extras.
  *
- * Implementation mirrors the rest of the project tree: each
- * recording is serialised through @ref MnaRecording::to_json /
- * @c to_cbor, ordering is preserved to keep run numbering stable,
- * and any unknown sidecar metadata supplied by newer tooling is
- * captured into @c extras on read and re-emitted on write so the
- * round-trip stays lossless across mne_mna versions.
+ * The implementation defers to @ref ProjectFileRef::to_json and the
+ * matching @c from_cbor for each file entry, preserving order so
+ * the first @c ProjectFileRole::Raw element keeps its conventional
+ * meaning as the canonical recording artefact. Unknown keys are
+ * routed through @c extras on read/write so newer fields added by
+ * tooling round-trip cleanly through this build.
  */
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_session.h"
+#include "recording.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -38,20 +38,20 @@ using namespace mne;
 namespace
 {
 
-/** @return The JSON form without the recordings, which differ between JSON and CBOR. */
-JSONObject metadata(const MnaSession& item)
+/** @return The JSON form without the files, which differ between JSON and CBOR. */
+JSONObject metadata(const Recording& item)
 {
     JSONObject json = item.extras;
     json["id"] = item.id;
     return json;
 }
 
-/** @return The session described by @p json, without the recordings. */
-MnaSession from_metadata(const JSONObject& json)
+/** @return The recording described by @p json, without the files. */
+Recording from_metadata(const JSONObject& json)
 {
-    MnaSession item;
+    Recording item;
     item.id = json["id"].to_std_string();
-    item.extras = json.without({"id", "recordings"});
+    item.extras = json.without({"id", "files"});
     return item;
 }
 
@@ -61,36 +61,36 @@ MnaSession from_metadata(const JSONObject& json)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaSession::to_json() const
+JSONObject Recording::to_json() const
 {
     JSONObject json = metadata(*this);
-    json["recordings"] = detail::to_json_array(recordings);
+    json["files"] = detail::to_json_array(files);
     return json;
 }
 
 //=============================================================================================================
 
-MnaSession MnaSession::from_json(const JSONObject& json)
+Recording Recording::from_json(const JSONObject& json)
 {
-    MnaSession item = from_metadata(json);
-    item.recordings = detail::from_json_array<MnaRecording>(json["recordings"]);
+    Recording item = from_metadata(json);
+    item.files = detail::from_json_array<ProjectFileRef>(json["files"]);
     return item;
 }
 
 //=============================================================================================================
 
-CBORMap MnaSession::to_cbor() const
+CBORMap Recording::to_cbor() const
 {
     CBORMap cbor = CBORMap::from_json_object(metadata(*this));
-    cbor.insert("recordings", detail::to_cbor_array(recordings));
+    cbor.insert("files", detail::to_cbor_array(files));
     return cbor;
 }
 
 //=============================================================================================================
 
-MnaSession MnaSession::from_cbor(const CBORMap& cbor)
+Recording Recording::from_cbor(const CBORMap& cbor)
 {
-    MnaSession item = from_metadata(cbor.to_json_object({"recordings"}));
-    item.recordings = detail::from_cbor_array<MnaRecording>(cbor["recordings"]);
+    Recording item = from_metadata(cbor.to_json_object({"files"}));
+    item.files = detail::from_cbor_array<ProjectFileRef>(cbor["files"]);
     return item;
 }

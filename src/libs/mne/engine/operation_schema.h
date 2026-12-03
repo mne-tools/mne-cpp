@@ -7,21 +7,21 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Declarative contract for an MNA operation — expected input/output ports, attributes, binding kind and validation against a concrete @ref mne::MnaNode.
+ * @brief    Declarative contract for an MNA operation — expected input/output ports, attributes, binding kind and validation against a concrete @ref mne::PipelineNode.
  *
  * @ref mne::OperationSchema is the type information an MNA operation
  * publishes to the rest of the system. It declares the
  * @c op_type identifier, version, category and binding mode
  * (@c internal in-process function, @c cli external executable
  * driven by @c cli_template, or @c script delegating to an inline
- * @ref mne::MnaScript), plus the @ref mne::OperationSchemaPort and
+ * @ref mne::PipelineScript), plus the @ref mne::OperationSchemaPort and
  * @ref mne::OperationSchemaAttribute lists that describe expected I/O and
  * parameters with their data kinds, default values and required
  * flags.
  *
  * The @ref mne::OperationSchema::validate "OperationSchema::validate" method is the gatekeeper used by
- * @ref mne::MnaGraph::validate "MnaGraph::validate" and the GUI editor: it checks that a
- * concrete @ref mne::MnaNode declares every required port, that the
+ * @ref mne::PipelineGraph::validate "PipelineGraph::validate" and the GUI editor: it checks that a
+ * concrete @ref mne::PipelineNode declares every required port, that the
  * attribute types match @c QMetaType expectations, and that no
  * unknown attribute leaks through. Schemas are normally authored
  * declaratively in @c mna-registry.json and loaded by
@@ -54,7 +54,7 @@
 
 namespace mne
 {
-struct MnaNode;
+struct PipelineNode;
 }
 
 //=============================================================================================================
@@ -82,10 +82,10 @@ enum class OperationAttributeType
  */
 struct ENGINESHARED_EXPORT OperationSchemaPort
 {
-    std::string name;                            ///< Port name
-    MnaDataKind data_kind = MnaDataKind::Custom; ///< Expected data kind
-    bool required = true;                        ///< Must be connected?
-    std::string description;                     ///< Human-readable description
+    std::string name;                              ///< Port name
+    PortDataKind data_kind = PortDataKind::Custom; ///< Expected data kind
+    bool required = true;                          ///< Must be connected?
+    std::string description;                       ///< Human-readable description
 };
 
 //=============================================================================================================
@@ -135,7 +135,7 @@ public:
      *
      * @return The problems found; empty if the node complies.
      */
-    StringList validate(const MnaNode& node) const;
+    StringList validate(const PipelineNode& node) const;
 };
 
 } // namespace mne

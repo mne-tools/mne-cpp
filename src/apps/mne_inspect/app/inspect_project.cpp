@@ -19,7 +19,7 @@
 #include <mne/base/byte_stream.h>
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
-#include <mne/mna/mna_file_ref.h>
+#include <mne/mna/project_file_ref.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -44,20 +44,20 @@ using namespace mne;
 namespace
 {
 
-std::string bidsSubdirForRole(MnaFileRole role)
+std::string bidsSubdirForRole(ProjectFileRole role)
 {
     switch (role) {
-        case MnaFileRole::Surface:
-        case MnaFileRole::Annotation:
+        case ProjectFileRole::Surface:
+        case ProjectFileRole::Annotation:
             return "anat";
-        case MnaFileRole::Bem:
-        case MnaFileRole::SourceSpace:
+        case ProjectFileRole::Bem:
+        case ProjectFileRole::SourceSpace:
             return "bem";
-        case MnaFileRole::Digitizer:
-        case MnaFileRole::Transform:
-        case MnaFileRole::Evoked:
+        case ProjectFileRole::Digitizer:
+        case ProjectFileRole::Transform:
+        case ProjectFileRole::Evoked:
             return "meg";
-        case MnaFileRole::SourceEstimate:
+        case ProjectFileRole::SourceEstimate:
             return "source";
         default:
             return "other";
@@ -123,30 +123,30 @@ SurfaceKind MNEINSPECT::surfaceKindOf(const std::string& fileName)
 
 //=============================================================================================================
 
-std::string MNEINSPECT::bidsRelativePath(const std::string& subjectId, const std::string& sessionId, MnaFileRole role, const std::string& filePath)
+std::string MNEINSPECT::bidsRelativePath(const std::string& subjectId, const std::string& sessionId, ProjectFileRole role, const std::string& filePath)
 {
     return "sub-" + subjectId + "/ses-" + sessionId + "/" + bidsSubdirForRole(role) + "/" + fileNameOf(filePath);
 }
 
 //=============================================================================================================
 
-std::filesystem::path MNEINSPECT::extractionRoot(const MnaProject& project)
+std::filesystem::path MNEINSPECT::extractionRoot(const Project& project)
 {
     return path_from_utf8("/tmp/mna_" + slug(project.name));
 }
 
 //=============================================================================================================
 
-std::vector<ProjectFile> MNEINSPECT::resolveProjectFiles(MnaProject& project, const std::filesystem::path& projectFile, const std::filesystem::path& extractRoot)
+std::vector<ProjectFile> MNEINSPECT::resolveProjectFiles(Project& project, const std::filesystem::path& projectFile, const std::filesystem::path& extractRoot)
 {
     std::error_code error;
     const std::filesystem::path projectDir = std::filesystem::absolute(projectFile, error).parent_path();
 
     std::vector<ProjectFile> files;
-    for (const MnaSubject& subject : project.subjects) {
-        for (const MnaSession& session : subject.sessions) {
-            for (const MnaRecording& recording : session.recordings) {
-                for (const MnaFileRef& ref : recording.files) {
+    for (const Subject& subject : project.subjects) {
+        for (const Session& session : subject.sessions) {
+            for (const Recording& recording : session.recordings) {
+                for (const ProjectFileRef& ref : recording.files) {
                     std::filesystem::path filePath;
                     if (ref.embedded && !ref.data.empty()) {
                         filePath = extractRoot / path_from_utf8(ref.path);
@@ -170,10 +170,10 @@ std::vector<ProjectFile> MNEINSPECT::resolveProjectFiles(MnaProject& project, co
     }
 
     // Absolute paths for the external references, so the project can be written to another directory
-    for (MnaSubject& subject : project.subjects) {
-        for (MnaSession& session : subject.sessions) {
-            for (MnaRecording& recording : session.recordings) {
-                for (MnaFileRef& ref : recording.files) {
+    for (Subject& subject : project.subjects) {
+        for (Session& session : subject.sessions) {
+            for (Recording& recording : session.recordings) {
+                for (ProjectFileRef& ref : recording.files) {
                     if (!ref.embedded) {
                         ref.path = generic(projectDir / path_from_utf8(ref.path));
                     }
@@ -186,25 +186,25 @@ std::vector<ProjectFile> MNEINSPECT::resolveProjectFiles(MnaProject& project, co
 
 //=============================================================================================================
 
-MnaProject MNEINSPECT::buildExportProject(const MnaProject& loaded,
-                                          const std::vector<LoadedFile>& files,
-                                          const std::filesystem::path& projectFile,
-                                          bool embed)
+Project MNEINSPECT::buildExportProject(const Project& loaded,
+                                       const std::vector<LoadedFile>& files,
+                                       const std::filesystem::path& projectFile,
+                                       bool embed)
 {
     // The roles MNE Inspect shows and replaces with its current state
-    static const std::set<MnaFileRole> ownedRoles = {
-        MnaFileRole::Surface,
-        MnaFileRole::Annotation,
-        MnaFileRole::Bem,
-        MnaFileRole::Digitizer,
-        MnaFileRole::Transform,
-        MnaFileRole::SourceSpace,
-        MnaFileRole::SourceEstimate,
-        MnaFileRole::Evoked};
+    static const std::set<ProjectFileRole> ownedRoles = {
+        ProjectFileRole::Surface,
+        ProjectFileRole::Annotation,
+        ProjectFileRole::Bem,
+        ProjectFileRole::Digitizer,
+        ProjectFileRole::Transform,
+        ProjectFileRole::SourceSpace,
+        ProjectFileRole::SourceEstimate,
+        ProjectFileRole::Evoked};
 
     std::error_code error;
     const std::filesystem::path projectDir = std::filesystem::absolute(projectFile, error).parent_path();
-    MnaProject project;
+    Project project;
     if (!loaded.subjects.empty()) {
         // Keep the metadata, pipeline and subjects of the opened project
         project = loaded;
@@ -213,8 +213,8 @@ MnaProject MNEINSPECT::buildExportProject(const MnaProject& loaded,
         // Replace only the owned roles of the first recording; keep the foreign files, in the target format
         if (!project.subjects[0].sessions.empty() && !project.subjects[0].sessions[0].recordings.empty()) {
             auto& refs = project.subjects[0].sessions[0].recordings[0].files;
-            std::erase_if(refs, [](const MnaFileRef& r) { return ownedRoles.contains(r.role); });
-            for (MnaFileRef& ref : refs) {
+            std::erase_if(refs, [](const ProjectFileRef& r) { return ownedRoles.contains(r.role); });
+            for (ProjectFileRef& ref : refs) {
                 const std::string refPath = ref.path;
                 if (embed) {
                     if (!ref.embedded && !ref.path.empty() && ref.embed(path_from_utf8(refPath))) {
@@ -235,18 +235,18 @@ MnaProject MNEINSPECT::buildExportProject(const MnaProject& loaded,
         project.name = "MNE Inspect Export";
         project.description = "Exported from MNE Inspect";
 
-        MnaSubject subject;
+        Subject subject;
         subject.id = "User";
-        MnaSession session;
+        Session session;
         session.id = "session-01";
         session.recordings.emplace_back().id = "recording-01";
         subject.sessions.push_back(std::move(session));
         project.subjects.push_back(std::move(subject));
     }
 
-    MnaRecording& recording = project.subjects[0].sessions[0].recordings[0];
+    Recording& recording = project.subjects[0].sessions[0].recordings[0];
     for (const LoadedFile& file : files) {
-        MnaFileRef ref;
+        ProjectFileRef ref;
         ref.role = file.role;
         const std::string extension = utf8_from_path(path_from_utf8(file.path).extension());
         ref.format = extension.empty() ? std::string() : extension.substr(1);

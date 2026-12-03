@@ -17,7 +17,7 @@
 #include <inspect_project.h>
 #include <mainwindow.h>
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/base/string_utils.h>
 
 //=============================================================================================================
@@ -215,11 +215,11 @@ void TestMneInspectApp::exportsAndReopensProjects()
         exportProject->trigger();
         QVERIFY2(QFile::exists(dir.filePath(name)), qPrintable(name));
 
-        const mne::MnaProject project = mne::MnaFile::read(mne::path_from_utf8(dir.filePath(name).toStdString())).value();
+        const mne::Project project = mne::MnaFile::read(mne::path_from_utf8(dir.filePath(name).toStdString())).value();
         QCOMPARE(project.subjects.size(), std::size_t(1));
         const auto& refs = project.subjects.front().sessions.front().recordings.front().files;
         QCOMPARE(refs.size(), expected.size());
-        for (const mne::MnaFileRef& ref : refs)
+        for (const mne::ProjectFileRef& ref : refs)
             QCOMPARE(ref.embedded, name.endsWith(".mnx"));
 
         MainWindow* reopened = makeWindow();
@@ -238,8 +238,8 @@ void TestMneInspectApp::projectFilesWithoutWindow()
     QCOMPARE(MNEINSPECT::surfaceKindOf("rh.inflated").hemi, std::string("rh"));
     QCOMPARE(MNEINSPECT::surfaceKindOf("rh.inflated").type, std::string("inflated"));
     QCOMPARE(MNEINSPECT::surfaceKindOf("lh.pial").type, std::string("pial"));
-    QCOMPARE(MNEINSPECT::bidsRelativePath("01", "a", mne::MnaFileRole::Bem, "/data/sample-bem.fif"), std::string("sub-01/ses-a/bem/sample-bem.fif"));
-    mne::MnaProject named;
+    QCOMPARE(MNEINSPECT::bidsRelativePath("01", "a", mne::ProjectFileRole::Bem, "/data/sample-bem.fif"), std::string("sub-01/ses-a/bem/sample-bem.fif"));
+    mne::Project named;
     named.name = "My Project #2";
     QCOMPARE(MNEINSPECT::extractionRoot(named), std::filesystem::path("/tmp/mna_my_project_2"));
 
@@ -249,7 +249,7 @@ void TestMneInspectApp::projectFilesWithoutWindow()
     QDir dir(tempDir.path());
     QVERIFY(dir.mkdir("data") && dir.mkdir("projects"));
     std::vector<MNEINSPECT::LoadedFile> files;
-    for (const auto& [name, role] : {std::pair{"lh.white", mne::MnaFileRole::Surface}, std::pair{"all-trans.fif", mne::MnaFileRole::Transform}}) {
+    for (const auto& [name, role] : {std::pair{"lh.white", mne::ProjectFileRole::Surface}, std::pair{"all-trans.fif", mne::ProjectFileRole::Transform}}) {
         QFile file(dir.filePath(QStringLiteral("data/") + name));
         QVERIFY(file.open(QIODevice::WriteOnly));
         file.write(name);
@@ -257,18 +257,18 @@ void TestMneInspectApp::projectFilesWithoutWindow()
     }
     for (const bool embed : {false, true}) {
         const std::filesystem::path projectFile = mne::path_from_utf8(dir.filePath(embed ? "projects/p.mnx" : "projects/p.mna").toStdString());
-        const mne::MnaProject project = MNEINSPECT::buildExportProject(mne::MnaProject(), files, projectFile, embed);
+        const mne::Project project = MNEINSPECT::buildExportProject(mne::Project(), files, projectFile, embed);
         const auto& refs = project.subjects.front().sessions.front().recordings.front().files;
         QCOMPARE(refs.size(), std::size_t(2));
         QCOMPARE(refs[0].format, std::string("white"));
         QCOMPARE(refs[0].path, embed ? std::string("sub-User/ses-session-01/anat/lh.white") : std::string("../data/lh.white"));
         QVERIFY(mne::MnaFile::write(project, projectFile));
 
-        mne::MnaProject reopened = mne::MnaFile::read(projectFile).value();
+        mne::Project reopened = mne::MnaFile::read(projectFile).value();
         const std::vector<MNEINSPECT::ProjectFile> resolved =
             MNEINSPECT::resolveProjectFiles(reopened, projectFile, mne::path_from_utf8(dir.filePath("extracted").toStdString()));
         QCOMPARE(resolved.size(), std::size_t(2));
-        QCOMPARE(resolved[1].role, mne::MnaFileRole::Transform);
+        QCOMPARE(resolved[1].role, mne::ProjectFileRole::Transform);
         QCOMPARE(resolved[1].subjectId, std::string("User"));
         QFile loaded(QString::fromStdString(resolved[1].path));
         QVERIFY(loaded.open(QIODevice::ReadOnly));

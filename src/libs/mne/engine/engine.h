@@ -9,7 +9,7 @@
  * @date     November 2026
  * @brief    Access header of mne_engine: includes its complete public API.
  *
- * mne_engine runs what mne_mna describes: the GraphExecutor executes an MnaGraph against the OperationRegistry,
+ * mne_engine runs what mne_mna describes: the GraphExecutor executes a PipelineGraph against the OperationRegistry,
  * and the stream nodes (engine/nodes) process live data block by block.
  */
 

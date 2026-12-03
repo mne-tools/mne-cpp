@@ -3,7 +3,7 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 cmake_minimum_required(VERSION 3.14)
-project(test_mna_graph_execution LANGUAGES CXX)
+project(test_pipeline_graph_execution LANGUAGES CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -16,7 +16,7 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_REQUIRED_COMPONENTS}
 enable_testing()
 
 set(SOURCES
-    test_mna_graph_execution.cpp
+    test_pipeline_graph_execution.cpp
 )
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)

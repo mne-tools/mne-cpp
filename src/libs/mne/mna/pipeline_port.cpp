@@ -3,14 +3,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_port.cpp
+ * @file     pipeline_port.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaPort including data-kind enum mapping, optional stream binding fields and cached-result references.
+ * @brief    JSON and CBOR codecs for @ref PipelinePort including data-kind enum mapping, optional stream binding fields and cached-result references.
  *
- * The implementation converts @ref MnaDataKind and
- * @ref MnaPortDirection through the canonical string helpers from
+ * The implementation converts @ref PortDataKind and
+ * @ref PortDirection through the canonical string helpers from
  * @ref mna_types.h so the on-disk vocabulary stays single-source.
  * Stream-related fields (@c stream_protocol, @c stream_endpoint,
  * @c stream_buffer_ms) and cache-related fields
@@ -24,9 +24,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_port.h"
+#include "pipeline_port.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -38,12 +38,12 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaPort::to_json() const
+JSONObject PipelinePort::to_json() const
 {
     JSONObject json = extras;
     json["name"] = name;
     json["data_kind"] = data_kind_key(data_kind);
-    json["direction"] = direction == MnaPortDirection::Output ? "output" : "input";
+    json["direction"] = direction == PortDirection::Output ? "output" : "input";
 
     if (!source_node_id.empty())
         json["source_node"] = source_node_id;
@@ -66,12 +66,12 @@ JSONObject MnaPort::to_json() const
 
 //=============================================================================================================
 
-MnaPort MnaPort::from_json(const JSONObject& json)
+PipelinePort PipelinePort::from_json(const JSONObject& json)
 {
-    MnaPort port;
+    PipelinePort port;
     port.name = json["name"].to_std_string();
     port.data_kind = data_kind_from_string(json["data_kind"].to_string());
-    port.direction = json["direction"].to_string() == "output" ? MnaPortDirection::Output : MnaPortDirection::Input;
+    port.direction = json["direction"].to_string() == "output" ? PortDirection::Output : PortDirection::Input;
     port.source_node_id = json["source_node"].to_std_string();
     port.source_port_name = json["source_port"].to_std_string();
     port.stream_protocol = json["stream_protocol"].to_std_string();
@@ -86,14 +86,14 @@ MnaPort MnaPort::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaPort::to_cbor() const
+CBORMap PipelinePort::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaPort MnaPort::from_cbor(const CBORMap& cbor)
+PipelinePort PipelinePort::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

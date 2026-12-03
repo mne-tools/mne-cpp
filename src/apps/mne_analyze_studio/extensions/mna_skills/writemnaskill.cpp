@@ -17,7 +17,7 @@
 #include <workflowgraph.h>
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 
 #include <mne/base/string_utils.h>
 
@@ -76,7 +76,7 @@ QJsonObject WriteMnaSkill::executeSkill(const WorkflowNode& nodeState)
             {"message", QStringLiteral("Write MNA node `%1`: missing `output_path` parameter.").arg(nodeState.uid)}};
     }
 
-    MnaProject project;
+    Project project;
 
     const QJsonObject sourceInput = nodeState.resolvedInputs.value("source_project").toObject();
     QString sourceUri = sourceInput.value("uri").toString();
@@ -90,7 +90,7 @@ QJsonObject WriteMnaSkill::executeSkill(const WorkflowNode& nodeState)
                 {"status", "error"},
                 {"message", QStringLiteral("Write MNA node `%1`: source `%2` not found.").arg(nodeState.uid, path)}};
         }
-        Expected<MnaProject> read = MnaFile::read(path_from_utf8(path.toStdString()));
+        Expected<Project> read = MnaFile::read(path_from_utf8(path.toStdString()));
         if (!read) {
             return QJsonObject{
                 {"status", "error"},

@@ -15,9 +15,9 @@
 //=============================================================================================================
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
-#include <mne/mna/mna_node.h>
-#include <mne/mna/mna_port.h>
+#include <mne/mna/project.h>
+#include <mne/mna/pipeline_node.h>
+#include <mne/mna/pipeline_port.h>
 #include <mne/mna/mna_types.h>
 
 #include <mne/base/string_utils.h>
@@ -64,18 +64,18 @@ class TestMnaFile : public QObject
 private slots:
     void initTestCase();
 
-    // MnaProject construction
+    // Project construction
     void testProjectDefault();
     void testProjectFieldAssignment();
 
-    // MnaSubject / MnaSession / MnaRecording / MnaFileRef
+    // Subject / Session / Recording / ProjectFileRef
     void testSubjectConstruction();
     void testSessionConstruction();
     void testRecordingConstruction();
     void testFileRefConstruction();
     void testFileRoleEnumRoundTrip();
 
-    // MnaNode (pipeline node)
+    // PipelineNode (pipeline node)
     void testNodeConstruction();
 
     // JSON serialization
@@ -108,7 +108,7 @@ private slots:
     void cleanupTestCase();
 
 private:
-    MnaProject createSampleProject();
+    Project createSampleProject();
     std::filesystem::path tempPath(const QString& name) const
     {
         return path_from_utf8(m_tempDir.filePath(name).toStdString());
@@ -125,31 +125,31 @@ void TestMnaFile::initTestCase()
 
 //=============================================================================================================
 
-MnaProject TestMnaFile::createSampleProject()
+Project TestMnaFile::createSampleProject()
 {
-    MnaProject project;
+    Project project;
     project.name = "TestProject";
     project.description = "A test MNA project for unit testing";
-    project.mna_version = MnaProject::CURRENT_SCHEMA_VERSION;
+    project.mna_version = Project::CURRENT_SCHEMA_VERSION;
     project.created = mne::UtcTime(std::chrono::milliseconds(1'800'000'000'000));
     project.modified = mne::UtcTime(std::chrono::milliseconds(1'800'000'000'000));
 
     // Add a subject with a session and recording
-    MnaFileRef fileRef;
-    fileRef.role = MnaFileRole::Raw;
+    ProjectFileRef fileRef;
+    fileRef.role = ProjectFileRole::Raw;
     fileRef.path = "sub-01/ses-01/meg/sub-01_task-rest_meg.fif";
     fileRef.format = "fif";
     fileRef.size_bytes = 123456;
 
-    MnaRecording recording;
+    Recording recording;
     recording.id = "rec-01";
     recording.files.push_back(fileRef);
 
-    MnaSession session;
+    Session session;
     session.id = "ses-01";
     session.recordings.push_back(recording);
 
-    MnaSubject subject;
+    Subject subject;
     subject.id = "sub-01";
     subject.freesurfer_dir = "/data/subjects/sub-01";
     subject.sessions.push_back(session);
@@ -157,23 +157,23 @@ MnaProject TestMnaFile::createSampleProject()
     project.subjects.push_back(subject);
 
     // Add a pipeline node
-    MnaNode node;
+    PipelineNode node;
     node.id = "step-01";
     node.op_type = "mne_compute_raw_inverse";
     node.tool_version = "2.2.0";
     node.attributes.insert("method", "dSPM");
     node.attributes.insert("snr", 3.0);
 
-    MnaPort inPort;
+    PipelinePort inPort;
     inPort.name = "raw";
-    inPort.data_kind = MnaDataKind::Matrix;
-    inPort.direction = MnaPortDirection::Input;
+    inPort.data_kind = PortDataKind::Matrix;
+    inPort.direction = PortDirection::Input;
     node.inputs.push_back(inPort);
 
-    MnaPort outPort;
+    PipelinePort outPort;
     outPort.name = "stc";
-    outPort.data_kind = MnaDataKind::Matrix;
-    outPort.direction = MnaPortDirection::Output;
+    outPort.data_kind = PortDataKind::Matrix;
+    outPort.direction = PortDirection::Output;
     node.outputs.push_back(outPort);
 
     node.executed_at = mne::UtcTime(std::chrono::milliseconds(1'800'000'000'000));
@@ -187,7 +187,7 @@ MnaProject TestMnaFile::createSampleProject()
 
 void TestMnaFile::testProjectDefault()
 {
-    MnaProject project;
+    Project project;
     QVERIFY(project.name.empty());
     QVERIFY(project.subjects.empty());
     QVERIFY(project.pipeline.empty());
@@ -197,7 +197,7 @@ void TestMnaFile::testProjectDefault()
 
 void TestMnaFile::testProjectFieldAssignment()
 {
-    MnaProject project;
+    Project project;
     project.name = "MyProject";
     project.description = "Test description";
     QCOMPARE(project.name, std::string("MyProject"));
@@ -208,7 +208,7 @@ void TestMnaFile::testProjectFieldAssignment()
 
 void TestMnaFile::testSubjectConstruction()
 {
-    MnaSubject subject;
+    Subject subject;
     subject.id = "sub-01";
     subject.freesurfer_dir = "/path/to/fs";
     QCOMPARE(subject.id, std::string("sub-01"));
@@ -219,7 +219,7 @@ void TestMnaFile::testSubjectConstruction()
 
 void TestMnaFile::testSessionConstruction()
 {
-    MnaSession session;
+    Session session;
     session.id = "ses-01";
     QCOMPARE(session.id, std::string("ses-01"));
     QVERIFY(session.recordings.empty());
@@ -229,7 +229,7 @@ void TestMnaFile::testSessionConstruction()
 
 void TestMnaFile::testRecordingConstruction()
 {
-    MnaRecording recording;
+    Recording recording;
     recording.id = "rec-01";
     QCOMPARE(recording.id, std::string("rec-01"));
     QVERIFY(recording.files.empty());
@@ -239,14 +239,14 @@ void TestMnaFile::testRecordingConstruction()
 
 void TestMnaFile::testFileRefConstruction()
 {
-    MnaFileRef ref;
-    ref.role = MnaFileRole::Forward;
+    ProjectFileRef ref;
+    ref.role = ProjectFileRole::Forward;
     ref.path = "test.fif";
     ref.sha256 = "abc123";
     ref.format = "fif";
     ref.size_bytes = 42;
 
-    QCOMPARE(ref.role, MnaFileRole::Forward);
+    QCOMPARE(ref.role, ProjectFileRole::Forward);
     QCOMPARE(ref.path, std::string("test.fif"));
     QCOMPARE(ref.size_bytes, std::int64_t(42));
     QVERIFY(!ref.embedded);
@@ -257,16 +257,16 @@ void TestMnaFile::testFileRefConstruction()
 void TestMnaFile::testFileRoleEnumRoundTrip()
 {
     // Test enum ↔ string conversion
-    const std::vector<MnaFileRole> roles = {
-        MnaFileRole::Raw, MnaFileRole::Forward, MnaFileRole::Inverse,
-        MnaFileRole::Covariance, MnaFileRole::SourceEstimate,
-        MnaFileRole::Bem, MnaFileRole::Surface, MnaFileRole::Annotation,
-        MnaFileRole::Custom};
+    const std::vector<ProjectFileRole> roles = {
+        ProjectFileRole::Raw, ProjectFileRole::Forward, ProjectFileRole::Inverse,
+        ProjectFileRole::Covariance, ProjectFileRole::SourceEstimate,
+        ProjectFileRole::Bem, ProjectFileRole::Surface, ProjectFileRole::Annotation,
+        ProjectFileRole::Custom};
 
-    for (MnaFileRole role : roles) {
+    for (ProjectFileRole role : roles) {
         const std::string_view str = to_string(role);
         QVERIFY(!str.empty());
-        MnaFileRole restored = file_role_from_string(str);
+        ProjectFileRole restored = file_role_from_string(str);
         QCOMPARE(restored, role);
     }
 }
@@ -275,22 +275,22 @@ void TestMnaFile::testFileRoleEnumRoundTrip()
 
 void TestMnaFile::testNodeConstruction()
 {
-    MnaNode node;
+    PipelineNode node;
     node.id = "step-01";
     node.op_type = "filter";
     node.tool_version = "1.0";
     node.attributes.insert("lowpass", 40.0);
 
-    MnaPort inPort;
+    PipelinePort inPort;
     inPort.name = "raw";
-    inPort.data_kind = MnaDataKind::Matrix;
-    inPort.direction = MnaPortDirection::Input;
+    inPort.data_kind = PortDataKind::Matrix;
+    inPort.direction = PortDirection::Input;
     node.inputs.push_back(inPort);
 
-    MnaPort outPort;
+    PipelinePort outPort;
     outPort.name = "filtered";
-    outPort.data_kind = MnaDataKind::Matrix;
-    outPort.direction = MnaPortDirection::Output;
+    outPort.data_kind = PortDataKind::Matrix;
+    outPort.direction = PortDirection::Output;
     node.outputs.push_back(outPort);
 
     QCOMPARE(node.id, std::string("step-01"));
@@ -303,9 +303,9 @@ void TestMnaFile::testNodeConstruction()
 
 void TestMnaFile::testProjectJsonRoundTrip()
 {
-    MnaProject original = createSampleProject();
+    Project original = createSampleProject();
     JSONObject json = original.to_json();
-    MnaProject restored = MnaProject::from_json(json);
+    Project restored = Project::from_json(json);
 
     QCOMPARE(restored.name, original.name);
     QCOMPARE(restored.description, original.description);
@@ -323,12 +323,12 @@ void TestMnaFile::testProjectJsonRoundTrip()
 
 void TestMnaFile::testSubjectJsonRoundTrip()
 {
-    MnaSubject original;
+    Subject original;
     original.id = "sub-02";
     original.freesurfer_dir = "/data/fs/sub-02";
 
     JSONObject json = original.to_json();
-    MnaSubject restored = MnaSubject::from_json(json);
+    Subject restored = Subject::from_json(json);
 
     QCOMPARE(restored.id, original.id);
     QCOMPARE(restored.freesurfer_dir, original.freesurfer_dir);
@@ -338,15 +338,15 @@ void TestMnaFile::testSubjectJsonRoundTrip()
 
 void TestMnaFile::testSessionJsonRoundTrip()
 {
-    MnaSession original;
+    Session original;
     original.id = "ses-03";
 
-    MnaRecording rec;
+    Recording rec;
     rec.id = "rec-01";
     original.recordings.push_back(rec);
 
     JSONObject json = original.to_json();
-    MnaSession restored = MnaSession::from_json(json);
+    Session restored = Session::from_json(json);
 
     QCOMPARE(restored.id, original.id);
     QCOMPARE(restored.recordings.size(), std::size_t(1));
@@ -356,28 +356,28 @@ void TestMnaFile::testSessionJsonRoundTrip()
 
 void TestMnaFile::testRecordingJsonRoundTrip()
 {
-    MnaRecording original;
+    Recording original;
     original.id = "rec-02";
 
-    MnaFileRef ref;
-    ref.role = MnaFileRole::Covariance;
+    ProjectFileRef ref;
+    ref.role = ProjectFileRole::Covariance;
     ref.path = "cov.fif";
     original.files.push_back(ref);
 
     JSONObject json = original.to_json();
-    MnaRecording restored = MnaRecording::from_json(json);
+    Recording restored = Recording::from_json(json);
 
     QCOMPARE(restored.id, original.id);
     QCOMPARE(restored.files.size(), std::size_t(1));
-    QCOMPARE(restored.files[0].role, MnaFileRole::Covariance);
+    QCOMPARE(restored.files[0].role, ProjectFileRole::Covariance);
 }
 
 //=============================================================================================================
 
 void TestMnaFile::testFileRefJsonRoundTrip()
 {
-    MnaFileRef original;
-    original.role = MnaFileRole::SourceEstimate;
+    ProjectFileRef original;
+    original.role = ProjectFileRole::SourceEstimate;
     original.path = "stc.stc";
     original.sha256 = "deadbeef";
     original.format = "stc";
@@ -385,7 +385,7 @@ void TestMnaFile::testFileRefJsonRoundTrip()
     original.embedded = false;
 
     JSONObject json = original.to_json();
-    MnaFileRef restored = MnaFileRef::from_json(json);
+    ProjectFileRef restored = ProjectFileRef::from_json(json);
 
     QCOMPARE(restored.role, original.role);
     QCOMPARE(restored.path, original.path);
@@ -397,35 +397,35 @@ void TestMnaFile::testFileRefJsonRoundTrip()
 
 void TestMnaFile::testNodeJsonRoundTrip()
 {
-    MnaNode original;
+    PipelineNode original;
     original.id = "step-02";
     original.op_type = "csd_compute";
     original.tool_version = "2.2.0";
     original.attributes.insert("fmin", 7.0);
     original.attributes.insert("fmax", 30.0);
 
-    MnaPort in1;
+    PipelinePort in1;
     in1.name = "epochs";
-    in1.data_kind = MnaDataKind::Epochs;
-    in1.direction = MnaPortDirection::Input;
+    in1.data_kind = PortDataKind::Epochs;
+    in1.direction = PortDirection::Input;
     original.inputs.push_back(in1);
 
-    MnaPort in2;
+    PipelinePort in2;
     in2.name = "noise_cov";
-    in2.data_kind = MnaDataKind::Matrix;
-    in2.direction = MnaPortDirection::Input;
+    in2.data_kind = PortDataKind::Matrix;
+    in2.direction = PortDirection::Input;
     original.inputs.push_back(in2);
 
-    MnaPort out;
+    PipelinePort out;
     out.name = "csd";
-    out.data_kind = MnaDataKind::Custom;
-    out.direction = MnaPortDirection::Output;
+    out.data_kind = PortDataKind::Custom;
+    out.direction = PortDirection::Output;
     original.outputs.push_back(out);
 
     original.executed_at = mne::UtcTime(std::chrono::milliseconds(1'800'000'000'000));
 
     JSONObject json = original.to_json();
-    MnaNode restored = MnaNode::from_json(json);
+    PipelineNode restored = PipelineNode::from_json(json);
 
     QCOMPARE(restored.id, original.id);
     QCOMPARE(restored.op_type, original.op_type);
@@ -438,9 +438,9 @@ void TestMnaFile::testNodeJsonRoundTrip()
 
 void TestMnaFile::testProjectCborRoundTrip()
 {
-    MnaProject original = createSampleProject();
+    Project original = createSampleProject();
     CBORMap cbor = original.to_cbor();
-    MnaProject restored = MnaProject::from_cbor(cbor);
+    Project restored = Project::from_cbor(cbor);
 
     QCOMPARE(restored.name, original.name);
     QCOMPARE(restored.description, original.description);
@@ -452,13 +452,13 @@ void TestMnaFile::testProjectCborRoundTrip()
 
 void TestMnaFile::testWriteReadJsonFile()
 {
-    MnaProject original = createSampleProject();
+    Project original = createSampleProject();
     const std::filesystem::path filePath = tempPath("test_project.mna");
 
     QVERIFY(original.write(filePath));
     QVERIFY(std::filesystem::exists(filePath));
 
-    const MnaProject restored = MnaProject::read(filePath).value();
+    const Project restored = Project::read(filePath).value();
     QCOMPARE(restored.name, original.name);
     QCOMPARE(restored.subjects.size(), original.subjects.size());
 }
@@ -467,13 +467,13 @@ void TestMnaFile::testWriteReadJsonFile()
 
 void TestMnaFile::testWriteReadCborFile()
 {
-    MnaProject original = createSampleProject();
+    Project original = createSampleProject();
     const std::filesystem::path filePath = tempPath("test_project.mnx");
 
     QVERIFY(original.write(filePath));
     QVERIFY(std::filesystem::exists(filePath));
 
-    const MnaProject restored = MnaProject::read(filePath).value();
+    const Project restored = Project::read(filePath).value();
     QCOMPARE(restored.name, original.name);
     QCOMPARE(restored.subjects.size(), original.subjects.size());
 }
@@ -482,12 +482,12 @@ void TestMnaFile::testWriteReadCborFile()
 
 void TestMnaFile::testMnaIoStaticRead()
 {
-    // Write with MnaProject, read with MnaFile
-    MnaProject original = createSampleProject();
+    // Write with Project, read with MnaFile
+    Project original = createSampleProject();
     const std::filesystem::path filePath = tempPath("test_io_read.mna");
     QVERIFY(original.write(filePath));
 
-    const MnaProject restored = MnaFile::read(filePath).value();
+    const Project restored = MnaFile::read(filePath).value();
     QCOMPARE(restored.name, original.name);
 }
 
@@ -495,13 +495,13 @@ void TestMnaFile::testMnaIoStaticRead()
 
 void TestMnaFile::testMnaIoStaticWrite()
 {
-    // Write with MnaFile, read with MnaProject
-    MnaProject original = createSampleProject();
+    // Write with MnaFile, read with Project
+    Project original = createSampleProject();
     const std::filesystem::path filePath = tempPath("test_io_write.mna");
 
     QVERIFY(MnaFile::write(original, filePath));
 
-    const MnaProject restored = MnaProject::read(filePath).value();
+    const Project restored = Project::read(filePath).value();
     QCOMPARE(restored.name, original.name);
 }
 
@@ -509,9 +509,9 @@ void TestMnaFile::testMnaIoStaticWrite()
 
 void TestMnaFile::testEmptyProject()
 {
-    MnaProject empty;
+    Project empty;
     JSONObject json = empty.to_json();
-    MnaProject restored = MnaProject::from_json(json);
+    Project restored = Project::from_json(json);
 
     QVERIFY(restored.subjects.empty());
     QVERIFY(restored.pipeline.empty());
@@ -521,7 +521,7 @@ void TestMnaFile::testEmptyProject()
 
 void TestMnaFile::testReadNonexistentFile()
 {
-    const Expected<MnaProject> project = MnaFile::read("/nonexistent/path/file.mna");
+    const Expected<Project> project = MnaFile::read("/nonexistent/path/file.mna");
     QVERIFY(!project);
     QCOMPARE(project.error().code, ErrorCode::Io);
 }
@@ -530,7 +530,7 @@ void TestMnaFile::testReadNonexistentFile()
 
 void TestMnaFile::testWriteInvalidPath()
 {
-    MnaProject project = createSampleProject();
+    Project project = createSampleProject();
     // Writing to an invalid path should return false
     QVERIFY(!MnaFile::write(project, "/nonexistent/directory/file.mna"));
 }
@@ -539,9 +539,9 @@ void TestMnaFile::testWriteInvalidPath()
 
 void TestMnaFile::testCborFileIsReadableByQt()
 {
-    MnaProject project = createSampleProject();
+    Project project = createSampleProject();
     project.created = parse_iso8601("2026-11-15T09:30:05.250Z");
-    MnaFileRef& ref = project.subjects[0].sessions[0].recordings[0].files[0];
+    ProjectFileRef& ref = project.subjects[0].sessions[0].recordings[0].files[0];
     ref.embedded = true;
     ref.data = {std::byte{0}, std::byte{0xFF}, std::byte{'M'}};
     const std::filesystem::path path = tempPath("qt_reads.mnx");
@@ -581,11 +581,11 @@ void TestMnaFile::testReadsCborWrittenByQt()
     out.write(QCborValue(root).toCbor());
     out.close();
 
-    const MnaProject project = MnaProject::read(path).value();
+    const Project project = Project::read(path).value();
     QCOMPARE(project.name, std::string("from Qt"));
     QCOMPARE(project.created, parse_iso8601("2025-01-02T03:04:05.006Z"));
     QCOMPARE(project.extras["future_key"].to_int(), 42);
-    const MnaFileRef& ref = project.subjects.at(0).sessions.at(0).recordings.at(0).files.at(0);
+    const ProjectFileRef& ref = project.subjects.at(0).sessions.at(0).recordings.at(0).files.at(0);
     QCOMPARE(ref.path, std::string("raw.fif"));
     QVERIFY(ref.data == (std::vector<std::byte>{std::byte{1}, std::byte{2}}));
 }
@@ -594,15 +594,15 @@ void TestMnaFile::testReadsCborWrittenByQt()
 
 void TestMnaFile::testEmbeddedDataJsonIsStandardBase64()
 {
-    MnaFileRef ref;
+    ProjectFileRef ref;
     ref.embedded = true;
     for (int i = 0; i < 64; ++i) {
         ref.data.push_back(static_cast<std::byte>(250 + i)); // bytes that differ between base64 and base64url
     }
     const QByteArray qtBytes(reinterpret_cast<const char*>(ref.data.data()), qsizetype(ref.data.size()));
     QCOMPARE(std::string(ref.to_json()["data"].to_string()), qtBytes.toBase64().toStdString());
-    QVERIFY(MnaFileRef::from_json(ref.to_json()).data == ref.data);
-    QVERIFY(MnaFileRef::from_cbor(ref.to_cbor()).data == ref.data);
+    QVERIFY(ProjectFileRef::from_json(ref.to_json()).data == ref.data);
+    QVERIFY(ProjectFileRef::from_cbor(ref.to_cbor()).data == ref.data);
 }
 
 //=============================================================================================================

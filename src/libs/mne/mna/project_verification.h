@@ -3,24 +3,24 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_verification.h
+ * @file     project_verification.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Verification, declarative checks, evaluation results and provenance snapshot attached to every @ref mne::MnaNode for reproducible execution.
+ * @brief    Verification, declarative checks, evaluation results and provenance snapshot attached to every @ref mne::PipelineNode for reproducible execution.
  *
  * This header carries the four structs that turn an MNA graph from
- * a black-box runner into a self-auditing pipeline. @ref mne::MnaVerificationCheck
+ * a black-box runner into a self-auditing pipeline. @ref mne::ProjectVerificationCheck
  * is a declarative pre- or post-condition (e.g. @c rank(covariance)
- * @c > @c 0) authored alongside the node; @ref mne::MnaVerificationResult
+ * @c > @c 0) authored alongside the node; @ref mne::ProjectVerificationResult
  * records each evaluation outcome with the actual value, severity
- * and timestamp; and the parent @ref mne::MnaVerification aggregates an
+ * and timestamp; and the parent @ref mne::ProjectVerification aggregates an
  * explanation string, the check list, both result lists and the
- * full @ref mne::MnaProvenance snapshot.
+ * full @ref mne::Provenance snapshot.
  *
- * @ref mne::MnaProvenance captures everything needed to re-run a node
+ * @ref mne::Provenance captures everything needed to re-run a node
  * bit-for-bit later: SHA-256 of every input, the resolved parameter
- * map after @ref mne::MnaParamTree evaluation, MNE-CPP / Qt / compiler /
+ * map after @ref mne::ParameterTree evaluation, MNE-CPP / Qt / compiler /
  * OS versions, external tool versions for IPC and Script nodes,
  * wall-clock and peak-RSS measurements, and the random seed when
  * stochastic ops are involved. Together these structs are what
@@ -28,15 +28,15 @@
  * publication-grade analyses.
  */
 
-#ifndef MNA_VERIFICATION_H
-#define MNA_VERIFICATION_H
+#ifndef MNA_PROJECT_VERIFICATION_H
+#define MNA_PROJECT_VERIFICATION_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "mna_global.h"
-#include "mna_script.h"
+#include "pipeline_script.h"
 
 #include <mne/base/cbor.h>
 #include <mne/base/json.h>
@@ -67,13 +67,13 @@ namespace mne
  *
  * @snippet ex_mna/main.cpp mna_verification_usage
  */
-struct MNASHARED_EXPORT MnaVerificationCheck
+struct MNASHARED_EXPORT ProjectVerificationCheck
 {
     std::string id;          ///< Unique check identifier within the node (e.g. "cov_posdef")
     std::string description; ///< Human-readable: "Covariance matrix must be positive-definite"
     std::string phase;       ///< "pre" (before execution) or "post" (after execution)
-    std::string expression;  ///< MnaParamTree expression over attributes, inputs and (post) outputs: "rank > 0"
-    MnaScript script;        ///< Optional script for complex checks (exit code 0 = pass).
+    std::string expression;  ///< ParameterTree expression over attributes, inputs and (post) outputs: "rank > 0"
+    PipelineScript script;   ///< Optional script for complex checks (exit code 0 = pass).
                              ///< When script.code is non-empty, the executor runs the script
                              ///< instead of evaluating `expression`. Supports {{placeholder}}
                              ///< substitution for node inputs and attributes.
@@ -84,13 +84,13 @@ struct MNASHARED_EXPORT MnaVerificationCheck
     JSONObject to_json() const;
 
     /** @param[in] json   A check as written by to_json(). @return The check. */
-    static MnaVerificationCheck from_json(const JSONObject& json);
+    static ProjectVerificationCheck from_json(const JSONObject& json);
 
     /** @return The check as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A check as written by to_cbor(). @return The check. */
-    static MnaVerificationCheck from_cbor(const CBORMap& cbor);
+    static ProjectVerificationCheck from_cbor(const CBORMap& cbor);
 };
 
 /**
@@ -100,9 +100,9 @@ struct MNASHARED_EXPORT MnaVerificationCheck
  *
  * @snippet ex_mna/main.cpp mna_verification_usage
  */
-struct MNASHARED_EXPORT MnaVerificationResult
+struct MNASHARED_EXPORT ProjectVerificationResult
 {
-    std::string check_id;                ///< References MnaVerificationCheck::id
+    std::string check_id;                ///< References ProjectVerificationCheck::id
     bool passed = false;                 ///< true if the expression evaluated to true
     std::string severity;                ///< Echoed from the check definition
     std::string message;                 ///< Formatted message: "PASS: ..." or "FAIL [error]: ..."
@@ -113,13 +113,13 @@ struct MNASHARED_EXPORT MnaVerificationResult
     JSONObject to_json() const;
 
     /** @param[in] json   A result as written by to_json(). @return The result. */
-    static MnaVerificationResult from_json(const JSONObject& json);
+    static ProjectVerificationResult from_json(const JSONObject& json);
 
     /** @return The result as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A result as written by to_cbor(). @return The result. */
-    static MnaVerificationResult from_cbor(const CBORMap& cbor);
+    static ProjectVerificationResult from_cbor(const CBORMap& cbor);
 };
 
 /**
@@ -130,7 +130,7 @@ struct MNASHARED_EXPORT MnaVerificationResult
  *
  * @snippet ex_mna/main.cpp mna_verification_usage
  */
-struct MNASHARED_EXPORT MnaProvenance
+struct MNASHARED_EXPORT Provenance
 {
     std::map<std::string, std::string> input_hashes; ///< portName → SHA-256
     JSONObject resolved_attributes;                  ///< Attributes at execution time (after param-tree evaluation)
@@ -153,17 +153,17 @@ struct MNASHARED_EXPORT MnaProvenance
     JSONObject to_json() const;
 
     /** @param[in] json   A provenance record as written by to_json(). @return The provenance. */
-    static MnaProvenance from_json(const JSONObject& json);
+    static Provenance from_json(const JSONObject& json);
 
     /** @return The provenance as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A provenance record as written by to_cbor(). @return The provenance. */
-    static MnaProvenance from_cbor(const CBORMap& cbor);
+    static Provenance from_cbor(const CBORMap& cbor);
 };
 
 /**
- * Top-level verification container attached to each MnaNode.
+ * Top-level verification container attached to each PipelineNode.
  * Combines human-readable explanation, declarative checks, evaluation results,
  * and a complete provenance snapshot.
  *
@@ -171,27 +171,27 @@ struct MNASHARED_EXPORT MnaProvenance
  *
  * @snippet ex_mna/main.cpp mna_verification_usage
  */
-struct MNASHARED_EXPORT MnaVerification
+struct MNASHARED_EXPORT ProjectVerification
 {
-    std::string explanation;                         ///< What this node does and why
-    std::vector<MnaVerificationCheck> checks;        ///< Declarative checks (authored by user, evaluated by executor)
-    std::vector<MnaVerificationResult> pre_results;  ///< Results of pre-execution checks (populated by executor)
-    std::vector<MnaVerificationResult> post_results; ///< Results of post-execution checks (populated by executor)
-    MnaProvenance provenance;                        ///< Complete provenance snapshot (populated by executor)
+    std::string explanation;                             ///< What this node does and why
+    std::vector<ProjectVerificationCheck> checks;        ///< Declarative checks (authored by user, evaluated by executor)
+    std::vector<ProjectVerificationResult> pre_results;  ///< Results of pre-execution checks (populated by executor)
+    std::vector<ProjectVerificationResult> post_results; ///< Results of post-execution checks (populated by executor)
+    Provenance provenance;                               ///< Complete provenance snapshot (populated by executor)
 
     /** @return The verification as a JSON object, empty if nothing is set. */
     JSONObject to_json() const;
 
     /** @param[in] json   A verification as written by to_json(). @return The verification. */
-    static MnaVerification from_json(const JSONObject& json);
+    static ProjectVerification from_json(const JSONObject& json);
 
     /** @return The verification as a CBOR map, empty if nothing is set. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A verification as written by to_cbor(). @return The verification. */
-    static MnaVerification from_cbor(const CBORMap& cbor);
+    static ProjectVerification from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne
 
-#endif // MNA_VERIFICATION_H
+#endif // MNA_PROJECT_VERIFICATION_H

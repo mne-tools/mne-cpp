@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_script.cpp
+ * @file     pipeline_script.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaScript including code body, interpreter selection, integrity hash and optional source URI.
+ * @brief    JSON and CBOR codecs for @ref PipelineScript including code body, interpreter selection, integrity hash and optional source URI.
  *
  * The implementation writes the script @c code verbatim (after
  * resolving an optional @c source_uri to the on-disk file at save
@@ -23,9 +23,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_script.h"
+#include "pipeline_script.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -37,7 +37,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaScript::to_json() const
+JSONObject PipelineScript::to_json() const
 {
     JSONObject json;
     json["language"] = language;
@@ -62,9 +62,9 @@ JSONObject MnaScript::to_json() const
 
 //=============================================================================================================
 
-MnaScript MnaScript::from_json(const JSONObject& json)
+PipelineScript PipelineScript::from_json(const JSONObject& json)
 {
-    MnaScript s;
+    PipelineScript s;
     s.language = json["language"].to_std_string();
     s.interpreter = json["interpreter"].to_std_string();
     s.interpreter_args = json["interpreter_args"].to_array().to_string_list();
@@ -77,14 +77,14 @@ MnaScript MnaScript::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaScript::to_cbor() const
+CBORMap PipelineScript::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaScript MnaScript::from_cbor(const CBORMap& cbor)
+PipelineScript PipelineScript::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

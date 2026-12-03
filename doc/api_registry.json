@@ -5246,14 +5246,14 @@
       "python_url": null
     },
     {
-      "name": "MnaGraph",
+      "name": "PipelineGraph",
       "module": "mna",
-      "header": "mna/mna_graph.h",
+      "header": "mna/pipeline_graph.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_mna_graph_execution",
+      "test": "test_pipeline_graph_execution",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_graph_build"
@@ -5274,7 +5274,7 @@
       "mne_c_tool": null,
       "mne_python": null,
       "sklearn": null,
-      "test": "test_mna_graph_execution",
+      "test": "test_pipeline_graph_execution",
       "example": "ex_mna",
       "example_snippet": [
         "ex_mna/main.cpp#mna_graph_execute"
@@ -5351,9 +5351,9 @@
       "python_url": null
     },
     {
-      "name": "MnaParamTree",
+      "name": "ParameterTree",
       "module": "mna",
-      "header": "mna/mna_param_tree.h",
+      "header": "mna/parameter_tree.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5372,9 +5372,9 @@
       "python_url": null
     },
     {
-      "name": "MnaProject",
+      "name": "Project",
       "module": "mna",
-      "header": "mna/mna_project.h",
+      "header": "mna/project.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8326,9 +8326,9 @@
       "python_url": null
     },
     {
-      "name": "MnaFileRef",
+      "name": "ProjectFileRef",
       "module": "mna",
-      "header": "mna/mna_file_ref.h",
+      "header": "mna/project_file_ref.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8347,9 +8347,9 @@
       "python_url": null
     },
     {
-      "name": "MnaNode",
+      "name": "PipelineNode",
       "module": "mna",
-      "header": "mna/mna_node.h",
+      "header": "mna/pipeline_node.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8410,9 +8410,9 @@
       "python_url": null
     },
     {
-      "name": "MnaParamBinding",
+      "name": "ParameterBinding",
       "module": "mna",
-      "header": "mna/mna_param_binding.h",
+      "header": "mna/parameter_binding.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8431,9 +8431,9 @@
       "python_url": null
     },
     {
-      "name": "MnaPort",
+      "name": "PipelinePort",
       "module": "mna",
-      "header": "mna/mna_port.h",
+      "header": "mna/pipeline_port.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8452,9 +8452,9 @@
       "python_url": null
     },
     {
-      "name": "MnaProvenance",
+      "name": "Provenance",
       "module": "mna",
-      "header": "mna/mna_verification.h",
+      "header": "mna/project_verification.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8473,9 +8473,9 @@
       "python_url": null
     },
     {
-      "name": "MnaRecording",
+      "name": "Recording",
       "module": "mna",
-      "header": "mna/mna_recording.h",
+      "header": "mna/recording.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8494,9 +8494,9 @@
       "python_url": null
     },
     {
-      "name": "MnaScript",
+      "name": "PipelineScript",
       "module": "mna",
-      "header": "mna/mna_script.h",
+      "header": "mna/pipeline_script.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8515,9 +8515,9 @@
       "python_url": null
     },
     {
-      "name": "MnaSession",
+      "name": "Session",
       "module": "mna",
-      "header": "mna/mna_session.h",
+      "header": "mna/session.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8536,9 +8536,9 @@
       "python_url": null
     },
     {
-      "name": "MnaSubject",
+      "name": "Subject",
       "module": "mna",
-      "header": "mna/mna_subject.h",
+      "header": "mna/subject.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8557,9 +8557,9 @@
       "python_url": null
     },
     {
-      "name": "MnaVerification",
+      "name": "ProjectVerification",
       "module": "mna",
-      "header": "mna/mna_verification.h",
+      "header": "mna/project_verification.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8578,9 +8578,9 @@
       "python_url": null
     },
     {
-      "name": "MnaVerificationCheck",
+      "name": "ProjectVerificationCheck",
       "module": "mna",
-      "header": "mna/mna_verification.h",
+      "header": "mna/project_verification.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,
@@ -8599,9 +8599,9 @@
       "python_url": null
     },
     {
-      "name": "MnaVerificationResult",
+      "name": "ProjectVerificationResult",
       "module": "mna",
-      "header": "mna/mna_verification.h",
+      "header": "mna/project_verification.h",
       "origin": "custom",
       "mne_c_tool": null,
       "mne_python": null,

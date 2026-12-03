@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_subject.h
+ * @file     subject.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    One participant in an MNA project — owner of measurement sessions and link to the FreeSurfer anatomy.
  *
- * @ref mne::MnaSubject is the root of the per-participant subtree in an
+ * @ref mne::Subject is the root of the per-participant subtree in an
  * MNA project. It binds together all sessions/recordings that
  * belong to one person and pins their structural MRI reconstruction
  * via @c freesurfer_dir, a project-relative path to the matching
@@ -21,7 +21,7 @@
  * The @c id mirrors the BIDS @c sub-XX convention and is the key
  * downstream consumers (forward modelling, source estimation,
  * group statistics) use to look the subject up. @c sessions holds
- * the ordered @ref mne::MnaSession list, and @c extras preserves any
+ * the ordered @ref mne::Session list, and @c extras preserves any
  * demographic, clinical or consent-tracking fields that newer
  * tooling may attach so older mne_mna builds can still read and
  * re-write the project without data loss.
@@ -35,7 +35,7 @@
 //=============================================================================================================
 
 #include "mna_global.h"
-#include "mna_session.h"
+#include "session.h"
 
 #include <mne/base/cbor.h>
 #include <mne/base/json.h>
@@ -60,24 +60,24 @@ namespace mne
  *
  * @snippet ex_mna/main.cpp mna_project_files
  */
-struct MNASHARED_EXPORT MnaSubject
+struct MNASHARED_EXPORT Subject
 {
-    std::string id;                   /**< Subject identifier. */
-    std::string freesurfer_dir;       /**< Relative path to FreeSurfer SUBJECTS_DIR. */
-    std::vector<MnaSession> sessions; /**< Sessions for this subject. */
-    JSONObject extras;                /**< Unknown keys preserved for lossless round-trip. */
+    std::string id;                /**< Subject identifier. */
+    std::string freesurfer_dir;    /**< Relative path to FreeSurfer SUBJECTS_DIR. */
+    std::vector<Session> sessions; /**< Sessions for this subject. */
+    JSONObject extras;             /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The subject as a JSON object. */
     JSONObject to_json() const;
 
     /** @param[in] json   A subject as written by to_json(). @return The subject. */
-    static MnaSubject from_json(const JSONObject& json);
+    static Subject from_json(const JSONObject& json);
 
     /** @return The subject as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A subject as written by to_cbor(). @return The subject. */
-    static MnaSubject from_cbor(const CBORMap& cbor);
+    static Subject from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne

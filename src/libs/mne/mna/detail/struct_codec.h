@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_codec.h
+ * @file     struct_codec.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
@@ -14,8 +14,8 @@
  * same keys and values as its JSON form, so those structs encode CBOR through their JSON.
  */
 
-#ifndef MNA_CODEC_H
-#define MNA_CODEC_H
+#ifndef MNA_STRUCT_CODEC_H
+#define MNA_STRUCT_CODEC_H
 
 //=============================================================================================================
 // INCLUDES
@@ -109,4 +109,4 @@ CBORMap to_cbor_via_json(const T& item)
 
 } // namespace mne::detail
 
-#endif // MNA_CODEC_H
+#endif // MNA_STRUCT_CODEC_H

@@ -3,16 +3,16 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_verification.cpp
+ * @file     project_verification.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaVerificationCheck, @ref MnaVerificationResult, @ref MnaProvenance and the top-level @ref MnaVerification aggregator.
+ * @brief    JSON and CBOR codecs for @ref ProjectVerificationCheck, @ref ProjectVerificationResult, @ref Provenance and the top-level @ref ProjectVerification aggregator.
  *
  * The implementation serialises each struct field-for-field and
- * delegates nested @ref MnaScript bodies and check / result lists
+ * delegates nested @ref PipelineScript bodies and check / result lists
  * to their own codecs so a verification block round-trips
- * losslessly between JSON and CBOR. @ref MnaProvenance records its
+ * losslessly between JSON and CBOR. @ref Provenance records its
  * software-environment strings, timing fields and input-hash map
  * verbatim so a later re-run can be compared against the original
  * execution; this is what gives MNA projects their audit-trail
@@ -23,9 +23,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_verification.h"
+#include "project_verification.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -34,10 +34,10 @@
 using namespace mne;
 
 //=============================================================================================================
-// MnaVerificationCheck
+// ProjectVerificationCheck
 //=============================================================================================================
 
-JSONObject MnaVerificationCheck::to_json() const
+JSONObject ProjectVerificationCheck::to_json() const
 {
     JSONObject json;
     json["id"] = id;
@@ -56,15 +56,15 @@ JSONObject MnaVerificationCheck::to_json() const
 
 //=============================================================================================================
 
-MnaVerificationCheck MnaVerificationCheck::from_json(const JSONObject& json)
+ProjectVerificationCheck ProjectVerificationCheck::from_json(const JSONObject& json)
 {
-    MnaVerificationCheck c;
+    ProjectVerificationCheck c;
     c.id = json["id"].to_std_string();
     c.description = json["description"].to_std_string();
     c.phase = json["phase"].to_std_string();
     c.expression = json["expression"].to_std_string();
     if (json.contains("script")) {
-        c.script = MnaScript::from_json(json["script"].to_object());
+        c.script = PipelineScript::from_json(json["script"].to_object());
     }
     c.severity = json["severity"].to_std_string();
     c.on_fail = json["on_fail"].to_std_string();
@@ -73,23 +73,23 @@ MnaVerificationCheck MnaVerificationCheck::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaVerificationCheck::to_cbor() const
+CBORMap ProjectVerificationCheck::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaVerificationCheck MnaVerificationCheck::from_cbor(const CBORMap& cbor)
+ProjectVerificationCheck ProjectVerificationCheck::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }
 
 //=============================================================================================================
-// MnaVerificationResult
+// ProjectVerificationResult
 //=============================================================================================================
 
-JSONObject MnaVerificationResult::to_json() const
+JSONObject ProjectVerificationResult::to_json() const
 {
     JSONObject json;
     json["check_id"] = check_id;
@@ -105,9 +105,9 @@ JSONObject MnaVerificationResult::to_json() const
 
 //=============================================================================================================
 
-MnaVerificationResult MnaVerificationResult::from_json(const JSONObject& json)
+ProjectVerificationResult ProjectVerificationResult::from_json(const JSONObject& json)
 {
-    MnaVerificationResult r;
+    ProjectVerificationResult r;
     r.check_id = json["check_id"].to_std_string();
     r.passed = json["passed"].to_bool(false);
     r.severity = json["severity"].to_std_string();
@@ -119,23 +119,23 @@ MnaVerificationResult MnaVerificationResult::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaVerificationResult::to_cbor() const
+CBORMap ProjectVerificationResult::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaVerificationResult MnaVerificationResult::from_cbor(const CBORMap& cbor)
+ProjectVerificationResult ProjectVerificationResult::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }
 
 //=============================================================================================================
-// MnaProvenance
+// Provenance
 //=============================================================================================================
 
-JSONObject MnaProvenance::to_json() const
+JSONObject Provenance::to_json() const
 {
     JSONObject json;
     if (!input_hashes.empty()) {
@@ -172,9 +172,9 @@ JSONObject MnaProvenance::to_json() const
 
 //=============================================================================================================
 
-MnaProvenance MnaProvenance::from_json(const JSONObject& json)
+Provenance Provenance::from_json(const JSONObject& json)
 {
-    MnaProvenance p;
+    Provenance p;
     for (const auto& [port, hash] : json["input_hashes"].to_object()) {
         p.input_hashes.emplace(port, hash.to_std_string());
     }
@@ -194,23 +194,23 @@ MnaProvenance MnaProvenance::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaProvenance::to_cbor() const
+CBORMap Provenance::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaProvenance MnaProvenance::from_cbor(const CBORMap& cbor)
+Provenance Provenance::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }
 
 //=============================================================================================================
-// MnaVerification
+// ProjectVerification
 //=============================================================================================================
 
-JSONObject MnaVerification::to_json() const
+JSONObject ProjectVerification::to_json() const
 {
     JSONObject json;
     if (!explanation.empty()) {
@@ -233,29 +233,29 @@ JSONObject MnaVerification::to_json() const
 
 //=============================================================================================================
 
-MnaVerification MnaVerification::from_json(const JSONObject& json)
+ProjectVerification ProjectVerification::from_json(const JSONObject& json)
 {
-    MnaVerification v;
+    ProjectVerification v;
     v.explanation = json["explanation"].to_std_string();
-    v.checks = detail::from_json_array<MnaVerificationCheck>(json["checks"]);
-    v.pre_results = detail::from_json_array<MnaVerificationResult>(json["pre_results"]);
-    v.post_results = detail::from_json_array<MnaVerificationResult>(json["post_results"]);
+    v.checks = detail::from_json_array<ProjectVerificationCheck>(json["checks"]);
+    v.pre_results = detail::from_json_array<ProjectVerificationResult>(json["pre_results"]);
+    v.post_results = detail::from_json_array<ProjectVerificationResult>(json["post_results"]);
     if (json.contains("provenance")) {
-        v.provenance = MnaProvenance::from_json(json["provenance"].to_object());
+        v.provenance = Provenance::from_json(json["provenance"].to_object());
     }
     return v;
 }
 
 //=============================================================================================================
 
-CBORMap MnaVerification::to_cbor() const
+CBORMap ProjectVerification::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaVerification MnaVerification::from_cbor(const CBORMap& cbor)
+ProjectVerification ProjectVerification::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

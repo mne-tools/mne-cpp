@@ -10,7 +10,7 @@
  * @brief    Reader and writer for MNA project containers — @c .mna (JSON, human-editable) and @c .mnx (CBOR, compact binary with @c "MNX1" magic).
  *
  * @ref mne::MnaFile is the single dispatch point between an on-disk
- * project file and an in-memory @ref mne::MnaProject. The public
+ * project file and an in-memory @ref mne::Project. The public
  * @ref mne::MnaFile::read "MnaFile::read" and @ref mne::MnaFile::write "MnaFile::write" helpers pick the right
  * codec by extension so callers never have to branch: @c .mna
  * routes to a UTF-8 JSON serialiser intended for diff-friendly
@@ -20,7 +20,7 @@
  *
  * Both codecs are lossless and symmetric: a JSON project written,
  * read back, re-serialised as CBOR and read again must yield the
- * same @ref mne::MnaProject, including unknown keys preserved via
+ * same @ref mne::Project, including unknown keys preserved via
  * @c extras on every nested struct. That guarantee is what lets
  * collaborators on different mne_mna versions exchange projects
  * without silently dropping fields.
@@ -34,7 +34,7 @@
 //=============================================================================================================
 
 #include "mna_global.h"
-#include "mna_project.h"
+#include "project.h"
 
 #include <mne/base/error.h>
 
@@ -66,13 +66,13 @@ class MNASHARED_EXPORT MnaFile
 {
 public:
     /** @param[in] path   A .mna or .mnx file. @return The project, or why it cannot be read. */
-    static Expected<MnaProject> read(const std::filesystem::path& path);
+    static Expected<Project> read(const std::filesystem::path& path);
 
     /** @param[in] project   The project. @param[in] path   A .mna or .mnx file. @return Nothing, or why it cannot be written. */
-    static Expected<void> write(const MnaProject& project, const std::filesystem::path& path);
+    static Expected<void> write(const Project& project, const std::filesystem::path& path);
 
     /** @param[in] project   The project. @return The bytes of a .mnx file, e.g. to offer as a download. */
-    static std::vector<std::byte> to_mnx(const MnaProject& project);
+    static std::vector<std::byte> to_mnx(const Project& project);
 };
 
 } // namespace mne

@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_project.cpp
+ * @file     project.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaProject plus @ref read / @ref write thin façades that delegate to @ref MnaFile.
+ * @brief    JSON and CBOR codecs for @ref Project plus @ref read / @ref write thin façades that delegate to @ref MnaFile.
  *
  * The implementation serialises the project metadata
  * (name, description, @c mna_version, creation/modification
- * timestamps) followed by the @ref MnaSubject list and the
- * @ref MnaNode pipeline. The @c mna_version field is written from
- * @ref MnaProject::CURRENT_SCHEMA_VERSION so older readers can
+ * timestamps) followed by the @ref Subject list and the
+ * @ref PipelineNode pipeline. The @c mna_version field is written from
+ * @ref Project::CURRENT_SCHEMA_VERSION so older readers can
  * refuse projects from a future schema, while @c extras carries
  * forward-compatible additions through the round-trip without
  * loss.
@@ -23,9 +23,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_project.h"
+#include "project.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 #include "mna_file.h"
 
 //=============================================================================================================
@@ -51,7 +51,7 @@ namespace
 constexpr std::uint64_t kDateTimeTag = 0;
 
 /** @return The JSON form without the dates, subjects and pipeline. */
-JSONObject metadata(const MnaProject& project)
+JSONObject metadata(const Project& project)
 {
     JSONObject json = project.extras;
     json["mna_version"] = project.mna_version;
@@ -61,9 +61,9 @@ JSONObject metadata(const MnaProject& project)
 }
 
 /** @return The project described by @p json, without the dates, subjects and pipeline. */
-MnaProject fromMetadata(const JSONObject& json)
+Project fromMetadata(const JSONObject& json)
 {
-    MnaProject project;
+    Project project;
     project.mna_version = json["mna_version"].to_std_string();
     project.name = json["name"].to_std_string();
     project.description = json["description"].to_std_string();
@@ -83,7 +83,7 @@ std::optional<UtcTime> timeFromCbor(const CBORValue& value)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-MnaProject::MnaProject()
+Project::Project()
 : mna_version(CURRENT_SCHEMA_VERSION)
 , created(std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now()))
 , modified(created)
@@ -92,7 +92,7 @@ MnaProject::MnaProject()
 
 //=============================================================================================================
 
-JSONObject MnaProject::to_json() const
+JSONObject Project::to_json() const
 {
     JSONObject json = metadata(*this);
     json["created"] = created ? format_iso8601(*created) : std::string();
@@ -104,19 +104,19 @@ JSONObject MnaProject::to_json() const
 
 //=============================================================================================================
 
-MnaProject MnaProject::from_json(const JSONObject& json)
+Project Project::from_json(const JSONObject& json)
 {
-    MnaProject project = fromMetadata(json);
+    Project project = fromMetadata(json);
     project.created = parse_iso8601(json["created"].to_string());
     project.modified = parse_iso8601(json["modified"].to_string());
-    project.subjects = detail::from_json_array<MnaSubject>(json["subjects"]);
-    project.pipeline = detail::from_json_array<MnaNode>(json["pipeline"]);
+    project.subjects = detail::from_json_array<Subject>(json["subjects"]);
+    project.pipeline = detail::from_json_array<PipelineNode>(json["pipeline"]);
     return project;
 }
 
 //=============================================================================================================
 
-CBORMap MnaProject::to_cbor() const
+CBORMap Project::to_cbor() const
 {
     CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     const auto date = [](const std::optional<UtcTime>& time) {
@@ -131,26 +131,26 @@ CBORMap MnaProject::to_cbor() const
 
 //=============================================================================================================
 
-MnaProject MnaProject::from_cbor(const CBORMap& cbor)
+Project Project::from_cbor(const CBORMap& cbor)
 {
-    MnaProject project = fromMetadata(cbor.to_json_object({"subjects", "pipeline"}));
+    Project project = fromMetadata(cbor.to_json_object({"subjects", "pipeline"}));
     project.created = timeFromCbor(cbor["created"]);
     project.modified = timeFromCbor(cbor["modified"]);
-    project.subjects = detail::from_cbor_array<MnaSubject>(cbor["subjects"]);
-    project.pipeline = detail::from_cbor_array<MnaNode>(cbor["pipeline"]);
+    project.subjects = detail::from_cbor_array<Subject>(cbor["subjects"]);
+    project.pipeline = detail::from_cbor_array<PipelineNode>(cbor["pipeline"]);
     return project;
 }
 
 //=============================================================================================================
 
-Expected<MnaProject> MnaProject::read(const std::filesystem::path& path)
+Expected<Project> Project::read(const std::filesystem::path& path)
 {
     return MnaFile::read(path);
 }
 
 //=============================================================================================================
 
-Expected<void> MnaProject::write(const std::filesystem::path& path) const
+Expected<void> Project::write(const std::filesystem::path& path) const
 {
     return MnaFile::write(*this, path);
 }

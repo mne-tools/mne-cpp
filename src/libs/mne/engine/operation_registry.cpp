@@ -32,7 +32,7 @@
 #include "registry_loader.h"
 
 #include <mne/base/log.h>
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -150,10 +150,10 @@ StringList OperationRegistry::missing_ops(const StringList& tools) const
 
 //=============================================================================================================
 
-StringList OperationRegistry::validate(const MnaGraph& graph) const
+StringList OperationRegistry::validate(const PipelineGraph& graph) const
 {
     StringList errors;
-    for (const MnaNode& n : graph.nodes()) {
+    for (const PipelineNode& n : graph.nodes()) {
         if (!has_op(n.op_type)) {
             errors.push_back(std::format("Node '{}' has unregistered op type '{}'", n.id, n.op_type));
             continue;
@@ -166,7 +166,7 @@ StringList OperationRegistry::validate(const MnaGraph& graph) const
             if (!sp.required) {
                 continue;
             }
-            for (const MnaPort& np : n.inputs) {
+            for (const PipelinePort& np : n.inputs) {
                 if (np.name == sp.name && np.source_node_id.empty()) {
                     errors.push_back(std::format("Node '{}': required input port '{}' is not connected", n.id, sp.name));
                 }

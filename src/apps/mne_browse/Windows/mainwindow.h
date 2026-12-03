@@ -51,7 +51,7 @@
 #include "../Utils/types.h"
 #include "../Utils/rawsettings.h"
 
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/mna/mna_file.h>
 #include <mne/mna/mna_types.h>
 
@@ -583,7 +583,7 @@ protected:
     std::shared_ptr<mne::Info> m_pEpochReviewInfo; /**< Raw info used to rebuild evoked responses from reviewed epochs. */
     QPair<float, float> m_epochReviewBaseline;     /**< Baseline metadata of the current review session. */
 
-    mne::MnaProject m_mnxProject;                /**< Currently open MNA/MNX project (empty if loading standalone files). */
+    mne::Project m_mnxProject;                   /**< Currently open MNA/MNX project (empty if loading standalone files). */
     std::unique_ptr<QTemporaryDir> m_mnxTempDir; /**< Temp dir for extracted .mnx embedded files. */
     QString m_mnxFilePath;                       /**< Path to the currently open .mnx/.mna file. */
 };

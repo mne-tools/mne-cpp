@@ -28,11 +28,11 @@
 #include <mne/fs/freesurfer_annotation.h>
 #include <mne/fwd/bem/bem_surface_set.h>
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
-#include <mne/mna/mna_file_ref.h>
-#include <mne/mna/mna_subject.h>
-#include <mne/mna/mna_session.h>
-#include <mne/mna/mna_recording.h>
+#include <mne/mna/project.h>
+#include <mne/mna/project_file_ref.h>
+#include <mne/mna/subject.h>
+#include <mne/mna/session.h>
+#include <mne/mna/recording.h>
 #include <mne/mna/mna_types.h>
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
@@ -966,7 +966,7 @@ void MainWindow::setupConnections()
     connect(m_actExportProject, &QAction::triggered, [this]() {
 #ifdef WASMBUILD
         // WASM always exports as .mnx with embedded data
-        MnaProject proj = buildExportProject(MnaProject(), loadedFiles(), std::filesystem::path(), true);
+        Project proj = buildExportProject(Project(), loadedFiles(), std::filesystem::path(), true);
         proj.description = "Exported from MNE Inspect (WASM)";
 
         const std::vector<std::byte> out = MnaFile::to_mnx(proj);
@@ -1138,7 +1138,7 @@ void MainWindow::setupConnections()
             if (!surf.empty()) {
                 m_model->addSurface("User", hemi, type, surf);
                 m_surfGroup->setEnabled(true);
-                trackLoadedFile(path, static_cast<int>(MnaFileRole::Surface));
+                trackLoadedFile(path, static_cast<int>(ProjectFileRole::Surface));
                 Log::info("Loaded surface: {} {} (load the opposite hemisphere separately in browser mode)", hemi.toStdString(), type.toStdString());
             }
         });
@@ -1162,7 +1162,7 @@ void MainWindow::setupConnections()
         if (!surf.empty()) {
             m_model->addSurface("User", hemi, type, surf);
             m_surfGroup->setEnabled(true);
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::Surface));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::Surface));
             Log::info("Loaded surface: {} {}", hemi.toStdString(), type.toStdString());
         }
 
@@ -1173,7 +1173,7 @@ void MainWindow::setupConnections()
             FreeSurferSurface otherSurf(otherPath.toStdU16String());
             if (!otherSurf.empty()) {
                 m_model->addSurface("User", otherHemi, type, otherSurf);
-                trackLoadedFile(otherPath, static_cast<int>(MnaFileRole::Surface));
+                trackLoadedFile(otherPath, static_cast<int>(ProjectFileRole::Surface));
                 Log::info("Auto-loaded opposite hemisphere: {} {}", otherHemi.toStdString(), type.toStdString());
             }
         }
@@ -1195,7 +1195,7 @@ void MainWindow::setupConnections()
             FreeSurferAnnotation annot(path.toStdU16String());
             if (!annot.empty()) {
                 m_model->addAnnotation("User", hemi, annot);
-                trackLoadedFile(path, static_cast<int>(MnaFileRole::Annotation));
+                trackLoadedFile(path, static_cast<int>(ProjectFileRole::Annotation));
             }
         });
 #else
@@ -1210,7 +1210,7 @@ void MainWindow::setupConnections()
         FreeSurferAnnotation annot(path.toStdU16String());
         if (!annot.empty()) {
             m_model->addAnnotation("User", hemi, annot);
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::Annotation));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::Annotation));
             Log::info("Loaded annotation: {}", hemi.toStdString());
         }
 
@@ -1221,7 +1221,7 @@ void MainWindow::setupConnections()
             FreeSurferAnnotation otherAnnot(otherPath.toStdU16String());
             if (!otherAnnot.empty()) {
                 m_model->addAnnotation("User", otherHemi, otherAnnot);
-                trackLoadedFile(otherPath, static_cast<int>(MnaFileRole::Annotation));
+                trackLoadedFile(otherPath, static_cast<int>(ProjectFileRole::Annotation));
                 Log::info("Auto-loaded opposite hemisphere annotation: {}", otherHemi.toStdString());
             }
         }
@@ -1237,14 +1237,14 @@ void MainWindow::setupConnections()
             QString path = wasmSaveToTemp(fileName, fileContent);
             if (path.isEmpty())
                 return;
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::SourceEstimate));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::SourceEstimate));
             addStcEntry(path, true);
         });
 #else
         QString path = QFileDialog::getOpenFileName(this, "Select Source Estimate", "", "STC Files (*-lh.stc *-rh.stc *.stc)");
         if (path.isEmpty())
             return;
-        trackLoadedFile(path, static_cast<int>(MnaFileRole::SourceEstimate));
+        trackLoadedFile(path, static_cast<int>(ProjectFileRole::SourceEstimate));
         addStcEntry(path, true);
 #endif
     });
@@ -1450,7 +1450,7 @@ void MainWindow::setupConnections()
                 return;
 
             if (m_brainView->loadSensors(path.toStdU16String())) {
-                trackLoadedFile(path, static_cast<int>(MnaFileRole::Digitizer));
+                trackLoadedFile(path, static_cast<int>(ProjectFileRole::Digitizer));
                 m_sensorGroup->setEnabled(true);
                 m_showMegCheck->setEnabled(true);
                 m_showEegCheck->setEnabled(true);
@@ -1465,7 +1465,7 @@ void MainWindow::setupConnections()
             return;
 
         if (m_brainView->loadSensors(path.toStdU16String())) {
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::Digitizer));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::Digitizer));
             m_sensorGroup->setEnabled(true);
             m_showMegCheck->setEnabled(true);
             m_showEegCheck->setEnabled(true);
@@ -1486,14 +1486,14 @@ void MainWindow::setupConnections()
             if (path.isEmpty())
                 return;
             m_brainView->loadTransformation(path.toStdU16String());
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::Transform));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::Transform));
         });
 #else
         QString path = QFileDialog::getOpenFileName(this, "Select Transformation", "", "FIF Files (*.fif)");
         if (path.isEmpty())
             return;
         m_brainView->loadTransformation(path.toStdU16String());
-        trackLoadedFile(path, static_cast<int>(MnaFileRole::Transform));
+        trackLoadedFile(path, static_cast<int>(ProjectFileRole::Transform));
 #endif
     });
 
@@ -1553,7 +1553,7 @@ void MainWindow::setupConnections()
             if (m_brainView->loadDipoles(path.toStdU16String())) {
                 m_dipoleGroup->setEnabled(true);
                 m_showDipoleCheck->setEnabled(true);
-                trackLoadedFile(path, static_cast<int>(MnaFileRole::Custom));
+                trackLoadedFile(path, static_cast<int>(ProjectFileRole::Custom));
             }
         });
 #else
@@ -1563,7 +1563,7 @@ void MainWindow::setupConnections()
         if (m_brainView->loadDipoles(path.toStdU16String())) {
             m_dipoleGroup->setEnabled(true);
             m_showDipoleCheck->setEnabled(true);
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::Custom));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::Custom));
         }
 #endif
     });
@@ -1580,7 +1580,7 @@ void MainWindow::setupConnections()
             if (path.isEmpty())
                 return;
             if (m_brainView->loadSourceSpace(path.toStdU16String())) {
-                trackLoadedFile(path, static_cast<int>(MnaFileRole::SourceSpace));
+                trackLoadedFile(path, static_cast<int>(ProjectFileRole::SourceSpace));
                 m_srcSpaceGroup->setEnabled(true);
                 m_showSrcSpaceCheck->setEnabled(true);
                 m_showSrcSpaceCheck->setChecked(false);
@@ -1593,7 +1593,7 @@ void MainWindow::setupConnections()
         if (path.isEmpty())
             return;
         if (m_brainView->loadSourceSpace(path.toStdU16String())) {
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::SourceSpace));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::SourceSpace));
             m_srcSpaceGroup->setEnabled(true);
             m_showSrcSpaceCheck->setEnabled(true);
             m_showSrcSpaceCheck->setChecked(false);
@@ -1641,7 +1641,7 @@ void MainWindow::setupConnections()
             m_evokedSetCombo->blockSignals(false);
 
             m_evokedSetCombo->setProperty("evokedPath", path);
-            trackLoadedFile(path, static_cast<int>(MnaFileRole::Evoked));
+            trackLoadedFile(path, static_cast<int>(ProjectFileRole::Evoked));
             m_brainView->loadSensorField(path.toStdU16String(), 0);
         });
 #else
@@ -1669,7 +1669,7 @@ void MainWindow::setupConnections()
 
         // Store the path for re-loading when the combo changes
         m_evokedSetCombo->setProperty("evokedPath", path);
-        trackLoadedFile(path, static_cast<int>(MnaFileRole::Evoked));
+        trackLoadedFile(path, static_cast<int>(ProjectFileRole::Evoked));
 
         // Load the first evoked set
         m_brainView->loadSensorField(path.toStdU16String(), 0);
@@ -2073,7 +2073,7 @@ void MainWindow::loadInitialData(const QString& subjectPath,
     // Auto-load digitizer
     if (!digitizerPath.isEmpty() && QFile::exists(digitizerPath)) {
         Log::info("Auto-loading digitizer from: {}", digitizerPath.toStdString());
-        trackLoadedFile(digitizerPath, static_cast<int>(MnaFileRole::Digitizer));
+        trackLoadedFile(digitizerPath, static_cast<int>(ProjectFileRole::Digitizer));
         if (m_brainView->loadSensors(digitizerPath.toStdU16String())) {
             m_sensorGroup->setEnabled(true);
             m_showMegCheck->setEnabled(true);
@@ -2106,14 +2106,14 @@ void MainWindow::loadInitialData(const QString& subjectPath,
     // Auto-load transformation
     if (!transPath.isEmpty() && QFile::exists(transPath)) {
         Log::info("Auto-loading transformation from: {}", transPath.toStdString());
-        trackLoadedFile(transPath, static_cast<int>(MnaFileRole::Transform));
+        trackLoadedFile(transPath, static_cast<int>(ProjectFileRole::Transform));
         m_brainView->loadTransformation(transPath.toStdU16String());
     }
 
     // Auto-load source space
     if (!srcSpacePath.isEmpty() && QFile::exists(srcSpacePath)) {
         Log::info("Auto-loading source space from: {}", srcSpacePath.toStdString());
-        trackLoadedFile(srcSpacePath, static_cast<int>(MnaFileRole::SourceSpace));
+        trackLoadedFile(srcSpacePath, static_cast<int>(ProjectFileRole::SourceSpace));
         if (m_brainView->loadSourceSpace(srcSpacePath.toStdU16String())) {
             m_srcSpaceGroup->setEnabled(true);
             m_showSrcSpaceCheck->setEnabled(true);
@@ -2127,7 +2127,7 @@ void MainWindow::loadInitialData(const QString& subjectPath,
         const QString& stcPath = stcPaths[i];
         if (!stcPath.isEmpty() && QFile::exists(stcPath)) {
             Log::info("Auto-loading source estimate from: {}", stcPath.toStdString());
-            trackLoadedFile(stcPath, static_cast<int>(MnaFileRole::SourceEstimate));
+            trackLoadedFile(stcPath, static_cast<int>(ProjectFileRole::SourceEstimate));
             addStcEntry(stcPath, /*activate=*/(i == 0));
         }
     }
@@ -2148,7 +2148,7 @@ void MainWindow::loadInitialData(const QString& subjectPath,
     // Auto-load evoked
     if (!evokedPath.isEmpty() && QFile::exists(evokedPath)) {
         Log::info("Auto-loading evoked from: {}", evokedPath.toStdString());
-        trackLoadedFile(evokedPath, static_cast<int>(MnaFileRole::Evoked));
+        trackLoadedFile(evokedPath, static_cast<int>(ProjectFileRole::Evoked));
 
         const std::vector<std::string> sets = BrainView::probeEvokedSets(evokedPath.toStdU16String());
         m_evokedSetCombo->blockSignals(true);
@@ -2239,7 +2239,7 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
         if (!surf.empty()) {
             m_model->addSurface(subjectName, hemi, type, surf);
             m_surfGroup->setEnabled(true);
-            trackLoadedFile(surfPath, static_cast<int>(MnaFileRole::Surface));
+            trackLoadedFile(surfPath, static_cast<int>(ProjectFileRole::Surface));
             Log::info("Added {} {}", hemi.toStdString(), type.toStdString());
         }
     }
@@ -2250,7 +2250,7 @@ void MainWindow::loadHemisphere(const QString& subjectPath, const QString& subje
         FreeSurferAnnotation annot(annotPath.toStdU16String());
         if (!annot.empty()) {
             m_model->addAnnotation(subjectName, hemi, annot);
-            trackLoadedFile(annotPath, static_cast<int>(MnaFileRole::Annotation));
+            trackLoadedFile(annotPath, static_cast<int>(ProjectFileRole::Annotation));
             Log::info("Added annotation for {}", hemi.toStdString());
         }
     }
@@ -2267,7 +2267,7 @@ void MainWindow::loadBem(const QString& subjectName, const QString& bemPath)
             return;
         }
         const BEMSurfaceSet& bem = *read;
-        trackLoadedFile(bemPath, static_cast<int>(MnaFileRole::Bem));
+        trackLoadedFile(bemPath, static_cast<int>(ProjectFileRole::Bem));
         for (std::size_t i = 0; i < bem.size(); ++i) {
             QString name;
             switch (bem[i].id) {
@@ -2444,7 +2444,7 @@ std::vector<LoadedFile> MainWindow::loadedFiles() const
     std::vector<LoadedFile> files;
     files.reserve(static_cast<std::size_t>(m_loadedFiles.size()));
     for (const auto& entry : m_loadedFiles) {
-        files.push_back({entry.first.toStdString(), static_cast<MnaFileRole>(entry.second)});
+        files.push_back({entry.first.toStdString(), static_cast<ProjectFileRole>(entry.second)});
     }
     return files;
 }
@@ -2466,41 +2466,41 @@ void MainWindow::trackLoadedFile(const QString& path, int role)
 
 //=============================================================================================================
 
-void MainWindow::unloadFileFromScene(MnaFileRole role, const QString& path)
+void MainWindow::unloadFileFromScene(ProjectFileRole role, const QString& path)
 {
     if (!m_brainView)
         return;
 
     switch (role) {
-        case MnaFileRole::Surface:
-        case MnaFileRole::Annotation:
+        case ProjectFileRole::Surface:
+        case ProjectFileRole::Annotation:
             m_brainView->clearSurfaces();
             m_surfGroup->setEnabled(false);
             break;
-        case MnaFileRole::Bem:
+        case ProjectFileRole::Bem:
             m_brainView->clearBem();
             m_bemGroup->setEnabled(false);
             break;
-        case MnaFileRole::SourceEstimate:
+        case ProjectFileRole::SourceEstimate:
             m_brainView->clearSourceEstimate();
             m_stcGroup->setEnabled(false);
             break;
-        case MnaFileRole::SourceSpace:
+        case ProjectFileRole::SourceSpace:
             m_brainView->clearSourceSpace();
             m_srcSpaceGroup->setEnabled(false);
             break;
-        case MnaFileRole::Digitizer:
+        case ProjectFileRole::Digitizer:
             m_brainView->clearSensors();
             m_sensorGroup->setEnabled(false);
             break;
-        case MnaFileRole::Transform:
+        case ProjectFileRole::Transform:
             m_brainView->clearTransformation();
             break;
-        case MnaFileRole::Evoked:
+        case ProjectFileRole::Evoked:
             m_brainView->clearEvoked();
             m_evokedGroup->setEnabled(false);
             break;
-        case MnaFileRole::Custom:
+        case ProjectFileRole::Custom:
             // Dipole files use Custom role
             if (path.endsWith(".dip") || path.endsWith(".bdip")) {
                 m_brainView->clearDipoles();
@@ -2516,12 +2516,12 @@ void MainWindow::unloadFileFromScene(MnaFileRole role, const QString& path)
 
 void MainWindow::importMnaProject(const QString& path)
 {
-    Expected<MnaProject> read = MnaFile::read(fsPath(path));
+    Expected<Project> read = MnaFile::read(fsPath(path));
     if (!read) {
         Log::warning("Failed to read MNA project: {}", read.error().what());
         return;
     }
-    MnaProject& proj = *read;
+    Project& proj = *read;
     Log::info("Importing MNA project: {}", proj.name);
 
     // Embedded files are extracted, external ones resolved against the project's directory
@@ -2533,7 +2533,7 @@ void MainWindow::importMnaProject(const QString& path)
 
         // Dispatch to the appropriate loader based on role
         switch (file.role) {
-            case MnaFileRole::Surface: {
+            case ProjectFileRole::Surface: {
                 const std::string fn = utf8_from_path(path_from_utf8(file.path).filename());
                 const SurfaceKind kind = surfaceKindOf(fn);
                 FreeSurferSurface surf(filePath.toStdU16String());
@@ -2544,7 +2544,7 @@ void MainWindow::importMnaProject(const QString& path)
                 }
                 break;
             }
-            case MnaFileRole::Annotation: {
+            case ProjectFileRole::Annotation: {
                 const std::string fn = utf8_from_path(path_from_utf8(file.path).filename());
                 FreeSurferAnnotation annot(filePath.toStdU16String());
                 if (!annot.empty()) {
@@ -2553,11 +2553,11 @@ void MainWindow::importMnaProject(const QString& path)
                 }
                 break;
             }
-            case MnaFileRole::Bem:
+            case ProjectFileRole::Bem:
                 loadBem(subjectId, filePath);
                 Log::info("Imported BEM: {}", refPath.toStdString());
                 break;
-            case MnaFileRole::Digitizer:
+            case ProjectFileRole::Digitizer:
                 if (m_brainView->loadSensors(filePath.toStdU16String())) {
                     m_sensorGroup->setEnabled(true);
                     m_showMegCheck->setEnabled(true);
@@ -2568,11 +2568,11 @@ void MainWindow::importMnaProject(const QString& path)
                     Log::info("Imported digitizer: {}", refPath.toStdString());
                 }
                 break;
-            case MnaFileRole::Transform:
+            case ProjectFileRole::Transform:
                 m_brainView->loadTransformation(filePath.toStdU16String());
                 Log::info("Imported transformation: {}", refPath.toStdString());
                 break;
-            case MnaFileRole::SourceSpace:
+            case ProjectFileRole::SourceSpace:
                 if (m_brainView->loadSourceSpace(filePath.toStdU16String())) {
                     m_srcSpaceGroup->setEnabled(true);
                     m_showSrcSpaceCheck->setEnabled(true);
@@ -2581,11 +2581,11 @@ void MainWindow::importMnaProject(const QString& path)
                     Log::info("Imported source space: {}", refPath.toStdString());
                 }
                 break;
-            case MnaFileRole::SourceEstimate:
+            case ProjectFileRole::SourceEstimate:
                 addStcEntry(filePath, m_stcCombo->count() == 0);
                 Log::info("Imported STC: {}", refPath.toStdString());
                 break;
-            case MnaFileRole::Evoked: {
+            case ProjectFileRole::Evoked: {
                 const std::vector<std::string> sets = BrainView::probeEvokedSets(filePath.toStdU16String());
                 m_evokedSetCombo->blockSignals(true);
                 m_evokedSetCombo->clear();
@@ -2618,7 +2618,7 @@ void MainWindow::importMnaProject(const QString& path)
 void MainWindow::exportMnaProject(const QString& path, bool embedData)
 {
     // Enriching mode: an opened project keeps its foreign data, the loaded files replace the roles MNE Inspect owns
-    MnaProject proj = buildExportProject(m_loadedMnaProject, loadedFiles(), fsPath(path), embedData);
+    Project proj = buildExportProject(m_loadedMnaProject, loadedFiles(), fsPath(path), embedData);
 
     if (const Expected<void> written = MnaFile::write(proj, fsPath(path)); written) {
         m_loadedMnaProject = std::move(proj);
@@ -2808,7 +2808,7 @@ void MainWindow::createLoadedFilesDock()
             QString path = item->text(2);
             int role = item->data(0, Qt::UserRole).toInt();
             // Unload from 3D scene based on role
-            unloadFileFromScene(static_cast<MnaFileRole>(role), path);
+            unloadFileFromScene(static_cast<ProjectFileRole>(role), path);
             // Remove from tracking list
             for (int i = m_loadedFiles.size() - 1; i >= 0; --i) {
                 if (m_loadedFiles[i].first == path) {
@@ -2836,7 +2836,7 @@ void MainWindow::createLoadedFilesDock()
         if (!item)
             return;
         int role = item->data(0, Qt::UserRole).toInt();
-        if (static_cast<MnaFileRole>(role) == MnaFileRole::SourceEstimate) {
+        if (static_cast<ProjectFileRole>(role) == ProjectFileRole::SourceEstimate) {
             QString fileName = item->text(0);
             // Match against STC combo entries
             QString baseName = fileName;
@@ -2863,7 +2863,7 @@ void MainWindow::addLoadedFileEntry(const QString& path, int role)
 
     auto item = std::make_unique<QTreeWidgetItem>();
     item->setText(0, QFileInfo(path).fileName());
-    item->setText(1, QString::fromUtf8(to_string(static_cast<MnaFileRole>(role))));
+    item->setText(1, QString::fromUtf8(to_string(static_cast<ProjectFileRole>(role))));
     item->setText(2, path);
     item->setData(0, Qt::UserRole, role);
     m_loadedFilesTree->addTopLevelItem(item.release());

@@ -9,39 +9,39 @@ project(mne_mna
 
 set(SOURCES
   mna_types.cpp
-  mna_file_ref.cpp
-  mna_recording.cpp
-  mna_session.cpp
-  mna_subject.cpp
-  mna_project.cpp
+  project_file_ref.cpp
+  recording.cpp
+  session.cpp
+  subject.cpp
+  project.cpp
   mna_file.cpp
-  mna_port.cpp
-  mna_node.cpp
-  mna_param_binding.cpp
-  mna_param_tree.cpp
-  mna_graph.cpp
-  mna_script.cpp
-  mna_verification.cpp
+  pipeline_port.cpp
+  pipeline_node.cpp
+  parameter_binding.cpp
+  parameter_tree.cpp
+  pipeline_graph.cpp
+  pipeline_script.cpp
+  project_verification.cpp
 )
 
 set(HEADERS
   mna.h
   mna_global.h
   mna_types.h
-  mna_codec.h
-  mna_file_ref.h
-  mna_recording.h
-  mna_session.h
-  mna_subject.h
-  mna_project.h
+  detail/struct_codec.h
+  project_file_ref.h
+  recording.h
+  session.h
+  subject.h
+  project.h
   mna_file.h
-  mna_port.h
-  mna_node.h
-  mna_param_binding.h
-  mna_param_tree.h
-  mna_graph.h
-  mna_script.h
-  mna_verification.h
+  pipeline_port.h
+  pipeline_node.h
+  parameter_binding.h
+  parameter_tree.h
+  pipeline_graph.h
+  pipeline_script.h
+  project_verification.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

@@ -64,11 +64,11 @@ int majorVersion(std::string_view version)
 }
 
 /** @return @p project, or an error if its schema version has another major number than this build. */
-Expected<MnaProject> checkVersion(MnaProject project, const std::filesystem::path& path)
+Expected<Project> checkVersion(Project project, const std::filesystem::path& path)
 {
-    if (majorVersion(project.mna_version) != majorVersion(MnaProject::CURRENT_SCHEMA_VERSION)) {
+    if (majorVersion(project.mna_version) != majorVersion(Project::CURRENT_SCHEMA_VERSION)) {
         return fail(ErrorCode::Format, "{} has the incompatible MNA version '{}' (expected major {})", utf8_from_path(path), project.mna_version,
-                    majorVersion(MnaProject::CURRENT_SCHEMA_VERSION));
+                    majorVersion(Project::CURRENT_SCHEMA_VERSION));
     }
     return project;
 }
@@ -79,7 +79,7 @@ Expected<MnaProject> checkVersion(MnaProject project, const std::filesystem::pat
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-Expected<MnaProject> MnaFile::read(const std::filesystem::path& path)
+Expected<Project> MnaFile::read(const std::filesystem::path& path)
 {
     const std::string extension = to_lower(utf8_from_path(path.extension()));
     if (extension == ".mna") {
@@ -92,7 +92,7 @@ Expected<MnaProject> MnaFile::read(const std::filesystem::path& path)
         if (error.error != JSONParseError::NoError) {
             return fail(ErrorCode::Format, "{} is not valid JSON: {} at byte {}", utf8_from_path(path), error.error_string(), error.offset);
         }
-        return checkVersion(MnaProject::from_json(doc.object()), path);
+        return checkVersion(Project::from_json(doc.object()), path);
     }
     if (extension == ".mnx") {
         const Expected<std::vector<std::byte>> bytes = read_file_bytes(path);
@@ -108,14 +108,14 @@ Expected<MnaProject> MnaFile::read(const std::filesystem::path& path)
         if (error.error != CBORParseError::NoError || !root.is_map()) {
             return fail(ErrorCode::Format, "{} does not hold a CBOR map: {}", utf8_from_path(path), error.error_string());
         }
-        return checkVersion(MnaProject::from_cbor(root.to_map()), path);
+        return checkVersion(Project::from_cbor(root.to_map()), path);
     }
     return fail(ErrorCode::Format, "{} is neither a .mna nor a .mnx file", utf8_from_path(path));
 }
 
 //=============================================================================================================
 
-Expected<void> MnaFile::write(const MnaProject& project, const std::filesystem::path& path)
+Expected<void> MnaFile::write(const Project& project, const std::filesystem::path& path)
 {
     const std::string extension = to_lower(utf8_from_path(path.extension()));
     if (extension == ".mna") {
@@ -129,7 +129,7 @@ Expected<void> MnaFile::write(const MnaProject& project, const std::filesystem::
 
 //=============================================================================================================
 
-std::vector<std::byte> MnaFile::to_mnx(const MnaProject& project)
+std::vector<std::byte> MnaFile::to_mnx(const Project& project)
 {
     std::vector<std::byte> bytes(kMagic.begin(), kMagic.end());
     const CborByteArray cbor = CBORValue(project.to_cbor()).to_cbor();

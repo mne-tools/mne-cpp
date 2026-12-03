@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_param_binding.h
+ * @file     parameter_binding.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    Formula-driven binding that recomputes one MNA parameter from an expression whenever its triggers fire.
  *
- * @ref mne::MnaParamBinding turns the otherwise static @ref mne::MnaParamTree
+ * @ref mne::ParameterBinding turns the otherwise static @ref mne::ParameterTree
  * into a reactive system. Each binding links a @c target_path
  * (typically @c nodeId/attrKey) to an @c expression that references
  * upstream results or other parameters through the @c ref("…")
@@ -25,8 +25,8 @@
  * project save/load without loss of semantics.
  */
 
-#ifndef MNA_PARAM_BINDING_H
-#define MNA_PARAM_BINDING_H
+#ifndef MNA_PARAMETER_BINDING_H
+#define MNA_PARAMETER_BINDING_H
 
 //=============================================================================================================
 // INCLUDES
@@ -53,13 +53,13 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Formula that recomputes one parameter of an @ref MnaParamTree.
+ * Formula that recomputes one parameter of an @ref ParameterTree.
  *
  * @brief Dynamic parameter binding for the MNA parameter tree.
  *
  * @snippet ex_mna/main.cpp mna_param_tree_binding
  */
-struct MNASHARED_EXPORT MnaParamBinding
+struct MNASHARED_EXPORT ParameterBinding
 {
     std::string target_path; ///< Parameter to control: "nodeId/attrKey"
     std::string expression;  ///< Formula string, e.g. "clamp(ref('noise_est_01/snr') * 0.1, 0.01, 1.0)"
@@ -71,15 +71,15 @@ struct MNASHARED_EXPORT MnaParamBinding
     JSONObject to_json() const;
 
     /** @param[in] json   A binding as written by to_json(). @return The binding. */
-    static MnaParamBinding from_json(const JSONObject& json);
+    static ParameterBinding from_json(const JSONObject& json);
 
     /** @return The binding as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A binding as written by to_cbor(). @return The binding. */
-    static MnaParamBinding from_cbor(const CBORMap& cbor);
+    static ParameterBinding from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne
 
-#endif // MNA_PARAM_BINDING_H
+#endif // MNA_PARAMETER_BINDING_H

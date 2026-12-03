@@ -19,11 +19,11 @@
 //=============================================================================================================
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/project.h>
+#include <mne/mna/pipeline_graph.h>
 #include <mne/engine/graph_executor.h>
 #include <mne/engine/operation_registry.h>
-#include <mne/mna/mna_node.h>
+#include <mne/mna/pipeline_node.h>
 #include <mne/mna/mna_types.h>
 
 #include <mne/base/command_line.h>
@@ -92,7 +92,7 @@ int main(int argc, char* argv[])
     //
     const std::filesystem::path mnaPath = path_from_utf8(parser.value("project"));
     Log::info("Loading MNA project: {}", utf8_from_path(mnaPath));
-    Expected<MnaProject> project = MnaFile::read(mnaPath);
+    Expected<Project> project = MnaFile::read(mnaPath);
     if (!project) {
         Log::critical("Failed to load project: {}", project.error().what());
         return 1;
@@ -106,8 +106,8 @@ int main(int argc, char* argv[])
     //
     // Build the execution graph from pipeline nodes
     //
-    MnaGraph graph;
-    for (MnaNode& node : project->pipeline)
+    PipelineGraph graph;
+    for (PipelineNode& node : project->pipeline)
         graph.add_node(std::move(node));
 
     Log::info("Execution order: {}", join(graph.topological_sort(), " -> "));
@@ -126,8 +126,8 @@ int main(int argc, char* argv[])
     // A node the executor would skip: an op without implementation in this tool that does not run as a program or script
     //
     bool runnable = true;
-    for (const MnaNode& node : graph.nodes()) {
-        if (node.exec_mode != MnaNodeExecMode::Ipc && node.exec_mode != MnaNodeExecMode::Script &&
+    for (const PipelineNode& node : graph.nodes()) {
+        if (node.exec_mode != ExecutionMode::Ipc && node.exec_mode != ExecutionMode::Script &&
             !OperationRegistry::instance().op_func(node.op_type)) {
             Log::critical("Node '{}': op '{}' has no implementation in mne_inverse_pipeline; run it with exec_mode \"ipc\" or \"script\".",
                           node.id, node.op_type);

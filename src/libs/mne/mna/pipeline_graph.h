@@ -3,42 +3,42 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_graph.h
+ * @file     pipeline_graph.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    In-memory directed acyclic graph of @ref mne::MnaNode operations — connectivity, validation, topological sort and serialization.
+ * @brief    In-memory directed acyclic graph of @ref mne::PipelineNode operations — connectivity, validation, topological sort and serialization.
  *
- * @ref mne::MnaGraph is the executable spine of an MNA project: a
- * collection of @ref mne::MnaNode operations wired together through
- * named @ref mne::MnaPort connections, surrounded by graph-level inputs
+ * @ref mne::PipelineGraph is the executable spine of an MNA project: a
+ * collection of @ref mne::PipelineNode operations wired together through
+ * named @ref mne::PipelinePort connections, surrounded by graph-level inputs
  * and outputs that expose the pipeline to its host application,
- * and parametrised by a shared @ref mne::MnaParamTree.
+ * and parametrised by a shared @ref mne::ParameterTree.
  *
  * The class owns four responsibilities. (1) @em Composition: add /
- * remove nodes, look them up by id, and @ref mne::MnaGraph::connect "connect" output ports
- * to input ports by name. (2) @em Validation: @ref mne::MnaGraph::validate "validate" checks
+ * remove nodes, look them up by id, and @ref mne::PipelineGraph::connect "connect" output ports
+ * to input ports by name. (2) @em Validation: @ref mne::PipelineGraph::validate "validate" checks
  * acyclicity, that every source node exists and that
- * @ref mne::MnaDataKind "MnaDataKind" matches across each edge; the check of every node against
+ * @ref mne::PortDataKind "PortDataKind" matches across each edge; the check of every node against
  * its operation schema is the engine's (@c GraphExecutor::validate in @c <mne/engine/graph_executor.h>).
  * (3) @em Scheduling:
- * @c mne::MnaGraph::topological_sort "topological_sort", @c mne::MnaGraph::upstream_nodes "upstream_nodes", @c mne::MnaGraph::downstream_nodes "downstream_nodes"
- * and @c mne::MnaGraph::dirty_nodes "dirty_nodes" feed the executor's incremental re-run
+ * @c mne::PipelineGraph::topological_sort "topological_sort", @c mne::PipelineGraph::upstream_nodes "upstream_nodes", @c mne::PipelineGraph::downstream_nodes "downstream_nodes"
+ * and @c mne::PipelineGraph::dirty_nodes "dirty_nodes" feed the executor's incremental re-run
  * logic. (4) @em Persistence: lossless JSON and CBOR round-trip
  * mirroring the @ref mne::MnaFile codec choices.
  */
 
-#ifndef MNA_GRAPH_H
-#define MNA_GRAPH_H
+#ifndef MNA_PIPELINE_GRAPH_H
+#define MNA_PIPELINE_GRAPH_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
 #include "mna_global.h"
-#include "mna_node.h"
-#include "mna_param_tree.h"
-#include "mna_port.h"
+#include "pipeline_node.h"
+#include "parameter_tree.h"
+#include "pipeline_port.h"
 
 #include <mne/base/cbor.h>
 #include <mne/base/json.h>
@@ -62,44 +62,44 @@ namespace mne
 /**
  * Directed acyclic graph of processing nodes forming a computational pipeline.
  *
- * @brief In-memory DAG of @ref MnaNode operations with validation, topological sort and JSON/CBOR persistence.
+ * @brief In-memory DAG of @ref PipelineNode operations with validation, topological sort and JSON/CBOR persistence.
  *
  * @snippet ex_mna/main.cpp mna_graph_build
  */
-class MNASHARED_EXPORT MnaGraph
+class MNASHARED_EXPORT PipelineGraph
 {
 public:
     /** @param[in] node   The node to append. */
-    void add_node(MnaNode node);
+    void add_node(PipelineNode node);
 
     /** @param[in] node_id   Id of the node to remove; nothing happens if there is none. */
     void remove_node(std::string_view node_id);
 
     /** @param[in] node_id   A node id. @return The node, or nullptr if there is none. */
-    MnaNode* find_node(std::string_view node_id);
+    PipelineNode* find_node(std::string_view node_id);
 
     /** @param[in] node_id   A node id. @return The node, or nullptr if there is none. */
-    const MnaNode* find_node(std::string_view node_id) const;
+    const PipelineNode* find_node(std::string_view node_id) const;
 
     /** @param[in] node_id   Id of a node of this graph. @return The node; throws std::out_of_range if there is none. */
-    MnaNode& node(std::string_view node_id);
+    PipelineNode& node(std::string_view node_id);
 
     /** @param[in] node_id   Id of a node of this graph. @return The node; throws std::out_of_range if there is none. */
-    const MnaNode& node(std::string_view node_id) const;
+    const PipelineNode& node(std::string_view node_id) const;
 
     /** @return The nodes in insertion order. */
-    std::vector<MnaNode>& nodes();
+    std::vector<PipelineNode>& nodes();
 
     /** @return The nodes in insertion order. */
-    const std::vector<MnaNode>& nodes() const;
+    const std::vector<PipelineNode>& nodes() const;
 
     /** @param[in] node_id   A node id. @return Whether the graph has the node. */
     bool has_node(std::string_view node_id) const;
 
-    std::vector<MnaPort> graph_inputs;  ///< Named, typed entry points
-    std::vector<MnaPort> graph_outputs; ///< Named, typed exit points
+    std::vector<PipelinePort> graph_inputs;  ///< Named, typed entry points
+    std::vector<PipelinePort> graph_outputs; ///< Named, typed exit points
 
-    MnaParamTree param_tree; ///< Hierarchical parameter store with formula-driven bindings
+    ParameterTree param_tree; ///< Hierarchical parameter store with formula-driven bindings
 
     //=========================================================================================================
     /**
@@ -140,18 +140,18 @@ public:
     JSONObject to_json() const;
 
     /** @param[in] json   A graph as written by to_json(). @return The graph. */
-    static MnaGraph from_json(const JSONObject& json);
+    static PipelineGraph from_json(const JSONObject& json);
 
     /** @return The graph as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A graph as written by to_cbor(). @return The graph. */
-    static MnaGraph from_cbor(const CBORMap& cbor);
+    static PipelineGraph from_cbor(const CBORMap& cbor);
 
 private:
-    std::vector<MnaNode> m_nodes;
+    std::vector<PipelineNode> m_nodes;
 };
 
 } // namespace mne
 
-#endif // MNA_GRAPH_H
+#endif // MNA_PIPELINE_GRAPH_H

@@ -932,7 +932,7 @@
     "src/libs/mne/ml/backends/onnx/onnx_model.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/mna/mna_graph.cpp": {
+    "src/libs/mne/mna/pipeline_graph.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
     "src/libs/mne/engine/graph_executor.cpp": {
@@ -941,37 +941,37 @@
     "src/libs/mne/mna/mna_file.cpp": {
       "bugprone-throwing-static-initialization": 1
     },
-    "src/libs/mne/mna/mna_node.cpp": {
+    "src/libs/mne/mna/pipeline_node.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
     "src/libs/mne/engine/operation_registry.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/mna/mna_param_binding.cpp": {
+    "src/libs/mne/mna/parameter_binding.cpp": {
       "performance-implicit-conversion-in-loop": 2
     },
-    "src/libs/mne/mna/mna_param_tree.cpp": {
+    "src/libs/mne/mna/parameter_tree.cpp": {
       "performance-implicit-conversion-in-loop": 1
     },
-    "src/libs/mne/mna/mna_project.cpp": {
+    "src/libs/mne/mna/project.cpp": {
       "performance-implicit-conversion-in-loop": 4
     },
-    "src/libs/mne/mna/mna_recording.cpp": {
+    "src/libs/mne/mna/recording.cpp": {
       "performance-implicit-conversion-in-loop": 2
     },
     "src/libs/mne/engine/registry_loader.cpp": {
       "performance-implicit-conversion-in-loop": 4
     },
-    "src/libs/mne/mna/mna_script.cpp": {
+    "src/libs/mne/mna/pipeline_script.cpp": {
       "performance-implicit-conversion-in-loop": 2
     },
-    "src/libs/mne/mna/mna_session.cpp": {
+    "src/libs/mne/mna/session.cpp": {
       "performance-implicit-conversion-in-loop": 2
     },
-    "src/libs/mne/mna/mna_subject.cpp": {
+    "src/libs/mne/mna/subject.cpp": {
       "performance-implicit-conversion-in-loop": 2
     },
-    "src/libs/mne/mna/mna_verification.cpp": {
+    "src/libs/mne/mna/project_verification.cpp": {
       "performance-implicit-conversion-in-loop": 6
     },
     "src/libs/mne/fwd/bem/bem_surface.cpp": {

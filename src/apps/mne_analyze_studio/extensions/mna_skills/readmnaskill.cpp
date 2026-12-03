@@ -17,7 +17,7 @@
 #include <workflowgraph.h>
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 
 #include <mne/base/string_utils.h>
 
@@ -86,13 +86,13 @@ QJsonObject ReadMnaSkill::executeSkill(const WorkflowNode& nodeState)
             {"message", QStringLiteral("Read MNA node `%1`: file `%2` not found.").arg(nodeState.uid, path)}};
     }
 
-    const Expected<MnaProject> read = MnaFile::read(path_from_utf8(path.toStdString()));
+    const Expected<Project> read = MnaFile::read(path_from_utf8(path.toStdString()));
     if (!read) {
         return QJsonObject{
             {"status", "error"},
             {"message", QStringLiteral("Read MNA node `%1`: %2").arg(nodeState.uid, QString::fromUtf8(read.error().what()))}};
     }
-    const MnaProject& project = *read;
+    const Project& project = *read;
     const QString name = QString::fromStdString(project.name);
 
     QJsonObject summary{

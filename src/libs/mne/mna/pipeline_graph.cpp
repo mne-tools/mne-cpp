@@ -3,21 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_graph.cpp
+ * @file     pipeline_graph.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref MnaGraph: node management, port connectivity, structural validation, Kahn topological sort and JSON/CBOR round-trip.
+ * @brief    Implementation of @ref PipelineGraph: node management, port connectivity, structural validation, Kahn topological sort and JSON/CBOR round-trip.
  *
  * The implementation backs the graph with a single @c std::vector of
- * @ref MnaNode and resolves node ids through linear search, which
+ * @ref PipelineNode and resolves node ids through linear search, which
  * stays cheap at the pipeline sizes MNA targets (tens to hundreds
- * of nodes). @ref MnaGraph::validate checks that every source node
- * exists, that the graph has no cycle and that the @ref MnaDataKind
+ * of nodes). @ref PipelineGraph::validate checks that every source node
+ * exists, that the graph has no cycle and that the @ref PortDataKind
  * on both ends of every edge agrees; the operation schemas are
  * checked by the engine.
  *
- * @ref MnaGraph::topological_sort implements Kahn's algorithm over
+ * @ref PipelineGraph::topological_sort implements Kahn's algorithm over
  * the input-port @c source_node_id references and surfaces an empty
  * list when a cycle is present, which the validator turns into an
  * explicit error. @ref upstream_nodes / @ref downstream_nodes use a
@@ -30,9 +30,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_graph.h"
+#include "pipeline_graph.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -61,14 +61,14 @@ namespace
 /** Edges from each node to the nodes that read from it, ordered by id; edges to unknown nodes are left out. */
 using Adjacency = std::map<std::string, std::set<std::string>, std::less<>>;
 
-Adjacency forwardEdges(const std::vector<MnaNode>& nodes)
+Adjacency forwardEdges(const std::vector<PipelineNode>& nodes)
 {
     Adjacency adj;
-    for (const MnaNode& n : nodes) {
+    for (const PipelineNode& n : nodes) {
         adj[n.id];
     }
-    for (const MnaNode& n : nodes) {
-        for (const MnaPort& p : n.inputs) {
+    for (const PipelineNode& n : nodes) {
+        for (const PipelinePort& p : n.inputs) {
             if (const auto it = adj.find(p.source_node_id); !p.source_node_id.empty() && it != adj.end()) {
                 it->second.insert(n.id);
             }
@@ -135,41 +135,41 @@ StringList walk(std::string_view start, Neighbours neighbours)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void MnaGraph::add_node(MnaNode node)
+void PipelineGraph::add_node(PipelineNode node)
 {
     m_nodes.push_back(std::move(node));
 }
 
 //=============================================================================================================
 
-void MnaGraph::remove_node(std::string_view node_id)
+void PipelineGraph::remove_node(std::string_view node_id)
 {
-    if (const auto it = std::ranges::find(m_nodes, node_id, &MnaNode::id); it != m_nodes.end()) {
+    if (const auto it = std::ranges::find(m_nodes, node_id, &PipelineNode::id); it != m_nodes.end()) {
         m_nodes.erase(it);
     }
 }
 
 //=============================================================================================================
 
-MnaNode* MnaGraph::find_node(std::string_view node_id)
+PipelineNode* PipelineGraph::find_node(std::string_view node_id)
 {
-    const auto it = std::ranges::find(m_nodes, node_id, &MnaNode::id);
+    const auto it = std::ranges::find(m_nodes, node_id, &PipelineNode::id);
     return it != m_nodes.end() ? &*it : nullptr;
 }
 
 //=============================================================================================================
 
-const MnaNode* MnaGraph::find_node(std::string_view node_id) const
+const PipelineNode* PipelineGraph::find_node(std::string_view node_id) const
 {
-    const auto it = std::ranges::find(m_nodes, node_id, &MnaNode::id);
+    const auto it = std::ranges::find(m_nodes, node_id, &PipelineNode::id);
     return it != m_nodes.end() ? &*it : nullptr;
 }
 
 //=============================================================================================================
 
-MnaNode& MnaGraph::node(std::string_view node_id)
+PipelineNode& PipelineGraph::node(std::string_view node_id)
 {
-    if (MnaNode* n = find_node(node_id)) {
+    if (PipelineNode* n = find_node(node_id)) {
         return *n;
     }
     throw std::out_of_range(std::format("MNA graph has no node '{}'", node_id));
@@ -177,9 +177,9 @@ MnaNode& MnaGraph::node(std::string_view node_id)
 
 //=============================================================================================================
 
-const MnaNode& MnaGraph::node(std::string_view node_id) const
+const PipelineNode& PipelineGraph::node(std::string_view node_id) const
 {
-    if (const MnaNode* n = find_node(node_id)) {
+    if (const PipelineNode* n = find_node(node_id)) {
         return *n;
     }
     throw std::out_of_range(std::format("MNA graph has no node '{}'", node_id));
@@ -187,35 +187,35 @@ const MnaNode& MnaGraph::node(std::string_view node_id) const
 
 //=============================================================================================================
 
-std::vector<MnaNode>& MnaGraph::nodes()
+std::vector<PipelineNode>& PipelineGraph::nodes()
 {
     return m_nodes;
 }
 
 //=============================================================================================================
 
-const std::vector<MnaNode>& MnaGraph::nodes() const
+const std::vector<PipelineNode>& PipelineGraph::nodes() const
 {
     return m_nodes;
 }
 
 //=============================================================================================================
 
-bool MnaGraph::has_node(std::string_view node_id) const
+bool PipelineGraph::has_node(std::string_view node_id) const
 {
     return find_node(node_id) != nullptr;
 }
 
 //=============================================================================================================
 
-bool MnaGraph::connect(std::string_view src_node_id, std::string_view src_port_name, std::string_view dst_node_id, std::string_view dst_port_name)
+bool PipelineGraph::connect(std::string_view src_node_id, std::string_view src_port_name, std::string_view dst_node_id, std::string_view dst_port_name)
 {
-    const MnaNode* src = find_node(src_node_id);
-    MnaNode* dst = find_node(dst_node_id);
-    if (!src || !dst || std::ranges::find(src->outputs, src_port_name, &MnaPort::name) == src->outputs.end()) {
+    const PipelineNode* src = find_node(src_node_id);
+    PipelineNode* dst = find_node(dst_node_id);
+    if (!src || !dst || std::ranges::find(src->outputs, src_port_name, &PipelinePort::name) == src->outputs.end()) {
         return false;
     }
-    const auto port = std::ranges::find(dst->inputs, dst_port_name, &MnaPort::name);
+    const auto port = std::ranges::find(dst->inputs, dst_port_name, &PipelinePort::name);
     if (port == dst->inputs.end()) {
         return false;
     }
@@ -226,12 +226,12 @@ bool MnaGraph::connect(std::string_view src_node_id, std::string_view src_port_n
 
 //=============================================================================================================
 
-StringList MnaGraph::validate() const
+StringList PipelineGraph::validate() const
 {
     StringList errors;
 
-    for (const MnaNode& n : m_nodes) {
-        for (const MnaPort& p : n.inputs) {
+    for (const PipelineNode& n : m_nodes) {
+        for (const PipelinePort& p : n.inputs) {
             if (!p.source_node_id.empty() && !has_node(p.source_node_id)) {
                 errors.push_back(std::format("Node '{}' input port '{}' references unknown source node '{}'", n.id, p.name, p.source_node_id));
             }
@@ -241,14 +241,14 @@ StringList MnaGraph::validate() const
         errors.emplace_back("Graph contains a cycle");
     }
 
-    for (const MnaNode& n : m_nodes) {
-        for (const MnaPort& in : n.inputs) {
-            const MnaNode* src = in.source_port_name.empty() ? nullptr : find_node(in.source_node_id);
+    for (const PipelineNode& n : m_nodes) {
+        for (const PipelinePort& in : n.inputs) {
+            const PipelineNode* src = in.source_port_name.empty() ? nullptr : find_node(in.source_node_id);
             if (!src) {
                 continue;
             }
-            for (const MnaPort& out : src->outputs) {
-                if (out.name == in.source_port_name && in.data_kind != MnaDataKind::Custom && out.data_kind != MnaDataKind::Custom &&
+            for (const PipelinePort& out : src->outputs) {
+                if (out.name == in.source_port_name && in.data_kind != PortDataKind::Custom && out.data_kind != PortDataKind::Custom &&
                     in.data_kind != out.data_kind) {
                     errors.push_back(std::format("Edge {}.{} -> {}.{}: data kind mismatch ({} != {})", src->id, out.name, n.id, in.name,
                                                  static_cast<int>(out.data_kind), static_cast<int>(in.data_kind)));
@@ -261,18 +261,18 @@ StringList MnaGraph::validate() const
 
 //=============================================================================================================
 
-StringList MnaGraph::topological_sort() const
+StringList PipelineGraph::topological_sort() const
 {
     return kahn(forwardEdges(m_nodes));
 }
 
 //=============================================================================================================
 
-StringList MnaGraph::upstream_nodes(std::string_view node_id) const
+StringList PipelineGraph::upstream_nodes(std::string_view node_id) const
 {
     return walk(node_id, [this](std::string_view id, const auto& visit) {
-        if (const MnaNode* n = find_node(id)) {
-            for (const MnaPort& p : n->inputs) {
+        if (const PipelineNode* n = find_node(id)) {
+            for (const PipelinePort& p : n->inputs) {
                 visit(p.source_node_id);
             }
         }
@@ -281,7 +281,7 @@ StringList MnaGraph::upstream_nodes(std::string_view node_id) const
 
 //=============================================================================================================
 
-StringList MnaGraph::downstream_nodes(std::string_view node_id) const
+StringList PipelineGraph::downstream_nodes(std::string_view node_id) const
 {
     const Adjacency adj = forwardEdges(m_nodes);
     return walk(node_id, [&adj](std::string_view id, const auto& visit) {
@@ -295,10 +295,10 @@ StringList MnaGraph::downstream_nodes(std::string_view node_id) const
 
 //=============================================================================================================
 
-StringList MnaGraph::dirty_nodes() const
+StringList PipelineGraph::dirty_nodes() const
 {
     StringList dirty;
-    for (const MnaNode& n : m_nodes) {
+    for (const PipelineNode& n : m_nodes) {
         if (n.dirty) {
             dirty.push_back(n.id);
         }
@@ -308,7 +308,7 @@ StringList MnaGraph::dirty_nodes() const
 
 //=============================================================================================================
 
-JSONObject MnaGraph::to_json() const
+JSONObject PipelineGraph::to_json() const
 {
     JSONObject json;
     json["nodes"] = detail::to_json_array(m_nodes);
@@ -326,28 +326,28 @@ JSONObject MnaGraph::to_json() const
 
 //=============================================================================================================
 
-MnaGraph MnaGraph::from_json(const JSONObject& json)
+PipelineGraph PipelineGraph::from_json(const JSONObject& json)
 {
-    MnaGraph graph;
-    graph.m_nodes = detail::from_json_array<MnaNode>(json["nodes"]);
-    graph.graph_inputs = detail::from_json_array<MnaPort>(json["graph_inputs"]);
-    graph.graph_outputs = detail::from_json_array<MnaPort>(json["graph_outputs"]);
+    PipelineGraph graph;
+    graph.m_nodes = detail::from_json_array<PipelineNode>(json["nodes"]);
+    graph.graph_inputs = detail::from_json_array<PipelinePort>(json["graph_inputs"]);
+    graph.graph_outputs = detail::from_json_array<PipelinePort>(json["graph_outputs"]);
     if (json.contains("param_tree")) {
-        graph.param_tree = MnaParamTree::from_json(json["param_tree"].to_object());
+        graph.param_tree = ParameterTree::from_json(json["param_tree"].to_object());
     }
     return graph;
 }
 
 //=============================================================================================================
 
-CBORMap MnaGraph::to_cbor() const
+CBORMap PipelineGraph::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaGraph MnaGraph::from_cbor(const CBORMap& cbor)
+PipelineGraph PipelineGraph::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

@@ -131,8 +131,8 @@ through LSL, the FieldTrip buffer, shared memory or DLPack, not through automati
 
 An engine's setup is a document, the way a layered image is a document in
 PhotoCraft. It is stored as MNA (JSON, or CBOR through the existing codecs) and
-extends `MnaProject`, which already holds pipeline nodes. The word *session* stays
-reserved for BIDS sessions (`MnaSession`).
+extends `Project`, which already holds pipeline nodes. The word *session* stays
+reserved for BIDS sessions (`Session`).
 
 ```json
 {

@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_file_ref.h
+ * @file     project_file_ref.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
  * @brief    Reference to a file inside an MNA project — relative path, semantic role, SHA-256 hash, and optional embedded payload.
  *
- * @ref mne::MnaFileRef is the leaf node of an MNA project tree. Every raw
+ * @ref mne::ProjectFileRef is the leaf node of an MNA project tree. Every raw
  * recording, forward/inverse operator, covariance matrix, BEM model
  * or annotation that belongs to a subject is recorded as one of
  * these structures, never as a bare path string, so the container
- * always knows what the file @em is (via @ref mne::MnaFileRole "MnaFileRole"), what
+ * always knows what the file @em is (via @ref mne::ProjectFileRole "ProjectFileRole"), what
  * format it carries (FIFF, MGH, STC, …), how big it is, and whether
  * its bytes have changed since the project was last saved.
  *
@@ -28,8 +28,8 @@
  * without dropping unknown metadata.
  */
 
-#ifndef MNA_FILE_REF_H
-#define MNA_FILE_REF_H
+#ifndef MNA_PROJECT_FILE_REF_H
+#define MNA_PROJECT_FILE_REF_H
 
 //=============================================================================================================
 // INCLUDES
@@ -67,28 +67,28 @@ namespace mne
  *
  * @snippet ex_mna/main.cpp mna_project_files
  */
-struct MNASHARED_EXPORT MnaFileRef
+struct MNASHARED_EXPORT ProjectFileRef
 {
-    MnaFileRole role = MnaFileRole::Custom; /**< Role of the file. */
-    std::string path;                       /**< Relative POSIX path. */
-    std::string sha256;                     /**< SHA-256 hash of file contents. */
-    std::string format;                     /**< File format: "fiff", "mgh", "stc", etc. */
-    std::int64_t size_bytes = 0;            /**< File size in bytes. */
-    bool embedded = false;                  /**< Whether data is embedded in the container. */
-    std::vector<std::byte> data;            /**< Embedded file data (only when embedded == true). */
-    JSONObject extras;                      /**< Unknown keys preserved for lossless round-trip. */
+    ProjectFileRole role = ProjectFileRole::Custom; /**< Role of the file. */
+    std::string path;                               /**< Relative POSIX path. */
+    std::string sha256;                             /**< SHA-256 hash of file contents. */
+    std::string format;                             /**< File format: "fiff", "mgh", "stc", etc. */
+    std::int64_t size_bytes = 0;                    /**< File size in bytes. */
+    bool embedded = false;                          /**< Whether data is embedded in the container. */
+    std::vector<std::byte> data;                    /**< Embedded file data (only when embedded == true). */
+    JSONObject extras;                              /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The reference as a JSON object, embedded data as base64. */
     JSONObject to_json() const;
 
     /** @param[in] json   A reference as written by to_json(). @return The reference. */
-    static MnaFileRef from_json(const JSONObject& json);
+    static ProjectFileRef from_json(const JSONObject& json);
 
     /** @return The reference as a CBOR map, embedded data as a byte string. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A reference as written by to_cbor(). @return The reference. */
-    static MnaFileRef from_cbor(const CBORMap& cbor);
+    static ProjectFileRef from_cbor(const CBORMap& cbor);
 
     //=========================================================================================================
     /**
@@ -114,4 +114,4 @@ struct MNASHARED_EXPORT MnaFileRef
 
 } // namespace mne
 
-#endif // MNA_FILE_REF_H
+#endif // MNA_PROJECT_FILE_REF_H

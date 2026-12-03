@@ -21,11 +21,11 @@
 
 #include <mne/base/log.h>
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
-#include <mne/mna/mna_subject.h>
-#include <mne/mna/mna_session.h>
-#include <mne/mna/mna_recording.h>
-#include <mne/mna/mna_file_ref.h>
+#include <mne/mna/project.h>
+#include <mne/mna/subject.h>
+#include <mne/mna/session.h>
+#include <mne/mna/recording.h>
+#include <mne/mna/project_file_ref.h>
 #include <mne/mna/mna_types.h>
 #include <mne/base/string_utils.h>
 
@@ -117,20 +117,20 @@ private slots:
     void cleanupTestCase();
 
 private:
-    MnaProject createTestProject(bool embed = true);
+    Project createTestProject(bool embed = true);
     static std::filesystem::path fs(const QString& path)
     {
         return path_from_utf8(path.toStdString());
     }
-    static MnaProject read(const QString& path)
+    static Project read(const QString& path)
     {
         return MnaFile::read(fs(path)).value();
     }
-    static bool write(const MnaProject& project, const QString& path)
+    static bool write(const Project& project, const QString& path)
     {
         return MnaFile::write(project, fs(path)).has_value();
     }
-    static void extractAll(const MnaProject& project, const QString& dir);
+    static void extractAll(const Project& project, const QString& dir);
     void createBidsTree(const QString& rootDir);
     QString findTool(const QString& name);
     /** Runs mne_mna_bids_converter with @p args in @p workDir; returns its exit code, -1 if it did not finish. */
@@ -186,25 +186,25 @@ QString TestMnaBids::findTool(const QString& name)
 // HELPER: create test project with embedded BIDS-structured file refs
 //=============================================================================================================
 
-MnaProject TestMnaBids::createTestProject(bool embed)
+Project TestMnaBids::createTestProject(bool embed)
 {
-    MnaProject proj;
+    Project proj;
     proj.name = "BIDS Test Project";
     proj.description = "Test project for BIDS integration tests";
 
-    MnaSubject subj;
+    Subject subj;
     subj.id = "sample";
 
-    MnaSession sess;
+    Session sess;
     sess.id = "01";
 
-    MnaRecording rec;
+    Recording rec;
     rec.id = "recording-01";
 
     // Surface
     {
-        MnaFileRef ref;
-        ref.role = MnaFileRole::Surface;
+        ProjectFileRef ref;
+        ref.role = ProjectFileRole::Surface;
         ref.path = "sub-sample/ses-01/anat/lh.pial";
         ref.format = "pial";
         ref.embedded = embed;
@@ -217,8 +217,8 @@ MnaProject TestMnaBids::createTestProject(bool embed)
 
     // Annotation
     {
-        MnaFileRef ref;
-        ref.role = MnaFileRole::Annotation;
+        ProjectFileRef ref;
+        ref.role = ProjectFileRole::Annotation;
         ref.path = "sub-sample/ses-01/anat/lh.aparc.annot";
         ref.format = "annot";
         ref.embedded = embed;
@@ -231,8 +231,8 @@ MnaProject TestMnaBids::createTestProject(bool embed)
 
     // BEM
     {
-        MnaFileRef ref;
-        ref.role = MnaFileRole::Bem;
+        ProjectFileRef ref;
+        ref.role = ProjectFileRole::Bem;
         ref.path = "sub-sample/ses-01/bem/sample-bem.fif";
         ref.format = "fif";
         ref.embedded = embed;
@@ -245,8 +245,8 @@ MnaProject TestMnaBids::createTestProject(bool embed)
 
     // Digitizer
     {
-        MnaFileRef ref;
-        ref.role = MnaFileRole::Digitizer;
+        ProjectFileRef ref;
+        ref.role = ProjectFileRole::Digitizer;
         ref.path = "sub-sample/ses-01/meg/sample_raw.fif";
         ref.format = "fif";
         ref.embedded = embed;
@@ -259,8 +259,8 @@ MnaProject TestMnaBids::createTestProject(bool embed)
 
     // Source estimate
     {
-        MnaFileRef ref;
-        ref.role = MnaFileRole::SourceEstimate;
+        ProjectFileRef ref;
+        ref.role = ProjectFileRole::SourceEstimate;
         ref.path = "sub-sample/ses-01/source/result-lh.stc";
         ref.format = "stc";
         ref.embedded = embed;
@@ -281,12 +281,12 @@ MnaProject TestMnaBids::createTestProject(bool embed)
 // HELPER: write every embedded file of a project below a directory, at its relative path
 //=============================================================================================================
 
-void TestMnaBids::extractAll(const MnaProject& project, const QString& dir)
+void TestMnaBids::extractAll(const Project& project, const QString& dir)
 {
-    for (const MnaSubject& subj : project.subjects) {
-        for (const MnaSession& sess : subj.sessions) {
-            for (const MnaRecording& rec : sess.recordings) {
-                for (MnaFileRef ref : rec.files) {
+    for (const Subject& subj : project.subjects) {
+        for (const Session& sess : subj.sessions) {
+            for (const Recording& rec : sess.recordings) {
+                for (ProjectFileRef ref : rec.files) {
                     if (ref.embedded) {
                         const QString fullPath = QDir(dir).filePath(QString::fromStdString(ref.path));
                         QDir().mkpath(QFileInfo(fullPath).absolutePath());
@@ -333,7 +333,7 @@ void TestMnaBids::createBidsTree(const QString& rootDir)
 
 void TestMnaBids::testCreateBidsStructuredMnx()
 {
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString path = m_tempDir.filePath("bids_test.mnx");
     QVERIFY(write(proj, path));
     QVERIFY(QFile::exists(path));
@@ -342,12 +342,12 @@ void TestMnaBids::testCreateBidsStructuredMnx()
 
 void TestMnaBids::testExtractMnxToBidsDir()
 {
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString mnxPath = m_tempDir.filePath("extract_test.mnx");
     QVERIFY(write(proj, mnxPath));
 
     // Read and extract
-    MnaProject loaded = read(mnxPath);
+    Project loaded = read(mnxPath);
     const QString extractDir = m_tempDir.filePath("extracted");
     QDir().mkpath(extractDir);
 
@@ -363,11 +363,11 @@ void TestMnaBids::testExtractMnxToBidsDir()
 
 void TestMnaBids::testExtractPreservesDirStructure()
 {
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString mnxPath = m_tempDir.filePath("dir_structure_test.mnx");
     QVERIFY(write(proj, mnxPath));
 
-    MnaProject loaded = read(mnxPath);
+    Project loaded = read(mnxPath);
     const QString extractDir = m_tempDir.filePath("dir_structure");
     QDir().mkpath(extractDir);
 
@@ -385,11 +385,11 @@ void TestMnaBids::testExtractPreservesDirStructure()
 
 void TestMnaBids::testExtractedDataIntegrity()
 {
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString mnxPath = m_tempDir.filePath("integrity_test.mnx");
     QVERIFY(write(proj, mnxPath));
 
-    MnaProject loaded = read(mnxPath);
+    Project loaded = read(mnxPath);
     const QString extractDir = m_tempDir.filePath("integrity");
     QDir().mkpath(extractDir);
 
@@ -419,15 +419,15 @@ void TestMnaBids::testPackBidsDirToMnx()
     createBidsTree(bidsDir);
 
     // Create a sidecar .mna from the test project (non-embedded references)
-    MnaProject refProj = createTestProject(false);
+    Project refProj = createTestProject(false);
     QVERIFY(write(refProj, bidsDir + "/project.mna"));
 
     // Read sidecar and embed
-    MnaProject loaded = read(bidsDir + "/project.mna");
-    for (MnaSubject& subj : loaded.subjects) {
-        for (MnaSession& sess : subj.sessions) {
-            for (MnaRecording& rec : sess.recordings) {
-                for (MnaFileRef& ref : rec.files) {
+    Project loaded = read(bidsDir + "/project.mna");
+    for (Subject& subj : loaded.subjects) {
+        for (Session& sess : subj.sessions) {
+            for (Recording& rec : sess.recordings) {
+                for (ProjectFileRef& ref : rec.files) {
                     if (!ref.embedded) {
                         QVERIFY(ref.embed(fs(QDir(bidsDir).filePath(QString::fromStdString(ref.path)))));
                     }
@@ -441,7 +441,7 @@ void TestMnaBids::testPackBidsDirToMnx()
     QVERIFY(QFileInfo(mnxPath).size() > 0);
 
     // Verify round-trip
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.subjects.size(), std::size_t(1));
     int totalFiles = 0;
     for (const auto& s : verify.subjects)
@@ -456,12 +456,12 @@ void TestMnaBids::testPackBidsDirToMna()
     const QString bidsDir = m_tempDir.filePath("bids_pack_mna");
     createBidsTree(bidsDir);
 
-    MnaProject refProj = createTestProject(false);
+    Project refProj = createTestProject(false);
     const QString mnaPath = bidsDir + "/project.mna";
     QVERIFY(write(refProj, mnaPath));
 
     // Read back and verify it's non-embedded
-    MnaProject loaded = read(mnaPath);
+    Project loaded = read(mnaPath);
     for (const auto& subj : loaded.subjects)
         for (const auto& sess : subj.sessions)
             for (const auto& rec : sess.recordings)
@@ -474,12 +474,12 @@ void TestMnaBids::testPackWithSidecar()
     const QString bidsDir = m_tempDir.filePath("bids_sidecar");
     createBidsTree(bidsDir);
 
-    MnaProject proj = createTestProject(false);
+    Project proj = createTestProject(false);
     const QString sidecarPath = bidsDir + "/project.mna";
     QVERIFY(write(proj, sidecarPath));
 
     // Verify sidecar has same structure
-    MnaProject loaded = read(sidecarPath);
+    Project loaded = read(sidecarPath);
     QCOMPARE(loaded.name, std::string("BIDS Test Project"));
     QCOMPARE(loaded.subjects[0].id, std::string("sample"));
     QCOMPARE(loaded.subjects[0].sessions[0].recordings[0].files.size(), std::size_t(5));
@@ -491,30 +491,30 @@ void TestMnaBids::testPackWithSidecar()
 
 void TestMnaBids::testConvertMnaToMnx()
 {
-    MnaProject proj = createTestProject(false);
+    Project proj = createTestProject(false);
     const QString mnaPath = m_tempDir.filePath("convert_src.mna");
     QVERIFY(write(proj, mnaPath));
 
-    MnaProject loaded = read(mnaPath);
+    Project loaded = read(mnaPath);
     const QString mnxPath = m_tempDir.filePath("convert_dst.mnx");
     QVERIFY(write(loaded, mnxPath));
 
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.name, proj.name);
     QCOMPARE(verify.subjects.size(), std::size_t(1));
 }
 
 void TestMnaBids::testConvertMnxToMna()
 {
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString mnxPath = m_tempDir.filePath("convert_src.mnx");
     QVERIFY(write(proj, mnxPath));
 
-    MnaProject loaded = read(mnxPath);
+    Project loaded = read(mnxPath);
     const QString mnaPath = m_tempDir.filePath("convert_dst.mna");
     QVERIFY(write(loaded, mnaPath));
 
-    MnaProject verify = read(mnaPath);
+    Project verify = read(mnaPath);
     QCOMPARE(verify.name, proj.name);
     // Embedded data preserved in JSON (base64)
     QCOMPARE(verify.subjects[0].sessions[0].recordings[0].files[0].embedded, true);
@@ -524,18 +524,18 @@ void TestMnaBids::testConvertMnaToMnxEmbedsData()
 {
     // Create .mna with non-embedded refs, then verify converting to .mnx
     // doesn't lose structure
-    MnaProject proj = createTestProject(false);
+    Project proj = createTestProject(false);
     const QString mnaPath = m_tempDir.filePath("embed_convert.mna");
     QVERIFY(write(proj, mnaPath));
 
-    MnaProject loaded = read(mnaPath);
+    Project loaded = read(mnaPath);
     QCOMPARE(loaded.subjects[0].sessions[0].recordings[0].files[0].embedded, false);
 
     // Write as .mnx (non-embedded refs pass through)
     const QString mnxPath = m_tempDir.filePath("embed_convert.mnx");
     QVERIFY(write(loaded, mnxPath));
 
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.subjects[0].sessions[0].recordings[0].files[0].embedded, false);
 }
 
@@ -562,7 +562,7 @@ void TestMnaBids::testShowMnaDisplaysProject()
     if (m_showMnaPath.isEmpty())
         QSKIP("mne_show_mna not found");
 
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString mnxPath = m_tempDir.filePath("show_test.mnx");
     write(proj, mnxPath);
 
@@ -582,7 +582,7 @@ void TestMnaBids::testShowMnaVerbose()
     if (m_showMnaPath.isEmpty())
         QSKIP("mne_show_mna not found");
 
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     proj.subjects[0].sessions[0].recordings[0].files[0].sha256 = "abcdef1234567890";
     const QString mnxPath = m_tempDir.filePath("show_verbose.mnx");
     write(proj, mnxPath);
@@ -601,7 +601,7 @@ void TestMnaBids::testShowMnaJsonOutput()
     if (m_showMnaPath.isEmpty())
         QSKIP("mne_show_mna not found");
 
-    MnaProject proj = createTestProject(false);
+    Project proj = createTestProject(false);
     const QString mnaPath = m_tempDir.filePath("show_json.mna");
     write(proj, mnaPath);
 
@@ -653,7 +653,7 @@ void TestMnaBids::testConverterExtract()
     if (m_converterPath.isEmpty())
         QSKIP("mne_mna_bids_converter not found");
 
-    MnaProject proj = createTestProject(true);
+    Project proj = createTestProject(true);
     const QString mnxPath = m_tempDir.filePath("cli_extract.mnx");
     write(proj, mnxPath);
 
@@ -686,7 +686,7 @@ void TestMnaBids::testConverterPack()
     // Create a BIDS tree with sidecar
     const QString bidsDir = m_tempDir.filePath("cli_pack_bids");
     createBidsTree(bidsDir);
-    MnaProject refProj = createTestProject(false);
+    Project refProj = createTestProject(false);
     write(refProj, bidsDir + "/project.mna");
 
     const QString mnxPath = m_tempDir.filePath("cli_packed.mnx");
@@ -698,7 +698,7 @@ void TestMnaBids::testConverterPack()
 
     // Verify packed file
     QVERIFY(QFile::exists(mnxPath));
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.subjects.size(), std::size_t(1));
 
     // All files should be embedded (default for .mnx)
@@ -724,7 +724,7 @@ void TestMnaBids::testConverterPackScansBidsTree()
     QVERIFY(proc.waitForFinished(10000));
     QCOMPARE(proc.exitCode(), 0);
 
-    MnaProject packed = read(mnxPath);
+    Project packed = read(mnxPath);
     QCOMPARE(packed.subjects.size(), std::size_t(1));
     QCOMPARE(packed.subjects[0].id, std::string("sample"));
     QCOMPARE(packed.subjects[0].sessions.size(), std::size_t(1));
@@ -740,7 +740,7 @@ void TestMnaBids::testConverterConvert()
     if (m_converterPath.isEmpty())
         QSKIP("mne_mna_bids_converter not found");
 
-    MnaProject proj = createTestProject(false);
+    Project proj = createTestProject(false);
     const QString mnaPath = m_tempDir.filePath("cli_convert_src.mna");
     write(proj, mnaPath);
 
@@ -752,7 +752,7 @@ void TestMnaBids::testConverterConvert()
     QCOMPARE(proc.exitCode(), 0);
 
     QVERIFY(QFile::exists(mnxPath));
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.name, "BIDS Test Project");
 
 #ifdef Q_OS_UNIX
@@ -764,9 +764,9 @@ void TestMnaBids::testConverterConvert()
     QVERIFY(outside.open(QIODevice::WriteOnly));
     outside.write("payload");
     outside.close();
-    MnaProject linked = createTestProject(false);
-    linked.subjects[0].sessions[0].recordings[0].files = {MnaFileRef{}};
-    linked.subjects[0].sessions[0].recordings[0].files[0].role = MnaFileRole::Raw;
+    Project linked = createTestProject(false);
+    linked.subjects[0].sessions[0].recordings[0].files = {ProjectFileRef{}};
+    linked.subjects[0].sessions[0].recordings[0].files[0].role = ProjectFileRole::Raw;
     linked.subjects[0].sessions[0].recordings[0].files[0].path = "../outside.fif";
     const QString linkedMna = root.filePath("link/linked.mna");
     QVERIFY(write(linked, linkedMna));
@@ -775,7 +775,7 @@ void TestMnaBids::testConverterConvert()
     linkedProc.start(m_converterPath, QStringList() << "convert" << linkedMna << linkedMnx);
     QVERIFY(linkedProc.waitForFinished(10000));
     QCOMPARE(linkedProc.exitCode(), 0);
-    const MnaFileRef embedded = read(linkedMnx).subjects[0].sessions[0].recordings[0].files[0];
+    const ProjectFileRef embedded = read(linkedMnx).subjects[0].sessions[0].recordings[0].files[0];
     QVERIFY2(embedded.embedded, qPrintable(QString::fromUtf8(linkedProc.readAllStandardError())));
     QCOMPARE(std::string(reinterpret_cast<const char*>(embedded.data.data()), embedded.data.size()), std::string("payload"));
 #endif
@@ -830,7 +830,7 @@ void TestMnaBids::testConverterExtractReferencesAndFallbacks()
         QSKIP("mne_mna_bids_converter not found");
 
     // A project without subjects cannot be extracted
-    MnaProject empty;
+    Project empty;
     empty.name = "Empty";
     QVERIFY(write(empty, m_tempDir.filePath("x_empty.mna")));
     QCOMPARE(runConverter({"extract", m_tempDir.filePath("x_empty.mna"), m_tempDir.filePath("x_empty_out")}), 1);
@@ -848,17 +848,17 @@ void TestMnaBids::testConverterExtractReferencesAndFallbacks()
     absolute.write("absolute bytes");
     absolute.close();
 
-    MnaProject proj;
+    Project proj;
     proj.name = "Refs";
-    MnaSubject subj;
+    Subject subj;
     subj.id = "p1";
-    MnaSession sess;
+    Session sess;
     sess.id = "s1";
-    MnaRecording rec;
+    Recording rec;
     rec.id = "r1";
     const auto linkedRef = [](const std::string& path) {
-        MnaFileRef ref;
-        ref.role = MnaFileRole::Raw;
+        ProjectFileRef ref;
+        ref.role = ProjectFileRole::Raw;
         ref.path = path;
         ref.embedded = false;
         return ref;
@@ -866,22 +866,22 @@ void TestMnaBids::testConverterExtractReferencesAndFallbacks()
     rec.files.push_back(linkedRef("data/linked.fif"));
     rec.files.push_back(linkedRef("data/missing.fif"));
     rec.files.push_back(linkedRef(QDir(root).filePath("absolute.bin").toStdString()));
-    const std::vector<MnaFileRole> roles = {MnaFileRole::Surface, MnaFileRole::Bem, MnaFileRole::Digitizer,
-                                            MnaFileRole::SourceEstimate, MnaFileRole::Custom};
+    const std::vector<ProjectFileRole> roles = {ProjectFileRole::Surface, ProjectFileRole::Bem, ProjectFileRole::Digitizer,
+                                                ProjectFileRole::SourceEstimate, ProjectFileRole::Custom};
     for (std::size_t k = 0; k < roles.size(); ++k) {
-        MnaFileRef ref;
+        ProjectFileRef ref;
         ref.role = roles[k];
         ref.embedded = true;
         ref.data.assign(k + 1, std::byte{0x5a});
         rec.files.push_back(ref);
     }
-    MnaFileRef emptyEmbedded;
-    emptyEmbedded.role = MnaFileRole::Raw;
+    ProjectFileRef emptyEmbedded;
+    emptyEmbedded.role = ProjectFileRole::Raw;
     emptyEmbedded.path = "empty.bin";
     emptyEmbedded.embedded = true;
     rec.files.push_back(emptyEmbedded);
-    MnaFileRef blocked;
-    blocked.role = MnaFileRole::Raw;
+    ProjectFileRef blocked;
+    blocked.role = ProjectFileRole::Raw;
     blocked.path = "blocker/x.bin";
     blocked.embedded = true;
     blocked.data.assign(3, std::byte{1});
@@ -917,9 +917,9 @@ void TestMnaBids::testConverterExtractReferencesAndFallbacks()
     QVERIFY(!QFile::exists(out + "/empty.bin"));
 
     // The sidecar keeps every reference, none embedded
-    const MnaProject sidecar = read(out + "/project.mna");
+    const Project sidecar = read(out + "/project.mna");
     QCOMPARE(sidecar.subjects[0].sessions[0].recordings[0].files.size(), rec.files.size());
-    for (const MnaFileRef& ref : sidecar.subjects[0].sessions[0].recordings[0].files)
+    for (const ProjectFileRef& ref : sidecar.subjects[0].sessions[0].recordings[0].files)
         QVERIFY(!ref.embedded && ref.data.empty());
 
     // A sidecar that cannot be written fails the extraction
@@ -937,8 +937,8 @@ void TestMnaBids::testConverterPackFlatDirectoryRoles()
     // skipped, and a file in an eeg/ directory of a BIDS tree defaults to Raw
     const QString root = m_tempDir.filePath("x_flat");
     QVERIFY(QDir().mkpath(root + "/flat"));
-    const QMap<QString, MnaFileRole> expected = {
-        {"lh.white", MnaFileRole::Surface}, {"lh.aparc.annot", MnaFileRole::Annotation}, {"brain.stc", MnaFileRole::SourceEstimate}, {"sample-bem.fif", MnaFileRole::Bem}, {"sample-oct-6-src.fif", MnaFileRole::SourceSpace}, {"all-trans.fif", MnaFileRole::Transform}, {"sample-ave.fif", MnaFileRole::Evoked}, {"sample-fwd.fif", MnaFileRole::Forward}, {"sample-inv.fif", MnaFileRole::Inverse}, {"noise-cov.fif", MnaFileRole::Covariance}, {"sample_raw.fif", MnaFileRole::Raw}, {"head_dig.fif", MnaFileRole::Digitizer}, {"README", MnaFileRole::Custom}};
+    const QMap<QString, ProjectFileRole> expected = {
+        {"lh.white", ProjectFileRole::Surface}, {"lh.aparc.annot", ProjectFileRole::Annotation}, {"brain.stc", ProjectFileRole::SourceEstimate}, {"sample-bem.fif", ProjectFileRole::Bem}, {"sample-oct-6-src.fif", ProjectFileRole::SourceSpace}, {"all-trans.fif", ProjectFileRole::Transform}, {"sample-ave.fif", ProjectFileRole::Evoked}, {"sample-fwd.fif", ProjectFileRole::Forward}, {"sample-inv.fif", ProjectFileRole::Inverse}, {"noise-cov.fif", ProjectFileRole::Covariance}, {"sample_raw.fif", ProjectFileRole::Raw}, {"head_dig.fif", ProjectFileRole::Digitizer}, {"README", ProjectFileRole::Custom}};
     for (auto it = expected.begin(); it != expected.end(); ++it) {
         QFile file(root + "/flat/" + it.key());
         QVERIFY(file.open(QIODevice::WriteOnly));
@@ -950,13 +950,13 @@ void TestMnaBids::testConverterPackFlatDirectoryRoles()
 
     // Relative input with a trailing separator, run from the parent directory; --no-embed for an .mnx
     QCOMPARE(runConverter({"pack", "flat/", "flat.mnx", "--no-embed"}, root), 0);
-    MnaProject packed = read(root + "/flat.mnx");
+    Project packed = read(root + "/flat.mnx");
     QCOMPARE(packed.subjects.size(), std::size_t(1));
     QCOMPARE(packed.subjects[0].id, std::string("."));
     QCOMPARE(packed.subjects[0].sessions[0].id, std::string("01"));
-    const std::vector<MnaFileRef>& files = packed.subjects[0].sessions[0].recordings[0].files;
+    const std::vector<ProjectFileRef>& files = packed.subjects[0].sessions[0].recordings[0].files;
     QCOMPARE(static_cast<qsizetype>(files.size()), expected.size());
-    for (const MnaFileRef& ref : files) {
+    for (const ProjectFileRef& ref : files) {
         // Relative to the packed directory, however it was given (it used to keep the "flat/" of the argument)
         const QString name = QString::fromStdString(ref.path);
         QVERIFY2(expected.contains(name), qPrintable(name));
@@ -976,8 +976,8 @@ void TestMnaBids::testConverterPackFlatDirectoryRoles()
     packed = read(root + "/bids.mna");
     QCOMPARE(packed.subjects[0].id, std::string("x"));
     QCOMPARE(packed.subjects[0].sessions[0].id, std::string("2"));
-    const MnaFileRef& raw = packed.subjects[0].sessions[0].recordings[0].files.at(0);
-    QVERIFY(raw.role == MnaFileRole::Raw);
+    const ProjectFileRef& raw = packed.subjects[0].sessions[0].recordings[0].files.at(0);
+    QVERIFY(raw.role == ProjectFileRole::Raw);
     QCOMPARE(raw.path, std::string("sub-x/ses-2/eeg/recording.bin"));
 }
 
@@ -999,11 +999,11 @@ void TestMnaBids::testConverterPackFailures()
     QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("no/such/dir/x.mnx")}), 1);
 
     // A sidecar naming a file that is gone keeps the reference without data
-    MnaProject proj = createTestProject(false);
+    Project proj = createTestProject(false);
     proj.subjects[0].sessions[0].recordings[0].files[0].path = "sub-sample/ses-01/anat/gone.pial";
     QVERIFY(write(proj, root + "/project.mna"));
     QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("x_packgone.mnx")}), 0);
-    const MnaProject packed = read(m_tempDir.filePath("x_packgone.mnx"));
+    const Project packed = read(m_tempDir.filePath("x_packgone.mnx"));
     QVERIFY(!packed.subjects[0].sessions[0].recordings[0].files[0].embedded);
     QVERIFY(packed.subjects[0].sessions[0].recordings[0].files[1].embedded);
 
@@ -1015,9 +1015,9 @@ void TestMnaBids::testConverterPackFailures()
     QFile probe(locked);
     if (!probe.open(QIODevice::ReadOnly)) {
         QCOMPARE(runConverter({"pack", root, m_tempDir.filePath("x_packlocked.mnx")}), 0);
-        const MnaProject scanned = read(m_tempDir.filePath("x_packlocked.mnx"));
+        const Project scanned = read(m_tempDir.filePath("x_packlocked.mnx"));
         bool found = false;
-        for (const MnaFileRef& ref : scanned.subjects[0].sessions[0].recordings[0].files) {
+        for (const ProjectFileRef& ref : scanned.subjects[0].sessions[0].recordings[0].files) {
             if (ref.path == "sub-sample/ses-01/meg/sample_raw.fif") {
                 found = true;
                 QVERIFY(ref.data.empty());
@@ -1035,12 +1035,12 @@ void TestMnaBids::testConverterConvertMnxToMnaAndErrors()
         QSKIP("mne_mna_bids_converter not found");
 
     // .mnx -> .mna drops the embedded data and keeps the references
-    const MnaProject proj = createTestProject(true);
+    const Project proj = createTestProject(true);
     QVERIFY(write(proj, m_tempDir.filePath("x_conv.mnx")));
     QString log;
     QCOMPARE(runConverter({"convert", m_tempDir.filePath("x_conv.mnx"), m_tempDir.filePath("x_conv.mna")}, {}, &log), 0);
     QVERIFY2(log.contains("embedded data will be dropped"), qPrintable(log));
-    const MnaProject converted = read(m_tempDir.filePath("x_conv.mna"));
+    const Project converted = read(m_tempDir.filePath("x_conv.mna"));
     const auto& files = converted.subjects[0].sessions[0].recordings[0].files;
     QCOMPARE(files.size(), proj.subjects[0].sessions[0].recordings[0].files.size());
     for (std::size_t k = 0; k < files.size(); ++k) {
@@ -1060,13 +1060,13 @@ void TestMnaBids::testConverterConvertMnxToMnaAndErrors()
 
 void TestMnaBids::testExtractEmptyProject()
 {
-    MnaProject empty;
+    Project empty;
     empty.name = "Empty";
 
     const QString mnxPath = m_tempDir.filePath("empty_extract.mnx");
     QVERIFY(write(empty, mnxPath));
 
-    MnaProject loaded = read(mnxPath);
+    Project loaded = read(mnxPath);
     QCOMPARE(loaded.subjects.size(), std::size_t(0));
 }
 
@@ -1076,39 +1076,39 @@ void TestMnaBids::testPackEmptyDirectory()
     const QString emptyDir = m_tempDir.filePath("empty_bids");
     QDir().mkpath(emptyDir);
 
-    MnaProject proj;
+    Project proj;
     proj.name = "Empty Pack";
 
     const QString mnxPath = m_tempDir.filePath("empty_packed.mnx");
     QVERIFY(write(proj, mnxPath));
 
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.name, std::string("Empty Pack"));
     QCOMPARE(verify.subjects.size(), std::size_t(0));
 }
 
 void TestMnaBids::testMultiSubjectMultiSession()
 {
-    MnaProject proj;
+    Project proj;
     proj.name = "Multi-BIDS";
 
-    const std::vector<MnaFileRole> roles = {
-        MnaFileRole::Surface, MnaFileRole::Annotation, MnaFileRole::Bem,
-        MnaFileRole::Digitizer, MnaFileRole::SourceEstimate};
+    const std::vector<ProjectFileRole> roles = {
+        ProjectFileRole::Surface, ProjectFileRole::Annotation, ProjectFileRole::Bem,
+        ProjectFileRole::Digitizer, ProjectFileRole::SourceEstimate};
 
     for (int si = 0; si < 3; ++si) {
-        MnaSubject subj;
+        Subject subj;
         subj.id = std::format("sub{}", si + 1);
 
         for (int sei = 0; sei < 2; ++sei) {
-            MnaSession sess;
+            Session sess;
             sess.id = std::format("ses{}", sei + 1);
 
-            MnaRecording rec;
+            Recording rec;
             rec.id = "rec01";
 
             for (int fi = 0; fi < static_cast<int>(roles.size()); ++fi) {
-                MnaFileRef ref;
+                ProjectFileRef ref;
                 ref.role = roles[static_cast<std::size_t>(fi)];
                 ref.path = std::format("sub-{}/ses-{}/{}/file_{}", subj.id, sess.id, to_string(ref.role), fi);
                 ref.embedded = true;
@@ -1127,7 +1127,7 @@ void TestMnaBids::testMultiSubjectMultiSession()
     const QString mnxPath = m_tempDir.filePath("multi_bids.mnx");
     QVERIFY(write(proj, mnxPath));
 
-    MnaProject verify = read(mnxPath);
+    Project verify = read(mnxPath);
     QCOMPARE(verify.subjects.size(), std::size_t(3));
 
     int totalFiles = 0;

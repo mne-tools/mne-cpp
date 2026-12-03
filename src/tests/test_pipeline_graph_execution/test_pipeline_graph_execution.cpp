@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     test_mna_graph_execution.cpp
+ * @file     test_pipeline_graph_execution.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Tests for MnaGraph, OperationRegistry, and GraphExecutor.
+ * @brief    Tests for PipelineGraph, OperationRegistry, and GraphExecutor.
  *           Covers graph construction, validation, topological sorting,
  *           op registration, and batch / incremental execution.
  */
@@ -16,15 +16,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 #include <mne/base/log.h>
 #include "../common/scoped_log_capture.h"
 #include <mne/engine/graph_executor.h>
 #include <mne/engine/operation_registry.h>
-#include <mne/mna/mna_node.h>
-#include <mne/mna/mna_port.h>
+#include <mne/mna/pipeline_node.h>
+#include <mne/mna/pipeline_port.h>
 #include <mne/mna/mna_types.h>
-#include <mne/mna/mna_verification.h>
+#include <mne/mna/project_verification.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -59,9 +59,9 @@ using namespace mne;
 namespace
 {
 
-MnaPort matrixPort(std::string name, MnaPortDirection direction, MnaDataKind kind = MnaDataKind::Matrix)
+PipelinePort matrixPort(std::string name, PortDirection direction, PortDataKind kind = PortDataKind::Matrix)
 {
-    MnaPort port;
+    PipelinePort port;
     port.name = std::move(name);
     port.data_kind = kind;
     port.direction = direction;
@@ -71,23 +71,23 @@ MnaPort matrixPort(std::string name, MnaPortDirection direction, MnaDataKind kin
 /**
  * @brief Create a minimal node with one input port and one output port.
  */
-MnaNode makeNode(const std::string& id, const std::string& opType)
+PipelineNode makeNode(const std::string& id, const std::string& opType)
 {
-    MnaNode node;
+    PipelineNode node;
     node.id = id;
     node.op_type = opType;
     node.dirty = true;
-    node.inputs.push_back(matrixPort("in", MnaPortDirection::Input));
-    node.outputs.push_back(matrixPort("out", MnaPortDirection::Output));
+    node.inputs.push_back(matrixPort("in", PortDirection::Input));
+    node.outputs.push_back(matrixPort("out", PortDirection::Output));
     return node;
 }
 
 /**
  * @brief Source node — output only, no inputs.
  */
-MnaNode makeSourceNode(const std::string& id, const std::string& opType)
+PipelineNode makeSourceNode(const std::string& id, const std::string& opType)
 {
-    MnaNode node = makeNode(id, opType);
+    PipelineNode node = makeNode(id, opType);
     node.inputs.clear();
     return node;
 }
@@ -95,16 +95,16 @@ MnaNode makeSourceNode(const std::string& id, const std::string& opType)
 /**
  * @brief Sink node — input only, no outputs.
  */
-MnaNode makeSinkNode(const std::string& id, const std::string& opType)
+PipelineNode makeSinkNode(const std::string& id, const std::string& opType)
 {
-    MnaNode node = makeNode(id, opType);
+    PipelineNode node = makeNode(id, opType);
     node.outputs.clear();
     return node;
 }
 
 /** @return The value of @p key in @p values as T; throws std::bad_any_cast if it holds another type. */
 template<class T>
-T value(const MnaValues& values, std::string_view key)
+T value(const PortValues& values, std::string_view key)
 {
     return std::any_cast<T>(values.find(key)->second);
 }
@@ -144,11 +144,11 @@ struct Plugin
 
 //=============================================================================================================
 /**
- * DECLARE CLASS TestMnaGraphExecution
+ * DECLARE CLASS TestPipelineGraphExecution
  *
  * @brief Tests for graph construction, validation, topology, op registry, and execution.
  */
-class TestMnaGraphExecution : public QObject
+class TestPipelineGraphExecution : public QObject
 {
     Q_OBJECT
 
@@ -196,14 +196,14 @@ private:
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::initTestCase()
+void TestPipelineGraphExecution::initTestCase()
 {
     registerTestOps();
 }
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::registerTestOps()
+void TestPipelineGraphExecution::registerTestOps()
 {
     OperationRegistry& reg = OperationRegistry::instance();
     const auto registerOp = [&reg](const std::string& opType, const std::string& description, bool hasInput, bool hasOutput,
@@ -215,25 +215,25 @@ void TestMnaGraphExecution::registerTestOps()
         schema.op_type = opType;
         schema.description = description;
         if (hasInput) {
-            schema.input_ports.push_back({"in", MnaDataKind::Matrix, true, {}});
+            schema.input_ports.push_back({"in", PortDataKind::Matrix, true, {}});
         }
         if (hasOutput) {
-            schema.output_ports.push_back({"out", MnaDataKind::Matrix, true, {}});
+            schema.output_ports.push_back({"out", PortDataKind::Matrix, true, {}});
         }
         reg.register_op(schema);
         reg.register_op_func(opType, std::move(func));
     };
 
-    registerOp("test_source", "Emit a constant value", false, true, [](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+    registerOp("test_source", "Emit a constant value", false, true, [](const PortValues&, const JSONObject& attrs) -> PortValues {
         return {{"out", attrs["value"].to_double(1.0)}};
     });
-    registerOp("test_double", "Double the input value", true, true, [](const MnaValues& inputs, const JSONObject&) -> MnaValues {
+    registerOp("test_double", "Double the input value", true, true, [](const PortValues& inputs, const JSONObject&) -> PortValues {
         return {{"out", value<double>(inputs, "in") * 2.0}};
     });
-    registerOp("test_add_one", "Add one to input", true, true, [](const MnaValues& inputs, const JSONObject&) -> MnaValues {
+    registerOp("test_add_one", "Add one to input", true, true, [](const PortValues& inputs, const JSONObject&) -> PortValues {
         return {{"out", value<double>(inputs, "in") + 1.0}};
     });
-    registerOp("test_sink", "Consume input", true, false, [](const MnaValues&, const JSONObject&) -> MnaValues {
+    registerOp("test_sink", "Consume input", true, false, [](const PortValues&, const JSONObject&) -> PortValues {
         return {};
     });
 }
@@ -242,9 +242,9 @@ void TestMnaGraphExecution::registerTestOps()
 // Graph construction
 //=============================================================================================================
 
-void TestMnaGraphExecution::testEmptyGraph()
+void TestPipelineGraphExecution::testEmptyGraph()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     QVERIFY(graph.nodes().empty());
     // An empty graph is trivially valid (no broken connections)
     QVERIFY(graph.validate().empty());
@@ -252,9 +252,9 @@ void TestMnaGraphExecution::testEmptyGraph()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testAddRemoveNodes()
+void TestPipelineGraphExecution::testAddRemoveNodes()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeNode("n1", "test_double"));
     graph.add_node(makeNode("n2", "test_add_one"));
     QCOMPARE(graph.nodes().size(), std::size_t(2));
@@ -272,9 +272,9 @@ void TestMnaGraphExecution::testAddRemoveNodes()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testHasNode()
+void TestPipelineGraphExecution::testHasNode()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     QVERIFY(!graph.has_node("x"));
 
     graph.add_node(makeNode("x", "test_double"));
@@ -283,16 +283,16 @@ void TestMnaGraphExecution::testHasNode()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testConnectNodes()
+void TestPipelineGraphExecution::testConnectNodes()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeSourceNode("src", "test_source"));
     graph.add_node(makeNode("mid", "test_double"));
 
     QVERIFY(graph.connect("src", "out", "mid", "in"));
 
     // Verify the input port picked up the connection
-    const MnaNode& midNode = graph.node("mid");
+    const PipelineNode& midNode = graph.node("mid");
     QCOMPARE(midNode.inputs.front().source_node_id, std::string("src"));
     QCOMPARE(midNode.inputs.front().source_port_name, std::string("out"));
 
@@ -307,9 +307,9 @@ void TestMnaGraphExecution::testConnectNodes()
 // Validation
 //=============================================================================================================
 
-void TestMnaGraphExecution::testValidateSimpleChain()
+void TestPipelineGraphExecution::testValidateSimpleChain()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeSourceNode("src", "test_source"));
     graph.add_node(makeNode("mid", "test_double"));
     graph.add_node(makeSinkNode("sink", "test_sink"));
@@ -323,9 +323,9 @@ void TestMnaGraphExecution::testValidateSimpleChain()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testValidateDisconnectedInput()
+void TestPipelineGraphExecution::testValidateDisconnectedInput()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     // Node with a required input but no upstream connection
     graph.add_node(makeNode("orphan", "test_double"));
     QVERIFY2(!GraphExecutor::validate(graph).empty(), "Expected validation failure for disconnected required input");
@@ -333,7 +333,7 @@ void TestMnaGraphExecution::testValidateDisconnectedInput()
     QVERIFY(graph.validate().empty());
 
     // A cycle, a source that does not exist and an unregistered op are each reported
-    MnaGraph broken;
+    PipelineGraph broken;
     broken.add_node(makeNode("a", "test_double"));
     broken.add_node(makeNode("b", "test_double"));
     broken.add_node(makeNode("c", "no_such_op"));
@@ -349,13 +349,13 @@ void TestMnaGraphExecution::testValidateDisconnectedInput()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testValidateTypeMismatch()
+void TestPipelineGraphExecution::testValidateTypeMismatch()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
 
     // Source with Epochs output feeding a consumer that expects a Matrix input
-    MnaNode src = makeSourceNode("src", "test_source");
-    src.outputs.front().data_kind = MnaDataKind::Epochs;
+    PipelineNode src = makeSourceNode("src", "test_source");
+    src.outputs.front().data_kind = PortDataKind::Epochs;
     graph.add_node(src);
     graph.add_node(makeNode("consumer", "test_double"));
     graph.connect("src", "out", "consumer", "in");
@@ -367,9 +367,9 @@ void TestMnaGraphExecution::testValidateTypeMismatch()
 // Topology
 //=============================================================================================================
 
-void TestMnaGraphExecution::testTopologicalSortLinear()
+void TestPipelineGraphExecution::testTopologicalSortLinear()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeSourceNode("A", "test_source"));
     graph.add_node(makeNode("B", "test_double"));
     graph.add_node(makeSinkNode("C", "test_sink"));
@@ -382,10 +382,10 @@ void TestMnaGraphExecution::testTopologicalSortLinear()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testTopologicalSortDiamond()
+void TestPipelineGraphExecution::testTopologicalSortDiamond()
 {
     // A → B, A → C, B → D
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeSourceNode("A", "test_source"));
     graph.add_node(makeNode("B", "test_double"));
     graph.add_node(makeNode("C", "test_add_one"));
@@ -404,11 +404,11 @@ void TestMnaGraphExecution::testTopologicalSortDiamond()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testDirtyNodes()
+void TestPipelineGraphExecution::testDirtyNodes()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
 
-    MnaNode clean = makeSourceNode("clean", "test_source");
+    PipelineNode clean = makeSourceNode("clean", "test_source");
     clean.dirty = false;
     graph.add_node(clean);
     graph.add_node(makeNode("dirty", "test_double"));
@@ -418,9 +418,9 @@ void TestMnaGraphExecution::testDirtyNodes()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testUpstreamDownstream()
+void TestPipelineGraphExecution::testUpstreamDownstream()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeSourceNode("A", "test_source"));
     graph.add_node(makeNode("B", "test_double"));
     graph.add_node(makeSinkNode("C", "test_sink"));
@@ -440,7 +440,7 @@ void TestMnaGraphExecution::testUpstreamDownstream()
 // Op Registry
 //=============================================================================================================
 
-void TestMnaGraphExecution::testRegistrySingleton()
+void TestPipelineGraphExecution::testRegistrySingleton()
 {
     OperationRegistry& a = OperationRegistry::instance();
     OperationRegistry& b = OperationRegistry::instance();
@@ -449,7 +449,7 @@ void TestMnaGraphExecution::testRegistrySingleton()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testRegisterAndQuery()
+void TestPipelineGraphExecution::testRegisterAndQuery()
 {
     OperationRegistry& reg = OperationRegistry::instance();
     QVERIFY(reg.has_op("test_double"));
@@ -463,7 +463,7 @@ void TestMnaGraphExecution::testRegisterAndQuery()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testRegisteredOps()
+void TestPipelineGraphExecution::testRegisteredOps()
 {
     const StringList ops = OperationRegistry::instance().registered_ops();
     for (const char* op : {"test_source", "test_double", "test_add_one", "test_sink"}) {
@@ -473,7 +473,7 @@ void TestMnaGraphExecution::testRegisteredOps()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testRegisterOpFunc()
+void TestPipelineGraphExecution::testRegisterOpFunc()
 {
     OperationRegistry& reg = OperationRegistry::instance();
 
@@ -481,7 +481,7 @@ void TestMnaGraphExecution::testRegisterOpFunc()
     QVERIFY(func);
     QVERIFY(!reg.op_func("no_such_op"));
 
-    const MnaValues result = func({{"in", 5.0}}, {});
+    const PortValues result = func({{"in", 5.0}}, {});
     QCOMPARE(value<double>(result, "out"), 10.0);
 }
 
@@ -489,9 +489,9 @@ void TestMnaGraphExecution::testRegisterOpFunc()
 // Graph Executor
 //=============================================================================================================
 
-void TestMnaGraphExecution::testStreamStartStop()
+void TestPipelineGraphExecution::testStreamStartStop()
 {
-    MnaGraph graph;
+    PipelineGraph graph;
     graph.add_node(makeSourceNode("src", "test_source"));
     graph.add_node(makeNode("dbl", "test_double"));
     graph.connect("src", "out", "dbl", "in");
@@ -529,7 +529,7 @@ void TestMnaGraphExecution::testStreamStartStop()
     QCOMPARE(destroyed, StringList{"test_source"});
 
     // An invalid graph (unconnected input) does not start
-    MnaGraph invalid;
+    PipelineGraph invalid;
     invalid.add_node(makeNode("dbl", "test_double"));
     capture.clear();
     QVERIFY(!GraphExecutor::start_stream(invalid, factory).running);
@@ -538,18 +538,18 @@ void TestMnaGraphExecution::testStreamStartStop()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testScriptAndIpcNodes()
+void TestPipelineGraphExecution::testScriptAndIpcNodes()
 {
 #ifdef Q_OS_WIN
     QSKIP("Uses /bin/sh and /bin/echo");
 #else
     // Script: {{placeholders}} take input values and attributes; stdout, stderr and the exit code become outputs
-    MnaGraph graph;
-    MnaNode src = makeSourceNode("src", "test_source");
+    PipelineGraph graph;
+    PipelineNode src = makeSourceNode("src", "test_source");
     src.attributes["value"] = 3.0;
     graph.add_node(src);
-    MnaNode script = makeNode("script", "shell_script");
-    script.exec_mode = MnaNodeExecMode::Script;
+    PipelineNode script = makeNode("script", "shell_script");
+    script.exec_mode = ExecutionMode::Script;
     script.script.language = "shell";
     script.script.interpreter = "/bin/sh";
     script.script.code = "echo in={{in}} label={{label}}; echo oops >&2; exit 3";
@@ -558,8 +558,8 @@ void TestMnaGraphExecution::testScriptAndIpcNodes()
     graph.connect("src", "out", "script", "in");
 
     // IPC: an external command with resolved arguments, run in the given directory; cached result paths are passed on
-    MnaNode ipc = makeNode("ipc", "external");
-    ipc.exec_mode = MnaNodeExecMode::Ipc;
+    PipelineNode ipc = makeNode("ipc", "external");
+    ipc.exec_mode = ExecutionMode::Ipc;
     ipc.ipc_command = "/bin/sh";
     ipc.ipc_args = {"-c", "echo {{in}} $(pwd)"};
     QTemporaryDir workDir;
@@ -577,9 +577,9 @@ void TestMnaGraphExecution::testScriptAndIpcNodes()
     QCOMPARE(value<std::string>(ctx.results, "ipc::out"), std::string("result.fif"));
 
     // A command that cannot start is a failure, not exit code 0
-    MnaGraph missingGraph;
-    MnaNode missing = makeNode("missing", "external");
-    missing.exec_mode = MnaNodeExecMode::Ipc;
+    PipelineGraph missingGraph;
+    PipelineNode missing = makeNode("missing", "external");
+    missing.exec_mode = ExecutionMode::Ipc;
     missing.ipc_command = "mne-cpp-no-such-program";
     missingGraph.add_node(missing);
     const GraphExecutor::Context missingCtx = GraphExecutor::execute(missingGraph);
@@ -590,7 +590,7 @@ void TestMnaGraphExecution::testScriptAndIpcNodes()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testScriptFileExtension_data()
+void TestPipelineGraphExecution::testScriptFileExtension_data()
 {
     QTest::addColumn<QString>("language");
     QTest::addColumn<QString>("interpreter");
@@ -606,7 +606,7 @@ void TestMnaGraphExecution::testScriptFileExtension_data()
     QTest::newRow("other") << "perl" << "/bin/sh" << "txt";
 }
 
-void TestMnaGraphExecution::testScriptFileExtension()
+void TestPipelineGraphExecution::testScriptFileExtension()
 {
 #ifdef Q_OS_WIN
     QSKIP("Uses /bin/sh and /bin/bash");
@@ -616,9 +616,9 @@ void TestMnaGraphExecution::testScriptFileExtension()
     QFETCH(QString, extension);
 
     // The interpreter receives the temporary script file; the script prints that file's extension.
-    MnaGraph graph;
-    MnaNode script = makeSourceNode("script", "script");
-    script.exec_mode = MnaNodeExecMode::Script;
+    PipelineGraph graph;
+    PipelineNode script = makeSourceNode("script", "script");
+    script.exec_mode = ExecutionMode::Script;
     script.script.language = language.toStdString();
     script.script.interpreter = interpreter.toStdString();
     script.script.code = "printf %s \"${0##*.}\"";
@@ -632,11 +632,11 @@ void TestMnaGraphExecution::testScriptFileExtension()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testExecuteLinearGraph()
+void TestPipelineGraphExecution::testExecuteLinearGraph()
 {
     // Chain: source(value=3) → double → add_one; expected 3 → 6 → 7
-    MnaGraph graph;
-    MnaNode src = makeSourceNode("src", "test_source");
+    PipelineGraph graph;
+    PipelineNode src = makeSourceNode("src", "test_source");
     src.attributes["value"] = 3.0;
     graph.add_node(src);
     graph.add_node(makeNode("dbl", "test_double"));
@@ -652,18 +652,18 @@ void TestMnaGraphExecution::testExecuteLinearGraph()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testVerificationChecksAndProvenance()
+void TestPipelineGraphExecution::testVerificationChecksAndProvenance()
 {
     // source(value=3) -> double -> add_one, with checks on "dbl"
-    MnaGraph graph;
-    MnaNode src = makeSourceNode("src", "test_source");
+    PipelineGraph graph;
+    PipelineNode src = makeSourceNode("src", "test_source");
     src.attributes["value"] = 3.0;
     graph.add_node(src);
-    MnaNode dbl = makeNode("dbl", "test_double");
+    PipelineNode dbl = makeNode("dbl", "test_double");
     dbl.attributes["limit"] = 10.0;
-    const MnaVerificationCheck positive{"in_positive", "Input is positive", "pre", "in > 0", {}, "error", {}};
-    const MnaVerificationCheck underLimit{"out_under_limit", "Output stays below the limit", "post", "out < ref('limit')", {}, "error", "lower the source value"};
-    const MnaVerificationCheck exact{"out_is_six", "Output is six", "post", "out == 6", {}, "info", {}};
+    const ProjectVerificationCheck positive{"in_positive", "Input is positive", "pre", "in > 0", {}, "error", {}};
+    const ProjectVerificationCheck underLimit{"out_under_limit", "Output stays below the limit", "post", "out < ref('limit')", {}, "error", "lower the source value"};
+    const ProjectVerificationCheck exact{"out_is_six", "Output is six", "post", "out == 6", {}, "info", {}};
     dbl.verification.checks = {positive, underLimit, exact};
     graph.add_node(dbl);
     graph.add_node(makeNode("add", "test_add_one"));
@@ -671,7 +671,7 @@ void TestMnaGraphExecution::testVerificationChecksAndProvenance()
     graph.connect("dbl", "out", "add", "in");
 
     GraphExecutor::Context ctx = GraphExecutor::execute(graph);
-    const MnaVerification& v = graph.node("dbl").verification;
+    const ProjectVerification& v = graph.node("dbl").verification;
     QVERIFY(ctx.aborted_node.empty());
     QCOMPARE(value<double>(ctx.results, "add::out"), 7.0);
     QCOMPARE(v.pre_results.size(), std::size_t(1));
@@ -713,11 +713,11 @@ void TestMnaGraphExecution::testVerificationChecksAndProvenance()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testExecuteIncrementalCleanSkip()
+void TestPipelineGraphExecution::testExecuteIncrementalCleanSkip()
 {
     // Execute once, mark all clean, then an incremental run must not re-execute
-    MnaGraph graph;
-    MnaNode src = makeSourceNode("src", "test_source");
+    PipelineGraph graph;
+    PipelineNode src = makeSourceNode("src", "test_source");
     src.attributes["value"] = 10.0;
     graph.add_node(src);
     graph.add_node(makeNode("dbl", "test_double"));
@@ -725,7 +725,7 @@ void TestMnaGraphExecution::testExecuteIncrementalCleanSkip()
 
     GraphExecutor::Context ctx = GraphExecutor::execute(graph);
     QCOMPARE(value<double>(ctx.results, "dbl::out"), 20.0);
-    for (const MnaNode& n : graph.nodes()) {
+    for (const PipelineNode& n : graph.nodes()) {
         QVERIFY(!n.dirty && n.executed_at); // execution resets the dirty flag
     }
 
@@ -743,10 +743,10 @@ void TestMnaGraphExecution::testExecuteIncrementalCleanSkip()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::testProgressCallback()
+void TestPipelineGraphExecution::testProgressCallback()
 {
-    MnaGraph graph;
-    MnaNode src = makeSourceNode("src", "test_source");
+    PipelineGraph graph;
+    PipelineNode src = makeSourceNode("src", "test_source");
     src.attributes["value"] = 1.0;
     graph.add_node(src);
     graph.add_node(makeNode("dbl", "test_double"));
@@ -769,11 +769,11 @@ void TestMnaGraphExecution::testProgressCallback()
 
 //=============================================================================================================
 
-void TestMnaGraphExecution::cleanupTestCase()
+void TestPipelineGraphExecution::cleanupTestCase()
 {
 }
 
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestMnaGraphExecution)
-#include "test_mna_graph_execution.moc"
+QTEST_GUILESS_MAIN(TestPipelineGraphExecution)
+#include "test_pipeline_graph_execution.moc"

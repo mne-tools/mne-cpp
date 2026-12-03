@@ -37,51 +37,51 @@ using namespace mne;
 namespace
 {
 
-constexpr std::array<std::pair<MnaFileRole, std::string_view>, 15> kFileRoles{{
-    {MnaFileRole::Raw, "raw"},
-    {MnaFileRole::Forward, "forward"},
-    {MnaFileRole::Inverse, "inverse"},
-    {MnaFileRole::Covariance, "covariance"},
-    {MnaFileRole::SourceEstimate, "source_estimate"},
-    {MnaFileRole::Bem, "bem"},
-    {MnaFileRole::Surface, "surface"},
-    {MnaFileRole::Annotation, "annotation"},
-    {MnaFileRole::Digitizer, "digitizer"},
-    {MnaFileRole::Transform, "transform"},
-    {MnaFileRole::SourceSpace, "source_space"},
-    {MnaFileRole::Evoked, "evoked"},
-    {MnaFileRole::Event, "event"},
-    {MnaFileRole::VirtualChannel, "virtual_channel"},
-    {MnaFileRole::Custom, "custom"},
+constexpr std::array<std::pair<ProjectFileRole, std::string_view>, 15> kFileRoles{{
+    {ProjectFileRole::Raw, "raw"},
+    {ProjectFileRole::Forward, "forward"},
+    {ProjectFileRole::Inverse, "inverse"},
+    {ProjectFileRole::Covariance, "covariance"},
+    {ProjectFileRole::SourceEstimate, "source_estimate"},
+    {ProjectFileRole::Bem, "bem"},
+    {ProjectFileRole::Surface, "surface"},
+    {ProjectFileRole::Annotation, "annotation"},
+    {ProjectFileRole::Digitizer, "digitizer"},
+    {ProjectFileRole::Transform, "transform"},
+    {ProjectFileRole::SourceSpace, "source_space"},
+    {ProjectFileRole::Evoked, "evoked"},
+    {ProjectFileRole::Event, "event"},
+    {ProjectFileRole::VirtualChannel, "virtual_channel"},
+    {ProjectFileRole::Custom, "custom"},
 }};
 
 /** Data kind, registry name, file name. */
 struct DataKindName
 {
-    MnaDataKind kind;
+    PortDataKind kind;
     std::string_view name;
     std::string_view key;
 };
 
 constexpr std::array<DataKindName, 15> kDataKinds{{
-    {MnaDataKind::FiffRaw, "FiffRaw", "fiff_raw"},
-    {MnaDataKind::Forward, "Forward", "forward"},
-    {MnaDataKind::Inverse, "Inverse", "inverse"},
-    {MnaDataKind::Covariance, "Covariance", "covariance"},
-    {MnaDataKind::SourceEstimate, "SourceEstimate", "source_estimate"},
-    {MnaDataKind::Epochs, "Epochs", "epochs"},
-    {MnaDataKind::Evoked, "Evoked", "evoked"},
-    {MnaDataKind::Matrix, "Matrix", "matrix"},
-    {MnaDataKind::Volume, "Volume", "volume"},
-    {MnaDataKind::Surface, "Surface", "surface"},
-    {MnaDataKind::Bem, "Bem", "bem"},
-    {MnaDataKind::Annotation, "Annotation", "annotation"},
-    {MnaDataKind::Label, "Label", "label"},
-    {MnaDataKind::RealTimeStream, "RealTimeStream", "real_time_stream"},
-    {MnaDataKind::Custom, "Custom", "custom"},
+    {PortDataKind::FiffRaw, "FiffRaw", "fiff_raw"},
+    {PortDataKind::Forward, "Forward", "forward"},
+    {PortDataKind::Inverse, "Inverse", "inverse"},
+    {PortDataKind::Covariance, "Covariance", "covariance"},
+    {PortDataKind::SourceEstimate, "SourceEstimate", "source_estimate"},
+    {PortDataKind::Epochs, "Epochs", "epochs"},
+    {PortDataKind::Evoked, "Evoked", "evoked"},
+    {PortDataKind::Matrix, "Matrix", "matrix"},
+    {PortDataKind::Volume, "Volume", "volume"},
+    {PortDataKind::Surface, "Surface", "surface"},
+    {PortDataKind::Bem, "Bem", "bem"},
+    {PortDataKind::Annotation, "Annotation", "annotation"},
+    {PortDataKind::Label, "Label", "label"},
+    {PortDataKind::RealTimeStream, "RealTimeStream", "real_time_stream"},
+    {PortDataKind::Custom, "Custom", "custom"},
 }};
 
-const DataKindName& entry(MnaDataKind kind)
+const DataKindName& entry(PortDataKind kind)
 {
     const auto it = std::ranges::find(kDataKinds, kind, &DataKindName::kind);
     return it != kDataKinds.end() ? *it : kDataKinds.back();
@@ -93,40 +93,40 @@ const DataKindName& entry(MnaDataKind kind)
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-std::string_view mne::to_string(MnaFileRole role)
+std::string_view mne::to_string(ProjectFileRole role)
 {
-    const auto it = std::ranges::find(kFileRoles, role, &std::pair<MnaFileRole, std::string_view>::first);
+    const auto it = std::ranges::find(kFileRoles, role, &std::pair<ProjectFileRole, std::string_view>::first);
     return it != kFileRoles.end() ? it->second : "custom";
 }
 
 //=============================================================================================================
 
-MnaFileRole mne::file_role_from_string(std::string_view text)
+ProjectFileRole mne::file_role_from_string(std::string_view text)
 {
-    const auto it = std::ranges::find(kFileRoles, text, &std::pair<MnaFileRole, std::string_view>::second);
-    return it != kFileRoles.end() ? it->first : MnaFileRole::Custom;
+    const auto it = std::ranges::find(kFileRoles, text, &std::pair<ProjectFileRole, std::string_view>::second);
+    return it != kFileRoles.end() ? it->first : ProjectFileRole::Custom;
 }
 
 //=============================================================================================================
 
-std::string_view mne::to_string(MnaDataKind kind)
+std::string_view mne::to_string(PortDataKind kind)
 {
     return entry(kind).name;
 }
 
 //=============================================================================================================
 
-std::string_view mne::data_kind_key(MnaDataKind kind)
+std::string_view mne::data_kind_key(PortDataKind kind)
 {
     return entry(kind).key;
 }
 
 //=============================================================================================================
 
-MnaDataKind mne::data_kind_from_string(std::string_view text)
+PortDataKind mne::data_kind_from_string(std::string_view text)
 {
     const auto it = std::ranges::find_if(kDataKinds, [&](const DataKindName& e) {
         return e.name == text || e.key == text;
     });
-    return it != kDataKinds.end() ? it->kind : MnaDataKind::Custom;
+    return it != kDataKinds.end() ? it->kind : PortDataKind::Custom;
 }

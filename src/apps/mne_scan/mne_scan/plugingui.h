@@ -25,7 +25,7 @@
 #include <scShared/Management/pluginmanager.h>
 #include <scShared/Management/pluginscenemanager.h>
 
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -184,7 +184,7 @@ private:
     QAction* toFrontAction;
     QAction* sendBackAction;
 
-    mne::MnaProject m_loadedMnaProject; /**< Loaded project preserved for enriching round-trip saves. */
+    mne::Project m_loadedMnaProject; /**< Loaded project preserved for enriching round-trip saves. */
 };
 
 //=============================================================================================================

@@ -20,21 +20,20 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_codec.h"
 #include "mna_file.h"
-#include "mna_file_ref.h"
 #include "mna_global.h"
-#include "mna_graph.h"
-#include "mna_node.h"
-#include "mna_param_binding.h"
-#include "mna_param_tree.h"
-#include "mna_port.h"
-#include "mna_project.h"
-#include "mna_recording.h"
-#include "mna_script.h"
-#include "mna_session.h"
-#include "mna_subject.h"
 #include "mna_types.h"
-#include "mna_verification.h"
+#include "parameter_binding.h"
+#include "parameter_tree.h"
+#include "pipeline_graph.h"
+#include "pipeline_node.h"
+#include "pipeline_port.h"
+#include "pipeline_script.h"
+#include "project.h"
+#include "project_file_ref.h"
+#include "project_verification.h"
+#include "recording.h"
+#include "session.h"
+#include "subject.h"
 
 #endif // MNA_MNA_H

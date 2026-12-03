@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April, 2026
- * @brief    Mapping functions between ConnectorDataType and MnaDataKind.
+ * @brief    Mapping functions between ConnectorDataType and PortDataKind.
  */
 
 #ifndef MNA_SCAN_TYPES_H
@@ -37,58 +37,58 @@ namespace mne::scan
 
 //=============================================================================================================
 
-using mne::MnaDataKind;
+using mne::PortDataKind;
 
 //=============================================================================================================
 /**
- * Convert ConnectorDataType to MnaDataKind.
+ * Convert ConnectorDataType to PortDataKind.
  *
  * @param[in] t     The ConnectorDataType value.
- * @return The corresponding MnaDataKind value.
+ * @return The corresponding PortDataKind value.
  */
-inline MnaDataKind connectorDataTypeToMnaDataKind(ConnectorDataType t)
+inline PortDataKind connectorDataTypeToPortDataKind(ConnectorDataType t)
 {
     switch (t) {
         case _RTMSA:
-            return MnaDataKind::FiffRaw;
+            return PortDataKind::FiffRaw;
         case _RTES:
-            return MnaDataKind::Evoked;
+            return PortDataKind::Evoked;
         case _RTC:
-            return MnaDataKind::Covariance;
+            return PortDataKind::Covariance;
         case _RTSE:
-            return MnaDataKind::SourceEstimate;
+            return PortDataKind::SourceEstimate;
         case _RTHR:
-            return MnaDataKind::Custom; // "hpi"
+            return PortDataKind::Custom; // "hpi"
         case _RTFS:
-            return MnaDataKind::Forward;
+            return PortDataKind::Forward;
         default:
-            return MnaDataKind::Custom;
+            return PortDataKind::Custom;
     }
 }
 
 //=============================================================================================================
 /**
- * Convert MnaDataKind to ConnectorDataType.
+ * Convert PortDataKind to ConnectorDataType.
  *
- * Note: MnaDataKind::Custom is ambiguous — the caller must disambiguate.
+ * Note: PortDataKind::Custom is ambiguous — the caller must disambiguate.
  *
- * @param[in] k     The MnaDataKind value.
+ * @param[in] k     The PortDataKind value.
  * @return The corresponding ConnectorDataType value.
  */
-inline ConnectorDataType mnaDataKindToConnectorDataType(MnaDataKind k)
+inline ConnectorDataType portDataKindToConnectorDataType(PortDataKind k)
 {
     switch (k) {
-        case MnaDataKind::FiffRaw:
+        case PortDataKind::FiffRaw:
             return _RTMSA;
-        case MnaDataKind::Evoked:
+        case PortDataKind::Evoked:
             return _RTES;
-        case MnaDataKind::Covariance:
+        case PortDataKind::Covariance:
             return _RTC;
-        case MnaDataKind::SourceEstimate:
+        case PortDataKind::SourceEstimate:
             return _RTSE;
-        case MnaDataKind::Forward:
+        case PortDataKind::Forward:
             return _RTFS;
-        case MnaDataKind::Custom:
+        case PortDataKind::Custom:
             return _N; // ambiguous — caller must disambiguate
         default:
             return _N;

@@ -26,14 +26,14 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 #include <mne/engine/graph_executor.h>
 #include <mne/engine/operation_registry.h>
-#include <mne/mna/mna_node.h>
-#include <mne/mna/mna_port.h>
+#include <mne/mna/pipeline_node.h>
+#include <mne/mna/pipeline_port.h>
 #include <mne/mna/mna_types.h>
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/core/raw.h>
 #include <mne/core/evoked.h>
 #include <mne/core/covariance.h>
@@ -92,7 +92,7 @@ namespace
 
 /** @return The object of type T that @p values holds under @p key, or nullptr. */
 template<class T>
-std::shared_ptr<T> result(const MnaValues& values, std::string_view key)
+std::shared_ptr<T> result(const PortValues& values, std::string_view key)
 {
     const auto it = values.find(key);
     if (it == values.end()) {
@@ -145,8 +145,8 @@ private:
     QString findMnaFile() const;
     QString findTestDataPath() const;
 
-    MnaProject m_project;
-    MnaGraph m_graph;
+    Project m_project;
+    PipelineGraph m_graph;
     QString m_mnaFilePath;
     QString m_testDataPath;
 };
@@ -201,29 +201,29 @@ void TestMnaInversePipeline::registerRealOps()
     const std::string dataPath = m_testDataPath.toStdString();
 
     // load_fiff_raw — reads raw FIFF and outputs Info
-    reg.register_op_func("load_fiff_raw", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+    reg.register_op_func("load_fiff_raw", [dataPath](const PortValues&, const JSONObject& attrs) -> PortValues {
         Raw raw = read_raw_fif(dataFile(attrs, "raw_path", dataPath)).value();
         return {{"raw_data", std::any()}, {"info", std::make_shared<Info>(raw.info)}};
     });
 
     // load_fiff_evoked — reads evoked response
-    reg.register_op_func("load_fiff_evoked", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+    reg.register_op_func("load_fiff_evoked", [dataPath](const PortValues&, const JSONObject& attrs) -> PortValues {
         const QPair<float, float> noBaseline(-1.0f, -1.0f);
         return {{"evoked", std::make_shared<Evoked>(read_evoked(dataFile(attrs, "evoked_path", dataPath), attrs["setno"].to_int(0), noBaseline).value())}};
     });
 
     // load_fiff_cov — reads noise covariance matrix
-    reg.register_op_func("load_fiff_cov", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+    reg.register_op_func("load_fiff_cov", [dataPath](const PortValues&, const JSONObject& attrs) -> PortValues {
         return {{"noise_cov", std::make_shared<Covariance>(read_cov(dataFile(attrs, "cov_path", dataPath)).value())}};
     });
 
     // load_forward — reads pre-computed forward solution
-    reg.register_op_func("load_forward", [dataPath](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+    reg.register_op_func("load_forward", [dataPath](const PortValues&, const JSONObject& attrs) -> PortValues {
         return {{"forward", std::make_shared<Forward>(path_from_utf8(dataFile(attrs, "fwd_path", dataPath)))}};
     });
 
     // make_inverse_operator — builds InverseOperator from Info + forward + covariance
-    reg.register_op_func("make_inverse_operator", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
+    reg.register_op_func("make_inverse_operator", [](const PortValues& inputs, const JSONObject& attrs) -> PortValues {
         const auto info = result<Info>(inputs, "info");
         const auto fwd = result<Forward>(inputs, "forward");
         const auto cov = result<Covariance>(inputs, "noise_cov");
@@ -233,7 +233,7 @@ void TestMnaInversePipeline::registerRealOps()
     });
 
     // apply_inverse — applies dSPM/MNE/sLORETA to evoked data, produces source estimate
-    reg.register_op_func("apply_inverse", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
+    reg.register_op_func("apply_inverse", [](const PortValues& inputs, const JSONObject& attrs) -> PortValues {
         const auto invOp = result<InverseOperator>(inputs, "inverse_operator");
         const auto evoked = result<Evoked>(inputs, "evoked");
         const auto snr = static_cast<float>(attrs["snr"].to_double(3.0));
@@ -270,14 +270,14 @@ void TestMnaInversePipeline::testLoadMnaFile()
     QCOMPARE(nodeIds, (StringList{"load_raw", "load_evoked", "load_cov", "load_fwd", "make_inv", "apply_dspm"}));
 
     // Verify inverse parameters from the file
-    const auto applyNode = std::ranges::find(m_project.pipeline, std::string_view("apply_dspm"), &MnaNode::id);
+    const auto applyNode = std::ranges::find(m_project.pipeline, std::string_view("apply_dspm"), &PipelineNode::id);
     QVERIFY(applyNode != m_project.pipeline.end());
     QCOMPARE(applyNode->op_type, std::string("apply_inverse"));
     QCOMPARE(applyNode->attributes["method"].to_string(), std::string_view("dSPM"));
     QCOMPARE(applyNode->attributes["snr"].to_double(), 3.0);
 
     // Build the execution graph directly from pipeline nodes
-    for (const MnaNode& node : m_project.pipeline)
+    for (const PipelineNode& node : m_project.pipeline)
         m_graph.add_node(node);
     QCOMPARE(m_graph.nodes().size(), std::size_t(6));
 }
@@ -425,7 +425,7 @@ void TestMnaInversePipeline::testMnaFileRoundTrip()
 
     QVERIFY2(MnaFile::write(m_project, tmpPath), "Failed to write MNA project file");
 
-    const MnaProject loaded = MnaFile::read(tmpPath).value();
+    const Project loaded = MnaFile::read(tmpPath).value();
     QCOMPARE(loaded.name, m_project.name);
     QCOMPARE(loaded.description, m_project.description);
     QCOMPARE(loaded.pipeline.size(), m_project.pipeline.size());

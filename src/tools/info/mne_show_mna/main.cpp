@@ -15,11 +15,11 @@
 //=============================================================================================================
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
-#include <mne/mna/mna_subject.h>
-#include <mne/mna/mna_session.h>
-#include <mne/mna/mna_recording.h>
-#include <mne/mna/mna_file_ref.h>
+#include <mne/mna/project.h>
+#include <mne/mna/subject.h>
+#include <mne/mna/session.h>
+#include <mne/mna/recording.h>
+#include <mne/mna/project_file_ref.h>
 #include <mne/mna/mna_types.h>
 #include <mne/base/command_line.h>
 #include <mne/base/json.h>
@@ -82,12 +82,12 @@ int main(int argc, char* argv[])
     }
 
     const std::filesystem::path filePath = path_from_utf8(args.front());
-    const Expected<MnaProject> read = MnaFile::read(filePath);
+    const Expected<Project> read = MnaFile::read(filePath);
     if (!read) {
         std::println(stderr, "Error: {}", read.error().what());
         return 1;
     }
-    const MnaProject& proj = *read;
+    const Project& proj = *read;
 
     // ── JSON dump mode ──────────────────────────────────────────────────
     if (parser.is_set("json")) {
@@ -122,16 +122,16 @@ int main(int argc, char* argv[])
         std::println("  Subjects: {}", proj.subjects.size());
         std::println("  ───────────────────────────────────────────────────────────");
         for (std::size_t si = 0; si < proj.subjects.size(); ++si) {
-            const MnaSubject& subj = proj.subjects[si];
+            const Subject& subj = proj.subjects[si];
             std::println("  [Subject {}] {}", si + 1, subj.id);
             for (std::size_t sei = 0; sei < subj.sessions.size(); ++sei) {
-                const MnaSession& sess = subj.sessions[sei];
+                const Session& sess = subj.sessions[sei];
                 std::println("    [Session {}] {}", sei + 1, sess.id);
                 for (std::size_t ri = 0; ri < sess.recordings.size(); ++ri) {
-                    const MnaRecording& rec = sess.recordings[ri];
+                    const Recording& rec = sess.recordings[ri];
                     std::println("      [Recording {}] {} ─ {} file(s)", ri + 1, rec.id, rec.files.size());
                     for (std::size_t f = 0; f < rec.files.size(); ++f) {
-                        const MnaFileRef& ref = rec.files[f];
+                        const ProjectFileRef& ref = rec.files[f];
                         ++totalFiles;
                         if (ref.embedded) {
                             embeddedCount++;
@@ -156,15 +156,15 @@ int main(int argc, char* argv[])
         std::println("  Pipeline: {} node(s)", proj.pipeline.size());
         std::println("  ───────────────────────────────────────────────────────────");
         for (std::size_t ni = 0; ni < proj.pipeline.size(); ++ni) {
-            const MnaNode& node = proj.pipeline[ni];
+            const PipelineNode& node = proj.pipeline[ni];
             std::print("  [{}] {}  op={}", ni + 1, node.id, node.op_type);
             if (!node.tool_version.empty())
                 std::print("  v{}", node.tool_version);
             std::println("");
             if (verbose) {
-                for (const MnaPort& p : node.inputs)
+                for (const PipelinePort& p : node.inputs)
                     std::println("       IN  {} ({})", p.name, to_string(p.data_kind));
-                for (const MnaPort& p : node.outputs)
+                for (const PipelinePort& p : node.outputs)
                     std::println("       OUT {} ({})", p.name, to_string(p.data_kind));
             }
         }

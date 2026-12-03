@@ -37,12 +37,12 @@ The documented classes this example uses most:
 |---|---|
 | [`GraphExecutor`](../../api/engine/graph-executor.mdx) | Engine |
 | [`Color`](../../api/viz/color.mdx) | Visualization |
-| [`MnaNode`](../../api/mna/mna-node.mdx) | MNA Pipelines |
-| [`MnaProject`](../../api/mna/mna-project.mdx) | MNA Pipelines |
-| [`MnaPort`](../../api/mna/mna-port.mdx) | MNA Pipelines |
-| [`MnaScript`](../../api/mna/mna-script.mdx) | MNA Pipelines |
-| [`MnaVerification`](../../api/mna/mna-verification.mdx) | MNA Pipelines |
 | [`RegistryLoader`](../../api/engine/registry-loader.mdx) | Engine |
+| [`FigureWriter`](../../api/viz/figure-writer.mdx) | Visualization |
+| [`Font`](../../api/viz/font.mdx) | Visualization |
+| [`FontLibrary`](../../api/viz/font-library.mdx) | Visualization |
+| [`FontTextMetrics`](../../api/viz/font-text-metrics.mdx) | Visualization |
+| [`LineChart`](../../api/viz/line-chart.mdx) | Visualization |
 
 ## Used in the API reference
 
@@ -95,15 +95,15 @@ The documented classes this example uses most:
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 #include <mne/engine/graph_executor.h>
 #include <mne/mna/mna_file.h>
 #include <mne/engine/operation_registry.h>
 #include <mne/engine/operation_schema.h>
-#include <mne/mna/mna_param_tree.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/parameter_tree.h>
+#include <mne/mna/project.h>
 #include <mne/engine/registry_loader.h>
-#include <mne/mna/mna_verification.h>
+#include <mne/mna/project_verification.h>
 #include <mne/viz/figures/figure_writer.h>
 #include <mne/viz/figures/font_library.h>
 #include <mne/viz/figures/font_text_metrics.h>
@@ -145,16 +145,16 @@ bool expect(bool condition, std::string_view what)
     return condition;
 }
 
-MnaPort port(std::string name, MnaPortDirection direction)
+PipelinePort port(std::string name, PortDirection direction)
 {
-    MnaPort p;
+    PipelinePort p;
     p.name = std::move(name);
-    p.data_kind = MnaDataKind::Matrix;
+    p.data_kind = PortDataKind::Matrix;
     p.direction = direction;
     return p;
 }
 
-double number(const MnaValues& values, std::string_view key)
+double number(const PortValues& values, std::string_view key)
 {
     const auto it = values.find(key);
     return it != values.end() ? std::any_cast<double>(it->second) : 0.0;
@@ -189,10 +189,10 @@ int main()
     //! [mna_registry_loader_usage]
     OperationRegistry& registry = OperationRegistry::instance();
     const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
-    registry.register_op_func("ex_constant", [](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+    registry.register_op_func("ex_constant", [](const PortValues&, const JSONObject& attrs) -> PortValues {
         return {{"out", attrs["value"].to_double()}};
     });
-    registry.register_op_func("ex_affine", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
+    registry.register_op_func("ex_affine", [](const PortValues& inputs, const JSONObject& attrs) -> PortValues {
         return {{"out", attrs["gain"].to_double(1.0) * std::any_cast<double>(inputs.at("in")) + attrs["offset"].to_double(0.0)}};
     });
     //! [mna_registry_loader_usage]
@@ -201,20 +201,20 @@ int main()
                  "RegistryLoader loads 2 ops; missing_ops reports the unknown one");
 
     //! [mna_graph_build]
-    MnaGraph graph;
-    MnaNode source;
+    PipelineGraph graph;
+    PipelineNode source;
     source.id = "source";
     source.op_type = "ex_constant";
     source.attributes["value"] = 3.0;
-    source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
+    source.outputs.push_back(port("out", PortDirection::Output)); // name, data kind, direction
     graph.add_node(source);
 
     for (const char* id : {"scale", "shift"}) {
-        MnaNode node;
+        PipelineNode node;
         node.id = id;
         node.op_type = "ex_affine";
-        node.inputs.push_back(port("in", MnaPortDirection::Input));
-        node.outputs.push_back(port("out", MnaPortDirection::Output));
+        node.inputs.push_back(port("in", PortDirection::Input));
+        node.outputs.push_back(port("out", PortDirection::Output));
         graph.add_node(std::move(node));
     }
     graph.node("scale").attributes["gain"] = 2.0;
@@ -224,7 +224,7 @@ int main()
 
     //! [mna_op_schema_validate]
     const StringList problems = registry.schema("ex_affine").validate(graph.node("scale"));
-    MnaNode unset = graph.node("source");
+    PipelineNode unset = graph.node("source");
     unset.attributes.clear(); // "value" is required
     const StringList unsetProblems = registry.schema("ex_constant").validate(unset);
     const OperationSchemaPort& affineIn = registry.schema("ex_affine").input_ports.front();       // "in", Matrix, required
@@ -237,7 +237,7 @@ int main()
 
     //! [mna_param_tree_binding]
     graph.param_tree.set_param("shift/offset", 0.5);
-    MnaParamBinding binding;
+    ParameterBinding binding;
     binding.target_path = "scale/gain";
     binding.expression = "clamp(ref('source::out') * 2, 0, 5)"; // evaluated against node results
     binding.trigger = "on_change";
@@ -260,56 +260,56 @@ int main()
                  std::format("GraphExecutor: shift::out = {:g}, then {:g} after the binding sets gain to {:g}", first, second, gainAfterFirst));
 
     //! [mna_verification_usage]
-    MnaVerification& checks = graph.node("shift").verification;
+    ProjectVerification& checks = graph.node("shift").verification;
     checks.explanation = "Adds the offset; the result must stay positive.";
-    MnaVerificationCheck positive;
+    ProjectVerificationCheck positive;
     positive.id = "out_positive";
     positive.description = "Output is positive";
     positive.phase = "post";         // "pre" sees attributes and inputs, "post" also outputs
-    positive.expression = "out > 0"; // or MnaScript code whose exit code 0 passes
+    positive.expression = "out > 0"; // or PipelineScript code whose exit code 0 passes
     positive.severity = "error";     // a failed "error" check stops the run
     checks.checks.push_back(positive);
     graph.node("source").attributes["value"] = -2.0;
     graph.node("source").dirty = true;
     GraphExecutor::execute_incremental(graph, ctx);
-    const MnaVerificationResult& verdict = checks.post_results.front();
-    const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
+    const ProjectVerificationResult& verdict = checks.post_results.front();
+    const Provenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
     //! [mna_verification_usage]
     // gain is 2 again, so shift::out = 2 * -2 + 0.5 = -3.5 fails the check
     ok &= expect(!verdict.passed && verdict.actual_value == JSONValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
                      provenance.mne_cpp_version == MNE_CPP_VERSION && provenance.input_hashes.contains("in"),
-                 "MnaVerification: " + verdict.message);
+                 "ProjectVerification: " + verdict.message);
 
     //! [mna_project_files]
-    MnaFileRef raw;
-    raw.role = MnaFileRole::Raw;
+    ProjectFileRef raw;
+    raw.role = ProjectFileRole::Raw;
     raw.path = "sub-01/ses-01/meg/sample_audvis_raw.fif"; // relative POSIX path
     raw.format = "fiff";
-    MnaRecording recording;
+    Recording recording;
     recording.id = "run-01";
     recording.files.push_back(raw);
-    MnaSession session;
+    Session session;
     session.id = "ses-01";
     session.recordings.push_back(recording);
-    MnaSubject subject;
+    Subject subject;
     subject.id = "sub-01";
     subject.freesurfer_dir = "subjects/sample";
     subject.sessions.push_back(session);
-    MnaScript report; // a script node: inline code run by an interpreter
+    PipelineScript report; // a script node: inline code run by an interpreter
     report.language = "python";
     report.code = "print({{in}})";
     //! [mna_project_files]
 
     //! [mna_project_save]
-    MnaProject project;
+    Project project;
     project.name = "ex_mna";
     project.subjects.push_back(subject);
     project.pipeline = graph.nodes();
     const std::filesystem::path jsonPath = dir / "pipeline.mna"; // UTF-8 JSON
     const std::filesystem::path cborPath = dir / "pipeline.mnx"; // CBOR with an "MNX1" magic
     const bool saved = project.write(jsonPath) && project.write(cborPath);
-    const Expected<MnaProject> fromJson = MnaProject::read(jsonPath); // or why it cannot be read
-    const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
+    const Expected<Project> fromJson = Project::read(jsonPath); // or why it cannot be read
+    const Expected<Project> fromCbor = Project::read(cborPath);
     //! [mna_project_save]
     ok &= expect(saved && fromJson && fromCbor && fromJson->name == "ex_mna" && fromCbor->subjects.size() == 1 &&
                      fromCbor->subjects[0].sessions[0].recordings[0].files[0].path == raw.path &&

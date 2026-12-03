@@ -3,18 +3,18 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_param_binding.cpp
+ * @file     parameter_binding.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaParamBinding — target path, expression, trigger, period and dependency list.
+ * @brief    JSON and CBOR codecs for @ref ParameterBinding — target path, expression, trigger, period and dependency list.
  *
  * The implementation is a straightforward field-for-field codec
  * pair that keeps the expression body unchanged so future
  * evaluators with extended grammar can still consume bindings
  * written by this build. The @c dependencies list is written
  * explicitly (rather than re-derived from @c expression) so the
- * @ref MnaParamTree triggering logic can avoid parsing formulas
+ * @ref ParameterTree triggering logic can avoid parsing formulas
  * at every check, and unknown fields round-trip through the
  * standard @c extras pattern.
  */
@@ -23,9 +23,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_param_binding.h"
+#include "parameter_binding.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -37,7 +37,7 @@ using namespace mne;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaParamBinding::to_json() const
+JSONObject ParameterBinding::to_json() const
 {
     JSONObject json;
     json["target"] = target_path;
@@ -54,9 +54,9 @@ JSONObject MnaParamBinding::to_json() const
 
 //=============================================================================================================
 
-MnaParamBinding MnaParamBinding::from_json(const JSONObject& json)
+ParameterBinding ParameterBinding::from_json(const JSONObject& json)
 {
-    MnaParamBinding b;
+    ParameterBinding b;
     b.target_path = json["target"].to_std_string();
     b.expression = json["expression"].to_std_string();
     b.trigger = json["trigger"].to_std_string();
@@ -67,14 +67,14 @@ MnaParamBinding MnaParamBinding::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaParamBinding::to_cbor() const
+CBORMap ParameterBinding::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaParamBinding MnaParamBinding::from_cbor(const CBORMap& cbor)
+ParameterBinding ParameterBinding::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

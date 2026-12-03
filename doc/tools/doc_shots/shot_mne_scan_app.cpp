@@ -23,7 +23,7 @@
 #include <mne_scan/mne_scan/pluginitem.h>
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/base/string_utils.h>
 #include <scMeas/measurementtypes.h>
 
@@ -58,18 +58,18 @@ namespace
 
 bool writePipeline(const QJsonArray& pipeline, const QString& path, QString& err)
 {
-    mne::MnaProject project;
+    mne::Project project;
     project.name = "MNE Scan Pipeline";
     std::string previous;
     for (int i = 0; i < pipeline.size(); ++i) {
         const QJsonObject entry = pipeline.at(i).toObject();
-        mne::MnaNode node;
+        mne::PipelineNode node;
         node.id = std::format("node_{}", i);
         node.op_type = entry.value(QStringLiteral("plugin")).toString().toStdString();
         node.attributes.insert("gui_x", entry.value(QStringLiteral("x")).toDouble());
         node.attributes.insert("gui_y", entry.value(QStringLiteral("y")).toDouble());
         if (!previous.empty()) {
-            mne::MnaPort input;
+            mne::PipelinePort input;
             input.name = "in";
             input.source_node_id = previous;
             input.source_port_name = "out";

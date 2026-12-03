@@ -11,7 +11,7 @@
  *
  * @ref GraphExecutor::validate checks the structure of a graph and
  * its nodes against the @ref OperationRegistry schemas.
- * @ref GraphExecutor::execute runs @ref MnaGraph::topological_sort and visits every node in
+ * @ref GraphExecutor::execute runs @ref PipelineGraph::topological_sort and visits every node in
  * order. For each node it gathers inputs from the
  * @ref Context::results map keyed by @c srcNodeId::srcPortName,
  * falls back to @ref Context::graph_inputs for graph-level entry
@@ -20,16 +20,16 @@
  * inputs and node attributes, and writes the returned outputs
  * back into the context map. @ref execute_incremental reuses the
  * same loop but restricts it to nodes returned by
- * @ref MnaGraph::dirty_nodes and their @ref MnaGraph::downstream_nodes.
+ * @ref PipelineGraph::dirty_nodes and their @ref PipelineGraph::downstream_nodes.
  *
  * @ref start_stream / @ref stop_stream provide the MNE Scan
  * integration point: the host application supplies a
  * @ref PluginFactory that maps @c op_type strings to live
  * @c QObject plugin instances; the executor instantiates one per
- * node in topological order, applies @ref MnaParamTree values to
+ * node in topological order, applies @ref ParameterTree values to
  * their attributes, and stores the resulting @ref StreamContext
  * so the host can wire signal/slot connections by the matching
- * @ref MnaDataKind on each port and tear down the pipeline in
+ * @ref PortDataKind on each port and tear down the pipeline in
  * reverse order on stop.
  */
 
@@ -39,7 +39,7 @@
 
 #include "graph_executor.h"
 
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 #include "operation_registry.h"
 
 #include <mne/base/log.h>
@@ -109,7 +109,7 @@ std::optional<JSONValue> scalar(const std::any& value)
 }
 
 /** @return The scalar values of @p values as a JSON object. */
-JSONObject scalars(const MnaValues& values)
+JSONObject scalars(const PortValues& values)
 {
     JSONObject json;
     for (const auto& [key, value] : values) {
@@ -142,7 +142,7 @@ std::string text(const std::any& value)
 }
 
 /** Replaces every {{name}} in @p subject by the text of the input, else attribute, called name. */
-std::string substitute(std::string subject, const MnaValues& inputs, const JSONObject& attributes)
+std::string substitute(std::string subject, const PortValues& inputs, const JSONObject& attributes)
 {
     for (const auto& [key, value] : inputs) {
         for (std::size_t at = 0; (at = subject.find("{{" + key + "}}", at)) != std::string::npos;) {
@@ -162,13 +162,13 @@ std::string substitute(std::string subject, const MnaValues& inputs, const JSONO
 }
 
 /** Runs @p program and returns stdout, stderr and the exit code (-1 if it did not run to completion). */
-MnaValues runProgram(const std::string& program, const StringList& args, const std::string& work_dir = {})
+PortValues runProgram(const std::string& program, const StringList& args, const std::string& work_dir = {})
 {
     ProcessOptions options;
     options.working_dir = path_from_utf8(work_dir);
     ProcessResult process = run_process(path_from_utf8(program), args, options);
 
-    MnaValues outputs;
+    PortValues outputs;
     outputs["stdout"] = std::move(process.std_out);
     outputs["stderr"] = process.started ? std::move(process.std_err) : std::move(process.error);
     outputs["exit_code"] = process.exit_code;
@@ -193,7 +193,7 @@ constexpr std::array<Language, 6> kLanguages{{
 }};
 
 /** Writes the script to a temporary file, runs its interpreter on it and removes it unless asked to keep it. */
-MnaValues runScript(const MnaScript& script, const MnaValues& inputs, const JSONObject& attributes)
+PortValues runScript(const PipelineScript& script, const PortValues& inputs, const JSONObject& attributes)
 {
     const auto language = std::ranges::find(kLanguages, std::string_view(script.language), &Language::name);
     const std::string_view extension = language != kLanguages.end() ? language->extension : ".txt";
@@ -213,7 +213,7 @@ MnaValues runScript(const MnaScript& script, const MnaValues& inputs, const JSON
 
     StringList args = script.interpreter_args;
     args.push_back(utf8_from_path(file));
-    MnaValues outputs = runProgram(interpreter, args);
+    PortValues outputs = runProgram(interpreter, args);
     if (!script.keep_temp_file) {
         std::filesystem::remove(file, ec);
     }
@@ -226,7 +226,7 @@ MnaValues runScript(const MnaScript& script, const MnaValues& inputs, const JSON
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-StringList GraphExecutor::validate(const MnaGraph& graph)
+StringList GraphExecutor::validate(const PipelineGraph& graph)
 {
     StringList errors = graph.validate();
     for (std::string& e : OperationRegistry::instance().validate(graph)) {
@@ -237,7 +237,7 @@ StringList GraphExecutor::validate(const MnaGraph& graph)
 
 //=============================================================================================================
 
-GraphExecutor::Context GraphExecutor::execute(MnaGraph& graph, const MnaValues& graph_inputs)
+GraphExecutor::Context GraphExecutor::execute(PipelineGraph& graph, const PortValues& graph_inputs)
 {
     Context context;
     context.graph_inputs = graph_inputs;
@@ -266,7 +266,7 @@ GraphExecutor::Context GraphExecutor::execute(MnaGraph& graph, const MnaValues& 
 
 //=============================================================================================================
 
-void GraphExecutor::execute_incremental(MnaGraph& graph, Context& context)
+void GraphExecutor::execute_incremental(PipelineGraph& graph, Context& context)
 {
     std::set<std::string, std::less<>> pending;
     for (const std::string& id : graph.dirty_nodes()) {
@@ -300,14 +300,14 @@ void GraphExecutor::execute_incremental(MnaGraph& graph, Context& context)
 
 //=============================================================================================================
 
-void GraphExecutor::apply_param_tree(MnaGraph& graph)
+void GraphExecutor::apply_param_tree(PipelineGraph& graph)
 {
     for (const std::string& path : graph.param_tree.all_paths()) {
         const std::size_t sep = path.find('/');
         if (sep == 0 || sep == std::string::npos) {
             continue;
         }
-        if (MnaNode* node = graph.find_node(std::string_view(path).substr(0, sep))) {
+        if (PipelineNode* node = graph.find_node(std::string_view(path).substr(0, sep))) {
             node->attributes.insert(std::string_view(path).substr(sep + 1), graph.param_tree.param(path));
         }
     }
@@ -315,10 +315,10 @@ void GraphExecutor::apply_param_tree(MnaGraph& graph)
 
 //=============================================================================================================
 
-bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
+bool GraphExecutor::run_node(PipelineGraph& graph, PipelineNode& node, Context& context)
 {
-    MnaValues inputs;
-    for (const MnaPort& p : node.inputs) {
+    PortValues inputs;
+    for (const PipelinePort& p : node.inputs) {
         if (p.source_node_id.empty()) {
             continue;
         }
@@ -330,9 +330,9 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
         scope.insert(key, value);
     }
 
-    MnaVerification& verification = node.verification;
-    MnaProvenance& provenance = verification.provenance;
-    provenance = MnaProvenance();
+    ProjectVerification& verification = node.verification;
+    Provenance& provenance = verification.provenance;
+    provenance = Provenance();
     provenance.mne_cpp_version = MNE_CPP_VERSION;
     provenance.os_info = os_pretty_name() + ' ' + std::string(cpu_architecture());
     provenance.host_name = host_name();
@@ -341,8 +341,8 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
         provenance.input_hashes.emplace(port, to_hex(SHA256::hash(text(value))));
     }
 
-    const auto failsHard = [](const std::vector<MnaVerificationResult>& results) {
-        return std::ranges::any_of(results, [](const MnaVerificationResult& r) {
+    const auto failsHard = [](const std::vector<ProjectVerificationResult>& results) {
+        return std::ranges::any_of(results, [](const ProjectVerificationResult& r) {
             return !r.passed && r.severity == "error";
         });
     };
@@ -355,7 +355,7 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
 
     provenance.started_at = now();
     const auto start = std::chrono::steady_clock::now();
-    MnaValues outputs = execute_node(node, inputs);
+    PortValues outputs = execute_node(node, inputs);
     provenance.wall_time_ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
     provenance.finished_at = now();
 
@@ -378,23 +378,23 @@ bool GraphExecutor::run_node(MnaGraph& graph, MnaNode& node, Context& context)
 
 //=============================================================================================================
 
-std::vector<MnaVerificationResult> GraphExecutor::run_checks(const MnaGraph& graph, const MnaNode& node, std::string_view phase, const JSONObject& scope)
+std::vector<ProjectVerificationResult> GraphExecutor::run_checks(const PipelineGraph& graph, const PipelineNode& node, std::string_view phase, const JSONObject& scope)
 {
-    std::vector<MnaVerificationResult> results;
-    for (const MnaVerificationCheck& check : node.verification.checks) {
+    std::vector<ProjectVerificationResult> results;
+    for (const ProjectVerificationCheck& check : node.verification.checks) {
         if (check.phase != phase) {
             continue;
         }
-        MnaVerificationResult result;
+        ProjectVerificationResult result;
         result.check_id = check.id;
         result.severity = check.severity;
         result.evaluated_at = now();
         if (!check.script.code.empty()) {
-            MnaValues values;
+            PortValues values;
             for (const auto& [key, value] : scope) {
                 values.emplace(key, value);
             }
-            const MnaValues out = runScript(check.script, values, node.attributes);
+            const PortValues out = runScript(check.script, values, node.attributes);
             const int exitCode = std::any_cast<int>(out.at("exit_code"));
             result.actual_value = exitCode;
             result.passed = exitCode == 0;
@@ -413,19 +413,19 @@ std::vector<MnaVerificationResult> GraphExecutor::run_checks(const MnaGraph& gra
 
 //=============================================================================================================
 
-MnaValues GraphExecutor::execute_node(const MnaNode& node, const MnaValues& inputs)
+PortValues GraphExecutor::execute_node(const PipelineNode& node, const PortValues& inputs)
 {
-    if (node.exec_mode == MnaNodeExecMode::Script) {
+    if (node.exec_mode == ExecutionMode::Script) {
         return runScript(node.script, inputs, node.attributes);
     }
-    if (node.exec_mode == MnaNodeExecMode::Ipc) {
+    if (node.exec_mode == ExecutionMode::Ipc) {
         StringList args;
         args.reserve(node.ipc_args.size());
         for (const std::string& arg : node.ipc_args) {
             args.push_back(substitute(arg, inputs, node.attributes));
         }
-        MnaValues outputs = runProgram(node.ipc_command, args, node.ipc_work_dir);
-        for (const MnaPort& p : node.outputs) {
+        PortValues outputs = runProgram(node.ipc_command, args, node.ipc_work_dir);
+        for (const PipelinePort& p : node.outputs) {
             if (!p.cached_result_path.empty()) {
                 outputs[p.name] = p.cached_result_path;
             }
@@ -447,7 +447,7 @@ void GraphExecutor::set_progress_callback(ProgressCallback callback)
 
 //=============================================================================================================
 
-GraphExecutor::StreamContext GraphExecutor::start_stream(MnaGraph& graph, const PluginFactory& factory)
+GraphExecutor::StreamContext GraphExecutor::start_stream(PipelineGraph& graph, const PluginFactory& factory)
 {
     StreamContext context;
     context.graph = &graph;
@@ -460,7 +460,7 @@ GraphExecutor::StreamContext GraphExecutor::start_stream(MnaGraph& graph, const 
     apply_param_tree(graph);
 
     for (const std::string& id : context.execution_order) {
-        const MnaNode& n = graph.node(id);
+        const PipelineNode& n = graph.node(id);
         std::shared_ptr<void> plugin = factory(n.op_type);
         if (!plugin) {
             Log::warning("GraphExecutor::start_stream - factory returned nullptr for op type: {}", n.op_type);

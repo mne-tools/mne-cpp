@@ -7,10 +7,10 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Stateless executor that runs an @ref mne::MnaGraph in topological order, in batch or stream mode, and reports progress.
+ * @brief    Stateless executor that runs an @ref mne::PipelineGraph in topological order, in batch or stream mode, and reports progress.
  *
  * @ref mne::GraphExecutor is the bridge between the declarative
- * @ref mne::MnaGraph and the live op functions registered with
+ * @ref mne::PipelineGraph and the live op functions registered with
  * @ref mne::OperationRegistry. @ref mne::GraphExecutor::execute "execute" walks the topologically-sorted
  * node list, feeds each one its inputs from the @ref mne::GraphExecutor::Context
  * result map (keyed by @c nodeId::portName) plus the @c graph_inputs
@@ -22,7 +22,7 @@
  * Stream mode (@ref mne::GraphExecutor::start_stream "start_stream" / @ref mne::GraphExecutor::stop_stream "stop_stream") targets MNE Scan:
  * instead of calling op functions, the executor asks a host-supplied
  * @ref mne::GraphExecutor::PluginFactory "PluginFactory" for a live @c QObject per node, applies
- * @ref mne::MnaParamTree values to the plugin's attributes, and wires
+ * @ref mne::ParameterTree values to the plugin's attributes, and wires
  * up port connections so the graph drives a continuously-running
  * real-time pipeline. The mna library deliberately holds plugins
  * as @c QObject* to avoid pulling in MNE Scan as a dependency.
@@ -36,9 +36,9 @@
 //=============================================================================================================
 
 #include "engine_global.h"
-#include <mne/mna/mna_node.h>
+#include <mne/mna/pipeline_node.h>
 #include <mne/mna/mna_types.h>
-#include <mne/mna/mna_verification.h>
+#include <mne/mna/project_verification.h>
 
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
@@ -60,7 +60,7 @@
 
 namespace mne
 {
-class MnaGraph;
+class PipelineGraph;
 }
 
 //=============================================================================================================
@@ -79,7 +79,7 @@ namespace mne
  * the scalar values among them (numbers, booleans, text); {{name}} placeholders in IPC arguments and scripts are
  * replaced by the text of a node input or attribute.
  *
- * @brief Stateless batch and stream-mode runner for an @ref MnaGraph.
+ * @brief Stateless batch and stream-mode runner for an @ref PipelineGraph.
  *
  * @snippet ex_mna/main.cpp mna_graph_execute
  */
@@ -88,7 +88,7 @@ class ENGINESHARED_EXPORT GraphExecutor
 public:
     //=========================================================================================================
     /**
-     * Checks a graph before it runs: its structure (MnaGraph::validate()) and every node against the schema of its
+     * Checks a graph before it runs: its structure (PipelineGraph::validate()) and every node against the schema of its
      * op type in the OperationRegistry (OperationRegistry::validate()).
      *
      * @param[in] graph   The graph.
@@ -97,24 +97,24 @@ public:
      *
      * @since 3.0.0
      */
-    static StringList validate(const MnaGraph& graph);
+    static StringList validate(const PipelineGraph& graph);
 
     /** Intermediate results between nodes. */
     struct Context
     {
-        MnaValues results;        ///< "nodeId::portName" → value
-        MnaValues graph_inputs;   ///< Graph-level inputs (populated before execution)
+        PortValues results;       ///< "nodeId::portName" → value
+        PortValues graph_inputs;  ///< Graph-level inputs (populated before execution)
         std::string aborted_node; ///< Node whose failed "error" check stopped the run (empty if it ran to the end)
     };
 
     /**
      * Stream execution context: graph nodes and the live plugin instances that run them.
      *
-     * Used by MNE Scan to wire an MnaGraph to running plugins; the host application knows their type.
+     * Used by MNE Scan to wire a PipelineGraph to running plugins; the host application knows their type.
      */
     struct StreamContext
     {
-        MnaGraph* graph = nullptr;                                 ///< The pipeline graph (owned externally)
+        PipelineGraph* graph = nullptr;                            ///< The pipeline graph (owned externally)
         std::map<std::string, std::shared_ptr<void>> live_plugins; ///< nodeId → live plugin
         bool running = false;                                      ///< Whether the stream is active
         StringList execution_order;                                ///< Topological order used for startup/shutdown
@@ -129,7 +129,7 @@ public:
      *
      * @return The execution context with all results.
      */
-    static Context execute(MnaGraph& graph, const MnaValues& graph_inputs = {});
+    static Context execute(PipelineGraph& graph, const PortValues& graph_inputs = {});
 
     //=========================================================================================================
     /**
@@ -138,7 +138,7 @@ public:
      * @param[in,out] graph     The graph.
      * @param[in,out] context   Prior results; updated with the new ones.
      */
-    static void execute_incremental(MnaGraph& graph, Context& context);
+    static void execute_incremental(PipelineGraph& graph, Context& context);
 
     //=========================================================================================================
     /**
@@ -150,7 +150,7 @@ public:
      * @return Output values keyed by port name; IPC and Script nodes give "stdout", "stderr" (std::string) and
      *         "exit_code" (int, -1 if the program did not run to completion).
      */
-    static MnaValues execute_node(const MnaNode& node, const MnaValues& inputs);
+    static PortValues execute_node(const PipelineNode& node, const PortValues& inputs);
 
     /** Receives the id of each node before it runs and its 1-based index out of the total. */
     using ProgressCallback = std::function<void(std::string_view node_id, int current, int total)>;
@@ -171,7 +171,7 @@ public:
      *
      * @return The stream context; running tells whether startup succeeded.
      */
-    static StreamContext start_stream(MnaGraph& graph, const PluginFactory& factory);
+    static StreamContext start_stream(PipelineGraph& graph, const PluginFactory& factory);
 
     //=========================================================================================================
     /**
@@ -183,13 +183,13 @@ public:
 
 private:
     /** Copies every "nodeId/attrKey" value of the graph's parameter tree into that node's attributes. */
-    static void apply_param_tree(MnaGraph& graph);
+    static void apply_param_tree(PipelineGraph& graph);
 
     /** Runs one node with its verification; returns false if a failed "error" check stops the run. */
-    static bool run_node(MnaGraph& graph, MnaNode& node, Context& context);
+    static bool run_node(PipelineGraph& graph, PipelineNode& node, Context& context);
 
     /** Evaluates the node's checks of one phase against its attributes, inputs and outputs. */
-    static std::vector<MnaVerificationResult> run_checks(const MnaGraph& graph, const MnaNode& node, std::string_view phase, const JSONObject& scope);
+    static std::vector<ProjectVerificationResult> run_checks(const PipelineGraph& graph, const PipelineNode& node, std::string_view phase, const JSONObject& scope);
 };
 
 } // namespace mne

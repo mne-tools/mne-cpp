@@ -20,11 +20,11 @@
 //=============================================================================================================
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
-#include <mne/mna/mna_subject.h>
-#include <mne/mna/mna_session.h>
-#include <mne/mna/mna_recording.h>
-#include <mne/mna/mna_file_ref.h>
+#include <mne/mna/project.h>
+#include <mne/mna/subject.h>
+#include <mne/mna/session.h>
+#include <mne/mna/recording.h>
+#include <mne/mna/project_file_ref.h>
 #include <mne/mna/mna_types.h>
 
 #include <mne/base/byte_stream.h>
@@ -166,22 +166,22 @@ static bool pathExists(const std::string& path)
 //=============================================================================================================
 
 /**
- * Map an MnaFileRole to a BIDS-like subdirectory.
+ * Map a ProjectFileRole to a BIDS-like subdirectory.
  */
-static std::string bidsSubdirForRole(MnaFileRole role)
+static std::string bidsSubdirForRole(ProjectFileRole role)
 {
     switch (role) {
-        case MnaFileRole::Surface:
-        case MnaFileRole::Annotation:
+        case ProjectFileRole::Surface:
+        case ProjectFileRole::Annotation:
             return "anat";
-        case MnaFileRole::Bem:
-        case MnaFileRole::SourceSpace:
+        case ProjectFileRole::Bem:
+        case ProjectFileRole::SourceSpace:
             return "bem";
-        case MnaFileRole::Digitizer:
-        case MnaFileRole::Transform:
-        case MnaFileRole::Evoked:
+        case ProjectFileRole::Digitizer:
+        case ProjectFileRole::Transform:
+        case ProjectFileRole::Evoked:
             return "meg";
-        case MnaFileRole::SourceEstimate:
+        case ProjectFileRole::SourceEstimate:
             return "source";
         default:
             return "other";
@@ -192,67 +192,67 @@ static std::string bidsSubdirForRole(MnaFileRole role)
  * Build a BIDS-like relative path: sub-<subj>/ses-<sess>/<modality>/<filename>
  */
 static std::string bidsBuildRelPath(const std::string& subjId, const std::string& sessId,
-                                    MnaFileRole role, const std::string& fileName)
+                                    ProjectFileRole role, const std::string& fileName)
 {
     return "sub-" + subjId + "/ses-" + sessId + "/" + bidsSubdirForRole(role) + "/" + fileNameOf(fileName);
 }
 
 /**
- * Guess MnaFileRole from a file name.
+ * Guess ProjectFileRole from a file name.
  */
-static MnaFileRole guessRoleFromFileName(const std::string& fileName)
+static ProjectFileRole guessRoleFromFileName(const std::string& fileName)
 {
     const std::string fn = to_lower(fileName);
 
     // Surface files
     if (fn.ends_with(".pial") || fn.ends_with(".inflated") || fn.ends_with(".white") || fn.ends_with(".orig") || fn.ends_with(".sphere"))
-        return MnaFileRole::Surface;
+        return ProjectFileRole::Surface;
 
     // Annotations
     if (fn.ends_with(".annot"))
-        return MnaFileRole::Annotation;
+        return ProjectFileRole::Annotation;
 
     // Source estimates
     if (fn.ends_with(".stc") || fn.ends_with(".w"))
-        return MnaFileRole::SourceEstimate;
+        return ProjectFileRole::SourceEstimate;
 
     // FIFF-based files — use name heuristics
     if (fn.contains("-bem") || fn.contains("_bem"))
-        return MnaFileRole::Bem;
+        return ProjectFileRole::Bem;
     if (fn.contains("-src") || fn.contains("_src") || fn.contains("-oct-"))
-        return MnaFileRole::SourceSpace;
+        return ProjectFileRole::SourceSpace;
     if (fn.contains("-trans") || fn.contains("_trans") || fn.contains("all-trans"))
-        return MnaFileRole::Transform;
+        return ProjectFileRole::Transform;
     if (fn.contains("-ave") || fn.contains("_ave"))
-        return MnaFileRole::Evoked;
+        return ProjectFileRole::Evoked;
     if (fn.contains("-fwd") || fn.contains("_fwd"))
-        return MnaFileRole::Forward;
+        return ProjectFileRole::Forward;
     if (fn.contains("-inv") || fn.contains("_inv"))
-        return MnaFileRole::Inverse;
+        return ProjectFileRole::Inverse;
     if (fn.contains("-cov") || fn.contains("_cov"))
-        return MnaFileRole::Covariance;
+        return ProjectFileRole::Covariance;
     if (fn.contains("_raw") || fn.contains("-raw"))
-        return MnaFileRole::Raw;
+        return ProjectFileRole::Raw;
     if (fn.contains("_dig") || fn.contains("digitizer"))
-        return MnaFileRole::Digitizer;
+        return ProjectFileRole::Digitizer;
 
-    return MnaFileRole::Custom;
+    return ProjectFileRole::Custom;
 }
 
 /**
  * Infer BIDS modality directory from a subdirectory name.
  */
-static MnaFileRole guessRoleFromBidsDir(const std::string& dirName)
+static ProjectFileRole guessRoleFromBidsDir(const std::string& dirName)
 {
     if (dirName == "anat")
-        return MnaFileRole::Surface; // default; file name will disambiguate
+        return ProjectFileRole::Surface; // default; file name will disambiguate
     if (dirName == "bem")
-        return MnaFileRole::Bem;
+        return ProjectFileRole::Bem;
     if (dirName == "meg" || dirName == "eeg")
-        return MnaFileRole::Raw;
+        return ProjectFileRole::Raw;
     if (dirName == "source")
-        return MnaFileRole::SourceEstimate;
-    return MnaFileRole::Custom;
+        return ProjectFileRole::SourceEstimate;
+    return ProjectFileRole::Custom;
 }
 
 //=============================================================================================================
@@ -260,9 +260,9 @@ static MnaFileRole guessRoleFromBidsDir(const std::string& dirName)
 //=============================================================================================================
 
 /** @return The project at @p path, or nothing after reporting why it cannot be read. */
-static std::optional<MnaProject> readProject(const std::string& path)
+static std::optional<Project> readProject(const std::string& path)
 {
-    Expected<MnaProject> project = MnaFile::read(fsPath(path));
+    Expected<Project> project = MnaFile::read(fsPath(path));
     if (!project) {
         Log::critical("failed to read project: {}", project.error().what());
         return std::nullopt;
@@ -271,7 +271,7 @@ static std::optional<MnaProject> readProject(const std::string& path)
 }
 
 /** Writes @p project to @p path and reports the outcome; returns the exit code. */
-static int writeProject(const MnaProject& project, const std::string& path, const std::string& done)
+static int writeProject(const Project& project, const std::string& path, const std::string& done)
 {
     if (const Expected<void> written = MnaFile::write(project, fsPath(path)); !written) {
         Log::critical("failed to write {}", written.error().what());
@@ -288,20 +288,20 @@ static UtcTime now()
 
 static int cmdExtract(const std::string& inputPath, const std::string& outputDir)
 {
-    std::optional<MnaProject> read = readProject(inputPath);
+    std::optional<Project> read = readProject(inputPath);
     if (!read || read->subjects.empty()) {
         Log::critical("empty project: {}", inputPath);
         return 1;
     }
-    const MnaProject& proj = *read;
+    const Project& proj = *read;
 
     int extracted = 0;
     int skipped = 0;
 
-    for (const MnaSubject& subj : proj.subjects) {
-        for (const MnaSession& sess : subj.sessions) {
-            for (const MnaRecording& rec : sess.recordings) {
-                for (const MnaFileRef& ref : rec.files) {
+    for (const Subject& subj : proj.subjects) {
+        for (const Session& sess : subj.sessions) {
+            for (const Recording& rec : sess.recordings) {
+                for (const ProjectFileRef& ref : rec.files) {
                     // Build BIDS output path
                     const std::string& refPath = ref.path;
                     std::string relPath = refPath;
@@ -346,11 +346,11 @@ static int cmdExtract(const std::string& inputPath, const std::string& outputDir
     }
 
     // Write a sidecar .mna with non-embedded references pointing into BIDS tree
-    MnaProject outProj = proj;
-    for (MnaSubject& subj : outProj.subjects) {
-        for (MnaSession& sess : subj.sessions) {
-            for (MnaRecording& rec : sess.recordings) {
-                for (MnaFileRef& ref : rec.files) {
+    Project outProj = proj;
+    for (Subject& subj : outProj.subjects) {
+        for (Session& sess : subj.sessions) {
+            for (Recording& rec : sess.recordings) {
+                for (ProjectFileRef& ref : rec.files) {
                     ref.embedded = false;
                     ref.data.clear();
                 }
@@ -375,10 +375,10 @@ static int cmdPack(const std::string& inputDir, const std::string& outputPath, b
 {
     // Check if there's an existing project.mna sidecar to use as template
     const std::string sidecarPath = dirFilePath(inputDir, "project.mna");
-    MnaProject proj;
+    Project proj;
 
     if (pathExists(sidecarPath)) {
-        std::optional<MnaProject> sidecar = readProject(sidecarPath);
+        std::optional<Project> sidecar = readProject(sidecarPath);
         if (!sidecar) {
             return 1;
         }
@@ -387,10 +387,10 @@ static int cmdPack(const std::string& inputDir, const std::string& outputPath, b
 
         if (embed) {
             // Read file data into each ref
-            for (MnaSubject& subj : proj.subjects) {
-                for (MnaSession& sess : subj.sessions) {
-                    for (MnaRecording& rec : sess.recordings) {
-                        for (MnaFileRef& ref : rec.files) {
+            for (Subject& subj : proj.subjects) {
+                for (Session& sess : subj.sessions) {
+                    for (Recording& rec : sess.recordings) {
+                        for (ProjectFileRef& ref : rec.files) {
                             const std::string filePath = dirFilePath(inputDir, ref.path);
                             if (!ref.embed(fsPath(filePath))) {
                                 Log::warning("cannot read {}", filePath);
@@ -417,7 +417,7 @@ static int cmdPack(const std::string& inputDir, const std::string& outputPath, b
         }
 
         for (const std::string& subDirName : subDirs) {
-            MnaSubject subj;
+            Subject subj;
             subj.id = subDirName.starts_with("sub-") ? subDirName.substr(4) : subDirName;
 
             const std::string subDir = dirFilePath(rootDir, subDirName);
@@ -426,10 +426,10 @@ static int cmdPack(const std::string& inputDir, const std::string& outputPath, b
                 sesDirs.push_back(".");
 
             for (const std::string& sesDirName : sesDirs) {
-                MnaSession sess;
+                Session sess;
                 sess.id = sesDirName.starts_with("ses-") ? sesDirName.substr(4) : std::string("01");
 
-                MnaRecording rec;
+                Recording rec;
                 rec.id = "recording-01";
 
                 const std::string sesDir = dirFilePath(subDir, sesDirName);
@@ -440,14 +440,14 @@ static int cmdPack(const std::string& inputDir, const std::string& outputPath, b
 
                 for (const std::string& modDirName : modDirs) {
                     const std::string modDir = dirFilePath(sesDir, modDirName);
-                    MnaFileRole defaultRole = guessRoleFromBidsDir(modDirName);
+                    ProjectFileRole defaultRole = guessRoleFromBidsDir(modDirName);
 
                     const StringList files = entryList(modDir, false);
                     for (const std::string& fileName : files) {
-                        MnaFileRef ref;
+                        ProjectFileRef ref;
                         // Prefer file-name heuristic; fall back to directory-based guess
                         ref.role = guessRoleFromFileName(fileName);
-                        if (ref.role == MnaFileRole::Custom && defaultRole != MnaFileRole::Custom)
+                        if (ref.role == ProjectFileRole::Custom && defaultRole != ProjectFileRole::Custom)
                             ref.role = defaultRole;
 
                         const std::string absPath = dirFilePath(modDir, fileName);
@@ -494,11 +494,11 @@ static int cmdPack(const std::string& inputDir, const std::string& outputPath, b
 
 static int cmdConvert(const std::string& inputPath, const std::string& outputPath)
 {
-    std::optional<MnaProject> read = readProject(inputPath);
+    std::optional<Project> read = readProject(inputPath);
     if (!read) {
         return 1;
     }
-    MnaProject& proj = *read;
+    Project& proj = *read;
 
     const std::string outSuffix = to_lower(suffixOf(outputPath));
     const std::string inSuffix = to_lower(suffixOf(inputPath));
@@ -506,10 +506,10 @@ static int cmdConvert(const std::string& inputPath, const std::string& outputPat
     // When converting .mna → .mnx, embed file data automatically
     if (outSuffix == "mnx" && inSuffix == "mna") {
         const std::string projDir = absoluteDirOf(inputPath);
-        for (MnaSubject& subj : proj.subjects) {
-            for (MnaSession& sess : subj.sessions) {
-                for (MnaRecording& rec : sess.recordings) {
-                    for (MnaFileRef& ref : rec.files) {
+        for (Subject& subj : proj.subjects) {
+            for (Session& sess : subj.sessions) {
+                for (Recording& rec : sess.recordings) {
+                    for (ProjectFileRef& ref : rec.files) {
                         if (!ref.embedded) {
                             const std::string filePath = cleanPath(dirFilePath(projDir, ref.path));
                             if (ref.embed(fsPath(filePath))) {
@@ -528,10 +528,10 @@ static int cmdConvert(const std::string& inputPath, const std::string& outputPat
     // When converting .mnx → .mna, strip embedded data (files must be extracted first)
     if (outSuffix == "mna" && inSuffix == "mnx") {
         Log::info("  Note: embedded data will be dropped. Use 'extract' first to write files to disk.");
-        for (MnaSubject& subj : proj.subjects) {
-            for (MnaSession& sess : subj.sessions) {
-                for (MnaRecording& rec : sess.recordings) {
-                    for (MnaFileRef& ref : rec.files) {
+        for (Subject& subj : proj.subjects) {
+            for (Session& sess : subj.sessions) {
+                for (Recording& rec : sess.recordings) {
+                    for (ProjectFileRef& ref : rec.files) {
                         ref.embedded = false;
                         ref.data.clear();
                     }

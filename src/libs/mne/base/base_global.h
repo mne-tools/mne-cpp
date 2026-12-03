@@ -47,8 +47,8 @@
  * @namespace mne
  * @brief     MNE-CPP: reading, processing, source estimation and acquisition of MEG/EEG data in standard C++.
  *
- * Every library shares this namespace; the class names carry their library prefix (Info, BIDSChannel,
- * MnaProject, ...). The Qt-based display libraries live in @ref mne::viz::qt.
+ * Every library shares this namespace; a class is named for what it is and its name is unique across the SDK
+ * (Info, BIDSChannel, Project, ...). The Qt-based display libraries live in @ref mne::viz::qt.
  */
 namespace mne
 {

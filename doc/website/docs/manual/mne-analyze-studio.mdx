@@ -76,7 +76,7 @@ Studio.
    confirm the file is well-formed.
 3. Drop a **Run MNA Pipeline** node (`mne.skills.run_mna_graph`) and route the
    same `path` into its `project_path` input. Run it. The skill loads the
-   project, wraps `pipeline` into a transient `MnaGraph`, executes it via
+   project, wraps `pipeline` into a transient `PipelineGraph`, executes it via
    `GraphExecutor`, and reports `node_count: 4` plus the `result_keys`
    published by each filter node.
 
@@ -225,7 +225,7 @@ Executes the pipeline of an MNA project end-to-end.
     executor published during the run.
   - `node_count` (integer) — the number of nodes executed.
 - **Behaviour:** the project's `pipeline` list is wrapped into a transient
-  `MnaGraph`. If `MnaGraph::validate` fails the skill returns `status:
+  `PipelineGraph`. If `PipelineGraph::validate` fails the skill returns `status:
   "error"` with the validation messages; otherwise it reports
   `status: "completed"` together with the result summary above.
 

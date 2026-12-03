@@ -5,7 +5,7 @@ sidebar_label: "Engine"
 
 # Engine Library API
 
-The `mne_engine` library (namespace `mne`) runs what the other libraries describe and compute. It executes the analysis pipelines of an [MNA project](/docs/manual/mna-format) — an `MnaGraph` of [`mne_mna`](/docs/api/mna/) — against a registry of operation schemas, and it holds the stream nodes that apply the algorithms of `mne_dsp`, `mne_inv` and `mne_connectivity` to live data block by block. A computation on live data is named for what flows: `EvokedStream`, `CovarianceStream`, `HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`; a store for viewers is a buffer, `RawDisplayBuffer`. Algorithms that also run block by block keep their algorithm names and stay in `mne_dsp` (`OverlapAddFilter`, `TriggerEdge`, `IIRStreamFilter`).
+The `mne_engine` library (namespace `mne`) runs what the other libraries describe and compute. It executes the analysis pipelines of an [MNA project](/docs/manual/mna-format) — a `PipelineGraph` of [`mne_mna`](/docs/api/mna/) — against a registry of operation schemas, and it holds the stream nodes that apply the algorithms of `mne_dsp`, `mne_inv` and `mne_connectivity` to live data block by block. A computation on live data is named for what flows: `EvokedStream`, `CovarianceStream`, `HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`; a store for viewers is a buffer, `RawDisplayBuffer`. Algorithms that also run block by block keep their algorithm names and stay in `mne_dsp` (`OverlapAddFilter`, `TriggerEdge`, `IIRStreamFilter`).
 
 ```cmake
 target_link_libraries(my_app PRIVATE mne_engine)
@@ -21,7 +21,7 @@ Dependencies: `mne_base`, `mne_math`, `mne_core`, `mne_io`, `mne_mna`, `mne_fwd`
 
 | Class / Struct | Header | Description |
 |---|---|---|
-| `GraphExecutor` | `engine/graph_executor.h` | Validates and executes an `MnaGraph` in topological order (batch, incremental, single-node, stream) |
+| `GraphExecutor` | `engine/graph_executor.h` | Validates and executes a `PipelineGraph` in topological order (batch, incremental, single-node, stream) |
 | `OperationRegistry` | `engine/operation_registry.h` | Singleton catalog of operation schemas and implementations; checks graphs against them |
 | `OperationSchema` | `engine/operation_schema.h` | Declarative contract for an operation (ports, attributes, binding) |
 | `OperationSchemaPort` | `engine/operation_schema.h` | Port descriptor within an operation schema |
@@ -53,7 +53,7 @@ schema.binding     = "internal";
 schema.category    = "preprocessing";
 schema.description = "Apply a band-pass FIR filter";
 schema.library     = "mne_dsp";
-schema.input_ports.push_back({.name = "raw_input", .data_kind = mne::MnaDataKind::FiffRaw});
+schema.input_ports.push_back({.name = "raw_input", .data_kind = mne::PortDataKind::FiffRaw});
 schema.attributes.push_back({.name = "low_freq", .type = mne::OperationAttributeType::Double, .required = true,
                              .description = "Lower cutoff frequency in Hz"});
 ```
@@ -67,7 +67,7 @@ schema.attributes.push_back({.name = "low_freq", .type = mne::OperationAttribute
 | Member | Type | Description |
 |---|---|---|
 | `name` | `std::string` | Port name |
-| `data_kind` | `MnaDataKind` | Expected data kind |
+| `data_kind` | `PortDataKind` | Expected data kind |
 | `required` | `bool` | Must be connected? |
 | `description` | `std::string` | Human-readable description |
 
@@ -91,8 +91,8 @@ Singleton catalog of all registered operations:
 auto& registry = mne::OperationRegistry::instance();
 registry.register_op(schema);
 registry.register_op_func("dsp.band_pass_filter",
-                          [](const mne::MnaValues& inputs, const mne::JSONObject& attributes) {
-                              mne::MnaValues outputs;
+                          [](const mne::PortValues& inputs, const mne::JSONObject& attributes) {
+                              mne::PortValues outputs;
                               // ... std::any_cast the inputs, compute, fill outputs
                               return outputs;
                           });
@@ -148,7 +148,7 @@ mne::GraphExecutor::execute_incremental(graph, context);
 
 | Method | Description |
 |---|---|
-| `validate(graph)` | The structure of the graph (`MnaGraph::validate()`) and every node against its operation schema; empty if the graph can run |
+| `validate(graph)` | The structure of the graph (`PipelineGraph::validate()`) and every node against its operation schema; empty if the graph can run |
 | `execute(graph, inputs)` | Execute all nodes in topological order |
 | `execute_incremental(graph, context)` | Execute only dirty nodes and their dependents |
 | `execute_node(node, inputs)` | Execute a single node |
@@ -161,8 +161,8 @@ The execution context (`GraphExecutor::Context`) holds:
 
 | Member | Type | Description |
 |---|---|---|
-| `results` | `MnaValues` | `nodeId::portName` → data |
-| `graph_inputs` | `MnaValues` | Graph-level inputs populated before execution |
+| `results` | `PortValues` | `nodeId::portName` → data |
+| `graph_inputs` | `PortValues` | Graph-level inputs populated before execution |
 | `aborted_node` | `std::string` | Node whose failed `"error"` check stopped the run; empty if it ran to the end |
 
 ---

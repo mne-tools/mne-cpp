@@ -16,13 +16,13 @@
  * JSON/CBOR serialisers, the op-registry loader and the executor all
  * agree on the canonical spelling.
  *
- * @ref mne::MnaFileRole "MnaFileRole" classifies the semantic purpose of a file within a
+ * @ref mne::ProjectFileRole "ProjectFileRole" classifies the semantic purpose of a file within a
  * project (Raw, Forward, Inverse, Covariance, …) so a viewer can pick
- * the right reader without sniffing magic bytes. @ref mne::MnaDataKind "MnaDataKind"
+ * the right reader without sniffing magic bytes. @ref mne::PortDataKind "PortDataKind"
  * describes the runtime payload travelling through a graph port
  * (FiffRaw, Epochs, SourceEstimate, RealTimeStream, …) and is what
- * @ref mne::MnaGraph::validate "MnaGraph::validate" uses to reject incompatible connections.
- * @ref mne::MnaPortDirection "MnaPortDirection" and @ref mne::MnaNodeExecMode "MnaNodeExecMode" (Batch/Stream/Ipc/Script)
+ * @ref mne::PipelineGraph::validate "PipelineGraph::validate" uses to reject incompatible connections.
+ * @ref mne::PortDirection "PortDirection" and @ref mne::ExecutionMode "ExecutionMode" (Batch/Stream/Ipc/Script)
  * complete the surface needed by the graph executor.
  *
  * The to_string() / xxx_from_string() helpers are the single source of
@@ -30,7 +30,7 @@
  * snake_case from the JSON side) are accepted on read to keep the format
  * human-authorable.
  *
- * @ref mne::MnaValues "MnaValues" carries the run-time data between graph nodes.
+ * @ref mne::PortValues "PortValues" carries the run-time data between graph nodes.
  */
 
 #ifndef MNA_TYPES_H
@@ -66,7 +66,7 @@ namespace mne
 /**
  * Describes the role a file plays within an MNA project.
  */
-enum class MnaFileRole
+enum class ProjectFileRole
 {
     Raw,
     Forward,
@@ -90,7 +90,7 @@ enum class MnaFileRole
 /**
  * Describes the kind of data flowing through a graph port.
  */
-enum class MnaDataKind
+enum class PortDataKind
 {
     FiffRaw,        ///< Raw MEG/EEG data (FIFF format)
     Forward,        ///< Forward solution
@@ -114,7 +114,7 @@ enum class MnaDataKind
 /**
  * Direction of a port on a graph node.
  */
-enum class MnaPortDirection
+enum class PortDirection
 {
     Input,
     Output
@@ -125,7 +125,7 @@ enum class MnaPortDirection
 /**
  * Execution mode for a graph node.
  */
-enum class MnaNodeExecMode
+enum class ExecutionMode
 {
     Batch,  ///< Runs once on static file-based inputs (default)
     Stream, ///< Runs continuously on real-time data (MNE Scan mode)
@@ -140,7 +140,7 @@ enum class MnaNodeExecMode
  * Values are any C++ object, e.g. a std::shared_ptr<Raw>, a double or a std::string; read them with
  * std::any_cast.
  */
-using MnaValues = std::map<std::string, std::any, std::less<>>;
+using PortValues = std::map<std::string, std::any, std::less<>>;
 
 //=============================================================================================================
 // HELPER FUNCTIONS
@@ -151,35 +151,35 @@ using MnaValues = std::map<std::string, std::any, std::less<>>;
  *
  * @return Its name in MNA files, e.g. "source_estimate".
  */
-MNASHARED_EXPORT std::string_view to_string(MnaFileRole role);
+MNASHARED_EXPORT std::string_view to_string(ProjectFileRole role);
 
 /**
  * @param[in] text   A file role name.
  *
- * @return The file role, or MnaFileRole::Custom for an unknown name.
+ * @return The file role, or ProjectFileRole::Custom for an unknown name.
  */
-MNASHARED_EXPORT MnaFileRole file_role_from_string(std::string_view text);
+MNASHARED_EXPORT ProjectFileRole file_role_from_string(std::string_view text);
 
 /**
  * @param[in] kind   A data kind.
  *
  * @return Its name in op registries, e.g. "SourceEstimate".
  */
-MNASHARED_EXPORT std::string_view to_string(MnaDataKind kind);
+MNASHARED_EXPORT std::string_view to_string(PortDataKind kind);
 
 /**
  * @param[in] kind   A data kind.
  *
  * @return Its name in MNA files, e.g. "source_estimate".
  */
-MNASHARED_EXPORT std::string_view data_kind_key(MnaDataKind kind);
+MNASHARED_EXPORT std::string_view data_kind_key(PortDataKind kind);
 
 /**
  * @param[in] text   A data kind name in either spelling, e.g. "SourceEstimate" or "source_estimate".
  *
- * @return The data kind, or MnaDataKind::Custom for an unknown name.
+ * @return The data kind, or PortDataKind::Custom for an unknown name.
  */
-MNASHARED_EXPORT MnaDataKind data_kind_from_string(std::string_view text);
+MNASHARED_EXPORT PortDataKind data_kind_from_string(std::string_view text);
 
 } // namespace mne
 

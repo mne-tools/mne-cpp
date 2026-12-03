@@ -10,11 +10,11 @@
  * @date     May, 2026
  *
  * @brief    Tests that QMainWindow saveState/restoreState bytes round-trip through
- *           the MnaProject extras section (used by MNE Scan's project resume).
+ *           the Project extras section (used by MNE Scan's project resume).
  */
 
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
@@ -107,8 +107,8 @@ void TestProjectResumeLayout::layoutBlob_roundTripsThroughMnaExtras()
         delete w;
     }
 
-    // 2. Build a minimal MnaProject, stash the layout blob (base64) under ui.layout.MainWindow.
-    MnaProject proj;
+    // 2. Build a minimal Project, stash the layout blob (base64) under ui.layout.MainWindow.
+    Project proj;
     proj.name = "Synthetic";
 
     const std::string key = layoutKey(QStringLiteral("MainWindow")).toStdString();
@@ -119,7 +119,7 @@ void TestProjectResumeLayout::layoutBlob_roundTripsThroughMnaExtras()
     QVERIFY(MnaFile::write(proj, file));
 
     // 4. Reopen and read back through the same code path used by MNE Scan.
-    const MnaProject reloaded = MnaFile::read(file).value();
+    const Project reloaded = MnaFile::read(file).value();
     QVERIFY2(reloaded.extras.contains(key), (key + " missing; have: " + JSONDocument(reloaded.extras).to_json(JSONDocument::Compact)).c_str());
 
     const std::string_view restoredBase64 = reloaded.extras[key].to_string();

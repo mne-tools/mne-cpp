@@ -2417,7 +2417,7 @@ void MainWindow::updateRecentFilesMenu()
         action->setData(path);
         action->setToolTip(path);
         connect(action, &QAction::triggered, this, [this, path]() {
-            m_mnxProject = mne::MnaProject();
+            m_mnxProject = mne::Project();
             loadRawFile(path);
         });
     }
@@ -2701,7 +2701,7 @@ void MainWindow::openFile()
     auto fileContentReady = [&](const QString& fileName, const QByteArray& fileContent) {
         if (!fileName.isEmpty()) {
             // Reset loaded project so standalone files don't contaminate next save
-            m_mnxProject = mne::MnaProject();
+            m_mnxProject = mne::Project();
 
             if (m_qFileRaw.isOpen())
                 m_qFileRaw.close();
@@ -2780,7 +2780,7 @@ void MainWindow::openFile()
         return;
 
     // Reset loaded project so standalone files don't contaminate next save
-    m_mnxProject = mne::MnaProject();
+    m_mnxProject = mne::Project();
     loadRawFile(filename);
 #endif
 }
@@ -2798,12 +2798,12 @@ void MainWindow::openProject()
         return;
 
     // Read project via MNA library (handles both .mna JSON and .mnx CBOR)
-    mne::Expected<mne::MnaProject> read = mne::MnaFile::read(mne::path_from_utf8(filename.toStdString()));
+    mne::Expected<mne::Project> read = mne::MnaFile::read(mne::path_from_utf8(filename.toStdString()));
     if (!read) {
         QMessageBox::warning(this, tr("Open Project"), tr("Failed to open project:\n%1").arg(QString::fromUtf8(read.error().what())));
         return;
     }
-    mne::MnaProject& proj = *read;
+    mne::Project& proj = *read;
 
     // Extract embedded files to a temp directory;
     // resolve external paths relative to the project file.
@@ -2842,25 +2842,25 @@ void MainWindow::openProject()
                         continue;
 
                     switch (ref.role) {
-                        case mne::MnaFileRole::Raw:
+                        case mne::ProjectFileRole::Raw:
                             rawPath = filePath;
                             break;
-                        case mne::MnaFileRole::Event:
+                        case mne::ProjectFileRole::Event:
                             eventPath = filePath;
                             break;
-                        case mne::MnaFileRole::Annotation:
+                        case mne::ProjectFileRole::Annotation:
                             annotPath = filePath;
                             break;
-                        case mne::MnaFileRole::VirtualChannel:
+                        case mne::ProjectFileRole::VirtualChannel:
                             virtChanPath = filePath;
                             break;
-                        case mne::MnaFileRole::Evoked:
+                        case mne::ProjectFileRole::Evoked:
                             evokedPath = filePath;
                             break;
-                        case mne::MnaFileRole::Covariance:
+                        case mne::ProjectFileRole::Covariance:
                             covPath = filePath;
                             break;
-                        case mne::MnaFileRole::Inverse:
+                        case mne::ProjectFileRole::Inverse:
                             invPath = filePath;
                             break;
                         default:
@@ -2982,16 +2982,16 @@ void MainWindow::saveProject()
 
     // ── Enriching mode: start from loaded project to preserve foreign data ──
     // Roles that mne_browse owns and will replace with current state
-    static const std::set<mne::MnaFileRole> ownedRoles = {
-        mne::MnaFileRole::Raw,
-        mne::MnaFileRole::Event,
-        mne::MnaFileRole::Annotation,
-        mne::MnaFileRole::VirtualChannel,
-        mne::MnaFileRole::Evoked,
-        mne::MnaFileRole::Covariance,
-        mne::MnaFileRole::Inverse};
+    static const std::set<mne::ProjectFileRole> ownedRoles = {
+        mne::ProjectFileRole::Raw,
+        mne::ProjectFileRole::Event,
+        mne::ProjectFileRole::Annotation,
+        mne::ProjectFileRole::VirtualChannel,
+        mne::ProjectFileRole::Evoked,
+        mne::ProjectFileRole::Covariance,
+        mne::ProjectFileRole::Inverse};
 
-    mne::MnaProject proj;
+    mne::Project proj;
     const bool hasBase = !m_mnxProject.subjects.empty();
 
     if (hasBase) {
@@ -3002,7 +3002,7 @@ void MainWindow::saveProject()
         // Strip only our owned roles from the first recording; keep everything else
         if (!proj.subjects.empty() && !proj.subjects[0].sessions.empty() && !proj.subjects[0].sessions[0].recordings.empty()) {
             auto& files = proj.subjects[0].sessions[0].recordings[0].files;
-            std::erase_if(files, [](const mne::MnaFileRef& r) { return ownedRoles.contains(r.role); });
+            std::erase_if(files, [](const mne::ProjectFileRef& r) { return ownedRoles.contains(r.role); });
 
             // Re-serialize foreign embedded/external refs for the target format
             for (auto& ref : files) {
@@ -3029,9 +3029,9 @@ void MainWindow::saveProject()
         proj.name = QFileInfo(m_qFileRaw.fileName()).completeBaseName().toStdString();
         proj.description = "MNE Browse project";
 
-        mne::MnaSubject subj;
+        mne::Subject subj;
         subj.id = "sub-01";
-        mne::MnaSession sess;
+        mne::Session sess;
         sess.id = "ses-browse";
         sess.recordings.emplace_back().id = "rec-01";
         subj.sessions.push_back(std::move(sess));
@@ -3042,10 +3042,10 @@ void MainWindow::saveProject()
     auto& rec = proj.subjects[0].sessions[0].recordings[0];
 
     // Helper: add a file ref for an owned role
-    auto addFileRef = [&](const QString& filePath, mne::MnaFileRole role) {
+    auto addFileRef = [&](const QString& filePath, mne::ProjectFileRole role) {
         if (filePath.isEmpty() || !QFileInfo::exists(filePath))
             return;
-        mne::MnaFileRef ref;
+        mne::ProjectFileRef ref;
         ref.role = role;
         ref.format = QFileInfo(filePath).suffix().toStdString();
         ref.size_bytes = QFileInfo(filePath).size();
@@ -3068,13 +3068,13 @@ void MainWindow::saveProject()
         rec.files.push_back(std::move(ref));
     };
 
-    addFileRef(m_qFileRaw.fileName(), mne::MnaFileRole::Raw);
-    addFileRef(m_qEventFile.fileName(), mne::MnaFileRole::Event);
-    addFileRef(m_qAnnotationFile.fileName(), mne::MnaFileRole::Annotation);
-    addFileRef(m_qVirtualChannelFile.fileName(), mne::MnaFileRole::VirtualChannel);
-    addFileRef(m_qEvokedFile.fileName(), mne::MnaFileRole::Evoked);
-    addFileRef(m_qCovFile.fileName(), mne::MnaFileRole::Covariance);
-    addFileRef(m_qInverseOperatorFile.fileName(), mne::MnaFileRole::Inverse);
+    addFileRef(m_qFileRaw.fileName(), mne::ProjectFileRole::Raw);
+    addFileRef(m_qEventFile.fileName(), mne::ProjectFileRole::Event);
+    addFileRef(m_qAnnotationFile.fileName(), mne::ProjectFileRole::Annotation);
+    addFileRef(m_qVirtualChannelFile.fileName(), mne::ProjectFileRole::VirtualChannel);
+    addFileRef(m_qEvokedFile.fileName(), mne::ProjectFileRole::Evoked);
+    addFileRef(m_qCovFile.fileName(), mne::ProjectFileRole::Covariance);
+    addFileRef(m_qInverseOperatorFile.fileName(), mne::ProjectFileRole::Inverse);
 
     if (const mne::Expected<void> written = mne::MnaFile::write(proj, mne::path_from_utf8(filename.toStdString())); !written) {
         QMessageBox::warning(this, tr("Save Project"), tr("Failed to write project:\n%1").arg(QString::fromUtf8(written.error().what())));
@@ -4385,7 +4385,7 @@ void MainWindow::applyCommandLineOptions(const QString& rawFile,
         if (!QFile::exists(rawFile)) {
             mne::Log::warning("[mne_browse] --raw: file not found: {}", rawFile.toStdString());
         } else {
-            m_mnxProject = mne::MnaProject();
+            m_mnxProject = mne::Project();
             loadRawFile(rawFile);
         }
     }
@@ -4525,7 +4525,7 @@ void MainWindow::dropEvent(QDropEvent* event)
         const QString path = url.toLocalFile();
         if (path.endsWith(".fif", Qt::CaseInsensitive) ||
             path.endsWith(".fiff", Qt::CaseInsensitive)) {
-            m_mnxProject = mne::MnaProject();
+            m_mnxProject = mne::Project();
             loadRawFile(path);
             return;
         }

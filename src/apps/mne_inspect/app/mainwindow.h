@@ -21,7 +21,7 @@
 #include "plugins/mri_slices/mri_slices.h"
 #include "pickreadoutmodel.h"
 #include <mne/mna/mna_types.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include "inspect_project.h"
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 
@@ -185,7 +185,7 @@ private:
     /**
      * Unload data of the given role from the 3D scene.
      */
-    void unloadFileFromScene(mne::MnaFileRole role, const QString& path = QString());
+    void unloadFileFromScene(mne::ProjectFileRole role, const QString& path = QString());
 
     /**
      * Handle close event — save settings before closing.
@@ -408,11 +408,11 @@ private:
     QElapsedTimer m_playbackClock; //!< Wall-clock for measuring actual elapsed time
     double m_stcStepAccum = 0.0;   //!< Fractional sample accumulator
 
-    // Loaded file tracking for MNA export (path → MnaFileRole int)
+    // Loaded file tracking for MNA export (path → ProjectFileRole int)
     QList<QPair<QString, int>> m_loadedFiles;
 
     // Loaded MNA project preserved for enriching round-trip saves
-    mne::MnaProject m_loadedMnaProject;
+    mne::Project m_loadedMnaProject;
 
     // Sync state
     bool m_isSyncing = false;

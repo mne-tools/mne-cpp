@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_file_ref.cpp
+ * @file     project_file_ref.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaFileRef, including base64 framing of embedded payloads and preservation of unknown keys in @c extras.
+ * @brief    JSON and CBOR codecs for @ref ProjectFileRef, including base64 framing of embedded payloads and preservation of unknown keys in @c extras.
  *
  * The implementation is symmetric: every field declared in the
  * struct round-trips losslessly through both the JSON and CBOR
@@ -22,9 +22,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_file_ref.h"
+#include "project_file_ref.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 #include <mne/base/byte_stream.h>
 #include <mne/base/string_utils.h>
@@ -43,7 +43,7 @@ namespace
 {
 
 /** @return The JSON form without the embedded data. */
-JSONObject metadata(const MnaFileRef& ref)
+JSONObject metadata(const ProjectFileRef& ref)
 {
     JSONObject json = ref.extras;
     json["role"] = to_string(ref.role);
@@ -56,9 +56,9 @@ JSONObject metadata(const MnaFileRef& ref)
 }
 
 /** @return The reference described by @p json, without the embedded data. */
-MnaFileRef from_metadata(const JSONObject& json)
+ProjectFileRef from_metadata(const JSONObject& json)
 {
-    MnaFileRef ref;
+    ProjectFileRef ref;
     ref.role = file_role_from_string(json["role"].to_string());
     ref.path = json["path"].to_std_string();
     ref.sha256 = json["sha256"].to_std_string();
@@ -75,7 +75,7 @@ MnaFileRef from_metadata(const JSONObject& json)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaFileRef::to_json() const
+JSONObject ProjectFileRef::to_json() const
 {
     JSONObject json = metadata(*this);
     if (embedded && !data.empty()) {
@@ -86,9 +86,9 @@ JSONObject MnaFileRef::to_json() const
 
 //=============================================================================================================
 
-MnaFileRef MnaFileRef::from_json(const JSONObject& json)
+ProjectFileRef ProjectFileRef::from_json(const JSONObject& json)
 {
-    MnaFileRef ref = from_metadata(json);
+    ProjectFileRef ref = from_metadata(json);
     if (ref.embedded) {
         ref.data = from_base64(json["data"].to_string()).value_or(std::vector<std::byte>{});
     }
@@ -97,7 +97,7 @@ MnaFileRef MnaFileRef::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaFileRef::to_cbor() const
+CBORMap ProjectFileRef::to_cbor() const
 {
     CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     if (embedded && !data.empty()) {
@@ -108,9 +108,9 @@ CBORMap MnaFileRef::to_cbor() const
 
 //=============================================================================================================
 
-MnaFileRef MnaFileRef::from_cbor(const CBORMap& cbor)
+ProjectFileRef ProjectFileRef::from_cbor(const CBORMap& cbor)
 {
-    MnaFileRef ref = from_metadata(cbor.to_json_object({"data"})); // the payload stays binary
+    ProjectFileRef ref = from_metadata(cbor.to_json_object({"data"})); // the payload stays binary
     if (ref.embedded) {
         ref.data = cbor["data"].to_byte_array();
     }
@@ -119,7 +119,7 @@ MnaFileRef MnaFileRef::from_cbor(const CBORMap& cbor)
 
 //=============================================================================================================
 
-Expected<void> MnaFileRef::embed(const std::filesystem::path& file)
+Expected<void> ProjectFileRef::embed(const std::filesystem::path& file)
 {
     Expected<std::vector<std::byte>> bytes = read_file_bytes(file);
     if (!bytes) {
@@ -133,7 +133,7 @@ Expected<void> MnaFileRef::embed(const std::filesystem::path& file)
 
 //=============================================================================================================
 
-Expected<void> MnaFileRef::extract(const std::filesystem::path& file)
+Expected<void> ProjectFileRef::extract(const std::filesystem::path& file)
 {
     if (Expected<void> written = write_file_bytes(file, data); !written) {
         return written;

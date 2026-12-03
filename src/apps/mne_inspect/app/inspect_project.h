@@ -18,7 +18,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 #include <mne/mna/mna_types.h>
 
 //=============================================================================================================
@@ -44,8 +44,8 @@ namespace MNEINSPECT
  */
 struct LoadedFile
 {
-    std::string path;                                 /**< Absolute path, UTF-8. */
-    mne::MnaFileRole role = mne::MnaFileRole::Custom; /**< Role of the file. */
+    std::string path;                                         /**< Absolute path, UTF-8. */
+    mne::ProjectFileRole role = mne::ProjectFileRole::Custom; /**< Role of the file. */
 };
 
 //=============================================================================================================
@@ -56,10 +56,10 @@ struct LoadedFile
  */
 struct ProjectFile
 {
-    std::string path;                                 /**< Path to load, UTF-8: extracted or resolved. */
-    std::string refPath;                              /**< The path as the project names it. */
-    std::string subjectId;                            /**< Subject the file belongs to. */
-    mne::MnaFileRole role = mne::MnaFileRole::Custom; /**< Role of the file. */
+    std::string path;                                         /**< Path to load, UTF-8: extracted or resolved. */
+    std::string refPath;                                      /**< The path as the project names it. */
+    std::string subjectId;                                    /**< Subject the file belongs to. */
+    mne::ProjectFileRole role = mne::ProjectFileRole::Custom; /**< Role of the file. */
 };
 
 //=============================================================================================================
@@ -95,7 +95,7 @@ SurfaceKind surfaceKindOf(const std::string& fileName);
  *
  * @since 3.0.0
  */
-std::string bidsRelativePath(const std::string& subjectId, const std::string& sessionId, mne::MnaFileRole role, const std::string& filePath);
+std::string bidsRelativePath(const std::string& subjectId, const std::string& sessionId, mne::ProjectFileRole role, const std::string& filePath);
 
 //=============================================================================================================
 /**
@@ -106,7 +106,7 @@ std::string bidsRelativePath(const std::string& subjectId, const std::string& se
  *
  * @since 3.0.0
  */
-std::filesystem::path extractionRoot(const mne::MnaProject& project);
+std::filesystem::path extractionRoot(const mne::Project& project);
 
 //=============================================================================================================
 /**
@@ -123,7 +123,7 @@ std::filesystem::path extractionRoot(const mne::MnaProject& project);
  *
  * @since 3.0.0
  */
-std::vector<ProjectFile> resolveProjectFiles(mne::MnaProject& project, const std::filesystem::path& projectFile, const std::filesystem::path& extractRoot);
+std::vector<ProjectFile> resolveProjectFiles(mne::Project& project, const std::filesystem::path& projectFile, const std::filesystem::path& extractRoot);
 
 //=============================================================================================================
 /**
@@ -141,10 +141,10 @@ std::vector<ProjectFile> resolveProjectFiles(mne::MnaProject& project, const std
  *
  * @since 3.0.0
  */
-mne::MnaProject buildExportProject(const mne::MnaProject& loaded,
-                                   const std::vector<LoadedFile>& files,
-                                   const std::filesystem::path& projectFile,
-                                   bool embed);
+mne::Project buildExportProject(const mne::Project& loaded,
+                                const std::vector<LoadedFile>& files,
+                                const std::filesystem::path& projectFile,
+                                bool embed);
 
 } // namespace MNEINSPECT
 

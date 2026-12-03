@@ -19,9 +19,9 @@
 #include <mne/base/log.h>
 #include "pluginscenemanager.h"
 
-#include <mne/mna/mna_graph.h>
-#include <mne/mna/mna_node.h>
-#include <mne/mna/mna_port.h>
+#include <mne/mna/pipeline_graph.h>
+#include <mne/mna/pipeline_node.h>
+#include <mne/mna/pipeline_port.h>
 #include <mne/mna/mna_types.h>
 #include "mna_scan_types.h"
 
@@ -37,7 +37,7 @@ using namespace mne::scan;
 
 PluginSceneManager::PluginSceneManager(QObject* parent)
 : QObject(parent)
-, m_pPipelineGraph(std::make_unique<mne::MnaGraph>())
+, m_pPipelineGraph(std::make_unique<mne::PipelineGraph>())
 {
 }
 
@@ -196,17 +196,17 @@ void PluginSceneManager::stopNonSensorPlugins()
 }
 
 //=============================================================================================================
-// MnaGraph management
+// PipelineGraph management
 //=============================================================================================================
 
-mne::MnaGraph& PluginSceneManager::pipelineGraph()
+mne::PipelineGraph& PluginSceneManager::pipelineGraph()
 {
     return *m_pPipelineGraph;
 }
 
 //=============================================================================================================
 
-const mne::MnaGraph& PluginSceneManager::pipelineGraph() const
+const mne::PipelineGraph& PluginSceneManager::pipelineGraph() const
 {
     return *m_pPipelineGraph;
 }
@@ -215,10 +215,10 @@ const mne::MnaGraph& PluginSceneManager::pipelineGraph() const
 
 void PluginSceneManager::addGraphNode(const AbstractPlugin::SPtr& pPlugin, qreal guiX, qreal guiY)
 {
-    mne::MnaNode node;
+    mne::PipelineNode node;
     node.id = pPlugin->getName().toStdString();
     node.op_type = node.id;
-    node.exec_mode = mne::MnaNodeExecMode::Stream;
+    node.exec_mode = mne::ExecutionMode::Stream;
     node.dirty = true;
 
     node.attributes = toNodeAttributes(pPlugin->getAttributes());
@@ -227,20 +227,20 @@ void PluginSceneManager::addGraphNode(const AbstractPlugin::SPtr& pPlugin, qreal
 
     // Build output ports from plugin output connectors
     for (int i = 0; i < pPlugin->getOutputConnectors().size(); ++i) {
-        mne::MnaPort outPort;
+        mne::PipelinePort outPort;
         outPort.name = pPlugin->getOutputConnectors()[i]->getName().toStdString();
-        outPort.direction = mne::MnaPortDirection::Output;
-        outPort.data_kind = connectorDataTypeToMnaDataKind(
+        outPort.direction = mne::PortDirection::Output;
+        outPort.data_kind = connectorDataTypeToPortDataKind(
             PluginConnectorConnection::getDataType(pPlugin->getOutputConnectors()[i]));
         node.outputs.push_back(outPort);
     }
 
     // Build input ports from plugin input connectors
     for (int i = 0; i < pPlugin->getInputConnectors().size(); ++i) {
-        mne::MnaPort inPort;
+        mne::PipelinePort inPort;
         inPort.name = pPlugin->getInputConnectors()[i]->getName().toStdString();
-        inPort.direction = mne::MnaPortDirection::Input;
-        inPort.data_kind = connectorDataTypeToMnaDataKind(
+        inPort.direction = mne::PortDirection::Input;
+        inPort.data_kind = connectorDataTypeToPortDataKind(
             PluginConnectorConnection::getDataType(pPlugin->getInputConnectors()[i]));
         node.inputs.push_back(inPort);
     }
@@ -263,13 +263,13 @@ void PluginSceneManager::connectGraphNodes(const AbstractPlugin::SPtr& pSender,
     // Find matching output→input ports by data kind
     const std::string sender = pSender->getName().toStdString();
     const std::string receiver = pReceiver->getName().toStdString();
-    const mne::MnaNode* srcNode = m_pPipelineGraph->find_node(sender);
-    const mne::MnaNode* dstNode = m_pPipelineGraph->find_node(receiver);
+    const mne::PipelineNode* srcNode = m_pPipelineGraph->find_node(sender);
+    const mne::PipelineNode* dstNode = m_pPipelineGraph->find_node(receiver);
     if (!srcNode || !dstNode) {
         return;
     }
-    for (const mne::MnaPort& outPort : srcNode->outputs) {
-        for (const mne::MnaPort& inPort : dstNode->inputs) {
+    for (const mne::PipelinePort& outPort : srcNode->outputs) {
+        for (const mne::PipelinePort& inPort : dstNode->inputs) {
             if (inPort.data_kind == outPort.data_kind && inPort.source_node_id.empty()) {
                 m_pPipelineGraph->connect(sender, outPort.name, receiver, inPort.name);
                 return;
@@ -283,7 +283,7 @@ void PluginSceneManager::connectGraphNodes(const AbstractPlugin::SPtr& pSender,
 void PluginSceneManager::updateGraphNodePosition(const AbstractPlugin::SPtr& pPlugin,
                                                  qreal guiX, qreal guiY)
 {
-    if (mne::MnaNode* n = m_pPipelineGraph->find_node(pPlugin->getName().toStdString())) {
+    if (mne::PipelineNode* n = m_pPipelineGraph->find_node(pPlugin->getName().toStdString())) {
         n->attributes["gui_x"] = guiX;
         n->attributes["gui_y"] = guiY;
     }
@@ -294,7 +294,7 @@ void PluginSceneManager::updateGraphNodePosition(const AbstractPlugin::SPtr& pPl
 void PluginSceneManager::refreshGraphNodeAttributes()
 {
     for (const auto& pPlugin : m_pluginList) {
-        mne::MnaNode* node = m_pPipelineGraph->find_node(pPlugin->getName().toStdString());
+        mne::PipelineNode* node = m_pPipelineGraph->find_node(pPlugin->getName().toStdString());
         if (!node)
             continue;
         for (const auto& [key, value] : toNodeAttributes(pPlugin->getAttributes()))

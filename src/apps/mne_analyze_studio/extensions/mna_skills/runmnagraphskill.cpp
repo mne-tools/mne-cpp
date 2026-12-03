@@ -12,8 +12,8 @@
  * @brief    RunMnaGraphSkill implementation.
  *
  *           Executes the pipeline of an MNA project. The project is loaded
- *           from disk, its `pipeline` list (List<MnaNode>) is wrapped into a
- *           transient `MnaGraph`, and `GraphExecutor::execute` is called.
+ *           from disk, its `pipeline` list (List<PipelineNode>) is wrapped into a
+ *           transient `PipelineGraph`, and `GraphExecutor::execute` is called.
  *           The produced result keys are reported back into the workflow
  *           graph as a JSON summary so downstream Studio steps can branch
  *           on success/failure.
@@ -23,10 +23,10 @@
 
 #include <workflowgraph.h>
 
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 #include <mne/engine/graph_executor.h>
 #include <mne/mna/mna_file.h>
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 
 #include <mne/base/json.h>
 #include <mne/base/string_utils.h>
@@ -96,7 +96,7 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
             {"message", QStringLiteral("Run MNA node `%1`: project `%2` not found.").arg(nodeState.uid, path)}};
     }
 
-    Expected<MnaProject> read = MnaFile::read(path_from_utf8(path.toStdString()));
+    Expected<Project> read = MnaFile::read(path_from_utf8(path.toStdString()));
     if (!read) {
         return QJsonObject{
             {"status", "error"},
@@ -104,8 +104,8 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
     }
 
     // Wrap the project pipeline into a transient graph for the executor.
-    MnaGraph graph;
-    for (MnaNode& node : read->pipeline) {
+    PipelineGraph graph;
+    for (PipelineNode& node : read->pipeline) {
         graph.add_node(std::move(node));
     }
 
@@ -121,7 +121,7 @@ QJsonObject RunMnaGraphSkill::executeSkill(const WorkflowNode& nodeState)
     }
 
     const QByteArray inputsJson = QJsonDocument(nodeState.parameters.value("graph_inputs").toObject()).toJson(QJsonDocument::Compact);
-    MnaValues graphInputs;
+    PortValues graphInputs;
     const JSONDocument inputsDocument = JSONDocument::from_json(inputsJson.toStdString());
     for (const auto& [key, value] : inputsDocument.object()) {
         graphInputs.emplace(key, value);

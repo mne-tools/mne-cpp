@@ -54,7 +54,8 @@ without aliases or forwarding headers, and the release notes list every change.
   A specialisation is a compound with the base type first (`RawEDF`, `EpochsTFR`,
   `VolSourceEstimate`). A prefix is used only where it is the real name of a format,
   standard or tool: `FIFFStream`, `EDFReader`, `BIDSPath`, `LSLStreamInlet`,
-  `FreeSurferSurface`, `MnaFile` (reads and writes the `.mna` project format).
+  `FreeSurferSurface`, `MnaFile` (reads and writes the `.mna` project format; the
+  document it holds is named by meaning: `Project`, `PipelineGraph`, `PipelineNode`).
   Acronyms are written in capitals, as MNE-Python does (`ICA`, `LCMV`, `HPI`, `BEM`,
   `FIFF`, `JSON`, `TCP`), with MNE-Python's own spelling where it has one (`SPoC`,
   `MxNE`, `NIfTI`). Live data is a stream named by what flows (`SampleStream` from a
@@ -304,6 +305,7 @@ changes (headers under `mne/`, one namespace `mne`), so users migrate once:
 | `mne_mne`, `<mne/mne/...>`, `MNE*` classes | `core`, `fwd`, `inv`, `channels` and `io`, renamed as listed above |
 | `dsp/rt`, `RtAveraging`, `RtCov`, `RtHpi`, `RtInvOp`, `RtNoise`, `RtConnectivity`, `RtRawDisplay` | `engine`, `<mne/engine/nodes/...>`, `EvokedStream`, `CovarianceStream`, `HeadPositionStream`, `SourceEstimateStream`, `NoisePSDStream`, `ConnectivityStream`, `RawDisplayBuffer` |
 | `MnaGraphExecutor`, `MnaOpRegistry`, `MnaOpSchema`, `MnaRegistryLoader` in `<mne/mna/...>` | `GraphExecutor`, `OperationRegistry`, `OperationSchema`, `RegistryLoader` in `<mne/engine/...>` |
+| `MnaProject`, `MnaSubject`, `MnaSession`, `MnaRecording`, `MnaFileRef`, `MnaGraph`, `MnaNode`, `MnaPort`, `MnaParamTree`, `MnaParamBinding`, `MnaScript`, `MnaVerification`, … in `<mne/mna/mna_*.h>` | `Project`, `Subject`, `Session`, `Recording`, `ProjectFileRef`, `PipelineGraph`, `PipelineNode`, `PipelinePort`, `ParameterTree`, `ParameterBinding`, `PipelineScript`, `ProjectVerification`, … in `<mne/mna/project.h>`, `<mne/mna/pipeline_graph.h>`, …; only `MnaFile` keeps the name of the format |
 | `MNE-CPP::mne_<name>` | `MNE-CPP::<name>` |
 | Free functions in camel case (`registerBrainAmpScheme()`) | snake case (`register_brainamp_scheme()`) |
 

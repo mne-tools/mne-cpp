@@ -28,7 +28,7 @@
 
 namespace mne
 {
-class MnaGraph;
+class PipelineGraph;
 }
 
 //=============================================================================================================
@@ -137,15 +137,15 @@ public:
 
     //=========================================================================================================
     /**
-     * Returns a reference to the pipeline MnaGraph.
+     * Returns a reference to the pipeline PipelineGraph.
      * The graph mirrors the current plugin/connection state.
      */
-    mne::MnaGraph& pipelineGraph();
+    mne::PipelineGraph& pipelineGraph();
 
     /**
-     * Returns a const reference to the pipeline MnaGraph.
+     * Returns a const reference to the pipeline PipelineGraph.
      */
-    const mne::MnaGraph& pipelineGraph() const;
+    const mne::PipelineGraph& pipelineGraph() const;
 
     //=========================================================================================================
     /**
@@ -197,8 +197,8 @@ private:
      */
     void stopNonSensorPlugins();
 
-    PluginList m_pluginList;                         /**< List of plugins associated with this set. */
-    std::unique_ptr<mne::MnaGraph> m_pPipelineGraph; /**< MNA graph mirroring the plugin scene. */
+    PluginList m_pluginList;                              /**< List of plugins associated with this set. */
+    std::unique_ptr<mne::PipelineGraph> m_pPipelineGraph; /**< MNA graph mirroring the plugin scene. */
 };
 
 //=============================================================================================================

@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_subject.cpp
+ * @file     subject.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaSubject — subject id, FreeSurfer @c $SUBJECTS_DIR link, ordered session list and forward-compatible @c extras.
+ * @brief    JSON and CBOR codecs for @ref Subject — subject id, FreeSurfer @c $SUBJECTS_DIR link, ordered session list and forward-compatible @c extras.
  *
- * The implementation walks the @ref MnaSession list with the
+ * The implementation walks the @ref Session list with the
  * matching session codec and emits @c freesurfer_dir as a relative
  * POSIX path so projects remain portable between hosts. Any
  * subject-level fields not recognised by this build — demographics,
@@ -21,9 +21,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_subject.h"
+#include "subject.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -39,7 +39,7 @@ namespace
 {
 
 /** @return The JSON form without the sessions, which differ between JSON and CBOR. */
-JSONObject metadata(const MnaSubject& item)
+JSONObject metadata(const Subject& item)
 {
     JSONObject json = item.extras;
     json["id"] = item.id;
@@ -48,9 +48,9 @@ JSONObject metadata(const MnaSubject& item)
 }
 
 /** @return The subject described by @p json, without the sessions. */
-MnaSubject from_metadata(const JSONObject& json)
+Subject from_metadata(const JSONObject& json)
 {
-    MnaSubject item;
+    Subject item;
     item.id = json["id"].to_std_string();
     item.freesurfer_dir = json["freesurfer_dir"].to_std_string();
     item.extras = json.without({"id", "freesurfer_dir", "sessions"});
@@ -63,7 +63,7 @@ MnaSubject from_metadata(const JSONObject& json)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaSubject::to_json() const
+JSONObject Subject::to_json() const
 {
     JSONObject json = metadata(*this);
     json["sessions"] = detail::to_json_array(sessions);
@@ -72,16 +72,16 @@ JSONObject MnaSubject::to_json() const
 
 //=============================================================================================================
 
-MnaSubject MnaSubject::from_json(const JSONObject& json)
+Subject Subject::from_json(const JSONObject& json)
 {
-    MnaSubject item = from_metadata(json);
-    item.sessions = detail::from_json_array<MnaSession>(json["sessions"]);
+    Subject item = from_metadata(json);
+    item.sessions = detail::from_json_array<Session>(json["sessions"]);
     return item;
 }
 
 //=============================================================================================================
 
-CBORMap MnaSubject::to_cbor() const
+CBORMap Subject::to_cbor() const
 {
     CBORMap cbor = CBORMap::from_json_object(metadata(*this));
     cbor.insert("sessions", detail::to_cbor_array(sessions));
@@ -90,9 +90,9 @@ CBORMap MnaSubject::to_cbor() const
 
 //=============================================================================================================
 
-MnaSubject MnaSubject::from_cbor(const CBORMap& cbor)
+Subject Subject::from_cbor(const CBORMap& cbor)
 {
-    MnaSubject item = from_metadata(cbor.to_json_object({"sessions"}));
-    item.sessions = detail::from_cbor_array<MnaSession>(cbor["sessions"]);
+    Subject item = from_metadata(cbor.to_json_object({"sessions"}));
+    item.sessions = detail::from_cbor_array<Session>(cbor["sessions"]);
     return item;
 }

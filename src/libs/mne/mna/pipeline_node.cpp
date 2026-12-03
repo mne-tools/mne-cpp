@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_node.cpp
+ * @file     pipeline_node.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    JSON and CBOR codecs for @ref MnaNode covering ports, attributes, IPC/Script configuration, verification, provenance and execution metadata.
+ * @brief    JSON and CBOR codecs for @ref PipelineNode covering ports, attributes, IPC/Script configuration, verification, provenance and execution metadata.
  *
  * The implementation serialises every field declared in
- * @ref mna_node.h and routes nested structs through their own
- * codecs (@ref MnaPort, @ref MnaScript, @ref MnaVerification),
+ * @ref pipeline_node.h and routes nested structs through their own
+ * codecs (@ref PipelinePort, @ref PipelineScript, @ref ProjectVerification),
  * which keeps the per-node payload self-describing. The
- * @ref MnaNodeExecMode enum is encoded as a stable lowercase
+ * @ref ExecutionMode enum is encoded as a stable lowercase
  * string (@c batch / @c stream / @c ipc / @c script) so manual
  * edits to a @c .mna file remain readable. Conditional fields
  * (IPC parameters when @c exec_mode == @c Ipc, script body when
@@ -26,9 +26,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_node.h"
+#include "pipeline_node.h"
 
-#include "mna_codec.h"
+#include "detail/struct_codec.h"
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -43,30 +43,30 @@ using namespace mne;
 namespace
 {
 
-std::string_view execModeToString(MnaNodeExecMode mode)
+std::string_view execModeToString(ExecutionMode mode)
 {
     switch (mode) {
-        case MnaNodeExecMode::Batch:
+        case ExecutionMode::Batch:
             return "batch";
-        case MnaNodeExecMode::Stream:
+        case ExecutionMode::Stream:
             return "stream";
-        case MnaNodeExecMode::Ipc:
+        case ExecutionMode::Ipc:
             return "ipc";
-        case MnaNodeExecMode::Script:
+        case ExecutionMode::Script:
             return "script";
     }
     return "batch";
 }
 
-MnaNodeExecMode execModeFromString(std::string_view text)
+ExecutionMode execModeFromString(std::string_view text)
 {
     if (text == "stream")
-        return MnaNodeExecMode::Stream;
+        return ExecutionMode::Stream;
     if (text == "ipc")
-        return MnaNodeExecMode::Ipc;
+        return ExecutionMode::Ipc;
     if (text == "script")
-        return MnaNodeExecMode::Script;
-    return MnaNodeExecMode::Batch;
+        return ExecutionMode::Script;
+    return ExecutionMode::Batch;
 }
 
 } // namespace
@@ -75,7 +75,7 @@ MnaNodeExecMode execModeFromString(std::string_view text)
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-JSONObject MnaNode::to_json() const
+JSONObject PipelineNode::to_json() const
 {
     JSONObject json = extras;
     json["id"] = id;
@@ -85,13 +85,13 @@ JSONObject MnaNode::to_json() const
     json["inputs"] = detail::to_json_array(inputs);
     json["outputs"] = detail::to_json_array(outputs);
 
-    if (exec_mode == MnaNodeExecMode::Ipc) {
+    if (exec_mode == ExecutionMode::Ipc) {
         json["ipc_command"] = ipc_command;
         json["ipc_args"] = JSONArray::from_string_list(ipc_args);
         json["ipc_work_dir"] = ipc_work_dir;
         json["ipc_transport"] = ipc_transport;
     }
-    if (exec_mode == MnaNodeExecMode::Script) {
+    if (exec_mode == ExecutionMode::Script) {
         json["script"] = script.to_json();
     }
     if (JSONObject verificationJson = verification.to_json(); !verificationJson.empty()) {
@@ -107,24 +107,24 @@ JSONObject MnaNode::to_json() const
 
 //=============================================================================================================
 
-MnaNode MnaNode::from_json(const JSONObject& json)
+PipelineNode PipelineNode::from_json(const JSONObject& json)
 {
-    MnaNode node;
+    PipelineNode node;
     node.id = json["id"].to_std_string();
     node.op_type = json["op_type"].to_std_string();
     node.exec_mode = execModeFromString(json["exec_mode"].to_string());
     node.attributes = json["attributes"].to_object();
-    node.inputs = detail::from_json_array<MnaPort>(json["inputs"]);
-    node.outputs = detail::from_json_array<MnaPort>(json["outputs"]);
+    node.inputs = detail::from_json_array<PipelinePort>(json["inputs"]);
+    node.outputs = detail::from_json_array<PipelinePort>(json["outputs"]);
     node.ipc_command = json["ipc_command"].to_std_string();
     node.ipc_args = json["ipc_args"].to_array().to_string_list();
     node.ipc_work_dir = json["ipc_work_dir"].to_std_string();
     node.ipc_transport = json["ipc_transport"].to_std_string();
     if (json.contains("script")) {
-        node.script = MnaScript::from_json(json["script"].to_object());
+        node.script = PipelineScript::from_json(json["script"].to_object());
     }
     if (json.contains("verification")) {
-        node.verification = MnaVerification::from_json(json["verification"].to_object());
+        node.verification = ProjectVerification::from_json(json["verification"].to_object());
     }
     node.tool_version = json["tool_version"].to_std_string();
     node.executed_at = parse_iso8601(json["executed_at"].to_string());
@@ -137,14 +137,14 @@ MnaNode MnaNode::from_json(const JSONObject& json)
 
 //=============================================================================================================
 
-CBORMap MnaNode::to_cbor() const
+CBORMap PipelineNode::to_cbor() const
 {
     return detail::to_cbor_via_json(*this);
 }
 
 //=============================================================================================================
 
-MnaNode MnaNode::from_cbor(const CBORMap& cbor)
+PipelineNode PipelineNode::from_cbor(const CBORMap& cbor)
 {
     return from_json(cbor.to_json_object());
 }

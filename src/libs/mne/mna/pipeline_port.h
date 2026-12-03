@@ -3,19 +3,19 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_port.h
+ * @file     pipeline_port.h
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Typed input or output slot on a graph node — carries an @ref mne::MnaDataKind "MnaDataKind", an upstream link, an optional real-time stream binding and a cached-result reference.
+ * @brief    Typed input or output slot on a graph node — carries an @ref mne::PortDataKind "PortDataKind", an upstream link, an optional real-time stream binding and a cached-result reference.
  *
- * @ref mne::MnaPort is the unit of connectivity in an MNA graph: every
- * data hand-off from one @ref mne::MnaNode to another goes through a
+ * @ref mne::PipelinePort is the unit of connectivity in an MNA graph: every
+ * data hand-off from one @ref mne::PipelineNode to another goes through a
  * named, typed port pair, never an anonymous string. Input ports
  * carry an explicit @c source_node_id / @c source_port_name pointing at
- * the producing output, which is what @c mne::MnaGraph::topological_sort "MnaGraph::topological_sort"
- * and @ref mne::MnaGraph::validate "MnaGraph::validate" rely on to detect cycles and reject
- * mismatched @ref mne::MnaDataKind "MnaDataKind" connections at edit time.
+ * the producing output, which is what @c mne::PipelineGraph::topological_sort "PipelineGraph::topological_sort"
+ * and @ref mne::PipelineGraph::validate "PipelineGraph::validate" rely on to detect cycles and reject
+ * mismatched @ref mne::PortDataKind "PortDataKind" connections at edit time.
  *
  * When a port participates in a streaming pipeline (e.g. MNE Scan),
  * @c stream_protocol selects the transport — @c fiff-rt, @c lsl,
@@ -27,8 +27,8 @@
  * compatible attributes a newer registry may attach.
  */
 
-#ifndef MNA_PORT_H
-#define MNA_PORT_H
+#ifndef MNA_PIPELINE_PORT_H
+#define MNA_PIPELINE_PORT_H
 
 //=============================================================================================================
 // INCLUDES
@@ -61,11 +61,11 @@ namespace mne
  *
  * @snippet ex_mna/main.cpp mna_graph_build
  */
-struct MNASHARED_EXPORT MnaPort
+struct MNASHARED_EXPORT PipelinePort
 {
-    std::string name;                                     ///< Port name (unique within a node)
-    MnaDataKind data_kind = MnaDataKind::Custom;          ///< Data kind flowing through this port
-    MnaPortDirection direction = MnaPortDirection::Input; ///< Input or Output
+    std::string name;                               ///< Port name (unique within a node)
+    PortDataKind data_kind = PortDataKind::Custom;  ///< Data kind flowing through this port
+    PortDirection direction = PortDirection::Input; ///< Input or Output
 
     std::string source_node_id;   ///< Which node produces this input? (empty → graph-level input)
     std::string source_port_name; ///< Which output port on that node?
@@ -83,15 +83,15 @@ struct MNASHARED_EXPORT MnaPort
     JSONObject to_json() const;
 
     /** @param[in] json   A port as written by to_json(). @return The port. */
-    static MnaPort from_json(const JSONObject& json);
+    static PipelinePort from_json(const JSONObject& json);
 
     /** @return The port as a CBOR map. */
     CBORMap to_cbor() const;
 
     /** @param[in] cbor   A port as written by to_cbor(). @return The port. */
-    static MnaPort from_cbor(const CBORMap& cbor);
+    static PipelinePort from_cbor(const CBORMap& cbor);
 };
 
 } // namespace mne
 
-#endif // MNA_PORT_H
+#endif // MNA_PIPELINE_PORT_H

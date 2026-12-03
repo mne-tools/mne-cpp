@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     mna_param_tree.cpp
+ * @file     parameter_tree.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
@@ -11,11 +11,11 @@
  *
  * The implementation keeps two parallel @c QMap members — one
  * mapping path strings to literal @c QVariant values, the other
- * mapping target paths to their @ref MnaParamBinding definitions.
- * @ref MnaParamTree::evaluate iterates over registered bindings,
+ * mapping target paths to their @ref ParameterBinding definitions.
+ * @ref ParameterTree::evaluate iterates over registered bindings,
  * fires those whose trigger condition is met for the supplied
  * execution-context @c results map, calls
- * @ref MnaParamTree::evaluate_expression to compute the new value
+ * @ref ParameterTree::evaluate_expression to compute the new value
  * via the embedded expression evaluator (with @c ref("…") look-ups
  * resolved against both the param store and the execution results),
  * writes the result back into @c m_params and returns the list of
@@ -27,7 +27,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "mna_param_tree.h"
+#include "parameter_tree.h"
 
 //=============================================================================================================
 // STL INCLUDES
@@ -287,14 +287,14 @@ private:
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-void MnaParamTree::set_param(std::string_view path, JSONValue value)
+void ParameterTree::set_param(std::string_view path, JSONValue value)
 {
     m_params.insert_or_assign(std::string(path), std::move(value));
 }
 
 //=============================================================================================================
 
-const JSONValue& MnaParamTree::param(std::string_view path) const
+const JSONValue& ParameterTree::param(std::string_view path) const
 {
     const auto it = m_params.find(path);
     return it != m_params.end() ? it->second : JSONValue::undefined_value();
@@ -302,14 +302,14 @@ const JSONValue& MnaParamTree::param(std::string_view path) const
 
 //=============================================================================================================
 
-bool MnaParamTree::has_param(std::string_view path) const
+bool ParameterTree::has_param(std::string_view path) const
 {
     return m_params.contains(path);
 }
 
 //=============================================================================================================
 
-StringList MnaParamTree::all_paths() const
+StringList ParameterTree::all_paths() const
 {
     StringList paths;
     paths.reserve(m_params.size());
@@ -321,14 +321,14 @@ StringList MnaParamTree::all_paths() const
 
 //=============================================================================================================
 
-void MnaParamTree::add_binding(const MnaParamBinding& binding)
+void ParameterTree::add_binding(const ParameterBinding& binding)
 {
     m_bindings.insert_or_assign(binding.target_path, binding);
 }
 
 //=============================================================================================================
 
-void MnaParamTree::remove_binding(std::string_view target_path)
+void ParameterTree::remove_binding(std::string_view target_path)
 {
     if (const auto it = m_bindings.find(target_path); it != m_bindings.end()) {
         m_bindings.erase(it);
@@ -337,9 +337,9 @@ void MnaParamTree::remove_binding(std::string_view target_path)
 
 //=============================================================================================================
 
-std::vector<MnaParamBinding> MnaParamTree::bindings() const
+std::vector<ParameterBinding> ParameterTree::bindings() const
 {
-    std::vector<MnaParamBinding> list;
+    std::vector<ParameterBinding> list;
     list.reserve(m_bindings.size());
     for (const auto& [path, binding] : m_bindings) {
         list.push_back(binding);
@@ -349,14 +349,14 @@ std::vector<MnaParamBinding> MnaParamTree::bindings() const
 
 //=============================================================================================================
 
-bool MnaParamTree::has_binding(std::string_view target_path) const
+bool ParameterTree::has_binding(std::string_view target_path) const
 {
     return m_bindings.contains(target_path);
 }
 
 //=============================================================================================================
 
-StringList MnaParamTree::evaluate(const JSONObject& results)
+StringList ParameterTree::evaluate(const JSONObject& results)
 {
     StringList changed;
     for (const auto& [path, binding] : m_bindings) {
@@ -375,7 +375,7 @@ StringList MnaParamTree::evaluate(const JSONObject& results)
 
 //=============================================================================================================
 
-JSONValue MnaParamTree::evaluate_expression(std::string_view expression, const JSONObject& results) const
+JSONValue ParameterTree::evaluate_expression(std::string_view expression, const JSONObject& results) const
 {
     return Evaluator(expression, [&](std::string_view name) {
                const auto it = m_params.find(name);
@@ -386,7 +386,7 @@ JSONValue MnaParamTree::evaluate_expression(std::string_view expression, const J
 
 //=============================================================================================================
 
-JSONObject MnaParamTree::to_json() const
+JSONObject ParameterTree::to_json() const
 {
     JSONObject json;
     JSONArray bindingList;
@@ -409,11 +409,11 @@ JSONObject MnaParamTree::to_json() const
 
 //=============================================================================================================
 
-MnaParamTree MnaParamTree::from_json(const JSONObject& json)
+ParameterTree ParameterTree::from_json(const JSONObject& json)
 {
-    MnaParamTree tree;
+    ParameterTree tree;
     for (const JSONValue& binding : json["bindings"].to_array()) {
-        tree.add_binding(MnaParamBinding::from_json(binding.to_object()));
+        tree.add_binding(ParameterBinding::from_json(binding.to_object()));
     }
     for (const auto& [path, value] : json["parameters"].to_object()) {
         tree.set_param(path, value);
