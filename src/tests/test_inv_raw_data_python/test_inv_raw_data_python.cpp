@@ -153,7 +153,7 @@ void TestMneRawDataPython::readsLayout()
     // Buffers tile the recording without gaps.
     int expected = m_raw->first_samp;
     int total = 0;
-    for (const InvRawBufDef& buf : m_raw->bufs) {
+    for (const InvRawData::Buffer& buf : m_raw->bufs) {
         QCOMPARE(buf.firsts, expected);
         expected = buf.lasts + 1;
         total += buf.ns;

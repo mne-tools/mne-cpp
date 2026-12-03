@@ -48,7 +48,6 @@
 #include <mne/fwd/surface/morph_map.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/fwd/surface/surface_projector.h>
-#include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_raw_data.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
@@ -438,7 +437,7 @@ int main(int argc, char* argv[])
     filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
     std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
     const Info& rawInfo = mneRaw->info;
-    const InvRawBufDef& firstBuffer = mneRaw->bufs.front();
+    const InvRawData::Buffer& firstBuffer = mneRaw->bufs.front();
 
     // The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
     const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chs);
@@ -462,7 +461,7 @@ int main(int argc, char* argv[])
     // mne.io.read_raw_fif: first_samp 12900, 6007 samples, 376 channels, 2 bads; EEG 001 at offset 2990 -1.01223e-09
     // numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
     ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
-                 "InvRawData/InvRawBufDef: buffer directory of the sample recording like mne.io.read_raw_fif");
+                 "InvRawData: buffer directory of the sample recording like mne.io.read_raw_fif");
     ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
                  "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
     ok &= expect(compiled && mneRaw->proj->items.size() == 4 && mneRaw->proj->nvec == 4 && firstItem.active && firstItem.data.data.rows() == 1,

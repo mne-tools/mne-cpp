@@ -43,10 +43,6 @@
       "header": "src/libs/mne/inv/inv_proj_op.h"
     },
     {
-      "name": "InvRawBufDef",
-      "header": "src/libs/mne/inv/inv_raw_buf_def.h"
-    },
-    {
       "name": "InvRawData",
       "header": "src/libs/mne/inv/inv_raw_data.h"
     }

@@ -12,7 +12,7 @@
  * @brief    Legacy MNE-C raw-recording container with per-file buffer descriptors.
  *
  * @ref mne::InvRawData mirrors @c mneRawDataRec: it pairs an
- * @ref mne::Info with the list of @ref mne::InvRawBufDef entries that
+ * @ref mne::Info with the list of @ref mne::InvRawData::Buffer entries that
  * describe the on-disk layout of @c FIFF_DATA_BUFFER blocks of a @c
  * -raw.fif file. It is the data source used by the C-ported routines in
  * @c mne_browse_raw / @c mne_make_movie. New code should prefer
@@ -29,7 +29,6 @@
 #include "inv_global.h"
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_dir_entry.h>
-#include "inv_raw_buf_def.h"
 #include "inv_proj_op.h"
 #include "sss_info.h"
 #include "inv_filter_def.h"
@@ -94,6 +93,28 @@ public:
 
     //=========================================================================================================
     /**
+     * One buffer of the raw data (MNE-C @c mneRawBufDefRec): a FIFF data buffer or data skip of the
+     * file, or a block of filtered data. The sample values live in a ring buffer; an empty matrix
+     * means that they are not in memory.
+     *
+     * @since 3.0.0
+     */
+    struct Buffer
+    {
+        mne::FIFFDirEntry ent;       /**< Directory entry locating this buffer in the FIFF file (file buffers only). */
+        int firsts = 0;              /**< First sample index. */
+        int lasts = 0;               /**< Last sample index. */
+        int ntaper = 0;              /**< Taper length for filtered buffers. */
+        int ns = 0;                  /**< Number of samples (lasts - firsts + 1). */
+        int nchan = 0;               /**< Number of channels. */
+        bool is_skip = false;        /**< True if this buffer represents a data skip. */
+        RowMajorMatrixXf vals;       /**< Sample values [nchan x ns] (empty if not loaded). */
+        bool valid = false;          /**< True if the data in this buffer are meaningful. */
+        Eigen::VectorXi ch_filtered; /**< Per-channel flag: has this channel been filtered already (filtered buffers only). */
+    };
+
+    //=========================================================================================================
+    /**
      * Constructs the MNE Raw Data
      * Refactored: new_raw_data (mne_raw_data.c)
      */
@@ -140,7 +161,7 @@ public:
      *
      * @return OK on success, FAIL on read error.
      */
-    int load_one_buffer(InvRawBufDef* buf);
+    int load_one_buffer(Buffer* buf);
 
     /**
      * Extract raw data samples for selected channels, at the compensation
@@ -177,7 +198,7 @@ public:
      *
      * @return OK on success, FAIL on error.
      */
-    int load_one_filt_buf(InvRawBufDef* buf);
+    int load_one_filt_buf(Buffer* buf);
 
     /**
      * Pick filtered data for a channel selection by loading filter buffers,
@@ -244,8 +265,8 @@ public:
     StringList ch_names;                        /**< Channel names as a flat list. */
     StringList badlist;                         /**< Bad channel names. */
     Eigen::VectorXi bad;                        /**< Boolean array marking bad channels (0 = good, 1 = bad). */
-    std::vector<mne::InvRawBufDef> bufs;        /**< Raw data buffer definitions. */
-    std::vector<mne::InvRawBufDef> filt_bufs;   /**< Filtered data buffer definitions. */
+    std::vector<Buffer> bufs;                   /**< Raw data buffer definitions. */
+    std::vector<Buffer> filt_bufs;              /**< Filtered data buffer definitions. */
     int first_samp;                             /**< First sample index in the file. */
     int omit_samp;                              /**< Number of skip samples omitted from the beginning. */
     int first_samp_old;                         /**< First sample index (old-version compatible value). */

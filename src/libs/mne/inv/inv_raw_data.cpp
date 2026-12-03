@@ -608,7 +608,7 @@ bool InvRawData::setFilter(const InvFilterDef& newFilter)
         return false;
     filter = std::make_unique<InvFilterDef>(newFilter);
     if (sameLayout) {
-        for (InvRawBufDef& buf : filt_bufs)
+        for (Buffer& buf : filt_bufs)
             buf.valid = false;
         int highpass_effective;
         add_filter_response(&highpass_effective);
@@ -620,7 +620,7 @@ bool InvRawData::setFilter(const InvFilterDef& newFilter)
 
 //=============================================================================================================
 
-int InvRawData::load_one_buffer(InvRawBufDef* buf)
+int InvRawData::load_one_buffer(Buffer* buf)
 /*
      * load just one
      */
@@ -716,7 +716,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
     int ns = static_cast<int>(picked.cols());
     int k, s, p, start, c, fills;
     int ns2, s2;
-    InvRawBufDef* this_buf;
+    Buffer* this_buf;
     int need_some;
 
     if (firsts < first_samp) {
@@ -831,7 +831,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
     }
     int ns = static_cast<int>(picked.cols());
     int k, s, p, start, c, fills;
-    InvRawBufDef* this_buf;
+    Buffer* this_buf;
     RowMajorMatrixXf* values;
 
     if (!proj || (picks && !proj->affect(picked_names(*picks))))
@@ -927,7 +927,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
 
 //=============================================================================================================
 
-int InvRawData::load_one_filt_buf(InvRawBufDef* buf)
+int InvRawData::load_one_filt_buf(Buffer* buf)
 /*
      * Load and filter one buffer
      */
@@ -971,7 +971,7 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
     int k, s, bs, c;
     int bs1, s1, s2, lasts;
     [[maybe_unused]] int bs2; // only reported in DEBUG builds
-    InvRawBufDef* this_buf;
+    Buffer* this_buf;
     float* values;
     Eigen::VectorXf dc;
     float dc_offset;

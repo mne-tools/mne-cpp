@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
-// Covers: InvRawData, InvRawBufDef, InvProjOp, SSSInfo,
+// Covers: InvRawData (and its buffers), InvProjOp, SSSInfo,
 //         InvFilterDef,
 //         the measured values of the dipole fit (detail::EvokedValues)
 //
@@ -38,7 +38,6 @@
 #include <mne/inv/inv_cov_matrix.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/inv_raw_data.h>
-#include <mne/inv/inv_raw_buf_def.h>
 #include <mne/inv/inv_proj_op.h>
 #include <mne/inv/sss_info.h>
 #include <mne/inv/inv_filter_def.h>
@@ -207,7 +206,7 @@ private slots:
     void filterDef_defaultConstruction();
     void filterDef_setAndReadFields();
 
-    // ── InvRawBufDef ──
+    // ── InvRawData::Buffer ──
     void rawBufDef_defaultConstruction();
 
     // ── SSSInfo ──
@@ -303,12 +302,12 @@ void TestMneRawProjComp::filterDef_setAndReadFields()
 }
 
 //=============================================================================================================
-// InvRawBufDef tests
+// InvRawData::Buffer tests
 //=============================================================================================================
 
 void TestMneRawProjComp::rawBufDef_defaultConstruction()
 {
-    InvRawBufDef buf;
+    InvRawData::Buffer buf;
     QCOMPARE(buf.ns, 0);
     QCOMPARE(buf.nchan, 0);
     QCOMPARE(buf.is_skip, 0);
