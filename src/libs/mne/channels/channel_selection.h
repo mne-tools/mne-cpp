@@ -39,7 +39,7 @@ namespace mne
  *
  * @snippet ex_channels/main.cpp channel_selection_file_usage
  */
-struct CHANNELSSHARED_EXPORT ChannelSelection
+struct ChannelSelection
 {
     std::string name;         /**< Group name, e.g. "Left-temporal". */
     mne::StringList channels; /**< Channel names, in file order. */
