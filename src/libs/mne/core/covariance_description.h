@@ -47,7 +47,7 @@ namespace mne
  *
  * @snippet ex_mne_api/main.cpp mne_cov_description_usage
  */
-struct CORESHARED_EXPORT CovDefinition
+struct CovDefinition
 {
     std::vector<unsigned int> events; /**< The interesting events. */
     unsigned int ignore = 0;          /**< Which trigger lines to ignore. */
@@ -66,7 +66,7 @@ struct CORESHARED_EXPORT CovDefinition
  *
  * @snippet ex_mne_api/main.cpp mne_cov_description_usage
  */
-struct CORESHARED_EXPORT CovDescription
+struct CovDescription
 {
     std::vector<CovDefinition> defs; /**< Definition sections. */
     mne::RejectionParams rej;        /**< Rejection limits. */
