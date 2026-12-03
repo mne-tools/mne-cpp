@@ -32,19 +32,19 @@
   "prefix_offenders": [
     {
       "name": "InvCovMatrix",
-      "header": "src/libs/mne/inv/inv_cov_matrix.h"
+      "header": "src/libs/mne/inv/dipole_fit/inv_cov_matrix.h"
     },
     {
       "name": "InvFilterDef",
-      "header": "src/libs/mne/inv/inv_filter_def.h"
+      "header": "src/libs/mne/inv/dipole_fit/inv_filter_def.h"
     },
     {
       "name": "InvProjOp",
-      "header": "src/libs/mne/inv/inv_proj_op.h"
+      "header": "src/libs/mne/inv/dipole_fit/inv_proj_op.h"
     },
     {
       "name": "InvRawData",
-      "header": "src/libs/mne/inv/inv_raw_data.h"
+      "header": "src/libs/mne/inv/dipole_fit/inv_raw_data.h"
     }
   ]
 }

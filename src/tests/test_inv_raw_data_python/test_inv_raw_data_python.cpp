@@ -27,11 +27,11 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/inv/inv_raw_data.h>
+#include <mne/inv/dipole_fit/inv_raw_data.h>
 #include <mne/base/string_utils.h>
 #include <mne/channels/channel_selection.h>
-#include <mne/inv/inv_proj_op.h>
-#include <mne/inv/inv_filter_def.h>
+#include <mne/inv/dipole_fit/inv_proj_op.h>
+#include <mne/inv/dipole_fit/inv_filter_def.h>
 
 //=============================================================================================================
 // QT INCLUDES

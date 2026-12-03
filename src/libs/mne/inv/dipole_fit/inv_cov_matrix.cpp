@@ -26,7 +26,7 @@
 
 #include "inv_cov_matrix.h"
 
-#include "sss_info.h"
+#include <mne/inv/sss_info.h>
 #include "inv_proj_op.h"
 #include <mne/base/log.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>

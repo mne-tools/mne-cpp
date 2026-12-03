@@ -45,9 +45,9 @@ set(SOURCES
     vol_source_estimate.cpp
     inverse_operator.cpp
     minimum_norm/snr_estimate.cpp
-    inv_raw_data.cpp
-    inv_cov_matrix.cpp
-    inv_proj_op.cpp
+    dipole_fit/inv_raw_data.cpp
+    dipole_fit/inv_cov_matrix.cpp
+    dipole_fit/inv_proj_op.cpp
     sss_info.cpp
 )
 
@@ -96,10 +96,10 @@ set(HEADERS
     vol_source_estimate.h
     inverse_operator.h
     minimum_norm/snr_estimate.h
-    inv_raw_data.h
-    inv_filter_def.h
-    inv_cov_matrix.h
-    inv_proj_op.h
+    dipole_fit/inv_raw_data.h
+    dipole_fit/inv_filter_def.h
+    dipole_fit/inv_cov_matrix.h
+    dipole_fit/inv_proj_op.h
     sss_info.h
 )
 

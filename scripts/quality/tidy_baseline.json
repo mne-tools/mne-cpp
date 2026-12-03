@@ -990,20 +990,12 @@
     "src/libs/mne/fwd/forward_cluster_info.cpp": {
       "performance-unnecessary-value-param": 1
     },
-    "src/libs/mne/inv/inv_cov_matrix.cpp": {
+    "src/libs/mne/inv/dipole_fit/inv_cov_matrix.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/inv/inv_cov_matrix.h": {
+    "src/libs/mne/inv/dipole_fit/inv_cov_matrix.h": {
       "bugprone-macro-parentheses": 1
-    },
-    "src/libs/mne/fwd/fwd_ctf_comp_data.cpp": {
-      "bugprone-macro-parentheses": 1
-    },
-    "src/libs/mne/fwd/fwd_ctf_comp_data_set.cpp": {
-      "bugprone-macro-parentheses": 1,
-      "bugprone-switch-missing-default-case": 1,
-      "performance-unnecessary-value-param": 2
     },
     "src/tools/preprocessing/mne_process_raw/description_parser.cpp": {
       "clang-analyzer-deadcode.DeadStores": 2
@@ -1023,22 +1015,15 @@
     "src/libs/mne/fwd/surface/coregistration.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/fwd/fwd_named_matrix.cpp": {
-      "clang-analyzer-deadcode.DeadStores": 1
-    },
-    "src/libs/mne/inv/inv_proj_op.cpp": {
+    "src/libs/mne/inv/dipole_fit/inv_proj_op.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-redundant-branch-condition": 1,
       "clang-analyzer-deadcode.DeadStores": 1
     },
-    "src/libs/mne/inv/inv_raw_data.cpp": {
+    "src/libs/mne/inv/dipole_fit/inv_raw_data.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 1
-    },
-    "src/libs/mne/inv/inv_raw_info.cpp": {
-      "bugprone-assignment-in-if-condition": 2,
-      "bugprone-switch-missing-default-case": 1
     },
     "src/libs/mne/fwd/source_space/source_space.cpp": {
       "bugprone-macro-parentheses": 1,

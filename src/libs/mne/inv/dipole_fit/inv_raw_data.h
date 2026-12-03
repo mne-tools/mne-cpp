@@ -26,11 +26,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "inv_global.h"
+#include <mne/inv/inv_global.h>
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_dir_entry.h>
 #include "inv_proj_op.h"
-#include "sss_info.h"
+#include <mne/inv/sss_info.h>
 #include "inv_filter_def.h"
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_stream.h>

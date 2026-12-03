@@ -27,10 +27,10 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_types.h>
 
-#include <mne/inv/inv_proj_op.h>
+#include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/core/projection.h>
 #include <mne/core/named_matrix.h>
-#include <mne/inv/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace mne;

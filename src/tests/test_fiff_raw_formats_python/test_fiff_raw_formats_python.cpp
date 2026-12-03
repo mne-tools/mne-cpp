@@ -26,10 +26,10 @@
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/inv_cov_matrix.h>
-#include <mne/inv/inv_filter_def.h>
-#include <mne/inv/inv_raw_data.h>
-#include <mne/inv/inv_proj_op.h>
+#include <mne/inv/dipole_fit/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/inv_raw_data.h>
+#include <mne/inv/dipole_fit/inv_proj_op.h>
 #include <mne/inv/sss_info.h>
 #include <mne/io/fiff/fiff_annotations_io.h>
 #include <mne/io/fiff/fiff_raw_io.h>

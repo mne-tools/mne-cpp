@@ -49,7 +49,7 @@
 #include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================

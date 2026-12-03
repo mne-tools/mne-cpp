@@ -36,7 +36,7 @@
 #include <mne/base/log.h>
 #include <mne/core/evoked.h>
 #include <mne/inv/dipole_fit/detail/evoked_values.h>
-#include <mne/inv/inv_cov_matrix.h>
+#include <mne/inv/dipole_fit/inv_cov_matrix.h>
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/core/info.h>
 #include <mne/core/transform.h>

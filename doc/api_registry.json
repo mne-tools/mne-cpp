@@ -5464,7 +5464,7 @@
     {
       "name": "InvCovMatrix",
       "module": "inv",
-      "header": "inv/inv_cov_matrix.h",
+      "header": "inv/dipole_fit/inv_cov_matrix.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5488,7 +5488,7 @@
     {
       "name": "InvFilterDef",
       "module": "inv",
-      "header": "inv/inv_filter_def.h",
+      "header": "inv/dipole_fit/inv_filter_def.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5604,7 +5604,7 @@
     {
       "name": "InvProjOp",
       "module": "inv",
-      "header": "inv/inv_proj_op.h",
+      "header": "inv/dipole_fit/inv_proj_op.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,
@@ -5652,7 +5652,7 @@
     {
       "name": "InvRawData",
       "module": "inv",
-      "header": "inv/inv_raw_data.h",
+      "header": "inv/dipole_fit/inv_raw_data.h",
       "origin": "mne-c",
       "mne_c_tool": null,
       "mne_python": null,

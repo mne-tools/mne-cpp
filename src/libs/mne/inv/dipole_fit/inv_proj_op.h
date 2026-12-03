@@ -25,7 +25,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "inv_global.h"
+#include <mne/inv/inv_global.h>
 #include <mne/base/error.h>
 #include <mne/core/named_matrix.h>
 #include <mne/core/projection.h>
