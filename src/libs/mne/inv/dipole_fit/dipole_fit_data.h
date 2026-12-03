@@ -34,8 +34,8 @@
 #include "../inv_global.h"
 #include "dipole_forward.h"
 #include <mne/io/fiff/fiff_types.h>
-#include <mne/inv/dipole_fit/inv_cov_matrix.h>
-#include <mne/inv/dipole_fit/inv_proj_op.h>
+#include "inv_cov_matrix.h"
+#include "inv_proj_op.h"
 #include <mne/fwd/fwd_types.h>
 #include <mne/fwd/bem/eeg_sphere_model.h>
 #include <mne/fwd/bem/conductor_model.h>

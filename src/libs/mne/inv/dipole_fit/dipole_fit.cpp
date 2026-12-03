@@ -28,7 +28,7 @@
 #include <mne/channels/channel_selection.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/evoked.h>
-#include <mne/inv/dipole_fit/detail/evoked_values.h>
+#include "detail/evoked_values.h"
 #include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
@@ -139,7 +139,7 @@ Dipole DipoleFit::calculateFit() const
             mne::Log::critical("{}", read.error().what());
             return set;
         }
-        data = std::move(*read);
+        data = *read;
         const auto picked = detail::EvokedValues::pick(data, std::span(fit_data->ch_names).first(static_cast<std::size_t>(fit_data->nmeg) + static_cast<std::size_t>(fit_data->neeg)));
         if (!picked)
             return set;

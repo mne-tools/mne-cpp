@@ -31,7 +31,7 @@
 #include "../inv_global.h"
 #include "dipole.h"
 
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include "inv_filter_def.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES

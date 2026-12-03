@@ -218,7 +218,7 @@ void ForwardSolver::initFwd()
             return;
         }
         m_comps = fiffInfo.comps;
-        m_pInfoBase = std::make_shared<Info>(std::move(fiffInfo));
+        m_pInfoBase = std::make_shared<Info>(fiffInfo);
     } else {
         m_comps = m_pSettings->pInfo->comps;
         m_pInfoBase = m_pSettings->pInfo;

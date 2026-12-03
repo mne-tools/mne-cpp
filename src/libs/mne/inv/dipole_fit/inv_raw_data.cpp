@@ -1175,7 +1175,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
     data->maxshield_data = maxshield_data;
     data->filename = utf8_from_path(name);
     data->stream = std::move(stream);
-    data->info = std::move(info);
+    data->info = info;
     /*
        * Add the channel name list
        */

@@ -41,7 +41,7 @@
 #include "../source_estimate.h"
 #include <mne/core/evoked.h>
 #include <mne/inv/inverse_operator.h>
-#include <mne/inv/minimum_norm/snr_estimate.h>
+#include "snr_estimate.h"
 #include <mne/fs/label.h>
 
 //=============================================================================================================

@@ -32,7 +32,7 @@
 #include "dipole.h"
 #include "dipole_fit_settings.h"
 #include "dipole_fit_data.h"
-#include <mne/inv/dipole_fit/inv_raw_data.h>
+#include "inv_raw_data.h"
 
 
 //=============================================================================================================
