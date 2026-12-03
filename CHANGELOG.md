@@ -718,6 +718,40 @@ Changed signatures:
 Kept with prefix (no data-model equivalent without changing numerics; `InvCovMatrix`, `InvProjOp`,
 `InvRawData`, `InvFilterDef` are the single-precision MNE-C dipole-fit machinery and now live in `mne/inv/dipole_fit/`).
 
+### Breaking changes — the last MNE-C operators of the dipole fit (T13.11)
+
+The four MNE-C classes left in `mne/inv/dipole_fit/` are gone: the dipole fit holds its noise
+covariance and its SSP in the data model, its raw reader is internal, and its filter settings
+are named for what they are. Removed and renamed classes:
+
+| Removed (3.0) | Replacement |
+|---|---|
+| `mne::InvCovMatrix` (`mne/inv/dipole_fit/inv_cov_matrix.h`) | `mne::Covariance` (`mne/core`), read with `mne::read_cov`; channel classes in `Covariance::chClass` (`FIFFV_MNE_COV_CH_*`) |
+| `MNE_COV_CH_UNKNOWN`, `MNE_COV_CH_MEG_MAG`, `MNE_COV_CH_MEG_GRAD`, `MNE_COV_CH_EEG` | `FIFFV_MNE_COV_CH_UNKNOWN`, `FIFFV_MNE_COV_CH_MEG_MAG`, `FIFFV_MNE_COV_CH_MEG_GRAD`, `FIFFV_MNE_COV_CH_EEG` (`mne/core/constants.h`) |
+| `mne::InvProjOp` (`mne/inv/dipole_fit/inv_proj_op.h`) | `std::vector<mne::Projection>` and the projector of `Projection::make_projector` (`mne/core`) |
+| `mne::InvRawData` (`mne/inv/dipole_fit/inv_raw_data.h`) | none in the public API (internal to the dipole fit of raw data); read raw data with `mne::Raw` |
+| `MNE_DEFAULT_TRIGGER_CH`, `MNE_ENV_TRIGGER_CH` | none (unused) |
+| `mne::InvFilterDef` (`mne/inv/dipole_fit/inv_filter_def.h`) | `mne::DipoleFitFilterSettings` (`mne/inv/dipole_fit/dipole_fit_filter_settings.h`), same fields |
+
+Changed members and signatures:
+
+- `DipoleFitData::noise`, `DipoleFitData::noise_orig`: `std::optional<Covariance>` (were
+  `std::unique_ptr<InvCovMatrix>`); the new `DipoleFitData::whitener` (`Eigen::MatrixXd`) whitens the
+  data and the forward fields.
+- `DipoleFitData::proj`: the SSP projector over the fit channels as an `Eigen::MatrixXd`, empty if none
+  (was `std::unique_ptr<InvProjOp>`); the new `DipoleFitData::projs` holds the projection items and
+  `DipoleFitData::nproj` the number of projection vectors.
+- `DipoleFitData::ad_hoc_noise(…)` returns a diagonal `Covariance` (was `std::unique_ptr<InvCovMatrix>`).
+- `DipoleFit::fit_dipoles_raw(…)` (both overloads) removed; `DipoleFit::calculateFit()` fits raw data
+  when `DipoleFitSettings::is_raw` is set.
+- `DipoleFitSettings::filter` is a `DipoleFitFilterSettings` (was `InvFilterDef`).
+- The headers of `mne/inv/dipole_fit/detail/` are no longer installed.
+
+Behaviour: the dipole fit applies its projector and whitener in double precision, and its projector is
+made by `Projection::make_projector` (MNE-Python's `make_projector`) instead of MNE-C's single-precision
+compilation. On the MNE-C oracle of `test_dipole_fit` the dipole positions are bit-identical; moments
+differ by at most 4.5e-7 (relative), the goodness of fit by 1.8e-7 and khi2 by 8.5e-7 (relative).
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
