@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 486,
-    "exported_free_functions": 272,
-    "registered_classes": 643,
-    "exported_not_registered": 4,
+    "exported_classes": 484,
+    "exported_free_functions": 281,
+    "registered_classes": 640,
+    "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 148,
     "registered_stale": 0,
     "registered_with_test": 531,
     "registered_test_unresolved": 0,
-    "registered_with_example": 438,
+    "registered_with_example": 434,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 470,
-    "public_api_units": 647,
-    "example_eligible": 441,
-    "example_exempt": 206,
-    "eligible_backed_by_registry_example": 437,
-    "eligible_used_by_some_example": 369,
+    "with_snippet": 466,
+    "public_api_units": 645,
+    "example_eligible": 438,
+    "example_exempt": 207,
+    "eligible_backed_by_registry_example": 433,
+    "eligible_used_by_some_example": 364,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -59,7 +59,7 @@
       "with_test": 13,
       "eligible": 14,
       "eligible_with_registry_example": 14,
-      "eligible_used_by_example": 13,
+      "eligible_used_by_example": 12,
       "with_snippet": 14
     },
     "connectivity": {
@@ -117,13 +117,13 @@
       "with_snippet": 20
     },
     "inv": {
-      "public": 51,
-      "registered": 49,
+      "public": 49,
+      "registered": 46,
       "with_test": 30,
-      "eligible": 48,
-      "eligible_with_registry_example": 46,
-      "eligible_used_by_example": 43,
-      "with_snippet": 48
+      "eligible": 45,
+      "eligible_with_registry_example": 42,
+      "eligible_used_by_example": 39,
+      "with_snippet": 44
     },
     "io": {
       "public": 20,
@@ -1105,6 +1105,51 @@
     {
       "name": "adjust_baseline",
       "header": "inv/dipole_fit/detail/evoked_values.h",
+      "library": "inv"
+    },
+    {
+      "name": "average_eeg_reference",
+      "header": "inv/dipole_fit/detail/fit_projections.h",
+      "library": "inv"
+    },
+    {
+      "name": "report_projections",
+      "header": "inv/dipole_fit/detail/fit_projections.h",
+      "library": "inv"
+    },
+    {
+      "name": "pick_noise_cov",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
+      "library": "inv"
+    },
+    {
+      "name": "classify_noise_channels",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
+      "library": "inv"
+    },
+    {
+      "name": "regularize_noise_cov",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
+      "library": "inv"
+    },
+    {
+      "name": "revert_noise_cov_to_diag",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
+      "library": "inv"
+    },
+    {
+      "name": "project_noise_cov",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
+      "library": "inv"
+    },
+    {
+      "name": "decompose_noise_cov",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
+      "library": "inv"
+    },
+    {
+      "name": "noise_whitener",
+      "header": "inv/dipole_fit/detail/noise_covariance.h",
       "library": "inv"
     },
     {
@@ -4021,9 +4066,7 @@
       "test_resolves": true,
       "example": "ex_channels",
       "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_channels/main.cpp#channel_selection_file_usage"
       ],
@@ -8188,6 +8231,25 @@
       "exempt_reason": null
     },
     {
+      "name": "FilteredRawReader",
+      "header": "inv/dipole_fit/detail/filtered_raw_reader.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": false,
+      "registry_status": null,
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "Dipole",
       "header": "inv/dipole_fit/dipole.h",
       "library": "inv",
@@ -8264,6 +8326,25 @@
       "exempt_reason": null
     },
     {
+      "name": "DipoleFitFilterSettings",
+      "header": "inv/dipole_fit/dipole_fit_filter_settings.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": "doc/website/docs/api/inv/dipole-fit-filter-settings.mdx",
+      "python_equiv": null,
+      "example_eligible": false,
+      "exempt_reason": "name suffix 'Settings': Plain parameter record consumed by an algorithm class; shown inside that class's example."
+    },
+    {
       "name": "DipoleFitSettings",
       "header": "inv/dipole_fit/dipole_fit_settings.h",
       "library": "inv",
@@ -8315,8 +8396,8 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
+      "test": "test_dipole_fit_python",
+      "test_resolves": true,
       "example": "ex_inv_dipole_fit",
       "example_state": "built",
       "including_examples": [
@@ -8349,98 +8430,6 @@
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
       "api_page": "doc/website/docs/api/inv/ecd.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvCovMatrix",
-      "header": "inv/dipole_fit/inv_cov_matrix.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_matrix_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-cov-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvFilterDef",
-      "header": "inv/dipole_fit/inv_filter_def.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-filter-def.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvProjOp",
-      "header": "inv/dipole_fit/inv_proj_op.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mne_projections",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-proj-op.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvRawData",
-      "header": "inv/dipole_fit/inv_raw_data.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-raw-data.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

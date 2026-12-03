@@ -275,8 +275,7 @@ ok &= expect(events.num_events() == 25 && events.events.row(0) == RowVector3i(13
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 399"
-QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
+````cpp title="src/examples/ex_mne_api/main.cpp, line 394"
 const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
 const Events events = Events::find_events(raw).value(); // rising edges on STI 014
 // Epochs of event 1 from -100 to 300 ms, no rejection

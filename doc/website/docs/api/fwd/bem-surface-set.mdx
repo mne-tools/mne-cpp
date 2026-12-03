@@ -260,7 +260,7 @@ Reads the BEM surfaces from an open FIFF stream.
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 312"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 307"
 const QString bemPath = data + "/subjects/sample/bem/sample-5120-bem.fif";
 BEMSurfaceSet bem(bemPath.toStdU16String()); // one BEMSurface per BEM layer
 const BEMSurface& innerSkull = bem[0];

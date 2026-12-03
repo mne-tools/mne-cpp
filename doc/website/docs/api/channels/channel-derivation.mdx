@@ -176,19 +176,19 @@ const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs
 
 MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
 
-````cpp title="src/examples/ex_mne_api/main.cpp, line 596"
+````cpp title="src/examples/ex_mne_api/main.cpp, line 520"
 ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);
 montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
 montageFile.close();
 const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
-const VectorXi inputs = InvRawData::match_channels(ChannelSelection{"inputs", {"EEG 001", "EEG 002"}}, rawInfo.chs);
-InvRawData::RowMajorMatrixXf inputData(inputs.size(), ns);
-mneRaw->proj.reset();
-mneRaw->pick_data(&inputs, mneRaw->first_samp + 2990, inputData);
-const auto [derived, derivedNames] = ChannelDerivation::apply(inputData.cast<double>(), {"EEG 001", "EEG 002"}, derivations);
+RowVectorXi inputs(2);
+inputs << mne::index_of(raw.info.ch_names, "EEG 001"), mne::index_of(raw.info.ch_names, "EEG 002");
+MatrixXd inputData, inputTimes;
+ok &= raw.read_raw_segment(inputData, inputTimes, raw.first_samp + 2990, raw.first_samp + 3014, inputs);
+const auto [derived, derivedNames] = ChannelDerivation::apply(inputData, {"EEG 001", "EEG 002"}, derivations);
 // The derived channel is the difference of its inputs
-ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 002"} && derived.row(0).isApprox((inputData.row(0) - inputData.row(1)).cast<double>(), 1e-6),
-             "ChannelDerivation/DerivationRule: MNE-C montage file applied to channels read by InvRawData");
+ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 002"} && derived.row(0).isApprox(inputData.row(0) - inputData.row(1), 1e-6),
+             "ChannelDerivation/DerivationRule: MNE-C montage file applied to channels read from the raw data");
 ````
 
 ## Authors of this file

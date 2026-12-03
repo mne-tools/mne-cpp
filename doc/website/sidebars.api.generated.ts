@@ -173,10 +173,7 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/inv/source-tokenize-options',
         'api/inv/inverse-operator',
         'api/inv/snr-estimate',
-        'api/inv/inv-filter-def',
-        'api/inv/inv-raw-data',
-        'api/inv/inv-cov-matrix',
-        'api/inv/inv-proj-op',
+        'api/inv/dipole-fit-filter-settings',
         'api/inv/sss-info'
       ],
     },
