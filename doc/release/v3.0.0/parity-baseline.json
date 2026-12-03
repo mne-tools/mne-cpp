@@ -1092,7 +1092,7 @@
     },
     {
       "source": "classes",
-      "mne_cpp": "InvMneData",
+      "mne_cpp": "SNREstimate",
       "python": "mne.minimum_norm.estimate_snr",
       "claimed": "implemented",
       "equivalence": "equivalent",

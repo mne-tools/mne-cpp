@@ -7,7 +7,7 @@ sidebar_position: 3
 
 # File List
 
-All 564 documented header and source files in the MNE-CPP library tree, grouped by library directory.
+All 550 documented header and source files in the MNE-CPP library tree, grouped by library directory.
 
 ### Acquisition Library (`acq/`)
 
@@ -266,10 +266,7 @@ All 564 documented header and source files in the MNE-CPP library tree, grouped 
 | [`forward.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/forward.h) | `fwd/forward.h` |
 | [`forward_cluster_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/forward_cluster_info.h) | `fwd/forward_cluster_info.h` |
 | [`fwd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd.h) | `fwd/fwd.h` |
-| [`fwd_ctf_comp_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_ctf_comp_data.h) | `fwd/fwd_ctf_comp_data.h` |
-| [`fwd_ctf_comp_data_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_ctf_comp_data_set.h) | `fwd/fwd_ctf_comp_data_set.h` |
 | [`fwd_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_global.h) | `fwd/fwd_global.h` |
-| [`fwd_named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_named_matrix.h) | `fwd/fwd_named_matrix.h` |
 | [`fwd_types.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/fwd_types.h) | `fwd/fwd_types.h` |
 | [`nearest_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/source_space/nearest_source.h) | `fwd/source_space/nearest_source.h` |
 | [`source_patch.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/fwd/source_space/source_patch.h) | `fwd/source_space/source_patch.h` |
@@ -298,6 +295,10 @@ All 564 documented header and source files in the MNE-CPP library tree, grouped 
 | [`dipole_forward.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_forward.h) | `inv/dipole_fit/dipole_forward.h` |
 | [`dipole_guess_grid.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/dipole_guess_grid.h) | `inv/dipole_fit/dipole_guess_grid.h` |
 | [`ecd.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/ecd.h) | `inv/dipole_fit/ecd.h` |
+| [`inv_cov_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_cov_matrix.h) | `inv/dipole_fit/inv_cov_matrix.h` |
+| [`inv_filter_def.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_filter_def.h) | `inv/dipole_fit/inv_filter_def.h` |
+| [`inv_proj_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_proj_op.h) | `inv/dipole_fit/inv_proj_op.h` |
+| [`inv_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/dipole_fit/inv_raw_data.h) | `inv/dipole_fit/inv_raw_data.h` |
 | [`focal_dipole.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/focal_dipole.h) | `inv/focal_dipole.h` |
 | [`hpi_data_updater.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_data_updater.h) | `inv/hpi/hpi_data_updater.h` |
 | [`hpi_dipole_fitter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_dipole_fitter.h) | `inv/hpi/hpi_dipole_fitter.h` |
@@ -305,30 +306,15 @@ All 564 documented header and source files in the MNE-CPP library tree, grouped 
 | [`hpi_model_parameters.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_model_parameters.h) | `inv/hpi/hpi_model_parameters.h` |
 | [`hpi_sensor_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_sensor_set.h) | `inv/hpi/hpi_sensor_set.h` |
 | [`hpi_signal_model.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/hpi/hpi_signal_model.h) | `inv/hpi/hpi_signal_model.h` |
-| [`inv_ch_selection.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_ch_selection.h) | `inv/inv_ch_selection.h` |
 | [`inv_convenience.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_convenience.h) | `inv/inv_convenience.h` |
-| [`inv_cov_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_cov_matrix.h) | `inv/inv_cov_matrix.h` |
-| [`inv_deriv.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_deriv.h) | `inv/inv_deriv.h` |
-| [`inv_deriv_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_deriv_set.h) | `inv/inv_deriv_set.h` |
-| [`inv_event.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_event.h) | `inv/inv_event.h` |
-| [`inv_event_list.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_event_list.h) | `inv/inv_event_list.h` |
-| [`inv_filter_def.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_filter_def.h) | `inv/inv_filter_def.h` |
 | [`inv_global.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_global.h) | `inv/inv_global.h` |
-| [`inv_meas_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_meas_data.h) | `inv/inv_meas_data.h` |
-| [`inv_meas_data_set.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_meas_data_set.h) | `inv/inv_meas_data_set.h` |
-| [`inv_mne_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_mne_data.h) | `inv/inv_mne_data.h` |
-| [`inv_named_vector.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_named_vector.h) | `inv/inv_named_vector.h` |
-| [`inv_proj_op.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_proj_op.h) | `inv/inv_proj_op.h` |
-| [`inv_raw_buf_def.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_raw_buf_def.h) | `inv/inv_raw_buf_def.h` |
-| [`inv_raw_data.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_raw_data.h) | `inv/inv_raw_data.h` |
-| [`inv_raw_info.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_raw_info.h) | `inv/inv_raw_info.h` |
-| [`inv_sparse_named_matrix.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_sparse_named_matrix.h) | `inv/inv_sparse_named_matrix.h` |
 | [`inv_types.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inv_types.h) | `inv/inv_types.h` |
 | [`inverse_operator.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/inverse_operator.h) | `inv/inverse_operator.h` |
 | [`label_time_course.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/label_time_course.h) | `inv/label_time_course.h` |
 | [`cmne.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/cmne.h) | `inv/minimum_norm/cmne.h` |
 | [`cmne_settings.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/cmne_settings.h) | `inv/minimum_norm/cmne_settings.h` |
 | [`minimum_norm.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/minimum_norm.h) | `inv/minimum_norm/minimum_norm.h` |
+| [`snr_estimate.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/minimum_norm/snr_estimate.h) | `inv/minimum_norm/snr_estimate.h` |
 | [`source_morph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/morph/source_morph.h) | `inv/morph/source_morph.h` |
 | [`music_dipole.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/music_dipole.h) | `inv/rap_music/music_dipole.h` |
 | [`powell_rap_music.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/inv/rap_music/powell_rap_music.h) | `inv/rap_music/powell_rap_music.h` |

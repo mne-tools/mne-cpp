@@ -35,7 +35,7 @@ Destroys the [`Forward`](/docs/api/fwd/forward) [`Compensation`](/docs/api/core/
 
 ---
 
-### make_compensation(comps, coils, comp_coils)
+### make_compensation(comps, coils, compCoils)
 
 Sets up the CTF compensation of the coils as MNE-C `mne_make_ctf_comp:` the compensation matrix whose kind is the grade in the coil types of the MEG coils, restricted to those coils and to the compensation coils.
 
@@ -49,7 +49,7 @@ Coils without a grade stay uncompensated.
 - **coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
   Main coil set.
 
-- **comp_coils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
+- **compCoils** : *[SensorCoilSet](/docs/api/fwd/sensor-coil-set) **
   [`Compensation`](/docs/api/core/compensation) coils.
 
 **Returns:**

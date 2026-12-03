@@ -3,25 +3,25 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 499,
-    "exported_free_functions": 271,
-    "registered_classes": 657,
-    "exported_not_registered": 3,
+    "exported_classes": 486,
+    "exported_free_functions": 272,
+    "registered_classes": 643,
+    "exported_not_registered": 4,
     "registered_function_modules": 13,
     "registered_header_only": 148,
     "registered_stale": 0,
     "registered_with_test": 531,
     "registered_test_unresolved": 0,
-    "registered_with_example": 451,
+    "registered_with_example": 438,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 483,
-    "public_api_units": 660,
-    "example_eligible": 453,
-    "example_exempt": 207,
-    "eligible_backed_by_registry_example": 450,
-    "eligible_used_by_some_example": 381,
+    "with_snippet": 470,
+    "public_api_units": 647,
+    "example_eligible": 441,
+    "example_exempt": 206,
+    "eligible_backed_by_registry_example": 437,
+    "eligible_used_by_some_example": 369,
     "examples_on_disk": 82,
     "examples_built": 82
   },
@@ -59,7 +59,7 @@
       "with_test": 13,
       "eligible": 14,
       "eligible_with_registry_example": 14,
-      "eligible_used_by_example": 12,
+      "eligible_used_by_example": 13,
       "with_snippet": 14
     },
     "connectivity": {
@@ -108,22 +108,22 @@
       "with_snippet": 8
     },
     "fwd": {
-      "public": 29,
-      "registered": 29,
+      "public": 26,
+      "registered": 26,
       "with_test": 7,
-      "eligible": 23,
-      "eligible_with_registry_example": 23,
-      "eligible_used_by_example": 16,
-      "with_snippet": 23
+      "eligible": 20,
+      "eligible_with_registry_example": 20,
+      "eligible_used_by_example": 13,
+      "with_snippet": 20
     },
     "inv": {
-      "public": 61,
-      "registered": 60,
+      "public": 51,
+      "registered": 49,
       "with_test": 30,
-      "eligible": 57,
-      "eligible_with_registry_example": 56,
-      "eligible_used_by_example": 53,
-      "with_snippet": 58
+      "eligible": 48,
+      "eligible_with_registry_example": 46,
+      "eligible_used_by_example": 43,
+      "with_snippet": 48
     },
     "io": {
       "public": 20,
@@ -1101,6 +1101,11 @@
       "name": "detect_trigger_flanks_grad",
       "header": "dsp/trigger_edge.h",
       "library": "dsp"
+    },
+    {
+      "name": "adjust_baseline",
+      "header": "inv/dipole_fit/detail/evoked_values.h",
+      "library": "inv"
     },
     {
       "name": "apply_inverse_epochs",
@@ -3966,7 +3971,8 @@
       "example_state": "built",
       "including_examples": [
         "ex_dsp_preprocessing",
-        "ex_ieeg"
+        "ex_ieeg",
+        "ex_mne_api"
       ],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage",
@@ -3991,7 +3997,8 @@
       "example_state": "built",
       "including_examples": [
         "ex_dsp_preprocessing",
-        "ex_ieeg"
+        "ex_ieeg",
+        "ex_mne_api"
       ],
       "snippets": [
         "ex_dsp_preprocessing/main.cpp#channel_derivation_usage",
@@ -4014,7 +4021,9 @@
       "test_resolves": true,
       "example": "ex_channels",
       "example_state": "built",
-      "including_examples": [],
+      "including_examples": [
+        "ex_mne_api"
+      ],
       "snippets": [
         "ex_channels/main.cpp#channel_selection_file_usage"
       ],
@@ -7799,75 +7808,6 @@
       "exempt_reason": null
     },
     {
-      "name": "FwdCTFCompData",
-      "header": "fwd/fwd_ctf_comp_data.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-ctf-comp-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdCTFCompDataSet",
-      "header": "fwd/fwd_ctf_comp_data_set.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-ctf-comp-data-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "FwdNamedMatrix",
-      "header": "fwd/fwd_named_matrix.h",
-      "library": "fwd",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_ctf_comp_data_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/fwd/fwd-named-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "NearestSource",
       "header": "fwd/source_space/nearest_source.h",
       "library": "fwd",
@@ -8229,6 +8169,25 @@
       "exempt_reason": null
     },
     {
+      "name": "EvokedValues",
+      "header": "inv/dipole_fit/detail/evoked_values.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": false,
+      "registry_status": null,
+      "test": null,
+      "test_resolves": false,
+      "example": null,
+      "example_state": "none",
+      "including_examples": [],
+      "snippets": [],
+      "api_page": null,
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "Dipole",
       "header": "inv/dipole_fit/dipole.h",
       "library": "inv",
@@ -8390,6 +8349,98 @@
         "ex_inv_dipole_fit/main.cpp#inv_dipole_fit_data_usage"
       ],
       "api_page": "doc/website/docs/api/inv/ecd.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvCovMatrix",
+      "header": "inv/dipole_fit/inv_cov_matrix.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_cov_matrix_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-cov-matrix.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvFilterDef",
+      "header": "inv/dipole_fit/inv_filter_def.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-filter-def.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvProjOp",
+      "header": "inv/dipole_fit/inv_proj_op.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mne_projections",
+      "test_resolves": true,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-proj-op.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InvRawData",
+      "header": "inv/dipole_fit/inv_raw_data.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": null,
+      "test_resolves": false,
+      "example": "ex_mne_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mne_api"
+      ],
+      "snippets": [
+        "ex_mne_api/main.cpp#mne_raw_data_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/inv-raw-data.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -8605,29 +8656,6 @@
       "exempt_reason": null
     },
     {
-      "name": "InvChSelection",
-      "header": "inv/inv_ch_selection.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-ch-selection.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
       "name": "InvConvenience",
       "header": "inv/inv_convenience.h",
       "library": "inv",
@@ -8647,351 +8675,6 @@
       ],
       "api_page": "doc/website/docs/api/inv/inv-convenience.mdx",
       "python_equiv": "mne.minimum_norm.apply_inverse_epochs / apply_inverse_raw / apply_inverse_cov",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvCovMatrix",
-      "header": "inv/inv_cov_matrix.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_matrix_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-cov-matrix.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvDeriv",
-      "header": "inv/inv_deriv.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-deriv.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvDerivSet",
-      "header": "inv/inv_deriv_set.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-deriv-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvEvent",
-      "header": "inv/inv_event.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_event_list_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-event.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvEventList",
-      "header": "inv/inv_event_list.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_event_list_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-event-list.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvFilterDef",
-      "header": "inv/inv_filter_def.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-filter-def.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvMeasData",
-      "header": "inv/inv_meas_data.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_meas_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-meas-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvMeasDataSet",
-      "header": "inv/inv_meas_data_set.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_meas_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-meas-data-set.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvMneData",
-      "header": "inv/inv_mne_data.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_inv_eloreta_python",
-      "test_resolves": true,
-      "example": "ex_inv_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_clustered_inverse_mne_raw",
-        "ex_connectivity",
-        "ex_connectivity_comparison",
-        "ex_histogram",
-        "ex_inverse_mne_raw"
-      ],
-      "snippets": [
-        "ex_inv_api/main.cpp#inv_mne_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-mne-data.mdx",
-      "python_equiv": "mne.minimum_norm.estimate_snr",
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvNamedVector",
-      "header": "inv/inv_named_vector.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": null,
-      "example_state": "none",
-      "including_examples": [],
-      "snippets": [],
-      "api_page": "doc/website/docs/api/inv/inv-named-vector.mdx",
-      "python_equiv": null,
-      "example_eligible": false,
-      "exempt_reason": "registry: Scratch record inside InvProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use InvProjOp."
-    },
-    {
-      "name": "InvProjOp",
-      "header": "inv/inv_proj_op.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mne_projections",
-      "test_resolves": true,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-proj-op.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvRawBufDef",
-      "header": "inv/inv_raw_buf_def.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-raw-buf-def.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvRawData",
-      "header": "inv/inv_raw_data.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-raw-data.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvRawInfo",
-      "header": "inv/inv_raw_info.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-raw-info.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "InvSparseNamedMatrix",
-      "header": "inv/inv_sparse_named_matrix.h",
-      "library": "inv",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": null,
-      "test_resolves": false,
-      "example": "ex_mne_api",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mne_api"
-      ],
-      "snippets": [
-        "ex_mne_api/main.cpp#mne_deriv_set_usage"
-      ],
-      "api_page": "doc/website/docs/api/inv/inv-sparse-named-matrix.mdx",
-      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
@@ -9124,6 +8807,33 @@
       ],
       "api_page": "doc/website/docs/api/inv/minimum-norm.mdx",
       "python_equiv": "mne.minimum_norm.apply_inverse",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SNREstimate",
+      "header": "inv/minimum_norm/snr_estimate.h",
+      "library": "inv",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_inv_eloreta_python",
+      "test_resolves": true,
+      "example": "ex_inv_api",
+      "example_state": "built",
+      "including_examples": [
+        "ex_clustered_inverse_mne_raw",
+        "ex_connectivity",
+        "ex_connectivity_comparison",
+        "ex_histogram",
+        "ex_inverse_mne_raw"
+      ],
+      "snippets": [
+        "ex_inv_api/main.cpp#snr_estimate_usage"
+      ],
+      "api_page": "doc/website/docs/api/inv/snr-estimate.mdx",
+      "python_equiv": "mne.minimum_norm.estimate_snr",
       "example_eligible": true,
       "exempt_reason": null
     },

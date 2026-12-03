@@ -129,7 +129,7 @@ Tolerance is the range of comparison thresholds the test asserts (`exact` when i
 | `mne.minimum_norm.apply_inverse` | `MinimumNorm` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.apply_inverse_epochs` | `mne::apply_inverse_epochs` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.apply_inverse_raw` | `mne_compute_raw_inverse (CLI)` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
-| `mne.minimum_norm.estimate_snr` | `InvMneData` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
+| `mne.minimum_norm.estimate_snr` | `SNREstimate` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.estimate_snr` | `mne::estimate_snr` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.make_inverse_operator` | `InverseOperator` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |
 | `mne.minimum_norm.prepare_inverse_operator` | `InverseOperator::prepare` | equivalent | `test_inv_eloreta_python` | 1e-12 to 0.0001 |

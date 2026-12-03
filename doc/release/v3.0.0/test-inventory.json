@@ -19,7 +19,7 @@
     "requirements": {
       "freesurfer": 3,
       "python": 14,
-      "sample-data": 27,
+      "sample-data": 23,
       "test-data": 126
     },
     "gui": 50,
@@ -6997,7 +6997,7 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "InvMneData"
+        "SNREstimate"
       ]
     },
     {
@@ -7020,7 +7020,6 @@
       ],
       "timeout": 600,
       "requirements": [
-        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -7203,7 +7202,6 @@
       ],
       "timeout": 300,
       "requirements": [
-        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -8633,7 +8631,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 28,
+      "qskip_sites": 26,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -8880,7 +8878,6 @@
       ],
       "timeout": 300,
       "requirements": [
-        "sample-data",
         "test-data"
       ],
       "gui": false,
@@ -8919,7 +8916,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 9,
+      "qskip_sites": 4,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -8991,7 +8988,7 @@
         "test-data"
       ],
       "gui": false,
-      "qskip_sites": 76,
+      "qskip_sites": 73,
       "spawns_processes": false,
       "ci_excluded_on": [],
       "ci": {
@@ -9132,7 +9129,6 @@
       ],
       "timeout": 600,
       "requirements": [
-        "sample-data",
         "test-data"
       ],
       "gui": false,
