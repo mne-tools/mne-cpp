@@ -923,6 +923,50 @@ header now carries its subfolder (pages showed `<mne/inv/cmne.h>` for `inv/minim
 `mne_compute_raw_inverse` no longer defines its own `BIG_TIME`, which collided with `mne::BIG_TIME` once the tool
 includes `<mne/inv/inv.h>`; the baseline window defaults are unchanged (10^6 s).
 
+### Static builds: explicit registration, dead-code elimination, size check (T13.7, G15)
+
+Loading a library no longer registers anything. The acquisition backends registered themselves through a
+namespace-scope `Registrar` object, which a static link drops when nothing references its object file; these
+objects are removed from `fiff://` (`mne_acq_fiff`), `lsl://` (`mne_acq_lsl`) and all thirteen device schemes of
+`mne_acq` (`brainamp://`, `tmsi://`, `gusbamp://`, `eego://`, `neuromag://`, `polhemus://`, `ftbuffer://`,
+`rtserver://`, `natus://`, `babymeg://`, `brainflow://`, `streaming_board://`, `brainflow_file://`). A program
+calls the register function of each backend it uses, once, before it opens a URI of that scheme; the functions
+are idempotent, thread-safe and return a `StreamError`. Only `synthetic://` is built into `DeviceRegistry`.
+`register_onnx_backend()` of `mne_ml_onnx` was explicit already; `OperationRegistry` of `mne_engine` reads its
+schemas from files when first used, `read_raw()` of `mne_io` picks the reader by extension and the `viz` backends
+are classes a program creates, so none of them needed a change. In MNE Analyze Studio, the PSD and analysis
+result renderers no longer register through a static initialiser; the workbench calls
+`register_psd_result_renderer()` and `register_analysis_results_renderer()`.
+
+`audit_reachability.py --check` now fails on library code that registers itself when the library is loaded (a
+namespace-scope object whose type or initialiser registers with a `...Registry` class or calls a `register...`
+function, or `Q_COREAPP_STARTUP_FUNCTION`); a backend is reached through its register function instead.
+
+| Before | Now |
+|---|---|
+| `registerFiffScheme()` (`<mne/acq/fiff/fiff_replay_backend.h>`) | `register_fiff_scheme()` |
+| `registerLslScheme()` (`<mne/acq/lsl/lsl_backend.h>`) | `register_lsl_scheme()` |
+| `registerBrainAmpScheme()` (`<mne/acq/devices/device_schemes.h>`) | `register_brainamp_scheme()` |
+| `registerTmsiScheme()` (`<mne/acq/devices/device_schemes.h>`) | `register_tmsi_scheme()` |
+| linking `mne_acq_fiff`, `mne_acq_lsl` or `mne_acq` registers their schemes | the program calls `register_fiff_scheme()`, `register_lsl_scheme()`, `register_<device>_scheme()` or `register_device_schemes()`; without it `AcquisitionDevice::open()` returns `UnknownScheme` |
+
+Static release builds drop what a program does not reference: with `BUILD_SHARED_LIBS=OFF`, the new CMake option
+`MNE_DEAD_CODE_ELIMINATION` (default `ON`) compiles with `-ffunction-sections -fdata-sections` (`/Gy /Gw` on MSVC)
+and links with `--gc-sections` (`-dead_strip` on macOS, `/OPT:REF /OPT:ICF` on MSVC) in the release
+configurations. The Qt-free tree builds and passes its tests statically.
+
+`test_acq_minimal_program` is the minimal acquisition program: standard C++ only, it registers `fiff://` and
+`brainamp://`, checks that `DeviceRegistry` lists exactly `brainamp`, `fiff` and `synthetic`, records two seconds of
+`synthetic://` to FIFF, replays the file through `fiff://`, reads a simulated BrainAmp and checks that `lsl://` is
+unknown. It runs in every build (also under the sanitizers). The new CI job `StaticBuild` (Linux,
+`_reusable-static.yml`, in the pull-request and staging workflows) builds and tests the Qt-free tree statically,
+checks that the program loads no MNE-CPP library, writes its size to the step summary and the artifact
+`static-size`, and fails when the stripped program grows beyond its ceiling in
+`scripts/quality/static_size_policy.json` plus 5 % (`scripts/quality/check_static_size.py`; `--update` only lowers a
+ceiling). Statically linked, it is 847 KiB as built and 679 KiB stripped on macOS (arm64, Apple clang), against
+1.9 MiB stripped without dead-code elimination; the code of the backends it does not register (`tmsi://`,
+`gusbamp://`, `eego://`, `lsl://`, ...) is not in the program.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
