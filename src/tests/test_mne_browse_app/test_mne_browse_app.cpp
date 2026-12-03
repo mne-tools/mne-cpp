@@ -23,7 +23,6 @@
 #include <Windows/annotationwindow.h>
 #include <Models/annotationmodel.h>
 #include <Utils/sessionfilter.h>
-#include <Models/averagemodel.h>
 #include <Models/virtualchannelmodel.h>
 #include <Windows/virtualchannelwindow.h>
 #include <Views/rawview.h>

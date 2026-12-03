@@ -25,11 +25,11 @@ set(APP_CORE_SOURCES
     Utils/butterflyscene.cpp
     Utils/layoutscene.cpp
     Utils/butterflysceneitem.cpp
-    Models/averagemodel.cpp
+    Models/averagesets.cpp
     Models/rawmodel.cpp
     Models/eventmodel.cpp
     Models/annotationmodel.cpp
-    Models/epochmodel.cpp
+    Models/epochreview.cpp
     Models/virtualchannelmodel.cpp
     Models/fiffblockreader.cpp
     Delegates/averagedelegate.cpp
@@ -65,11 +65,11 @@ set(HEADERS
     Utils/butterflyscene.h
     Utils/layoutscene.h
     Utils/butterflysceneitem.h
-    Models/averagemodel.h
+    Models/averagesets.h
     Models/rawmodel.h
     Models/eventmodel.h
     Models/annotationmodel.h
-    Models/epochmodel.h
+    Models/epochreview.h
     Models/virtualchannelmodel.h
     Models/fiffblockreader.h
     Delegates/averagedelegate.h

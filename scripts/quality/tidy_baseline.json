@@ -318,13 +318,6 @@
       "clang-analyzer-deadcode.DeadStores": 2,
       "performance-implicit-conversion-in-loop": 3
     },
-    "src/apps/mne_browse/Models/averagemodel.cpp": {
-      "bugprone-switch-missing-default-case": 1
-    },
-    "src/apps/mne_browse/Models/averagemodel.h": {
-      "modernize-use-nullptr": 1,
-      "modernize-use-override": 8
-    },
     "src/apps/mne_browse/Models/eventmodel.cpp": {
       "bugprone-switch-missing-default-case": 5,
       "performance-unnecessary-value-param": 1

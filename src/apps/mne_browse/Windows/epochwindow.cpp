@@ -40,6 +40,206 @@
 using namespace MNEBROWSE;
 
 //=============================================================================================================
+// EpochModel
+//=============================================================================================================
+
+EpochModel::EpochModel(QObject* parent)
+: QAbstractTableModel(parent)
+{
+}
+
+//=============================================================================================================
+
+int EpochModel::rowCount(const QModelIndex& /*parent*/) const
+{
+    return m_review.size();
+}
+
+//=============================================================================================================
+
+int EpochModel::columnCount(const QModelIndex& /*parent*/) const
+{
+    return 6;
+}
+
+//=============================================================================================================
+
+QVariant EpochModel::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (role == Qt::TextAlignmentRole) {
+        return QVariant(Qt::AlignHCenter | Qt::AlignVCenter);
+    }
+    if (role != Qt::DisplayRole) {
+        return QVariant();
+    }
+    if (orientation == Qt::Vertical) {
+        return QStringLiteral("Epoch %1").arg(section);
+    }
+    switch (section) {
+        case 0:
+            return QStringLiteral("Use");
+        case 1:
+            return QStringLiteral("Event");
+        case 2:
+            return QStringLiteral("Sample");
+        case 3:
+            return QStringLiteral("Time (s)");
+        case 4:
+            return QStringLiteral("Auto Reject");
+        case 5:
+            return QStringLiteral("Status");
+        default:
+            break;
+    }
+    return QVariant();
+}
+
+//=============================================================================================================
+
+QVariant EpochModel::data(const QModelIndex& index, int role) const
+{
+    if (!index.isValid() || index.row() < 0 || index.row() >= m_review.size()) {
+        return QVariant();
+    }
+    const EpochReview::Entry& entry = m_review.entry(index.row());
+    if (role == Qt::TextAlignmentRole) {
+        return QVariant(Qt::AlignCenter | Qt::AlignVCenter);
+    }
+    if (index.column() == 0 && role == Qt::CheckStateRole) {
+        return m_review.isIncluded(index.row()) ? Qt::Checked : Qt::Unchecked;
+    }
+    if (role == Qt::DisplayRole) {
+        switch (index.column()) {
+            case 1:
+                return entry.eventCode;
+            case 2:
+                return entry.sample;
+            case 3:
+                return QString::number(entry.timeSeconds, 'f', 3);
+            case 4:
+                return entry.epoch && entry.epoch->bReject ? QStringLiteral("yes") : QStringLiteral("no");
+            case 5:
+                return QString::fromStdString(m_review.statusText(index.row()));
+            default:
+                break;
+        }
+    }
+    return QVariant();
+}
+
+//=============================================================================================================
+
+bool EpochModel::setData(const QModelIndex& index, const QVariant& value, int role)
+{
+    if (!index.isValid() || index.column() != 0 || role != Qt::CheckStateRole) {
+        return false;
+    }
+    if (!m_review.setIncluded(index.row(), value.toInt() == Qt::Checked)) {
+        return false;
+    }
+    emit dataChanged(createIndex(index.row(), 0), createIndex(index.row(), columnCount() - 1), {Qt::DisplayRole, Qt::CheckStateRole});
+    emit epochsChanged();
+    return true;
+}
+
+//=============================================================================================================
+
+Qt::ItemFlags EpochModel::flags(const QModelIndex& index) const
+{
+    if (!index.isValid()) {
+        return Qt::NoItemFlags;
+    }
+    Qt::ItemFlags itemFlags = Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+    if (index.column() == 0 && m_review.canToggle(index.row())) {
+        itemFlags |= Qt::ItemIsUserCheckable;
+    }
+    return itemFlags;
+}
+
+//=============================================================================================================
+
+void EpochModel::setEpochs(const QList<mne::Epochs>& epochLists, const QList<int>& eventCodes, int firstSample, float sfreq)
+{
+    beginResetModel();
+    m_review.setEpochs(std::vector<mne::Epochs>(epochLists.begin(), epochLists.end()), std::vector<int>(eventCodes.begin(), eventCodes.end()),
+                       firstSample, sfreq);
+    endResetModel();
+    emit epochsChanged();
+}
+
+//=============================================================================================================
+
+void EpochModel::clearModel()
+{
+    beginResetModel();
+    m_review.clear();
+    endResetModel();
+    emit epochsChanged();
+}
+
+//=============================================================================================================
+
+void EpochModel::setRespectAutoRejects(bool respectAutoRejects)
+{
+    if (!m_review.setRespectAutoRejects(respectAutoRejects)) {
+        return;
+    }
+    if (m_review.size() > 0) {
+        emitAllChanged();
+    }
+    emit epochsChanged();
+}
+
+//=============================================================================================================
+
+bool EpochModel::respectAutoRejects() const
+{
+    return m_review.respectAutoRejects();
+}
+
+//=============================================================================================================
+
+void EpochModel::resetManualExclusions()
+{
+    if (!m_review.resetManualExclusions()) {
+        return;
+    }
+    emitAllChanged();
+    emit epochsChanged();
+}
+
+//=============================================================================================================
+
+int EpochModel::sampleAt(int row) const
+{
+    return m_review.sampleAt(row);
+}
+
+//=============================================================================================================
+
+QString EpochModel::summaryText() const
+{
+    return QString::fromStdString(m_review.summaryText());
+}
+
+//=============================================================================================================
+
+QVector<double> EpochModel::ptpAmplitudes() const
+{
+    const std::vector<double> amplitudes = m_review.ptpAmplitudes();
+    return QVector<double>(amplitudes.begin(), amplitudes.end());
+}
+
+//=============================================================================================================
+
+void EpochModel::emitAllChanged()
+{
+    emit dataChanged(createIndex(0, 0), createIndex(m_review.size() - 1, columnCount() - 1), {Qt::DisplayRole, Qt::CheckStateRole});
+}
+
+//=============================================================================================================
+// EpochWindow
+//=============================================================================================================
 
 EpochWindow::EpochWindow(QWidget* parent)
 : QDockWidget(parent)

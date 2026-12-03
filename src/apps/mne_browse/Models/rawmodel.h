@@ -107,6 +107,14 @@ class FIFFFile;
 namespace MNEBROWSE
 {
 
+/** The item roles of the raw model beyond Qt's. */
+namespace RawModelRoles
+{
+enum ItemRole
+{
+    GetChannelMean = Qt::UserRole + 1000 /**< The mean of a channel, for the delegate. */
+};
+}
 
 //=============================================================================================================
 /**

@@ -22,7 +22,7 @@
 #include "ui_averagewindow.h"
 #include "../Utils/butterflyscene.h"
 #include "../Utils/types.h"
-#include "../Models/averagemodel.h"
+#include "../Models/averagesets.h"
 #include "../Delegates/averagedelegate.h"
 #include <mne/channels/asa_electrode_reader.h>
 #include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
@@ -33,7 +33,9 @@
 //=============================================================================================================
 
 //*************************************************************************************************************
+#include <QAbstractTableModel>
 #include <QDockWidget>
+#include <QFile>
 #include <QAction>
 #include <QFileDialog>
 #include <QStandardPaths>
@@ -64,6 +66,61 @@ using namespace mne::viz::qt;
 
 namespace MNEBROWSE
 {
+
+//=============================================================================================================
+/**
+ * The item model of the table of evoked responses: the AverageSets in the columns comment, epochs, baseline,
+ * first sample, last sample and data.
+ */
+class AverageModel : public QAbstractTableModel
+{
+    Q_OBJECT
+
+public:
+    /** @param[in] parent   Parent object. */
+    explicit AverageModel(QObject* parent = nullptr);
+
+    /**
+     * Shows the evoked responses of @p file.
+     *
+     * @param[in] file     The FIFF file.
+     * @param[in] parent   Parent object.
+     */
+    AverageModel(QFile& file, QObject* parent);
+
+    int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+    int columnCount(const QModelIndex& parent = QModelIndex()) const override;
+    QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
+    QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;
+    Qt::ItemFlags flags(const QModelIndex& index) const override;
+
+    /** @return Whether the evoked responses of @p file could be read. @param[in] file   The FIFF file. */
+    bool loadEvokedData(QFile& file);
+
+    /** @return Whether @p evokedSet holds evoked responses. @param[in] evokedSet   The evoked responses. */
+    bool setEvokedData(const mne::EvokedSet& evokedSet);
+
+    /** @return Whether the evoked responses were written to @p file. @param[in] file   The FIFF file. */
+    bool saveEvokedData(QFile& file);
+
+    /** @return The evoked response of @p row, or nullptr. @param[in] row   Row. */
+    const mne::Evoked* getEvoked(int row) const;
+
+    /** @return The measurement info of the set. */
+    mne::Info getInfo() const;
+
+    /** @return Whether evoked responses are loaded. */
+    bool isFileLoaded() const;
+
+signals:
+    /** Evoked responses were loaded (true) or the data held none (false). */
+    void fileLoaded(bool loaded);
+
+private:
+    bool reset(bool loaded);
+
+    AverageSets m_sets; /**< The evoked responses. */
+};
 
 
 //*************************************************************************************************************

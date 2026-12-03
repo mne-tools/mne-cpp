@@ -26,8 +26,8 @@ set(SOURCES
     ../../apps/mne_browse/Models/rawmodel.cpp
     ../../apps/mne_browse/Models/annotationmodel.cpp
     ../../apps/mne_browse/Models/eventmodel.cpp
-    ../../apps/mne_browse/Models/averagemodel.cpp
-    ../../apps/mne_browse/Models/epochmodel.cpp
+    ../../apps/mne_browse/Models/averagesets.cpp
+    ../../apps/mne_browse/Models/epochreview.cpp
     ../../apps/mne_browse/Models/fiffblockreader.cpp
 
     # Utils (non-GUI only)
@@ -40,8 +40,8 @@ set(SOURCES
     ../../apps/mne_browse/Models/rawmodel.h
     ../../apps/mne_browse/Models/annotationmodel.h
     ../../apps/mne_browse/Models/eventmodel.h
-    ../../apps/mne_browse/Models/averagemodel.h
-    ../../apps/mne_browse/Models/epochmodel.h
+    ../../apps/mne_browse/Models/averagesets.h
+    ../../apps/mne_browse/Models/epochreview.h
     ../../apps/mne_browse/Models/fiffblockreader.h
     ../../apps/mne_browse/Utils/rawsettings.h
     ../../apps/mne_browse/Utils/sessionfilter.h

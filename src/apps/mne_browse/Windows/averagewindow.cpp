@@ -20,6 +20,7 @@
 
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
+#include <mne/io/fiff/fiff_evoked_io.h>
 #include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 #include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
 #include <mne/viz/backends/qt/kit/sceneviewport.h>
@@ -63,6 +64,138 @@
 //=============================================================================================================
 
 using namespace MNEBROWSE;
+
+//=============================================================================================================
+// AverageModel
+//=============================================================================================================
+
+AverageModel::AverageModel(QObject* parent)
+: QAbstractTableModel(parent)
+{
+}
+
+//=============================================================================================================
+
+AverageModel::AverageModel(QFile& file, QObject* parent)
+: QAbstractTableModel(parent)
+{
+    loadEvokedData(file);
+}
+
+//=============================================================================================================
+
+int AverageModel::rowCount(const QModelIndex& /*parent*/) const
+{
+    return m_sets.size();
+}
+
+//=============================================================================================================
+
+int AverageModel::columnCount(const QModelIndex& /*parent*/) const
+{
+    return AverageSets::columnCount;
+}
+
+//=============================================================================================================
+
+QVariant AverageModel::headerData(int section, Qt::Orientation orientation, int role) const
+{
+    if (role != Qt::DisplayRole && role != Qt::TextAlignmentRole) {
+        return QVariant();
+    }
+    if (orientation == Qt::Vertical) {
+        return section < m_sets.size() ? QVariant(QString("Set %1").arg(section)) : QVariant();
+    }
+    const std::string title = AverageSets::columnTitle(section);
+    return title.empty() ? QVariant() : QVariant(QString::fromStdString(title));
+}
+
+//=============================================================================================================
+
+QVariant AverageModel::data(const QModelIndex& index, int role) const
+{
+    if (!index.isValid() || index.row() >= m_sets.size()) {
+        return QVariant();
+    }
+    if (role == Qt::TextAlignmentRole) {
+        return QVariant(Qt::AlignHCenter | Qt::AlignVCenter);
+    }
+    if (role != Qt::DisplayRole) {
+        return QVariant();
+    }
+    return QString::fromStdString(m_sets.cellText(index.row(), index.column()));
+}
+
+//=============================================================================================================
+
+Qt::ItemFlags AverageModel::flags(const QModelIndex& /*index*/) const
+{
+    return Qt::ItemIsEnabled | Qt::ItemIsSelectable;
+}
+
+//=============================================================================================================
+
+bool AverageModel::loadEvokedData(QFile& file)
+{
+    // A file that cannot be read leaves the shown sets
+    auto read = mne::read_evokeds(file.fileName().toStdU16String());
+    if (!read) {
+        mne::Log::warning("AverageModel: {}", read.error().what());
+        return false;
+    }
+    return setEvokedData(*read);
+}
+
+//=============================================================================================================
+
+bool AverageModel::setEvokedData(const mne::EvokedSet& evokedSet)
+{
+    beginResetModel();
+    const bool loaded = m_sets.set(evokedSet);
+    endResetModel();
+    return reset(loaded);
+}
+
+//=============================================================================================================
+
+bool AverageModel::saveEvokedData(QFile& file)
+{
+    return m_sets.save(file.fileName().toStdU16String());
+}
+
+//=============================================================================================================
+
+const mne::Evoked* AverageModel::getEvoked(int row) const
+{
+    return m_sets.evoked(row);
+}
+
+//=============================================================================================================
+
+mne::Info AverageModel::getInfo() const
+{
+    return m_sets.info();
+}
+
+//=============================================================================================================
+
+bool AverageModel::isFileLoaded() const
+{
+    return m_sets.isLoaded();
+}
+
+//=============================================================================================================
+
+bool AverageModel::reset(bool loaded)
+{
+    emit fileLoaded(loaded);
+    if (loaded) {
+        emit dataChanged(createIndex(0, 0), createIndex(rowCount() - 1, columnCount() - 1));
+    }
+    return loaded;
+}
+
+//=============================================================================================================
 
 namespace
 {

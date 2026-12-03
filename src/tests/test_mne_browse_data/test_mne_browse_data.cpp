@@ -20,8 +20,8 @@
 #include "Models/rawmodel.h"
 #include "Models/annotationmodel.h"
 #include "Models/eventmodel.h"
-#include "Models/averagemodel.h"
-#include "Models/epochmodel.h"
+#include "Models/averagesets.h"
+#include "Models/epochreview.h"
 #include "Models/fiffblockreader.h"
 #include "Utils/datapackage.h"
 #include "Utils/filteroperator.h"
@@ -55,6 +55,7 @@
 //=============================================================================================================
 
 #include <functional>
+#include <filesystem>
 #include <mutex>
 #include <utility>
 #include <vector>
@@ -912,9 +913,12 @@ void TestMneBrowseData::testEventModelSaveLoadEvents()
 
 void TestMneBrowseData::testAverageModelConstruct()
 {
-    AverageModel model;
-    QVERIFY(!model.isFileLoaded());
-    QCOMPARE(model.rowCount(), 0);
+    AverageSets sets;
+    QVERIFY(!sets.isLoaded());
+    QCOMPARE(sets.size(), 0);
+    QVERIFY(sets.evoked(0) == nullptr);
+    QCOMPARE(AverageSets::columnTitle(2), std::string("Baseline"));
+    QVERIFY(AverageSets::columnTitle(6).empty());
 }
 
 void TestMneBrowseData::testAverageModelLoadEvoked()
@@ -923,12 +927,19 @@ void TestMneBrowseData::testAverageModelLoadEvoked()
     if (!QFile::exists(avePath))
         QSKIP("Average data not available");
 
-    AverageModel model;
-    QFile file(avePath);
-    bool ok = model.loadEvokedData(file);
-    QVERIFY(ok);
-    QVERIFY(model.isFileLoaded());
-    QVERIFY(model.rowCount() > 0);
+    // Saved and read back, the sets keep their evoked responses
+    AverageSets sets;
+    QVERIFY(sets.set(read_evokeds(avePath.toStdU16String()).value()));
+    QTemporaryDir dir;
+    const std::filesystem::path saved = dir.filePath("saved-ave.fif").toStdU16String();
+    QVERIFY(sets.save(saved));
+    AverageSets reread;
+    QVERIFY(reread.set(read_evokeds(saved).value()));
+    QCOMPARE(reread.size(), sets.size());
+    QCOMPARE(reread.cellText(0, 0), sets.cellText(0, 0));
+
+    // Empty sets are not saved
+    QVERIFY(!AverageSets().save(dir.filePath("empty-ave.fif").toStdU16String()));
 }
 
 void TestMneBrowseData::testAverageModelSetEvoked()
@@ -940,10 +951,11 @@ void TestMneBrowseData::testAverageModelSetEvoked()
     // Load via EvokedSet
     EvokedSet evokedSet = read_evokeds(avePath.toStdU16String()).value();
 
-    AverageModel model;
-    bool ok = model.setEvokedData(evokedSet);
-    QVERIFY(ok);
-    QVERIFY(model.rowCount() > 0);
+    AverageSets sets;
+    QVERIFY(sets.set(evokedSet));
+    QVERIFY(sets.size() > 0);
+    QVERIFY(!sets.set(EvokedSet()));
+    QVERIFY(!sets.isLoaded());
 }
 
 void TestMneBrowseData::testAverageModelData()
@@ -952,26 +964,20 @@ void TestMneBrowseData::testAverageModelData()
     if (!QFile::exists(avePath))
         QSKIP("Average data not available");
 
-    AverageModel model;
-    QFile file(avePath);
-    model.loadEvokedData(file);
+    AverageSets sets;
+    QVERIFY(sets.set(read_evokeds(avePath.toStdU16String()).value()));
 
-    QModelIndex idx = model.index(0, 0);
-    QVariant val = model.data(idx, Qt::DisplayRole);
-    QVERIFY(val.isValid());
-
-    // Header data
-    QVariant header = model.headerData(0, Qt::Vertical, Qt::DisplayRole);
-    QVERIFY(header.isValid());
-
-    // Info
-    Info info = model.getInfo();
-    QVERIFY(info.nchan > 0);
-
-    // Get evoked
-    const Evoked* evoked = model.getEvoked(0);
+    const Evoked* evoked = sets.evoked(0);
     QVERIFY(evoked != nullptr);
     QVERIFY(evoked->nave > 0);
+    QCOMPARE(sets.cellText(0, 0), evoked->comment);
+    QCOMPARE(sets.cellText(0, 1), std::to_string(evoked->nave));
+    QCOMPARE(sets.cellText(0, 3), std::to_string(evoked->first));
+    QCOMPARE(sets.cellText(0, 5), std::string("data"));
+    QVERIFY(sets.cellText(0, 2) == "off" || sets.cellText(0, 2).ends_with("] ms"));
+
+    // Info
+    QVERIFY(sets.info().nchan > 0);
 }
 
 void TestMneBrowseData::testAverageModelClear()
@@ -980,21 +986,24 @@ void TestMneBrowseData::testAverageModelClear()
     if (!QFile::exists(avePath))
         QSKIP("Average data not available");
 
-    AverageModel model;
-    QFile file(avePath);
-    model.loadEvokedData(file);
-    QVERIFY(model.rowCount() > 0);
+    AverageSets sets;
+    QVERIFY(sets.set(read_evokeds(avePath.toStdU16String()).value()));
+    QVERIFY(sets.size() > 0);
+    sets.clear();
+    QCOMPARE(sets.size(), 0);
+    QVERIFY(!sets.isLoaded());
 }
 
 //=============================================================================================================
-// EpochModel tests
+// EpochReview tests (the data of the epoch window's item model)
 //=============================================================================================================
 
 void TestMneBrowseData::testEpochModelConstruct()
 {
-    EpochModel model;
-    QCOMPARE(model.rowCount(), 0);
-    QVERIFY(model.respectAutoRejects());
+    EpochReview review;
+    QCOMPARE(review.size(), 0);
+    QVERIFY(review.respectAutoRejects());
+    QCOMPARE(review.sampleAt(0), 0);
 }
 
 void TestMneBrowseData::testEpochModelReviewsEpochs()
@@ -1014,50 +1023,46 @@ void TestMneBrowseData::testEpochModelReviewsEpochs()
     Epochs code3;
     code3.push_back(makeEpoch(1300, 5.0, true));
 
-    EpochModel model;
-    QSignalSpy changed(&model, &EpochModel::epochsChanged);
-    model.setEpochs({code1, code3}, {1, 3}, 1000, 100.0f);
-    QCOMPARE(changed.size(), 1);
-    QCOMPARE(model.rowCount(), 3);
-    QCOMPARE(model.columnCount(), 6);
-    QCOMPARE(model.headerData(3, Qt::Horizontal).toString(), QString("Time (s)"));
+    EpochReview review;
+    review.setEpochs({code1, code3}, {1, 3}, 1000, 100.0f);
+    QCOMPARE(review.size(), 3);
 
     // Sorted by sample, relative to the first sample
-    const QList<int> rowSamples{model.sampleAt(0), model.sampleAt(1), model.sampleAt(2)};
-    QCOMPARE(rowSamples, (QList<int>{1100, 1300, 1900}));
-    QCOMPARE(model.data(model.index(1, 1)).toInt(), 3);
-    QCOMPARE(model.data(model.index(1, 2)).toInt(), 300);
-    QCOMPARE(model.data(model.index(1, 3)).toString(), QString("3.000"));
-    QCOMPARE(model.data(model.index(1, 4)).toString(), QString("yes"));
-    QCOMPARE(model.data(model.index(1, 5)).toString(), QString("auto drop"));
-    QCOMPARE(model.data(model.index(1, 0), Qt::CheckStateRole).toInt(), int(Qt::Unchecked));
-    QCOMPARE(model.summaryText(), QString("2 / 3 epochs currently contribute to the evoked response. 1 auto-rejected, 0 manually excluded."));
-    QCOMPARE(model.ptpAmplitudes(), (QVector<double>{1.0, 2.0}));
+    const std::vector<int> rowSamples{review.sampleAt(0), review.sampleAt(1), review.sampleAt(2)};
+    QCOMPARE(rowSamples, (std::vector<int>{1100, 1300, 1900}));
+    QCOMPARE(review.entry(1).eventCode, 3);
+    QCOMPARE(review.entry(1).sample, 300);
+    QCOMPARE(review.entry(1).timeSeconds, 3.0);
+    QCOMPARE(review.statusText(1), std::string("auto drop"));
+    QVERIFY(!review.isIncluded(1));
+    QCOMPARE(review.summaryText(), std::string("2 / 3 epochs currently contribute to the evoked response. 1 auto-rejected, 0 manually excluded."));
+    QCOMPARE(review.ptpAmplitudes(), (std::vector<double>{1.0, 2.0}));
 
-    // An auto-rejected epoch cannot be ticked while auto rejects are respected
-    QVERIFY(!(model.flags(model.index(1, 0)) & Qt::ItemIsUserCheckable));
-    QVERIFY(!model.setData(model.index(1, 0), Qt::Checked, Qt::CheckStateRole));
+    // An auto-rejected epoch cannot be included while auto rejects are respected
+    QVERIFY(!review.canToggle(1));
+    QVERIFY(!review.setIncluded(1, true));
 
     // Manually dropping a kept epoch
-    QVERIFY(model.setData(model.index(2, 0), Qt::Unchecked, Qt::CheckStateRole));
-    QVERIFY(!model.setData(model.index(2, 0), Qt::Unchecked, Qt::CheckStateRole));
-    QCOMPARE(model.data(model.index(2, 5)).toString(), QString("manual drop"));
-    QCOMPARE(model.ptpAmplitudes(), (QVector<double>{1.0}));
-    QCOMPARE(model.summaryText(), QString("1 / 3 epochs currently contribute to the evoked response. 1 auto-rejected, 1 manually excluded."));
+    QVERIFY(review.setIncluded(2, false));
+    QVERIFY(!review.setIncluded(2, false));
+    QCOMPARE(review.statusText(2), std::string("manual drop"));
+    QCOMPARE(review.ptpAmplitudes(), (std::vector<double>{1.0}));
+    QCOMPARE(review.summaryText(), std::string("1 / 3 epochs currently contribute to the evoked response. 1 auto-rejected, 1 manually excluded."));
 
     // Ignoring auto rejects brings the rejected epoch back
-    model.setRespectAutoRejects(false);
-    QVERIFY(model.flags(model.index(1, 0)) & Qt::ItemIsUserCheckable);
-    QCOMPARE(model.data(model.index(1, 5)).toString(), QString("kept"));
-    QCOMPARE(model.ptpAmplitudes(), (QVector<double>{1.0, 5.0}));
+    QVERIFY(review.setRespectAutoRejects(false));
+    QVERIFY(!review.setRespectAutoRejects(false));
+    QVERIFY(review.canToggle(1));
+    QCOMPARE(review.statusText(1), std::string("kept"));
+    QCOMPARE(review.ptpAmplitudes(), (std::vector<double>{1.0, 5.0}));
 
-    model.resetManualExclusions();
-    QCOMPARE(model.data(model.index(2, 5)).toString(), QString("kept"));
-    QCOMPARE(model.ptpAmplitudes(), (QVector<double>{1.0, 5.0, 2.0}));
+    QVERIFY(review.resetManualExclusions());
+    QVERIFY(!review.resetManualExclusions());
+    QCOMPARE(review.statusText(2), std::string("kept"));
+    QCOMPARE(review.ptpAmplitudes(), (std::vector<double>{1.0, 5.0, 2.0}));
 
-    model.clearModel();
-    QCOMPARE(model.rowCount(), 0);
-    QVERIFY(!model.data(model.index(0, 0)).isValid());
+    review.clear();
+    QCOMPARE(review.size(), 0);
 }
 
 //=============================================================================================================
