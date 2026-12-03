@@ -5470,14 +5470,9 @@
       "mne_python": null,
       "sklearn": null,
       "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
+      "example": null,
+      "example_exempt": true,
+      "example_exempt_reason": "Filter settings of the raw data of a dipole fit, a field of DipoleFitSettings; consumed only by DipoleFit.",
       "status": "documented",
       "documented": true,
       "sidebar_position": 66,
@@ -5597,30 +5592,6 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 29,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null
-    },
-    {
-      "name": "InvRawData",
-      "module": "inv",
-      "header": "inv/dipole_fit/inv_raw_data.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": "ex_mne_api",
-      "example_snippet": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ],
-      "example_mode": "run",
-      "required_data": [
-        "mne-cpp-test-data"
-      ],
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 68,
       "guide": null,
       "python_equiv": null,
       "python_url": null

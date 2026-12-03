@@ -15,7 +15,7 @@
  * apply_gradient_compensation(0 | 1) results. Each test opens one file,
  * switches it to another grade in MNE-CPP and compares the data with the
  * file mne-python wrote at that grade (Raw::apply_gradient_compensation,
- * mne-python's make_compensator). InvRawData reads the data at the grade of
+ * mne-python's make_compensator). detail::FilteredRawReader reads the data at the grade of
  * the file and must give the stored data.
  *
  * Errors are relative to the larger channel peak of input and output: going
@@ -30,7 +30,7 @@
 #include <mne/core/evoked_set.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_constants.h>
-#include <mne/inv/dipole_fit/inv_raw_data.h>
+#include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
 #include <mne/inv/dipole_fit/inv_filter_def.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
@@ -107,14 +107,14 @@ MatrixXd readFiff(int fileGrade, int destGrade = -1)
 
 //=============================================================================================================
 /**
- * Reads a whole fixture with InvRawData, at the grade of the file.
+ * Reads a whole fixture with FilteredRawReader, at the grade of the file.
  */
 MatrixXd readMne(int fileGrade)
 {
-    std::unique_ptr<InvRawData> raw(InvRawData::open_file(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> raw(detail::FilteredRawReader::open_file(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef()));
     if (!raw)
         return MatrixXd();
-    InvRawData::RowMajorMatrixXf values(raw->info.nchan, kNSamp);
+    detail::FilteredRawReader::RowMajorMatrixXf values(raw->info.nchan, kNSamp);
     if (raw->pick_data(nullptr, raw->first_samp, values) != 0)
         return MatrixXd();
     return values.cast<double>();

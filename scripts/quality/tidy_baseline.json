@@ -1008,7 +1008,7 @@
     "src/libs/mne/fwd/surface/coregistration.cpp": {
       "performance-unnecessary-copy-initialization": 1
     },
-    "src/libs/mne/inv/dipole_fit/inv_raw_data.cpp": {
+    "src/libs/mne/inv/dipole_fit/detail/filtered_raw_reader.cpp": {
       "bugprone-assignment-in-if-condition": 1,
       "bugprone-reserved-identifier": 1,
       "clang-analyzer-deadcode.DeadStores": 1

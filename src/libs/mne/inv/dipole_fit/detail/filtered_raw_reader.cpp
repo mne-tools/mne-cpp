@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     inv_raw_data.cpp
+ * @file     filtered_raw_reader.cpp
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Andreas Griesshammer <ag@fieldlineinc.com>;
@@ -14,7 +14,7 @@
  *           Lars Debor <Lars.Debor@tu-ilmenau.de>
  * @since    0.1.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::InvRawData.
+ * @brief    Implementation of @ref mne::detail::FilteredRawReader.
  *
  * Implements buffer-list construction by walking the @c FIFFB_RAW_DATA
  * block tree, per-buffer file seek/read with on-the-fly type conversion
@@ -26,12 +26,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "inv_raw_data.h"
+#include "filtered_raw_reader.h"
 
 #include <mne/channels/channel_selection.h>
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_tag.h>
-#include "inv_filter_def.h"
 #include <mne/base/log.h>
 #include <mne/base/string_utils.h>
 #include <mne/core/channel_name.h>
@@ -64,6 +63,7 @@
 
 using namespace Eigen;
 using namespace mne;
+using namespace mne::detail;
 
 constexpr int FAIL = -1;
 constexpr int OK = 0;
@@ -75,11 +75,11 @@ constexpr int OK = 0;
 #define strncasecmp _strnicmp
 #endif
 
-namespace mne
+namespace mne::detail
 {
 
 /** Row-major float matrix (file-local convenience alias). */
-using RowMajorMatrixXf = InvRawData::RowMajorMatrixXf;
+using RowMajorMatrixXf = FilteredRawReader::RowMajorMatrixXf;
 
 /**
  * @brief Circular ring buffer for managing raw-data matrix allocations.
@@ -88,7 +88,7 @@ using RowMajorMatrixXf = InvRawData::RowMajorMatrixXf;
  * previous occupant is evicted by resizing it to 0x0, which releases its
  * heap storage while keeping the Eigen object itself alive.
  */
-struct InvRingBuffer
+struct RawRingBuffer
 {
     struct Entry
     {
@@ -98,7 +98,7 @@ struct InvRingBuffer
     std::vector<Entry> entries;
     int next = 0;
 
-    explicit InvRingBuffer(int nslots)
+    explicit RawRingBuffer(int nslots)
     : entries(static_cast<size_t>(nslots))
     , next(0)
     {
@@ -123,22 +123,22 @@ struct InvRingBuffer
 
 //============================= mne_apply_filter.c =============================
 
-namespace mne
+namespace mne::detail
 {
 
 /**
  * @brief Pre-computed frequency-domain filter state used for FFT-based raw data filtering.
  *
  * Holds the frequency response arrays (normal + EOG) and an FFT
- * pre-calculation buffer.  Owned by InvRawData via unique_ptr.
+ * pre-calculation buffer.  Owned by FilteredRawReader via unique_ptr.
  */
-struct InvFilterData
+struct RawFilterResponse
 {
     std::vector<float> freq_resp;     /**< Frequency response. */
     std::vector<float> eog_freq_resp; /**< Frequency response (EOG). */
     std::vector<float> precalc;       /**< Pre-calculated data for FFT. */
 
-    explicit InvFilterData(int resp_size)
+    explicit RawFilterResponse(int resp_size)
     : freq_resp(static_cast<size_t>(resp_size), 1.0f)
     , eog_freq_resp(static_cast<size_t>(resp_size), 1.0f)
     {
@@ -206,7 +206,7 @@ void mne_fft_syn(float* data, int np, std::vector<float>& /*precalc*/)
     std::copy(out.begin(), out.begin() + np, data);
 }
 
-int mne_apply_filter(const InvFilterDef& filter, InvFilterData* d, float* data, int ns, int zero_pad, float dc_offset, int kind)
+int mne_apply_filter(const InvFilterDef& filter, RawFilterResponse* d, float* data, int ns, int zero_pad, float dc_offset, int kind)
 /*
  * Do the magick trick
  */
@@ -279,9 +279,9 @@ int mne_apply_filter(const InvFilterDef& filter, InvFilterData* d, float* data, 
     return OK;
 }
 
-std::unique_ptr<InvFilterData> mne_create_filter_response(const InvFilterDef& filter,
-                                                          float sfreq,
-                                                          int* highpass_effective)
+std::unique_ptr<RawFilterResponse> mne_create_filter_response(const InvFilterDef& filter,
+                                                              float sfreq,
+                                                              int* highpass_effective)
 /*
       * Create a frequency response
       */
@@ -297,7 +297,7 @@ std::unique_ptr<InvFilterData> mne_create_filter_response(const InvFilterDef& fi
 
     resp_size = (filter.size + 2 * filter.taper_size) / 2 + 1;
 
-    auto filter_data = std::make_unique<InvFilterData>(resp_size);
+    auto filter_data = std::make_unique<RawFilterResponse>(resp_size);
     *highpass_effective = false;
 
     for (f = 0; f < 2; f++) {
@@ -456,6 +456,9 @@ int mne_read_raw_buffer_t( //fiffFile     in,        /* Input file */
 namespace
 {
 
+/** The digital trigger channel whose range is forced to 1. */
+constexpr std::string_view DEFAULT_TRIGGER_CH = "STI 014";
+
 // The raw data block of a file (MNE-C find_raw).
 std::shared_ptr<FIFFDirNode> find_raw(const std::shared_ptr<FIFFDirNode>& node)
 {
@@ -503,7 +506,7 @@ static int approx_ring_buf_size = APPROX_RING_BUF_SIZE;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvRawData::InvRawData()
+FilteredRawReader::FilteredRawReader()
 : first_samp(0)
 , omit_samp(0)
 , first_samp_old(0)
@@ -516,7 +519,7 @@ InvRawData::InvRawData()
 
 //=============================================================================================================
 
-InvRawData::~InvRawData()
+FilteredRawReader::~FilteredRawReader()
 {
     //    fiff_close(this->file);
     if (this->stream)
@@ -531,7 +534,7 @@ InvRawData::~InvRawData()
 
 //=============================================================================================================
 
-void InvRawData::add_filter_response(int* highpass_effective)
+void FilteredRawReader::add_filter_response(int* highpass_effective)
 /*
           * Add the standard filter frequency response function
           */
@@ -555,7 +558,7 @@ void InvRawData::add_filter_response(int* highpass_effective)
 
 //=============================================================================================================
 
-void InvRawData::setup_filter_bufs()
+void FilteredRawReader::setup_filter_bufs()
 /*
      * These will hold the filtered data
      */
@@ -592,7 +595,7 @@ void InvRawData::setup_filter_bufs()
         filt_bufs[k].ch_filtered = Eigen::VectorXi::Zero(info.nchan);
     }
     nring_buf = static_cast<int>(approx_ring_buf_size / ((2 * filter->taper_size + filter->size) * static_cast<std::size_t>(info.nchan) * sizeof(float)));
-    this->filt_ring = std::make_unique<InvRingBuffer>(nring_buf);
+    this->filt_ring = std::make_unique<RawRingBuffer>(nring_buf);
     add_filter_response(&highpass_effective);
 
     return;
@@ -600,7 +603,7 @@ void InvRawData::setup_filter_bufs()
 
 //=============================================================================================================
 
-bool InvRawData::setFilter(const InvFilterDef& newFilter)
+bool FilteredRawReader::setFilter(const InvFilterDef& newFilter)
 {
     const bool sameLayout = filter && newFilter.size == filter->size && newFilter.taper_size == filter->taper_size;
     if (sameLayout && !mne_compare_filters(newFilter, *filter))
@@ -619,7 +622,7 @@ bool InvRawData::setFilter(const InvFilterDef& newFilter)
 
 //=============================================================================================================
 
-int InvRawData::load_one_buffer(Buffer* buf)
+int FilteredRawReader::load_one_buffer(Buffer* buf)
 /*
      * load just one
      */
@@ -655,7 +658,7 @@ int InvRawData::load_one_buffer(Buffer* buf)
 
 //=============================================================================================================
 
-Eigen::VectorXi InvRawData::match_channels(const ChannelSelection& sel, std::span<const ChannelInfo> chs)
+Eigen::VectorXi FilteredRawReader::match_channels(const ChannelSelection& sel, std::span<const ChannelInfo> chs)
 {
     const auto nchan = static_cast<Eigen::Index>(sel.channels.size());
     Eigen::VectorXi picks = Eigen::VectorXi::Constant(nchan, -1);
@@ -690,7 +693,7 @@ Eigen::VectorXi InvRawData::match_channels(const ChannelSelection& sel, std::spa
 
 //=============================================================================================================
 
-bool InvRawData::projects_picked(const Eigen::VectorXi& picks) const
+bool FilteredRawReader::projects_picked(const Eigen::VectorXi& picks) const
 {
     for (const int pick : picks) {
         if (pick < 0)
@@ -704,7 +707,7 @@ bool InvRawData::projects_picked(const Eigen::VectorXi& picks) const
 
 //=============================================================================================================
 
-int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
+int FilteredRawReader::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
 /*
      * Data from a selection of channels
      */
@@ -820,7 +823,7 @@ int InvRawData::pick_data(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<R
 
 //=============================================================================================================
 
-int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
+int FilteredRawReader::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
 /*
      * Data from a set of channels, apply projection
      */
@@ -933,7 +936,7 @@ int InvRawData::pick_data_proj(const Eigen::VectorXi* picks, int firsts, Eigen::
 
 //=============================================================================================================
 
-int InvRawData::load_one_filt_buf(Buffer* buf)
+int FilteredRawReader::load_one_filt_buf(Buffer* buf)
 /*
      * Load and filter one buffer
      */
@@ -963,7 +966,7 @@ int InvRawData::load_one_filt_buf(Buffer* buf)
 
 //=============================================================================================================
 
-int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
+int FilteredRawReader::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::Ref<RowMajorMatrixXf> picked)
 /*
      * Data for a selection (filtered and picked)
      */
@@ -1118,15 +1121,15 @@ int InvRawData::pick_data_filt(const Eigen::VectorXi* picks, int firsts, Eigen::
 
 //=============================================================================================================
 
-InvRawData* InvRawData::open_file(const std::filesystem::path& name,
-                                  int omit_skip,
-                                  int allow_maxshield,
-                                  const InvFilterDef& filter)
+FilteredRawReader* FilteredRawReader::open_file(const std::filesystem::path& name,
+                                                int omit_skip,
+                                                int allow_maxshield,
+                                                const InvFilterDef& filter)
 /*
      * Open a raw data file
      */
 {
-    std::unique_ptr<InvRawData> data;
+    std::unique_ptr<FilteredRawReader> data;
 
     auto stream = std::make_unique<FIFFStream>(name);
 
@@ -1161,10 +1164,10 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
 
     for (k = 0; k < info.nchan; k++) {
         ChannelInfo& ch = info.chs[k];
-        if (mne::same_channel(ch.ch_name, MNE_DEFAULT_TRIGGER_CH)) {
+        if (mne::same_channel(ch.ch_name, DEFAULT_TRIGGER_CH)) {
             if (std::fabs(1.0 - ch.range) > 1e-5) {
                 ch.range = 1.0;
-                mne::Log::info("{} range set to {:f}\n", MNE_DEFAULT_TRIGGER_CH, ch.range);
+                mne::Log::info("{} range set to {:f}\n", DEFAULT_TRIGGER_CH, ch.range);
             }
         }
         /*
@@ -1177,7 +1180,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
         }
     }
 
-    data = std::make_unique<InvRawData>();
+    data = std::make_unique<FilteredRawReader>();
     data->raw_dir = rawNode->dir;
     data->buf_size = buf_size;
     data->maxshield_data = maxshield_data;
@@ -1314,7 +1317,7 @@ InvRawData* InvRawData::open_file(const std::filesystem::path& name,
        * Initialize the raw data buffers
        */
     nbuf = static_cast<int>(approx_ring_buf_size / (data->buf_size * static_cast<std::size_t>(data->info.nchan) * sizeof(float)));
-    data->ring = std::make_unique<InvRingBuffer>(nbuf);
+    data->ring = std::make_unique<RawRingBuffer>(nbuf);
     /*
        * Initialize the filter buffers
        */

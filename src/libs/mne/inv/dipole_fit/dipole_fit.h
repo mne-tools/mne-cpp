@@ -32,8 +32,6 @@
 #include "dipole.h"
 #include "dipole_fit_settings.h"
 #include "dipole_fit_data.h"
-#include "inv_raw_data.h"
-
 
 //=============================================================================================================
 // DEFINE NAMESPACE mne
@@ -46,7 +44,6 @@ namespace mne
 // FORWARD DECLARATIONS
 //=============================================================================================================
 
-struct ChannelSelection;
 class Evoked;
 
 //=============================================================================================================
@@ -108,52 +105,6 @@ public:
      * @return true when successful.
      */
     static bool fit_dipoles(const std::string& dataname, const mne::Evoked& data, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set);
-
-    //=========================================================================================================
-    /**
-     * Fit a single dipole to each time point of raw data.
-     *
-     * Reads data in overlapping segments of @c SEG_LEN seconds and
-     * extracts values at each requested time point.
-     *
-     * Refactored: fit_dipoles_raw (fit_dipoles.c)
-     *
-     * @param[in] dataname   Data file name.
-     * @param[in] raw        The raw data description.
-     * @param[in] sel        The channels to fit, matched to the raw data with InvRawData::match_channels().
-     * @param[in] fit        Precomputed fitting data.
-     * @param[in] guess      The initial guesses.
-     * @param[in] tmin       Fit start time (s).
-     * @param[in] tmax       Fit end time (s).
-     * @param[in] tstep      Time step to use (s).
-     * @param[in] integ      Integration time (s).
-     * @param[in] verbose    Verbose output.
-     * @param[out] p_set     The fitted dipole set.
-     *
-     * @return true when successful.
-     */
-    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, const mne::ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose, Dipole& p_set);
-
-    //=========================================================================================================
-    /**
-     * Fit dipoles to raw data (convenience overload without output set).
-     *
-     * Refactored: fit_dipoles_raw (fit_dipoles.c)
-     *
-     * @param[in] dataname   Data file name.
-     * @param[in] raw        The raw data description.
-     * @param[in] sel        The channels to fit, matched to the raw data with InvRawData::match_channels().
-     * @param[in] fit        Precomputed fitting data.
-     * @param[in] guess      The initial guesses.
-     * @param[in] tmin       Fit start time (s).
-     * @param[in] tmax       Fit end time (s).
-     * @param[in] tstep      Time step to use (s).
-     * @param[in] integ      Integration time (s).
-     * @param[in] verbose    Verbose output.
-     *
-     * @return true when successful.
-     */
-    static bool fit_dipoles_raw(const std::string& dataname, mne::InvRawData* raw, const mne::ChannelSelection& sel, DipoleFitData* fit, DipoleGuessGrid* guess, float tmin, float tmax, float tstep, float integ, int verbose);
 
 private:
     DipoleFitSettings* settings; /**< Non-owning pointer to the dipole fit settings. */

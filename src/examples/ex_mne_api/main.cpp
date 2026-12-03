@@ -38,15 +38,12 @@
 #include <mne/fwd/bem/bem_surface.h>
 #include <mne/core/covariance_description.h>
 #include <mne/core/epochs.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
 #include <mne/fwd/source_space/source_space_hemisphere.h>
 #include <mne/fwd/surface/coregistration.h>
 #include <mne/channels/channel_derivation.h>
-#include <mne/channels/channel_selection.h>
 #include <mne/channels/layout.h>
 #include <mne/fwd/surface/morph_map.h>
 #include <mne/fwd/surface/surface_projector.h>
-#include <mne/inv/dipole_fit/inv_raw_data.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/source_space/source_spaces.h>
 #include <mne/inv/sss_info.h>
@@ -394,7 +391,6 @@ int main(int argc, char* argv[])
     }
 
     //! [epochs_read_usage]
-    QFile rawFile(data + "/MEG/sample/sample_audvis_trunc_raw.fif");
     const Raw raw = read_raw_fif((data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString()).value();
     const Events events = Events::find_events(raw).value(); // rising edges on STI 014
     // Epochs of event 1 from -100 to 300 ms, no rejection
@@ -424,44 +420,6 @@ int main(int argc, char* argv[])
     // mne.Epochs(reject=dict(grad=1.6e-14, eeg=1.6e-8)).selection = events 2, 10, 14 = epochs 0, 2, 3 of 6
     ok &= expect(keptEpochs == QList<int>({0, 2, 3}) && firstIsClean,
                  "Epochs rejection keeps the epochs mne.Epochs(reject=...) keeps");
-
-    //! [mne_raw_data_usage]
-    // MNE-C style reader: buffer directory, channel selection, projection and overlap-add filter
-    InvFilterDef filter; // 40 Hz lowpass, 5 Hz transition, 4096-sample blocks
-    filter.filter_on = true;
-    filter.size = 4096;
-    filter.taper_size = 2048;
-    filter.lowpass = filter.eog_lowpass = 40.0f;
-    filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
-    std::unique_ptr<InvRawData> mneRaw(InvRawData::open_file(rawFile.fileName().toStdU16String(), false, false, filter));
-    const Info& rawInfo = mneRaw->info;
-    const InvRawData::Buffer& firstBuffer = mneRaw->bufs.front();
-
-    // The channels of a selection, found as MNE-C does (ignoring case, spaces and what follows a dash)
-    const VectorXi sel = InvRawData::match_channels(ChannelSelection{"picks", {"MEG 0113", "EEG 001", "EOG 061"}}, rawInfo.chs);
-
-    const int ns = 25;
-    InvRawData::RowMajorMatrixXf segment(sel.size(), ns);
-    mneRaw->pick_data(&sel, mneRaw->first_samp + 2990, segment); // calibrated, across a buffer boundary
-    const double eegRaw = segment(1, 0);
-    mneRaw->pick_data_filt(&sel, mneRaw->first_samp + 2990, segment);
-    const double eegFilt = segment(1, 0);
-
-    // The file stores its 4 SSP projectors as inactive; switch them on and make the projector
-    std::vector<Projection> rawProjs = rawInfo.projs;
-    Projection::activate_projs(rawProjs);
-    const int nproj = Projection::make_projector(rawProjs, mneRaw->ch_names, mneRaw->proj);
-    mneRaw->pick_data_proj(&sel, mneRaw->first_samp + 2990, segment);
-    const double eegProj = segment(1, 0);
-    //! [mne_raw_data_usage]
-    // mne.io.read_raw_fif: first_samp 12900, 6007 samples, 376 channels, 2 bads; EEG 001 at offset 2990 -1.01223e-09
-    // numpy port of MNE-C's overlap-add 40 Hz lowpass: -1.06402e-09; apply_proj(): -4.10778e-10
-    ok &= expect(mneRaw->first_samp == 12900 && mneRaw->nsamp == 6007 && rawInfo.nchan == 376 && mneRaw->badlist.size() == 2 && firstBuffer.firsts == 12900 && mneRaw->bufs.size() > 1,
-                 "InvRawData: buffer directory of the sample recording like mne.io.read_raw_fif");
-    ok &= expect(sel.minCoeff() >= 0 && near(eegRaw, -1.0122332562412516e-09, 1e-5) && near(eegProj, -4.107782047805238e-10, 1e-4) && near(eegFilt, -1.064022285676407e-09, 1e-3),
-                 "ChannelSelection/InvFilterDef: plain, projected and filtered reads match mne");
-    ok &= expect(rawProjs.size() == 4 && nproj == 4 && rawProjs[0].active && rawProjs[0].data.data.rows() == 1,
-                 "Projection: 4 active SSP vectors like raw.info['projs']");
 
     //! [ctf_compensation_usage]
     // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
@@ -563,15 +521,15 @@ int main(int argc, char* argv[])
     montageFile.write("\"EEG 001-EEG 002\" = \"EEG 001\" - \"EEG 002\"\n");
     montageFile.close();
     const std::vector<DerivationRule> derivations = ChannelDerivation::readDefinitionFile(montage.toStdU16String());
-    const VectorXi inputs = InvRawData::match_channels(ChannelSelection{"inputs", {"EEG 001", "EEG 002"}}, rawInfo.chs);
-    InvRawData::RowMajorMatrixXf inputData(inputs.size(), ns);
-    mneRaw->proj.resize(0, 0);
-    mneRaw->pick_data(&inputs, mneRaw->first_samp + 2990, inputData);
-    const auto [derived, derivedNames] = ChannelDerivation::apply(inputData.cast<double>(), {"EEG 001", "EEG 002"}, derivations);
+    RowVectorXi inputs(2);
+    inputs << mne::index_of(raw.info.ch_names, "EEG 001"), mne::index_of(raw.info.ch_names, "EEG 002");
+    MatrixXd inputData, inputTimes;
+    ok &= raw.read_raw_segment(inputData, inputTimes, raw.first_samp + 2990, raw.first_samp + 3014, inputs);
+    const auto [derived, derivedNames] = ChannelDerivation::apply(inputData, {"EEG 001", "EEG 002"}, derivations);
     //! [mne_derivation_usage]
     // The derived channel is the difference of its inputs
-    ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 002"} && derived.row(0).isApprox((inputData.row(0) - inputData.row(1)).cast<double>(), 1e-6),
-                 "ChannelDerivation/DerivationRule: MNE-C montage file applied to channels read by InvRawData");
+    ok &= expect(derivations.size() == 1 && derivedNames == StringList{"EEG 001-EEG 002"} && derived.row(0).isApprox(inputData.row(0) - inputData.row(1), 1e-6),
+                 "ChannelDerivation/DerivationRule: MNE-C montage file applied to channels read from the raw data");
 
     //! [mne_layout_usage]
     // The Neuromag Vectorview layout: one viewport per channel

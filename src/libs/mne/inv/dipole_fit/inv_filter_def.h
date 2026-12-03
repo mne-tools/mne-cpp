@@ -35,8 +35,6 @@ namespace mne
 #define MNEFILTERDEF
 /**
  * Filter definition parameters.
- *
- * @snippet ex_mne_api/main.cpp mne_raw_data_usage
  */
 class INVSHARED_EXPORT InvFilterDef
 {

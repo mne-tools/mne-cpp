@@ -47,7 +47,7 @@ set(SOURCES
     vol_source_estimate.cpp
     inverse_operator.cpp
     minimum_norm/snr_estimate.cpp
-    dipole_fit/inv_raw_data.cpp
+    dipole_fit/detail/filtered_raw_reader.cpp
     sss_info.cpp
 )
 
@@ -79,9 +79,6 @@ set(HEADERS
     hpi/hpi_signal_model.h
     beamformer/beamformer.h
     beamformer/detail/beamformer_compute.h
-    dipole_fit/detail/evoked_values.h
-    dipole_fit/detail/noise_covariance.h
-    dipole_fit/detail/fit_projections.h
     beamformer/beamformer_settings.h
     beamformer/lcmv.h
     beamformer/dics.h
@@ -98,12 +95,19 @@ set(HEADERS
     vol_source_estimate.h
     inverse_operator.h
     minimum_norm/snr_estimate.h
-    dipole_fit/inv_raw_data.h
     dipole_fit/inv_filter_def.h
     sss_info.h
 )
 
-add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
+# Implementation details of the dipole fit: built and used by the tests, not installed
+set(PRIVATE_HEADERS
+    dipole_fit/detail/evoked_values.h
+    dipole_fit/detail/filtered_raw_reader.h
+    dipole_fit/detail/fit_projections.h
+    dipole_fit/detail/noise_covariance.h
+)
+
+add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${PRIVATE_HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 

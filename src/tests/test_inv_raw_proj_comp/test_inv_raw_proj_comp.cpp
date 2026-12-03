@@ -5,7 +5,7 @@
 //=============================================================================================================
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
-// Covers: InvRawData (and its buffers), the projection items of the dipole fit, SSSInfo,
+// Covers: FilteredRawReader (and its buffers), the projection items of the dipole fit, SSSInfo,
 //         InvFilterDef,
 //         the measured values of the dipole fit (detail::EvokedValues)
 //
@@ -36,7 +36,7 @@
 #include <mne/core/channel_info.h>
 
 #include <mne/channels/channel_selection.h>
-#include <mne/inv/dipole_fit/inv_raw_data.h>
+#include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
 #include <mne/inv/dipole_fit/detail/fit_projections.h>
 #include <mne/core/projection.h>
 #include <mne/inv/sss_info.h>
@@ -59,7 +59,7 @@ using namespace Eigen;
 namespace
 {
 
-// The layout of a hand-made raw file for InvRawData::open_file
+// The layout of a hand-made raw file for detail::FilteredRawReader::open_file
 struct RawLayout
 {
     bool measBlock = true;         // the raw block sits in a FIFFB_MEAS block
@@ -140,9 +140,9 @@ RawLayout rawLayout(const std::function<void(RawLayout&)>& edit)
 }
 
 // Opens a raw file without filtering
-std::unique_ptr<InvRawData> openRaw(const std::filesystem::path& path, int allowMaxshield)
+std::unique_ptr<detail::FilteredRawReader> openRaw(const std::filesystem::path& path, int allowMaxshield)
 {
-    return std::unique_ptr<InvRawData>(InvRawData::open_file(path, 0, allowMaxshield, InvFilterDef()));
+    return std::unique_ptr<detail::FilteredRawReader>(detail::FilteredRawReader::open_file(path, 0, allowMaxshield, InvFilterDef()));
 }
 
 // Writes a FIFFB_SSS_INFO block for an inside expansion of order 2 and an outside one of order 1
@@ -206,7 +206,7 @@ private slots:
     void filterDef_defaultConstruction();
     void filterDef_setAndReadFields();
 
-    // ── InvRawData::Buffer ──
+    // ── detail::FilteredRawReader::Buffer ──
     void rawBufDef_defaultConstruction();
 
     // ── SSSInfo ──
@@ -220,14 +220,14 @@ private slots:
     void fitProjections_readFromFile();
     void fitProjections_averageReference();
 
-    // ── InvRawData on hand-made files ──
+    // ── detail::FilteredRawReader on hand-made files ──
     void rawData_openWrittenFiles();
     void rawData_openRejects();
 
     // ── SSSInfo from written files ──
     void sssData_readWritten();
 
-    // ── InvRawData ──
+    // ── FilteredRawReader ──
     void rawData_defaultConstruction();
     void rawData_openFile();
     void rawData_members();
@@ -295,12 +295,12 @@ void TestMneRawProjComp::filterDef_setAndReadFields()
 }
 
 //=============================================================================================================
-// InvRawData::Buffer tests
+// detail::FilteredRawReader::Buffer tests
 //=============================================================================================================
 
 void TestMneRawProjComp::rawBufDef_defaultConstruction()
 {
-    InvRawData::Buffer buf;
+    detail::FilteredRawReader::Buffer buf;
     QCOMPARE(buf.ns, 0);
     QCOMPARE(buf.nchan, 0);
     QCOMPARE(buf.is_skip, 0);
@@ -523,12 +523,12 @@ void TestMneRawProjComp::sssData_readWritten()
 }
 
 //=============================================================================================================
-// InvRawData tests
+// detail::FilteredRawReader tests
 //=============================================================================================================
 
 void TestMneRawProjComp::rawData_defaultConstruction()
 {
-    InvRawData raw;
+    detail::FilteredRawReader raw;
     QCOMPARE(raw.nsamp, 0);
     QVERIFY(raw.badlist.empty());
     QVERIFY(raw.filename.empty());
@@ -541,8 +541,8 @@ void TestMneRawProjComp::rawData_defaultConstruction()
 void TestMneRawProjComp::rawData_openFile()
 {
     InvFilterDef filter;
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
+    std::unique_ptr<detail::FilteredRawReader> raw(
+        detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
     QVERIFY(raw->nsamp > 0);
     QVERIFY(!raw->info.chs.empty());
@@ -554,8 +554,8 @@ void TestMneRawProjComp::rawData_openFile()
 void TestMneRawProjComp::rawData_members()
 {
     InvFilterDef filter;
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
+    std::unique_ptr<detail::FilteredRawReader> raw(
+        detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
 
     // Verify file-level metadata
@@ -576,8 +576,8 @@ void TestMneRawProjComp::rawData_members()
 void TestMneRawProjComp::rawData_loadBuffer()
 {
     InvFilterDef filter;
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
+    std::unique_ptr<detail::FilteredRawReader> raw(
+        detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
     QVERIFY(!raw->bufs.empty());
 
@@ -591,15 +591,15 @@ void TestMneRawProjComp::rawData_loadBuffer()
 void TestMneRawProjComp::rawData_pickData()
 {
     InvFilterDef filter;
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
+    std::unique_ptr<detail::FilteredRawReader> raw(
+        detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
 
     // The first 3 channels
-    const Eigen::VectorXi sel = InvRawData::match_channels(ChannelSelection{"first", {raw->ch_names[0], raw->ch_names[1], raw->ch_names[2]}}, raw->info.chs);
+    const Eigen::VectorXi sel = detail::FilteredRawReader::match_channels(ChannelSelection{"first", {raw->ch_names[0], raw->ch_names[1], raw->ch_names[2]}}, raw->info.chs);
     QCOMPARE(sel, Eigen::Vector3i(0, 1, 2));
 
-    InvRawData::RowMajorMatrixXf picked(sel.size(), 100);
+    detail::FilteredRawReader::RowMajorMatrixXf picked(sel.size(), 100);
     QCOMPARE(raw->pick_data(&sel, raw->first_samp, picked), 0);
     // Real data, not all zeros
     QVERIFY((picked.array() != 0.0f).any());
@@ -616,8 +616,8 @@ void TestMneRawProjComp::rawData_setupFilterBufs()
     filter.highpass_width = 0.5f;
     filter.lowpass_width = 5.0f;
 
-    std::unique_ptr<InvRawData> raw(
-        InvRawData::open_file(rawPath().toStdU16String(), 0, 0, filter));
+    std::unique_ptr<detail::FilteredRawReader> raw(
+        detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
 
     // setup_filter_bufs should have been called during open

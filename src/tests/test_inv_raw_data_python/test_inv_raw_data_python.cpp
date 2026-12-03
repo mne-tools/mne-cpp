@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Cross validates InvRawData buffered reading and SSP projection against mne-python.
+ * @brief    Cross validates detail::FilteredRawReader buffered reading and SSP projection against mne-python.
  *
- * InvRawData is the buffered raw reader behind the MNE-C style tools (raw
+ * detail::FilteredRawReader is the buffered raw reader behind the MNE-C style tools (raw
  * dipole fits, mne_browse_raw ports). It calibrates, picks across buffer
  * boundaries, pads outside the data and projects on the fly. Expected values
  * come from mne-python on sample_audvis_trunc_raw.fif (first_samp 12900,
@@ -27,7 +27,7 @@
 //=============================================================================================================
 
 #include <mne/base/log.h>
-#include <mne/inv/dipole_fit/inv_raw_data.h>
+#include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
 #include <mne/base/string_utils.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/dipole_fit/detail/fit_projections.h>
@@ -67,7 +67,7 @@ namespace
 
 //=============================================================================================================
 /**
- * A channels x samples buffer prefilled with a sentinel, so samples InvRawData leaves untouched stand out.
+ * A channels x samples buffer prefilled with a sentinel, so samples detail::FilteredRawReader leaves untouched stand out.
  */
 struct PickBuffer
 {
@@ -77,7 +77,7 @@ struct PickBuffer
         values.setConstant(12345.0f);
     }
 
-    InvRawData::RowMajorMatrixXf values;
+    detail::FilteredRawReader::RowMajorMatrixXf values;
 };
 
 bool closeTo(double actual, double expected, double rel)
@@ -89,7 +89,7 @@ bool closeTo(double actual, double expected, double rel)
 
 //=============================================================================================================
 /**
- * Cross validates InvRawData against mne-python.
+ * Cross validates detail::FilteredRawReader against mne-python.
  */
 class TestMneRawDataPython : public QObject
 {
@@ -113,7 +113,7 @@ private:
     Eigen::MatrixXd fileProjector(const StringList& bads = {}, int* nvec = nullptr) const;
 
     QString m_rawPath;
-    std::unique_ptr<InvRawData> m_raw;
+    std::unique_ptr<detail::FilteredRawReader> m_raw;
 };
 
 //=============================================================================================================
@@ -122,7 +122,7 @@ void TestMneRawDataPython::initTestCase()
 {
     m_rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     QVERIFY2(QFile::exists(m_rawPath), "test data missing");
-    m_raw.reset(InvRawData::open_file(m_rawPath.toStdU16String(), false, false, InvFilterDef()));
+    m_raw.reset(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, InvFilterDef()));
     QVERIFY(m_raw);
 }
 
@@ -131,7 +131,7 @@ void TestMneRawDataPython::initTestCase()
 VectorXi TestMneRawDataPython::makeSelection() const
 {
     const ChannelSelection sel{"picks", {"MEG 0113", "MEG 0112", "MEG 0111", "EEG 001", "STI 014", "EOG 061"}};
-    return InvRawData::match_channels(sel, m_raw->info.chs);
+    return detail::FilteredRawReader::match_channels(sel, m_raw->info.chs);
 }
 
 //=============================================================================================================
@@ -159,7 +159,7 @@ void TestMneRawDataPython::readsLayout()
     QCOMPARE(m_raw->bad.sum(), 2);
     {
         mne::LogCapture log;
-        std::unique_ptr<InvRawData> again(InvRawData::open_file(m_rawPath.toStdU16String(), false, false, InvFilterDef()));
+        std::unique_ptr<detail::FilteredRawReader> again(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, InvFilterDef()));
         QVERIFY(again);
         QCOMPARE(log.count(mne::Log::Level::Info, ": MEG 2443 EEG 053"), 1);
     }
@@ -168,7 +168,7 @@ void TestMneRawDataPython::readsLayout()
     // Buffers tile the recording without gaps.
     int expected = m_raw->first_samp;
     int total = 0;
-    for (const InvRawData::Buffer& buf : m_raw->bufs) {
+    for (const detail::FilteredRawReader::Buffer& buf : m_raw->bufs) {
         QCOMPARE(buf.firsts, expected);
         expected = buf.lasts + 1;
         total += buf.ns;
@@ -420,7 +420,7 @@ void TestMneRawDataPython::filtersSegments()
     filter.highpass = filter.eog_highpass = static_cast<float>(highpass);
     filter.lowpass = filter.eog_lowpass = 40.0f;
     filter.lowpass_width = filter.eog_lowpass_width = 5.0f;
-    std::unique_ptr<InvRawData> raw(InvRawData::open_file(m_rawPath.toStdU16String(), false, false, filter));
+    std::unique_ptr<detail::FilteredRawReader> raw(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, filter));
     QVERIFY(raw);
 
     const VectorXi sel = makeSelection();
@@ -441,7 +441,7 @@ void TestMneRawDataPython::filtersSegments()
     QCOMPARE(buf.values.row(4), plain.values.row(4));
 
     // Without a selection every channel is filtered, in file order; a fresh reader has no cached buffers.
-    std::unique_ptr<InvRawData> fresh(InvRawData::open_file(m_rawPath.toStdU16String(), false, false, filter));
+    std::unique_ptr<detail::FilteredRawReader> fresh(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, filter));
     PickBuffer all(fresh->info.nchan, ns);
     QCOMPARE(fresh->pick_data_filt(nullptr, fresh->first_samp + offset, all.values), 0);
     for (int c = 0; c < static_cast<int>(sel.size()); ++c)
@@ -450,7 +450,7 @@ void TestMneRawDataPython::filtersSegments()
     // Switching to this filter from another one, after data was filtered with that, gives the same data
     InvFilterDef other = filter;
     other.highpass = other.eog_highpass = static_cast<float>(1.0 - highpass);
-    std::unique_ptr<InvRawData> switched(InvRawData::open_file(m_rawPath.toStdU16String(), false, false, other));
+    std::unique_ptr<detail::FilteredRawReader> switched(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, other));
     PickBuffer before(static_cast<int>(sel.size()), ns);
     QCOMPARE(switched->pick_data_filt(&sel, switched->first_samp + offset, before.values), 0);
     QVERIFY(before.values != buf.values);
@@ -465,7 +465,7 @@ void TestMneRawDataPython::filtersSegments()
 
 void TestMneRawDataPython::rejectsMissingFile()
 {
-    std::unique_ptr<InvRawData> missing(InvRawData::open_file((m_rawPath + ".missing").toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> missing(detail::FilteredRawReader::open_file((m_rawPath + ".missing").toStdU16String(), false, false, InvFilterDef()));
     QVERIFY(!missing);
 }
 

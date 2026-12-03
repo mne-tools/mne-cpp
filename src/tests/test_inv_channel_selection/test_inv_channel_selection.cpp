@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     April, 2026
- * @brief    Tests for the channel matching of InvRawData, InvFilterDef, and CovDescription data types.
+ * @brief    Tests for the channel matching of FilteredRawReader, InvFilterDef, and CovDescription data types.
  */
 
 //=============================================================================================================
@@ -17,7 +17,7 @@
 #include <mne/core/channel_info.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/channels/channel_selection.h>
-#include <mne/inv/dipole_fit/inv_raw_data.h>
+#include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
 #include <mne/inv/dipole_fit/inv_filter_def.h>
 #include <mne/core/covariance_description.h>
 
@@ -40,7 +40,7 @@ class TestMNEChannelSelection : public QObject
 private slots:
 
     //=========================================================================================================
-    // InvRawData::match_channels tests
+    // detail::FilteredRawReader::match_channels tests
     //=========================================================================================================
 
     void testMatchChannels()
@@ -57,16 +57,16 @@ private slots:
 
         // Like MNE-C, a channel matches ignoring case and its own spaces, and by the part of a name before a dash
         const ChannelSelection sel{"fit", {"MEG 0113", "EEG 001", "EOG", "MISSING"}};
-        QCOMPARE(InvRawData::match_channels(sel, chs), Eigen::Vector4i(0, 1, 2, -1));
+        QCOMPARE(detail::FilteredRawReader::match_channels(sel, chs), Eigen::Vector4i(0, 1, 2, -1));
 
         // The spaces of the recorded name are kept, as in MNE-C
         chs[0].ch_name = "MEG 0113";
-        QCOMPARE(InvRawData::match_channels(ChannelSelection{"fit", {"MEG0113"}}, chs), Eigen::VectorXi::Constant(1, -1));
+        QCOMPARE(detail::FilteredRawReader::match_channels(ChannelSelection{"fit", {"MEG0113"}}, chs), Eigen::VectorXi::Constant(1, -1));
 
         // An exact match wins over a match before a dash; an empty selection picks nothing
         chs[2].ch_name = "EEG 001";
-        QCOMPARE(InvRawData::match_channels(ChannelSelection{"fit", {"eeg 001"}}, chs), Eigen::VectorXi::Constant(1, 2));
-        QCOMPARE(InvRawData::match_channels(ChannelSelection{}, chs).size(), 0);
+        QCOMPARE(detail::FilteredRawReader::match_channels(ChannelSelection{"fit", {"eeg 001"}}, chs), Eigen::VectorXi::Constant(1, 2));
+        QCOMPARE(detail::FilteredRawReader::match_channels(ChannelSelection{}, chs).size(), 0);
     }
 
     //=========================================================================================================

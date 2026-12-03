@@ -130,7 +130,7 @@
       "missing_tests": []
     },
     "inv": {
-      "classes": 47,
+      "classes": 46,
       "tested": 30,
       "untested": [
         "DipoleFitSettings",
@@ -142,7 +142,6 @@
         "HPISensorSetCreator",
         "HPISignalModel",
         "InvFilterDef",
-        "InvRawData",
         "MUSICDipole",
         "MUSICDipolePair",
         "PowellRAPMUSIC",
