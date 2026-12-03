@@ -26,7 +26,7 @@
 #include <mne/core/annotations.h>
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 #include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
 #include <mne/inv/dipole_fit/detail/fit_projections.h>
 #include <mne/inv/sss_info.h>
@@ -260,7 +260,7 @@ void TestFiffRawFormatsPython::readsLeadingSkip()
 
     // MNE-C either counts the skip into first_samp or, with omit_skip, starts at zero.
     for (bool omit : {false, true}) {
-        std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("skip_start").toStdU16String(), omit, false, InvFilterDef()));
+        std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("skip_start").toStdU16String(), omit, false, DipoleFitFilterSettings()));
         QVERIFY(mne);
         QCOMPARE(mne->first_samp, omit ? 0 : 70);
         QCOMPARE(mne->omit_samp, omit ? 70 : 0);
@@ -276,7 +276,7 @@ void TestFiffRawFormatsPython::projectsAcrossSkip()
 {
     // raw_skip_raw.fif: EEG 001 = s, EEG 002 = -s (x 1e-6, s from 0), samples 70-89 skipped.
     // The average reference over the two EEG channels leaves them unchanged (their mean is 0).
-    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("skip").toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("skip").toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(mne);
     const auto avref = detail::average_eeg_reference(mne->info.chs);
     QVERIFY(avref);
@@ -318,10 +318,10 @@ void TestFiffRawFormatsPython::readsSssInfo()
     QCOMPARE(sss->out_nuse, 15);
 
     // detail::FilteredRawReader keeps it; a file without SSS information has none.
-    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("sss").toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("sss").toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(mne && mne->sss);
     QCOMPARE(mne->sss->in_nuse, 70);
-    std::unique_ptr<detail::FilteredRawReader> plain(detail::FilteredRawReader::open_file(fixture("single").toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> plain(detail::FilteredRawReader::open_file(fixture("single").toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(plain && !plain->sss);
 }
 
@@ -342,7 +342,7 @@ void TestFiffRawFormatsPython::mneRawDataMatches()
     MatrixXd ref, times;
     QVERIFY(raw.read_raw_segment(ref, times));
 
-    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture(fmt).toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture(fmt).toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(mne);
     QCOMPARE(mne->first_samp, raw.first_samp);
     const int nchan = mne->info.nchan;
@@ -364,7 +364,7 @@ void TestFiffRawFormatsPython::mneRawDataNormalisesChannels()
     MatrixXd ref, times;
     QVERIFY(raw.read_raw_segment(ref, times));
 
-    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("unit_mul").toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> mne(detail::FilteredRawReader::open_file(fixture("unit_mul").toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(mne);
     QCOMPARE(mne->info.chs[1].unit_mul, 0);
     QCOMPARE(mne->info.chs[2].range, 1.0f);

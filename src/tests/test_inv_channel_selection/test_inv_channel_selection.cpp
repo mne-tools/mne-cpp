@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.1.0
  * @date     April, 2026
- * @brief    Tests for the channel matching of FilteredRawReader, InvFilterDef, and CovDescription data types.
+ * @brief    Tests for the channel matching of FilteredRawReader, DipoleFitFilterSettings, and CovDescription data types.
  */
 
 //=============================================================================================================
@@ -18,7 +18,7 @@
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 #include <mne/core/covariance_description.h>
 
 //=============================================================================================================
@@ -70,12 +70,12 @@ private slots:
     }
 
     //=========================================================================================================
-    // InvFilterDef tests
+    // DipoleFitFilterSettings tests
     //=========================================================================================================
 
     void testFilterDefDefaults()
     {
-        InvFilterDef filt;
+        DipoleFitFilterSettings filt;
         QCOMPARE(filt.filter_on, false);
         QCOMPARE(filt.size, 0);
         QCOMPARE(filt.taper_size, 0);
@@ -91,7 +91,7 @@ private slots:
 
     void testFilterDefBandpass()
     {
-        InvFilterDef filt;
+        DipoleFitFilterSettings filt;
         filt.filter_on = true;
         filt.size = 4096;
         filt.taper_size = 128;
@@ -109,7 +109,7 @@ private slots:
 
     void testFilterDefEogFilter()
     {
-        InvFilterDef filt;
+        DipoleFitFilterSettings filt;
         // EOG channels often need different filter settings
         filt.eog_highpass = 0.1f;
         filt.eog_highpass_width = 0.05f;

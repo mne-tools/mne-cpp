@@ -212,7 +212,7 @@ and the library disappears:
 | `MNESurface`, `MNETriangle`, `MNEMorphMap` | `MeshSurface`, `MeshTriangle`, `MorphMap` in `fwd` |
 | `MNEInverseOperator`, `MNEMeasData`, `MNEMeasDataSet` | `InverseOperator`, `InvMeasData`, `InvMeasDataSet` in `inv` |
 | `MNEEpochData`, `MNEEpochDataList` | merged into `EpochData` and `Epochs` in `core` |
-| `MNERawData`, `MNECovMatrix`, `MNEProjOp` | `InvRawData`, `InvCovMatrix`, `InvProjOp` in `inv`: the operators of MNE-C's inverse tools, not duplicates of `Raw`, `Covariance` and `Projection` |
+| `MNERawData`, `MNECovMatrix`, `MNEProjOp` | the dipole fit's `Covariance` and `Projection` items of `core`; MNE-C's buffered raw reader is internal to the dipole fit |
 | `MNECTFCompDataSet`, `MNECTFCompData` | `FwdCTFCompDataSet`, `FwdCTFCompData` in `fwd`, used by the forward computation |
 | `MNELayout`, `MNELayoutPort` | `Layout`, `LayoutPort` in `channels` |
 | `MNEDescriptionParser` and the process descriptions | `DescriptionParser` and `ProcessingSettings` in the tool `mne_process_raw`, `CovDescription` and `CovDefinition` in `core` |
@@ -236,20 +236,19 @@ Smaller fixes that make the libraries read as one:
   named subfolders: `fwd/bem`, `fwd/source_space`, `fwd/surface`, `fwd/compute`;
   `dsp/filter`, `dsp/artifacts`, `dsp/ica`, `dsp/tfr`, `dsp/sss`.
 - **MNE-C operators converge onto the data model.** `InvCovMatrix`, `InvProjOp`,
-  `FwdCTFCompDataSet`, `InvRawData` and their helpers duplicate `Covariance`,
+  `FwdCTFCompDataSet`, `InvRawData` and their helpers duplicated `Covariance`,
   `Projection`, `Compensation` and `Raw` in MNE-C's single precision; the dipole fit,
-  the forward computation and the raw inverse move to the data model one operator at
-  a time, against their MNE-C oracle tests, and the MNE-C class is deleted. Until then
-  a class with one user lives in that user's subfolder. Done so far: the forward
-  computation and the dipole fit take the `Compensation` matrices of `Info`; the dipole
-  fit reads `Evoked`, picks a `ChannelSelection`, and its raw reader holds `Info`;
-  derivations are `DerivationRule`; the noise covariance of the dipole fit is a
-  `Covariance`, whitened in double precision, and its SSP are `Projection` items whose
-  projector `Projection::make_projector` makes. MNE-C's single-precision arithmetic stays
-  inside the operators (`ForwardCompensator`, `inv/dipole_fit/detail`), and so does the
+  the forward computation and the raw inverse moved to the data model one operator at
+  a time, against their MNE-C oracle tests, and the MNE-C classes are deleted. The
+  forward computation and the dipole fit take the `Compensation` matrices of `Info`;
+  the dipole fit reads `Evoked`, picks a `ChannelSelection`, and derivations are
+  `DerivationRule`; the noise covariance of the dipole fit is a `Covariance`, whitened in
+  double precision, and its SSP are `Projection` items whose projector
+  `Projection::make_projector` makes. MNE-C's single-precision arithmetic stays inside
+  the operators (`ForwardCompensator`, `inv/dipole_fit/detail`), and so does the
   buffered raw reader of the dipole fit with its overlap-add filter, which has no
-  data-model counterpart in the libraries below `dsp`. Left, in `inv/dipole_fit`: the
-  filter definition `InvFilterDef`.
+  data-model counterpart in the libraries below `dsp`; its settings are the public
+  `DipoleFitFilterSettings` of `DipoleFitSettings`.
 - **Models through the interface.** Libraries use models through `InferenceModel`; a program
   that runs ONNX models links `ml_onnx`, which registers its backend. The contextual
   minimum norm in `inv`, which uses `ONNXModel` directly today, moves to the

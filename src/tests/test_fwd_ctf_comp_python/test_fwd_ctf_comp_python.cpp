@@ -31,7 +31,7 @@
 #include <mne/core/raw.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/dipole_fit/detail/filtered_raw_reader.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 
 //=============================================================================================================
@@ -111,7 +111,7 @@ MatrixXd readFiff(int fileGrade, int destGrade = -1)
  */
 MatrixXd readMne(int fileGrade)
 {
-    std::unique_ptr<detail::FilteredRawReader> raw(detail::FilteredRawReader::open_file(fixture(fileGrade).toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> raw(detail::FilteredRawReader::open_file(fixture(fileGrade).toStdU16String(), false, false, DipoleFitFilterSettings()));
     if (!raw)
         return MatrixXd();
     detail::FilteredRawReader::RowMajorMatrixXf values(raw->info.nchan, kNSamp);

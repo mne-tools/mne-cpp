@@ -95,7 +95,7 @@ set(HEADERS
     vol_source_estimate.h
     inverse_operator.h
     minimum_norm/snr_estimate.h
-    dipole_fit/inv_filter_def.h
+    dipole_fit/dipole_fit_filter_settings.h
     sss_info.h
 )
 

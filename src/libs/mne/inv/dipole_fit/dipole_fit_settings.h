@@ -31,7 +31,7 @@
 #include "../inv_global.h"
 #include "dipole.h"
 
-#include "inv_filter_def.h"
+#include "dipole_fit_filter_settings.h"
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -124,23 +124,23 @@ public:
     float eeg_std;         /**< Standard deviation for EEG if noise covariance is not specified. */
     bool diagnoise;        /**< Use only the diagonals of the noise-covariance matrix. */
 
-    std::string measname;               /**< Data file. */
-    bool is_raw;                        /**< Is this a raw data file. */
-    std::string badname;                /**< Bad channel list file. */
-    bool include_meg;                   /**< Use MEG? */
-    bool include_eeg;                   /**< Use EEG? */
-    float tmin;                         /**< Fit start time (s). */
-    float tmax;                         /**< Fit end time (s). */
-    float tstep;                        /**< Step between fits (s). */
-    float integ;                        /**< Integration time for each fit (s). */
-    float bmin;                         /**< Baseline start time (s). */
-    float bmax;                         /**< Baseline end time (s). */
-    bool do_baseline;                   /**< Are both baseline limits set? */
-    int setno;                          /**< Which data set. */
-    bool verbose;                       /**< Verbose output. */
-    mne::InvFilterDef filter;           /**< Data filter definition. */
-    std::vector<std::string> projnames; /**< Projection file names. */
-    bool omit_data_proj;                /**< Omit the projection in the data file. */
+    std::string measname;                /**< Data file. */
+    bool is_raw;                         /**< Is this a raw data file. */
+    std::string badname;                 /**< Bad channel list file. */
+    bool include_meg;                    /**< Use MEG? */
+    bool include_eeg;                    /**< Use EEG? */
+    float tmin;                          /**< Fit start time (s). */
+    float tmax;                          /**< Fit end time (s). */
+    float tstep;                         /**< Step between fits (s). */
+    float integ;                         /**< Integration time for each fit (s). */
+    float bmin;                          /**< Baseline start time (s). */
+    float bmax;                          /**< Baseline end time (s). */
+    bool do_baseline;                    /**< Are both baseline limits set? */
+    int setno;                           /**< Which data set. */
+    bool verbose;                        /**< Verbose output. */
+    mne::DipoleFitFilterSettings filter; /**< Band-pass filter of raw data. */
+    std::vector<std::string> projnames;  /**< Projection file names. */
+    bool omit_data_proj;                 /**< Omit the projection in the data file. */
 
     std::string eeg_model_file; /**< File of EEG sphere model specifications. */
     std::string eeg_model_name; /**< Name of the EEG model to use. */

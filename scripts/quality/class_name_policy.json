@@ -29,10 +29,5 @@
     "FreeSurfer",
     "Mna"
   ],
-  "prefix_offenders": [
-    {
-      "name": "InvFilterDef",
-      "header": "src/libs/mne/inv/dipole_fit/inv_filter_def.h"
-    }
-  ]
+  "prefix_offenders": []
 }

@@ -133,6 +133,7 @@
       "classes": 46,
       "tested": 30,
       "untested": [
+        "DipoleFitFilterSettings",
         "DipoleFitSettings",
         "DipoleForward",
         "ECD",
@@ -141,7 +142,6 @@
         "HPIDipoleFitter",
         "HPISensorSetCreator",
         "HPISignalModel",
-        "InvFilterDef",
         "MUSICDipole",
         "MUSICDipolePair",
         "PowellRAPMUSIC",

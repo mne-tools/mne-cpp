@@ -32,7 +32,7 @@
 #include <mne/channels/channel_selection.h>
 #include <mne/inv/dipole_fit/detail/fit_projections.h>
 #include <mne/core/projection.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 
 //=============================================================================================================
 // QT INCLUDES
@@ -122,7 +122,7 @@ void TestMneRawDataPython::initTestCase()
 {
     m_rawPath = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif";
     QVERIFY2(QFile::exists(m_rawPath), "test data missing");
-    m_raw.reset(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, InvFilterDef()));
+    m_raw.reset(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(m_raw);
 }
 
@@ -159,7 +159,7 @@ void TestMneRawDataPython::readsLayout()
     QCOMPARE(m_raw->bad.sum(), 2);
     {
         mne::LogCapture log;
-        std::unique_ptr<detail::FilteredRawReader> again(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, InvFilterDef()));
+        std::unique_ptr<detail::FilteredRawReader> again(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, DipoleFitFilterSettings()));
         QVERIFY(again);
         QCOMPARE(log.count(mne::Log::Level::Info, ": MEG 2443 EEG 053"), 1);
     }
@@ -413,7 +413,7 @@ void TestMneRawDataPython::filtersSegments()
     QFETCH(double, eegFirst);
     QFETCH(double, eogLast);
 
-    InvFilterDef filter;
+    DipoleFitFilterSettings filter;
     filter.filter_on = true;
     filter.size = 4096;
     filter.taper_size = 2048;
@@ -448,7 +448,7 @@ void TestMneRawDataPython::filtersSegments()
         QCOMPARE(all.values.row(sel[c]), buf.values.row(c));
 
     // Switching to this filter from another one, after data was filtered with that, gives the same data
-    InvFilterDef other = filter;
+    DipoleFitFilterSettings other = filter;
     other.highpass = other.eog_highpass = static_cast<float>(1.0 - highpass);
     std::unique_ptr<detail::FilteredRawReader> switched(detail::FilteredRawReader::open_file(m_rawPath.toStdU16String(), false, false, other));
     PickBuffer before(static_cast<int>(sel.size()), ns);
@@ -465,7 +465,7 @@ void TestMneRawDataPython::filtersSegments()
 
 void TestMneRawDataPython::rejectsMissingFile()
 {
-    std::unique_ptr<detail::FilteredRawReader> missing(detail::FilteredRawReader::open_file((m_rawPath + ".missing").toStdU16String(), false, false, InvFilterDef()));
+    std::unique_ptr<detail::FilteredRawReader> missing(detail::FilteredRawReader::open_file((m_rawPath + ".missing").toStdU16String(), false, false, DipoleFitFilterSettings()));
     QVERIFY(!missing);
 }
 

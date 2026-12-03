@@ -30,7 +30,7 @@
 #include <mne/core/info.h>
 #include <mne/io/fiff/fiff_dir_entry.h>
 #include <mne/inv/sss_info.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/io/fiff/fiff_stream.h>
 
@@ -141,7 +141,7 @@ public:
      *
      * @return true if the filter changed, false if it equals the current one.
      */
-    bool setFilter(const InvFilterDef& newFilter);
+    bool setFilter(const DipoleFitFilterSettings& newFilter);
 
     /**
      * Read a single raw data buffer from the FIFF file into memory,
@@ -217,7 +217,7 @@ public:
      *
      * @return A new raw data object, or NULL on failure. Caller takes ownership.
      */
-    static FilteredRawReader* open_file(const std::filesystem::path& name, int omit_skip, int allow_maxshield, const InvFilterDef& filter);
+    static FilteredRawReader* open_file(const std::filesystem::path& name, int omit_skip, int allow_maxshield, const DipoleFitFilterSettings& filter);
 
     //=========================================================================================================
     /**
@@ -247,32 +247,32 @@ private:
     bool projects_picked(const Eigen::VectorXi& picks) const;
 
 public:
-    std::string filename;                           /**< Path to the raw FIFF file. */
-    std::unique_ptr<mne::FIFFStream> stream;        /**< Open FIFF stream for reading. */
-    mne::Info info;                                 /**< Measurement info; unit multipliers are folded into the calibrations. */
-    std::vector<mne::FIFFDirEntry> raw_dir;         /**< Directory of the raw data block (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, ...). */
-    int buf_size = 0;                               /**< Samples per data buffer. */
-    bool maxshield_data = false;                    /**< Whether these are unprocessed MaxShield data. */
-    StringList ch_names;                            /**< Channel names as a flat list. */
-    StringList badlist;                             /**< Bad channel names. */
-    Eigen::VectorXi bad;                            /**< Boolean array marking bad channels (0 = good, 1 = bad). */
-    std::vector<Buffer> bufs;                       /**< Raw data buffer definitions. */
-    std::vector<Buffer> filt_bufs;                  /**< Filtered data buffer definitions. */
-    int first_samp;                                 /**< First sample index in the file. */
-    int omit_samp;                                  /**< Number of skip samples omitted from the beginning. */
-    int first_samp_old;                             /**< First sample index (old-version compatible value). */
-    int omit_samp_old;                              /**< Omitted samples (old-version compatible value). */
-    int nsamp;                                      /**< Total number of samples in the file. */
-    Eigen::VectorXf first_sample_val;               /**< Values at the first sample (for DC offset correction before filtering). */
-    Eigen::MatrixXd proj;                           /**< SSP projector over all channels (as the proj of Raw); empty if none. */
-    std::unique_ptr<mne::SSSInfo> sss;              /**< SSS data found in this file. */
-    std::unique_ptr<InvFilterDef> filter;           /**< Filter definition (highpass/lowpass). */
-    std::unique_ptr<RawFilterResponse> filter_data; /**< Pre-computed frequency-domain filter state. */
-    std::string dig_trigger;                        /**< Name of the digital trigger channel. */
-    unsigned int dig_trigger_mask;                  /**< Bit mask applied to digital trigger channel. */
-    Eigen::VectorXf offsets;                        /**< DC offset corrections for display. */
-    std::unique_ptr<RawRingBuffer> ring;            /**< Ring buffer for raw data. */
-    std::unique_ptr<RawRingBuffer> filt_ring;       /**< Ring buffer for filtered data. */
+    std::string filename;                            /**< Path to the raw FIFF file. */
+    std::unique_ptr<mne::FIFFStream> stream;         /**< Open FIFF stream for reading. */
+    mne::Info info;                                  /**< Measurement info; unit multipliers are folded into the calibrations. */
+    std::vector<mne::FIFFDirEntry> raw_dir;          /**< Directory of the raw data block (FIFF_DATA_BUFFER, FIFF_DATA_SKIP, ...). */
+    int buf_size = 0;                                /**< Samples per data buffer. */
+    bool maxshield_data = false;                     /**< Whether these are unprocessed MaxShield data. */
+    StringList ch_names;                             /**< Channel names as a flat list. */
+    StringList badlist;                              /**< Bad channel names. */
+    Eigen::VectorXi bad;                             /**< Boolean array marking bad channels (0 = good, 1 = bad). */
+    std::vector<Buffer> bufs;                        /**< Raw data buffer definitions. */
+    std::vector<Buffer> filt_bufs;                   /**< Filtered data buffer definitions. */
+    int first_samp;                                  /**< First sample index in the file. */
+    int omit_samp;                                   /**< Number of skip samples omitted from the beginning. */
+    int first_samp_old;                              /**< First sample index (old-version compatible value). */
+    int omit_samp_old;                               /**< Omitted samples (old-version compatible value). */
+    int nsamp;                                       /**< Total number of samples in the file. */
+    Eigen::VectorXf first_sample_val;                /**< Values at the first sample (for DC offset correction before filtering). */
+    Eigen::MatrixXd proj;                            /**< SSP projector over all channels (as the proj of Raw); empty if none. */
+    std::unique_ptr<mne::SSSInfo> sss;               /**< SSS data found in this file. */
+    std::unique_ptr<DipoleFitFilterSettings> filter; /**< Filter definition (highpass/lowpass). */
+    std::unique_ptr<RawFilterResponse> filter_data;  /**< Pre-computed frequency-domain filter state. */
+    std::string dig_trigger;                         /**< Name of the digital trigger channel. */
+    unsigned int dig_trigger_mask;                   /**< Bit mask applied to digital trigger channel. */
+    Eigen::VectorXf offsets;                         /**< DC offset corrections for display. */
+    std::unique_ptr<RawRingBuffer> ring;             /**< Ring buffer for raw data. */
+    std::unique_ptr<RawRingBuffer> filt_ring;        /**< Ring buffer for filtered data. */
 };
 
 //=============================================================================================================

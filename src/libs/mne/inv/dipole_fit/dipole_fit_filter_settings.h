@@ -3,20 +3,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2026 MNE-CPP Authors
  *
- * @file     inv_filter_def.h
+ * @file     dipole_fit_filter_settings.h
  * @author   Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     March 2026
- * @brief    Lightweight filter specification (kind, cutoff frequencies, length).
+ * @brief    Settings of the band-pass filter a dipole fit applies to raw data.
  *
- * @ref mne::InvFilterDef captures the parameters needed by the
- * legacy MNE-C raw browser to instantiate a band-pass / band-stop
- * filter.
+ * @ref mne::DipoleFitFilterSettings holds MNE-C's filter definition (@c mneFilterDefRec): the
+ * highpass and lowpass with their transition widths, separately for EOG channels, and the FFT
+ * length and taper of the overlap-add filter that the dipole fit of raw data applies
+ * (@ref mne::DipoleFitSettings::filter).
  */
 
-#ifndef INV_FILTER_DEF_H
-#define INV_FILTER_DEF_H
+#ifndef INV_DIPOLE_FIT_FILTER_SETTINGS_H
+#define INV_DIPOLE_FIT_FILTER_SETTINGS_H
 
 //=============================================================================================================
 // INCLUDES
@@ -31,17 +32,16 @@
 namespace mne
 {
 
-#ifndef MNEFILTERDEF
-#define MNEFILTERDEF
+//=============================================================================================================
 /**
- * Filter definition parameters.
+ * Band-pass filter of the raw data of a dipole fit (MNE-C @c mneFilterDefRec): raised-cosine
+ * transitions applied in the frequency domain by an overlap-add FFT filter.
+ *
+ * @brief Settings of the raw-data filter of a dipole fit
  */
-class INVSHARED_EXPORT InvFilterDef
+class INVSHARED_EXPORT DipoleFitFilterSettings
 {
 public:
-    InvFilterDef() = default;
-    ~InvFilterDef() = default;
-
     bool filter_on = false;       /**< Is it on? */
     int size = 0;                 /**< Length in samples (must be a power of 2). */
     int taper_size = 0;           /**< How long a taper in the beginning and end. */
@@ -55,8 +55,6 @@ public:
     float eog_lowpass_width = 0;  /**< EOG lowpass transition width in Hz. */
 };
 
-#endif
-
 } // namespace mne
 
-#endif // INV_FILTER_DEF_H
+#endif // INV_DIPOLE_FIT_FILTER_SETTINGS_H

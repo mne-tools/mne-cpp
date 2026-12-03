@@ -6,7 +6,7 @@
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
 // Covers: FilteredRawReader (and its buffers), the projection items of the dipole fit, SSSInfo,
-//         InvFilterDef,
+//         DipoleFitFilterSettings,
 //         the measured values of the dipole fit (detail::EvokedValues)
 //
 // These tests exercise the complete raw-data pipeline from file opening through
@@ -40,7 +40,7 @@
 #include <mne/inv/dipole_fit/detail/fit_projections.h>
 #include <mne/core/projection.h>
 #include <mne/inv/sss_info.h>
-#include <mne/inv/dipole_fit/inv_filter_def.h>
+#include <mne/inv/dipole_fit/dipole_fit_filter_settings.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
 #include <mne/inv/dipole_fit/detail/evoked_values.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
@@ -142,7 +142,7 @@ RawLayout rawLayout(const std::function<void(RawLayout&)>& edit)
 // Opens a raw file without filtering
 std::unique_ptr<detail::FilteredRawReader> openRaw(const std::filesystem::path& path, int allowMaxshield)
 {
-    return std::unique_ptr<detail::FilteredRawReader>(detail::FilteredRawReader::open_file(path, 0, allowMaxshield, InvFilterDef()));
+    return std::unique_ptr<detail::FilteredRawReader>(detail::FilteredRawReader::open_file(path, 0, allowMaxshield, DipoleFitFilterSettings()));
 }
 
 // Writes a FIFFB_SSS_INFO block for an inside expansion of order 2 and an outside one of order 1
@@ -202,7 +202,7 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
 
-    // ── InvFilterDef ──
+    // ── DipoleFitFilterSettings ──
     void filterDef_defaultConstruction();
     void filterDef_setAndReadFields();
 
@@ -256,12 +256,12 @@ void TestMneRawProjComp::cleanupTestCase()
 }
 
 //=============================================================================================================
-// InvFilterDef tests
+// DipoleFitFilterSettings tests
 //=============================================================================================================
 
 void TestMneRawProjComp::filterDef_defaultConstruction()
 {
-    InvFilterDef def;
+    DipoleFitFilterSettings def;
     QCOMPARE(def.filter_on, false);
     QCOMPARE(def.size, 0);
     QCOMPARE(def.taper_size, 0);
@@ -275,7 +275,7 @@ void TestMneRawProjComp::filterDef_defaultConstruction()
 
 void TestMneRawProjComp::filterDef_setAndReadFields()
 {
-    InvFilterDef def;
+    DipoleFitFilterSettings def;
     def.filter_on = true;
     def.size = 4096;
     def.taper_size = 256;
@@ -540,7 +540,7 @@ void TestMneRawProjComp::rawData_defaultConstruction()
 
 void TestMneRawProjComp::rawData_openFile()
 {
-    InvFilterDef filter;
+    DipoleFitFilterSettings filter;
     std::unique_ptr<detail::FilteredRawReader> raw(
         detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
@@ -553,7 +553,7 @@ void TestMneRawProjComp::rawData_openFile()
 
 void TestMneRawProjComp::rawData_members()
 {
-    InvFilterDef filter;
+    DipoleFitFilterSettings filter;
     std::unique_ptr<detail::FilteredRawReader> raw(
         detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
@@ -575,7 +575,7 @@ void TestMneRawProjComp::rawData_members()
 
 void TestMneRawProjComp::rawData_loadBuffer()
 {
-    InvFilterDef filter;
+    DipoleFitFilterSettings filter;
     std::unique_ptr<detail::FilteredRawReader> raw(
         detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
@@ -590,7 +590,7 @@ void TestMneRawProjComp::rawData_loadBuffer()
 
 void TestMneRawProjComp::rawData_pickData()
 {
-    InvFilterDef filter;
+    DipoleFitFilterSettings filter;
     std::unique_ptr<detail::FilteredRawReader> raw(
         detail::FilteredRawReader::open_file(rawPath().toStdU16String(), 0, 0, filter));
     QVERIFY(raw != nullptr);
@@ -607,7 +607,7 @@ void TestMneRawProjComp::rawData_pickData()
 
 void TestMneRawProjComp::rawData_setupFilterBufs()
 {
-    InvFilterDef filter;
+    DipoleFitFilterSettings filter;
     filter.filter_on = true;
     filter.size = 2048;
     filter.taper_size = 128;

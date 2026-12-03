@@ -147,8 +147,8 @@ struct RawFilterResponse
 
 }
 
-static int mne_compare_filters(const InvFilterDef& f1,
-                               const InvFilterDef& f2)
+static int mne_compare_filters(const DipoleFitFilterSettings& f1,
+                               const DipoleFitFilterSettings& f2)
 /*
       * Return 0 if the two filter definitions are same, 1 otherwise
       */
@@ -206,7 +206,7 @@ void mne_fft_syn(float* data, int np, std::vector<float>& /*precalc*/)
     std::copy(out.begin(), out.begin() + np, data);
 }
 
-int mne_apply_filter(const InvFilterDef& filter, RawFilterResponse* d, float* data, int ns, int zero_pad, float dc_offset, int kind)
+int mne_apply_filter(const DipoleFitFilterSettings& filter, RawFilterResponse* d, float* data, int ns, int zero_pad, float dc_offset, int kind)
 /*
  * Do the magick trick
  */
@@ -279,7 +279,7 @@ int mne_apply_filter(const InvFilterDef& filter, RawFilterResponse* d, float* da
     return OK;
 }
 
-std::unique_ptr<RawFilterResponse> mne_create_filter_response(const InvFilterDef& filter,
+std::unique_ptr<RawFilterResponse> mne_create_filter_response(const DipoleFitFilterSettings& filter,
                                                               float sfreq,
                                                               int* highpass_effective)
 /*
@@ -603,12 +603,12 @@ void FilteredRawReader::setup_filter_bufs()
 
 //=============================================================================================================
 
-bool FilteredRawReader::setFilter(const InvFilterDef& newFilter)
+bool FilteredRawReader::setFilter(const DipoleFitFilterSettings& newFilter)
 {
     const bool sameLayout = filter && newFilter.size == filter->size && newFilter.taper_size == filter->taper_size;
     if (sameLayout && !mne_compare_filters(newFilter, *filter))
         return false;
-    filter = std::make_unique<InvFilterDef>(newFilter);
+    filter = std::make_unique<DipoleFitFilterSettings>(newFilter);
     if (sameLayout) {
         for (Buffer& buf : filt_bufs)
             buf.valid = false;
@@ -1124,7 +1124,7 @@ int FilteredRawReader::pick_data_filt(const Eigen::VectorXi* picks, int firsts, 
 FilteredRawReader* FilteredRawReader::open_file(const std::filesystem::path& name,
                                                 int omit_skip,
                                                 int allow_maxshield,
-                                                const InvFilterDef& filter)
+                                                const DipoleFitFilterSettings& filter)
 /*
      * Open a raw data file
      */
@@ -1321,7 +1321,7 @@ FilteredRawReader* FilteredRawReader::open_file(const std::filesystem::path& nam
     /*
        * Initialize the filter buffers
        */
-    data->filter = std::make_unique<InvFilterDef>(filter);
+    data->filter = std::make_unique<DipoleFitFilterSettings>(filter);
     data->setup_filter_bufs();
 
     {

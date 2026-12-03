@@ -101,7 +101,7 @@ Reference: Dinh et al. (2021). *Contextual Minimum-Norm Estimates (CMNE): A Deep
 |---|---|---|---|
 | `InverseOperator` | SVD-decomposed whitened lead field with source and noise covariance | `mne.minimum_norm.InverseOperator` | `mneInverseOperator` |
 | `SNREstimate` | SNR and lambda2 per time point, eigenfield projections and predicted data of a minimum-norm estimate | `mne.minimum_norm.estimate_snr()` | `mneMneData` |
-| `InvFilterDef` | Filter definition (highpass, lowpass, notch parameters) | Filter specs | `mneFilterDef` |
+| `DipoleFitFilterSettings` | Band-pass filter of the raw data of a dipole fit (highpass, lowpass, transition widths, FFT length) | `raw.filter()` before `mne.fit_dipole` | `mneFilterDef` |
 | `SSSInfo` | Maxwell filtering (SSS) data for gradiometer/magnetometer reduction | SSS via `maxwell_filter()` | `mneSssData` |
 
 ## Doxygen Reference
