@@ -47,15 +47,15 @@ while (penAt.size() < 3) {
         const float* f = &frames[i * kWidth];
         for (int station : {1, 2}) {
             const float* p = f + (station - 1) * 7;
-            coreg.on_pose(station, Eigen::Vector3f(p[0], p[1], p[2]), Eigen::Quaternionf(p[3], p[4], p[5], p[6]));
+            coreg.on_pose(station, {p[0], p[1], p[2]}, {p[3], p[4], p[5], p[6]}); // x, y, z and w, x, y, z
         }
         penTrack.emplace_back(1000.0 * static_cast<double>(f[0]), 1000.0 * static_cast<double>(f[1]));
         for (std::size_t e = 0; e < block.events().size(); ++e) {
             if (block.events()[e].sample == block.firstSample() + i && penAt.size() < 3) { // a stylus button press
                 const FiducialId id = fiducials[penAt.size()];
                 coreg.capture_current_pen_position_as_fiducial(id);
-                penAt.push_back(coreg.pen_position());
-                coreg.set_model_fiducial(id, truth * coreg.pen_position());
+                penAt.push_back(toEigen(coreg.pen_position())); // eigen_adapters.h
+                coreg.set_model_fiducial(id, toArray(Eigen::Vector3f(truth * penAt.back())));
             }
         }
     }
@@ -67,6 +67,50 @@ const bool registered = penAt.size() == 3 && coreg.compute_registration();
 ---
 
 ## Public Methods
+
+### PolhemusCoregistration()
+
+Creates a session with pen station 1, tracker station 2, probe station 3 and identity transforms.
+
+---
+
+### ~PolhemusCoregistration()
+
+---
+
+### PolhemusCoregistration()
+
+---
+
+### operator=()
+
+---
+
+### PolhemusCoregistration(other)
+
+Takes over the session of `other`.
+
+**Parameters:**
+
+- **other** : *PolhemusCoregistration &&*
+  The session to move from; unusable afterwards.
+
+---
+
+### operator=(other)
+
+Takes over the session of `other`.
+
+**Parameters:**
+
+- **other** : *[PolhemusCoregistration](/docs/api/acq/polhemus-coregistration) &&*
+  The session to move from; unusable afterwards.
+
+**Returns:**
+
+- *[PolhemusCoregistration](/docs/api/acq/polhemus-coregistration) &* — This session.
+
+---
 
 ### set_listener(listener)
 
@@ -169,11 +213,11 @@ Set the rigid offset from the tracker sensor body frame to the device frame.
 
 **Parameters:**
 
-- **translation** : *const Eigen::Vector3f &*
+- **translation** : *const std::array&lt; float, 3 &gt; &*
   Translation in metres, expressed in the tracker body frame.
 
-- **rotation** : *const Eigen::Quaternionf &*
-  Rotation from tracker body frame to device frame.
+- **rotation** : *const std::array&lt; float, 4 &gt; &*
+  Rotation from tracker body frame to device frame (w, x, y, z).
 
 ---
 
@@ -241,7 +285,7 @@ Captured objective center in tracker body frame (metres).
 
 **Returns:**
 
-- *Eigen::Vector3f* — Objective center in the tracker body frame in metres; only meaningful if `has_objective_center()` is true.
+- *std::array&lt; float, 3 &gt;* — Objective center in the tracker body frame in metres; only meaningful if `has_objective_center()` is true.
 
 ---
 
@@ -288,7 +332,7 @@ Direction of the optical axis in the tracker body frame (unit vector).
 
 **Returns:**
 
-- *Eigen::Vector3f* — Unit optical-axis direction in the tracker body frame; only meaningful if `optical_calibration_valid()` is true.
+- *std::array&lt; float, 3 &gt;* — Unit optical-axis direction in the tracker body frame; only meaningful if `optical_calibration_valid()` is true.
 
 ---
 
@@ -298,7 +342,7 @@ Position of the optical center in the tracker body frame (metres).
 
 **Returns:**
 
-- *Eigen::Vector3f* — Optical center in the tracker body frame in metres.
+- *std::array&lt; float, 3 &gt;* — Optical center in the tracker body frame in metres.
 
 ---
 
@@ -328,11 +372,11 @@ Fine-adjust the optical axis so it passes through a known world-frame point (e.g
 
 the probe tip touched with the stylus).
 
-The correction rotates `m_opticalAxisLocal` in the tracker body frame so that a ray from the optical center would pass through *targetWorldPos* at the current tracker pose.
+The correction rotates the optical axis in the tracker body frame so that a ray from the optical center would pass through *targetWorldPos* at the current tracker pose.
 
 **Parameters:**
 
-- **targetWorldPos** : *const Eigen::Vector3f &*
+- **targetWorldPos** : *const std::array&lt; float, 3 &gt; &*
   Desired focus point in Polhemus world frame.
 
 - **correctionDeg** : *float &*
@@ -372,10 +416,10 @@ Compute the current optical axis ray in Polhemus world frame.
 
 **Parameters:**
 
-- **origin** : *Eigen::Vector3f &*
+- **origin** : *std::array&lt; float, 3 &gt; &*
   Ray origin (optical center in world frame).
 
-- **direction** : *Eigen::Vector3f &*
+- **direction** : *std::array&lt; float, 3 &gt; &*
   Ray direction (optical axis in world frame, unit vector).
 
 **Returns:**
@@ -392,7 +436,7 @@ This is the tracker's local Y axis rotated into the world frame, orthogonalised 
 
 **Parameters:**
 
-- **up** : *Eigen::Vector3f &*
+- **up** : *std::array&lt; float, 3 &gt; &*
   Unit vector pointing "up" in the microscope view.
 
 **Returns:**
@@ -410,11 +454,11 @@ Takes the pose of a station, as a polhemus:// stream delivers it.
 - **station** : *int*
   Station 1..4.
 
-- **position** : *const Eigen::Vector3f &*
-  Position in metres in the transmitter frame.
+- **position** : *const std::array&lt; float, 3 &gt; &*
+  Position x, y, z in metres in the transmitter frame.
 
-- **orientation** : *const Eigen::Quaternionf &*
-  Orientation of the sensor.
+- **orientation** : *const std::array&lt; float, 4 &gt; &*
+  Orientation of the sensor as unit quaternion w, x, y, z.
 
 ---
 
@@ -427,11 +471,11 @@ Takes a stylus button press (event code 1 of a polhemus:// stream) at the pose o
 - **station** : *int*
   Station whose button was pressed; only the pen station counts.
 
-- **position** : *const Eigen::Vector3f &*
-  Position in metres in the transmitter frame.
+- **position** : *const std::array&lt; float, 3 &gt; &*
+  Position x, y, z in metres in the transmitter frame.
 
-- **orientation** : *const Eigen::Quaternionf &*
-  Orientation of the sensor.
+- **orientation** : *const std::array&lt; float, 4 &gt; &*
+  Orientation of the sensor as unit quaternion w, x, y, z.
 
 ---
 
@@ -592,7 +636,7 @@ Restores a state from `session_state()`; entries it lacks keep their current val
 
 Polhemus digitiser: stream stylus poses, register fiducials captured with the button, collect points.
 
-````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 262"
+````cpp title="src/examples/ex_acq_polhemus/main.cpp, line 263"
 PolhemusCoregistration coreg; // station 1 = pen, station 2 = head tracker
 // Model fiducials are the pen fiducials turned 90 deg about z and moved 5 cm in x; the registration must find that transform
 const Eigen::Affine3f truth = Eigen::Translation3f(0.05f, 0.0f, 0.0f) * Eigen::AngleAxisf(0.5f * static_cast<float>(EIGEN_PI), Eigen::Vector3f::UnitZ());
