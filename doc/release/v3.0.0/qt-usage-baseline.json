@@ -26,7 +26,7 @@
     }
   },
   "summary": {
-    "libraries": 25,
+    "libraries": 26,
     "qt_free": [
       "acq",
       "acq/fiff",
@@ -45,6 +45,7 @@
       "lsl",
       "math",
       "ml",
+      "ml/backends/onnx",
       "mna",
       "mri",
       "network",
@@ -191,6 +192,14 @@
       "public_header_includes": 0,
       "q_object": 0,
       "files": 18,
+      "modules": []
+    },
+    "ml/backends/onnx": {
+      "tokens": 0,
+      "by_category": {},
+      "public_header_includes": 0,
+      "q_object": 0,
+      "files": 6,
       "modules": []
     },
     "mna": {

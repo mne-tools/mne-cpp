@@ -13,7 +13,7 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 | G2 | Applications >= 70.0% line | 60.77% | **open** |
 | G2 | Tools >= 85.0% line | 92.29% | met |
 | G2 | Libraries >= 70.0% branch | 70.52% | met |
-| G3 | Eligible APIs have an executable example | 98.86% of 438; 466 snippets | **open** |
+| G3 | Eligible APIs have an executable example | 98.86% of 439; 467 snippets | **open** |
 | G3 | Exported API is registered | 5 exported classes unregistered | **open** |
 | G4 | Documentation images generated in CI | 19 referenced, 0 without producer, placeholders in 0 workflows | met |
 | G4 | Visual regression compares to goldens | 19 golden comparisons | met |
@@ -26,7 +26,7 @@ Coverage from `4e4bef9ad` (https://github.com/mne-tools/mne-cpp/actions/runs/463
 | G8 | Documented setup works on linux | passed in 31 min, checkout 0.8 GiB; setup minutes over pinned runs: 22 -> 20 -> 18 -> 16 -> 31 | met |
 | G8 | Documented setup works on macos | passed in 26 min, checkout 1.0 GiB; setup minutes over pinned runs: 27 -> 31 -> 23 -> 29 -> 26 | met |
 | G8 | Documented setup works on windows | passed in 64 min, checkout 1.5 GiB; setup minutes over pinned runs: 1 -> 1 -> 2 -> 1 -> 64 | met |
-| G13 | Libraries Qt-free except `viz_qt` | 24 of 25 libraries Qt-free; 2,450 Qt tokens in `viz/backends/qt` | met |
+| G13 | Libraries Qt-free except `viz_qt` | 25 of 26 libraries Qt-free; 2,450 Qt tokens in `viz/backends/qt` | met |
 | G13 | Command-line tools Qt-free except window code | 2 of 85 tools use Qt (acquisition/mne_acq, visualization/mne_screenshot_regression); 0 Qt tokens in 0 non-window files, 0 std-replaceable tokens in window files | met |
 | G13 | Applications: no Qt in non-UI files | 149 non-UI files with 3,069 Qt tokens in 23 of 28 applications and MNE Scan plugins; 282 UI files, 21,844 Qt tokens in all | **open** |
 

@@ -3,24 +3,24 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 481,
-    "exported_free_functions": 281,
-    "registered_classes": 640,
+    "exported_classes": 482,
+    "exported_free_functions": 282,
+    "registered_classes": 641,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
     "registered_header_only": 151,
     "registered_stale": 0,
-    "registered_with_test": 531,
+    "registered_with_test": 532,
     "registered_test_unresolved": 0,
-    "registered_with_example": 434,
+    "registered_with_example": 435,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 466,
-    "public_api_units": 645,
-    "example_eligible": 438,
+    "with_snippet": 467,
+    "public_api_units": 646,
+    "example_eligible": 439,
     "example_exempt": 207,
-    "eligible_backed_by_registry_example": 433,
+    "eligible_backed_by_registry_example": 434,
     "eligible_used_by_some_example": 364,
     "examples_on_disk": 82,
     "examples_built": 82
@@ -153,13 +153,13 @@
       "with_snippet": 10
     },
     "ml": {
-      "public": 8,
-      "registered": 8,
-      "with_test": 8,
-      "eligible": 8,
-      "eligible_with_registry_example": 8,
+      "public": 9,
+      "registered": 9,
+      "with_test": 9,
+      "eligible": 9,
+      "eligible_with_registry_example": 9,
       "eligible_used_by_example": 8,
-      "with_snippet": 8
+      "with_snippet": 9
     },
     "mna": {
       "public": 16,
@@ -1271,6 +1271,11 @@
       "name": "local_clock",
       "header": "lsl/lsl_stream_info.h",
       "library": "lsl"
+    },
+    {
+      "name": "register_onnx_backend",
+      "header": "ml/backends/onnx/onnx_backend.h",
+      "library": "ml"
     },
     {
       "name": "to_string",
@@ -10158,13 +10163,11 @@
       "test_resolves": true,
       "example": "ex_ml",
       "example_state": "built",
-      "including_examples": [
-        "ex_ml"
-      ],
+      "including_examples": [],
       "snippets": [
         "ex_ml/main.cpp#onnx_model_usage"
       ],
-      "api_page": "doc/website/docs/api/ml/onnx-model.mdx",
+      "api_page": "doc/website/docs/api/ml-onnx/onnx-model.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -10258,6 +10261,29 @@
       ],
       "api_page": "doc/website/docs/api/ml/ssd.mdx",
       "python_equiv": "mne.decoding.SSD",
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "InferenceBackendRegistry",
+      "header": "ml/inference_backend_registry.h",
+      "library": "ml",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "done",
+      "test": "test_ml_models",
+      "test_resolves": true,
+      "example": "ex_ml",
+      "example_state": "built",
+      "including_examples": [
+        "ex_ml"
+      ],
+      "snippets": [
+        "ex_ml/main.cpp#inference_backend_usage"
+      ],
+      "api_page": "doc/website/docs/api/ml/inference-backend-registry.mdx",
+      "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
