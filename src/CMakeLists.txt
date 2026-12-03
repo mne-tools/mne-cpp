@@ -84,6 +84,27 @@ if(NOT BUILD_SHARED_LIBS)
   add_compile_definitions(STATICBUILD)
 endif()
 
+# Static release builds: every function and object in its own section, and the linker drops the sections a program
+# does not reference, so a program carries only what it uses (T13.7). Libraries register their backends only through
+# the register functions a program calls, so nothing the program needs is dropped. Emscripten strips dead code itself.
+option(MNE_DEAD_CODE_ELIMINATION "Drop unreferenced functions and data from the programs of static release builds" ON)
+if(NOT BUILD_SHARED_LIBS AND MNE_DEAD_CODE_ELIMINATION AND NOT WASM)
+  set(_mne_release_configs "$<CONFIG:Release,MinSizeRel,RelWithDebInfo>")
+  if(MSVC)
+    add_compile_options("$<${_mne_release_configs}:/Gy>" "$<${_mne_release_configs}:/Gw>")
+    add_link_options("$<${_mne_release_configs}:/OPT:REF>" "$<${_mne_release_configs}:/OPT:ICF>")
+  else()
+    add_compile_options("$<${_mne_release_configs}:-ffunction-sections>" "$<${_mne_release_configs}:-fdata-sections>")
+    if(APPLE)
+      add_link_options("$<${_mne_release_configs}:LINKER:-dead_strip>")
+    else()
+      add_link_options("$<${_mne_release_configs}:LINKER:--gc-sections>")
+    endif()
+  endif()
+  message(STATUS "[MNE-CPP] Static build: dead-code elimination in release configurations")
+  unset(_mne_release_configs)
+endif()
+
 if(NO_IPC)
     add_compile_definitions(NO_IPC)
 endif()

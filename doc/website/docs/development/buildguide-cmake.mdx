@@ -175,6 +175,7 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 | Option | Default | Description |
 |--------|---------|-------------|
 | `BUILD_SHARED_LIBS` | `ON` | Build shared (dynamic) libraries |
+| `MNE_DEAD_CODE_ELIMINATION` | `ON` | With `BUILD_SHARED_LIBS=OFF`, release builds put every function and object into its own section and the linker drops what a program does not reference (`--gc-sections`, `-dead_strip`, `/OPT:REF`). Backends are registered explicitly by the programs that use them, see [static builds](./library-architecture.mdx#static-and-embedded-builds) |
 | `BUILD_APPLICATIONS` | `ON` | Build GUI applications |
 | `BUILD_EXAMPLES` | `ON` | Build example programs |
 | `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz`, and `ex_scene_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`) |
