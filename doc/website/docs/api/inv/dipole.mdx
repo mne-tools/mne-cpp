@@ -183,7 +183,7 @@ Inverse library: equivalent current dipole fitting in a sphere model.
 
 Average a raw recording and localize dipole pairs with Powell RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 308"
+````cpp title="src/examples/ex_clustered_inverse_pwl_rap_music_raw/main.cpp, line 309"
 Dipole ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {
@@ -204,7 +204,7 @@ arrows.load(ecds);
 
 Average a raw recording and localize dipole pairs with RAP-MUSIC on a parcellation-clustered forward solution.
 
-````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 305"
+````cpp title="src/examples/ex_clustered_inverse_rap_music_raw/main.cpp, line 306"
 Dipole ecds;
 for (const auto& [vertex, moment] : moments[h]) {
     if (vertex < surface.rr().rows()) {

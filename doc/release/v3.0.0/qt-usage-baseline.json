@@ -70,7 +70,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 9,
+      "files": 10,
       "modules": []
     },
     "acq/lsl": {
@@ -78,7 +78,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 3,
+      "files": 4,
       "modules": []
     },
     "base": {
@@ -86,7 +86,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 29,
+      "files": 30,
       "modules": []
     },
     "bids": {
@@ -94,7 +94,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 20,
+      "files": 21,
       "modules": []
     },
     "channels": {
@@ -102,7 +102,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 19,
+      "files": 20,
       "modules": []
     },
     "connectivity": {
@@ -126,7 +126,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 71,
+      "files": 72,
       "modules": []
     },
     "engine": {
@@ -142,7 +142,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 17,
+      "files": 18,
       "modules": []
     },
     "fwd": {
@@ -182,7 +182,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 17,
+      "files": 18,
       "modules": []
     },
     "ml": {
@@ -190,7 +190,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 17,
+      "files": 18,
       "modules": []
     },
     "mna": {
@@ -198,7 +198,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 30,
+      "files": 31,
       "modules": []
     },
     "mri": {
@@ -206,7 +206,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 14,
+      "files": 15,
       "modules": []
     },
     "network": {
@@ -214,7 +214,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 8,
+      "files": 9,
       "modules": []
     },
     "pybridge": {
@@ -222,7 +222,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 3,
+      "files": 4,
       "modules": []
     },
     "stats": {
@@ -230,7 +230,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 14,
+      "files": 15,
       "modules": []
     },
     "viz": {
@@ -255,7 +255,7 @@
       },
       "public_header_includes": 77,
       "q_object": 29,
-      "files": 108,
+      "files": 109,
       "modules": [
         "Core",
         "Gui",
@@ -268,7 +268,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 3,
+      "files": 4,
       "modules": []
     }
   },
