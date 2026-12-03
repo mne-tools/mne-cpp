@@ -752,6 +752,27 @@ made by `Projection::make_projector` (MNE-Python's `make_projector`) instead of 
 compilation. On the MNE-C oracle of `test_dipole_fit` the dipole positions are bit-identical; moments
 differ by at most 4.5e-7 (relative), the goodness of fit by 1.8e-7 and khi2 by 8.5e-7 (relative).
 
+### Access headers (T11.2)
+
+Every library now has an access header that includes its complete public API: `<mne/<lib>/<lib>.h>`, named after the
+library without its `mne_` prefix, so the bridges and backends have their own: `<mne/acq/fiff/acq_fiff.h>`,
+`<mne/acq/lsl/acq_lsl.h>`, `<mne/viz/backends/qt/viz_qt.h>` and `<mne/viz/backends/sdl/viz_sdl.h>`. New are the access
+headers of `base`, `math`, `network`, `pybridge`, `channels`, `bids`, `fs`, `mri`, `inv`, `dsp`, `ml`, `mna`, `stats` and
+the four bridges and backends; `<mne/viz/viz.h>` now also includes the panels, hosts, brain, report and the remaining
+views and models (129 public headers instead of 48) and still no Qt or SDL, which come only with the backends' access
+headers. `<mne/ml/ml.h>` leaves out the ONNX Runtime backend (`ml/backends/onnx`), `<mne/acq/acq.h>` the optional
+Eigen, DLPack and Polhemus coregistration headers, as before. Every access header is installed with the SDK, compiles on
+its own, and is generated: `scripts/quality/check_headers.py --fix` rewrites the include list (sorted, grouped by
+subfolder) and keeps the comment block, and CI fails on an access header that is missing, incomplete, not installed or
+stale, and on a library the policy does not list. `<mne/acq/fiff/acq_fiff.h>` and `<mne/acq/lsl/acq_lsl.h>`, which
+held the FIFF conversion and the LSL scheme before the renames of this release, are now the access headers of their
+libraries and include `stream_info_conversion.h` and `lsl_backend.h`.
+
+`<mne/inv/rap_music/music_dipole.h>` no longer includes its `.cpp` (which the SDK did not install, so the header did
+not compile from an installed SDK); the template definitions are in the header. With that, the header no longer
+places `using namespace Eigen;` into namespace `mne`: code that relied on it after `using namespace mne;` writes
+`using namespace Eigen;` or qualifies the Eigen types.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
