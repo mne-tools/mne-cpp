@@ -15,6 +15,7 @@
 //=============================================================================================================
 
 #include "mne_anonymize.h"
+#include "mainwindow.h"
 #include "settingscontrollergui.h"
 #include <mne/base/log.h>
 
@@ -61,7 +62,10 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    MNEANONYMIZE::SettingsControllerGui controller(arguments);
+    MNEANONYMIZE::MainWindow window;
+    MNEANONYMIZE::SettingsControllerGui controller(arguments, window);
+    window.setController(controller);
+    window.show();
 
     return app.exec();
 }

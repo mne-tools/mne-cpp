@@ -35,6 +35,14 @@
 #include <QDateTime>
 #include <QFileDialog>
 #include <QFile>
+#include <QTimeZone>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <chrono>
+#include <cstdint>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -45,6 +53,34 @@ using namespace MNEANONYMIZE;
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
+
+namespace
+{
+
+constexpr qint64 kJulianDayOfEpoch = 2440588; // Julian day of 1970-01-01
+
+QDate toQDate(const std::chrono::year_month_day& date)
+{
+    if (!date.ok()) {
+        return QDate();
+    }
+    return QDate(static_cast<int>(date.year()), static_cast<int>(static_cast<unsigned>(date.month())), static_cast<int>(static_cast<unsigned>(date.day())));
+}
+
+std::chrono::year_month_day toYearMonthDay(const QDate& date)
+{
+    if (!date.isValid()) {
+        return std::chrono::year_month_day{std::chrono::year{0}, std::chrono::month{0}, std::chrono::day{0}};
+    }
+    return std::chrono::year_month_day{std::chrono::sys_days{std::chrono::days{date.toJulianDay() - kJulianDayOfEpoch}}};
+}
+
+QDateTime localDateTime(std::int64_t secs)
+{
+    return QDateTime::fromSecsSinceEpoch(secs, QTimeZone::LocalTime);
+}
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -913,4 +949,214 @@ void MainWindow::checkBoxShowOptionsChanged()
 void MainWindow::repaintTabWidget()
 {
     m_pUi->tabWidget->repaint();
+}
+
+//=============================================================================================================
+
+void MainWindow::setController(SettingsControllerGui& controller)
+{
+    SettingsControllerGui* c = &controller;
+    FiffAnonymizer* anonymizer = &controller.anonymizer();
+
+    // view to controller
+    connect(this, &MainWindow::fileInChanged, this, [c](const QString& s) {
+        c->fileInChanged(s.toStdString());
+    });
+    connect(this, &MainWindow::fileOutChanged, this, [c](const QString& s) {
+        c->fileOutChanged(s.toStdString());
+    });
+    connect(this, &MainWindow::readInputDataButtonClicked, this, [c] {
+        c->readData();
+    });
+    connect(this, &MainWindow::saveOutputFileClicked, this, [c] {
+        c->executeAnonymizer();
+    });
+
+    // view to model
+    connect(this, &MainWindow::bruteModeChanged, this, [anonymizer](bool b) {
+        anonymizer->setBruteMode(b);
+    });
+    connect(this, &MainWindow::mneEnvironmentModeChanged, this, [anonymizer](bool b) {
+        anonymizer->setMNEEnvironmentMode(b);
+    });
+    connect(this, &MainWindow::measurementDateChanged, this, [anonymizer](const QDateTime& d) {
+        anonymizer->setMeasurementDate(toYearMonthDay(d.date()));
+    });
+    connect(this, &MainWindow::useMeasurementOffset, this, [anonymizer](bool b) {
+        anonymizer->setUseMeasurementDateOffset(b);
+    });
+    connect(this, &MainWindow::measurementDateOffsetChanged, this, [anonymizer](int o) {
+        anonymizer->setMeasurementDateOffset(o);
+    });
+    connect(this, &MainWindow::birthdayDateChanged, this, [anonymizer](const QDate& d) {
+        anonymizer->setSubjectBirthday(toYearMonthDay(d));
+    });
+    connect(this, &MainWindow::useBirthdayOffset, this, [anonymizer](bool b) {
+        anonymizer->setUseSubjectBirthdayOffset(b);
+    });
+    connect(this, &MainWindow::birthdayOffsetChanged, this, [anonymizer](int o) {
+        anonymizer->setSubjectBirthdayOffset(o);
+    });
+    connect(this, &MainWindow::subjectHisIdChanged, this, [anonymizer](const QString& text) {
+        anonymizer->setSubjectHisId(text.toStdString());
+    });
+
+    controller.showInitialState();
+}
+
+//=============================================================================================================
+
+void MainWindow::showInFile(const std::string& path)
+{
+    setInFile(QString::fromStdString(path));
+}
+
+//=============================================================================================================
+
+void MainWindow::showOutFile(const std::string& path)
+{
+    setOutFile(QString::fromStdString(path));
+}
+
+//=============================================================================================================
+
+void MainWindow::showOptions(const SettingsControllerGui::Options& options)
+{
+    setCheckBoxBruteMode(options.bruteMode);
+    setCheckBoxMNEEnvironment(options.mneEnvironment);
+    setMeasurementDate(QDateTime(toQDate(options.measurementDate), QTime(1, 1, 0)));
+    setCheckBoxMeasurementDateOffset(options.useMeasurementDateOffset);
+    setMeasurementDateOffset(options.measurementDateOffset);
+    setCheckBoxSubjectBirthdayOffset(options.useSubjectBirthdayOffset);
+    setSubjectBirthday(toQDate(options.subjectBirthday));
+    setSubjectBirthdayOffset(options.subjectBirthdayOffset);
+    if (options.subjectHisId) {
+        setSubjectHis(QString::fromStdString(*options.subjectHisId));
+    }
+}
+
+//=============================================================================================================
+
+void MainWindow::showStatus(const std::string& message, int timeoutMs)
+{
+    statusMsg(QString::fromStdString(message), timeoutMs);
+}
+
+//=============================================================================================================
+
+void MainWindow::showPopup(const std::string& message)
+{
+    winPopup(QString::fromStdString(message));
+}
+
+//=============================================================================================================
+
+void MainWindow::clearInputInfo()
+{
+    setDefaultStateExtraInfo();
+}
+
+//=============================================================================================================
+
+void MainWindow::showInputInfo()
+{
+    repaintTabWidget();
+}
+
+//=============================================================================================================
+
+void MainWindow::showOutputFileReady()
+{
+    outputFileReady();
+}
+
+//=============================================================================================================
+
+FiffAnonymizerCallbacks MainWindow::inputInfoCallbacks()
+{
+    const auto text = [](const std::string& s) {
+        return QString::fromStdString(s);
+    };
+    FiffAnonymizerCallbacks callbacks;
+    callbacks.readingIdFileVersion = [this](double v) {
+        setLineEditIdFileVersion(v);
+    };
+    callbacks.readingIdMeasurementDate = [this](std::int64_t d) {
+        setLineEditIdMeasurementDate(localDateTime(d));
+    };
+    callbacks.readingIdMac = [this, text](const std::string& mac) {
+        setLineEditIdMacAddress(text(mac));
+    };
+
+    callbacks.readingFileMeasurementDate = [this](std::int64_t d) {
+        setLineEditFileMeasurementDate(localDateTime(d));
+    };
+    callbacks.readingFileComment = [this, text](const std::string& c) {
+        setLineEditFileComment(text(c));
+    };
+    callbacks.readingFileExperimenter = [this, text](const std::string& e) {
+        setLineEditFileExperimenter(text(e));
+    };
+
+    callbacks.readingSubjectId = [this](int i) {
+        setLineEditSubjectId(i);
+    };
+    callbacks.readingSubjectFirstName = [this, text](const std::string& fn) {
+        setLineEditSubjectFirstName(text(fn));
+    };
+    callbacks.readingSubjectMiddleName = [this, text](const std::string& mn) {
+        setLineEditSubjectMiddleName(text(mn));
+    };
+    callbacks.readingSubjectLastName = [this, text](const std::string& ln) {
+        setLineEditSubjectLastName(text(ln));
+    };
+
+    callbacks.readingSubjectBirthday = [this](std::int64_t julianDay) {
+        setLineEditSubjectBirthday(QDate::fromJulianDay(julianDay));
+    };
+    callbacks.readingSubjectSex = [this](int sex) {
+        setComboBoxSubjectSex(sex);
+    };
+    callbacks.readingSubjectHand = [this](int h) {
+        setLineEditSubjectHand(h);
+    };
+    callbacks.readingSubjectWeight = [this](float w) {
+        setLineEditSubjectWeight(w);
+    };
+    callbacks.readingSubjectHeight = [this](float h) {
+        setLineEditSubjectHeight(h);
+    };
+    callbacks.readingSubjectComment = [this, text](const std::string& c) {
+        setLineEditSubjectComment(text(c));
+    };
+    callbacks.readingSubjectHisId = [this, text](const std::string& his) {
+        setLineEditSubjectHisId(text(his));
+    };
+
+    callbacks.readingProjectId = [this](int i) {
+        setLineEditProjectId(i);
+    };
+    callbacks.readingProjectName = [this, text](const std::string& n) {
+        setLineEditProjectName(text(n));
+    };
+    callbacks.readingProjectAim = [this, text](const std::string& a) {
+        setLineEditProjectAim(text(a));
+    };
+    callbacks.readingProjectPersons = [this, text](const std::string& p) {
+        setLineEditProjectPersons(text(p));
+    };
+    callbacks.readingProjectComment = [this, text](const std::string& c) {
+        setLineEditProjectComment(text(c));
+    };
+    callbacks.mriDataFoundInFile = [this](bool b) {
+        setLabelMriDataFoundVisible(b);
+    };
+
+    callbacks.readingMNEWorkingDir = [this, text](const std::string& dir) {
+        setLineEditMNEWorkingDir(text(dir));
+    };
+    callbacks.readingMNECommandLine = [this, text](const std::string& command) {
+        setLineEditMNECommand(text(command));
+    };
+    return callbacks;
 }

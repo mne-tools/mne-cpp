@@ -245,6 +245,77 @@ std::vector<std::string> arguments(const QStringList& list)
     return args;
 }
 
+/** The main window with its controller, as main() of mne_anonymize_gui sets them up. */
+struct Gui
+{
+    explicit Gui(const std::vector<std::string>& args)
+    : controller(args, window)
+    {
+        window.setController(controller);
+        window.show();
+    }
+    Gui(const Gui&) = delete;
+    Gui& operator=(const Gui&) = delete;
+
+    MainWindow window;                /**< The window. */
+    SettingsControllerGui controller; /**< Its controller. */
+};
+
+/** A view without a window: records what the controller shows. */
+class RecordingView : public SettingsControllerGui::View
+{
+public:
+    void showInFile(const std::string& path) override
+    {
+        inFile = path;
+    }
+    void showOutFile(const std::string& path) override
+    {
+        outFile = path;
+    }
+    void showOptions(const SettingsControllerGui::Options& shown) override
+    {
+        options = shown;
+    }
+    void showStatus(const std::string& message, int /*timeoutMs*/) override
+    {
+        status = message;
+    }
+    void showPopup(const std::string& message) override
+    {
+        popup = message;
+    }
+    void clearInputInfo() override
+    {
+        firstName.clear();
+    }
+    void showInputInfo() override
+    {
+        ++inputInfoShown;
+    }
+    void showOutputFileReady() override
+    {
+        ++outputReady;
+    }
+    FiffAnonymizerCallbacks inputInfoCallbacks() override
+    {
+        FiffAnonymizerCallbacks callbacks;
+        callbacks.readingSubjectFirstName = [this](const std::string& name) {
+            firstName = name;
+        };
+        return callbacks;
+    }
+
+    std::string inFile;                                    /**< Input file shown. */
+    std::string outFile;                                   /**< Output file shown. */
+    std::optional<SettingsControllerGui::Options> options; /**< Options shown. */
+    std::string status;                                    /**< Last status message. */
+    std::string popup;                                     /**< Last popup message. */
+    std::string firstName;                                 /**< First name read from the input file. */
+    int inputInfoShown = 0;                                /**< Times the input information was shown. */
+    int outputReady = 0;                                   /**< Times the output file was reported ready. */
+};
+
 } // namespace
 
 //=============================================================================================================
@@ -271,6 +342,8 @@ private slots:
     void testFileDialogs();
     void testAnonymizeWithoutFilesAsksForThem();
     void testOptionsPanelAndNarrowWindow();
+    void testControllerWithoutWindow();
+    void testControllerWithoutFiles();
     void cleanup();
 };
 
@@ -300,8 +373,8 @@ void TestMneAnonymizeGui::testPresetsFromCommandLine()
     const QString fileIn = dir.filePath("subject.fif");
     QVERIFY(writeSubjectFile(fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn, "--brute", "--his", "his-from-cli",
-                                                "--measurement_date_offset", "3", "--subject_birthday_offset", "5"}));
+    Gui gui(arguments({"--in", fileIn, "--brute", "--his", "his-from-cli",
+                       "--measurement_date_offset", "3", "--subject_birthday_offset", "5"}));
     QVERIFY(mainWindow());
     mainWindow()->resize(1200, 800);
     QCoreApplication::processEvents();
@@ -323,7 +396,7 @@ void TestMneAnonymizeGui::testReadAndAnonymize()
     const QString fileIn = dir.filePath("subject.fif");
     QVERIFY(writeSubjectFile(fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
     window->resize(1200, 800);
@@ -372,7 +445,7 @@ void TestMneAnonymizeGui::testInvalidPathsAreRejected()
     const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
     QVERIFY(writeSubjectFile(fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     QVERIFY(mainWindow());
     mainWindow()->resize(1200, 800);
 
@@ -411,7 +484,7 @@ void TestMneAnonymizeGui::testFileDialogs()
     QVERIFY(writeSubjectFile(fileIn));
     const QString fileOut = QFileInfo(dir.filePath("picked_out.fif")).absoluteFilePath();
 
-    SettingsControllerGui controller(arguments({}));
+    Gui gui(arguments({}));
     QVERIFY(mainWindow());
     mainWindow()->resize(1200, 800);
 
@@ -439,7 +512,7 @@ void TestMneAnonymizeGui::testFileDialogs()
 
 void TestMneAnonymizeGui::testAnonymizeWithoutFilesAsksForThem()
 {
-    SettingsControllerGui controller(arguments({}));
+    Gui gui(arguments({}));
     QVERIFY(mainWindow());
 
     QString message;
@@ -462,7 +535,7 @@ void TestMneAnonymizeGui::testOptionsPanelAndNarrowWindow()
     const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
     QVERIFY(writeSubjectFile(fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
 
@@ -494,7 +567,7 @@ void TestMneAnonymizeGui::testReadDataShowsTheInput()
     const QString fileIn = QFileInfo(dir.filePath("phi_raw.fif")).absoluteFilePath();
     QVERIFY(QFile::copy(dataPath("phi_raw.fif"), fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
     window->resize(1200, 800);
@@ -548,7 +621,7 @@ void TestMneAnonymizeGui::testReadDataShowsProjectAndEnvironment()
     const QString fileIn = QFileInfo(dir.filePath("project.fif")).absoluteFilePath();
     QVERIFY(writeProjectFile(fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
     child<QCheckBox>("checkBoxShowOptions")->setChecked(true);
@@ -577,7 +650,7 @@ void TestMneAnonymizeGui::testMneEnvironmentCheckBox()
 
     {
         // Unchecked, the MNE environment is kept
-        SettingsControllerGui controller(arguments({"--in", fileIn}));
+        Gui gui(arguments({"--in", fileIn}));
         QVERIFY(!child<QCheckBox>("checkBoxMNEEnvironment")->isChecked());
         QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")), QString());
         QCOMPARE(stringTag(fileOut, FIFF_MNE_ENV_WORKING_DIR), std::optional<std::string>("/home/jane"));
@@ -590,7 +663,7 @@ void TestMneAnonymizeGui::testMneEnvironmentCheckBox()
     }
 
     // --mne_environment checks it
-    SettingsControllerGui controller(arguments({"--in", fileIn, "--mne_environment"}));
+    Gui gui(arguments({"--in", fileIn, "--mne_environment"}));
     QVERIFY(child<QCheckBox>("checkBoxMNEEnvironment")->isChecked());
 }
 
@@ -606,7 +679,7 @@ void TestMneAnonymizeGui::testOutputDirectory()
     const QString outDir = QFileInfo(dir.filePath("out")).absoluteFilePath();
     const QString fileOut = QDir(outDir).filePath("subject_anonymized.fif");
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     QVERIFY(mainWindow());
     mainWindow()->resize(1200, 800);
     QLineEdit* outFile = child<QLineEdit>("lineEditOutFile");
@@ -628,7 +701,7 @@ void TestMneAnonymizeGui::testDefaultOutputFromCommandLine()
     QVERIFY(writeSubjectFile(fileIn));
     const QString fileOut = QFileInfo(dir.filePath("subject_anonymized.fif")).absoluteFilePath();
 
-    SettingsControllerGui controller(arguments({"--in", fileIn}));
+    Gui gui(arguments({"--in", fileIn}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
     window->resize(1200, 800);
@@ -648,7 +721,7 @@ void TestMneAnonymizeGui::testFailedAnonymizationIsReported()
     const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
     QVERIFY(writeSubjectFile(fileIn));
 
-    SettingsControllerGui controller(arguments({"--in", fileIn, "--out", dir.filePath("no/such/dir/out.fif")}));
+    Gui gui(arguments({"--in", fileIn, "--out", dir.filePath("no/such/dir/out.fif")}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
     QCOMPARE(clickWithoutDialog(child<QPushButton>("pushButtonAnonymizeFile")),
@@ -660,10 +733,10 @@ void TestMneAnonymizeGui::testFailedAnonymizationIsReported()
 
 void TestMneAnonymizeGui::testRunAndClose()
 {
-    SettingsControllerGui controller(arguments({}));
+    Gui gui(arguments({}));
     MainWindow* window = mainWindow();
     QVERIFY(window);
-    QCOMPARE(controller.run(), 0);
+    QCOMPARE(gui.controller.run(), 0);
     QVERIFY(window->close());
     QVERIFY(!window->isVisible());
 }
@@ -692,6 +765,70 @@ void TestMneAnonymizeGui::testNoGuiOption()
     QCOMPARE(process.exitStatus(), QProcess::NormalExit);
     QCOMPARE(process.exitCode(), 1);
     QVERIFY(QString::fromUtf8(process.readAll()).contains("for the command-line version run mne_anonymize"));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testControllerWithoutWindow()
+{
+    // The controller checks the files, reads and anonymizes without a window
+    QTemporaryDir dir;
+    const QString fileIn = QFileInfo(dir.filePath("subject.fif")).absoluteFilePath();
+    QVERIFY(writeSubjectFile(fileIn));
+    QVERIFY(QDir(dir.path()).mkdir("out"));
+    RecordingView view;
+    SettingsControllerGui controller(arguments({"--in", fileIn, "--his", "his-from-cli", "--measurement_date_offset", "3"}), view);
+    controller.showInitialState();
+    QCOMPARE(QString::fromStdString(view.inFile), fileIn);
+    QCOMPARE(QString::fromStdString(view.outFile), QFileInfo(dir.filePath("subject_anonymized.fif")).absoluteFilePath());
+    QVERIFY(view.options);
+    QVERIFY(view.options->useMeasurementDateOffset);
+    QCOMPARE(view.options->measurementDateOffset, 3);
+    QCOMPARE(view.options->subjectHisId, std::optional<std::string>("his-from-cli"));
+    QCOMPARE(view.status, std::string("Ready."));
+
+    view.inFile.clear();
+    controller.fileInChanged(dir.path().toStdString());
+    QCOMPARE(view.status, std::string("Invalid input file. That's a directory"));
+    QCOMPARE(QString::fromStdString(view.inFile), fileIn);
+    controller.fileInChanged(dir.filePath("subject.txt").toStdString());
+    QCOMPARE(view.status, std::string("The input file extension must be \".fif\"."));
+    controller.fileInChanged(dir.filePath("missing.fif").toStdString());
+    QCOMPARE(view.status, std::string("You might not have reading permissions to this folder"));
+
+    controller.fileOutChanged(dir.filePath("out.txt").toStdString());
+    QCOMPARE(view.status, std::string("The output file extension must be \".fif\"."));
+    controller.fileOutChanged(dir.filePath("out").toStdString());
+    const QString fileOut = QFileInfo(dir.filePath("out/subject_anonymized.fif")).absoluteFilePath();
+    QCOMPARE(QString::fromStdString(view.outFile), fileOut);
+
+    controller.readData();
+    QCOMPARE(view.firstName, std::string("Jane"));
+    QCOMPARE(view.inputInfoShown, 1);
+    QCOMPARE(view.status, std::string("Input file information read correctly."));
+    QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 1);
+
+    controller.executeAnonymizer();
+    QCOMPARE(view.outputReady, 1);
+    QVERIFY(view.popup.empty());
+    QCOMPARE(stringTag(fileOut, FIFF_SUBJ_HIS_ID), std::optional<std::string>("his-from-cli"));
+    QCOMPARE(stringTag(fileOut, FIFF_SUBJ_FIRST_NAME), std::optional<std::string>("mne_anonymize"));
+}
+
+//=============================================================================================================
+
+void TestMneAnonymizeGui::testControllerWithoutFiles()
+{
+    RecordingView view;
+    SettingsControllerGui controller(arguments({}), view);
+    controller.showInitialState();
+    QVERIFY(view.inFile.empty());
+    QVERIFY(!view.options->subjectHisId);
+    controller.executeAnonymizer();
+    QCOMPARE(view.popup, std::string("Please specify a valid input file first."));
+    controller.readData();
+    QCOMPARE(view.popup, std::string("Cannot read data. Please select a valid input file first."));
+    QCOMPARE(view.outputReady, 0);
 }
 
 //=============================================================================================================

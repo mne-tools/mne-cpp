@@ -15,6 +15,12 @@
 #define MNEANONYMIZE_MAINWINDOW_H
 
 //=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "settingscontrollergui.h"
+
+//=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
@@ -45,12 +51,6 @@ namespace MNEANONYMIZE
 {
 
 //=============================================================================================================
-// MNEANONYMIZE FORWARD DECLARATIONS
-//=============================================================================================================
-
-class SettingsControllerGui;
-
-//=============================================================================================================
 /**
  * MainWindow class stores the view for the GUI of mne_anonymize application. Creates and sets up all elements of
  * the GUI. It manages the events generated in the UI class and connects to the controller. It also manages the
@@ -58,7 +58,7 @@ class SettingsControllerGui;
  *
  * @brief GUI-related event manager class.
  */
-class MainWindow : public QMainWindow
+class MainWindow : public QMainWindow, public SettingsControllerGui::View
 {
     Q_OBJECT
 
@@ -612,6 +612,27 @@ public slots:
      *
      */
     void outputFileReady();
+
+    //=========================================================================================================
+    /**
+     * Connects the controls to @p controller and shows its initial state.
+     *
+     * @param[in] controller   The controller; must outlive the window's use of it.
+     *
+     * @since 3.0.0
+     */
+    void setController(SettingsControllerGui& controller);
+
+    // SettingsControllerGui::View
+    void showInFile(const std::string& path) override;
+    void showOutFile(const std::string& path) override;
+    void showOptions(const SettingsControllerGui::Options& options) override;
+    void showStatus(const std::string& message, int timeoutMs) override;
+    void showPopup(const std::string& message) override;
+    void clearInputInfo() override;
+    void showInputInfo() override;
+    void showOutputFileReady() override;
+    FiffAnonymizerCallbacks inputInfoCallbacks() override;
 
 protected:
     //=========================================================================================================

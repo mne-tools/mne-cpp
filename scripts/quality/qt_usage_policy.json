@@ -532,20 +532,19 @@
         }
       },
       "mne_anonymize_gui": {
-        "tokens": 233,
-        "non_ui_tokens": 64,
-        "non_ui_files": 2,
+        "tokens": 191,
+        "non_ui_tokens": 0,
+        "non_ui_files": 0,
         "modules": [
           "Core",
           "Widgets"
         ],
         "by_category": {
-          "files": 28,
-          "global": 21,
-          "objects_signals": 51,
+          "files": 19,
+          "global": 19,
+          "objects_signals": 35,
           "other": 28,
-          "smart_pointers": 4,
-          "strings": 73,
+          "strings": 62,
           "time": 28
         }
       },
