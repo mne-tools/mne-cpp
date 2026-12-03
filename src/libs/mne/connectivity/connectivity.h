@@ -19,30 +19,32 @@
 #define CONNECTIVITY_H
 
 //=============================================================================================================
-// CONNECTIVITY LIBRARY HEADERS
+// INCLUDES
 //=============================================================================================================
 
+#include "compute_connectivity.h"
+#include "connectivity_data.h"
 #include "connectivity_global.h"
+
 #include "metrics/amplitude_envelope_correlation.h"
+#include "metrics/coherence.h"
+#include "metrics/coherency.h"
 #include "metrics/connectivity_metric.h"
 #include "metrics/correlation.h"
 #include "metrics/cross_correlation.h"
-#include "metrics/coherency.h"
-#include "metrics/coherence.h"
-#include "metrics/imag_coherence.h"
-#include "metrics/unbiased_squared_phase_lag_index.h"
-#include "metrics/phase_locking_value.h"
-#include "metrics/weighted_phase_lag_index.h"
 #include "metrics/debiased_squared_weighted_phase_lag_index.h"
-#include "metrics/phase_lag_index.h"
-#include "metrics/mvar_model.h"
-#include "metrics/granger_causality.h"
 #include "metrics/directed_transfer_function.h"
+#include "metrics/granger_causality.h"
+#include "metrics/imag_coherence.h"
+#include "metrics/mvar_model.h"
 #include "metrics/partial_directed_coherence.h"
+#include "metrics/phase_lag_index.h"
+#include "metrics/phase_locking_value.h"
+#include "metrics/unbiased_squared_phase_lag_index.h"
+#include "metrics/weighted_phase_lag_index.h"
+
 #include "network/connectivity_network.h"
-#include "network/network_node.h"
 #include "network/network_edge.h"
-#include "connectivity_data.h"
-#include "compute_connectivity.h"
+#include "network/network_node.h"
 
 #endif // CONNECTIVITY_H

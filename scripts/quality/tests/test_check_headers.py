@@ -8,7 +8,7 @@
 # @date     November, 2026
 #
 #
-# @brief    Fixtures for the access-header and include-style checker (T11.1).
+# @brief    Fixtures for the access-header and include-style checker (T11.1, T11.2).
 """Fixtures for ``scripts/quality/check_headers.py``.
 
 Each case builds a synthetic ``src/libs/mne`` in a temporary directory and runs the
@@ -77,6 +77,10 @@ ACCESS_HEADER = """\
 #ifndef {guard}
 #define {guard}
 
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
 {includes}
 #endif // {guard}
 """
@@ -99,11 +103,9 @@ class HeaderTestCase(unittest.TestCase):
         return path
 
     def add_library(self, directory: str, headers: list[str], access: list[str] | None = None) -> None:
-        """A library installing ``headers``; ``access`` lists the includes of its access header."""
-        stem = Path(directory).name
-        listed = list(headers)
-        if access is not None:
-            listed.insert(0, f"{stem}.h")
+        """A library installing ``headers`` and its access header; ``access`` lists the includes of the latter."""
+        stem = directory.replace("/", "_")
+        listed = [f"{stem}.h", *headers]
         self.write(
             f"{directory}/CMakeLists.txt",
             CMAKE_TEMPLATE.format(
@@ -118,7 +120,11 @@ class HeaderTestCase(unittest.TestCase):
         self.write(f"{directory}/detail/{stem}_impl.h")
         if access is not None:
             guard = f"{stem.upper()}_H"
-            includes = "".join(f'#include "{h}"\n' for h in access)
+            groups: dict[str, list[str]] = {}
+            for header in access:
+                groups.setdefault(str(Path(header).parent), []).append(header)
+            includes = "\n".join("".join(f'#include "{h}"\n' for h in groups[d])
+                                 for d in sorted(groups, key=lambda d: (d != ".", d)))
             self.write(f"{directory}/{stem}.h", ACCESS_HEADER.format(stem=stem, guard=guard, includes=includes))
 
     def run_checker(self, *extra: str) -> tuple[int, str]:
@@ -206,6 +212,52 @@ class TestCompleteness(HeaderTestCase):
         self.assertIn('#include "sub/inv_part.h"', text)
         self.assertEqual([], include_sections.check(text))
 
+    def test_stale_access_header_fails_and_fix_regenerates_it(self) -> None:
+        """A complete access header that is not what --fix generates (here: unsorted) is stale."""
+        self.clean_tree()
+        path = self.libs / "fiff" / "fiff.h"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace('#include "fiff_global.h"\n#include "fiff_tag.h"\n',
+                                     '#include "fiff_tag.h"\n#include "fiff_global.h"\n'), encoding="utf-8")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("is stale", output)
+        status, output = self.run_checker("--fix")
+        self.assertEqual(0, status, output)
+        self.assertEqual(text, path.read_text(encoding="utf-8"), "--fix keeps the comment block and the guard")
+
+    def test_access_header_of_a_nested_library_is_named_after_the_library(self) -> None:
+        self.add_library("acq", ["acq_global.h"])
+        self.add_library("acq/fiff", ["acq_fiff_global.h", "fiff_recorder.h"])
+        self.policy["enforced"] = ["mne_acq_fiff"]
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("src/libs/mne/acq/fiff/acq_fiff.h: access header is missing", output)
+        status, output = self.run_checker("--fix")
+        self.assertEqual(0, status, output)
+        self.assertFalse((self.libs / "acq" / "fiff" / "fiff.h").exists())
+        text = (self.libs / "acq" / "fiff" / "acq_fiff.h").read_text(encoding="utf-8")
+        self.assertIn("@file     acq_fiff.h", text)
+        self.assertIn("#ifndef ACQ_FIFF_ACQ_FIFF_H", text)
+        self.assertIn('#include "fiff_recorder.h"', text)
+
+    def test_every_library_must_be_enforced_when_the_policy_requires_it(self) -> None:
+        self.clean_tree()
+        self.policy["require_every_library"] = True
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("mne_inv is not in 'enforced'", output)
+        self.policy["enforced"].append("mne_inv")
+        self.assertEqual(0, self.run_checker("--fix")[0])
+
+    def test_access_header_that_is_not_installed_fails(self) -> None:
+        self.clean_tree()
+        cmake = self.libs / "fiff" / "CMakeLists.txt"
+        cmake.write_text(cmake.read_text(encoding="utf-8").replace("    fiff.h\n", ""), encoding="utf-8")
+        status, output = self.run_checker()
+        self.assertEqual(1, status, output)
+        self.assertIn("is not installed: add fiff.h to the headers mne_fiff installs", output)
+
     def test_incomplete_access_header_of_a_reported_library_does_not_fail(self) -> None:
         self.clean_tree()
         self.policy["enforced"] = []
@@ -288,10 +340,10 @@ class TestIncludes(HeaderTestCase):
     def test_nested_library_is_its_own_library(self) -> None:
         """acq/fiff includes acq across a library boundary and must use <mne/acq/...>."""
         self.add_library("acq", ["acq_error.h"])
-        self.add_library("acq/fiff", ["acq_fiff.h"])
-        self.write("acq/fiff/acq_fiff.cpp", '#include "acq_fiff.h"\n#include <mne/acq/acq_error.h>\n')
+        self.add_library("acq/fiff", ["fiff_recorder.h"])
+        self.write("acq/fiff/fiff_recorder.cpp", '#include "fiff_recorder.h"\n#include <mne/acq/acq_error.h>\n')
         self.assertEqual(0, self.run_checker()[0])
-        self.write("acq/fiff/acq_fiff.cpp", '#include "acq_fiff.h"\n#include "../acq_error.h"\n')
+        self.write("acq/fiff/fiff_recorder.cpp", '#include "fiff_recorder.h"\n#include "../acq_error.h"\n')
         self.assertEqual(1, self.run_checker()[0])
 
 

@@ -49,22 +49,27 @@
 #ifndef ACQ_H
 #define ACQ_H
 
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
 #include "acq_global.h"
+#include "acquisition_device.h"
+#include "clock_model.h"
 #include "device_backend.h"
 #include "device_control.h"
-#include "sample_block.h"
-#include "clock_model.h"
-#include "sample_convert.h"
-#include "stream_error.h"
-#include "ring_memory_location.h"
-#include "stream_reader.h"
-#include "sample_format.h"
-#include "acquisition_device.h"
 #include "device_registry.h"
+#include "ring_memory_location.h"
+#include "sample_block.h"
+#include "sample_convert.h"
+#include "sample_format.h"
 #include "sample_stream.h"
+#include "stream_error.h"
 #include "stream_info.h"
-#include "thread_policy.h"
+#include "stream_reader.h"
 #include "stream_timebase.h"
+#include "thread_policy.h"
+
 #include "devices/device_schemes.h"
 #include "devices/serial_port.h"
 

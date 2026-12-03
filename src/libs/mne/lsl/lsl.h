@@ -35,13 +35,13 @@
 #define LSL_H
 
 //=============================================================================================================
-// LSL LIBRARY HEADERS
+// INCLUDES
 //=============================================================================================================
 
 #include "lsl_global.h"
-#include "lsl_stream_info.h"
-#include "lsl_stream_outlet.h"
-#include "lsl_stream_inlet.h"
 #include "lsl_stream_discovery.h"
+#include "lsl_stream_info.h"
+#include "lsl_stream_inlet.h"
+#include "lsl_stream_outlet.h"
 
 #endif // LSL_H

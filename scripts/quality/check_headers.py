@@ -8,12 +8,15 @@
 # @date     November, 2026
 #
 #
-# @brief    Access headers and include style of the libraries (T11.1).
+# @brief    Access headers and include style of the libraries (T11.1, T11.2).
 """Check the access headers and the include style of ``src/libs/mne``.
 
 Every library is a directory under ``src/libs/mne`` whose ``CMakeLists.txt`` calls
 ``project()``; nested libraries such as ``acq/fiff`` count separately, and a file belongs
-to the deepest library that contains it. A library's public headers are the headers its
+to the deepest library that contains it. The access header of a library is named after
+the library without its ``mne_`` prefix: ``<mne/inv/inv.h>`` for ``mne_inv``,
+``<mne/acq/fiff/acq_fiff.h>`` for ``mne_acq_fiff``, ``<mne/viz/backends/qt/viz_qt.h>``
+for ``mne_viz_qt``. A library's public headers are the headers its
 ``CMakeLists.txt`` installs (the list that ``install(FILES ...)`` receives, usually
 ``foreach(_header ${HEADERS})``), read as text like ``audit_dependencies.py`` does.
 
@@ -22,9 +25,12 @@ Rules
 ``completeness``  The access header ``<mne/<lib>/<lib>.h>`` includes every public header
                   of its library and nothing else of it: no missing public header, no
                   private header (``*_p.h``, ``detail/``, ``backends/``) and no header the
-                  library does not install. Enforced for the libraries in the policy's
-                  ``enforced`` list; all others are reported, not enforced (generation is
-                  off until T13.2).
+                  library does not install; the access header itself is installed. Enforced for the libraries in the policy's
+                  ``enforced`` list, whose access headers are generated: an enforced
+                  access header that differs from what ``--fix`` generates is stale and
+                  fails too. Libraries outside the list are reported, not enforced; with
+                  ``require_every_library`` in the policy, a library outside the list
+                  fails.
 ``access``        No library includes the access header of another library
                   (``#include <mne/io/io.h>`` in ``src/libs/mne/inv`` fails). Headers
                   at the access-header path that are not access headers today (the facade
@@ -98,8 +104,13 @@ class Library:
         return f"mne/{self.directory}"
 
     @property
+    def stem(self) -> str:
+        """The library name without its ``mne_`` prefix: ``acq_fiff`` for ``mne_acq_fiff``."""
+        return self.name[len("mne_"):] if self.name.startswith("mne_") else self.name
+
+    @property
     def access_header(self) -> str:
-        return f"{PurePosixPath(self.directory).name}.h"
+        return f"{self.stem}.h"
 
 
 def is_private(relative: str) -> bool:
@@ -345,10 +356,16 @@ def check_completeness(
             elif relative not in library.public:
                 problems.append(f"includes {relative}, which {library.name} does not install")
 
+        if access_rel not in library.public:
+            problems.append(f"is not installed: add {access_rel} to the headers {library.name} installs")
         missing = [h for h in expected if h not in included]
         problems += [f"misses the public header {h}" for h in missing]
         entry["state"] = "complete" if not problems else "incomplete"
         entry["missing"] = len(missing)
+        if not problems and library.name in enforced:
+            if text != generate_access_header(library, libraries_dir, policy):
+                entry["state"] = "stale"
+                problems.append("is stale: it differs from the generated access header (run --fix)")
         if library.name in enforced:
             findings += [Finding("completeness", library.name, location, p) for p in problems]
     return findings, status
@@ -367,7 +384,7 @@ def generate_access_header(library: Library, libraries_dir: Path, policy: dict[s
     path = libraries_dir / library.directory / access_rel
     existing = path.read_text(encoding="utf-8") if path.is_file() else ""
 
-    stem = PurePosixPath(library.directory).name
+    stem = library.stem
     end = existing.find("*/")
     if existing.startswith(SEPARATOR) and "@file" in existing[: end if end >= 0 else 0]:
         block = existing[: end + 2]
@@ -456,6 +473,9 @@ def known_libraries_problems(libraries: dict[str, Library], policy: dict[str, An
     names = {library.name for library in libraries.values()}
     problems: list[str] = []
     mentioned = list(policy.get("enforced", []))
+    if policy.get("require_every_library"):
+        problems += [f"policy: {name} is not in 'enforced'; every library has a generated access header"
+                     for name in sorted(names - set(mentioned))]
     for key in ("not_access_headers", "optional"):
         mentioned += [k for k in policy.get(key, {}) if not k.startswith("$")]
     for rule in RATCHETED_RULES:

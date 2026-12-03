@@ -29,6 +29,7 @@
 #include "forward_cluster_info.h"
 #include "fwd_global.h"
 #include "fwd_types.h"
+
 #include "bem/bem_coil_solution.h"
 #include "bem/bem_surface.h"
 #include "bem/bem_surface_set.h"
@@ -36,21 +37,24 @@
 #include "bem/eeg_sphere_layer.h"
 #include "bem/eeg_sphere_model.h"
 #include "bem/eeg_sphere_model_set.h"
-#include "compute/sensor_coil.h"
-#include "compute/sensor_coil_set.h"
+
 #include "compute/forward_compensator.h"
 #include "compute/forward_solver.h"
 #include "compute/forward_solver_settings.h"
+#include "compute/sensor_coil.h"
+#include "compute/sensor_coil_set.h"
+
 #include "source_space/nearest_source.h"
 #include "source_space/source_patch.h"
 #include "source_space/source_space.h"
 #include "source_space/source_space_hemisphere.h"
 #include "source_space/source_spaces.h"
+
 #include "surface/coregistration.h"
-#include "surface/morph_map.h"
 #include "surface/mesh_surface.h"
+#include "surface/mesh_triangle.h"
+#include "surface/morph_map.h"
 #include "surface/surface_or_volume.h"
 #include "surface/surface_projector.h"
-#include "surface/mesh_triangle.h"
 
 #endif // FWD_H
