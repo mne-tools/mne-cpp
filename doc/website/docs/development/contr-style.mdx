@@ -109,6 +109,32 @@ rewrites the include list and keeps the comment block and include guard.
 header and checks the include rules against the ceilings in `header_policy.json`,
 which may only fall.
 
+### Which header to include
+
+| Code | Includes | Why |
+|---|---|---|
+| Examples, tools, applications, guides and snippets | One access header per library the file uses: `#include <mne/core/core.h>`, `#include <mne/inv/inv.h>` | Like `import mne`: the reader sees which libraries a file uses, and nobody has to know which header declares a class |
+| Library code in `src/libs/mne` | The exact header of each class it uses, never an access header | A library's dependencies stay visible and minimal |
+| Tests in `src/tests` | The exact headers of the unit they test | A test names the unit it tests |
+
+An access header costs about a second of parse time per file over a single header
+of its library (Eigen alone costs several); executables and plugins with more than
+one source file precompile the access headers of the libraries they link, so their
+files parse them once. Headers an access header leaves out (private headers and
+opt-in ones such as `<mne/acq/eigen_adapters.h>`) are included by their own path.
+In an application, a file that needs a single class of `mne_viz` or `mne_viz_qt`
+may keep that class's header when it is listed in `consumers.single_class_exceptions`
+of `header_policy.json`, because `<mne/viz/viz.h>` is the most expensive access
+header. `check_headers.py` reports every other specific include in `src/examples`,
+`src/tools` and `src/apps` (rule `consumer`).
+
+Every public header and every access header compiles on its own: configure with
+`-DMNE_HEADER_CHECK=ON` and build `mne_header_check`, which compiles one generated
+file per header that holds only `#include <that header>`. One CI job does this
+without precompiled headers. `python3 scripts/quality/measure_access_headers.py -p build`
+reports the cost of each access header; the MNE-CPP headers and lines it pulls in
+may not exceed the ceilings in `scripts/quality/access_header_policy.json`.
+
 Use exactly this version: other clang-format releases lay out some constructs
 differently and the check would fail. Most IDEs can run clang-format on save;
 point them at the pinned binary (`which clang-format` after the `pip install`).

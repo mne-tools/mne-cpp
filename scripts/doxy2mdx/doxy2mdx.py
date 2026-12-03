@@ -924,6 +924,40 @@ def _check_registered_snippets(name: str, reg_entry: dict) -> None:
             _SNIPPET_ERRORS.append(f"{name}: registry snippet '{ref}' is not rendered from the Doxygen XML")
 
 
+_PROJECT_RE = re.compile(r"^[ \t]*project\s*\(\s*mne_([A-Za-z0-9_]+)", re.MULTILINE | re.IGNORECASE)
+
+
+def include_lines(header_rel: str, repo_root: Path) -> List[str]:
+    """The include lines of an API page (T11.5): the access header of the library, then the specific header.
+
+    ``header_rel`` is the header relative to ``src/libs/mne`` (``inv/minimum_norm/cmne.h``). The library is the
+    nearest directory above it whose ``CMakeLists.txt`` declares ``project(mne_<stem>)``; its access header is
+    ``<stem>.h`` there (``<mne/inv/inv.h>``, ``<mne/acq/fiff/acq_fiff.h>``). A header the access header does not
+    include (private or opt-in) gets only its own line.
+    """
+    header_rel = header_rel.replace("\\", "/")
+    marker = "src/libs/mne/"
+    if marker in header_rel:
+        header_rel = header_rel.split(marker, 1)[1]
+    specific = f"`#include <mne/{header_rel}>`"
+    libs_dir = repo_root / "src" / "libs" / "mne"
+    directory = Path(header_rel).parent
+    while directory.parts:
+        cmake = libs_dir / directory / "CMakeLists.txt"
+        match = _PROJECT_RE.search(cmake.read_text(encoding="utf-8")) if cmake.is_file() else None
+        if match:
+            access = libs_dir / directory / f"{match.group(1)}.h"
+            inside = Path(header_rel).relative_to(directory).as_posix()
+            if access.name == inside or not access.is_file():
+                return [specific]
+            if f'#include "{inside}"' not in access.read_text(encoding="utf-8"):
+                return [specific]
+            return [f"`#include <mne/{directory.as_posix()}/{access.name}>`", "",
+                    f"Minimal include: {specific}"]
+        directory = directory.parent
+    return [specific]
+
+
 def generate_class_mdx(compounddef,
                        compound_name: str,
                        out_dir: Path,
@@ -1015,8 +1049,10 @@ def generate_class_mdx(compounddef,
             lines.append(":::")
         lines.append("")
 
-    lines.append(f"`#include <mne/{include_dir}/{Path(loc_file).name}>`"
-                 if loc_file else f"`#include <mne/{include_dir}>`")
+    if loc_file:
+        lines += include_lines(loc_file, repo_root)
+    else:
+        lines.append(f"`#include <mne/{include_dir}>`")
     lines.append("")
 
     topics = [t["id"] for t in _REGISTRY.get("topics", {}).get("entries", []) if short_name in t["classes"]]
@@ -1266,7 +1302,6 @@ def generate_module_mdx(xml_dir: Path,
     guide = reg_entry.get("guide")
     python_equiv = reg_entry.get("python_equiv")
     python_url = reg_entry.get("python_url")
-    include_dir = mod.get("include", module_key)
 
     funcs = _collect_module_functions(xml_dir, file_compounddef, header_rel)
 
@@ -1307,7 +1342,7 @@ def generate_module_mdx(xml_dir: Path,
         lines.append(":::")
         lines.append("")
 
-    lines.append(f"`#include <mne/{include_dir}/{Path(header_rel).name}>`")
+    lines += include_lines(header_rel, repo_root)
     lines.append("")
 
     if brief:

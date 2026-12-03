@@ -20,8 +20,7 @@ An amplifier plugin is a thin layer over an acquisition source of the `mne_acq` 
 The source has no Qt dependency and works the same from any program, e.g. `mne_acq` or a test:
 
 ```cpp
-#include <mne/acq/acquisition_device.h>
-#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/acq.h>
 
 mne::register_gusbamp_scheme();
 auto device = mne::AcquisitionDevice::open("gusbamp://UB-1,UB-2?simulate=1&inputs=1-8&rate=512");

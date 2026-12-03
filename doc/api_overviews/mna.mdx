@@ -55,7 +55,7 @@ Dependencies: `mne_base` only. The library and its headers use no Qt.
 Top-level container. Holds subjects, the processing pipeline, and project metadata.
 
 ```cpp
-#include <mne/mna/project.h>
+#include <mne/mna/mna.h>
 
 mne::Project project;           // mna_version, created and modified are set
 project.name        = "audvis_dspm";
@@ -144,7 +144,7 @@ if (auto embedded = ref.embed("/data/sample_audvis_raw.fif"); !embedded) {
 The graph container manages nodes, ports, connections, and validation:
 
 ```cpp
-#include <mne/mna/pipeline_graph.h>
+#include <mne/mna/mna.h>
 
 mne::PipelineGraph graph;
 graph.add_node(read_raw);
@@ -235,7 +235,7 @@ node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::PortDataKind::
 ### ParameterTree
 
 ```cpp
-#include <mne/mna/parameter_tree.h>
+#include <mne/mna/mna.h>
 
 mne::ParameterTree tree;
 tree.set_param("filter_01/low_freq", 1.0);
@@ -359,7 +359,7 @@ script.code        = "import mne\nraw = mne.io.read_raw_fif('{{raw_path}}')\nraw
 Read/write MNA project files. Dispatches by file extension:
 
 ```cpp
-#include <mne/mna/mna_file.h>
+#include <mne/mna/mna.h>
 
 auto project = mne::MnaFile::read("pipeline.mna");
 if (!project) {

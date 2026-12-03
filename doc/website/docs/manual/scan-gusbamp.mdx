@@ -29,8 +29,7 @@ without their hardware filters, unipolar, with no common reference or ground.
 The same source is available to every program that links `mne_acq`:
 
 ```cpp
-#include <mne/acq/acquisition_device.h>
-#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/acq.h>
 
 mne::register_gusbamp_scheme();
 auto device = mne::AcquisitionDevice::open("gusbamp://UB-1,UB-2?simulate=1&inputs=1-8&rate=512&trigger=1");

@@ -29,8 +29,7 @@ The ExG inputs are named and placed after the electrodes of the cap layout chose
 The same source is available to every program that links `mne_acq`:
 
 ```cpp
-#include <mne/acq/acquisition_device.h>
-#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/acq.h>
 
 mne::registerTmsiScheme();
 auto device = mne::AcquisitionDevice::open("tmsi://?simulate=1&exg=32&rate=1024");

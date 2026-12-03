@@ -53,8 +53,7 @@ acquisition computer itself.
 The same source is available to every program that links `mne_acq`:
 
 ```cpp
-#include <mne/acq/acquisition_device.h>
-#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/acq.h>
 
 mne::register_ftbuffer_scheme();
 auto device = mne::AcquisitionDevice::open("ftbuffer://megacq:1972");
