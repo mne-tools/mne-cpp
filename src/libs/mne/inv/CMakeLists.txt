@@ -55,7 +55,6 @@ set(SOURCES
     inv_sparse_named_matrix.cpp
     inv_cov_matrix.cpp
     inv_proj_op.cpp
-    inv_named_vector.cpp
     sss_info.cpp
 )
 
@@ -115,7 +114,6 @@ set(HEADERS
     inv_sparse_named_matrix.h
     inv_cov_matrix.h
     inv_proj_op.h
-    inv_named_vector.h
     sss_info.h
 )
 

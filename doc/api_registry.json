@@ -5750,28 +5750,6 @@
       "python_url": null
     },
     {
-      "name": "InvNamedVector",
-      "module": "inv",
-      "header": "inv/inv_named_vector.h",
-      "origin": "mne-c",
-      "mne_c_tool": null,
-      "mne_python": null,
-      "sklearn": null,
-      "test": null,
-      "example": null,
-      "example_exempt": true,
-      "example_exempt_reason": "Scratch record inside InvProjOp::make_proj_bad that picks one projection vector onto the channel list; callers use InvProjOp.",
-      "status": "documented",
-      "documented": true,
-      "sidebar_position": 74,
-      "guide": null,
-      "python_equiv": null,
-      "python_url": null,
-      "example_used_in": [
-        "ex_mne_api/main.cpp#mne_raw_data_usage"
-      ]
-    },
-    {
       "name": "NearestSource",
       "module": "fwd",
       "header": "fwd/source_space/nearest_source.h",

@@ -25,7 +25,6 @@
 #include "inv_proj_op.h"
 
 #include "inv_cov_matrix.h"
-#include "inv_named_vector.h"
 #include <mne/fwd/fwd_named_matrix.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/core/channel_name.h>
@@ -476,6 +475,26 @@ void clear_channel_group(Eigen::Ref<Eigen::VectorXf> data, const StringList& ch_
 constexpr float USE_LIMIT = 1e-5f;
 constexpr float SMALL_VALUE = 1e-4f;
 
+/**
+ * Picks the values of one projection vector for the named channels, zero where the item has no
+ * entry (MNE-C mne_pick_from_named_vector).
+ */
+bool pick_item_values(const Projection& item, Eigen::Index row, std::span<const std::string> pick_names, Eigen::Ref<Eigen::VectorXf> res)
+{
+    const StringList& item_names = item.data.col_names;
+    if (item_names.empty()) {
+        mne::Log::critical("No names present in vector. Cannot pick.");
+        return false;
+    }
+    res.setZero();
+    for (std::size_t k = 0; k < pick_names.size(); ++k) {
+        const auto it = std::ranges::find(item_names, pick_names[k]);
+        if (it != item_names.end())
+            res[static_cast<Eigen::Index>(k)] = static_cast<float>(item.data.data(row, std::distance(item_names.begin(), it)));
+    }
+    return true;
+}
+
 } // anonymous namespace
 
 bool InvProjOp::make_proj(const StringList& bad)
@@ -489,7 +508,6 @@ bool InvProjOp::make_proj(const StringList& bad)
     Eigen::VectorXf sing_eeg_vec;
     int nvec_meg;
     int nvec_eeg;
-    InvNamedVector vec;
     float size;
     int nzero;
 
@@ -509,19 +527,16 @@ bool InvProjOp::make_proj(const StringList& bad)
 
     for (k = 0, nvec_meg = nvec_eeg = 0; k < static_cast<int>(items.size()); k++) {
         if (items[k].active && itemAffects(items[k], names)) {
-            vec.names = items[k].data.col_names;
             if (itemIsMeg(items[k])) {
                 for (p = 0; p < itemVectorCount(items[k]); p++, nvec_meg++) {
-                    vec.data = items[k].data.data.row(p).cast<float>();
                     Eigen::Map<Eigen::VectorXf> res_meg(mat_meg_mat.row(nvec_meg).data(), nch);
-                    if (!vec.pick(names, false, res_meg))
+                    if (!pick_item_values(items[k], p, names, res_meg))
                         return false;
                 }
             } else {
                 for (p = 0; p < itemVectorCount(items[k]); p++, nvec_eeg++) {
-                    vec.data = items[k].data.data.row(p).cast<float>();
                     Eigen::Map<Eigen::VectorXf> res_eeg(mat_eeg_mat.row(nvec_eeg).data(), nch);
-                    if (!vec.pick(names, false, res_eeg))
+                    if (!pick_item_values(items[k], p, names, res_eeg))
                         return false;
                 }
             }

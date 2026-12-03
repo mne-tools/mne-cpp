@@ -6,7 +6,7 @@
 // test_inv_raw_proj_comp.cpp — Tests for MNE raw data I/O, projections, and compensation
 //
 // Covers: InvRawData, InvRawInfo, InvRawBufDef, InvProjOp, SSSInfo,
-//         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef, InvNamedVector,
+//         FwdCTFCompData, FwdCTFCompDataSet, InvFilterDef,
 //         InvDeriv, InvDerivSet, InvMeasData, InvMeasDataSet
 //
 // These tests exercise the complete raw-data pipeline from file opening through
@@ -45,7 +45,6 @@
 #include <mne/fwd/fwd_ctf_comp_data.h>
 #include <mne/fwd/fwd_ctf_comp_data_set.h>
 #include <mne/inv/inv_filter_def.h>
-#include <mne/inv/inv_named_vector.h>
 #include <mne/inv/inv_deriv.h>
 #include <mne/inv/inv_sparse_named_matrix.h>
 #include <mne/io/fiff/fiff_sparse_matrix.h>
@@ -265,12 +264,6 @@ private slots:
     void filterDef_defaultConstruction();
     void filterDef_setAndReadFields();
 
-    // ── InvNamedVector ──
-    void namedVector_defaultConstruction();
-    void namedVector_pickByName();
-    void namedVector_pickSubset();
-    void namedVector_pickRequireAllFails();
-
     // ── InvRawBufDef ──
     void rawBufDef_defaultConstruction();
 
@@ -385,63 +378,6 @@ void TestMneRawProjComp::filterDef_setAndReadFields()
     QVERIFY(qAbs(def.lowpass - 40.0f) < 1e-6);
     QVERIFY(qAbs(def.eog_highpass - 1.0f) < 1e-6);
     QVERIFY(qAbs(def.eog_lowpass - 10.0f) < 1e-6);
-}
-
-//=============================================================================================================
-// InvNamedVector tests
-//=============================================================================================================
-
-void TestMneRawProjComp::namedVector_defaultConstruction()
-{
-    InvNamedVector nv;
-    QVERIFY(nv.names.empty());
-    QCOMPARE(nv.data.size(), (Index)0);
-
-    // A vector without names has nothing to pick from
-    ScopedLogCapture capture;
-    VectorXf result = VectorXf::Constant(1, 5.0f);
-    QVERIFY(!nv.pick(StringList{"MEG 001"}, false, result));
-    QVERIFY(capture.contains(Log::Level::Critical, "No names present in vector. Cannot pick."));
-    QCOMPARE(result(0), 5.0f);
-}
-
-void TestMneRawProjComp::namedVector_pickByName()
-{
-    InvNamedVector nv;
-    nv.names = {"MEG 001", "MEG 002", "EEG 001", "EEG 002"};
-    nv.data.resize(4);
-    nv.data << 1.0f, 2.0f, 3.0f, 4.0f;
-
-    VectorXf result(2);
-    QVERIFY(nv.pick(StringList{"MEG 001", "EEG 002"}, false, result));
-    QCOMPARE(result, Eigen::Vector2f(1.0f, 4.0f));
-}
-
-void TestMneRawProjComp::namedVector_pickSubset()
-{
-    InvNamedVector nv;
-    nv.names = {"ch1", "ch2", "ch3"};
-    nv.data = Eigen::Vector3f(10.0f, 20.0f, 30.0f);
-
-    VectorXf result(2);
-    // A name that is not in the vector picks zero unless every name is required
-    QVERIFY(nv.pick(StringList{"ch2", "ch9"}, false, result));
-    QCOMPARE(result, Eigen::Vector2f(20.0f, 0.0f));
-
-    // A result that does not hold one value per picked name is refused, not overrun
-    VectorXf shorter = VectorXf::Constant(1, -7.0f);
-    QVERIFY(!nv.pick(StringList{"ch2", "ch3"}, false, shorter));
-    QCOMPARE(shorter(0), -7.0f);
-}
-
-void TestMneRawProjComp::namedVector_pickRequireAllFails()
-{
-    InvNamedVector nv;
-    nv.names = {"ch1", "ch2"};
-    nv.data = Eigen::Vector2f(1.0f, 2.0f);
-
-    VectorXf result(2);
-    QVERIFY(!nv.pick(StringList{"ch1", "MISSING"}, true, result));
 }
 
 //=============================================================================================================
