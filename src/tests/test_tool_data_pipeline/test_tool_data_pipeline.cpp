@@ -1907,6 +1907,14 @@ private slots:
 
         const mne::Dipole dipoles = mne::Dipole::read_dipoles_dip(dipoleFile.toStdU16String());
         QVERIFY(dipoles.size() >= 1);
+
+        // Every failure ends with exit code 1: no output named, no dipole in the window, an output that cannot be written
+        const QStringList fit{"--meas", evokedFile, "--meg", "--eeg", "--bmin", "-100", "--bmax", "0"};
+        const QString missingDir = m_tempDir.filePath("no-such-dir/");
+        QCOMPARE(runToolExitCode("mne_dipole_fit", {"--meas", evokedFile, "--meg"}), 1);
+        QCOMPARE(runToolExitCode("mne_dipole_fit", fit + QStringList{"--tmin", "5000", "--tmax", "5001", "--dip", dipoleFile}, 180000), 1);
+        QCOMPARE(runToolExitCode("mne_dipole_fit", fit + QStringList{"--tmin", "32", "--tmax", "42", "--dip", missingDir + "fit.dip"}, 180000), 1);
+        QCOMPARE(runToolExitCode("mne_dipole_fit", fit + QStringList{"--tmin", "32", "--tmax", "42", "--dip", dipoleFile, "--bdip", missingDir + "fit.bdip"}, 180000), 1);
     }
 
     //=========================================================================================================
