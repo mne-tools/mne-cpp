@@ -24,9 +24,9 @@
 #include "../Utils/types.h"
 #include "../Models/averagesets.h"
 #include "../Delegates/averagedelegate.h"
-#include <mne/channels/asa_electrode_reader.h>
-#include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
-#include <mne/viz/figures/average_layout_figure.h>
+#include <mne/channels/channels.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

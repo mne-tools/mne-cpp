@@ -24,7 +24,7 @@
 #include "../anshared_global.h"
 #include "../Model/abstractmodel.h"
 #include "../Utils/types.h"
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
 
 //=============================================================================================================

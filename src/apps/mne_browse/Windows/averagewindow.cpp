@@ -18,13 +18,10 @@
 
 #include "averagewindow.h"
 
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
-#include <mne/viz/backends/qt/kit/sceneviewport.h>
-#include <mne/viz/figures/svg_renderer.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

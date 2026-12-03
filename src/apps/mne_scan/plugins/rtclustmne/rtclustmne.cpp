@@ -16,27 +16,21 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/engine/engine.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/minimum_norm_panel.h>
 #include "rtclustmne.h"
 
 #include "FormFiles/rtclustmnesetupwidget.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/minimum_norm_panel.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/core/channel_name.h>
-#include <mne/core/info.h>
-#include <mne/fwd/forward.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/core/epochs.h>
-#include <mne/engine/nodes/source_estimate_stream.h>
-#include <mne/inv/minimum_norm/cmne.h>
-#include <mne/inv/minimum_norm/cmne_settings.h>
 #ifdef MNE_USE_ONNXRUNTIME
-#include <mne/ml/backends/onnx/onnx_backend.h>
+#include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
-#include <mne/io/fiff/fiff_trans_io.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimecov.h>

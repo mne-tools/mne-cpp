@@ -16,16 +16,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
-#include "tmsiimpedancewidget.h"
-
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/figures/colormap.h>
+#include "tmsiimpedancewidget.h"
 
 #include "ui_tmsiimpedancewidget.h"
 #include "../tmsi.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 
 //=============================================================================================================
 // QT INCLUDES

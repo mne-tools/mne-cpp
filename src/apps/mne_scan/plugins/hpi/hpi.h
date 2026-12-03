@@ -21,9 +21,9 @@
 //=============================================================================================================
 
 #include "hpi_global.h"
-#include <mne/base/circular_buffer.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // QT INCLUDES

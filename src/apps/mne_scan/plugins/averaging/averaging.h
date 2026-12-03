@@ -21,9 +21,9 @@
 
 #include "averaging_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/base/circular_buffer.h>
-#include <mne/engine/nodes/evoked_stream.h>
-#include <mne/core/evoked_set.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/engine/engine.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

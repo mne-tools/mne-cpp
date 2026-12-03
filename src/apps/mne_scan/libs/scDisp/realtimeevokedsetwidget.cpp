@@ -16,27 +16,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include "realtimeevokedsetwidget.h"
 
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
-#include <mne/viz/backends/qt/viewers/helpers/evoked_set_model.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/backends/qt/kit/sceneviewport.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
-#include <mne/viz/figures/svg_renderer.h>
-#include <mne/viz/panels/average_layout_panel.h>
-#include <mne/viz/panels/butterfly_panel.h>
-#include <mne/base/log.h>
-#include <mne/viz/panels/average_selection_panel.h>
-#include <mne/viz/panels/modality_selection_panel.h>
-#include <mne/viz/panels/raw_view_panel.h>
-#include <mne/viz/panels/scaling_panel.h>
 #include <scMeas/realtimeevokedset.h>
-#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

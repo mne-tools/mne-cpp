@@ -15,14 +15,10 @@
 #include "align_session.h"
 #include "qt_conversions.h"
 
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/dig_point.h>
-#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 #include <QVBoxLayout>
 

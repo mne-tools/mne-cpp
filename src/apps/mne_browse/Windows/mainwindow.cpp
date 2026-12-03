@@ -17,19 +17,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include "mainwindow.h"
-
-#include <mne/core/channel_name.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/base/byte_stream.h>
-#include <mne/base/string_utils.h>
-#include <mne/base/thread_pool.h>
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/io/fiff/fiff_cov_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

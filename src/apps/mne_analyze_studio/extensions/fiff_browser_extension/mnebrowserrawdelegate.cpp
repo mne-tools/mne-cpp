@@ -14,9 +14,8 @@
 
 #include <algorithm>
 #include "mnebrowserrawdelegate.h"
-#include <mne/base/string_utils.h>
-
-#include <mne/io/fiff/fiff_constants.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 #include <QApplication>
 #include <QPainter>

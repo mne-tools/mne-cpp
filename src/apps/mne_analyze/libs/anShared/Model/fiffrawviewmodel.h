@@ -22,13 +22,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/io/io.h>
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 #include "abstractmodel.h"
-#include <mne/io/fiff/fiff_file.h>
-#include <mne/io/fiff/fiff_file_sharer.h>
-#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -18,7 +18,7 @@
 
 #include "filterwindow.h"
 
-#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

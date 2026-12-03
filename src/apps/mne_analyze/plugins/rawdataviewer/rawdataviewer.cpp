@@ -18,7 +18,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
 #include "rawdataviewer.h"
 #include "fiffrawview.h"
 #include "fiffrawviewdelegate.h"
@@ -28,10 +30,6 @@
 #include <anShared/Management/communicator.h>
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Model/eventmodel.h>
-
-#include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
-
-#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

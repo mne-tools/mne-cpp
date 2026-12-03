@@ -17,7 +17,7 @@
 #ifndef MNEANALYZE_CORTICAL_SURFACE_GLOBAL_H
 #define MNEANALYZE_CORTICAL_SURFACE_GLOBAL_H
 
-#include <mne/base/base_global.h>
+#include <mne/base/base.h>
 
 #include <QtCore/qglobal.h>
 

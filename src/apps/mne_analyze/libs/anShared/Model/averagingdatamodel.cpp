@@ -15,12 +15,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 #include "averagingdatamodel.h"
 
-#include <mne/core/evoked_set.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/base/string_utils.h>
 #ifdef WASMBUILD
 #include <QFileDialog>
 #include <QTemporaryDir>

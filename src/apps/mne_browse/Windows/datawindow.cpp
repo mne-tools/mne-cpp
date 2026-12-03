@@ -16,14 +16,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include "datawindow.h"
 
 #include "../Models/virtualchannelmodel.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/core/channel_name.h>
-#include <mne/io/fiff/fiff_constants.h>
 
 //=============================================================================================================
 // QT INCLUDES

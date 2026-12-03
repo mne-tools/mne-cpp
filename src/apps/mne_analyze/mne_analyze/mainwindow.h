@@ -22,9 +22,9 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/base.h>
 #include <mne/viz/backends/qt/viewers/abstractview.h>
 #include "analyzecore.h"
-#include <mne/base/log.h>
 
 //=============================================================================================================
 // Qt INCLUDES

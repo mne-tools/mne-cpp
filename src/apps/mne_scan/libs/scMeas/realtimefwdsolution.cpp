@@ -18,7 +18,7 @@
 
 #include "realtimefwdsolution.h"
 
-#include <mne/fwd/forward.h>
+#include <mne/fwd/fwd.h>
 #include <time.h>
 
 //=============================================================================================================

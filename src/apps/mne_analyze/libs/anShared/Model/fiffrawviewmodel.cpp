@@ -19,14 +19,12 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/io/io.h>
 #include "fiffrawviewmodel.h"
 
 #include "eventmodel.h"
-#include <mne/base/string_utils.h>
-#include <mne/io/io.h>
-#include <mne/dsp/filter/filter_kernel.h>
-#include <mne/dsp/filter/overlap_add_filter.h>
 
 //=============================================================================================================
 // QT INCLUDES

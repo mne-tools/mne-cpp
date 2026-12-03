@@ -21,8 +21,7 @@
 
 #include "studio_core_global.h"
 
-#include <mne/network/tcp_server.h>
-#include <mne/network/tcp_socket.h>
+#include <mne/network/network.h>
 
 #include <QByteArray>
 #include <QObject>

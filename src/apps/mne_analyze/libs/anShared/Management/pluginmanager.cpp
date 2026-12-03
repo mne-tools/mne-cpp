@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include "pluginmanager.h"
 
 #include "../Plugins/abstractplugin.h"

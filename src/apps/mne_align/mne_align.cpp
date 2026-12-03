@@ -16,9 +16,8 @@
 #include "align_session.h"
 #include "align_wizard.h"
 
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/fwd/bem/bem_surface.h>
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/fwd/fwd.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 #include <QAction>
 #include <QCloseEvent>

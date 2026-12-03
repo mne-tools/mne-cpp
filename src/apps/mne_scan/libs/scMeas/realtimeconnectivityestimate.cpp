@@ -18,11 +18,10 @@
 
 #include "realtimeconnectivityestimate.h"
 
-#include <mne/connectivity/network/connectivity_network.h>
-#include <mne/fwd/forward.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/core/info.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
 
 //=============================================================================================================
 // STL INCLUDES

@@ -22,7 +22,7 @@
 #include "pluginoutputdata.h"
 
 #include <scMeas/measurement.h>
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -19,7 +19,7 @@
 #include "realtimehpiresult.h"
 
 #include <time.h>
-#include <mne/core/digitizer_data.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // STL INCLUDES

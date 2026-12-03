@@ -19,13 +19,12 @@
 #include "covariance.h"
 
 #include "FormFiles/covariancesetupwidget.h"
+#include <mne/core/core.h>
+#include <mne/engine/engine.h>
 #include <mne/viz/backends/qt/kit/panelwidget.h>
 #include <mne/viz/panels/covariance_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimecov.h>
-#include <mne/engine/nodes/covariance_stream.h>
-#include <mne/core/info.h>
-#include <mne/core/covariance.h>
 
 //=============================================================================================================
 // QT INCLUDES

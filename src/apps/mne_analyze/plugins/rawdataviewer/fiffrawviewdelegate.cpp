@@ -23,9 +23,8 @@
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Model/eventmodel.h>
 
+#include <mne/dsp/dsp.h>
 #include <mne/viz/figures/channel_scale.h>
-
-#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // QT INCLUDES

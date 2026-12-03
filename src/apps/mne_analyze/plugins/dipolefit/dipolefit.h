@@ -21,7 +21,7 @@
 #include "dipolefit_global.h"
 #include <anShared/Plugins/abstractplugin.h>
 
-#include <mne/inv/dipole_fit/dipole_fit_settings.h>
+#include <mne/inv/inv.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -17,15 +17,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/channels/channels.h>
 #include "brainampsetupprojectwidget.h"
 
 #include "../brainamp.h"
 
 #include "ui_brainampsetupprojectwidget.h"
-
-#include <mne/channels/asa_electrode_reader.h>
-#include <mne/channels/layout_maker.h>
 
 //=============================================================================================================
 // QT INCLUDES

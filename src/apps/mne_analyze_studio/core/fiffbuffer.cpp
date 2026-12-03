@@ -13,9 +13,8 @@
  */
 
 #include "fiffbuffer.h"
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 #include <QJsonArray>
 #include <QJsonObject>

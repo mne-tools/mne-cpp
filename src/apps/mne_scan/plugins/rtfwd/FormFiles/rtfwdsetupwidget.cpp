@@ -18,9 +18,9 @@
 
 #include "rtfwdsetupwidget.h"
 
-#include <mne/base/log.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/fwd/compute/forward_solver_settings.h>
+#include <mne/base/base.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // USED NAMESPACES

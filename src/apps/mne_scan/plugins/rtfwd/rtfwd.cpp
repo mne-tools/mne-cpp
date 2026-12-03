@@ -17,18 +17,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/forward_panel.h>
 #include "rtfwd.h"
 
 #include "FormFiles/rtfwdsetupwidget.h"
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/forward_panel.h>
-#include <mne/fwd/compute/forward_solver_settings.h>
-#include <mne/fwd/compute/forward_solver.h>
-#include <mne/inv/hpi/hpi_fit.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fwd/forward.h>
-#include <mne/base/string_utils.h>
 #include <scMeas/realtimehpiresult.h>
 #include <scMeas/realtimefwdsolution.h>
 #include <scMeas/realtimemultisamplearray.h>

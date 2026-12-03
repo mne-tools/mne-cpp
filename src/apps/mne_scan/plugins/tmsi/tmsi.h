@@ -27,7 +27,7 @@
 #include "FormFiles/tmsisetupprojectwidget.h"
 #include "FormFiles/tmsisetupwidget.h"
 
-#include <mne/acq/acquisition_device.h>
+#include <mne/acq/acq.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================

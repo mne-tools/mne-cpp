@@ -18,18 +18,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
-#include "eegosportsimpedancewidget.h"
-
-#include <mne/viz/backends/qt/qtconversions.h>
+#include <mne/base/base.h>
+#include <mne/channels/channels.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/figures/colormap.h>
+#include "eegosportsimpedancewidget.h"
 
 #include "ui_eegosportsimpedancewidget.h"
 #include "../eegosports.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
-#include <mne/channels/asa_electrode_reader.h>
-#include <mne/channels/layout_maker.h>
 
 //=============================================================================================================
 // QT INCLUDES

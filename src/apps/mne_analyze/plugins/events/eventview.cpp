@@ -18,16 +18,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/trigger_detection_panel.h>
 #include "eventview.h"
 
 #include "ui_eventview.h"
-#include <mne/io/io.h>
-#include <mne/core/events.h>
 #include <anShared/Model/fiffrawviewmodel.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/trigger_detection_panel.h>
-#include <mne/base/thread_pool.h>
 
 //=============================================================================================================
 // QT INCLUDES

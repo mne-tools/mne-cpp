@@ -18,16 +18,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/acq/acq.h>
+#include <mne/acq/fiff/acq_fiff.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 #include "babymeg.h"
 
 #include "FormFiles/babymegsetupwidget.h"
 
-#include <mne/acq/device_registry.h>
-#include <mne/acq/devices/device_schemes.h>
-#include <mne/acq/fiff/stream_info_conversion.h>
-#include <mne/core/info.h>
-#include <mne/io/fiff/fiff_stream.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

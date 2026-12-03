@@ -16,33 +16,19 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include "cortical_surface.h"
 
 #include <anShared/Management/communicator.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/fs/freesurfer_annotation.h>
-#include <mne/fs/label.h>
-#include <mne/fs/label_utils.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/core/covariance.h>
-#include <mne/io/fiff/fiff_cov_io.h>
-#include <mne/core/evoked.h>
-#include <mne/fwd/forward.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/inv/label_time_course.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/inv/minimum_norm/cmne.h>
-#include <mne/inv/minimum_norm/cmne_settings.h>
 #ifdef MNE_USE_ONNXRUNTIME
-#include <mne/ml/backends/onnx/onnx_backend.h>
+#include <mne/ml/backends/onnx/ml_onnx.h>
 #endif
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/inv/sparse/gamma_map.h>
-#include <mne/inv/sparse/mxne.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

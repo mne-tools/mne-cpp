@@ -51,9 +51,11 @@
 #include "../Utils/types.h"
 #include "../Utils/rawsettings.h"
 
-#include <mne/mna/project.h>
-#include <mne/mna/mna_file.h>
-#include <mne/mna/mna_types.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
+#include <mne/mna/mna.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 #include "filterwindow.h"
 #include "eventwindow.h"
@@ -69,10 +71,6 @@
 #include "scalewindow.h"
 #include "chinfowindow.h"
 #include "noisereductionwindow.h"
-
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/channel_selection_panel.h>
-
 
 //*************************************************************************************************************
 //=============================================================================================================
@@ -103,11 +101,6 @@
 //=============================================================================================================
 // MNE INCLUDES
 //=============================================================================================================
-
-#include <mne/io/io.h>
-#include <mne/inv/minimum_norm/snr_estimate.h>
-#include <mne/inv/inverse_operator.h>
-
 
 //*************************************************************************************************************
 //=============================================================================================================

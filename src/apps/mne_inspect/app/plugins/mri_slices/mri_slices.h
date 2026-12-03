@@ -24,9 +24,9 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/mri/mri.h>
 #include <mne/viz/backends/qt/3d/renderable/sliceobject.h>
 #include <mne/viz/brain/pickresult.h>
-#include <mne/mri/mri_volume.h>
 
 //=============================================================================================================
 // QT INCLUDES

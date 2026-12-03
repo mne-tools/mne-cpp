@@ -12,7 +12,7 @@
 
 #include "httprequest.h"
 
-#include <mne/base/process.h>
+#include <mne/base/base.h>
 
 #include <QDir>
 #include <QEventLoop>

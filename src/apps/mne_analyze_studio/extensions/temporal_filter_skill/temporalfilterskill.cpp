@@ -16,10 +16,10 @@
 
 #include <workflowgraph.h>
 
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/dsp/filter/fir_filter.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
+#include <mne/io/io.h>
 
 #include <Eigen/Core>
 
@@ -27,7 +27,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
-#include <mne/io/fiff/fiff_raw_io.h>
 
 using namespace MNEANALYZESTUDIO;
 using namespace mne;

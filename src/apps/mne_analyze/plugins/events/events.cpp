@@ -19,7 +19,7 @@
 
 #include "events.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Management/communicator.h>
 #include <anShared/Management/analyzedata.h>

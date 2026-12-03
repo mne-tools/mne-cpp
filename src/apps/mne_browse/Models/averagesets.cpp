@@ -16,9 +16,8 @@
 
 #include "averagesets.h"
 
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_evoked_io.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // STL INCLUDES

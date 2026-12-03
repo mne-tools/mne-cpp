@@ -16,8 +16,8 @@
 
 #include "sessionfilter.h"
 
-#include <mne/base/string_utils.h>
-#include <mne/dsp/filter/fir_filter.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

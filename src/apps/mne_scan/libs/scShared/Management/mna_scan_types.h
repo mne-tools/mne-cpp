@@ -19,8 +19,8 @@
 
 #include "../scshared_global.h"
 #include "pluginconnectorconnection.h"
-#include <mne/mna/mna_types.h>
-#include <mne/base/json.h>
+#include <mne/base/base.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // QT INCLUDES

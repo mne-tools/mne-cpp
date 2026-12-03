@@ -20,9 +20,9 @@
 //=============================================================================================================
 
 #include "noisereduction_global.h"
-#include <mne/base/circular_buffer.h>
-#include <mne/core/projection.h>
-#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
 #include <scShared/Plugins/abstractalgorithm.h>
 
 //=============================================================================================================

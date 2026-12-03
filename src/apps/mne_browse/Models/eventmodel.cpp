@@ -16,12 +16,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 #include "eventmodel.h"
-
-#include <mne/core/events.h>
-#include <mne/io/fiff/fiff_events_io.h>
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // QT INCLUDES

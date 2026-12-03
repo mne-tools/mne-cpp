@@ -16,7 +16,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include "pluginconnectorconnection.h"
 #include "pluginconnectorconnectionwidget.h"
 

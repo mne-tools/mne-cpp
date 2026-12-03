@@ -22,10 +22,8 @@
 
 #include "scdisp_global.h"
 #include "measurementwidget.h"
-#include <mne/core/transform.h>
-#include <mne/core/digitizer_data.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
 
 //=============================================================================================================
 // QT INCLUDES

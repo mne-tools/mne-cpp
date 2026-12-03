@@ -19,12 +19,11 @@
 #include "rtclustmnesetupwidget.h"
 
 #include "../rtclustmne.h"
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/core/transform.h>
-#include <mne/fwd/forward.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 #include <scMeas/realtimesourceestimate.h>
 
 //=============================================================================================================

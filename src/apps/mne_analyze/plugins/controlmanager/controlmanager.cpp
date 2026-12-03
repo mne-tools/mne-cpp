@@ -17,19 +17,11 @@
 
 #include "controlmanager.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/communicator.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/backends/qt/kit/settingspanel.h>
-#include <mne/viz/panels/apply_to_panel.h>
-#include <mne/viz/panels/control_3d_panel.h>
-#include <mne/viz/panels/raw_view_panel.h>
-#include <mne/viz/panels/scaling_panel.h>
-#ifdef MNE_VIZ_QT_3D
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#endif
 
 //=============================================================================================================
 // QT INCLUDES

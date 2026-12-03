@@ -22,7 +22,7 @@
 #include "../tmsi_global.h"
 #include "../tmsielectrodeitem.h"
 #include "../tmsiimpedancescene.h"
-#include <mne/channels/asa_electrode_reader.h>
+#include <mne/channels/channels.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

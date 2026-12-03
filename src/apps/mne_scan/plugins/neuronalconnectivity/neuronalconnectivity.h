@@ -21,9 +21,8 @@
 
 #include "neuronalconnectivity_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/base/circular_buffer.h>
-#include <mne/connectivity/connectivity_data.h>
-#include <mne/connectivity/network/connectivity_network.h>
+#include <mne/base/base.h>
+#include <mne/connectivity/connectivity.h>
 
 //=============================================================================================================
 // QT INCLUDES

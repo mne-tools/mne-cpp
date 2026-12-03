@@ -21,14 +21,10 @@
 
 #include "scmeas_global.h"
 #include "measurement.h"
-#include <mne/fs/label.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/fs/freesurfer_annotation_set.h>
-#include <mne/core/info.h>
-#include <mne/core/transform.h>
-#include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/fwd/forward.h>
+#include <mne/core/core.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
 
 //=============================================================================================================
 // QT INCLUDES

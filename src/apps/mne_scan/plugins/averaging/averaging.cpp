@@ -16,14 +16,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/viz.h>
 #include "averaging.h"
 
 #include "FormFiles/averagingsetupwidget.h"
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/artifact_panel.h>
-#include <mne/viz/panels/averaging_panel.h>
-#include <mne/core/evoked_set.h>
 #include <scMeas/realtimeevokedset.h>
 #include <scMeas/realtimemultisamplearray.h>
 

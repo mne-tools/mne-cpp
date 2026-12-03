@@ -14,8 +14,8 @@
 
 #include "inspect_demo_fixtures.h"
 
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/mri/mri_types.h>
+#include <mne/io/io.h>
+#include <mne/mri/mri.h>
 
 #include <cmath>
 #include <format>

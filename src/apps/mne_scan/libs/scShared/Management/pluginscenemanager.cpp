@@ -16,13 +16,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/mna/mna.h>
 #include "pluginscenemanager.h"
 
-#include <mne/mna/pipeline_graph.h>
-#include <mne/mna/pipeline_node.h>
-#include <mne/mna/pipeline_port.h>
-#include <mne/mna/mna_types.h>
 #include "mna_scan_types.h"
 
 //=============================================================================================================

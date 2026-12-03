@@ -19,7 +19,7 @@
 #include <string>
 #include <string_view>
 
-#include <mne/channels/dig_montage.h>
+#include <mne/channels/channels.h>
 
 #include <QComboBox>
 #include <QFileDialog>

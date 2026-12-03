@@ -20,10 +20,9 @@
 #include "plugins/electrodes/electrodes.h"
 #include "plugins/mri_slices/mri_slices.h"
 #include "pickreadoutmodel.h"
-#include <mne/mna/mna_types.h>
-#include <mne/mna/project.h>
-#include "inspect_project.h"
+#include <mne/mna/mna.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
+#include "inspect_project.h"
 
 //=============================================================================================================
 // QT INCLUDES

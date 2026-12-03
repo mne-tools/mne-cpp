@@ -21,7 +21,7 @@
 
 #include "scmeas_global.h"
 #include "measurement.h"
-#include <mne/inv/hpi/hpi_fit.h>
+#include <mne/inv/inv.h>
 
 //=============================================================================================================
 // QT INCLUDES

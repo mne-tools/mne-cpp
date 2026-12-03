@@ -23,7 +23,7 @@
 
 #include <anShared/Plugins/abstractplugin.h>
 
-#include <mne/dsp/filter/filter_kernel.h>
+#include <mne/dsp/dsp.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -16,10 +16,8 @@
 
 #include "inspect_project.h"
 
-#include <mne/base/byte_stream.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/mna/project_file_ref.h>
+#include <mne/base/base.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // STL INCLUDES

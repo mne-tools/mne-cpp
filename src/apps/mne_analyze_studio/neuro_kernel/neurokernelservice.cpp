@@ -16,15 +16,13 @@
 
 #include <Eigen/Core>
 
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_stream.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
+#include <mne/io/io.h>
 
 #include <jsonrpcmessage.h>
 #include <capabilityutils.h>
-
-#include <mne/dsp/tfr/spectrum.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_raw_io.h>
 
 #include <QJsonArray>
 #include <QFile>

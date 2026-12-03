@@ -22,9 +22,9 @@
 
 #include "rtfwd_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/base/circular_buffer.h>
-#include <mne/core/transform.h>
-#include <mne/io/fiff/fiff_types.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // QT INCLUDES

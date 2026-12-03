@@ -22,7 +22,7 @@
 #include "../Utils/types.h"
 #include "abstractmodel.h"
 
-#include <mne/inv/dipole_fit/dipole.h>
+#include <mne/inv/inv.h>
 
 //=============================================================================================================
 // Eigen INCLUDES

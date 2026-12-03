@@ -17,7 +17,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/mna/mna.h>
 #include "plugingui.h"
 
 #include "arrow.h"
@@ -28,13 +29,7 @@
 #include <scShared/Plugins/abstractsensor.h>
 #include <scShared/Plugins/abstractalgorithm.h>
 
-#include <mne/mna/project.h>
-#include <mne/mna/mna_file.h>
-#include <mne/mna/pipeline_graph.h>
-#include <mne/mna/pipeline_node.h>
 #include <scShared/Management/mna_scan_types.h>
-
-#include <mne/base/string_utils.h>
 
 //=============================================================================================================
 // QT INCLUDES

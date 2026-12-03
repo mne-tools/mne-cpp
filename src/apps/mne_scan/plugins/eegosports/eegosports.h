@@ -27,7 +27,7 @@
 #include "FormFiles/eegosportssetupprojectwidget.h"
 #include "FormFiles/eegosportssetupwidget.h"
 
-#include <mne/acq/acquisition_device.h>
+#include <mne/acq/acq.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================

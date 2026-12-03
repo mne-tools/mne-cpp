@@ -23,13 +23,9 @@
 
 #include <workflowgraph.h>
 
-#include <mne/mna/pipeline_graph.h>
-#include <mne/engine/graph_executor.h>
-#include <mne/mna/mna_file.h>
-#include <mne/mna/project.h>
-
-#include <mne/base/json.h>
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/engine/engine.h>
+#include <mne/mna/mna.h>
 
 #include <QFileInfo>
 #include <QJsonArray>

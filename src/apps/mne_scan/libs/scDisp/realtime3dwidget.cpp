@@ -22,24 +22,13 @@
 #include <scMeas/realtimeconnectivityestimate.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimehpiresult.h>
-#include <mne/connectivity/network/connectivity_network.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/model/items/networktreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/sensortreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/surfacetreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
-#include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/base/base.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/panels/control_3d_panel.h>
-#include <mne/core/channel_info.h>
-#include <mne/core/digitizer_data.h>
-#include <mne/fwd/surface/coregistration.h>
-#include <mne/fwd/surface/surface_or_volume.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

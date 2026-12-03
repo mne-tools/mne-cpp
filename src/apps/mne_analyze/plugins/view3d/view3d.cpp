@@ -18,19 +18,14 @@
 
 #include "view3d.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include <anShared/Management/communicator.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Model/bemdatamodel.h>
 #include <anShared/Model/dipolefitmodel.h>
 #include <anShared/Model/abstractmodel.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/model/items/digitizersettreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/digitizertreeitem.h>
-#include <mne/viz/backends/qt/3d/model/items/bem_tree_item.h>
-#include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
-#include <mne/core/dig_point_set.h>
 
 //=============================================================================================================
 // USED NAMESPACES

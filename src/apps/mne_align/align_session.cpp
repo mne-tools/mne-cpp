@@ -16,16 +16,10 @@
 
 #include "align_session.h"
 
-#include <mne/base/string_utils.h>
-#include <mne/core/dig_point.h>
-#include <mne/core/dig_point_set.h>
-#include <mne/core/transform.h>
-#include <mne/fwd/bem/bem_surface.h>
-#include <mne/fwd/surface/coregistration.h>
-#include <mne/fwd/surface/surface_projector.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/io/fiff/fiff_dig_io.h>
-#include <mne/io/fiff/fiff_trans_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

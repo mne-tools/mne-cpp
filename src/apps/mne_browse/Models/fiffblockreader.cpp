@@ -15,14 +15,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 #include "fiffblockreader.h"
-
-#include <mne/base/byte_stream.h>
-#include <mne/base/string_utils.h>
-#include <mne/base/thread_pool.h>
-#include <mne/io/fiff/fiff_raw_io.h>
-#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // STL INCLUDES

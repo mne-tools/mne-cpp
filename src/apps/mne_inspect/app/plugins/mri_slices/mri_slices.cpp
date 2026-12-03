@@ -16,11 +16,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
-#include "mri_slices.h"
-
+#include <mne/base/base.h>
+#include <mne/mri/mri.h>
 #include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/mri/mri_slicer.h>
+#include "mri_slices.h"
 
 //=============================================================================================================
 // QT INCLUDES

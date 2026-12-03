@@ -24,9 +24,9 @@
 #include "FormFiles/dummysetupwidget.h"
 #include "FormFiles/dummyyourwidget.h"
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/base/circular_buffer.h>
-#include <scMeas/realtimemultisamplearray.h>
+#include <mne/base/base.h>
 #include <mne/io/io.h>
+#include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -16,21 +16,20 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/connectivity/connectivity.h>
+#include <mne/core/core.h>
+#include <mne/engine/engine.h>
+#include <mne/fwd/fwd.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/connectivity_panel.h>
 #include "neuronalconnectivity.h"
 
 #include "FormFiles/neuronalconnectivitysetupwidget.h"
-#include <mne/base/string_utils.h>
-#include <mne/connectivity/connectivity.h>
-#include <mne/engine/nodes/connectivity_stream.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/connectivity_panel.h>
 #include <scMeas/realtimesourceestimate.h>
 #include <scMeas/realtimeconnectivityestimate.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimeevokedset.h>
-#include <mne/core/epochs.h>
-#include <mne/fwd/bem/bem_surface_set.h>
 
 //=============================================================================================================
 // QT INCLUDES

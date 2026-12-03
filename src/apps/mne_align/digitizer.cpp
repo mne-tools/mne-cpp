@@ -16,9 +16,7 @@
 
 #include "digitizer.h"
 
-#include <mne/acq/sample_convert.h>
-#include <mne/acq/device_registry.h>
-#include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/acq.h>
 
 //=============================================================================================================
 // STL INCLUDES

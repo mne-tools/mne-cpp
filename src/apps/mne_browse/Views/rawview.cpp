@@ -16,12 +16,9 @@
 
 #include "rawview.h"
 
-#include <mne/core/info.h>
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/viz/figures/canvas.h>
-#include <mne/viz/views/trace_geometry.h>
+#include <mne/core/core.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 
 //=============================================================================================================
 // QT INCLUDES

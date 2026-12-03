@@ -17,12 +17,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/channels/channels.h>
 #include "eegosportssetupprojectwidget.h"
 #include "ui_eegosportssetupprojectwidget.h"
 #include "../eegosports.h"
-
-#include <mne/channels/asa_electrode_reader.h>
 
 //=============================================================================================================
 // QT INCLUDES

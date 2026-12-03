@@ -18,12 +18,11 @@
 
 #include "realtimecovwidget.h"
 
-#include <mne/base/string_utils.h>
-#include <scMeas/realtimecov.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/panels/modality_selection_panel.h>
-#include <mne/viz/backends/qt/plots/heatmap_plot.h>
-#include <mne/core/info.h>
+#include <scMeas/realtimecov.h>
 
 //=============================================================================================================
 // QT INCLUDES

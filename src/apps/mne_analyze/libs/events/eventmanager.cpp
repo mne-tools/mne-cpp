@@ -18,7 +18,7 @@
 
 #include "eventmanager.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // USED NAMESPACES

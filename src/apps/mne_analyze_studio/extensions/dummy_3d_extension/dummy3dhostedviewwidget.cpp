@@ -17,11 +17,10 @@
 #include <extensionviewfactoryregistry.h>
 #include <iextensionviewfactory.h>
 
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 #include <QComboBox>
 #include <QDir>

@@ -21,9 +21,9 @@
 //=============================================================================================================
 
 #include "writetofile_global.h"
-#include <mne/base/circular_buffer.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/io/fiff/fiff_file_sharer.h>
 
 //=============================================================================================================
 // QT INCLUDES

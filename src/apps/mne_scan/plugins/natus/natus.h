@@ -21,7 +21,7 @@
 
 #include "natus_global.h"
 
-#include <mne/acq/acquisition_device.h>
+#include <mne/acq/acq.h>
 #include <scShared/Plugins/abstractsensor.h>
 
 //=============================================================================================================

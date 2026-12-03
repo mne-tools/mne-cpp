@@ -26,7 +26,7 @@
 
 #include "cortical_surface_global.h"
 #include <anShared/Plugins/abstractplugin.h>
-#include <mne/inv/source_estimate.h>
+#include <mne/inv/inv.h>
 
 //=============================================================================================================
 // QT INCLUDES

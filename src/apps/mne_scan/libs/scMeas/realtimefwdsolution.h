@@ -21,7 +21,7 @@
 
 #include "scmeas_global.h"
 #include "measurement.h"
-#include <mne/fwd/forward.h>
+#include <mne/fwd/fwd.h>
 
 //=============================================================================================================
 // QT INCLUDES

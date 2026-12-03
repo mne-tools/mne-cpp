@@ -16,19 +16,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/math/math.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/viz.h>
 #include "noisereduction.h"
 
 #include "FormFiles/noisereductionsetupwidget.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/compensator_panel.h>
-#include <mne/viz/panels/projectors_panel.h>
-#include <mne/viz/panels/filter_settings_panel.h>
-#include <mne/viz/panels/sphara_panel.h>
-#include <mne/dsp/filter/overlap_add_filter.h>
-#include <mne/dsp/sphara.h>
-#include <mne/math/matrix_io.h>
 #include <scMeas/realtimemultisamplearray.h>
 
 //=============================================================================================================

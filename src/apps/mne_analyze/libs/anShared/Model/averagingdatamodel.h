@@ -21,7 +21,7 @@
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 #include "abstractmodel.h"
-#include <mne/core/info.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // QT INCLUDES

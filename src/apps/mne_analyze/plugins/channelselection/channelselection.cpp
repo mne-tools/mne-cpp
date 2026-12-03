@@ -15,15 +15,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include "channelselection.h"
 
-#include <mne/viz/backends/qt/viewers/helpers/selectionitem.h>
-#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/backends/qt/kit/sceneviewport.h>
-#include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/panels/apply_to_panel.h>
 #include <anShared/Management/communicator.h>
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Management/analyzedata.h>

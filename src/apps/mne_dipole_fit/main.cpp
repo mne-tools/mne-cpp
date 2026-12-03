@@ -16,17 +16,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/inv/dipole_fit/dipole_fit_settings.h>
-#include <mne/inv/dipole_fit/dipole_fit.h>
-#include <mne/base/log.h>
-#include <mne/base/string_utils.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/backends/qt/3d/model/items/dipoletreeitem.h>
-#include <mne/fs/label.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/fs/freesurfer_annotation_set.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/inv/inv.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

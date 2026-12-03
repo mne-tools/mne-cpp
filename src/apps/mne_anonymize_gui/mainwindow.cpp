@@ -19,7 +19,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 #include "settingscontrollergui.h"

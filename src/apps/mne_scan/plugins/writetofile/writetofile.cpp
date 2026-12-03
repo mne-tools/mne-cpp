@@ -16,17 +16,16 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/project_panel.h>
 #include "writetofile.h"
 
 #include "FormFiles/writetofilesetupwidget.h"
 #include "FormFiles/writetofilestatuswidget.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/project_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
-#include <mne/core/info.h>
-#include <mne/io/fiff/fiff_stream.h>
 
 //=============================================================================================================
 // QT INCLUDES

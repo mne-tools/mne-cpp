@@ -21,7 +21,7 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 

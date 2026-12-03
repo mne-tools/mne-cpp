@@ -25,7 +25,7 @@
 #include <scShared/Management/pluginmanager.h>
 #include <scShared/Management/pluginscenemanager.h>
 
-#include <mne/mna/project.h>
+#include <mne/mna/mna.h>
 
 //=============================================================================================================
 // QT INCLUDES

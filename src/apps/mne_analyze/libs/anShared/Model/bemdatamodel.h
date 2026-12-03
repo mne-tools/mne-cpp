@@ -22,8 +22,8 @@
 #include "../anshared_global.h"
 #include "../Utils/types.h"
 #include "abstractmodel.h"
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/fwd/bem/bem_surface_set.h>
+#include <mne/fwd/fwd.h>
+#include <mne/io/io.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -18,7 +18,10 @@
 
 #include "dipolefit.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/inv/inv.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/dipole_fit_panel.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/communicator.h>
 #include <anShared/Model/abstractmodel.h>
@@ -28,12 +31,6 @@
 #include <anShared/Model/covariancemodel.h>
 #include <anShared/Model/averagingdatamodel.h>
 #include <anShared/Model/dipolefitmodel.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/dipole_fit_panel.h>
-#include <mne/inv/dipole_fit/dipole_fit_data.h>
-#include <mne/inv/dipole_fit/dipole_fit.h>
-#include <mne/inv/dipole_fit/dipole.h>
-#include <mne/base/thread_pool.h>
 
 //=============================================================================================================
 // QT INCLUDES

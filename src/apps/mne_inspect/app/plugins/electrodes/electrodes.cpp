@@ -16,19 +16,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/bids/bids.h>
+#include <mne/channels/channels.h>
+#include <mne/core/core.h>
+#include <mne/io/io.h>
+#include <mne/mri/mri.h>
+#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
 #include "electrodes.h"
 #include "electrode_tables.h"
-
-#include <mne/bids/bids_implantation.h>
-#include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/mri/mri_volume.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/core/dig_point.h>
-#include <mne/core/dig_point_set.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_dig_io.h>
 
 //=============================================================================================================
 // QT INCLUDES

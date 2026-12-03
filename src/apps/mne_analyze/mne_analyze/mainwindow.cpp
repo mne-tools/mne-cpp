@@ -18,18 +18,13 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include "info.h"
 #include "mainwindow.h"
 
 #include <anShared/Plugins/abstractplugin.h>
 #include <anShared/Management/statusbar.h>
-
-#include <mne/viz/backends/qt/viewers/multiview.h>
-#include <mne/viz/backends/qt/viewers/multiviewwindow.h>
-#include <mne/viz/backends/qt/viewers/abstractview.h>
-
-#include <mne/base/base_global.h>
 
 //=============================================================================================================
 // QT INCLUDES

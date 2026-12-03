@@ -17,7 +17,7 @@
 #include "mne_anonymize.h"
 #include "mainwindow.h"
 #include "settingscontrollergui.h"
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 
 //=============================================================================================================
 // QT INCLUDES

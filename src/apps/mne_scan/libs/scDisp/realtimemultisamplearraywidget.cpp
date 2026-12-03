@@ -17,23 +17,14 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include "realtimemultisamplearraywidget.h"
 
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/channel_selection_panel.h>
-#include <mne/viz/panels/raw_view_panel.h>
-#include <mne/viz/panels/scaling_panel.h>
-#include <mne/viz/backends/qt/kit/render_surface_view.h>
-#include <mne/viz/backends/qt/plots/helpers/scenepainter.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/backends/qt/viewers/helpers/channel_info_model.h>
-#include <mne/viz/figures/svg_renderer.h>
-#include <mne/viz/host/raw_stream_browser.h>
-#include <mne/viz/panels/trigger_detection_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
-#include <mne/dsp/filter/filter_kernel.h>
-#include <mne/core/info.h>
 
 //=============================================================================================================
 // QT INCLUDES

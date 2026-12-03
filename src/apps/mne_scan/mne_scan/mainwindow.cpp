@@ -17,7 +17,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 #include <scShared/Management/pluginmanager.h>
 #include <scShared/Management/pluginscenemanager.h>
@@ -28,13 +29,6 @@
 #include <scDisp/measurementwidget.h>
 #include <scDisp/realtimemultisamplearraywidget.h>
 #include <scDisp/realtimeevokedsetwidget.h>
-
-#include <mne/viz/backends/qt/viewers/multiview.h>
-#include <mne/viz/backends/qt/viewers/multiviewwindow.h>
-
-#include <mne/viz/backends/qt/viewers/quickcontrolview.h>
-
-#include <mne/base/base_global.h>
 
 #include "mainwindow.h"
 #include "startupwidget.h"

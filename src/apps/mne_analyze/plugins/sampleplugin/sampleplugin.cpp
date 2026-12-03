@@ -17,7 +17,7 @@
 
 #include "sampleplugin.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/communicator.h>
 

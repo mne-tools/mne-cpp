@@ -22,7 +22,7 @@
 #include "scmeas_global.h"
 #include "measurement.h"
 #include "realtimesamplearraychinfo.h"
-#include <mne/core/info.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // QT INCLUDES

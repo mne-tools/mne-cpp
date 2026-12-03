@@ -18,7 +18,9 @@
 
 #include "dataloader.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/io/io.h>
+#include <mne/viz/backends/qt/viewers/progressview.h>
 #include <anShared/Management/communicator.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Model/fiffrawviewmodel.h>
@@ -28,10 +30,6 @@
 #include <anShared/Model/covariancemodel.h>
 #include <anShared/Model/mricoordmodel.h>
 #include <anShared/Model/dipolefitmodel.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/io/fiff/fiff_dir_node.h>
-#include <mne/io/fiff/fiff_constants.h>
-#include <mne/viz/backends/qt/viewers/progressview.h>
 
 //=============================================================================================================
 // STL INCLUDES

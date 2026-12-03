@@ -14,29 +14,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/fs/fs.h>
+#include <mne/fwd/fwd.h>
+#include <mne/mna/mna.h>
+#include <mne/mri/mri.h>
+#include <mne/viz/backends/qt/viz_qt.h>
+#include <mne/viz/viz.h>
 #include "mainwindow.h"
 
-#include <mne/viz/backends/qt/3d/view/brainview.h>
-#include <mne/viz/backends/qt/3d/model/braintreemodel.h>
-#include <mne/viz/brain/viewstate.h>
-#include <mne/viz/backends/qt/3d/scene/multimodalscene.h>
-#include <mne/viz/backends/qt/qtconversions.h>
-#include <mne/viz/brain/pickresult.h>
-#include <mne/fs/freesurfer_surface.h>
-#include <mne/fs/freesurfer_surface_set.h>
-#include <mne/fs/freesurfer_annotation.h>
-#include <mne/fwd/bem/bem_surface_set.h>
-#include <mne/mna/mna_file.h>
-#include <mne/mna/project.h>
-#include <mne/mna/project_file_ref.h>
-#include <mne/mna/subject.h>
-#include <mne/mna/session.h>
-#include <mne/mna/recording.h>
-#include <mne/mna/mna_types.h>
-#include <mne/base/byte_stream.h>
-#include <mne/base/string_utils.h>
-#include <mne/mri/mri_slicer.h>
 #ifdef WASMBUILD
 #include <QBuffer>
 #include <QCborValue>

@@ -25,13 +25,10 @@
 
 #include <workflowgraph.h>
 
-#include <mne/core/raw.h>
-#include <mne/io/fiff/fiff_stream.h>
-#include <mne/inv/inverse_operator.h>
-#include <mne/inv/minimum_norm/minimum_norm.h>
-#include <mne/inv/source_estimate.h>
-#include <mne/base/string_utils.h>
-#include <mne/io/fiff/fiff_raw_io.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/inv/inv.h>
+#include <mne/io/io.h>
 
 #include <Eigen/Core>
 

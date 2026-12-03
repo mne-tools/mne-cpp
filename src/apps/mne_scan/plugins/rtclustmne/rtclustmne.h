@@ -21,10 +21,9 @@
 
 #include "rtclustmne_global.h"
 #include <scShared/Plugins/abstractalgorithm.h>
-#include <mne/base/circular_buffer.h>
-#include <mne/core/covariance.h>
-#include <mne/core/evoked.h>
-#include <mne/inv/source_estimate.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/inv/inv.h>
 
 //=============================================================================================================
 // QT INCLUDES

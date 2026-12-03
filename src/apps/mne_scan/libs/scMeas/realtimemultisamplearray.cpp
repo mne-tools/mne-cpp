@@ -18,9 +18,8 @@
 
 #include "realtimemultisamplearray.h"
 
-#include <mne/base/log.h>
-#include <mne/core/info.h>
-#include <mne/core/digitizer_data.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // STL INCLUDES

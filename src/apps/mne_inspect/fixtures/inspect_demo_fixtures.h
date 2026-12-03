@@ -17,8 +17,8 @@
 #ifndef MNEINSPECT_DEMO_FIXTURES_H
 #define MNEINSPECT_DEMO_FIXTURES_H
 
-#include <mne/channels/ieeg/ieeg_implantation.h>
-#include <mne/mri/mri_volume.h>
+#include <mne/channels/channels.h>
+#include <mne/mri/mri.h>
 
 #include <memory>
 

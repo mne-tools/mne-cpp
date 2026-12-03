@@ -20,9 +20,8 @@
 
 #include "datamanager.h"
 
-#include <mne/base/log.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/backends/qt/viewers/helpers/bids_view_model.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 #include <mne/viz/panels/bids_panel.h>
 #include <anShared/Management/analyzedata.h>
 #include <anShared/Management/communicator.h>

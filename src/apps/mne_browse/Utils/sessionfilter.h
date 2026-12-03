@@ -18,9 +18,8 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/core/info.h>
-#include <mne/dsp/filter/filter_kernel.h>
-#include <mne/dsp/filter/iir_filter.h>
+#include <mne/core/core.h>
+#include <mne/dsp/dsp.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES

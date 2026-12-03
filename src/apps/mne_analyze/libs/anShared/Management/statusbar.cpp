@@ -19,12 +19,11 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/viz/backends/qt/viewers/progressview.h>
 #include "statusbar.h"
 #include "communicator.h"
 #include "event.h"
-
-#include <mne/viz/backends/qt/viewers/progressview.h>
 
 //=============================================================================================================
 // QT INCLUDES

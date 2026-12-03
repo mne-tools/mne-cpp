@@ -18,16 +18,15 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/dsp/dsp.h>
+#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
 #include <math.h>
 #include "fiffrawview.h"
 #include "fiffrawviewdelegate.h"
 
 #include <anShared/Model/fiffrawviewmodel.h>
 #include <anShared/Model/eventmodel.h>
-
-#include <mne/viz/backends/qt/plots/helpers/svg_writer.h>
-#include <mne/dsp/filter/filter_kernel.h>
 
 //=============================================================================================================
 // Qt INCLUDES

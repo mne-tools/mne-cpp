@@ -21,9 +21,7 @@
 
 #include "coregistration_global.h"
 #include <anShared/Plugins/abstractplugin.h>
-#include <mne/core/transform.h>
-#include <mne/core/dig_point.h>
-#include <mne/core/dig_point_set.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // QT INCLUDES

@@ -17,12 +17,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/math/math.h>
 #include "rawmodel.h"
-
-#include <mne/base/string_utils.h>
-#include <mne/math/numerics.h>
-#include <mne/base/thread_pool.h>
 
 //=============================================================================================================
 // STL INCLUDES

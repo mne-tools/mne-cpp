@@ -15,8 +15,8 @@
 
 #include "ibuffer.h"
 
+#include <mne/core/core.h>
 #include <mne/io/io.h>
-#include <mne/core/raw.h>
 
 #include <QFile>
 

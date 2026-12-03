@@ -27,8 +27,8 @@
 #include "../Models/fiffblockreader.h"
 #include "../Utils/sessionfilter.h"
 #include "../Views/rawview.h"
-#include <mne/viz/backends/qt/viewers/helpers/channeldatamodel.h>
-#include <mne/core/covariance.h>
+#include <mne/core/core.h>
+#include <mne/viz/backends/qt/viz_qt.h>
 
 //=============================================================================================================
 // QT INCLUDES

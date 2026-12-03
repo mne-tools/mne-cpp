@@ -19,8 +19,8 @@
 
 #include "covariancewindow.h"
 
-#include <mne/base/string_utils.h>
-#include <mne/core/channel_name.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
 
 //=============================================================================================================
 // QT INCLUDES

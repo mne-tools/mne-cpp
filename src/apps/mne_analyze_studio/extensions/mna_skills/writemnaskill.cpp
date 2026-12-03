@@ -16,10 +16,8 @@
 
 #include <workflowgraph.h>
 
-#include <mne/mna/mna_file.h>
-#include <mne/mna/project.h>
-
-#include <mne/base/string_utils.h>
+#include <mne/base/base.h>
+#include <mne/mna/mna.h>
 
 #include <QFileInfo>
 #include <QJsonArray>

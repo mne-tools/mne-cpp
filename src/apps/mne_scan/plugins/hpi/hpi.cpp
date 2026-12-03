@@ -17,18 +17,16 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
+#include <mne/core/core.h>
+#include <mne/engine/engine.h>
+#include <mne/viz/backends/qt/kit/panelwidget.h>
+#include <mne/viz/panels/hpi_panel.h>
 #include "hpi.h"
 
 #include "FormFiles/hpisetupwidget.h"
-#include <mne/base/string_utils.h>
-#include <mne/viz/backends/qt/kit/panelwidget.h>
-#include <mne/viz/panels/hpi_panel.h>
 #include <scMeas/realtimemultisamplearray.h>
 #include <scMeas/realtimehpiresult.h>
-#include <mne/engine/nodes/head_position_stream.h>
-#include <mne/core/info.h>
-#include <mne/core/digitizer_data.h>
 
 //=============================================================================================================
 // QT INCLUDES

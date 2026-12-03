@@ -18,7 +18,7 @@
 
 #include "sourcelocalization.h"
 
-#include <mne/base/log.h>
+#include <mne/base/base.h>
 #include <anShared/Management/communicator.h>
 
 //=============================================================================================================
