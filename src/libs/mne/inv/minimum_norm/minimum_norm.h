@@ -41,7 +41,7 @@
 #include "../source_estimate.h"
 #include <mne/core/evoked.h>
 #include <mne/inv/inverse_operator.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/fs/label.h>
 
 //=============================================================================================================
@@ -125,14 +125,14 @@ public:
     /**
      * Sets the inverse up for the evoked data and computes their MNE data: eigenfield projections,
      * SNR and lambda2 per time point and the predicted data (MNE-C @c mne_analyze; see
-     * @ref mne::InvMneData::compute).
+     * @ref mne::SNREstimate::compute).
      *
      * @param[in] p_fiffEvoked   Evoked data.
      * @param[in] snr            Power SNR for a fixed lambda2, <= 0 to use the estimated lambda2 per time point.
      *
      * @return The MNE data; empty if the channels do not match the inverse operator.
      */
-    mne::InvMneData mneData(const mne::Evoked& p_fiffEvoked, double snr = 0.0);
+    mne::SNREstimate estimateSNR(const mne::Evoked& p_fiffEvoked, double snr = 0.0);
 
     //=========================================================================================================
     /**

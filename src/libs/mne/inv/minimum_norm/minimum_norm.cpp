@@ -182,14 +182,14 @@ SourceEstimate MinimumNorm::calculateInverse(const MatrixXd& data, float tmin, f
 
 //=============================================================================================================
 
-InvMneData MinimumNorm::mneData(const Evoked& p_fiffEvoked, double snr)
+SNREstimate MinimumNorm::estimateSNR(const Evoked& p_fiffEvoked, double snr)
 {
     if (!m_inverseOperator.check_ch_names(p_fiffEvoked.info)) {
         Log::warning("Channel name check failed.");
-        return InvMneData();
+        return SNREstimate();
     }
     doInverseSetup(p_fiffEvoked.nave, false);
-    return InvMneData::compute(inv, p_fiffEvoked.pick_channels(inv.noise_cov.names).data, snr);
+    return SNREstimate::compute(inv, p_fiffEvoked.pick_channels(inv.noise_cov.names).data, snr);
 }
 
 //=============================================================================================================

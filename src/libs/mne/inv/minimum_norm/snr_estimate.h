@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     inv_mne_data.h
+ * @file     snr_estimate.h
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
@@ -11,21 +11,21 @@
  * @date     January 2017
  * @brief    Per-data-set results of a minimum-norm computation: eigenfield projections, SNR, lambda2 and predicted data.
  *
- * @ref mne::InvMneData ports MNE-C's @c mneMneDataRec together with the
+ * @ref mne::SNREstimate ports MNE-C's @c mneMneDataRec together with the
  * code that fills it (@c mne_project_to_eigen_fields, @c mne_analyze's
  * @c compute_regularization / @c select_regularization and
- * @c compute_predicted_data). @ref mne::MinimumNorm::mneData fills it
+ * @c compute_predicted_data). @ref mne::MinimumNorm::estimateSNR fills it
  * from its prepared inverse operator.
  */
 
-#ifndef INV_MNE_DATA_H
-#define INV_MNE_DATA_H
+#ifndef INV_SNR_ESTIMATE_H
+#define INV_SNR_ESTIMATE_H
 
 //=============================================================================================================
 // INCLUDES
 //=============================================================================================================
 
-#include "inv_global.h"
+#include <mne/inv/inv_global.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -44,26 +44,28 @@ class InverseOperator;
 
 //=============================================================================================================
 /**
- * Implements MNE Mne Data (Replaces *mneMneData,mneMneDataRec; struct of MNE-C mne_types.h).
+ * The SNR and regularization of a minimum-norm estimate per time point, as
+ * @c mne.minimum_norm.estimate_snr, with the eigenfield projections and the
+ * predicted data (MNE-C @c mneMneDataRec of @c mne_types.h).
  *
- * @brief Data associated with MNE computations for each mneMeasDataSet
+ * @brief SNR, lambda2 and predicted data of a minimum-norm estimate.
  *
- * @snippet ex_inv_api/main.cpp inv_mne_data_usage
+ * @snippet ex_inv_api/main.cpp snr_estimate_usage
  */
-class INVSHARED_EXPORT InvMneData
+class INVSHARED_EXPORT SNREstimate
 {
 public:
     //=========================================================================================================
     /**
-     * Constructs the InvMneData.
+     * Constructs the SNREstimate.
      */
-    InvMneData() = default;
+    SNREstimate() = default;
 
     //=========================================================================================================
     /**
-     * Destroys the InvMneData.
+     * Destroys the SNREstimate.
      */
-    ~InvMneData() = default;
+    ~SNREstimate() = default;
 
     //=========================================================================================================
     /**
@@ -76,7 +78,7 @@ public:
      *
      * @return The MNE data.
      */
-    static InvMneData compute(const InverseOperator& inv, const Eigen::MatrixXd& data, double snr);
+    static SNREstimate compute(const InverseOperator& inv, const Eigen::MatrixXd& data, double snr);
 
     //=========================================================================================================
     /**
@@ -126,4 +128,4 @@ public:
 //=============================================================================================================
 } // NAMESPACE mne
 
-#endif // INV_MNE_DATA_H
+#endif // INV_SNR_ESTIMATE_H

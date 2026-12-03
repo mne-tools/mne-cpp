@@ -45,7 +45,7 @@ set(SOURCES
     inv_meas_data.cpp
     inv_meas_data_set.cpp
     inverse_operator.cpp
-    inv_mne_data.cpp
+    minimum_norm/snr_estimate.cpp
     inv_raw_data.cpp
     inv_raw_info.cpp
     inv_raw_buf_def.cpp
@@ -104,7 +104,7 @@ set(HEADERS
     inv_meas_data.h
     inv_meas_data_set.h
     inverse_operator.h
-    inv_mne_data.h
+    minimum_norm/snr_estimate.h
     inv_raw_data.h
     inv_raw_info.h
     inv_raw_buf_def.h

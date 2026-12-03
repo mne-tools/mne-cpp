@@ -33,7 +33,7 @@
  *
  * The same free operator feeds mne.minimum_norm.estimate_snr (sample evoked,
  * and a ramp of source 10's z column) and apply_inverse_raw on samples
- * 1000-1099 of sample_audvis_trunc_raw.fif, and the InvMneData slots (SNR and
+ * 1000-1099 of sample_audvis_trunc_raw.fif, and the SNREstimate slots (SNR and
  * lambda2 per time against the MNE-C regularization run in numpy, predicted
  * data against apply_inverse's residual). mne-python reads the data with
  * the spaces dropped from the channel names, as MNE-CPP reads all names.
@@ -376,7 +376,7 @@ void TestInvEloretaPython::mneData_matchesPython()
     }
 
     MinimumNorm mn(m_loose, 1.0f / 9.0f, "MNE");
-    const InvMneData mne = mn.mneData(evoked);
+    const SNREstimate mne = mn.estimateSNR(evoked);
     QCOMPARE(static_cast<int>(mne.datap.rows()), 210);
     QCOMPARE(static_cast<int>(mne.datap.cols()), 421);
     const double gotDatap = mne.datap.cwiseAbs().sum();
@@ -400,7 +400,7 @@ void TestInvEloretaPython::mneData_predictedMatchesPython()
     // singular values); apply_inverse(evoked, inv, lambda2, 'MNE', return_residual=True):
     // predicted = data - residual.
     MinimumNorm mn(m_loose, 1.0f / 9.0f, "MNE");
-    const InvMneData mne = mn.mneData(m_evoked, 9.0);
+    const SNREstimate mne = mn.estimateSNR(m_evoked, 9.0);
     QVERIFY(std::fabs(mne.lambda2(0) - 0.19047619047619055) <= 1e-12);
     QCOMPARE(mne.lambda2.size(), mne.lambda2_est.size());
     QCOMPARE(static_cast<int>(mne.predicted.rows()), 364);

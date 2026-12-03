@@ -18,7 +18,7 @@
 #include <mne/io/io.h>
 #include <mne/core/evoked_set.h>
 #include <mne/io/fiff/fiff_evoked_io.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/inv/source_estimate.h>

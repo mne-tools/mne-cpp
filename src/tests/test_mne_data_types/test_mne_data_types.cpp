@@ -32,7 +32,7 @@
 #include <mne/fwd/surface/surface_or_volume.h>
 #include <mne/fwd/surface/surface_projector.h>
 #include <mne/inv/inv_cov_matrix.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/inv/inv_meas_data.h>
 #include <mne/inv/inv_meas_data_set.h>
 #include <mne/core/channel_name.h>

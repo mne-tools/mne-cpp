@@ -27,7 +27,7 @@
 #include <mne/core/info.h>
 
 #include <mne/fwd/source_space/source_spaces.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/fwd/forward.h>
 

@@ -71,10 +71,6 @@
       "header": "src/libs/mne/inv/inv_meas_data_set.h"
     },
     {
-      "name": "InvMneData",
-      "header": "src/libs/mne/inv/inv_mne_data.h"
-    },
-    {
       "name": "InvNamedVector",
       "header": "src/libs/mne/inv/inv_named_vector.h"
     },

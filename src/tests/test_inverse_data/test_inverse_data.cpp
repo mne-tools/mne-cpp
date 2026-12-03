@@ -33,7 +33,7 @@
 #include <mne/fwd/source_space/source_patch.h>
 #include <mne/fwd/source_space/source_space.h>
 #include <mne/fwd/surface/surface_or_volume.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/inv/source_estimate.h>
 #include <mne/fwd/source_space/source_spaces.h>

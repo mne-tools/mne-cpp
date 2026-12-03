@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * Copyright (c) 2017-2026 MNE-CPP Authors
  *
- * @file     inv_mne_data.cpp
+ * @file     snr_estimate.cpp
  * @author   Lorenz Esch <lorenz.esch@tu-ilmenau.de>;
  *           Matti Hamalainen <msh@nmr.mgh.harvard.edu>;
  *           Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.0.0
  * @date     January 2017
- * @brief    Implementation of @ref mne::InvMneData.
+ * @brief    Implementation of @ref mne::SNREstimate.
  *
  * Provides the constructors, resize helpers and explicit deallocation
  * needed because the original C code expected manual lifecycle
@@ -20,9 +20,9 @@
 // INCLUDES
 //=============================================================================================================
 
-#include "inv_mne_data.h"
+#include "snr_estimate.h"
 
-#include "inverse_operator.h"
+#include <mne/inv/inverse_operator.h>
 #include <mne/math/numerics.h>
 
 //=============================================================================================================
@@ -43,9 +43,9 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-InvMneData InvMneData::compute(const InverseOperator& inv, const MatrixXd& data, double snr)
+SNREstimate SNREstimate::compute(const InverseOperator& inv, const MatrixXd& data, double snr)
 {
-    InvMneData mne;
+    SNREstimate mne;
     mne.computeRegularization(inv, data);
     mne.selectRegularization(inv, snr);
     mne.computePredicted(inv);
@@ -54,7 +54,7 @@ InvMneData InvMneData::compute(const InverseOperator& inv, const MatrixXd& data,
 
 //=============================================================================================================
 
-void InvMneData::computeRegularization(const InverseOperator& inv, const MatrixXd& data)
+void SNREstimate::computeRegularization(const InverseOperator& inv, const MatrixXd& data)
 {
     const MatrixXd white = inv.whitener * inv.proj * data;
     datap = inv.eigen_fields.data * white;
@@ -87,7 +87,7 @@ void InvMneData::computeRegularization(const InverseOperator& inv, const MatrixX
 
 //=============================================================================================================
 
-void InvMneData::selectRegularization(const InverseOperator& inv, double snr)
+void SNREstimate::selectRegularization(const InverseOperator& inv, double snr)
 {
     if (snr > 0.0) {
         lambda2 = VectorXd::Constant(lambda2_est.size(), inv.sing.squaredNorm() / inv.nchan / snr);
@@ -98,7 +98,7 @@ void InvMneData::selectRegularization(const InverseOperator& inv, double snr)
 
 //=============================================================================================================
 
-void InvMneData::computePredicted(const InverseOperator& inv)
+void SNREstimate::computePredicted(const InverseOperator& inv)
 {
     const ArrayXd sing2 = inv.sing.array().square();
     MatrixXd weighted(datap.rows(), datap.cols());

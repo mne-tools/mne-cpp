@@ -35,7 +35,7 @@
 #include <mne/io/fiff/fiff_stream.h>
 #include <mne/io/fiff/fiff_dir_node.h>
 #include <mne/core/projection.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/fwd/forward.h>
 #include <mne/base/command_line.h>

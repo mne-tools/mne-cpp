@@ -36,7 +36,7 @@
 #include <mne/inv/source_estimate.h>
 #include <mne/core/epochs.h>
 #include <mne/fwd/forward.h>
-#include <mne/inv/inv_mne_data.h>
+#include <mne/inv/minimum_norm/snr_estimate.h>
 #include <mne/inv/inverse_operator.h>
 #include <mne/inv/minimum_norm/minimum_norm.h>
 #include <mne/base/log.h>
