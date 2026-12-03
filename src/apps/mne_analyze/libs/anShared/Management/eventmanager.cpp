@@ -139,7 +139,7 @@ void EventManager::removeCommunicatorInt(Communicator* commu)
 {
     QMutexLocker temp(&m_routingTableMutex);
     for (const EVENT_TYPE& etype : commu->getSubscriptions()) {
-        int removed = m_routingTable.remove(etype, commu);
+        const auto removed = m_routingTable.remove(etype, commu);
         // consistency check:
         if (removed != 1) {
             mne::Log::debug("[EventManager::removeCommunicator] WARNING ! Found {} entries instead of 1 for event type ", removed);
