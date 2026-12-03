@@ -137,7 +137,11 @@ public:
     /** Lists reachable sources of one scheme within a timeout. */
     using Discoverer = std::function<std::vector<DiscoveredDevice>(std::chrono::milliseconds)>;
 
-    /** @return The process-wide registry, with every compiled-in backend registered. */
+    /**
+     * @return The process-wide registry. It knows synthetic:// from the start; every other backend is added by
+     *         its register function (register_fiff_scheme(), register_lsl_scheme(), register_device_schemes(), ...),
+     *         which a program calls before it opens a URI of that scheme.
+     */
     [[nodiscard]] static DeviceRegistry& instance();
 
     //=========================================================================================================

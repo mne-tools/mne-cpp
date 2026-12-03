@@ -578,24 +578,13 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers fiff:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(registerFiffScheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-StreamError mne::registerFiffScheme()
+StreamError mne::register_fiff_scheme()
 {
     static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &FiffReplayBackend::open);
     return result;

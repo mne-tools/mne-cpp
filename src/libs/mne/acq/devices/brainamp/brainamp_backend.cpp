@@ -369,17 +369,6 @@ std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
     return found;
 }
 
-/** Registers brainamp:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(registerBrainAmpScheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================
@@ -397,7 +386,7 @@ StreamExpected<std::unique_ptr<BrainAmpTransport>> mne::detail::openBrainAmpDriv
 
 //=============================================================================================================
 
-StreamError mne::registerBrainAmpScheme()
+StreamError mne::register_brainamp_scheme()
 {
     static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &BrainAmpBackend::open, &discover);
     return result;

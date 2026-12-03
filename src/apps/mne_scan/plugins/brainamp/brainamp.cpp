@@ -121,7 +121,7 @@ std::string BrainAMP::uri() const
 
 bool BrainAMP::start()
 {
-    mne::registerBrainAmpScheme();
+    mne::register_brainamp_scheme();
     auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         Log::warning("[BrainAMP::start] {}", QString::fromStdString(device.error().text()).toStdString());

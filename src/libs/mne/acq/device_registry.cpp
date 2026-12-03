@@ -77,7 +77,7 @@ DeviceRegistry::DeviceRegistry()
 : m_pImpl(std::make_unique<Impl>())
 {
     // Built-in schemes are registered here rather than by static initialisers, which a static link may drop.
-    static_cast<void>(detail::registerSyntheticScheme(*this));
+    static_cast<void>(detail::register_synthetic_scheme(*this));
 }
 
 DeviceRegistry::~DeviceRegistry() = default;

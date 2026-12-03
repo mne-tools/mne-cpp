@@ -364,17 +364,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers streaming_board:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_streaming_board_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

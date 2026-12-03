@@ -251,7 +251,7 @@ private:
 
 void TestAcqLsl::initTestCase()
 {
-    QVERIFY(registerLslScheme().ok());
+    QVERIFY(register_lsl_scheme().ok());
     m_lsl = Outlets::load();
     Log::info("liblsl reference peer: {}", m_lsl ? m_lsl->library.path().c_str() : "not found, its cases skip");
 }

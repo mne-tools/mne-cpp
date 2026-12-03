@@ -481,17 +481,6 @@ std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
     return found;
 }
 
-/** Registers polhemus:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_polhemus_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

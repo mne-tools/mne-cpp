@@ -27,7 +27,7 @@ namespace mne::detail
 {
 
 /** Registers synthetic:// with @p registry. */
-StreamError registerSyntheticScheme(DeviceRegistry& registry);
+StreamError register_synthetic_scheme(DeviceRegistry& registry);
 
 } // namespace mne::detail
 

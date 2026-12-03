@@ -30,16 +30,18 @@ to a fixed point over the namespace-scope declarations of ``src/libs`` (see ``cp
   count as a use. The member functions of reached classes that nothing calls are reported for information;
 * a reached declaration reaches its file: the file's unnamed declarations (``using namespace``, unnamed enums,
   preprocessor directives) and, for a class, the sources next to its header with the same stem;
-* registration: a namespace-scope object of a type defined in the same ``.cpp`` (the ``Registrar`` idiom, run when
-  the library is loaded) is reached when a registry class it registers with (a library class whose name ends in
-  one of ``registry_suffixes``, mentioned in that file) is reached, or with its file when no registry is mentioned.
-  A class used only through a factory or registry is thus reached through the registering code.
+* registration is explicit (T13.7): a backend is reached through its ``register_<name>()`` function, which a
+  program calls. A library may not register itself when it is loaded, because a static link drops object files
+  nothing references: a namespace-scope object in a library ``.cpp`` whose type (defined in that file) or
+  initialiser registers with a registry (a library class whose name ends in one of ``registry_suffixes``, or a
+  function named ``register...``), and ``Q_COREAPP_STARTUP_FUNCTION``, are violations of ``--check``.
 
 The reachable set is an over-approximation (two declarations with the same name are one), so an unreached class
 is unreached for certain, up to code that names a class only in a string.
 
 The ratchet in ``scripts/quality/reachability_policy.json`` lists today's unreached classes with a reason;
-``--check`` fails on an unreached class that is not listed and on a stale entry (the class is reached now or gone).
+``--check`` fails on an unreached class that is not listed, on a stale entry (the class is reached now or gone) and
+on a library that registers itself when it is loaded.
 ``--update`` drops stale entries and never adds one.
 
 Usage
@@ -53,7 +55,7 @@ Usage
 Exit codes
 ----------
     0   report printed, ratchet met or updated
-    1   an unreached class is not listed, or a listed entry is stale
+    1   an unreached class is not listed, a listed entry is stale, or a library registers itself when loaded
     2   unreadable policy
 """
 
@@ -104,8 +106,7 @@ class Model:
     files: dict[Path, FileInfo]
     global_units: dict[str, list[Unit]]
     local_units: dict[tuple[Path, str], list[Unit]]
-    registrars: dict[str, list[Unit]]
-    file_registrars: dict[Path, list[Unit]]
+    self_registrations: list[tuple[Path, int, str, str]]
     classes: list[decls.ClassDecl]
     member_units: dict[tuple[str, str], list[Unit]] = field(default_factory=dict)
     members_of: dict[str, set[str]] = field(default_factory=dict)
@@ -258,26 +259,46 @@ def build_model(libs_dir: Path, root: Path, registry_suffixes: tuple[str, ...] =
                 unit.identifiers.discard(member)
 
     class_names = {c.name for c in classes}
-    registrars: dict[str, list[Unit]] = defaultdict(list)
-    file_registrars: dict[Path, list[Unit]] = defaultdict(list)
-    for path, info in files.items():
+    self_registrations = find_self_registrations(files, lexed, class_names, registry_suffixes)
+    return Model(files, dict(global_units), dict(local_units), self_registrations, classes, dict(member_units),
+                 dict(members_of), dict(always))
+
+
+def _registers(names: set[str], registries: set[str]) -> str | None:
+    """The registry or registration function among ``names``, if any."""
+    for name in sorted(names):
+        if name in registries or name.startswith(("register", "Register")):
+            return name
+    return None
+
+
+def find_self_registrations(files: dict[Path, FileInfo], lexed: dict[Path, tuple[list[decls.Token], list[decls.Token]]],
+                            class_names: set[str], registry_suffixes: tuple[str, ...]
+                            ) -> list[tuple[Path, int, str, str]]:
+    """Library code that registers itself when the library is loaded: (file, line, object, what it registers with).
+
+    A namespace-scope object of a type defined in the same implementation file whose body registers (the
+    ``Registrar`` idiom), an object whose initialiser registers (``const bool registered = [] { ... }();``) and
+    ``Q_COREAPP_STARTUP_FUNCTION``.
+    """
+    registries = {name for name in class_names if name.endswith(tuple(registry_suffixes))}
+    found: list[tuple[Path, int, str, str]] = []
+    for path, info in sorted(files.items()):
         if path.suffix not in IMPLEMENTATION_SUFFIXES:
             continue
-        local_types = {u.chunk.key for u in info.units if u.chunk.kind == "class"}
-        registries = sorted(name for name in info.identifiers
-                            if name in class_names and name.endswith(tuple(registry_suffixes)))
+        local_types = {u.chunk.key: u.identifiers - {u.chunk.key} for u in info.units if u.chunk.kind == "class"}
         for unit in info.units:
             if unit.chunk.kind != "variable":
                 continue
-            if not identifiers(unit.chunk.header_tokens) & local_types:
-                continue
-            if registries:
-                for registry in registries:
-                    registrars[registry].append(unit)
-            else:
-                file_registrars[path].append(unit)
-    return Model(files, dict(global_units), dict(local_units), dict(registrars), dict(file_registrars), classes,
-                 dict(member_units), dict(members_of), dict(always))
+            target = _registers(unit.identifiers - {unit.chunk.key}, registries)
+            for type_name in sorted(identifiers(unit.chunk.header_tokens) & local_types.keys()):
+                target = target or _registers(local_types[type_name], registries)
+            if target:
+                found.append((path, unit.chunk.start_line, unit.chunk.key or "-", target))
+        for token in lexed[path][0]:
+            if token.kind == "id" and token.text == "Q_COREAPP_STARTUP_FUNCTION":
+                found.append((path, token.line, token.text, "QCoreApplication"))
+    return found
 
 
 def root_files(root: Path, roots: tuple[str, ...]) -> list[Path]:
@@ -338,8 +359,6 @@ def reach(model: Model, root_names: dict[str, str]
         queue.extend((name, path, (f"{path.name} (preprocessor)", None)) for name in info.preprocessor)
         for unit in info.unnamed:
             reach_unit(unit)
-        for unit in model.file_registrars.get(path, []):
-            reach_unit(unit)
 
     pending: dict[str, list[str]] = defaultdict(list)
     seen: set[str] = set()
@@ -374,8 +393,6 @@ def reach(model: Model, root_names: dict[str, str]
                 reach_member(name, member)
             else:
                 pending[member].append(name)
-        for unit in model.registrars.get(name, []):
-            reach_unit(unit)
     return reached_names, reached_files, reached_units, local_names
 
 
@@ -455,6 +472,8 @@ def build_report(root: Path = REPO_ROOT, roots: tuple[str, ...] = DEFAULT_ROOTS,
         "reached_from": {name: reached_names[name][0]
                          for name in sorted({c.name for c in model.classes} & set(reached_names))},
         "unreached_members": unreached_members,
+        "self_registrations": [{"file": decls.relative(path, root), "line": line, "name": name, "registers": target}
+                               for path, line, name, target in model.self_registrations],
         "_provenance": {**local_names, **reached_names},
     }
 
@@ -501,6 +520,10 @@ def problems(report: dict[str, Any], policy: dict[str, Any]) -> tuple[list[str],
     for entry in stale:
         violations.append(f"{entry.get('header', '?')}: {entry['name']} is listed in reachability_policy.json but is "
                           "reached now or gone; delete the entry (or run --update)")
+    for found in report.get("self_registrations", []):
+        violations.append(f"{found['file']}:{found['line']}: {found['name']} registers with {found['registers']} when "
+                          "the library is loaded, which a static link drops; offer a register_<name>() function that "
+                          "programs call instead (T13.7)")
     return violations, stale
 
 

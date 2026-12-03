@@ -79,6 +79,14 @@ private:
     QTreeWidget* m_pipelineStepDetailsTree;
 };
 
+/**
+ * Registers the renderer of AnalysisResultsWidget with ResultRendererFactoryRegistry. The workbench calls it once
+ * before it renders tool results; later calls do nothing.
+ *
+ * @since 3.0.0
+ */
+void register_analysis_results_renderer();
+
 } // namespace MNEANALYZESTUDIO
 
 #endif // MNE_ANALYZE_STUDIO_ANALYSISRESULTSWIDGET_H

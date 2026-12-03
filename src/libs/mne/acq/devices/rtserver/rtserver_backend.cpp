@@ -424,17 +424,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers rtserver:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_rtserver_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

@@ -304,17 +304,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers natus:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_natus_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

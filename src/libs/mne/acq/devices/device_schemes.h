@@ -20,7 +20,7 @@
  * simulate=1 fails with BackendUnavailable.
  *
  * @code
- * mne::registerBrainAmpScheme(); // needed only where static linking drops the library's initialiser
+ * mne::register_brainamp_scheme(); // once, before the first brainamp:// URI is opened
  * auto device = mne::AcquisitionDevice::open("brainamp://?simulate=1&channels=32");
  * @endcode
  */
@@ -43,32 +43,32 @@ namespace mne
 {
 
 /**
- * Registers the brainamp:// scheme (Brain Products BrainAmp) with DeviceRegistry::instance(). Loading the
- * library registers it already; calling this keeps a static link from dropping the backend. Thread-safe;
- * later calls return the first result.
+ * Registers the brainamp:// scheme (Brain Products BrainAmp) with DeviceRegistry::instance(). A program that
+ * opens brainamp:// URIs calls this once before; loading the library registers nothing, so a static link keeps
+ * only the backends a program registers. Thread-safe; later calls return the first result.
  *
  * @return Success, or the error of the registration.
  */
-ACQSHARED_EXPORT StreamError registerBrainAmpScheme();
+ACQSHARED_EXPORT StreamError register_brainamp_scheme();
 
 /**
  * Registers the tmsi:// scheme (TMSi Refa and Porti) with DeviceRegistry::instance(), as
- * registerBrainAmpScheme() does for brainamp://.
+ * register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
-ACQSHARED_EXPORT StreamError registerTmsiScheme();
+ACQSHARED_EXPORT StreamError register_tmsi_scheme();
 
 /**
  * Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with DeviceRegistry::instance(), as
- * registerBrainAmpScheme() does for brainamp://.
+ * register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
 ACQSHARED_EXPORT StreamError register_gusbamp_scheme();
 
 /**
- * Registers the eego:// scheme (ANT Neuro eego) with DeviceRegistry::instance(), as registerBrainAmpScheme() does
+ * Registers the eego:// scheme (ANT Neuro eego) with DeviceRegistry::instance(), as register_brainamp_scheme() does
  * for brainamp://.
  *
  * @return Success, or the error of the registration.
@@ -77,7 +77,7 @@ ACQSHARED_EXPORT StreamError register_eego_scheme();
 
 /**
  * Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with
- * DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -85,7 +85,7 @@ ACQSHARED_EXPORT StreamError register_neuromag_scheme();
 
 /**
  * Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with
- * DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -93,7 +93,7 @@ ACQSHARED_EXPORT StreamError register_polhemus_scheme();
 
 /**
  * Registers the ftbuffer:// scheme (a FieldTrip buffer server, e.g. filled by neuromag2ft) with
- * DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -101,7 +101,7 @@ ACQSHARED_EXPORT StreamError register_ftbuffer_scheme();
 
 /**
  * Registers the rtserver:// scheme (the active connector of an mne_rt_server) with DeviceRegistry::instance(),
- * as registerBrainAmpScheme() does for brainamp://.
+ * as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -109,7 +109,7 @@ ACQSHARED_EXPORT StreamError register_rtserver_scheme();
 
 /**
  * Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with
- * DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -117,7 +117,7 @@ ACQSHARED_EXPORT StreamError register_natus_scheme();
 
 /**
  * Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with DeviceRegistry::instance(), as
- * registerBrainAmpScheme() does for brainamp://.
+ * register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -125,7 +125,7 @@ ACQSHARED_EXPORT StreamError register_babymeg_scheme();
 
 /**
  * Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time)
- * with DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * with DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -133,7 +133,7 @@ ACQSHARED_EXPORT StreamError register_brainflow_scheme();
 
 /**
  * Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without
- * BrainFlow) with DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * BrainFlow) with DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */
@@ -141,7 +141,7 @@ ACQSHARED_EXPORT StreamError register_streaming_board_scheme();
 
 /**
  * Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with
- * DeviceRegistry::instance(), as registerBrainAmpScheme() does for brainamp://.
+ * DeviceRegistry::instance(), as register_brainamp_scheme() does for brainamp://.
  *
  * @return Success, or the error of the registration.
  */

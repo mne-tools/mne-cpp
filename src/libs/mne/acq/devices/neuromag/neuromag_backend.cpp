@@ -391,17 +391,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers neuromag:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_neuromag_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

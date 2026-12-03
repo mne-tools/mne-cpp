@@ -221,7 +221,7 @@ void TMSI::applyElectrodeLayout(Info& info) const
 
 bool TMSI::start()
 {
-    mne::registerTmsiScheme();
+    mne::register_tmsi_scheme();
     auto device = mne::AcquisitionDevice::open(uri());
     if (!device) {
         Log::warning("[TMSI::start] {}", QString::fromStdString(device.error().text()).toStdString());

@@ -37,7 +37,7 @@ The same source is available to every program that links `mne_acq`:
 ```cpp
 #include <mne/acq/acq.h>
 
-mne::registerBrainAmpScheme();
+mne::register_brainamp_scheme();
 auto device = mne::AcquisitionDevice::open("brainamp://?simulate=1&channels=64&resolution=500nV");
 ```
 

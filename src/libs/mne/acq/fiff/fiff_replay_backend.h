@@ -22,7 +22,7 @@
  * speed (pacing), start (seconds into the file), block (samples per commit), events, stim, cpus, priority.
  *
  * @code
- * mne::registerFiffScheme(); // once; needed only where static linking drops the library's initialiser
+ * mne::register_fiff_scheme(); // once, before the first fiff:// URI is opened
  * auto device = mne::AcquisitionDevice::open("fiff:///data/sample_audvis_raw.fif?loop=1&speed=2");
  * @endcode
  */
@@ -46,12 +46,13 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Registers the fiff:// scheme with DeviceRegistry::instance(). Loading the library registers it already;
- * calling this keeps a static link from dropping the backend. Thread-safe; later calls return the first result.
+ * Registers the fiff:// scheme with DeviceRegistry::instance(). A program that opens fiff:// URIs calls this once
+ * before; loading the library registers nothing, so a static link keeps only the backends a program registers.
+ * Thread-safe; later calls return the first result.
  *
  * @return Success, or the error of the registration.
  */
-ACQIOSHARED_EXPORT StreamError registerFiffScheme();
+ACQIOSHARED_EXPORT StreamError register_fiff_scheme();
 
 } // namespace mne
 

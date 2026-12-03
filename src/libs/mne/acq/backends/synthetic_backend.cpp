@@ -1317,7 +1317,7 @@ DeviceSchemeInfo schemeInfo()
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-StreamError mne::detail::registerSyntheticScheme(DeviceRegistry& registry)
+StreamError mne::detail::register_synthetic_scheme(DeviceRegistry& registry)
 {
     return registry.registerScheme(schemeInfo(), &SyntheticBackend::open, [](std::chrono::milliseconds) {
         return std::vector<DiscoveredDevice>{

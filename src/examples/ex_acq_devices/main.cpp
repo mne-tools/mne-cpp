@@ -842,8 +842,8 @@ int main(int argc, char* argv[])
     parser.addOptions({sourceOpt, recordOpt, shotOpt, folderOpt});
     parser.process(app);
 
-    registerFiffScheme();
-    registerLslScheme();
+    register_fiff_scheme();
+    register_lsl_scheme();
     static_cast<void>(register_device_schemes());
 
     const std::filesystem::path folder = parser.isSet(folderOpt) ? std::filesystem::path(parser.value(folderOpt).toStdString())

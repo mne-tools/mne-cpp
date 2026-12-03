@@ -306,8 +306,8 @@ private:
 void TestAcqFiffReplay::initTestCase()
 {
     QVERIFY(m_dir.isValid());
-    QVERIFY(registerFiffScheme().ok());
-    QVERIFY(registerFiffScheme().ok()); // repeated calls are harmless
+    QVERIFY(register_fiff_scheme().ok());
+    QVERIFY(register_fiff_scheme().ok()); // repeated calls are harmless
     m_float = m_dir.filePath(QStringLiteral("float_raw.fif"));
     QVERIFY(writeFixture(m_float, FIFFT_FLOAT));
 }

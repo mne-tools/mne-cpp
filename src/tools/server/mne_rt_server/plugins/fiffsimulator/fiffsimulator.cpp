@@ -316,7 +316,7 @@ bool FiffSimulator::start()
     if (m_RawInfo.empty() && !readRawInfo()) {
         return false;
     }
-    registerFiffScheme();
+    register_fiff_scheme();
     const DeviceURI uri{"fiff",
                         m_RawInfo.info.filename, // the file whose info clients got
                         {{"loop", "1"},

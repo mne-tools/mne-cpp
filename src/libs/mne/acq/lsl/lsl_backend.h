@@ -21,7 +21,7 @@
  * (marker) streams are not supported yet.
  *
  * @code
- * mne::registerLslScheme(); // needed only where static linking drops the library's initialiser
+ * mne::register_lsl_scheme(); // once, before the first lsl:// URI is opened
  * auto device = mne::AcquisitionDevice::open("lsl://BioSemi?timeout=5");
  * @endcode
  */
@@ -45,12 +45,13 @@ namespace mne
 
 //=============================================================================================================
 /**
- * Registers the lsl:// scheme with DeviceRegistry::instance(). Loading the library registers it already;
- * calling this keeps a static link from dropping the backend. Thread-safe; later calls return the first result.
+ * Registers the lsl:// scheme with DeviceRegistry::instance(). A program that opens lsl:// URIs calls this once
+ * before; loading the library registers nothing, so a static link keeps only the backends a program registers.
+ * Thread-safe; later calls return the first result.
  *
  * @return Success, or the error of the registration.
  */
-ACQLSLSHARED_EXPORT StreamError registerLslScheme();
+ACQLSLSHARED_EXPORT StreamError register_lsl_scheme();
 
 } // namespace mne
 

@@ -101,12 +101,16 @@ public:
     }
 };
 
-const bool s_analysisResultRendererRegistered = []() {
-    static AnalysisResultRendererFactory s_factory;
-    ResultRendererFactoryRegistry::instance().registerFactory(&s_factory);
-    return true;
-}();
+}
 
+void MNEANALYZESTUDIO::register_analysis_results_renderer()
+{
+    static const bool registered = [] {
+        static AnalysisResultRendererFactory s_factory;
+        ResultRendererFactoryRegistry::instance().registerFactory(&s_factory);
+        return true;
+    }();
+    static_cast<void>(registered);
 }
 
 AnalysisResultsWidget::AnalysisResultsWidget(QWidget* parent)
@@ -122,8 +126,6 @@ AnalysisResultsWidget::AnalysisResultsWidget(QWidget* parent)
 , m_pipelineStepsTable(new QTableWidget(m_pipelineView))
 , m_pipelineStepDetailsTree(new QTreeWidget(m_pipelineView))
 {
-    Q_UNUSED(s_analysisResultRendererRegistered)
-
     m_titleLabel->setObjectName("terminalStatusLabel");
     m_primaryActionButton->setVisible(false);
     m_primaryActionButton->setEnabled(false);

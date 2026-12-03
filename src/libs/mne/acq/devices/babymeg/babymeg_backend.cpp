@@ -455,17 +455,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers babymeg:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_babymeg_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

@@ -632,17 +632,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers ftbuffer:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_ftbuffer_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

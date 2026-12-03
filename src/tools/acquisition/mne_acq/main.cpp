@@ -116,11 +116,11 @@ std::string unitName(const StreamChannelInfo& channel)
     return unit;
 }
 
-/** Registers the schemes of the bridge and device libraries, which a link may otherwise drop. */
+/** Registers the schemes of the bridge and device libraries; loading a library registers none. */
 void registerSchemes()
 {
-    registerFiffScheme();
-    registerLslScheme();
+    register_fiff_scheme();
+    register_lsl_scheme();
     static_cast<void>(register_device_schemes());
 }
 

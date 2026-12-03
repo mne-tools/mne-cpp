@@ -72,6 +72,14 @@ private:
     SpectrumPlotWidget* m_plot;
 };
 
+/**
+ * Registers the renderer of PsdResultWidget with ResultRendererFactoryRegistry. The workbench calls it once before
+ * it renders tool results; later calls do nothing.
+ *
+ * @since 3.0.0
+ */
+void register_psd_result_renderer();
+
 } // namespace MNEANALYZESTUDIO
 
 #endif // MNE_ANALYZE_STUDIO_PSDRESULTWIDGET_H

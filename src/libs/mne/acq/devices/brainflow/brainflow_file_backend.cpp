@@ -283,17 +283,6 @@ DeviceSchemeInfo schemeInfo()
     return info;
 }
 
-/** Registers brainflow_file:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(register_brainflow_file_scheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================

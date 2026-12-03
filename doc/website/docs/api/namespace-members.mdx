@@ -327,23 +327,23 @@ Index of 429 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **read_xml_file** `[fn]` in [mne](/docs/api/core/) — Reads and parses an XML file.
 - **ref** `[fn]` in [mne](/docs/api/core/)
 - **ref** `[fn]` in [mne](/docs/api/core/)
-- **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_brainflow_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_babymeg_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the babymeg:// scheme (the acquisition server of a BabyMEG system) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_brainamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `DeviceRegistry::instance()`.
+- **register_brainflow_file_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow_file:// scheme (a file BrainFlow wrote, replayed without BrainFlow) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_brainflow_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainflow:// scheme (any board BrainFlow supports, through BrainFlow's library loaded at run time) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_device_schemes** `[fn]` in [mne](/docs/api/core/) — Registers every scheme of this library, as the functions above do one by one; for programs that offer all sources, such as mne_acq.
-- **register_eego_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the eego:// scheme (ANT Neuro eego) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_eego_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the eego:// scheme (ANT Neuro eego) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_fiff_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the fiff:// scheme with `DeviceRegistry::instance()`.
 - **register_ftbuffer_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the ftbuffer:// scheme (a FieldTrip buffer server, e.g.
-- **register_gusbamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_natus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_neuromag_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_gusbamp_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the gusbamp:// scheme (g.tec g.USBamp, up to four synchronised) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_lsl_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the lsl:// scheme with `DeviceRegistry::instance()`.
+- **register_natus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the natus:// scheme (a Natus Quantum amplifier through the datagrams of its streaming machine) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_neuromag_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the neuromag:// scheme (the data acquisition of Neuromag/MEGIN MEG systems) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **register_onnx_backend** `[fn]` in [mne](/docs/api/core/) — Registers [`ONNXModel`](/docs/api/ml-onnx/onnx-model) as the inference backend "onnx" for .onnx files with `InferenceBackendRegistry::instance()`.
-- **register_polhemus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_rtserver_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
-- **registerBrainAmpScheme** `[fn]` in [mne](/docs/api/core/) — Registers the brainamp:// scheme (Brain Products BrainAmp) with `DeviceRegistry::instance()`.
-- **registerFiffScheme** `[fn]` in [mne](/docs/api/core/) — Registers the fiff:// scheme with `DeviceRegistry::instance()`.
-- **registerLslScheme** `[fn]` in [mne](/docs/api/core/) — Registers the lsl:// scheme with `DeviceRegistry::instance()`.
-- **registerTmsiScheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `registerBrainAmpScheme()` does for brainamp://.
+- **register_polhemus_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the polhemus:// scheme (Polhemus Fastrak and FastSCAN digitizers on a serial port) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_rtserver_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the rtserver:// scheme (the active connector of an mne_rt_server) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_streaming_board_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the streaming_board:// scheme (what a BrainFlow session streams with add_streamer, received without BrainFlow) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
+- **register_tmsi_scheme** `[fn]` in [mne](/docs/api/core/) — Registers the tmsi:// scheme (TMSi Refa and Porti) with `DeviceRegistry::instance()`, as `register_brainamp_scheme()` does for brainamp://.
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
 - **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
 - **resource_path** `[fn]` in [mne](/docs/api/core/)

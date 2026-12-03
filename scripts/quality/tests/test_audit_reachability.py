@@ -42,13 +42,23 @@ LIBRARY = {
     "e.cpp": "namespace mne {\nvoid E::unused()\n{\n    F f;\n}\nvoid E::draw()\n{\n    G g;\n}\n}\n",
     "f.h": "namespace mne {\nclass F\n{\n};\n}\n",
     "g.h": "namespace mne {\nclass G\n{\n};\n}\n",
-    # A factory: Plugin registers itself with the registry when the library is loaded.
+    # A factory: a program registers Plugin with the registry explicitly (T13.7).
     "widget_registry.h": "namespace mne {\nclass WidgetRegistry\n{\npublic:\n    static WidgetRegistry& instance();\n"
                          "    void register_widget(const char* name);\n};\n}\n",
-    "plugin.h": "namespace mne {\nclass Plugin\n{\n};\n}\n",
-    "plugin.cpp": "#include \"widget_registry.h\"\nnamespace {\nstruct Registrar\n{\n    Registrar()\n    {\n"
-                  "        mne::WidgetRegistry::instance().register_widget(\"plugin\");\n        mne::Plugin p;\n    }\n};\n"
-                  "const Registrar kRegistrar;\n}\n",
+    "plugin.h": "namespace mne {\nclass Plugin\n{\n};\nvoid register_plugin();\n}\n",
+    "plugin.cpp": "#include \"widget_registry.h\"\nvoid mne::register_plugin()\n{\n"
+                  "    mne::WidgetRegistry::instance().register_widget(\"plugin\");\n    mne::Plugin p;\n}\n",
+}
+
+# Library code that registers itself when the library is loaded, which a static link drops.
+SELF_REGISTRATION = {
+    "registrar.cpp": "#include \"widget_registry.h\"\nnamespace {\nstruct Registrar\n{\n    Registrar()\n    {\n"
+                     "        mne::register_plugin();\n    }\n};\nconst Registrar kRegistrar;\n}\n",
+    "lambda.cpp": "#include \"widget_registry.h\"\nnamespace {\nconst bool kRegistered = [] {\n"
+                  "    mne::WidgetRegistry::instance().register_widget(\"x\");\n    return true;\n}();\n}\n",
+    "startup.cpp": "namespace {\nvoid start()\n{\n}\n}\nQ_COREAPP_STARTUP_FUNCTION(start)\n",
+    # Namespace-scope objects that register nothing are fine.
+    "table.cpp": "namespace {\nstruct Entry\n{\n    int value;\n};\nconst Entry kTable[] = {{1}, {2}};\n}\n",
 }
 
 
@@ -87,13 +97,30 @@ class ReachabilityTests(unittest.TestCase):
         self.assertEqual((entry["library"], entry["header"], entry["tests"], entry["loc"]),
                          ("demo", "src/libs/mne/demo/d.h", ["test_demo"], 3))
 
-    def test_registered_class_is_reached_through_its_registry(self) -> None:
+    def test_registered_class_is_reached_through_its_register_function(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            _tree(root, MAIN.replace("return 0;", "mne::WidgetRegistry::instance();\n    return 0;"))
+            _tree(root, MAIN.replace("return 0;", "mne::register_plugin();\n    return 0;"))
             report = audit.build_report(root)
         self.assertEqual(_unreached(report), ["D", "F"])
-        self.assertEqual(report["reached_from"]["Plugin"], "plugin.cpp:3 (class Registrar)")
+        self.assertEqual(report["reached_from"]["Plugin"], "plugin.cpp:2 (function register_plugin)")
+        self.assertEqual(report["self_registrations"], [])
+
+    def test_self_registration_fails_the_check(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _tree(root, MAIN)
+            for name, text in SELF_REGISTRATION.items():
+                (root / "src" / "libs" / "mne" / "demo" / name).write_text(text)
+            report = audit.build_report(root)
+            found = [(Path(e["file"]).name, e["line"], e["name"], e["registers"]) for e in report["self_registrations"]]
+            self.assertEqual(found, [("lambda.cpp", 3, "kRegistered", "WidgetRegistry"),
+                                     ("registrar.cpp", 10, "kRegistrar", "register_plugin"),
+                                     ("startup.cpp", 6, "Q_COREAPP_STARTUP_FUNCTION", "QCoreApplication")])
+            status, out = self._check(root, self._policy(root, ["D", "F", "Plugin", "WidgetRegistry"]))
+        self.assertEqual(status, 1)
+        self.assertIn("registrar.cpp:10: kRegistrar registers with register_plugin when the library is loaded", out)
+        self.assertIn("offer a register_<name>() function that programs call instead (T13.7)", out)
 
     def test_why_follows_the_chain_to_a_root(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

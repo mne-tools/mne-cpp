@@ -1275,8 +1275,8 @@ private slots:
 
 void TestAcqDevices::initTestCase()
 {
-    QVERIFY(registerBrainAmpScheme().ok());
-    QVERIFY(registerTmsiScheme().ok());
+    QVERIFY(register_brainamp_scheme().ok());
+    QVERIFY(register_tmsi_scheme().ok());
     QVERIFY(register_gusbamp_scheme().ok());
     QVERIFY(register_eego_scheme().ok());
     QVERIFY(register_neuromag_scheme().ok());
@@ -1303,7 +1303,7 @@ void TestAcqDevices::testBrainAmpScheme()
         QVERIFY2(std::any_of(it->parameters.begin(), it->parameters.end(), [&](const DeviceParameterInfo& p) { return p.name == name; }), name);
     }
     // Registering twice reports the first result
-    QVERIFY(registerBrainAmpScheme().ok());
+    QVERIFY(register_brainamp_scheme().ok());
 }
 
 //=============================================================================================================

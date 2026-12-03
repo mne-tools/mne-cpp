@@ -31,7 +31,7 @@ The same source is available to every program that links `mne_acq`:
 ```cpp
 #include <mne/acq/acq.h>
 
-mne::registerTmsiScheme();
+mne::register_tmsi_scheme();
 auto device = mne::AcquisitionDevice::open("tmsi://?simulate=1&exg=32&rate=1024");
 auto impedances = device->measureImpedances();
 ```

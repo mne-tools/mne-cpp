@@ -979,10 +979,10 @@ std::string soakUnavailable(std::string_view source)
 std::vector<SoakResult> runSoak(const SoakSettings& settings)
 {
 #if defined(MNE_ACQ_BENCH_RECORDING)
-    static_cast<void>(registerFiffScheme()); // a static link would drop the backends' initialisers
+    static_cast<void>(register_fiff_scheme()); // the backends register only when a program asks
 #endif
 #if defined(MNE_ACQ_BENCH_LSL)
-    static_cast<void>(registerLslScheme());
+    static_cast<void>(register_lsl_scheme());
 #endif
     std::vector<SoakResult> results;
     results.reserve(settings.sources.size());

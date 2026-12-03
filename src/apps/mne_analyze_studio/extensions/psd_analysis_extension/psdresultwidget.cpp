@@ -61,12 +61,16 @@ public:
     }
 };
 
-const bool s_psdResultRendererRegistered = []() {
-    static PsdResultRendererFactory s_factory;
-    ResultRendererFactoryRegistry::instance().registerFactory(&s_factory);
-    return true;
-}();
+}
 
+void MNEANALYZESTUDIO::register_psd_result_renderer()
+{
+    static const bool registered = [] {
+        static PsdResultRendererFactory s_factory;
+        ResultRendererFactoryRegistry::instance().registerFactory(&s_factory);
+        return true;
+    }();
+    static_cast<void>(registered);
 }
 
 PsdResultWidget::PsdResultWidget(QWidget* parent)
@@ -77,8 +81,6 @@ PsdResultWidget::PsdResultWidget(QWidget* parent)
 , m_updateButton(new QPushButton("Update PSD", this))
 , m_plot(new SpectrumPlotWidget(this))
 {
-    Q_UNUSED(s_psdResultRendererRegistered)
-
     m_matchCombo->addItems(QStringList() << "EEG" << "MEG" << "EOG" << "All");
     m_nfftSpin->setRange(32, 8192);
     m_nfftSpin->setSingleStep(32);

@@ -19,7 +19,9 @@
 #include "editortabbar.h"
 #include "editortabwidget.h"
 #include "extensionsettingswidget.h"
+#include <analysisresultswidget.h>
 #include <dummy3dhostedviewwidget.h>
+#include <psdresultwidget.h>
 #include <rawdatabrowserwidget.h>
 #include "extensionhostedviewwidget.h"
 #include "llmsettingsdialog.h"
@@ -1364,6 +1366,8 @@ MainWindow::MainWindow(QWidget* parent)
     // Explicit calls keep the view libraries linked; Linux drops unreferenced shared libraries
     RawDataBrowserWidget::registerViewFactory();
     Dummy3DHostedViewWidget::registerViewFactory();
+    register_analysis_results_renderer();
+    register_psd_result_renderer();
     m_activeWorkflowHasUnsavedChanges = false;
 
     reloadExtensionRegistry();

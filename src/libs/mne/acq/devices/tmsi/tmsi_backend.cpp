@@ -389,17 +389,6 @@ std::vector<DiscoveredDevice> discover(std::chrono::milliseconds /*timeout*/)
     return found;
 }
 
-/** Registers tmsi:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(registerTmsiScheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================
@@ -415,7 +404,7 @@ StreamExpected<std::unique_ptr<TMSiTransport>> mne::detail::openTmsiDriver()
 
 //=============================================================================================================
 
-StreamError mne::registerTmsiScheme()
+StreamError mne::register_tmsi_scheme()
 {
     static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &TmsiBackend::open, &discover);
     return result;

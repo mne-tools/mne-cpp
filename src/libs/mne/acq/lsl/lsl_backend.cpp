@@ -734,24 +734,13 @@ std::vector<DiscoveredDevice> discover(std::chrono::milliseconds timeout)
     return out;
 }
 
-/** Registers lsl:// when the library is loaded. */
-struct Registrar
-{
-    Registrar() noexcept
-    {
-        static_cast<void>(registerLslScheme());
-    }
-};
-
-const Registrar kRegistrar;
-
 } // namespace
 
 //=============================================================================================================
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
-StreamError mne::registerLslScheme()
+StreamError mne::register_lsl_scheme()
 {
     static const StreamError result = DeviceRegistry::instance().registerScheme(schemeInfo(), &LslBackend::open, &discover);
     return result;
