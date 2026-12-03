@@ -51,10 +51,10 @@ Constructs a [`BIDSPath`](/docs/api/bids/bids-path) with the most common entitie
   Root directory of the BIDS dataset.
 
 - **sSubject** : *std::string*
-  Subject label (without "sub-" prefix).
+  [`Subject`](/docs/api/mna/subject) label (without "sub-" prefix).
 
 - **sSession** : *std::string*
-  Session label (without "ses-" prefix). Can be empty.
+  [`Session`](/docs/api/mna/session) label (without "ses-" prefix). Can be empty.
 
 - **sTask** : *std::string*
   Task label. Can be empty.
@@ -88,7 +88,7 @@ Set the subject label (without "sub-" prefix).
 **Parameters:**
 
 - **sSubject** : *std::string*
-  Subject label without the "sub-" prefix.
+  [`Subject`](/docs/api/mna/subject) label without the "sub-" prefix.
 
 ---
 
@@ -99,7 +99,7 @@ Set the session label (without "ses-" prefix).
 **Parameters:**
 
 - **sSession** : *std::string*
-  Session label without the "ses-" prefix; empty to omit the entity.
+  [`Session`](/docs/api/mna/session) label without the "ses-" prefix; empty to omit the entity.
 
 ---
 
@@ -165,7 +165,7 @@ Set the recording label.
 **Parameters:**
 
 - **sRecording** : *std::string*
-  Recording label; empty to omit the entity.
+  [`Recording`](/docs/api/mna/recording) label; empty to omit the entity.
 
 ---
 
@@ -242,7 +242,7 @@ Set the file extension including dot (e.g.
 
 **Returns:**
 
-- *const std::string &* — Subject label without the "sub-" prefix, or an empty string if unset.
+- *const std::string &* — [`Subject`](/docs/api/mna/subject) label without the "sub-" prefix, or an empty string if unset.
 
 ---
 
@@ -250,7 +250,7 @@ Set the file extension including dot (e.g.
 
 **Returns:**
 
-- *const std::string &* — Session label without the "ses-" prefix, or an empty string if unset.
+- *const std::string &* — [`Session`](/docs/api/mna/session) label without the "ses-" prefix, or an empty string if unset.
 
 ---
 
@@ -298,7 +298,7 @@ Set the file extension including dot (e.g.
 
 **Returns:**
 
-- *const std::string &* — Recording label, or an empty string if unset.
+- *const std::string &* — [`Recording`](/docs/api/mna/recording) label, or an empty string if unset.
 
 ---
 

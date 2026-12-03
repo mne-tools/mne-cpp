@@ -23,7 +23,7 @@ Index of 428 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **annotateAmplitude** `[fn]` in [mne](/docs/api/core/) — Annotate spans where consecutive samples jump or stay flat, as mne.preprocessing.annotate_amplitude.
 - **annotateMusclZscore** `[fn]` in [mne](/docs/api/core/) — Detect muscle artifacts via high-frequency z-score and annotate bad segments.
 - **annotations_from_events** `[fn]` in [mne](/docs/api/core/) — Converts events to annotations, like `mne.annotations_from_events`.
-- **apply_forward** `[fn]` in [mne](/docs/api/core/) — Project a source estimate to the sensors, as `mne.apply_forward`.
+- **apply_forward** `[fn]` in [mne](/docs/api/core/) — [`Project`](/docs/api/mna/project) a source estimate to the sensors, as `mne.apply_forward`.
 - **apply_inverse_epochs** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to each epoch in a list.
 - **apply_inverse_raw** `[fn]` in [mne](/docs/api/core/) — Apply inverse operator to raw data.
 - **BeamformerInversion** `[enum]` in [mne](/docs/api/core/) — Method for inverting the beamformer denominator matrix G^H Cm^\{-1\} G.
@@ -118,6 +118,7 @@ Index of 428 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **estimate_snr** `[fn]` in [mne](/docs/api/core/) — Estimate the SNR of evoked data as a function of time.
 - **events_from_annotations** `[fn]` in [mne](/docs/api/core/) — Converts annotations to events, like `mne.events_from_annotations`.
 - **executable_dir** `[fn]` in [mne](/docs/api/core/)
+- **ExecutionMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
 - **extras_from_json** `[fn]` in [mne](/docs/api/core/)
 - **extras_to_json** `[fn]` in [mne](/docs/api/core/)
 - **factor_analysis_covariance** `[fn]` in [mne](/docs/api/core/) — Factor Analysis by the EM of Rubin & Thayer (1982) in scikit-learn's whitened form, $W = \Psi^\{1/2\} V_k (\Lambda_k - I)^\{1/2\}$, until the log-likelihood changes by less than `tol`.
@@ -216,11 +217,6 @@ Index of 428 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MGH_TAG_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — MGH Talairach transform tag (contains path to .xfm file).
 - **MGH_TAG_OLD_MGH_XFORM** `[var]` in [mne](/docs/api/core/) — Old MGH transform tag.
 - **MGH_TAG_OLD_SURF_GEOM** `[var]` in [mne](/docs/api/core/) — Old surface geometry tag.
-- **MnaDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
-- **MnaFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
-- **MnaNodeExecMode** `[enum]` in [mne](/docs/api/core/) — Execution mode for a graph node.
-- **MnaPortDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
-- **MnaValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
 - **MNE_4DV_COMP1** `[var]` in [mne](/docs/api/core/) — 4D Neuroimaging 1st-order compensation.
 - **MNE_CTFV_COMP_G1BR** `[var]` in [mne](/docs/api/core/) — 1st-order gradient, balanced reference.
 - **MNE_CTFV_COMP_G2BR** `[var]` in [mne](/docs/api/core/) — 2nd-order gradient, balanced reference.
@@ -281,7 +277,11 @@ Index of 428 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **peakFinder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
 - **peakFinderMne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
 - **peakProminences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
+- **PortDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
+- **PortDirection** `[enum]` in [mne](/docs/api/core/) — Direction of a port on a graph node.
+- **PortValues** `[type]` in [mne](/docs/api/core/) — Run-time values flowing between graph nodes, keyed by port name (or "nodeId::portName" in an execution context).
 - **ProcessChannel** `[enum]` in [mne](/docs/api/core/) — The output streams of a child process.
+- **ProjectFileRole** `[enum]` in [mne](/docs/api/core/) — Describes the role a file plays within an MNA project.
 - **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
 - **PythonLineCallback** `[type]` in [mne](/docs/api/core/) — Called for every output line (without the trailing newline).
 - **PythonProgressCallback** `[type]` in [mne](/docs/api/core/) — Called for every `"[progress] &lt;pct&gt;% [message]"` line, with pct in 0 to 100.

@@ -19,7 +19,7 @@ Executes a computational graph by traversing nodes in topological order and invo
 
 Results are stored as "nodeId::portName"; graph inputs as "graph::portName". Checks and parameter bindings see the scalar values among them (numbers, booleans, text); \{\{name\}\} placeholders in IPC arguments and scripts are replaced by the text of a node input or attribute.
 
-Stateless batch and stream-mode runner for an [`MnaGraph`](/docs/api/mna/mna-graph).
+Stateless batch and stream-mode runner for an [`PipelineGraph`](/docs/api/mna/pipeline-graph).
 
 ```cpp title="src/examples/ex_mna/main.cpp"
 GraphExecutor::Context ctx = GraphExecutor::execute(graph);
@@ -38,11 +38,11 @@ const double second = number(ctx.results, "shift::out");
 
 ### validate(graph)
 
-Checks a graph before it runs: its structure (`MnaGraph::validate()`) and every node against the schema of its op type in the [`OperationRegistry`](/docs/api/engine/operation-registry) (`OperationRegistry::validate()`).
+Checks a graph before it runs: its structure (`PipelineGraph::validate()`) and every node against the schema of its op type in the [`OperationRegistry`](/docs/api/engine/operation-registry) (`OperationRegistry::validate()`).
 
 **Parameters:**
 
-- **graph** : *const [MnaGraph](/docs/api/mna/mna-graph) &*
+- **graph** : *const [PipelineGraph](/docs/api/mna/pipeline-graph) &*
   The graph.
 
 **Returns:**
@@ -57,10 +57,10 @@ Executes the full graph in topological order.
 
 **Parameters:**
 
-- **graph** : *[MnaGraph](/docs/api/mna/mna-graph) &*
+- **graph** : *[PipelineGraph](/docs/api/mna/pipeline-graph) &*
   The graph; parameter bindings and node verification are updated.
 
-- **graph_inputs** : *const MnaValues &*
+- **graph_inputs** : *const PortValues &*
   Named inputs fed into graph-level input ports.
 
 **Returns:**
@@ -75,7 +75,7 @@ Executes only dirty nodes and their downstream dependents.
 
 **Parameters:**
 
-- **graph** : *[MnaGraph](/docs/api/mna/mna-graph) &*
+- **graph** : *[PipelineGraph](/docs/api/mna/pipeline-graph) &*
   The graph.
 
 - **context** : *Context &*
@@ -89,15 +89,15 @@ Executes a single node.
 
 **Parameters:**
 
-- **node** : *const [MnaNode](/docs/api/mna/mna-node) &*
+- **node** : *const [PipelineNode](/docs/api/mna/pipeline-node) &*
   The node.
 
-- **inputs** : *const MnaValues &*
+- **inputs** : *const PortValues &*
   Input values keyed by port name.
 
 **Returns:**
 
-- *MnaValues* — Output values keyed by port name; IPC and Script nodes give "stdout", "stderr" (std::string) and "exit_code" (int, -1 if the program did not run to completion).
+- *PortValues* — Output values keyed by port name; IPC and Script nodes give "stdout", "stderr" (std::string) and "exit_code" (int, -1 if the program did not run to completion).
 
 ---
 
@@ -118,7 +118,7 @@ Wiring the plugins together is up to the host application.
 
 **Parameters:**
 
-- **graph** : *[MnaGraph](/docs/api/mna/mna-graph) &*
+- **graph** : *[PipelineGraph](/docs/api/mna/pipeline-graph) &*
   The pipeline graph.
 
 - **factory** : *const PluginFactory &*

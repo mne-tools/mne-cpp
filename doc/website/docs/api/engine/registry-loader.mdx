@@ -22,10 +22,10 @@ Reads MNA op-schema manifests and feeds them into [`OperationRegistry`](/docs/ap
 ```cpp title="src/examples/ex_mna/main.cpp"
 OperationRegistry& registry = OperationRegistry::instance();
 const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
-registry.register_op_func("ex_constant", [](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+registry.register_op_func("ex_constant", [](const PortValues&, const JSONObject& attrs) -> PortValues {
     return {{"out", attrs["value"].to_double()}};
 });
-registry.register_op_func("ex_affine", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
+registry.register_op_func("ex_affine", [](const PortValues& inputs, const JSONObject& attrs) -> PortValues {
     return {{"out", attrs["gain"].to_double(1.0) * std::any_cast<double>(inputs.at("in")) + attrs["offset"].to_double(0.0)}};
 });
 ```
@@ -102,10 +102,10 @@ MNA library: register operations, build and run a graph, bind parameters and sav
 ````cpp title="src/examples/ex_mna/main.cpp, line 114"
 OperationRegistry& registry = OperationRegistry::instance();
 const int nLoaded = RegistryLoader::load_file(registryFile, registry); // schemas only
-registry.register_op_func("ex_constant", [](const MnaValues&, const JSONObject& attrs) -> MnaValues {
+registry.register_op_func("ex_constant", [](const PortValues&, const JSONObject& attrs) -> PortValues {
     return {{"out", attrs["value"].to_double()}};
 });
-registry.register_op_func("ex_affine", [](const MnaValues& inputs, const JSONObject& attrs) -> MnaValues {
+registry.register_op_func("ex_affine", [](const PortValues& inputs, const JSONObject& attrs) -> PortValues {
     return {{"out", attrs["gain"].to_double(1.0) * std::any_cast<double>(inputs.at("in")) + attrs["offset"].to_double(0.0)}};
 });
 ok &= expect(nLoaded == 2 && registry.has_op("ex_affine") && registry.schema("ex_affine").input_ports.size() == 1 &&

@@ -1,39 +1,39 @@
 ---
-id: mna-graph
-title: "mne::MnaGraph"
-sidebar_label: MnaGraph
+id: pipeline-graph
+title: "mne::PipelineGraph"
+sidebar_label: PipelineGraph
 sidebar_position: 1
 ---
 
-# MnaGraph
+# PipelineGraph
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_graph.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/pipeline_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/pipeline_graph.h)
 
-`#include <mne/mna/mna_graph.h>`
+`#include <mne/mna/pipeline_graph.h>`
 
 ```cpp
-class mne::MnaGraph
+class mne::PipelineGraph
 ```
 
 Directed acyclic graph of processing nodes forming a computational pipeline.
 
-In-memory DAG of [`MnaNode`](/docs/api/mna/mna-node) operations with validation, topological sort and JSON/CBOR persistence.
+In-memory DAG of [`PipelineNode`](/docs/api/mna/pipeline-node) operations with validation, topological sort and JSON/CBOR persistence.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaGraph graph;
-MnaNode source;
+PipelineGraph graph;
+PipelineNode source;
 source.id = "source";
 source.op_type = "ex_constant";
 source.attributes["value"] = 3.0;
-source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
+source.outputs.push_back(port("out", PortDirection::Output)); // name, data kind, direction
 graph.add_node(source);
 
 for (const char* id : {"scale", "shift"}) {
-    MnaNode node;
+    PipelineNode node;
     node.id = id;
     node.op_type = "ex_affine";
-    node.inputs.push_back(port("in", MnaPortDirection::Input));
-    node.outputs.push_back(port("out", MnaPortDirection::Output));
+    node.inputs.push_back(port("in", PortDirection::Input));
+    node.outputs.push_back(port("out", PortDirection::Output));
     graph.add_node(std::move(node));
 }
 graph.node("scale").attributes["gain"] = 2.0;
@@ -49,7 +49,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Parameters:**
 
-- **node** : *[MnaNode](/docs/api/mna/mna-node)*
+- **node** : *[PipelineNode](/docs/api/mna/pipeline-node)*
   The node to append.
 
 ---
@@ -72,7 +72,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *[MnaNode](/docs/api/mna/mna-node) ** — The node, or nullptr if there is none.
+- *[PipelineNode](/docs/api/mna/pipeline-node) ** — The node, or nullptr if there is none.
 
 ---
 
@@ -85,7 +85,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *const [MnaNode](/docs/api/mna/mna-node) ** — The node, or nullptr if there is none.
+- *const [PipelineNode](/docs/api/mna/pipeline-node) ** — The node, or nullptr if there is none.
 
 ---
 
@@ -98,7 +98,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *[MnaNode](/docs/api/mna/mna-node) &* — The node; throws std::out_of_range if there is none.
+- *[PipelineNode](/docs/api/mna/pipeline-node) &* — The node; throws std::out_of_range if there is none.
 
 ---
 
@@ -111,7 +111,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *const [MnaNode](/docs/api/mna/mna-node) &* — The node; throws std::out_of_range if there is none.
+- *const [PipelineNode](/docs/api/mna/pipeline-node) &* — The node; throws std::out_of_range if there is none.
 
 ---
 
@@ -119,7 +119,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *std::vector&lt; [MnaNode](/docs/api/mna/mna-node) &gt; &* — The nodes in insertion order.
+- *std::vector&lt; [PipelineNode](/docs/api/mna/pipeline-node) &gt; &* — The nodes in insertion order.
 
 ---
 
@@ -127,7 +127,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *const std::vector&lt; [MnaNode](/docs/api/mna/mna-node) &gt; &* — The nodes in insertion order.
+- *const std::vector&lt; [PipelineNode](/docs/api/mna/pipeline-node) &gt; &* — The nodes in insertion order.
 
 ---
 
@@ -249,7 +249,7 @@ The operation schemas of the nodes are checked by `GraphExecutor::validate()` in
 
 **Returns:**
 
-- *[MnaGraph](/docs/api/mna/mna-graph)* — The graph.
+- *[PipelineGraph](/docs/api/mna/pipeline-graph)* — The graph.
 
 ---
 
@@ -262,7 +262,7 @@ The operation schemas of the nodes are checked by `GraphExecutor::validate()` in
 
 **Returns:**
 
-- *[MnaGraph](/docs/api/mna/mna-graph)* — The graph.
+- *[PipelineGraph](/docs/api/mna/pipeline-graph)* — The graph.
 
 ---
 
@@ -279,12 +279,12 @@ The operation schemas of the nodes are checked by `GraphExecutor::validate()` in
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
 ````cpp title="src/examples/ex_mna/main.cpp, line 128"
-MnaGraph graph;
-MnaNode source;
+PipelineGraph graph;
+PipelineNode source;
 source.id = "source";
 source.op_type = "ex_constant";
 source.attributes["value"] = 3.0;
-source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
+source.outputs.push_back(port("out", PortDirection::Output)); // name, data kind, direction
 graph.add_node(source);
 ````
 

@@ -8,7 +8,7 @@ sidebar_position: 0
 # MNA Library
 
 **Namespace:** `mne` &nbsp;·&nbsp; **Source:** `src/libs/mne/mna`
-The `mne_mna` library (namespace `mne`) holds the MNA project document — projects, subjects, sessions, recordings, the files they reference and the analysis pipeline as a directed acyclic graph (DAG) of nodes — and reads and writes it as the [MNA project format](/docs/manual/mna-format). `Mna` is the name of the format; its classes keep it. Running a graph is the job of [`mne_engine`](/docs/api/engine/) (`GraphExecutor`, `OperationRegistry`, `OperationSchema`), so tools that only read and write projects link no engine.
+The `mne_mna` library (namespace `mne`) holds the MNA project document — projects, subjects, sessions, recordings, the files they reference and the analysis pipeline as a directed acyclic graph (DAG) of nodes — and reads and writes it as the [MNA project format](/docs/manual/mna-format). `Mna` is the name of the format and stays only on `MnaFile`, which reads and writes it; the document classes are named for what they are (`Project`, `Subject`, `PipelineGraph`, `PipelineNode`, `ParameterTree`). Running a graph is the job of [`mne_engine`](/docs/api/engine/) (`GraphExecutor`, `OperationRegistry`, `OperationSchema`), so tools that only read and write projects link no engine.
 
 ```cmake
 target_link_libraries(my_app PRIVATE mne_mna)
@@ -20,32 +20,32 @@ Dependencies: `mne_base` only. The library and its headers use no Qt.
 
 | Class / Struct | Header | Description |
 |---|---|---|
-| `MnaProject` | `mna/mna_project.h` | Top-level project container with subjects, pipeline, and metadata |
-| `MnaSubject` | `mna/mna_subject.h` | Participant with FreeSurfer anatomy link |
-| `MnaSession` | `mna/mna_session.h` | Measurement session grouping recordings |
-| `MnaRecording` | `mna/mna_recording.h` | Recording run grouping file references |
-| `MnaFileRef` | `mna/mna_file_ref.h` | File reference with role, hash, and optional embedded data |
-| `MnaGraph` | `mna/mna_graph.h` | Computational graph: nodes, ports, connections, validation |
-| `MnaNode` | `mna/mna_node.h` | Processing step with operator type, ports, attributes, and verification |
-| `MnaPort` | `mna/mna_port.h` | Typed input/output slot on a graph node |
-| `MnaParamTree` | `mna/mna_param_tree.h` | Hierarchical parameter store with formula-driven bindings |
-| `MnaParamBinding` | `mna/mna_param_binding.h` | Dynamic parameter binding (target path → expression + trigger) |
-| `MnaVerification` | `mna/mna_verification.h` | Container for verification checks, results, and provenance |
-| `MnaVerificationCheck` | `mna/mna_verification.h` | Declarative pre/post-condition check |
-| `MnaVerificationResult` | `mna/mna_verification.h` | Outcome of evaluating a verification check |
-| `MnaProvenance` | `mna/mna_verification.h` | Inputs, attributes, build and host of a node's last run |
-| `MnaScript` | `mna/mna_script.h` | Inline script definition (Python, shell, R, MATLAB, Julia) |
+| `Project` | `mna/project.h` | Top-level project container with subjects, pipeline, and metadata |
+| `Subject` | `mna/subject.h` | Participant with FreeSurfer anatomy link |
+| `Session` | `mna/session.h` | Measurement session grouping recordings |
+| `Recording` | `mna/recording.h` | Recording run grouping file references |
+| `ProjectFileRef` | `mna/project_file_ref.h` | File reference with role, hash, and optional embedded data |
+| `PipelineGraph` | `mna/pipeline_graph.h` | Computational graph: nodes, ports, connections, validation |
+| `PipelineNode` | `mna/pipeline_node.h` | Processing step with operator type, ports, attributes, and verification |
+| `PipelinePort` | `mna/pipeline_port.h` | Typed input/output slot on a graph node |
+| `ParameterTree` | `mna/parameter_tree.h` | Hierarchical parameter store with formula-driven bindings |
+| `ParameterBinding` | `mna/parameter_binding.h` | Dynamic parameter binding (target path → expression + trigger) |
+| `ProjectVerification` | `mna/project_verification.h` | Container for verification checks, results, and provenance |
+| `ProjectVerificationCheck` | `mna/project_verification.h` | Declarative pre/post-condition check |
+| `ProjectVerificationResult` | `mna/project_verification.h` | Outcome of evaluating a verification check |
+| `Provenance` | `mna/project_verification.h` | Inputs, attributes, build and host of a node's last run |
+| `PipelineScript` | `mna/pipeline_script.h` | Inline script definition (Python, shell, R, MATLAB, Julia) |
 | `MnaFile` | `mna/mna_file.h` | Read/write MNA project files (`.mna` JSON, `.mnx` CBOR) |
 
 ### Types (`mna/mna_types.h`)
 
 | Type | Values |
 |---|---|
-| `MnaFileRole` | `Raw`, `Forward`, `Inverse`, `Covariance`, `SourceEstimate`, `Bem`, `Surface`, `Annotation`, `Digitizer`, `Transform`, `SourceSpace`, `Evoked`, `Custom` |
-| `MnaDataKind` | `FiffRaw`, `Forward`, `Inverse`, `Covariance`, `SourceEstimate`, `Epochs`, `Evoked`, `Matrix`, `Volume`, `Surface`, `Bem`, `Annotation`, `Label`, `RealTimeStream`, `Custom` |
-| `MnaPortDirection` | `Input`, `Output` |
-| `MnaNodeExecMode` | `Batch`, `Stream`, `Ipc`, `Script` |
-| `MnaValues` | `std::map<std::string, std::any, std::less<>>`: runtime port values, read with `std::any_cast` |
+| `ProjectFileRole` | `Raw`, `Forward`, `Inverse`, `Covariance`, `SourceEstimate`, `Bem`, `Surface`, `Annotation`, `Digitizer`, `Transform`, `SourceSpace`, `Evoked`, `Custom` |
+| `PortDataKind` | `FiffRaw`, `Forward`, `Inverse`, `Covariance`, `SourceEstimate`, `Epochs`, `Evoked`, `Matrix`, `Volume`, `Surface`, `Bem`, `Annotation`, `Label`, `RealTimeStream`, `Custom` |
+| `PortDirection` | `Input`, `Output` |
+| `ExecutionMode` | `Batch`, `Stream`, `Ipc`, `Script` |
+| `PortValues` | `std::map<std::string, std::any, std::less<>>`: runtime port values, read with `std::any_cast` |
 
 `to_string(role)`, `file_role_from_string()`, `to_string(kind)`, `data_kind_key(kind)` and `data_kind_from_string()` convert the enumerations to and from their file spellings.
 
@@ -53,14 +53,14 @@ Dependencies: `mne_base` only. The library and its headers use no Qt.
 
 ## Project Model
 
-### MnaProject
+### Project
 
 Top-level container. Holds subjects, the processing pipeline, and project metadata.
 
 ```cpp
-#include <mne/mna/mna_project.h>
+#include <mne/mna/project.h>
 
-mne::MnaProject project;           // mna_version, created and modified are set
+mne::Project project;           // mna_version, created and modified are set
 project.name        = "audvis_dspm";
 project.description = "dSPM source localization";
 ```
@@ -72,21 +72,21 @@ project.description = "dSPM source localization";
 | `mna_version` | `std::string` | MNA schema version (current: `CURRENT_SCHEMA_VERSION`, `"1.0"`) |
 | `created` | `std::optional<UtcTime>` | Creation timestamp |
 | `modified` | `std::optional<UtcTime>` | Last modification timestamp |
-| `subjects` | `std::vector<MnaSubject>` | Subjects in the project |
-| `pipeline` | `std::vector<MnaNode>` | Processing pipeline nodes |
+| `subjects` | `std::vector<Subject>` | Subjects in the project |
+| `pipeline` | `std::vector<PipelineNode>` | Processing pipeline nodes |
 | `extras` | `JSONObject` | Unknown keys, kept for a lossless round trip |
 
 | Method | Description |
 |---|---|
 | `to_json()` / `from_json()` | JSON serialization |
 | `to_cbor()` / `from_cbor()` | CBOR serialization |
-| `read(path)` | Read from `.mna` or `.mnx`; returns `Expected<MnaProject>` |
+| `read(path)` | Read from `.mna` or `.mnx`; returns `Expected<Project>` |
 | `write(path)` | Write to `.mna` or `.mnx`; returns `Expected<void>` |
 
-### MnaSubject
+### Subject
 
 ```cpp
-mne::MnaSubject subject;
+mne::Subject subject;
 subject.id             = "sample";
 subject.freesurfer_dir = "subjects/sample";
 ```
@@ -95,27 +95,27 @@ subject.freesurfer_dir = "subjects/sample";
 |---|---|---|
 | `id` | `std::string` | Subject identifier |
 | `freesurfer_dir` | `std::string` | Relative path to FreeSurfer directory |
-| `sessions` | `std::vector<MnaSession>` | Sessions for this subject |
+| `sessions` | `std::vector<Session>` | Sessions for this subject |
 
-### MnaSession
+### Session
 
 | Member | Type | Description |
 |---|---|---|
 | `id` | `std::string` | Session identifier |
-| `recordings` | `std::vector<MnaRecording>` | Recordings in this session |
+| `recordings` | `std::vector<Recording>` | Recordings in this session |
 
-### MnaRecording
+### Recording
 
 | Member | Type | Description |
 |---|---|---|
 | `id` | `std::string` | Recording identifier |
-| `files` | `std::vector<MnaFileRef>` | Files belonging to this recording |
+| `files` | `std::vector<ProjectFileRef>` | Files belonging to this recording |
 
-### MnaFileRef
+### ProjectFileRef
 
 ```cpp
-mne::MnaFileRef ref;
-ref.role   = mne::MnaFileRole::Raw;
+mne::ProjectFileRef ref;
+ref.role   = mne::ProjectFileRole::Raw;
 ref.path   = "data/sample_audvis_raw.fif";
 ref.format = "fiff";
 if (auto embedded = ref.embed("/data/sample_audvis_raw.fif"); !embedded) {
@@ -125,7 +125,7 @@ if (auto embedded = ref.embed("/data/sample_audvis_raw.fif"); !embedded) {
 
 | Member | Type | Description |
 |---|---|---|
-| `role` | `MnaFileRole` | Semantic role of the file |
+| `role` | `ProjectFileRole` | Semantic role of the file |
 | `path` | `std::string` | Relative POSIX path from project root |
 | `sha256` | `std::string` | SHA-256 hash of file contents |
 | `format` | `std::string` | File format string (e.g., `"fiff"`, `"stc"`, `"mgh"`) |
@@ -142,14 +142,14 @@ if (auto embedded = ref.embed("/data/sample_audvis_raw.fif"); !embedded) {
 
 ## Computational Graph
 
-### MnaGraph
+### PipelineGraph
 
 The graph container manages nodes, ports, connections, and validation:
 
 ```cpp
-#include <mne/mna/mna_graph.h>
+#include <mne/mna/pipeline_graph.h>
 
-mne::MnaGraph graph;
+mne::PipelineGraph graph;
 graph.add_node(read_raw);
 graph.add_node(filter);
 graph.add_node(inverse);
@@ -180,22 +180,22 @@ for (const std::string& error : graph.validate()) {
 
 | Member | Type | Description |
 |---|---|---|
-| `graph_inputs` | `std::vector<MnaPort>` | Named, typed graph-level entry points |
-| `graph_outputs` | `std::vector<MnaPort>` | Named, typed graph-level exit points |
-| `param_tree` | `MnaParamTree` | Hierarchical parameter store |
+| `graph_inputs` | `std::vector<PipelinePort>` | Named, typed graph-level entry points |
+| `graph_outputs` | `std::vector<PipelinePort>` | Named, typed graph-level exit points |
+| `param_tree` | `ParameterTree` | Hierarchical parameter store |
 
-### MnaNode
+### PipelineNode
 
 A single processing step in the graph:
 
 ```cpp
-mne::MnaNode node;
+mne::PipelineNode node;
 node.id         = "filter_01";
 node.op_type    = "dsp.band_pass_filter";
 node.attributes = {{"low_freq", 1.0}, {"high_freq", 40.0}};
-node.inputs.push_back({.name = "raw_input", .data_kind = mne::MnaDataKind::FiffRaw});
-node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::FiffRaw,
-                        .direction = mne::MnaPortDirection::Output});
+node.inputs.push_back({.name = "raw_input", .data_kind = mne::PortDataKind::FiffRaw});
+node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::PortDataKind::FiffRaw,
+                        .direction = mne::PortDirection::Output});
 ```
 
 | Member | Type | Description |
@@ -203,26 +203,26 @@ node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::F
 | `id` | `std::string` | Unique node identifier |
 | `op_type` | `std::string` | Operation type (looked up in `OperationRegistry`) |
 | `attributes` | `JSONObject` | Operation parameters |
-| `inputs` | `std::vector<MnaPort>` | Input ports |
-| `outputs` | `std::vector<MnaPort>` | Output ports |
-| `exec_mode` | `MnaNodeExecMode` | Execution mode (`Batch`, `Stream`, `Ipc`, `Script`) |
+| `inputs` | `std::vector<PipelinePort>` | Input ports |
+| `outputs` | `std::vector<PipelinePort>` | Output ports |
+| `exec_mode` | `ExecutionMode` | Execution mode (`Batch`, `Stream`, `Ipc`, `Script`) |
 | `ipc_command` | `std::string` | External executable (for `Ipc` mode) |
 | `ipc_args` | `StringList` | Command-line arguments with `{{placeholder}}` tokens |
 | `ipc_work_dir` | `std::string` | Working directory for external process |
 | `ipc_transport` | `std::string` | `"stdio"`, `"tcp"`, `"shm"`, `"file"` |
-| `script` | `MnaScript` | Inline source code (for `Script` mode) |
-| `verification` | `MnaVerification` | Pre/post-condition checks and provenance |
+| `script` | `PipelineScript` | Inline source code (for `Script` mode) |
+| `verification` | `ProjectVerification` | Pre/post-condition checks and provenance |
 | `tool_version` | `std::string` | Version of tool that last executed this node |
 | `executed_at` | `std::optional<UtcTime>` | Timestamp of last execution |
 | `dirty` | `bool` | Whether the node needs re-execution |
 
-### MnaPort
+### PipelinePort
 
 | Member | Type | Description |
 |---|---|---|
 | `name` | `std::string` | Port name (unique within a node) |
-| `data_kind` | `MnaDataKind` | Type of data flowing through |
-| `direction` | `MnaPortDirection` | `Input` or `Output` |
+| `data_kind` | `PortDataKind` | Type of data flowing through |
+| `direction` | `PortDirection` | `Input` or `Output` |
 | `source_node_id` | `std::string` | Upstream node ID (input ports only) |
 | `source_port_name` | `std::string` | Upstream output port name |
 | `stream_protocol` | `std::string` | Real-time protocol: `"fiff-rt"`, `"lsl"`, `"tcp"`, `"shm"` |
@@ -235,12 +235,12 @@ node.outputs.push_back({.name = "filtered_raw", .data_kind = mne::MnaDataKind::F
 
 ## Parameters
 
-### MnaParamTree
+### ParameterTree
 
 ```cpp
-#include <mne/mna/mna_param_tree.h>
+#include <mne/mna/parameter_tree.h>
 
-mne::MnaParamTree tree;
+mne::ParameterTree tree;
 tree.set_param("filter_01/low_freq", 1.0);
 tree.set_param("filter_01/high_freq", 40.0);
 
@@ -263,10 +263,10 @@ const bool has = tree.has_param("filter_01/low_freq");            // true
 
 Expressions support numbers, `'text'`, parameter paths, `ref('path')`, `clamp`, `scale`, `threshold`, `lerp`, `+ - * /`, parentheses and comparisons.
 
-### MnaParamBinding
+### ParameterBinding
 
 ```cpp
-mne::MnaParamBinding binding;
+mne::ParameterBinding binding;
 binding.target_path  = "inverse_01/lambda2";
 binding.expression   = "1 / (ref('inverse_01/snr') * ref('inverse_01/snr'))";
 binding.trigger      = "on_change";
@@ -286,11 +286,11 @@ tree.add_binding(binding);
 
 ## Verification and Provenance
 
-### MnaVerification
+### ProjectVerification
 
-Container for verification checks, results (`pre_results`, `post_results`), and provenance attached to each `MnaNode`.
+Container for verification checks, results (`pre_results`, `post_results`), and provenance attached to each `PipelineNode`.
 
-### MnaVerificationCheck
+### ProjectVerificationCheck
 
 Declarative pre- or post-condition evaluated by the executor:
 
@@ -300,24 +300,24 @@ Declarative pre- or post-condition evaluated by the executor:
 | `description` | `std::string` | Human-readable description |
 | `phase` | `std::string` | `"pre"` or `"post"` |
 | `expression` | `std::string` | Evaluable expression |
-| `script` | `MnaScript` | Optional script for complex checks |
+| `script` | `PipelineScript` | Optional script for complex checks |
 | `severity` | `std::string` | `"error"`, `"warning"`, or `"info"` |
 | `on_fail` | `std::string` | Remediation hint |
 
-### MnaVerificationResult
+### ProjectVerificationResult
 
 Outcome of evaluating a single check:
 
 | Member | Type | Description |
 |---|---|---|
-| `check_id` | `std::string` | References `MnaVerificationCheck::id` |
+| `check_id` | `std::string` | References `ProjectVerificationCheck::id` |
 | `passed` | `bool` | Whether the check passed |
 | `severity` | `std::string` | Echoed from the check |
 | `message` | `std::string` | Output or error message |
 | `actual_value` | `JSONValue` | The evaluated expression result |
 | `evaluated_at` | `std::optional<UtcTime>` | When the check was evaluated |
 
-### MnaProvenance
+### Provenance
 
 | Member | Type | Description |
 |---|---|---|
@@ -332,12 +332,12 @@ Outcome of evaluating a single check:
 
 ## Script Support
 
-### MnaScript
+### PipelineScript
 
 Inline code embedded in nodes (for `Script` exec mode) or verification checks:
 
 ```cpp
-mne::MnaScript script;
+mne::PipelineScript script;
 script.language    = "python";
 script.interpreter = "python3";
 script.code        = "import mne\nraw = mne.io.read_raw_fif('{{raw_path}}')\nraw.filter(1, 40)\nraw.save('{{output_path}}')";
@@ -376,7 +376,7 @@ auto cbor = mne::MnaFile::write(*project, "pipeline.mnx");   // compact binary
 
 | Method | Description |
 |---|---|
-| `read(path)` | Read an MNA project from `.mna` (JSON) or `.mnx` (CBOR); returns `Expected<MnaProject>` |
+| `read(path)` | Read an MNA project from `.mna` (JSON) or `.mnx` (CBOR); returns `Expected<Project>` |
 | `write(project, path)` | Write an MNA project to `.mna` or `.mnx`; returns `Expected<void>` |
 | `to_mnx(project)` | The `.mnx` bytes of a project, without writing a file |
 
@@ -386,8 +386,8 @@ auto cbor = mne::MnaFile::write(*project, "pipeline.mnx");   // compact binary
 
 | MNE-CPP (mne_mna) | MNE-Python Equivalent |
 |---|---|
-| `MnaProject` | No direct equivalent (closest: `mne.Report` or BIDS-based project management) |
-| `MnaGraph` / `MnaNode` | No direct equivalent (MNE-Python uses procedural scripting) |
+| `Project` | No direct equivalent (closest: `mne.Report` or BIDS-based project management) |
+| `PipelineGraph` / `PipelineNode` | No direct equivalent (MNE-Python uses procedural scripting) |
 | `MnaFile::read()` / `write()` | No direct equivalent |
 
 The MNA format is unique to MNE-CPP and fills a gap in the MNE ecosystem by providing a declarative, executable project format.

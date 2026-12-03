@@ -102,6 +102,7 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_source_streaming",
           "test_source_token",
@@ -210,6 +211,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_ml_trainer",
+          "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
           "test_mne_channel_selection",
@@ -310,6 +312,7 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_source_streaming",
           "test_source_token",
@@ -418,6 +421,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_ml_trainer",
+          "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
           "test_mne_channel_selection",
@@ -518,6 +522,7 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_source_streaming",
           "test_source_token",
@@ -626,6 +631,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_ml_trainer",
+          "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
           "test_mne_channel_selection",
@@ -726,6 +732,7 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_source_streaming",
           "test_source_token",
@@ -834,6 +841,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_ml_trainer",
+          "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
           "test_mne_channel_selection",
@@ -934,6 +942,7 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_source_streaming",
           "test_source_token",
@@ -1042,6 +1051,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_ml_trainer",
+          "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
           "test_mne_channel_selection",
@@ -1142,6 +1152,7 @@
           "test_mna_file",
           "test_mri_volume",
           "test_nifti_reader",
+          "test_pipeline_graph_execution",
           "test_rap_music_truth",
           "test_source_streaming",
           "test_source_token",
@@ -1250,6 +1261,7 @@
           "test_ml_decoding_spoc",
           "test_ml_decoding_ssd",
           "test_ml_trainer",
+          "test_mna_graph_execution",
           "test_mna_io",
           "test_mna_registry_loader",
           "test_mne_channel_selection",
@@ -7953,43 +7965,6 @@
       ]
     },
     {
-      "name": "test_mna_graph_execution",
-      "cmake": "src/tests/test_mna_graph_execution/CMakeLists.txt",
-      "registration": {
-        "state": "unconditional",
-        "via": "src/tests/CMakeLists.txt",
-        "conditions": [],
-        "early_return_guard": null,
-        "unregistered_reason": null
-      },
-      "add_test_names": [
-        "test_mna_graph_execution"
-      ],
-      "labels": [
-        "unit"
-      ],
-      "timeout": 60,
-      "requirements": [
-        "python"
-      ],
-      "gui": false,
-      "qskip_sites": 2,
-      "spawns_processes": false,
-      "ci_excluded_on": [],
-      "ci": {
-        "macos-26": "run",
-        "macos-26-qt-min": "run",
-        "ubuntu-24.04": "run",
-        "ubuntu-24.04-qt-min": "run",
-        "windows-2025-vs2026": "run",
-        "windows-2025-vs2026-qt-min": "run"
-      },
-      "registry_classes": [
-        "GraphExecutor",
-        "MnaGraph"
-      ]
-    },
-    {
       "name": "test_mna_inverse_pipeline",
       "cmake": "src/tests/test_mna_inverse_pipeline/CMakeLists.txt",
       "registration": {
@@ -8057,23 +8032,23 @@
         "windows-2025-vs2026-qt-min": "run"
       },
       "registry_classes": [
-        "MnaFileRef",
-        "MnaNode",
-        "MnaParamBinding",
-        "MnaParamTree",
-        "MnaPort",
-        "MnaProject",
-        "MnaProvenance",
-        "MnaRecording",
-        "MnaScript",
-        "MnaSession",
-        "MnaSubject",
-        "MnaVerification",
-        "MnaVerificationCheck",
-        "MnaVerificationResult",
         "OperationSchema",
         "OperationSchemaAttribute",
-        "OperationSchemaPort"
+        "OperationSchemaPort",
+        "ParameterBinding",
+        "ParameterTree",
+        "PipelineNode",
+        "PipelinePort",
+        "PipelineScript",
+        "Project",
+        "ProjectFileRef",
+        "ProjectVerification",
+        "ProjectVerificationCheck",
+        "ProjectVerificationResult",
+        "Provenance",
+        "Recording",
+        "Session",
+        "Subject"
       ]
     },
     {
@@ -9587,6 +9562,43 @@
       },
       "registry_classes": [
         "PicardICA"
+      ]
+    },
+    {
+      "name": "test_pipeline_graph_execution",
+      "cmake": "src/tests/test_pipeline_graph_execution/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_pipeline_graph_execution"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [
+        "python"
+      ],
+      "gui": false,
+      "qskip_sites": 2,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "GraphExecutor",
+        "PipelineGraph"
       ]
     },
     {

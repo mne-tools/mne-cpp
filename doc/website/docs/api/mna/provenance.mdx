@@ -1,39 +1,41 @@
 ---
-id: mna-verification-result
-title: "mne::MnaVerificationResult"
-sidebar_label: MnaVerificationResult
-sidebar_position: 22
+id: provenance
+title: "mne::Provenance"
+sidebar_label: Provenance
+sidebar_position: 15
 ---
 
-# MnaVerificationResult
+# Provenance
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_verification.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_verification.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/project_verification.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/project_verification.h)
 
-`#include <mne/mna/mna_verification.h>`
+`#include <mne/mna/project_verification.h>`
 
 ```cpp
-struct mne::MnaVerificationResult
+struct mne::Provenance
 ```
 
-The result of evaluating a single verification check.
+Complete provenance snapshot captured after node execution.
 
-Check evaluation result.
+Records input hashes, resolved parameter values, software versions, and timing.
+
+[`Provenance`](/docs/api/mna/provenance) record for reproducibility.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaVerification& checks = graph.node("shift").verification;
+ProjectVerification& checks = graph.node("shift").verification;
 checks.explanation = "Adds the offset; the result must stay positive.";
-MnaVerificationCheck positive;
+ProjectVerificationCheck positive;
 positive.id = "out_positive";
 positive.description = "Output is positive";
 positive.phase = "post";         // "pre" sees attributes and inputs, "post" also outputs
-positive.expression = "out > 0"; // or MnaScript code whose exit code 0 passes
+positive.expression = "out > 0"; // or PipelineScript code whose exit code 0 passes
 positive.severity = "error";     // a failed "error" check stops the run
 checks.checks.push_back(positive);
 graph.node("source").attributes["value"] = -2.0;
 graph.node("source").dirty = true;
 GraphExecutor::execute_incremental(graph, ctx);
-const MnaVerificationResult& verdict = checks.post_results.front();
-const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
+const ProjectVerificationResult& verdict = checks.post_results.front();
+const Provenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 ```
 
 ---
@@ -44,7 +46,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — The result as a JSON object.
+- *[JSONObject](/docs/api/base/json-object)* — The provenance as a JSON object.
 
 ---
 
@@ -52,7 +54,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[CBORMap](/docs/api/base/cbor-map)* — The result as a CBOR map.
+- *[CBORMap](/docs/api/base/cbor-map)* — The provenance as a CBOR map.
 
 ---
 
@@ -63,11 +65,11 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 **Parameters:**
 
 - **json** : *const [JSONObject](/docs/api/base/json-object) &*
-  A result as written by `to_json()`.
+  A provenance record as written by `to_json()`.
 
 **Returns:**
 
-- *[MnaVerificationResult](/docs/api/mna/mna-verification-result)* — The result.
+- *[Provenance](/docs/api/mna/provenance)* — The provenance.
 
 ---
 
@@ -76,11 +78,11 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 **Parameters:**
 
 - **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
-  A result as written by `to_cbor()`.
+  A provenance record as written by `to_cbor()`.
 
 **Returns:**
 
-- *[MnaVerificationResult](/docs/api/mna/mna-verification-result)* — The result.
+- *[Provenance](/docs/api/mna/provenance)* — The provenance.
 
 ---
 
@@ -96,16 +98,15 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 196"
-graph.node("source").attributes["value"] = -2.0;
+````cpp title="src/examples/ex_mna/main.cpp, line 197"
 graph.node("source").dirty = true;
 GraphExecutor::execute_incremental(graph, ctx);
-const MnaVerificationResult& verdict = checks.post_results.front();
-const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
+const ProjectVerificationResult& verdict = checks.post_results.front();
+const Provenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 // gain is 2 again, so shift::out = 2 * -2 + 0.5 = -3.5 fails the check
 ok &= expect(!verdict.passed && verdict.actual_value == JSONValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
                  provenance.mne_cpp_version == MNE_CPP_VERSION && provenance.input_hashes.contains("in"),
-             "MnaVerification: " + verdict.message);
+             "ProjectVerification: " + verdict.message);
 ````
 
 ## Authors of this file

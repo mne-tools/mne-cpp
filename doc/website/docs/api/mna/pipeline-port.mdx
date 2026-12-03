@@ -1,39 +1,39 @@
 ---
-id: mna-node
-title: "mne::MnaNode"
-sidebar_label: MnaNode
-sidebar_position: 10
+id: pipeline-port
+title: "mne::PipelinePort"
+sidebar_label: PipelinePort
+sidebar_position: 14
 ---
 
-# MnaNode
+# PipelinePort
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_node.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/pipeline_port.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/pipeline_port.h)
 
-`#include <mne/mna/mna_node.h>`
+`#include <mne/mna/pipeline_port.h>`
 
 ```cpp
-struct mne::MnaNode
+struct mne::PipelinePort
 ```
 
-One operation in the computational graph.
+Typed input/output slot on a graph node.
 
-Single executable step in an MNA pipeline graph, with attributes, typed ports, exec mode, verification and provenance.
+Named, typed port on an MNA graph node with upstream link and optional real-time stream binding.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaGraph graph;
-MnaNode source;
+PipelineGraph graph;
+PipelineNode source;
 source.id = "source";
 source.op_type = "ex_constant";
 source.attributes["value"] = 3.0;
-source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
+source.outputs.push_back(port("out", PortDirection::Output)); // name, data kind, direction
 graph.add_node(source);
 
 for (const char* id : {"scale", "shift"}) {
-    MnaNode node;
+    PipelineNode node;
     node.id = id;
     node.op_type = "ex_affine";
-    node.inputs.push_back(port("in", MnaPortDirection::Input));
-    node.outputs.push_back(port("out", MnaPortDirection::Output));
+    node.inputs.push_back(port("in", PortDirection::Input));
+    node.outputs.push_back(port("out", PortDirection::Output));
     graph.add_node(std::move(node));
 }
 graph.node("scale").attributes["gain"] = 2.0;
@@ -49,7 +49,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — The node as a JSON object.
+- *[JSONObject](/docs/api/base/json-object)* — The port as a JSON object.
 
 ---
 
@@ -57,7 +57,7 @@ graph.connect("scale", "out", "shift", "in");
 
 **Returns:**
 
-- *[CBORMap](/docs/api/base/cbor-map)* — The node as a CBOR map.
+- *[CBORMap](/docs/api/base/cbor-map)* — The port as a CBOR map.
 
 ---
 
@@ -68,11 +68,11 @@ graph.connect("scale", "out", "shift", "in");
 **Parameters:**
 
 - **json** : *const [JSONObject](/docs/api/base/json-object) &*
-  A node as written by `to_json()`.
+  A port as written by `to_json()`.
 
 **Returns:**
 
-- *[MnaNode](/docs/api/mna/mna-node)* — The node.
+- *[PipelinePort](/docs/api/mna/pipeline-port)* — The port.
 
 ---
 
@@ -81,11 +81,11 @@ graph.connect("scale", "out", "shift", "in");
 **Parameters:**
 
 - **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
-  A node as written by `to_cbor()`.
+  A port as written by `to_cbor()`.
 
 **Returns:**
 
-- *[MnaNode](/docs/api/mna/mna-node)* — The node.
+- *[PipelinePort](/docs/api/mna/pipeline-port)* — The port.
 
 ---
 
@@ -101,14 +101,15 @@ graph.connect("scale", "out", "shift", "in");
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 128"
-MnaGraph graph;
-MnaNode source;
-source.id = "source";
-source.op_type = "ex_constant";
-source.attributes["value"] = 3.0;
-source.outputs.push_back(port("out", MnaPortDirection::Output)); // name, data kind, direction
-graph.add_node(source);
+````cpp title="src/examples/ex_mna/main.cpp, line 72"
+PipelinePort port(std::string name, PortDirection direction)
+{
+    PipelinePort p;
+    p.name = std::move(name);
+    p.data_kind = PortDataKind::Matrix;
+    p.direction = direction;
+    return p;
+}
 ````
 
 ## Authors of this file

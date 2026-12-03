@@ -3,12 +3,12 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 482,
+    "exported_classes": 481,
     "exported_free_functions": 281,
     "registered_classes": 640,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 150,
+    "registered_header_only": 151,
     "registered_stale": 0,
     "registered_with_test": 531,
     "registered_test_unresolved": 0,
@@ -4058,8 +4058,8 @@
       "name": "ChannelSelection",
       "header": "channels/channel_selection.h",
       "library": "channels",
-      "kind": "exported-class",
-      "exported": true,
+      "kind": "header-only",
+      "exported": false,
       "registered": true,
       "registry_status": "documented",
       "test": "test_channels_layout_selection",
@@ -6936,7 +6936,7 @@
       "exported": true,
       "registered": true,
       "registry_status": "documented",
-      "test": "test_mna_graph_execution",
+      "test": "test_pipeline_graph_execution",
       "test_resolves": true,
       "example": "ex_mna",
       "example_state": "built",
@@ -10354,8 +10354,117 @@
       "exempt_reason": null
     },
     {
-      "name": "MnaFileRef",
-      "header": "mna/mna_file_ref.h",
+      "name": "ParameterBinding",
+      "header": "mna/parameter_binding.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mna/main.cpp#mna_param_tree_binding"
+      ],
+      "api_page": "doc/website/docs/api/mna/parameter-binding.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "ParameterTree",
+      "header": "mna/parameter_tree.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_param_tree_binding"
+      ],
+      "api_page": "doc/website/docs/api/mna/parameter-tree.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PipelineGraph",
+      "header": "mna/pipeline_graph.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_pipeline_graph_execution",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [
+        "ex_mna"
+      ],
+      "snippets": [
+        "ex_mna/main.cpp#mna_graph_build"
+      ],
+      "api_page": "doc/website/docs/api/mna/pipeline-graph.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PipelineNode",
+      "header": "mna/pipeline_node.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mna/main.cpp#mna_graph_build"
+      ],
+      "api_page": "doc/website/docs/api/mna/pipeline-node.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PipelinePort",
+      "header": "mna/pipeline_port.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mna/main.cpp#mna_graph_build"
+      ],
+      "api_page": "doc/website/docs/api/mna/pipeline-port.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "PipelineScript",
+      "header": "mna/pipeline_script.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10369,123 +10478,14 @@
       "snippets": [
         "ex_mna/main.cpp#mna_project_files"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-file-ref.mdx",
+      "api_page": "doc/website/docs/api/mna/pipeline-script.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MnaGraph",
-      "header": "mna/mna_graph.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_graph_execution",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_graph_build"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-graph.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaNode",
-      "header": "mna/mna_node.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mna/main.cpp#mna_graph_build"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-node.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaParamBinding",
-      "header": "mna/mna_param_binding.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mna/main.cpp#mna_param_tree_binding"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-param-binding.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaParamTree",
-      "header": "mna/mna_param_tree.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [
-        "ex_mna"
-      ],
-      "snippets": [
-        "ex_mna/main.cpp#mna_param_tree_binding"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-param-tree.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaPort",
-      "header": "mna/mna_port.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mna/main.cpp#mna_graph_build"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-port.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaProject",
-      "header": "mna/mna_project.h",
+      "name": "Project",
+      "header": "mna/project.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10501,14 +10501,14 @@
       "snippets": [
         "ex_mna/main.cpp#mna_project_save"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-project.mdx",
+      "api_page": "doc/website/docs/api/mna/project.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MnaRecording",
-      "header": "mna/mna_recording.h",
+      "name": "ProjectFileRef",
+      "header": "mna/project_file_ref.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10522,77 +10522,14 @@
       "snippets": [
         "ex_mna/main.cpp#mna_project_files"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-recording.mdx",
+      "api_page": "doc/website/docs/api/mna/project-file-ref.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MnaScript",
-      "header": "mna/mna_script.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mna/main.cpp#mna_project_files"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-script.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaSession",
-      "header": "mna/mna_session.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mna/main.cpp#mna_project_files"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-session.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaSubject",
-      "header": "mna/mna_subject.h",
-      "library": "mna",
-      "kind": "exported-class",
-      "exported": true,
-      "registered": true,
-      "registry_status": "documented",
-      "test": "test_mna_serialization",
-      "test_resolves": true,
-      "example": "ex_mna",
-      "example_state": "built",
-      "including_examples": [],
-      "snippets": [
-        "ex_mna/main.cpp#mna_project_files"
-      ],
-      "api_page": "doc/website/docs/api/mna/mna-subject.mdx",
-      "python_equiv": null,
-      "example_eligible": true,
-      "exempt_reason": null
-    },
-    {
-      "name": "MnaProvenance",
-      "header": "mna/mna_verification.h",
+      "name": "ProjectVerification",
+      "header": "mna/project_verification.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10611,14 +10548,14 @@
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-provenance.mdx",
+      "api_page": "doc/website/docs/api/mna/project-verification.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MnaVerification",
-      "header": "mna/mna_verification.h",
+      "name": "ProjectVerificationCheck",
+      "header": "mna/project_verification.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10637,14 +10574,14 @@
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-verification.mdx",
+      "api_page": "doc/website/docs/api/mna/project-verification-check.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MnaVerificationCheck",
-      "header": "mna/mna_verification.h",
+      "name": "ProjectVerificationResult",
+      "header": "mna/project_verification.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10663,14 +10600,14 @@
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-verification-check.mdx",
+      "api_page": "doc/website/docs/api/mna/project-verification-result.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
     },
     {
-      "name": "MnaVerificationResult",
-      "header": "mna/mna_verification.h",
+      "name": "Provenance",
+      "header": "mna/project_verification.h",
       "library": "mna",
       "kind": "exported-class",
       "exported": true,
@@ -10689,7 +10626,70 @@
         "ex_mna/main.cpp#mna_verification_usage",
         "ex_mna/main.cpp#mna_verification_usage"
       ],
-      "api_page": "doc/website/docs/api/mna/mna-verification-result.mdx",
+      "api_page": "doc/website/docs/api/mna/provenance.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Recording",
+      "header": "mna/recording.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mna/main.cpp#mna_project_files"
+      ],
+      "api_page": "doc/website/docs/api/mna/recording.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Session",
+      "header": "mna/session.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mna/main.cpp#mna_project_files"
+      ],
+      "api_page": "doc/website/docs/api/mna/session.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "Subject",
+      "header": "mna/subject.h",
+      "library": "mna",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_mna_serialization",
+      "test_resolves": true,
+      "example": "ex_mna",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_mna/main.cpp#mna_project_files"
+      ],
+      "api_page": "doc/website/docs/api/mna/subject.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

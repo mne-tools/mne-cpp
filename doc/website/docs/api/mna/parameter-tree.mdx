@@ -1,18 +1,18 @@
 ---
-id: mna-param-tree
-title: "mne::MnaParamTree"
-sidebar_label: MnaParamTree
+id: parameter-tree
+title: "mne::ParameterTree"
+sidebar_label: ParameterTree
 sidebar_position: 6
 ---
 
-# MnaParamTree
+# ParameterTree
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_param_tree.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_param_tree.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/parameter_tree.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/parameter_tree.h)
 
-`#include <mne/mna/mna_param_tree.h>`
+`#include <mne/mna/parameter_tree.h>`
 
 ```cpp
-class mne::MnaParamTree
+class mne::ParameterTree
 ```
 
 Hierarchical parameter store keyed by "nodeId/attrKey" paths, with bindings that recompute parameters from formulas.
@@ -23,7 +23,7 @@ Path-keyed parameter store with formula-driven dynamic bindings.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
 graph.param_tree.set_param("shift/offset", 0.5);
-MnaParamBinding binding;
+ParameterBinding binding;
 binding.target_path = "scale/gain";
 binding.expression = "clamp(ref('source::out') * 2, 0, 5)"; // evaluated against node results
 binding.trigger = "on_change";
@@ -84,7 +84,7 @@ graph.param_tree.add_binding(binding);
 
 **Parameters:**
 
-- **binding** : *const [MnaParamBinding](/docs/api/mna/mna-param-binding) &*
+- **binding** : *const [ParameterBinding](/docs/api/mna/parameter-binding) &*
   A binding; replaces the binding of the same target.
 
 ---
@@ -102,7 +102,7 @@ graph.param_tree.add_binding(binding);
 
 **Returns:**
 
-- *std::vector&lt; [MnaParamBinding](/docs/api/mna/mna-param-binding) &gt;* — The bindings, ordered by target path.
+- *std::vector&lt; [ParameterBinding](/docs/api/mna/parameter-binding) &gt;* — The bindings, ordered by target path.
 
 ---
 
@@ -169,7 +169,7 @@ Evaluates every binding that is not "manual" and stores the new values.
 
 **Returns:**
 
-- *[MnaParamTree](/docs/api/mna/mna-param-tree)* — The tree.
+- *[ParameterTree](/docs/api/mna/parameter-tree)* — The tree.
 
 ---
 

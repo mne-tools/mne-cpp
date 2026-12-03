@@ -1,18 +1,18 @@
 ---
-id: mna-file-ref
-title: "mne::MnaFileRef"
-sidebar_label: MnaFileRef
+id: project-file-ref
+title: "mne::ProjectFileRef"
+sidebar_label: ProjectFileRef
 sidebar_position: 9
 ---
 
-# MnaFileRef
+# ProjectFileRef
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_file_ref.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_file_ref.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/project_file_ref.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/project_file_ref.h)
 
-`#include <mne/mna/mna_file_ref.h>`
+`#include <mne/mna/project_file_ref.h>`
 
 ```cpp
-struct mne::MnaFileRef
+struct mne::ProjectFileRef
 ```
 
 Reference to a file inside an MNA project, optionally with its content embedded.
@@ -20,21 +20,21 @@ Reference to a file inside an MNA project, optionally with its content embedded.
 Embedded data is base64 text in .mna (JSON) files and a byte string in .mnx (CBOR) files.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaFileRef raw;
-raw.role = MnaFileRole::Raw;
+ProjectFileRef raw;
+raw.role = ProjectFileRole::Raw;
 raw.path = "sub-01/ses-01/meg/sample_audvis_raw.fif"; // relative POSIX path
 raw.format = "fiff";
-MnaRecording recording;
+Recording recording;
 recording.id = "run-01";
 recording.files.push_back(raw);
-MnaSession session;
+Session session;
 session.id = "ses-01";
 session.recordings.push_back(recording);
-MnaSubject subject;
+Subject subject;
 subject.id = "sub-01";
 subject.freesurfer_dir = "subjects/sample";
 subject.sessions.push_back(session);
-MnaScript report; // a script node: inline code run by an interpreter
+PipelineScript report; // a script node: inline code run by an interpreter
 report.language = "python";
 report.code = "print({{in}})";
 ```
@@ -100,7 +100,7 @@ Writes the embedded data to a file and turns this into a reference to it: clears
 
 **Returns:**
 
-- *[MnaFileRef](/docs/api/mna/mna-file-ref)* — The reference.
+- *[ProjectFileRef](/docs/api/mna/project-file-ref)* — The reference.
 
 ---
 
@@ -113,7 +113,7 @@ Writes the embedded data to a file and turns this into a reference to it: clears
 
 **Returns:**
 
-- *[MnaFileRef](/docs/api/mna/mna-file-ref)* — The reference.
+- *[ProjectFileRef](/docs/api/mna/project-file-ref)* — The reference.
 
 ---
 
@@ -130,17 +130,17 @@ Writes the embedded data to a file and turns this into a reference to it: clears
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
 ````cpp title="src/examples/ex_mna/main.cpp, line 208"
-MnaFileRef raw;
-raw.role = MnaFileRole::Raw;
+ProjectFileRef raw;
+raw.role = ProjectFileRole::Raw;
 raw.path = "sub-01/ses-01/meg/sample_audvis_raw.fif"; // relative POSIX path
 raw.format = "fiff";
-MnaRecording recording;
+Recording recording;
 recording.id = "run-01";
 recording.files.push_back(raw);
-MnaSession session;
+Session session;
 session.id = "ses-01";
 session.recordings.push_back(recording);
-MnaSubject subject;
+Subject subject;
 subject.id = "sub-01";
 subject.freesurfer_dir = "subjects/sample";
 subject.sessions.push_back(session);

@@ -125,7 +125,7 @@ Reads the requested range and applies the inverse operator with nave = 1. Equiva
 [Evoked](/docs/api/core/evoked) apply_forward(const [Forward](/docs/api/fwd/forward) & fwd, const [SourceEstimate](/docs/api/inv/source-estimate) & stc, const [Info](/docs/api/core/info) & info);
 ```
 
-Project a source estimate to the sensors, as `mne.apply_forward`.
+[`Project`](/docs/api/mna/project) a source estimate to the sensors, as `mne.apply_forward`.
 
 A free-orientation forward is first converted to fixed orientation along the (patch-averaged) cortical normals. The source estimate rows are matched to forward columns by vertex number per hemisphere (`stc.nVerticesLh` splits lh and rh); a vertex the forward lacks is an error. A forward without source spaces is used column by column. The evoked carries the forward's channels taken from `info`.
 

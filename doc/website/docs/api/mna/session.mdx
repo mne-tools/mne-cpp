@@ -1,38 +1,38 @@
 ---
-id: mna-subject
-title: "mne::MnaSubject"
-sidebar_label: MnaSubject
-sidebar_position: 19
+id: session
+title: "mne::Session"
+sidebar_label: Session
+sidebar_position: 18
 ---
 
-# MnaSubject
+# Session
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_subject.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_subject.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/session.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/session.h)
 
-`#include <mne/mna/mna_subject.h>`
+`#include <mne/mna/session.h>`
 
 ```cpp
-struct mne::MnaSubject
+struct mne::Session
 ```
 
-One participant in an MNA project with sessions and a link to the FreeSurfer anatomy.
+Recordings of one experimental session of a subject.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaFileRef raw;
-raw.role = MnaFileRole::Raw;
+ProjectFileRef raw;
+raw.role = ProjectFileRole::Raw;
 raw.path = "sub-01/ses-01/meg/sample_audvis_raw.fif"; // relative POSIX path
 raw.format = "fiff";
-MnaRecording recording;
+Recording recording;
 recording.id = "run-01";
 recording.files.push_back(raw);
-MnaSession session;
+Session session;
 session.id = "ses-01";
 session.recordings.push_back(recording);
-MnaSubject subject;
+Subject subject;
 subject.id = "sub-01";
 subject.freesurfer_dir = "subjects/sample";
 subject.sessions.push_back(session);
-MnaScript report; // a script node: inline code run by an interpreter
+PipelineScript report; // a script node: inline code run by an interpreter
 report.language = "python";
 report.code = "print({{in}})";
 ```
@@ -45,7 +45,7 @@ report.code = "print({{in}})";
 
 **Returns:**
 
-- *[JSONObject](/docs/api/base/json-object)* — The subject as a JSON object.
+- *[JSONObject](/docs/api/base/json-object)* — The session as a JSON object.
 
 ---
 
@@ -53,7 +53,7 @@ report.code = "print({{in}})";
 
 **Returns:**
 
-- *[CBORMap](/docs/api/base/cbor-map)* — The subject as a CBOR map.
+- *[CBORMap](/docs/api/base/cbor-map)* — The session as a CBOR map.
 
 ---
 
@@ -64,11 +64,11 @@ report.code = "print({{in}})";
 **Parameters:**
 
 - **json** : *const [JSONObject](/docs/api/base/json-object) &*
-  A subject as written by `to_json()`.
+  A session as written by `to_json()`.
 
 **Returns:**
 
-- *[MnaSubject](/docs/api/mna/mna-subject)* — The subject.
+- *[Session](/docs/api/mna/session)* — The session.
 
 ---
 
@@ -77,11 +77,11 @@ report.code = "print({{in}})";
 **Parameters:**
 
 - **cbor** : *const [CBORMap](/docs/api/base/cbor-map) &*
-  A subject as written by `to_cbor()`.
+  A session as written by `to_cbor()`.
 
 **Returns:**
 
-- *[MnaSubject](/docs/api/mna/mna-subject)* — The subject.
+- *[Session](/docs/api/mna/session)* — The session.
 
 ---
 
@@ -97,15 +97,18 @@ report.code = "print({{in}})";
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
-````cpp title="src/examples/ex_mna/main.cpp, line 215"
-MnaSession session;
+````cpp title="src/examples/ex_mna/main.cpp, line 212"
+Recording recording;
+recording.id = "run-01";
+recording.files.push_back(raw);
+Session session;
 session.id = "ses-01";
 session.recordings.push_back(recording);
-MnaSubject subject;
+Subject subject;
 subject.id = "sub-01";
 subject.freesurfer_dir = "subjects/sample";
 subject.sessions.push_back(session);
-MnaScript report; // a script node: inline code run by an interpreter
+PipelineScript report; // a script node: inline code run by an interpreter
 report.language = "python";
 report.code = "print({{in}})";
 ````

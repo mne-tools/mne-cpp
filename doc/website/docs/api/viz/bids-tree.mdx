@@ -30,7 +30,7 @@ Appends a subject.
 **Parameters:**
 
 - **name** : *std::string_view*
-  Subject name; the BIDS prefix is added.
+  [`Subject`](/docs/api/mna/subject) name; the BIDS prefix is added.
 
 **Returns:**
 
@@ -47,10 +47,10 @@ With several such subjects they are renamed by appending 1, 2, ... so that they 
 **Parameters:**
 
 - **subject** : *std::string_view*
-  Subject name as displayed.
+  [`Subject`](/docs/api/mna/subject) name as displayed.
 
 - **session** : *std::string_view*
-  Session name; the BIDS prefix is added.
+  [`Session`](/docs/api/mna/session) name; the BIDS prefix is added.
 
 **Returns:**
 
@@ -68,7 +68,7 @@ Adds a session to a subject.
   The subject.
 
 - **session** : *std::string_view*
-  Session name; the BIDS prefix is added.
+  [`Session`](/docs/api/mna/session) name; the BIDS prefix is added.
 
 **Returns:**
 

@@ -1,38 +1,38 @@
 ---
-id: mna-script
-title: "mne::MnaScript"
-sidebar_label: MnaScript
+id: pipeline-script
+title: "mne::PipelineScript"
+sidebar_label: PipelineScript
 sidebar_position: 17
 ---
 
-# MnaScript
+# PipelineScript
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_script.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_script.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/pipeline_script.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/pipeline_script.h)
 
-`#include <mne/mna/mna_script.h>`
+`#include <mne/mna/pipeline_script.h>`
 
 ```cpp
-struct mne::MnaScript
+struct mne::PipelineScript
 ```
 
-Inline interpreter-launched source code carried by a Script-mode [`MnaNode`](/docs/api/mna/mna-node).
+Inline interpreter-launched source code carried by a Script-mode [`PipelineNode`](/docs/api/mna/pipeline-node).
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaFileRef raw;
-raw.role = MnaFileRole::Raw;
+ProjectFileRef raw;
+raw.role = ProjectFileRole::Raw;
 raw.path = "sub-01/ses-01/meg/sample_audvis_raw.fif"; // relative POSIX path
 raw.format = "fiff";
-MnaRecording recording;
+Recording recording;
 recording.id = "run-01";
 recording.files.push_back(raw);
-MnaSession session;
+Session session;
 session.id = "ses-01";
 session.recordings.push_back(recording);
-MnaSubject subject;
+Subject subject;
 subject.id = "sub-01";
 subject.freesurfer_dir = "subjects/sample";
 subject.sessions.push_back(session);
-MnaScript report; // a script node: inline code run by an interpreter
+PipelineScript report; // a script node: inline code run by an interpreter
 report.language = "python";
 report.code = "print({{in}})";
 ```
@@ -68,7 +68,7 @@ report.code = "print({{in}})";
 
 **Returns:**
 
-- *[MnaScript](/docs/api/mna/mna-script)* — The script.
+- *[PipelineScript](/docs/api/mna/pipeline-script)* — The script.
 
 ---
 
@@ -81,7 +81,7 @@ report.code = "print({{in}})";
 
 **Returns:**
 
-- *[MnaScript](/docs/api/mna/mna-script)* — The script.
+- *[PipelineScript](/docs/api/mna/pipeline-script)* — The script.
 
 ---
 
@@ -101,14 +101,14 @@ MNA library: register operations, build and run a graph, bind parameters and sav
 positive.id = "out_positive";
 positive.description = "Output is positive";
 positive.phase = "post";         // "pre" sees attributes and inputs, "post" also outputs
-positive.expression = "out > 0"; // or MnaScript code whose exit code 0 passes
+positive.expression = "out > 0"; // or PipelineScript code whose exit code 0 passes
 positive.severity = "error";     // a failed "error" check stops the run
 checks.checks.push_back(positive);
 graph.node("source").attributes["value"] = -2.0;
 graph.node("source").dirty = true;
 GraphExecutor::execute_incremental(graph, ctx);
-const MnaVerificationResult& verdict = checks.post_results.front();
-const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
+const ProjectVerificationResult& verdict = checks.post_results.front();
+const Provenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 // gain is 2 again, so shift::out = 2 * -2 + 0.5 = -3.5 fails the check
 ok &= expect(!verdict.passed && verdict.actual_value == JSONValue(false) && ctx.aborted_node == "shift" && number(ctx.results, "shift::out") == -3.5 &&
 ````

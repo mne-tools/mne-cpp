@@ -17,7 +17,7 @@ class mne::viz::BIDSPanel
 
 Tool panel of a BIDS browser: the subjects, sessions, data-type folders and data items of a [`BIDSTree`](/docs/api/viz/bids-tree) as an item tree, with actions to add subjects and sessions, rename, move and remove nodes.
 
-The panel shows a copy of the tree, which its owner hands over with `set_bids_tree()` after every change. Selecting a node and the actions report through the callbacks with [`BIDSTree`](/docs/api/viz/bids-tree) node ids; the owner edits its tree and hands it over again. Without a callback for an action the panel edits its own copy instead. "Add Subject" adds a subject called as the name field, "Add Session" adds such a session to the subject of the selected node, "Rename" renames the selected node. Sessions move to another subject and functional, anatomical and behavioral data to another session with "Move". "Remove" removes the selected node; Delete in the tree does so for all nodes but subjects.
+The panel shows a copy of the tree, which its owner hands over with `set_bids_tree()` after every change. Selecting a node and the actions report through the callbacks with [`BIDSTree`](/docs/api/viz/bids-tree) node ids; the owner edits its tree and hands it over again. Without a callback for an action the panel edits its own copy instead. "Add [Subject](/docs/api/mna/subject)" adds a subject called as the name field, "Add [Session](/docs/api/mna/session)" adds such a session to the subject of the selected node, "Rename" renames the selected node. Sessions move to another subject and functional, anatomical and behavioral data to another session with "Move". "Remove" removes the selected node; Delete in the tree does so for all nodes but subjects.
 
 ### Inheritance
 

@@ -22,15 +22,15 @@ Files of another major schema version are rejected.
 Reader and writer for .mna (JSON) and .mnx (CBOR) project containers.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaProject project;
+Project project;
 project.name = "ex_mna";
 project.subjects.push_back(subject);
 project.pipeline = graph.nodes();
 const std::filesystem::path jsonPath = dir / "pipeline.mna"; // UTF-8 JSON
 const std::filesystem::path cborPath = dir / "pipeline.mnx"; // CBOR with an "MNX1" magic
 const bool saved = project.write(jsonPath) && project.write(cborPath);
-const Expected<MnaProject> fromJson = MnaProject::read(jsonPath); // or why it cannot be read
-const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
+const Expected<Project> fromJson = Project::read(jsonPath); // or why it cannot be read
+const Expected<Project> fromCbor = Project::read(cborPath);
 ```
 
 ---
@@ -46,7 +46,7 @@ const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [MnaProject](/docs/api/mna/mna-project) &gt;* — The project, or why it cannot be read.
+- *[Expected](/docs/api/base/expected)&lt; [Project](/docs/api/mna/project) &gt;* — The project, or why it cannot be read.
 
 ---
 
@@ -54,7 +54,7 @@ const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
 
 **Parameters:**
 
-- **project** : *const [MnaProject](/docs/api/mna/mna-project) &*
+- **project** : *const [Project](/docs/api/mna/project) &*
   The project.
 
 - **path** : *const std::filesystem::path &*
@@ -70,7 +70,7 @@ const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
 
 **Parameters:**
 
-- **project** : *const [MnaProject](/docs/api/mna/mna-project) &*
+- **project** : *const [Project](/docs/api/mna/project) &*
   The project.
 
 **Returns:**

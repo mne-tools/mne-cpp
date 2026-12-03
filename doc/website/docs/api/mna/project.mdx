@@ -1,18 +1,18 @@
 ---
-id: mna-project
-title: "mne::MnaProject"
-sidebar_label: MnaProject
+id: project
+title: "mne::Project"
+sidebar_label: Project
 sidebar_position: 7
 ---
 
-# MnaProject
+# Project
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_project.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_project.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/project.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/project.h)
 
-`#include <mne/mna/mna_project.h>`
+`#include <mne/mna/project.h>`
 
 ```cpp
-class mne::MnaProject
+class mne::Project
 ```
 
 Top-level MNA project container.
@@ -20,22 +20,22 @@ Top-level MNA project container.
 Holds subjects, pipeline steps, and project metadata.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaProject project;
+Project project;
 project.name = "ex_mna";
 project.subjects.push_back(subject);
 project.pipeline = graph.nodes();
 const std::filesystem::path jsonPath = dir / "pipeline.mna"; // UTF-8 JSON
 const std::filesystem::path cborPath = dir / "pipeline.mnx"; // CBOR with an "MNX1" magic
 const bool saved = project.write(jsonPath) && project.write(cborPath);
-const Expected<MnaProject> fromJson = MnaProject::read(jsonPath); // or why it cannot be read
-const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
+const Expected<Project> fromJson = Project::read(jsonPath); // or why it cannot be read
+const Expected<Project> fromCbor = Project::read(cborPath);
 ```
 
 ---
 
 ## Public Methods
 
-### MnaProject()
+### Project()
 
 Creates an empty project of the current schema version, created and modified now.
 
@@ -81,7 +81,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Returns:**
 
-- *[MnaProject](/docs/api/mna/mna-project)* — The project; unknown keys go to extras.
+- *[Project](/docs/api/mna/project)* — The project; unknown keys go to extras.
 
 ---
 
@@ -94,7 +94,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Returns:**
 
-- *[MnaProject](/docs/api/mna/mna-project)* — The project; unknown keys go to extras.
+- *[Project](/docs/api/mna/project)* — The project; unknown keys go to extras.
 
 ---
 
@@ -107,7 +107,7 @@ Creates an empty project of the current schema version, created and modified now
 
 **Returns:**
 
-- *[Expected](/docs/api/base/expected)&lt; [MnaProject](/docs/api/mna/mna-project) &gt;* — The project, or why it cannot be read. Delegates to [`MnaFile`](/docs/api/mna/mna-file).
+- *[Expected](/docs/api/base/expected)&lt; [Project](/docs/api/mna/project) &gt;* — The project, or why it cannot be read. Delegates to [`MnaFile`](/docs/api/mna/mna-file).
 
 ---
 
@@ -124,15 +124,15 @@ Creates an empty project of the current schema version, created and modified now
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
 ````cpp title="src/examples/ex_mna/main.cpp, line 228"
-MnaProject project;
+Project project;
 project.name = "ex_mna";
 project.subjects.push_back(subject);
 project.pipeline = graph.nodes();
 const std::filesystem::path jsonPath = dir / "pipeline.mna"; // UTF-8 JSON
 const std::filesystem::path cborPath = dir / "pipeline.mnx"; // CBOR with an "MNX1" magic
 const bool saved = project.write(jsonPath) && project.write(cborPath);
-const Expected<MnaProject> fromJson = MnaProject::read(jsonPath); // or why it cannot be read
-const Expected<MnaProject> fromCbor = MnaProject::read(cborPath);
+const Expected<Project> fromJson = Project::read(jsonPath); // or why it cannot be read
+const Expected<Project> fromCbor = Project::read(cborPath);
 ok &= expect(saved && fromJson && fromCbor && fromJson->name == "ex_mna" && fromCbor->subjects.size() == 1 &&
                  fromCbor->subjects[0].sessions[0].recordings[0].files[0].path == raw.path &&
                  fromJson->pipeline[2].verification.post_results.front().message == verdict.message && report.language == "python" &&

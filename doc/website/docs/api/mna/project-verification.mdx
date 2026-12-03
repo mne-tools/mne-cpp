@@ -1,41 +1,41 @@
 ---
-id: mna-verification
-title: "mne::MnaVerification"
-sidebar_label: MnaVerification
+id: project-verification
+title: "mne::ProjectVerification"
+sidebar_label: ProjectVerification
 sidebar_position: 20
 ---
 
-# MnaVerification
+# ProjectVerification
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_verification.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_verification.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/project_verification.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/project_verification.h)
 
-`#include <mne/mna/mna_verification.h>`
+`#include <mne/mna/project_verification.h>`
 
 ```cpp
-struct mne::MnaVerification
+struct mne::ProjectVerification
 ```
 
-Top-level verification container attached to each [`MnaNode`](/docs/api/mna/mna-node).
+Top-level verification container attached to each [`PipelineNode`](/docs/api/mna/pipeline-node).
 
 Combines human-readable explanation, declarative checks, evaluation results, and a complete provenance snapshot.
 
 Verification, explanation, and provenance for a graph node.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
-MnaVerification& checks = graph.node("shift").verification;
+ProjectVerification& checks = graph.node("shift").verification;
 checks.explanation = "Adds the offset; the result must stay positive.";
-MnaVerificationCheck positive;
+ProjectVerificationCheck positive;
 positive.id = "out_positive";
 positive.description = "Output is positive";
 positive.phase = "post";         // "pre" sees attributes and inputs, "post" also outputs
-positive.expression = "out > 0"; // or MnaScript code whose exit code 0 passes
+positive.expression = "out > 0"; // or PipelineScript code whose exit code 0 passes
 positive.severity = "error";     // a failed "error" check stops the run
 checks.checks.push_back(positive);
 graph.node("source").attributes["value"] = -2.0;
 graph.node("source").dirty = true;
 GraphExecutor::execute_incremental(graph, ctx);
-const MnaVerificationResult& verdict = checks.post_results.front();
-const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
+const ProjectVerificationResult& verdict = checks.post_results.front();
+const Provenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 ```
 
 ---
@@ -69,7 +69,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[MnaVerification](/docs/api/mna/mna-verification)* — The verification.
+- *[ProjectVerification](/docs/api/mna/project-verification)* — The verification.
 
 ---
 
@@ -82,7 +82,7 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 
 **Returns:**
 
-- *[MnaVerification](/docs/api/mna/mna-verification)* — The verification.
+- *[ProjectVerification](/docs/api/mna/project-verification)* — The verification.
 
 ---
 
@@ -99,20 +99,20 @@ const MnaProvenance& provenance = checks.provenance; // versions, host, input SH
 MNA library: register operations, build and run a graph, bind parameters and save a project.
 
 ````cpp title="src/examples/ex_mna/main.cpp, line 187"
-MnaVerification& checks = graph.node("shift").verification;
+ProjectVerification& checks = graph.node("shift").verification;
 checks.explanation = "Adds the offset; the result must stay positive.";
-MnaVerificationCheck positive;
+ProjectVerificationCheck positive;
 positive.id = "out_positive";
 positive.description = "Output is positive";
 positive.phase = "post";         // "pre" sees attributes and inputs, "post" also outputs
-positive.expression = "out > 0"; // or MnaScript code whose exit code 0 passes
+positive.expression = "out > 0"; // or PipelineScript code whose exit code 0 passes
 positive.severity = "error";     // a failed "error" check stops the run
 checks.checks.push_back(positive);
 graph.node("source").attributes["value"] = -2.0;
 graph.node("source").dirty = true;
 GraphExecutor::execute_incremental(graph, ctx);
-const MnaVerificationResult& verdict = checks.post_results.front();
-const MnaProvenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
+const ProjectVerificationResult& verdict = checks.post_results.front();
+const Provenance& provenance = checks.provenance; // versions, host, input SHA-256, timing
 ````
 
 ## Authors of this file

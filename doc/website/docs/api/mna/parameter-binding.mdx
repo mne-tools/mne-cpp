@@ -1,27 +1,27 @@
 ---
-id: mna-param-binding
-title: "mne::MnaParamBinding"
-sidebar_label: MnaParamBinding
+id: parameter-binding
+title: "mne::ParameterBinding"
+sidebar_label: ParameterBinding
 sidebar_position: 13
 ---
 
-# MnaParamBinding
+# ParameterBinding
 
-**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/mna_param_binding.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/mna_param_binding.h)
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** MNA Library &nbsp;·&nbsp; **Source:** [`mna/parameter_binding.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/mna/parameter_binding.h)
 
-`#include <mne/mna/mna_param_binding.h>`
+`#include <mne/mna/parameter_binding.h>`
 
 ```cpp
-struct mne::MnaParamBinding
+struct mne::ParameterBinding
 ```
 
-Formula that recomputes one parameter of an [`MnaParamTree`](/docs/api/mna/mna-param-tree).
+Formula that recomputes one parameter of an [`ParameterTree`](/docs/api/mna/parameter-tree).
 
 Dynamic parameter binding for the MNA parameter tree.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
 graph.param_tree.set_param("shift/offset", 0.5);
-MnaParamBinding binding;
+ParameterBinding binding;
 binding.target_path = "scale/gain";
 binding.expression = "clamp(ref('source::out') * 2, 0, 5)"; // evaluated against node results
 binding.trigger = "on_change";
@@ -59,7 +59,7 @@ graph.param_tree.add_binding(binding);
 
 **Returns:**
 
-- *[MnaParamBinding](/docs/api/mna/mna-param-binding)* — The binding.
+- *[ParameterBinding](/docs/api/mna/parameter-binding)* — The binding.
 
 ---
 
@@ -72,7 +72,7 @@ graph.param_tree.add_binding(binding);
 
 **Returns:**
 
-- *[MnaParamBinding](/docs/api/mna/mna-param-binding)* — The binding.
+- *[ParameterBinding](/docs/api/mna/parameter-binding)* — The binding.
 
 ---
 
@@ -90,7 +90,7 @@ MNA library: register operations, build and run a graph, bind parameters and sav
 
 ````cpp title="src/examples/ex_mna/main.cpp, line 163"
 graph.param_tree.set_param("shift/offset", 0.5);
-MnaParamBinding binding;
+ParameterBinding binding;
 binding.target_path = "scale/gain";
 binding.expression = "clamp(ref('source::out') * 2, 0, 5)"; // evaluated against node results
 binding.trigger = "on_change";

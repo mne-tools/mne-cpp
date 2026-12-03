@@ -19,7 +19,7 @@ struct mne::OperationSchemaAttribute
 
 ```cpp title="src/examples/ex_mna/main.cpp"
 const StringList problems = registry.schema("ex_affine").validate(graph.node("scale"));
-MnaNode unset = graph.node("source");
+PipelineNode unset = graph.node("source");
 unset.attributes.clear(); // "value" is required
 const StringList unsetProblems = registry.schema("ex_constant").validate(unset);
 const OperationSchemaPort& affineIn = registry.schema("ex_affine").input_ports.front();       // "in", Matrix, required
