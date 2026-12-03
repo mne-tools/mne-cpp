@@ -101,3 +101,6 @@ endif()
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/MnePrecompiledHeaders.cmake)
 mne_precompile_headers(${CMAKE_CURRENT_SOURCE_DIR})
+
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/MneHeaderCheck.cmake)
+mne_add_header_check(${CMAKE_CURRENT_SOURCE_DIR})

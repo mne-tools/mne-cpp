@@ -241,10 +241,26 @@ jobs:
         if [ "${{ inputs.with_code_coverage }}" = "true" ]; then
           COV_FLAG="-DWITH_CODE_COV=ON"
         fi
-        # Without precompiled headers here, a missing #include still fails one job.
+        # Without precompiled headers here, a missing #include still fails one job; the same job compiles every
+        # public header and every access header of the libraries on its own (MNE_HEADER_CHECK, T11.3).
         PCH_FLAG="-DMNE_PRECOMPILED_HEADERS=${{ inputs.qt_version == 'min' && 'OFF' || 'ON' }}"
-        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON ${COV_FLAG} ${PCH_FLAG}
+        HEADER_CHECK_FLAG="-DMNE_HEADER_CHECK=${{ inputs.qt_version == 'min' && 'ON' || 'OFF' }}"
+        cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DMNE_WARNINGS_AS_ERRORS=ON ${COV_FLAG} \
+              ${PCH_FLAG} ${HEADER_CHECK_FLAG}
         cmake --build build -j "$(nproc)"
+
+    # MNE-CPP headers and lines each access header pulls in may only fall (scripts/quality/access_header_policy.json);
+    # the seconds are information.
+    - name: Access header cost (Linux, min Qt)
+      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'min'
+      run: python3 scripts/quality/measure_access_headers.py -p build --check --write-report
+
+    - name: Upload the access header cost
+      if: matrix.os == 'ubuntu-24.04' && inputs.qt_version == 'min'
+      uses: actions/upload-artifact@v7
+      with:
+        name: access-header-cost
+        path: doc/release/*/access-header-cost.*
 
     # The SBOM with the versions this build actually used (Qt, Eigen, zlib, compiler), next to the pinned one.
     - name: SBOM of the build

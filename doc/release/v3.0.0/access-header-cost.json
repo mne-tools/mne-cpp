@@ -1,0 +1,216 @@
+{
+  "platform": "Darwin arm64",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+  "repeat": 3,
+  "load": "3.8, 9.0, 10.1",
+  "libraries": [
+    {
+      "library": "mne_acq",
+      "header": "mne/acq/acq.h",
+      "mne_headers": 19,
+      "mne_lines": 1361,
+      "total_lines": 58087,
+      "seconds": 0.5
+    },
+    {
+      "library": "mne_acq_fiff",
+      "header": "mne/acq/fiff/acq_fiff.h",
+      "mne_headers": 36,
+      "mne_lines": 2179,
+      "total_lines": 122508,
+      "seconds": 0.91
+    },
+    {
+      "library": "mne_acq_lsl",
+      "header": "mne/acq/lsl/acq_lsl.h",
+      "mne_headers": 5,
+      "mne_lines": 207,
+      "total_lines": 18800,
+      "seconds": 0.19
+    },
+    {
+      "library": "mne_base",
+      "header": "mne/base/base.h",
+      "mne_headers": 17,
+      "mne_lines": 1641,
+      "total_lines": 63270,
+      "seconds": 0.59
+    },
+    {
+      "library": "mne_bids",
+      "header": "mne/bids/bids.h",
+      "mne_headers": 34,
+      "mne_lines": 1841,
+      "total_lines": 129089,
+      "seconds": 0.98
+    },
+    {
+      "library": "mne_channels",
+      "header": "mne/channels/channels.h",
+      "mne_headers": 18,
+      "mne_lines": 413,
+      "total_lines": 136206,
+      "seconds": 0.91
+    },
+    {
+      "library": "mne_connectivity",
+      "header": "mne/connectivity/connectivity.h",
+      "mne_headers": 23,
+      "mne_lines": 564,
+      "total_lines": 109735,
+      "seconds": 0.68
+    },
+    {
+      "library": "mne_core",
+      "header": "mne/core/core.h",
+      "mne_headers": 30,
+      "mne_lines": 1518,
+      "total_lines": 129639,
+      "seconds": 0.97
+    },
+    {
+      "library": "mne_dsp",
+      "header": "mne/dsp/dsp.h",
+      "mne_headers": 59,
+      "mne_lines": 2404,
+      "total_lines": 141924,
+      "seconds": 1.03
+    },
+    {
+      "library": "mne_engine",
+      "header": "mne/engine/engine.h",
+      "mne_headers": 88,
+      "mne_lines": 5628,
+      "total_lines": 144512,
+      "seconds": 1.45
+    },
+    {
+      "library": "mne_fs",
+      "header": "mne/fs/fs.h",
+      "mne_headers": 15,
+      "mne_lines": 663,
+      "total_lines": 127911,
+      "seconds": 0.86
+    },
+    {
+      "library": "mne_fwd",
+      "header": "mne/fwd/fwd.h",
+      "mne_headers": 67,
+      "mne_lines": 4055,
+      "total_lines": 131519,
+      "seconds": 1.31
+    },
+    {
+      "library": "mne_inv",
+      "header": "mne/inv/inv.h",
+      "mne_headers": 102,
+      "mne_lines": 5625,
+      "total_lines": 151563,
+      "seconds": 1.5
+    },
+    {
+      "library": "mne_io",
+      "header": "mne/io/io.h",
+      "mne_headers": 54,
+      "mne_lines": 3194,
+      "total_lines": 131531,
+      "seconds": 1.08
+    },
+    {
+      "library": "mne_lsl",
+      "header": "mne/lsl/lsl.h",
+      "mne_headers": 6,
+      "mne_lines": 150,
+      "total_lines": 32097,
+      "seconds": 0.27
+    },
+    {
+      "library": "mne_math",
+      "header": "mne/math/math.h",
+      "mne_headers": 14,
+      "mne_lines": 888,
+      "total_lines": 134666,
+      "seconds": 0.86
+    },
+    {
+      "library": "mne_ml",
+      "header": "mne/ml/ml.h",
+      "mne_headers": 16,
+      "mne_lines": 398,
+      "total_lines": 120941,
+      "seconds": 0.75
+    },
+    {
+      "library": "mne_ml_onnx",
+      "header": "mne/ml/backends/onnx/ml_onnx.h",
+      "mne_headers": 8,
+      "mne_lines": 100,
+      "total_lines": 107872,
+      "seconds": 0.62
+    },
+    {
+      "library": "mne_mna",
+      "header": "mne/mna/mna.h",
+      "mne_headers": 21,
+      "mne_lines": 1280,
+      "total_lines": 60213,
+      "seconds": 0.57
+    },
+    {
+      "library": "mne_mri",
+      "header": "mne/mri/mri.h",
+      "mne_headers": 13,
+      "mne_lines": 331,
+      "total_lines": 115006,
+      "seconds": 0.77
+    },
+    {
+      "library": "mne_network",
+      "header": "mne/network/network.h",
+      "mne_headers": 5,
+      "mne_lines": 71,
+      "total_lines": 43694,
+      "seconds": 0.35
+    },
+    {
+      "library": "mne_pybridge",
+      "header": "mne/pybridge/pybridge.h",
+      "mne_headers": 5,
+      "mne_lines": 87,
+      "total_lines": 55651,
+      "seconds": 0.43
+    },
+    {
+      "library": "mne_stats",
+      "header": "mne/stats/stats.h",
+      "mne_headers": 24,
+      "mne_lines": 1111,
+      "total_lines": 137359,
+      "seconds": 0.93
+    },
+    {
+      "library": "mne_viz",
+      "header": "mne/viz/viz.h",
+      "mne_headers": 203,
+      "mne_lines": 12740,
+      "total_lines": 160592,
+      "seconds": 1.88
+    },
+    {
+      "library": "mne_viz_qt",
+      "header": "mne/viz/backends/qt/viz_qt.h",
+      "mne_headers": 159,
+      "mne_lines": 8909,
+      "total_lines": 199778,
+      "seconds": 2.11
+    },
+    {
+      "library": "mne_viz_sdl",
+      "header": "mne/viz/backends/sdl/viz_sdl.h",
+      "mne_headers": 16,
+      "mne_lines": 1090,
+      "total_lines": 120298,
+      "seconds": 0.84
+    }
+  ]
+}

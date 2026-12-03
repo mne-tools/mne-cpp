@@ -1,0 +1,109 @@
+{
+  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up. They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
+  "ceilings": {
+    "mne_acq": {
+      "mne_headers": 21,
+      "mne_lines": 1500
+    },
+    "mne_acq_fiff": {
+      "mne_headers": 40,
+      "mne_lines": 2400
+    },
+    "mne_acq_lsl": {
+      "mne_headers": 6,
+      "mne_lines": 230
+    },
+    "mne_base": {
+      "mne_headers": 19,
+      "mne_lines": 1900
+    },
+    "mne_bids": {
+      "mne_headers": 38,
+      "mne_lines": 2100
+    },
+    "mne_channels": {
+      "mne_headers": 20,
+      "mne_lines": 460
+    },
+    "mne_connectivity": {
+      "mne_headers": 26,
+      "mne_lines": 630
+    },
+    "mne_core": {
+      "mne_headers": 33,
+      "mne_lines": 1700
+    },
+    "mne_dsp": {
+      "mne_headers": 65,
+      "mne_lines": 2700
+    },
+    "mne_engine": {
+      "mne_headers": 97,
+      "mne_lines": 6200
+    },
+    "mne_fs": {
+      "mne_headers": 17,
+      "mne_lines": 730
+    },
+    "mne_fwd": {
+      "mne_headers": 74,
+      "mne_lines": 4500
+    },
+    "mne_inv": {
+      "mne_headers": 120,
+      "mne_lines": 6200
+    },
+    "mne_io": {
+      "mne_headers": 60,
+      "mne_lines": 3600
+    },
+    "mne_lsl": {
+      "mne_headers": 7,
+      "mne_lines": 170
+    },
+    "mne_math": {
+      "mne_headers": 16,
+      "mne_lines": 980
+    },
+    "mne_ml": {
+      "mne_headers": 18,
+      "mne_lines": 440
+    },
+    "mne_ml_onnx": {
+      "mne_headers": 9,
+      "mne_lines": 120
+    },
+    "mne_mna": {
+      "mne_headers": 24,
+      "mne_lines": 1500
+    },
+    "mne_mri": {
+      "mne_headers": 15,
+      "mne_lines": 370
+    },
+    "mne_network": {
+      "mne_headers": 6,
+      "mne_lines": 79
+    },
+    "mne_pybridge": {
+      "mne_headers": 6,
+      "mne_lines": 96
+    },
+    "mne_stats": {
+      "mne_headers": 27,
+      "mne_lines": 1300
+    },
+    "mne_viz": {
+      "mne_headers": 230,
+      "mne_lines": 15000
+    },
+    "mne_viz_qt": {
+      "mne_headers": 180,
+      "mne_lines": 9800
+    },
+    "mne_viz_sdl": {
+      "mne_headers": 18,
+      "mne_lines": 1200
+    }
+  }
+}
