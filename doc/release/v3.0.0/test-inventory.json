@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 319,
+    "directories": 320,
     "registration": {
-      "unconditional": 306,
+      "unconditional": 307,
       "conditional": 10,
       "unregistered": 3
     },
@@ -20,10 +20,10 @@
       "freesurfer": 3,
       "python": 14,
       "sample-data": 23,
-      "test-data": 130
+      "test-data": 131
     },
     "gui": 50,
-    "with_qskip": 111,
+    "with_qskip": 112,
     "ci_excluded": {},
     "retry_paths": [],
     "ci": {
@@ -78,6 +78,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -293,6 +294,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -508,6 +510,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -723,6 +726,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -938,6 +942,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -1153,6 +1158,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -5291,6 +5297,46 @@
       "registry_classes": [
         "OperationRegistry",
         "RegistryLoader"
+      ]
+    },
+    {
+      "name": "test_engine_safety",
+      "cmake": "src/tests/test_engine_safety/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_safety"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 1,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "OutputLimit",
+        "OutputSafety",
+        "SafetyIncident",
+        "SafetyPolicy"
       ]
     },
     {

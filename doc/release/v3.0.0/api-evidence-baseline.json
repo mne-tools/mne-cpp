@@ -4,23 +4,23 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 497,
-    "exported_free_functions": 286,
-    "registered_classes": 673,
+    "exported_free_functions": 290,
+    "registered_classes": 677,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 168,
+    "registered_header_only": 172,
     "registered_stale": 0,
-    "registered_with_test": 564,
+    "registered_with_test": 568,
     "registered_test_unresolved": 0,
-    "registered_with_example": 466,
+    "registered_with_example": 470,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 498,
-    "public_api_units": 678,
-    "example_eligible": 470,
+    "with_snippet": 502,
+    "public_api_units": 682,
+    "example_eligible": 474,
     "example_exempt": 208,
-    "eligible_backed_by_registry_example": 465,
+    "eligible_backed_by_registry_example": 469,
     "eligible_used_by_some_example": 3,
     "examples_on_disk": 84,
     "examples_built": 84
@@ -81,13 +81,13 @@
       "with_snippet": 54
     },
     "engine": {
-      "public": 41,
-      "registered": 41,
-      "with_test": 41,
-      "eligible": 39,
-      "eligible_with_registry_example": 39,
+      "public": 45,
+      "registered": 45,
+      "with_test": 45,
+      "eligible": 43,
+      "eligible_with_registry_example": 43,
       "eligible_used_by_example": 0,
-      "with_snippet": 39
+      "with_snippet": 43
     },
     "fs": {
       "public": 8,
@@ -1135,12 +1135,32 @@
       "library": "engine"
     },
     {
+      "name": "to_string",
+      "header": "engine/node.h",
+      "library": "engine"
+    },
+    {
       "name": "node_policy_from_json",
       "header": "engine/node_policy.h",
       "library": "engine"
     },
     {
       "name": "node_policy_to_json",
+      "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "safety_policy_from_json",
+      "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "safety_policy_to_json",
+      "header": "engine/node_policy.h",
+      "library": "engine"
+    },
+    {
+      "name": "to_string",
       "header": "engine/node_policy.h",
       "library": "engine"
     },
@@ -6422,7 +6442,8 @@
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
         "ex_engine_setup/main.cpp#engine_setup_run",
-        "ex_engine/main.cpp#engine_graph"
+        "ex_engine/main.cpp#engine_graph",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/compile-options.mdx",
       "python_equiv": null,
@@ -6446,7 +6467,8 @@
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
         "ex_engine_setup/main.cpp#engine_setup_run",
-        "ex_engine/main.cpp#engine_graph"
+        "ex_engine/main.cpp#engine_graph",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/compiled-graph.mdx",
       "python_equiv": null,
@@ -6470,7 +6492,8 @@
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
         "ex_engine_setup/main.cpp#engine_setup_run",
-        "ex_engine/main.cpp#engine_graph"
+        "ex_engine/main.cpp#engine_graph",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/node-graph.mdx",
       "python_equiv": null,
@@ -6494,7 +6517,8 @@
         "ex_engine/main.cpp#engine_graph",
         "ex_engine/main.cpp#engine_run",
         "ex_engine_setup/main.cpp#engine_setup_run",
-        "ex_engine/main.cpp#engine_graph"
+        "ex_engine/main.cpp#engine_graph",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/source-stats.mdx",
       "python_equiv": null,
@@ -6707,6 +6731,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6734,6 +6759,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6761,6 +6787,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6788,6 +6815,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6815,6 +6843,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6842,6 +6871,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6869,6 +6899,7 @@
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
         "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes",
         "ex_engine/main.cpp#engine_node",
         "ex_engine_setup/main.cpp#engine_setup_sources",
         "ex_engine/main.cpp#engine_graph"
@@ -6892,8 +6923,12 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety",
         "ex_engine_setup/main.cpp#engine_setup_policy",
-        "ex_engine_setup/main.cpp#engine_setup_run"
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/node-policy.mdx",
       "python_equiv": null,
@@ -6914,10 +6949,118 @@
       "example_state": "built",
       "including_examples": [],
       "snippets": [
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety",
         "ex_engine_setup/main.cpp#engine_setup_policy",
-        "ex_engine_setup/main.cpp#engine_setup_run"
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "api_page": "doc/website/docs/api/engine/node-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OutputLimit",
+      "header": "engine/node_policy.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_safety",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine_setup/main.cpp#engine_setup_policy",
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety"
+      ],
+      "api_page": "doc/website/docs/api/engine/output-limit.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OutputSafety",
+      "header": "engine/node_policy.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_safety",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine_setup/main.cpp#engine_setup_policy",
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety"
+      ],
+      "api_page": "doc/website/docs/api/engine/output-safety.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SafetyIncident",
+      "header": "engine/node_policy.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_safety",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine_setup/main.cpp#engine_setup_policy",
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety"
+      ],
+      "api_page": "doc/website/docs/api/engine/safety-incident.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "SafetyPolicy",
+      "header": "engine/node_policy.h",
+      "library": "engine",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_safety",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine_setup/main.cpp#engine_setup_policy",
+        "ex_engine_setup/main.cpp#engine_setup_run",
+        "ex_engine/main.cpp#engine_safety",
+        "ex_engine/main.cpp#engine_safety"
+      ],
+      "api_page": "doc/website/docs/api/engine/safety-policy.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

@@ -14,7 +14,7 @@
   },
   "gates": {
     "G1_test_integrity": {
-      "registered": 316,
+      "registered": 317,
       "conditional": 10,
       "unregistered": 3,
       "without_labels": 0,
@@ -83,6 +83,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -168,6 +169,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -253,6 +255,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -338,6 +341,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -423,6 +427,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -508,6 +513,7 @@
           "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
+          "test_engine_safety",
           "test_engine_scheduling",
           "test_engine_setup",
           "test_fwd_coregistration",
@@ -568,12 +574,12 @@
       }
     },
     "G3_api_documentation": {
-      "public_api_units": 678,
+      "public_api_units": 682,
       "exported_not_registered": 5,
-      "example_eligible": 470,
-      "eligible_backed_percent": 98.94,
-      "snippets": 498,
-      "registered_test_percent": 83.8
+      "example_eligible": 474,
+      "eligible_backed_percent": 98.95,
+      "snippets": 502,
+      "registered_test_percent": 83.9
     },
     "G4_screenshots": {
       "referenced_images": 19,
