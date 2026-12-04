@@ -15,13 +15,13 @@
     "stats"
   ],
   "floors": {
-    "acq": 59,
-    "base": 30,
+    "acq": 61,
+    "base": 34,
     "channels": 13,
     "connectivity": 6,
     "core": 12,
     "dsp": 52,
-    "engine": 45,
+    "engine": 46,
     "fs": 4,
     "fwd": 7,
     "inv": 30,
