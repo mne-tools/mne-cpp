@@ -1259,6 +1259,55 @@ bit-identical; `process()` of the source, filter and averaging nodes allocates n
 and the remaining stream nodes as nodes. The example `ex_engine` builds and runs the graph both ways, swaps a node of
 its own in during the run, builds the graph from an MNA document and draws both evoked responses on top of each other.
 
+### One real-time standard, first part: acq, dsp and the engine nodes (T14.2)
+
+The per-block functions of `mne_acq`, `mne_dsp` and the engine nodes are `noexcept` and `MNE_NONBLOCKING`
+(`<mne/base/realtime.h>`, `[[clang::nonblocking]]` on Clang 20 and later): Clang's function effect analysis
+(`-Wfunction-effects`) rejects allocation, locks and blocking calls in them at compile time, and RealtimeSanitizer
+(`-fsanitize=realtime`) at run time. `mne_acq`: `StreamReader::release()`, `consumeIdle()`, `available()`,
+`stats()`, `SampleBlockLease::release()` and its destructor, `StreamWriter::commit()`, `grant()`, `pushEvent()`,
+`pushSegment()`, `setClock()`, `finish()`, `writePosition()`, `devicePosition()`, `space()`,
+`earliestWritableSample()`, and `decode()`, `encode()`, `decode_bits()`, `encode_bits()`, `decode_part()`. The calls
+that wait by contract (`acquire()`, `lease()`, `read()`, `beginWrite()`, `beginWriteAt()`, `waitForSpace()`) are not
+marked. `StreamWriter::grant()` no longer waits at all: without space it returns `Timeout` at once (before, it made
+one zero-length wait). `StreamError` declares its copy, move and destructor; the destructor is
+`MNE_NONBLOCKING_CALLEE` (checked as nonblocking where a per-block function destroys an error, which never carries
+context there, but no real-time entry point of its own). `mne_dsp`: `IIRFilter::runSection()`,
+`IIRStreamFilter::process()` and `reset()` are `noexcept` and `MNE_NONBLOCKING` (the constructor is the prepare
+step); the new `find_trigger_flanks_max()` and `find_trigger_flanks_grad()` find the flanks of one channel into
+caller-owned storage without allocating, and `detect_trigger_flanks_max()` and `detect_trigger_flanks_grad()` are
+built on them (same flanks; a negative burst length no longer loops forever).
+
+The covariance, noise spectrum and source estimate nodes allocate nothing per block (`NodeSpec::allocation_free`
+is true): `CovarianceStream` adds the outer products column by column instead of Eigen's rank update, which
+allocated its blocking buffers on the heap for large blocks (equal to before within 1e-12, relative);
+`NoisePSDStream::prepare()` allocates the samples of one estimate, the spectrum and the FFT plan (results
+bit-identical); `SourceEstimateStream::prepare()` allocates the intermediate products, and the operator is applied in
+64 x 64 tiles that Eigen packs on the stack (`apply()` uses the same kernel, so the node and `apply()` agree exactly;
+equal to `MinimumNorm` within 1e-6 as before). `ConnectivityStream` and `HeadPositionStream` keep
+`allocation_free = false`: the connectivity metrics keep running sums over the trials of the window and transform
+each trial, with allocations, when it arrives, and the coil fit is an iterative solver; both run their per-block work
+in a `RealtimeExemption` until their redesign (streaming cross-spectra, T14.5; the fit on an asynchronous side branch,
+T14.4b).
+
+`<mne/base/realtime.h>` documents the policy for Eigen, which the analysis cannot see through: per-block Eigen code
+uses coefficient-wise expressions, assignments into preallocated blocks and maps, `lazyProduct()` and products of
+tiles below `EIGEN_STACK_ALLOCATION_LIMIT`, in kernels between the new `MNE_NONBLOCKING_UNCHECKED_BEGIN` and
+`MNE_NONBLOCKING_UNCHECKED_END`, so the compiler checks their callers and RealtimeSanitizer the kernels.
+`MNE_NONBLOCKING_CALLEE` marks a function that is nonblocking when a real-time function calls it but may do more on
+the control path, `RealtimeExemption` marks known allocations in nodes that are not allocation-free yet, and
+`MNE_REALTIME_SANITIZER` is defined when RealtimeSanitizer is on. The new CI job `Realtime` (`_reusable-realtime.yml`, on pull requests,
+staging and main) builds the real-time libraries and tests with Clang 21, `-Werror=function-effects` and
+`-fsanitize=realtime`, and runs the acquisition replay, dsp, engine and real-time inverse tests and `ex_engine` under
+RealtimeSanitizer; the one allowed call it would report, the futex wake-up of a waiting reader or writer, is listed
+in `scripts/ci/realtime/rtsan_suppressions.txt`. `test_engine_executor` counts the allocations of a replayed graph with a covariance and a noise
+spectrum node and of a source estimate graph: none.
+
+`mne_ml` and `mne_inv` follow in the next part: the only `InferenceModel` is the ONNX Runtime model, whose `Run`
+allocates and locks (stateful ONNX nodes with bound buffers, T14.5), and the per-block minimum-norm apply is
+`SourceEstimateStream`'s; `OverlapAddFilter` (FFT blocks on the thread pool) gets its streaming FIR counterpart with
+T14.5.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
