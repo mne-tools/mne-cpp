@@ -10,7 +10,7 @@ sidebar_label: "Base Library"
 parsing, JSON, CBOR and XML, string and path helpers, processes, SHA-256 and a small RGB raster image with PNG output.
 All of it is standard C++, the counterpart of what the libraries took from Qt before 3.0 (`QJsonDocument`,
 `QCommandLineParser`, `QProcess`, `QDataStream`, ...). It depends on no other MNE-CPP library and needs neither Qt nor
-Eigen.
+Eigen, and it builds without exceptions and RTTI (`-fno-exceptions -fno-rtti`) for embedded targets.
 
 ```cmake
 find_package(MNE-CPP 3.0 REQUIRED COMPONENTS base)
@@ -30,7 +30,7 @@ Dependencies: the C++ standard library, threads, and zlib (private; built from s
 | `Log`, `LogCapture` | `base/log.h` | Logging with `std::format` messages, a replaceable sink, a console and file writer, and a sink that records the messages in tests | `qDebug()`, `qWarning()` |
 | `Error`, `Expected` | `base/error.h` | Why a reader or writer failed (`Io`, `Format`, `Value`, ...), as a value or as an exception (`value()` throws) | — |
 | `ByteStream`, `MemoryByteStream`, `FileByteStream` | `base/byte_stream.h` | Seekable byte streams over memory and files with big-endian value I/O | `QDataStream`, `QBuffer`, `QFile` |
-| `ThreadPool` | `base/thread_pool.h` | Fixed-size worker pool with futures and blocking parallel loops (`parallel_map`) | `QThreadPool`, `QtConcurrent` |
+| `ThreadPool` | `base/thread_pool.h` | Persistent worker pool with futures and blocking parallel loops: guided or fixed partitions (bit-identical reductions for any thread count), no allocation or lock per loop, spin-then-sleep wake-up, workers pinned to cores | `QThreadPool`, `QtConcurrent` |
 | `CircularBuffer` | `base/circular_buffer.h` | Bounded blocking queue that hands data from one thread to another | — |
 | `CommandLineParser`, `CommandLineOption` | `base/command_line.h` | Options, positional arguments, `--help` and `--version` of the command-line tools | `QCommandLineParser` |
 | `JSONDocument`, `JSONValue`, `JSONArray`, `JSONObject`, `JSONParseError` | `base/json.h` | JSON documents, values, arrays and objects | `QJsonDocument`, `QJsonValue`, ... |
@@ -71,6 +71,14 @@ const std::string json = JSONDocument(cfg).to_json(JSONDocument::Compact);
 // Run work on the shared thread pool; the results come back in order
 const std::vector<int> channels = {0, 1, 2, 3};
 const std::vector<double> power = ThreadPool::global().parallel_map(channels, [](int ch) { return 0.5 * ch; });
+
+// A sum over fixed partitions, combined in partition order: the same bits on any number of threads
+const std::vector<double> trace(10000, 0.25);
+std::vector<double> partial(8);
+ThreadPool::global().parallel_for_partitions(0, trace.size(), partial.size(), [&](std::size_t p, std::size_t first, std::size_t last) {
+    partial[p] = std::accumulate(trace.begin() + static_cast<std::ptrdiff_t>(first), trace.begin() + static_cast<std::ptrdiff_t>(last), 0.0);
+});
+const double total = std::accumulate(partial.begin(), partial.end(), 0.0);
 
 // Split a line of a text file, locale independent
 const StringList fields = split(trimmed(" MEG 0113, 1.5e-13 \n"), ',');

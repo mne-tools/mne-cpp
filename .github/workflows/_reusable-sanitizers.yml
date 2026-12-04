@@ -5,7 +5,8 @@
 # ---------------------------------------------------------------------------
 # Reusable workflow: mne_acq under sanitizers
 # Called by pull-request.yml, staging.yml and main.yml.
-# Builds mne_acq and its tests with ThreadSanitizer, and with Address- plus
+# Builds mne_acq and its tests, and the thread pool test of mne_base, with
+# ThreadSanitizer, and with Address- plus
 # UndefinedBehaviorSanitizer (they cannot be combined), and runs each test
 # several times. Any finding fails the job.
 # ---------------------------------------------------------------------------

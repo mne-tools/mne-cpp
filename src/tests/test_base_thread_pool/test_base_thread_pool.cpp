@@ -8,6 +8,10 @@
  * @since    3.0.0
  * @date     November 2026
  * @brief    Tests and benchmarks ThreadPool.
+ *
+ * A replaced global operator new counts heap allocations, and where the test links the mutex lock counter
+ * (macOS and Linux) every pthread_mutex_lock of the process is counted, to prove that parallel loops allocate
+ * nothing and take no lock after the first one.
  */
 
 //=============================================================================================================
@@ -15,25 +19,43 @@
 //=============================================================================================================
 
 #include <mne/base/thread_pool.h>
+#if defined(_WIN32)
+#include <malloc.h>
+#endif
 
 //=============================================================================================================
 // QT INCLUDES
 //=============================================================================================================
 
+#include <QProcess>
 #include <QtTest>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <exception>
+#include <functional>
 #include <future>
+#include <memory>
+#include <mutex>
+#include <new>
 #include <numeric>
-#include <set>
 #include <stdexcept>
 #include <thread>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 //=============================================================================================================
@@ -42,12 +64,162 @@
 
 using namespace mne;
 
+#if defined(MNE_TEST_MUTEX_LOCK_COUNTER)
+extern "C" std::uint64_t mutex_lock_count();
+#endif
+
+//=============================================================================================================
+// COUNTING ALLOCATOR
+//=============================================================================================================
+
+namespace
+{
+std::atomic<bool> g_countAllocations{false};
+std::atomic<std::size_t> g_allocations{0};
+
+void* counted_alloc(std::size_t size, std::size_t alignment)
+{
+    if (g_countAllocations.load(std::memory_order_relaxed)) {
+        g_allocations.fetch_add(1, std::memory_order_relaxed);
+    }
+    size = size == 0 ? 1 : size;
+#if defined(_WIN32)
+    // Default-aligned blocks must come from malloc: the DLLs free what they did not allocate with free().
+    return alignment <= alignof(std::max_align_t) ? std::malloc(size) : _aligned_malloc(size, alignment);
+#else
+    if (alignment <= alignof(std::max_align_t)) {
+        return std::malloc(size);
+    }
+    return std::aligned_alloc(alignment, (size + alignment - 1) / alignment * alignment);
+#endif
+}
+
+void* counted_alloc_or_throw(std::size_t size, std::size_t alignment)
+{
+    void* p = counted_alloc(size, alignment);
+    if (p == nullptr) {
+        throw std::bad_alloc();
+    }
+    return p;
+}
+
+void counted_free(void* p) noexcept
+{
+    std::free(p);
+}
+
+void counted_aligned_free(void* p) noexcept
+{
+#if defined(_WIN32)
+    _aligned_free(p);
+#else
+    std::free(p);
+#endif
+}
+} // namespace
+
+void* operator new(std::size_t size)
+{
+    return counted_alloc_or_throw(size, alignof(std::max_align_t));
+}
+void* operator new[](std::size_t size)
+{
+    return counted_alloc_or_throw(size, alignof(std::max_align_t));
+}
+void* operator new(std::size_t size, std::align_val_t al)
+{
+    return counted_alloc_or_throw(size, static_cast<std::size_t>(al));
+}
+void* operator new[](std::size_t size, std::align_val_t al)
+{
+    return counted_alloc_or_throw(size, static_cast<std::size_t>(al));
+}
+void* operator new(std::size_t size, const std::nothrow_t&) noexcept
+{
+    return counted_alloc(size, alignof(std::max_align_t));
+}
+void* operator new[](std::size_t size, const std::nothrow_t&) noexcept
+{
+    return counted_alloc(size, alignof(std::max_align_t));
+}
+void* operator new(std::size_t size, std::align_val_t al, const std::nothrow_t&) noexcept
+{
+    return counted_alloc(size, static_cast<std::size_t>(al));
+}
+void* operator new[](std::size_t size, std::align_val_t al, const std::nothrow_t&) noexcept
+{
+    return counted_alloc(size, static_cast<std::size_t>(al));
+}
+void operator delete(void* p) noexcept
+{
+    counted_free(p);
+}
+void operator delete[](void* p) noexcept
+{
+    counted_free(p);
+}
+void operator delete(void* p, std::size_t) noexcept
+{
+    counted_free(p);
+}
+void operator delete[](void* p, std::size_t) noexcept
+{
+    counted_free(p);
+}
+void operator delete(void* p, std::align_val_t) noexcept
+{
+    counted_aligned_free(p);
+}
+void operator delete[](void* p, std::align_val_t) noexcept
+{
+    counted_aligned_free(p);
+}
+void operator delete(void* p, std::size_t, std::align_val_t) noexcept
+{
+    counted_aligned_free(p);
+}
+void operator delete[](void* p, std::size_t, std::align_val_t) noexcept
+{
+    counted_aligned_free(p);
+}
+void operator delete(void* p, const std::nothrow_t&) noexcept
+{
+    counted_free(p);
+}
+void operator delete[](void* p, const std::nothrow_t&) noexcept
+{
+    counted_free(p);
+}
+void operator delete(void* p, std::align_val_t, const std::nothrow_t&) noexcept
+{
+    counted_aligned_free(p);
+}
+void operator delete[](void* p, std::align_val_t, const std::nothrow_t&) noexcept
+{
+    counted_aligned_free(p);
+}
+
+//=============================================================================================================
+// HELPERS
 //=============================================================================================================
 
 namespace
 {
 
 constexpr int kBenchItems = 1 << 16;
+constexpr const char* kThrowInLoop = "--throw-in-loop";
+
+#if defined(__SANITIZE_THREAD__) || defined(__SANITIZE_ADDRESS__)
+constexpr bool kSanitized = true;
+#elif defined(__has_feature)
+#if __has_feature(thread_sanitizer) || __has_feature(address_sanitizer)
+constexpr bool kSanitized = true;
+#else
+constexpr bool kSanitized = false;
+#endif
+#else
+constexpr bool kSanitized = false;
+#endif
 
 /** A few microseconds of floating-point work per item, typical of a per-channel or per-permutation step. */
 double work(int i)
@@ -58,6 +230,203 @@ double work(int i)
     }
     return acc;
 }
+
+std::atomic<int> g_functionCalls{0};
+
+/** A loop body that is a plain function, not a lambda. */
+void count_call(std::size_t /*index*/)
+{
+    g_functionCalls.fetch_add(1);
+}
+
+/** @return The number of mutex locks in the process so far, or -1 where they cannot be counted. */
+long long mutex_locks()
+{
+#if defined(MNE_TEST_MUTEX_LOCK_COUNTER)
+    return static_cast<long long>(mutex_lock_count());
+#else
+    return -1;
+#endif
+}
+
+/** The partition bounds parallel_for_partitions() documents. */
+std::size_t expected_first(std::size_t begin, std::size_t count, std::size_t partitions, std::size_t p)
+{
+    return begin + p * (count / partitions) + std::min(p, count % partitions);
+}
+
+/**
+ * The pool as it was before the real-time rework (3.0.0 development state of November 2026), kept here as the
+ * reference of the offline benchmark: a mutex-guarded task queue, one heap-allocated loop state per parallel_for,
+ * guided chunks and a mutex-guarded completion count.
+ */
+class ReferencePool
+{
+public:
+    explicit ReferencePool(std::size_t threads)
+    {
+        for (std::size_t i = 0; i < threads; ++i) {
+            m_workers.emplace_back([this] {
+                for (;;) {
+                    std::function<void()> task;
+                    {
+                        std::unique_lock<std::mutex> lock(m_mutex);
+                        m_wake.wait(lock, [this] { return m_stopping || !m_queue.empty(); });
+                        if (m_queue.empty()) {
+                            return;
+                        }
+                        task = std::move(m_queue.front());
+                        m_queue.pop_front();
+                    }
+                    task();
+                }
+            });
+        }
+    }
+
+    ~ReferencePool()
+    {
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_stopping = true;
+        }
+        m_wake.notify_all();
+        for (std::thread& worker : m_workers) {
+            worker.join();
+        }
+    }
+
+    void parallel_for(std::size_t begin, std::size_t end, const std::function<void(std::size_t)>& body)
+    {
+        if (end <= begin) {
+            return;
+        }
+        auto loop = std::make_shared<Loop>();
+        loop->end = end;
+        loop->count = end - begin;
+        loop->next = begin;
+        const std::size_t helpers = std::min(m_workers.size(), loop->count - 1);
+        loop->participants = helpers + 1;
+        auto shared = std::make_shared<std::function<void(std::size_t)>>(body);
+        for (std::size_t h = 0; h < helpers; ++h) {
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_queue.emplace_back([loop, shared] { run_chunks(*loop, *shared); });
+            }
+            m_wake.notify_one();
+        }
+        run_chunks(*loop, body);
+        std::unique_lock<std::mutex> lock(loop->mutex);
+        loop->allDone.wait(lock, [&] { return loop->finished == loop->count; });
+    }
+
+private:
+    struct Loop
+    {
+        std::size_t end = 0;
+        std::size_t count = 0;
+        std::size_t participants = 1;
+        std::atomic<std::size_t> next{0};
+        std::size_t finished = 0;
+        std::mutex mutex;
+        std::condition_variable allDone;
+    };
+
+    static void run_chunks(Loop& loop, const std::function<void(std::size_t)>& body)
+    {
+        for (;;) {
+            std::size_t first = loop.next.load(std::memory_order_relaxed);
+            std::size_t n = 0;
+            do {
+                if (first >= loop.end) {
+                    return;
+                }
+                n = std::max<std::size_t>(1, (loop.end - first) / (2 * loop.participants));
+            } while (!loop.next.compare_exchange_weak(first, first + n, std::memory_order_relaxed));
+            for (std::size_t i = first; i < first + n; ++i) {
+                body(i);
+            }
+            std::lock_guard<std::mutex> lock(loop.mutex);
+            loop.finished += n;
+            if (loop.finished == loop.count) {
+                loop.allDone.notify_all();
+            }
+        }
+    }
+
+    std::vector<std::thread> m_workers;
+    std::deque<std::function<void()>> m_queue;
+    std::mutex m_mutex;
+    std::condition_variable m_wake;
+    bool m_stopping = false;
+};
+
+/**
+ * @return The median wall times of @p runs calls of @p a and of @p b, in milliseconds. The calls alternate, and so
+ * does which of the two goes first, so both see the same load and neither profits from running first.
+ */
+template<typename A, typename B>
+std::pair<double, double> median_ms(int runs, A a, B b)
+{
+    std::vector<double> timesA;
+    std::vector<double> timesB;
+    const auto time = [](auto& f) {
+        const auto start = std::chrono::steady_clock::now();
+        f();
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    };
+    for (int r = 0; r < runs; ++r) {
+        if (r % 2 == 0) {
+            timesA.push_back(time(a));
+            timesB.push_back(time(b));
+        } else {
+            timesB.push_back(time(b));
+            timesA.push_back(time(a));
+        }
+    }
+    std::sort(timesA.begin(), timesA.end());
+    std::sort(timesB.begin(), timesB.end());
+    return {timesA[timesA.size() / 2], timesB[timesB.size() / 2]};
+}
+
+/** A 64-tap FIR filter of every channel, the typical offline loop over channels in dsp. */
+struct FilterWorkload
+{
+    static constexpr std::size_t kChannels = 306;
+    static constexpr std::size_t kSamples = 20000;
+    static constexpr std::size_t kTaps = 64;
+
+    FilterWorkload()
+    : input(kChannels * kSamples)
+    , output(kChannels * kSamples)
+    , taps(kTaps)
+    {
+        for (std::size_t i = 0; i < input.size(); ++i) {
+            input[i] = std::sin(1.0e-3 * static_cast<double>(i)) + 0.1 * std::cos(0.37 * static_cast<double>(i));
+        }
+        for (std::size_t k = 0; k < kTaps; ++k) {
+            taps[k] = 1.0 / static_cast<double>(kTaps);
+        }
+    }
+
+    void filter(std::size_t channel)
+    {
+        const double* x = &input[channel * kSamples];
+        double* y = &output[channel * kSamples];
+        for (std::size_t n = 0; n < kSamples; ++n) {
+            double acc = 0.0;
+            const std::size_t taps_used = std::min(kTaps, n + 1);
+            for (std::size_t k = 0; k < taps_used; ++k) {
+                acc += taps[k] * x[n - k];
+            }
+            y[n] = acc;
+        }
+    }
+
+    std::vector<double> input;
+    std::vector<double> output;
+    std::vector<double> taps;
+};
 
 } // namespace
 
@@ -76,13 +445,22 @@ private slots:
     void submitPropagatesExceptions();
     void parallelForCoversEveryIndexOnce_data();
     void parallelForCoversEveryIndexOnce();
-    void parallelForRethrowsAndFinishes();
+    void partitionBoundsDependOnlyOnTheRange_data();
+    void partitionBoundsDependOnlyOnTheRange();
+    void fixedReductionIsBitIdenticalAcrossThreadCounts();
+    void loopsAllocateNothingAndTakeNoLock();
+    void throwingBodyTerminates();
     void parallelForNestsWithoutDeadlock();
+    void concurrentCallersShareThePool();
     void parallelMapKeepsOrder();
+    void functionsAreBodiesToo();
+    void pinningIsBestEffort();
+    void spinDurationIsAdjustable();
     void destructorRunsQueuedTasks();
     void activeCountTracksQueuedAndRunningTasks();
     void globalPoolUsesEveryCore();
     void benchmarkMap();
+    void benchmarkAgainstReferencePool();
 };
 
 //=============================================================================================================
@@ -119,12 +497,16 @@ void TestUtilsThreadPool::parallelForCoversEveryIndexOnce_data()
     QTest::addColumn<int>("threads");
     QTest::addColumn<int>("begin");
     QTest::addColumn<int>("end");
-    QTest::newRow("empty") << 4 << 5 << 5;
-    QTest::newRow("reversed") << 4 << 9 << 3;
-    QTest::newRow("one") << 4 << 0 << 1;
-    QTest::newRow("fewer than threads") << 8 << 10 << 13;
-    QTest::newRow("many") << 4 << 0 << 100003;
-    QTest::newRow("single thread") << 1 << 0 << 1000;
+    QTest::addColumn<bool>("fixed");
+    for (const bool fixed : {false, true}) {
+        const char* schedule = fixed ? "fixed" : "guided";
+        QTest::addRow("%s empty", schedule) << 4 << 5 << 5 << fixed;
+        QTest::addRow("%s reversed", schedule) << 4 << 9 << 3 << fixed;
+        QTest::addRow("%s one", schedule) << 4 << 0 << 1 << fixed;
+        QTest::addRow("%s fewer than threads", schedule) << 8 << 10 << 13 << fixed;
+        QTest::addRow("%s many", schedule) << 4 << 0 << 100003 << fixed;
+        QTest::addRow("%s single thread", schedule) << 1 << 0 << 1000 << fixed;
+    }
 }
 
 //=============================================================================================================
@@ -134,36 +516,192 @@ void TestUtilsThreadPool::parallelForCoversEveryIndexOnce()
     QFETCH(int, threads);
     QFETCH(int, begin);
     QFETCH(int, end);
+    QFETCH(bool, fixed);
     ThreadPool pool(static_cast<std::size_t>(threads));
     const std::size_t count = end > begin ? static_cast<std::size_t>(end - begin) : 0;
     std::vector<std::atomic<int>> hits(count + 1);
-    pool.parallel_for(static_cast<std::size_t>(begin), static_cast<std::size_t>(end), [&](std::size_t i) {
-        hits[i - static_cast<std::size_t>(begin)].fetch_add(1);
-    });
-    for (std::size_t i = 0; i < count; ++i) {
-        QCOMPARE(hits[i].load(), 1);
+    for (int round = 0; round < 3; ++round) {
+        for (auto& hit : hits) {
+            hit = 0;
+        }
+        pool.parallel_for(
+            static_cast<std::size_t>(begin), static_cast<std::size_t>(end),
+            [&](std::size_t i) { hits[i - static_cast<std::size_t>(begin)].fetch_add(1); },
+            fixed ? ThreadPool::Schedule::Fixed : ThreadPool::Schedule::Guided);
+        for (std::size_t i = 0; i < count; ++i) {
+            QCOMPARE(hits[i].load(), 1);
+        }
+        QCOMPARE(hits[count].load(), 0);
     }
-    QCOMPARE(hits[count].load(), 0);
 }
 
 //=============================================================================================================
 
-void TestUtilsThreadPool::parallelForRethrowsAndFinishes()
+void TestUtilsThreadPool::partitionBoundsDependOnlyOnTheRange_data()
 {
-    ThreadPool pool(4);
-    std::atomic<int> visited{0};
-    QVERIFY_THROWS_EXCEPTION(std::out_of_range, pool.parallel_for(0, 1000, [&](std::size_t i) {
-        visited.fetch_add(1);
-        if (i == 500) {
-            throw std::out_of_range("index 500");
+    QTest::addColumn<int>("threads");
+    QTest::addColumn<int>("begin");
+    QTest::addColumn<int>("count");
+    QTest::addColumn<int>("partitions");
+    QTest::newRow("uneven") << 4 << 10 << 1003 << 7;
+    QTest::newRow("more partitions than threads") << 2 << 0 << 100000 << 64;
+    QTest::newRow("more partitions than indices") << 4 << 3 << 5 << 8;
+    QTest::newRow("one partition") << 4 << 0 << 50 << 1;
+    QTest::newRow("one per participant") << 3 << 0 << 1000 << 0;
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::partitionBoundsDependOnlyOnTheRange()
+{
+    QFETCH(int, threads);
+    QFETCH(int, begin);
+    QFETCH(int, count);
+    QFETCH(int, partitions);
+    ThreadPool pool(static_cast<std::size_t>(threads));
+    const std::size_t q = partitions == 0 ? pool.thread_count() + 1 : static_cast<std::size_t>(partitions);
+    const auto first = static_cast<std::size_t>(begin);
+    const auto n = static_cast<std::size_t>(count);
+
+    std::vector<std::atomic<int>> calls(q);
+    std::vector<std::size_t> starts(q, 0);
+    std::vector<std::size_t> stops(q, 0);
+    pool.parallel_for_partitions(first, first + n, static_cast<std::size_t>(partitions), [&](std::size_t p, std::size_t from, std::size_t to) {
+        calls[p].fetch_add(1);
+        starts[p] = from;
+        stops[p] = to;
+    });
+    for (std::size_t p = 0; p < q; ++p) {
+        const std::size_t from = expected_first(first, n, q, p);
+        const std::size_t to = expected_first(first, n, q, p + 1);
+        if (from == to) {
+            QCOMPARE(calls[p].load(), 0); // empty partitions are skipped
+        } else {
+            QCOMPARE(calls[p].load(), 1);
+            QCOMPARE(starts[p], from);
+            QCOMPARE(stops[p], to);
         }
-    }));
-    // Every chunk ran to its end or its exception before parallel_for returned.
-    QVERIFY(visited.load() >= 1);
-    QVERIFY(visited.load() <= 1000);
-    std::atomic<int> after{0};
-    pool.parallel_for(0, 100, [&](std::size_t) { after.fetch_add(1); });
-    QCOMPARE(after.load(), 100);
+    }
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::fixedReductionIsBitIdenticalAcrossThreadCounts()
+{
+    // Values over many orders of magnitude, so the result depends on the order of the additions
+    constexpr std::size_t kCount = 1000003;
+    constexpr std::size_t kPartitions = 64;
+    std::vector<double> data(kCount);
+    for (std::size_t i = 0; i < kCount; ++i) {
+        data[i] = std::sin(0.37 * static_cast<double>(i)) * std::exp(0.3 * static_cast<double>(i % 97));
+    }
+    const auto reduce = [&](ThreadPool& pool) {
+        std::vector<double> partial(kPartitions, 0.0);
+        pool.parallel_for_partitions(0, kCount, kPartitions, [&](std::size_t p, std::size_t first, std::size_t last) {
+            double sum = 0.0;
+            for (std::size_t i = first; i < last; ++i) {
+                sum += data[i];
+            }
+            partial[p] = sum;
+        });
+        return std::accumulate(partial.begin(), partial.end(), 0.0);
+    };
+
+    // The serial reference adds the same partitions in the same order
+    double reference = 0.0;
+    for (std::size_t p = 0; p < kPartitions; ++p) {
+        double sum = 0.0;
+        for (std::size_t i = expected_first(0, kCount, kPartitions, p); i < expected_first(0, kCount, kPartitions, p + 1); ++i) {
+            sum += data[i];
+        }
+        reference += sum;
+    }
+    for (const std::size_t threads : {std::size_t{1}, std::size_t{2}, std::size_t{4}, std::size_t{8}}) {
+        ThreadPool pool(threads);
+        for (int round = 0; round < 5; ++round) {
+            const double total = reduce(pool);
+            QVERIFY2(std::bit_cast<std::uint64_t>(total) == std::bit_cast<std::uint64_t>(reference),
+                     qPrintable(QString("%1 threads: %2 != %3").arg(threads).arg(total, 0, 'g', 17).arg(reference, 0, 'g', 17)));
+        }
+    }
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::loopsAllocateNothingAndTakeNoLock()
+{
+    // The counting hook sees allocations made inside mne_base, so a pool's construction is counted
+    g_allocations = 0;
+    g_countAllocations = true;
+    auto probe = std::make_unique<ThreadPool>(2);
+    g_countAllocations = false;
+    QVERIFY(g_allocations.load() > 0);
+    probe.reset();
+
+    const long long lockProbe = mutex_locks();
+    {
+        std::mutex m;
+        std::lock_guard<std::mutex> lock(m);
+    }
+    const bool locksCounted = lockProbe >= 0 && mutex_locks() > lockProbe;
+
+    ThreadPool pool(4);
+    std::vector<double> out(4096, 0.0);
+    std::vector<double> partial(16, 0.0);
+    double scale = 0.5;
+    double offset = 1.0;
+    const auto loops = [&] {
+        for (int k = 0; k < 200; ++k) {
+            // A body that captures more than a std::function stores inline
+            pool.parallel_for(0, out.size(), [&out, &scale, &offset, &partial, k](std::size_t i) {
+                out[i] = scale * static_cast<double>(i) + offset + partial[0] * static_cast<double>(k);
+            });
+            pool.parallel_for(0, out.size(), [&](std::size_t i) { out[i] += 1.0; }, ThreadPool::Schedule::Fixed);
+            pool.parallel_for_partitions(0, out.size(), partial.size(), [&](std::size_t p, std::size_t first, std::size_t last) {
+                double sum = 0.0;
+                for (std::size_t i = first; i < last; ++i) {
+                    sum += out[i];
+                }
+                partial[p] = sum * 1.0e-300;
+            });
+        }
+    };
+
+    for (const long long spin : {0LL, 50LL, 2000LL}) {
+        pool.set_spin_duration(std::chrono::microseconds(spin));
+        loops(); // warm-up
+        // Idle workers asleep before the measured loops start exercise the wake-up through the atomic wait
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        const long long locksBefore = mutex_locks();
+        g_allocations = 0;
+        g_countAllocations = true;
+        loops();
+        g_countAllocations = false;
+        const long long locksAfter = mutex_locks();
+        QCOMPARE(g_allocations.load(), std::size_t(0));
+        if (locksCounted) {
+            QCOMPARE(locksAfter - locksBefore, 0LL);
+        }
+    }
+    if (!locksCounted) {
+        qInfo("Mutex locks are not counted on this platform; the loop path holds no mutex by construction.");
+    }
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::throwingBodyTerminates()
+{
+#if defined(__EMSCRIPTEN__)
+    QSKIP("No child processes in WebAssembly.");
+#else
+    // Like the function of a std::thread: an exception that leaves a loop body ends the program
+    QProcess child;
+    child.start(QCoreApplication::applicationFilePath(), {QString::fromLatin1(kThrowInLoop)});
+    QVERIFY(child.waitForFinished(30000));
+    QCOMPARE(child.exitStatus(), QProcess::NormalExit);
+    QCOMPARE(child.exitCode(), 3);
+#endif
 }
 
 //=============================================================================================================
@@ -173,13 +711,67 @@ void TestUtilsThreadPool::parallelForNestsWithoutDeadlock()
     // Each outer item occupies a worker and starts an inner loop on the same pool; the callers work through it.
     ThreadPool pool(2);
     std::atomic<int> total{0};
-    pool.parallel_for(0, 8, [&](std::size_t) {
-        pool.parallel_for(0, 50, [&](std::size_t) { total.fetch_add(1); });
+    pool.parallel_for(0, 8, [&](std::size_t) { pool.parallel_for(0, 50, [&](std::size_t) { total.fetch_add(1); }); });
+    QCOMPARE(total.load(), 8 * 50);
+
+    total = 0;
+    pool.parallel_for_partitions(0, 8, 8, [&](std::size_t, std::size_t first, std::size_t last) {
+        for (std::size_t i = first; i < last; ++i) {
+            pool.parallel_for(0, 50, [&](std::size_t) { total.fetch_add(1); }, ThreadPool::Schedule::Fixed);
+        }
     });
     QCOMPARE(total.load(), 8 * 50);
 
     auto nested = pool.submit([&pool] { return pool.parallel_map(std::vector<int>{1, 2, 3}, [](int v) { return v * v; }); });
     QCOMPARE(nested.get(), (std::vector<int>{1, 4, 9}));
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::concurrentCallersShareThePool()
+{
+    // More loops at once than the pool has slots (three levels deep on eight threads): those without a slot run on
+    // their caller alone, and every loop still covers its range once
+    ThreadPool pool(2);
+    pool.set_spin_duration(std::chrono::microseconds(0));
+    constexpr int kCallers = 8;
+    std::vector<std::thread> callers;
+    callers.reserve(kCallers);
+    std::vector<long long> sums(kCallers, 0);
+    for (int c = 0; c < kCallers; ++c) {
+        callers.emplace_back([&pool, &sums, c] {
+            for (int round = 0; round < 50; ++round) {
+                std::atomic<long long> sum{0};
+                pool.parallel_for(
+                    0, 4,
+                    [&](std::size_t a) {
+                        pool.parallel_for(0, 4, [&](std::size_t b) {
+                            pool.parallel_for_partitions(0, 10, 3, [&](std::size_t, std::size_t first, std::size_t last) {
+                                for (std::size_t i = first; i < last; ++i) {
+                                    sum.fetch_add(static_cast<long long>(a) * 100 + static_cast<long long>(b) * 10 + static_cast<long long>(i));
+                                }
+                            });
+                        });
+                    },
+                    round % 2 == 0 ? ThreadPool::Schedule::Guided : ThreadPool::Schedule::Fixed);
+                sums[static_cast<std::size_t>(c)] += sum.load();
+            }
+        });
+    }
+    for (std::thread& caller : callers) {
+        caller.join();
+    }
+    long long perRound = 0;
+    for (long long a = 0; a < 4; ++a) {
+        for (long long b = 0; b < 4; ++b) {
+            for (long long i = 0; i < 10; ++i) {
+                perRound += a * 100 + b * 10 + i;
+            }
+        }
+    }
+    for (const long long sum : sums) {
+        QCOMPARE(sum, 50 * perRound);
+    }
 }
 
 //=============================================================================================================
@@ -195,6 +787,63 @@ void TestUtilsThreadPool::parallelMapKeepsOrder()
         QCOMPARE(mapped[i], 0.5 * static_cast<double>(input[i]));
     }
     QVERIFY(pool.parallel_map(std::vector<int>{}, [](int v) { return v; }).empty());
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::functionsAreBodiesToo()
+{
+    ThreadPool pool(4);
+    g_functionCalls = 0;
+    pool.parallel_for(0, 100, count_call);
+    pool.parallel_for(0, 100, &count_call, ThreadPool::Schedule::Fixed);
+    const std::function<void(std::size_t)> wrapped = count_call;
+    pool.parallel_for(0, 100, wrapped);
+    QCOMPARE(g_functionCalls.load(), 300);
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::pinningIsBestEffort()
+{
+    ThreadPool pool(2);
+    QVERIFY(!pool.pin_worker(2, 0)); // no such worker
+#if defined(__linux__) && !defined(__ANDROID__)
+    // Linux pins for real, to any core the process may run on
+    QVERIFY(pool.pin_worker(0, 0) || pool.pin_worker(0, 1));
+    QVERIFY(pin_current_thread(0) || pin_current_thread(1));
+    QVERIFY(!pool.pin_worker(0, 1U << 20)); // no such core
+#else
+    const std::size_t pinned = pool.pin_workers();
+    QVERIFY(pinned <= pool.thread_count());
+    qInfo("Pinned %zu of %zu workers; the calling thread %s.", pinned, pool.thread_count(), pin_current_thread(0) ? "too" : "not");
+#endif
+    // Pinned or not, loops run as before
+    std::atomic<int> total{0};
+    pool.parallel_for(0, 1000, [&](std::size_t) { total.fetch_add(1); });
+    QCOMPARE(total.load(), 1000);
+}
+
+//=============================================================================================================
+
+void TestUtilsThreadPool::spinDurationIsAdjustable()
+{
+    ThreadPool pool(2);
+    QCOMPARE(pool.spin_duration(), std::chrono::microseconds(50));
+    pool.set_spin_duration(std::chrono::microseconds(500));
+    QCOMPARE(pool.spin_duration(), std::chrono::microseconds(500));
+    pool.set_spin_duration(std::chrono::microseconds(-1));
+    QCOMPARE(pool.spin_duration(), std::chrono::microseconds(0));
+
+    // Workers that sleep wake up for the next loop
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    std::vector<std::thread::id> where(64);
+    pool.parallel_for(0, where.size(), [&](std::size_t i) {
+        where[i] = std::this_thread::get_id();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    });
+    std::sort(where.begin(), where.end());
+    QVERIFY(std::unique(where.begin(), where.end()) - where.begin() >= 2);
 }
 
 //=============================================================================================================
@@ -257,8 +906,73 @@ void TestUtilsThreadPool::benchmarkMap()
 }
 
 //=============================================================================================================
+
+void TestUtilsThreadPool::benchmarkAgainstReferencePool()
+{
+    if (kSanitized) {
+        QSKIP("Timings under a sanitizer say nothing.");
+    }
+    // Offline users must not be slower than with the previous pool; the numbers are printed, not asserted, since
+    // other processes share the machine
+    const std::size_t threads = std::max(1u, std::thread::hardware_concurrency());
+    ThreadPool pool(threads);
+    ReferencePool reference(threads);
+    FilterWorkload filter;
+    std::vector<double> expected;
+    {
+        for (std::size_t c = 0; c < FilterWorkload::kChannels; ++c) {
+            filter.filter(c);
+        }
+        expected = filter.output;
+    }
+    const auto filterAll = [&filter](auto& p) {
+        p.parallel_for(0, FilterWorkload::kChannels, [&filter](std::size_t c) { filter.filter(c); });
+    };
+    const auto [filterOld, filterNew] = median_ms(10, [&] { filterAll(reference); }, [&] { filterAll(pool); });
+    QVERIFY(filter.output == expected);
+
+    // Many small loops in a row, as in blocked linear algebra or per-block processing
+    std::vector<double> small(256, 0.0);
+    const auto smallLoops = [&small](auto& p) {
+        for (int k = 0; k < 2000; ++k) {
+            p.parallel_for(0, small.size(), [&small, k](std::size_t i) {
+                double v = small[i];
+                for (int r = 0; r < 20; ++r) {
+                    v = std::sqrt(v + static_cast<double>(k + r));
+                }
+                small[i] = v;
+            });
+        }
+    };
+    const auto [smallOld, smallNew] = median_ms(6, [&] { smallLoops(reference); }, [&] { smallLoops(pool); });
+
+    std::printf("ThreadPool benchmark on %zu threads (median wall time, ms):\n", threads);
+    std::printf("  FIR filter, %zu channels x %zu samples x %zu taps: previous pool %.2f, real-time pool %.2f\n", FilterWorkload::kChannels,
+                FilterWorkload::kSamples, FilterWorkload::kTaps, filterOld, filterNew);
+    std::printf("  2000 loops of 256 small items:                   previous pool %.2f, real-time pool %.2f\n", smallOld, smallNew);
+    std::fflush(stdout);
+}
+
+//=============================================================================================================
 // MAIN
 //=============================================================================================================
 
-QTEST_GUILESS_MAIN(TestUtilsThreadPool)
+int main(int argc, char* argv[])
+{
+    if (argc > 1 && std::strcmp(argv[1], kThrowInLoop) == 0) {
+        // The child of throwingBodyTerminates: a distinct exit code shows that std::terminate ran
+        std::set_terminate([] { std::_Exit(3); });
+        ThreadPool pool(2);
+        pool.parallel_for(0, 100, [](std::size_t i) {
+            if (i == 50) {
+                throw std::out_of_range("index 50");
+            }
+        });
+        return 0;
+    }
+    QCoreApplication app(argc, argv);
+    TestUtilsThreadPool test;
+    return QTest::qExec(&test, argc, argv);
+}
+
 #include "test_base_thread_pool.moc"

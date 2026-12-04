@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Fixed-size worker pool with futures and blocking parallel loops, in standard C++.
+ * @brief    Persistent worker pool with futures and real-time capable parallel loops, in standard C++.
  */
 
 #ifndef BASE_THREAD_POOL_H
@@ -23,14 +23,11 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <atomic>
-#include <condition_variable>
+#include <chrono>
 #include <cstddef>
-#include <deque>
 #include <functional>
 #include <future>
 #include <memory>
-#include <mutex>
 #include <thread>
 #include <type_traits>
 #include <utility>
@@ -45,16 +42,40 @@ namespace mne
 
 //=============================================================================================================
 /**
- * @brief Runs tasks on a fixed set of worker threads.
+ * @brief Runs tasks and parallel loops on a fixed set of persistent worker threads.
  *
- * parallel_for() and parallel_map() block until done, and the calling thread works through the range too, so they
- * may be nested or called from a task of the same pool without deadlocking.
+ * The workers are started once, in the constructor. A parallel loop (parallel_for(), parallel_for_partitions(),
+ * parallel_map()) blocks until done, and the calling thread works through the range too, so loops may be nested or
+ * called from a task of the same pool without deadlocking.
+ *
+ * <b>Real time.</b> After the first loop, parallel_for() and parallel_for_partitions() allocate no memory and take
+ * no lock: the loop is described in one of a fixed number of pre-allocated slots and distributed through atomics.
+ * Idle workers spin for spin_duration() and then sleep on an atomic wait (a futex on Linux, a ulock on macOS,
+ * WaitOnAddress on Windows); waking them costs one system call only if a worker sleeps. Workers can be pinned to
+ * cores (pin_worker(), pin_workers()). submit() and parallel_map() allocate, so they are for offline work.
+ *
+ * <b>Scheduling.</b> Schedule::Guided hands out shrinking chunks, so uneven work and cores of unequal speed finish
+ * together; it suits offline analysis. Schedule::Fixed and parallel_for_partitions() split the range into
+ * contiguous partitions whose bounds depend only on the range and the number of partitions; with a fixed number
+ * of partitions and partial results combined in partition order, a reduction is bit-identical for every number
+ * of threads.
+ *
+ * <b>Errors.</b> The pool uses no exceptions and builds with -fno-exceptions. A loop body must not throw: like the
+ * function of a std::thread, a body that throws calls std::terminate. A task given to submit() may throw when
+ * exceptions are enabled; the future rethrows it.
  *
  * @snippet ex_base/main.cpp thread_pool_usage
  */
 class BASESHARED_EXPORT ThreadPool
 {
 public:
+    /** How parallel_for() splits its range. */
+    enum class Schedule
+    {
+        Guided, /**< Shrinking chunks taken on demand; balances uneven work. */
+        Fixed   /**< One contiguous partition per participating thread, bounds independent of timing. */
+    };
+
     //=========================================================================================================
     /**
      * Starts the workers.
@@ -73,20 +94,61 @@ public:
     static ThreadPool& global();
 
     /** @return The number of workers. */
-    std::size_t thread_count() const
-    {
-        return m_workers.size();
-    }
+    std::size_t thread_count() const;
 
-    /** @return The number of tasks that are queued or running; 0 once the pool is idle. */
-    std::size_t active_count() const
-    {
-        return m_active.load(std::memory_order_acquire);
-    }
+    /** @return The number of submitted tasks that are queued or running; 0 once the pool is idle. */
+    std::size_t active_count() const;
 
     //=========================================================================================================
     /**
-     * Queues @p task.
+     * Pins a worker to a core. Best effort: on Linux the worker runs only on @p core (pthread_setaffinity_np), on
+     * Windows likewise (SetThreadAffinityMask, cores below 64). macOS has no core affinity; the worker gets an
+     * affinity tag (a hint to share caches with workers of the same tag) where the kernel supports it, which Apple
+     * silicon does not. Other platforms do nothing.
+     *
+     * @param[in] worker   Index of the worker, below thread_count().
+     * @param[in] core     Index of the logical core.
+     *
+     * @return Whether the operating system accepted the request.
+     *
+     * @since 3.0.0
+     */
+    bool pin_worker(std::size_t worker, std::size_t core);
+
+    //=========================================================================================================
+    /**
+     * Pins worker i to core @p first_core + i, see pin_worker().
+     *
+     * @param[in] first_core   Core of the first worker.
+     *
+     * @return The number of workers pinned.
+     *
+     * @since 3.0.0
+     */
+    std::size_t pin_workers(std::size_t first_core = 0);
+
+    //=========================================================================================================
+    /**
+     * Sets how long an idle worker, and a caller waiting for the end of a loop, spin before they sleep. Longer
+     * spinning wakes faster for loops in quick succession (a real-time block every few milliseconds) at the cost of
+     * busy cores; 0 sleeps at once.
+     *
+     * @param[in] spin   The spin duration; 50 microseconds by default.
+     *
+     * @since 3.0.0
+     */
+    void set_spin_duration(std::chrono::microseconds spin);
+
+    /**
+     * @return How long idle threads spin before they sleep.
+     *
+     * @since 3.0.0
+     */
+    std::chrono::microseconds spin_duration() const;
+
+    //=========================================================================================================
+    /**
+     * Queues @p task. Allocates and locks; for offline work.
      *
      * @param[in] task   Callable without arguments.
      *
@@ -104,20 +166,61 @@ public:
 
     //=========================================================================================================
     /**
-     * Calls @p body(i) for every i in [@p begin, @p end) and returns when all calls have finished.
+     * Calls @p body(i) for every i in [@p begin, @p end) and returns when all calls have finished. Allocates
+     * nothing and takes no lock.
      *
-     * @param[in] begin   First index.
-     * @param[in] end     One past the last index; an empty range does nothing.
-     * @param[in] body    Called once per index, from any thread.
-     *
-     * Rethrows the first exception a call threw; indices after it in the same chunk are skipped.
+     * @param[in] begin      First index.
+     * @param[in] end        One past the last index; an empty range does nothing.
+     * @param[in] body       Called once per index, from any thread; must not throw.
+     * @param[in] schedule   How the range is split.
      */
-    void parallel_for(std::size_t begin, std::size_t end, const std::function<void(std::size_t)>& body);
+    template<typename F>
+    void parallel_for(std::size_t begin, std::size_t end, F&& body, Schedule schedule = Schedule::Guided)
+    {
+        using Body = std::remove_reference_t<F>;
+        if constexpr (std::is_function_v<Body>) {
+            Body* function = body;
+            parallel_for(begin, end, function, schedule);
+        } else {
+            run(begin, end, schedule == Schedule::Fixed ? 0 : kGuided, &call_indices<Body>, erase(body));
+        }
+    }
+
+    //=========================================================================================================
+    /**
+     * Splits [@p begin, @p end) into @p partitions contiguous ranges and calls @p body(partition, first, last) once
+     * for each non-empty range. The bounds depend only on the range and @p partitions, never on the number of
+     * threads or their timing; partition p starts at begin + p * (count / partitions) + min(p, count % partitions).
+     * Each participating thread first works through its own consecutive block of partitions, then helps with the
+     * others. Allocates nothing and takes no lock.
+     *
+     * For a reduction that is bit-identical for every number of threads, keep @p partitions fixed, store the
+     * partial result of each partition by its index, and combine the partial results in partition order.
+     *
+     * @param[in] begin        First index.
+     * @param[in] end          One past the last index; an empty range does nothing.
+     * @param[in] partitions   Number of partitions; 0 for one per participating thread (thread_count() + 1).
+     * @param[in] body         Called as body(partition, first, last) with first < last, from any thread; must not
+     *                         throw.
+     *
+     * @since 3.0.0
+     */
+    template<typename F>
+    void parallel_for_partitions(std::size_t begin, std::size_t end, std::size_t partitions, F&& body)
+    {
+        using Body = std::remove_reference_t<F>;
+        if constexpr (std::is_function_v<Body>) {
+            Body* function = body;
+            parallel_for_partitions(begin, end, partitions, function);
+        } else {
+            run(begin, end, partitions == 0 ? thread_count() + 1 : partitions, &call_ranges<Body>, erase(body));
+        }
+    }
 
     //=========================================================================================================
     /**
      * @param[in] input   The values.
-     * @param[in] f       Called once per value, from any thread.
+     * @param[in] f       Called once per value, from any thread; must not throw.
      *
      * @return f applied to every value of @p input, in the order of @p input.
      */
@@ -130,16 +233,53 @@ public:
     }
 
 private:
-    void enqueue(std::function<void()> task);
-    void worker_loop();
+    /** Runs a loop body over [first, last); partition is the index of the range (0 for guided chunks). */
+    using RangeFunction = void (*)(void* body, std::size_t partition, std::size_t first, std::size_t last) noexcept;
 
-    std::vector<std::thread> m_workers;
-    std::deque<std::function<void()>> m_queue;
-    std::mutex m_mutex;
-    std::condition_variable m_wake;
-    bool m_stopping = false;
-    std::atomic<std::size_t> m_active{0};
+    /** The partition count that selects guided scheduling. */
+    static constexpr std::size_t kGuided = static_cast<std::size_t>(-1);
+
+    template<typename Body>
+    static void call_indices(void* body, std::size_t /*partition*/, std::size_t first, std::size_t last) noexcept
+    {
+        Body& f = *static_cast<Body*>(body);
+        for (std::size_t i = first; i < last; ++i) {
+            f(i);
+        }
+    }
+
+    template<typename Body>
+    static void call_ranges(void* body, std::size_t partition, std::size_t first, std::size_t last) noexcept
+    {
+        (*static_cast<Body*>(body))(partition, first, last);
+    }
+
+    template<typename Body>
+    static void* erase(Body& body)
+    {
+        return const_cast<void*>(static_cast<const void*>(std::addressof(body)));
+    }
+
+    /** Runs a loop; partitions is kGuided for guided scheduling, 0 for one partition per participating thread. */
+    void run(std::size_t begin, std::size_t end, std::size_t partitions, RangeFunction function, void* body);
+    void enqueue(std::function<void()> task);
+
+    struct State;
+    std::unique_ptr<State> m_state;
 };
+
+//=============================================================================================================
+/**
+ * Pins the calling thread to a core, with the same platform rules as ThreadPool::pin_worker(). A real-time thread
+ * that runs parallel loops takes part in them, so it is pinned like the workers.
+ *
+ * @param[in] core   Index of the logical core.
+ *
+ * @return Whether the operating system accepted the request.
+ *
+ * @since 3.0.0
+ */
+BASESHARED_EXPORT bool pin_current_thread(std::size_t core);
 
 } // namespace mne
 

@@ -3,8 +3,8 @@
 #   Christoph Dinh <christoph.dinh@mne-cpp.org>
 
 # Builds mne_acq with its device sources (and mne_base and mne_network, which it links), its FIFF bridge
-# mne_acq_fiff (with the FIFF and BIDS libraries it needs) and every src/tests/test_acq_* test with one
-# sanitizer set, without the rest of MNE-CPP. Eigen is taken from src/3rdparty/eigen. Usage: cmake -S scripts/ci/sanitizers -B build-tsan -DMNE_SANITIZE=thread
+# mne_acq_fiff (with the FIFF and BIDS libraries it needs), every src/tests/test_acq_* test and the thread pool
+# test with one sanitizer set, without the rest of MNE-CPP. Eigen is taken from src/3rdparty/eigen. Usage: cmake -S scripts/ci/sanitizers -B build-tsan -DMNE_SANITIZE=thread
 cmake_minimum_required(VERSION 3.21)
 project(mne_acq_sanitizers LANGUAGES CXX)
 
@@ -63,3 +63,9 @@ foreach(_dir ${_acq_tests})
     endif()
     add_test(NAME ${_name} COMMAND ${_name})
 endforeach()
+
+# The real-time thread pool (T14.3). Its mutex lock counter stays out: it would replace the sanitizer's own
+# pthread_mutex_lock interceptor, so the test checks allocations only.
+add_executable(test_base_thread_pool "${MNE_ROOT}/src/tests/test_base_thread_pool/test_base_thread_pool.cpp")
+target_link_libraries(test_base_thread_pool PRIVATE Qt6::Core Qt6::Test mne_base)
+add_test(NAME test_base_thread_pool COMMAND test_base_thread_pool)

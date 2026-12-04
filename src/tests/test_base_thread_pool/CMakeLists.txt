@@ -35,6 +35,19 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
   ${MNE_LIBS_REQUIRED}
 )
 
+# Counts every mutex lock of the process (dyld interposing on macOS, symbol preemption on Linux); a library loaded
+# at launch, so it also sees the locks of mne_base and the standard library
+if((APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux") AND NOT WASM)
+  add_library(test_base_thread_pool_mutex_lock_counter SHARED mutex_lock_counter.cpp)
+  target_link_libraries(test_base_thread_pool_mutex_lock_counter PRIVATE ${CMAKE_DL_LIBS})
+  # Next to the libraries, where the test's run path looks
+  set_target_properties(test_base_thread_pool_mutex_lock_counter PROPERTIES
+    AUTOMOC OFF
+    LIBRARY_OUTPUT_DIRECTORY "${BINARY_OUTPUT_DIRECTORY}/lib")
+  target_link_libraries(${PROJECT_NAME} PRIVATE test_base_thread_pool_mutex_lock_counter)
+  target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_TEST_MUTEX_LOCK_COUNTER)
+endif()
+
 set_target_properties(${PROJECT_NAME} PROPERTIES
   WIN32_EXECUTABLE FALSE
   MACOSX_BUNDLE FALSE

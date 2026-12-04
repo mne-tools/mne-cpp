@@ -201,8 +201,16 @@ int main()
     const std::vector<int> channels = {0, 1, 2, 3};
     const std::vector<double> power = ThreadPool::global().parallel_map(channels, [](int ch) { return 0.5 * ch; }); // in order
     auto background = ThreadPool::global().submit([] { return 42; });
+    // A sum over fixed partitions, combined in partition order: the same bits on any number of threads
+    const std::vector<double> trace(10000, 0.25);
+    std::vector<double> partial(8);
+    ThreadPool::global().parallel_for_partitions(0, trace.size(), partial.size(), [&](std::size_t p, std::size_t first, std::size_t last) {
+        partial[p] = std::accumulate(trace.begin() + static_cast<std::ptrdiff_t>(first), trace.begin() + static_cast<std::ptrdiff_t>(last), 0.0);
+    });
+    const double total = std::accumulate(partial.begin(), partial.end(), 0.0);
     //! [thread_pool_usage]
     ok &= expect(power == std::vector<double>({0.0, 0.5, 1.0, 1.5}) && background.get() == 42, "ThreadPool mapped the channels in order");
+    ok &= expect(total == 2500.0, "ThreadPool summed 10000 samples over 8 fixed partitions");
 
     //! [thread_pool_figure]
     // A heavier batch: the RMS of 48 channels of 200 000 samples each, and which thread computed which channel when
