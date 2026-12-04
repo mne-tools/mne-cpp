@@ -170,7 +170,16 @@ InferenceStream::~InferenceStream() = default;
 NodeSpec InferenceStream::spec() const
 {
     const bool allocationFree = m_bindings && m_bindings->bound && m_bindings->bound->allocation_free();
-    return {.type = "inference_stream", .inputs = {"in"}, .outputs = {"out"}, .delay = 0, .allocation_free = allocationFree};
+    // A model: the safety rules of graph validation (T14.6) list its paths to stimulation outputs and silence the
+    // outputs to a person it feeds when it fails; it reports no confidence, so it has no confidence port
+    return {.type = "inference_stream",
+            .inputs = {"in"},
+            .outputs = {"out"},
+            .delay = 0,
+            .allocation_free = allocationFree,
+            .model = true,
+            .confidence = {},
+            .person_output = PersonOutput::None};
 }
 
 //=============================================================================================================

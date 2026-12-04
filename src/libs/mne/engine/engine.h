@@ -49,6 +49,7 @@
 #include "nodes/recording_source.h"
 #include "nodes/signal_output.h"
 #include "nodes/source_estimate_stream.h"
+#include "nodes/stream_output.h"
 #include "nodes/stream_source.h"
 #include "nodes/trigger_output.h"
 

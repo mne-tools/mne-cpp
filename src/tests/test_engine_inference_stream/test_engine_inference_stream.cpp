@@ -22,12 +22,18 @@
 
 #include "../common/allocation_counter.h"
 
+#include <mne/acq/output_capture.h>
+#include <mne/acq/sample_convert.h>
+#include <mne/acq/sample_stream.h>
+#include <mne/acq/stream_info.h>
+#include <mne/acq/stream_reader.h>
 #include <mne/engine/block_executor.h>
 #include <mne/engine/compiled_graph.h>
 #include <mne/engine/node.h>
 #include <mne/engine/node_registry.h>
 #include <mne/engine/nodes/inference_stream.h>
 #include <mne/engine/nodes/recording_source.h>
+#include <mne/engine/nodes/signal_output.h>
 #include <mne/ml/bound_inference.h>
 #include <mne/ml/inference_model.h>
 #ifdef MNE_USE_ONNXRUNTIME
@@ -52,6 +58,8 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <string>
@@ -77,16 +85,25 @@ constexpr Index kChannels = 4;
 class RunningSumRun : public BoundInference
 {
 public:
-    RunningSumRun(const double* x, const double* state, double* y, double* stateOut, Index samples)
+    RunningSumRun(const double* x, const double* state, double* y, double* stateOut, Index samples, std::atomic<long>* failure)
     : m_x(x)
     , m_state(state)
     , m_y(y)
     , m_stateOut(stateOut)
     , m_samples(samples)
+    , m_failure(failure)
     {
     }
     bool run() noexcept MNE_NONBLOCKING override
     {
+        // A model fault on demand: runs_until_failure counts down to zero, then every run fails
+        const long left = m_failure->load(std::memory_order_relaxed);
+        if (left == 0) {
+            return false;
+        }
+        if (left > 0) {
+            m_failure->store(left - 1, std::memory_order_relaxed);
+        }
         for (Index c = 0; c < kChannels; ++c) {
             double sum = m_state[c];
             for (Index t = 0; t < m_samples; ++t) {
@@ -112,6 +129,7 @@ private:
     double* m_y;
     double* m_stateOut;
     Index m_samples;
+    std::atomic<long>* m_failure;
 };
 
 /** The model of RunningSumRun, with the tensors of make_stateful_integrator.py in double precision. */
@@ -166,9 +184,11 @@ public:
         }
         ++binds;
         return std::unique_ptr<BoundInference>(std::make_unique<RunningSumRun>(static_cast<const double*>(x->data), static_cast<const double*>(state->data),
-                                                                               static_cast<double*>(y->data), static_cast<double*>(stateOut->data), x->shape[2]));
+                                                                               static_cast<double*>(y->data), static_cast<double*>(stateOut->data), x->shape[2],
+                                                                               &runs_until_failure));
     }
     mutable int binds = 0;
+    mutable std::atomic<long> runs_until_failure{-1}; /**< Runs before the model fails; -1 never. */
 };
 
 MatrixXd test_signal(Index samples)
@@ -280,6 +300,7 @@ private slots:
     void onnxSinglePrecision();
     void onnxPlacementByLatency();
     void onnxBindRejectsMismatches();
+    void modelDrivingStimulationIsListedAndSilencedOnFault();
 };
 
 //=============================================================================================================
@@ -521,6 +542,76 @@ void TestEngineInferenceStream::onnxBindRejectsMismatches()
 #else
     QSKIP("ONNX Runtime is not built (USE_ONNXRUNTIME)");
 #endif
+}
+
+//=============================================================================================================
+
+void TestEngineInferenceStream::modelDrivingStimulationIsListedAndSilencedOnFault()
+{
+    // An electrical stimulator's output stream, recorded back; its channels make the node a stimulation output
+    StreamInfo info;
+    info.name = "tacs";
+    info.direction = StreamDirection::Output;
+    info.format = SampleFormat::Float32;
+    info.sfreq = 100.0;
+    StreamChannelInfo electrode;
+    electrode.name = "STIM 1";
+    electrode.kind = StreamChannelKind::StimCurrent;
+    info.channels.push_back(electrode);
+    QCOMPARE(person_output_of(info), PersonOutput::Stimulation);
+    SampleStreamOptions options;
+    options.capacitySamples = 1024;
+    options.lockMemory = false;
+    auto line = OutputCapture::create(info, options);
+    QVERIFY(line);
+
+    auto model = std::make_shared<RunningSumModel>();
+    auto decoder = std::make_shared<InferenceStream>(model, InferenceStream::Settings{.input = "x", .output = "y", .states = {{"state_out", "state"}}, .placements = {{}}, .calibration_runs = 1});
+    auto stimulator = std::make_shared<SignalOutput>(line->output(), SignalOutput::Settings{.channels = {0}, .gain = 1e-3});
+    QVERIFY(decoder->spec().model);
+    QCOMPARE(stimulator->spec().person_output, PersonOutput::Stimulation);
+    NodeGraph graph;
+    graph.add("source", std::make_shared<RecordingSource>(test_signal(200), nullptr, 100.0)).add("decoder", decoder).add("stimulator", stimulator);
+    graph.connect("source", "decoder").connect("decoder", "stimulator");
+    auto compiled = CompiledGraph::compile(graph, {.block_size = 20});
+    QVERIFY2(compiled, compiled ? "" : compiled.error().message.c_str());
+    QVERIFY((*compiled)->model_stimulation_paths() == (std::vector<StringList>{{"decoder", "stimulator"}}));
+    QVERIFY(!CompiledGraph::compile(graph, {.block_size = 20, .safety = {.model_to_stimulation = ModelStimulationRule::Refuse}}));
+
+    // The model fails in the fourth block: the stimulator receives zeros from then on, by default until resumed
+    auto reader = line->capture().reader(StreamReader::ReadMode::Lossless);
+    QVERIFY(reader);
+    model->runs_until_failure.store(3);
+    for (int block = 0; block < 6; ++block) {
+        QVERIFY((*compiled)->acquire(std::chrono::nanoseconds(0)));
+        static_cast<void>((*compiled)->process());
+        QVERIFY(line->play(20).ok());
+    }
+    QVERIFY((*compiled)->in_incident("stimulator"));
+    std::vector<float> emitted(120, -1.0F);
+    std::size_t done = 0;
+    while (done < emitted.size()) {
+        auto view = reader->acquire(1, std::chrono::nanoseconds(0), emitted.size() - done);
+        QVERIFY(view);
+        const std::size_t got = view->sampleCount();
+        QVERIFY(decode(*view, StridedMatrixRef<float>::columnMajor(emitted.data() + done, 1, got)).ok());
+        QVERIFY(reader->release(*view).ok());
+        done += got;
+    }
+    const auto peak = [&emitted](std::size_t block) {
+        float largest = 0.0F;
+        for (std::size_t s = 20 * block; s < 20 * (block + 1); ++s) {
+            largest = std::max(largest, std::abs(emitted[s]));
+        }
+        return largest;
+    };
+    for (std::size_t block = 0; block < 3; ++block) {
+        QVERIFY(peak(block) > 0.0F);
+    }
+    for (std::size_t block = 3; block < 6; ++block) {
+        QCOMPARE(peak(block), 0.0F);
+    }
+    QCOMPARE(stimulator->dropped_samples(), std::uint64_t{0});
 }
 
 //=============================================================================================================

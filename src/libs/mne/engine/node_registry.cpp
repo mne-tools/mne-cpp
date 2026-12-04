@@ -22,7 +22,11 @@
 #include "nodes/inference_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/recording_source.h"
+#include "nodes/signal_output.h"
 #include "nodes/stream_source.h"
+#include "nodes/trigger_output.h"
+#include <mne/acq/acquisition_device.h>
+#include <mne/acq/sample_stream.h>
 #include <mne/ml/inference_backend_registry.h>
 #include <mne/ml/inference_model.h>
 #include <mne/mna/pipeline_graph.h>
@@ -32,6 +36,7 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <cctype>
 #include <format>
 #include <limits>
 #include <optional>
@@ -77,6 +82,55 @@ EngineExpected<IIRFilter::FilterType> filter_type(const std::string& name)
         return IIRFilter::BandStop;
     }
     return engine_error(EngineErrorCode::InvalidParameter, std::format("unknown filter type '{}'", name));
+}
+
+/** What an output node delivers to a person, by name; nullopt for an empty name. */
+EngineExpected<std::optional<PersonOutput>> person_output(const std::string& name)
+{
+    for (const PersonOutput output : {PersonOutput::None, PersonOutput::Sensory, PersonOutput::Stimulation}) {
+        std::string lower(to_string(output));
+        std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (name == lower) {
+            return std::optional<PersonOutput>(output);
+        }
+    }
+    if (name.empty()) {
+        return std::optional<PersonOutput>();
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("unknown person_output '{}'; none, sensory or stimulation", name));
+}
+
+/** Opens the device of an output node by its "uri" and finds its output stream "stream", or the first one. */
+EngineExpected<std::pair<std::unique_ptr<AcquisitionDevice>, SampleStream>> open_output(const JSONObject& attributes, const char* type)
+{
+    const std::string uri = attributes["uri"].to_std_string();
+    if (uri.empty()) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("{} needs a uri", type));
+    }
+    auto device = AcquisitionDevice::open(uri);
+    if (!device) {
+        return engine_error(EngineErrorCode::Source, std::format("cannot open {}: {}", uri, device.error().text()));
+    }
+    auto owned = std::make_unique<AcquisitionDevice>(std::move(*device));
+    const std::string name = attributes["stream"].to_std_string();
+    SampleStream stream;
+    for (const SampleStream& candidate : owned->streams()) {
+        const auto info = candidate.info();
+        if (candidate.direction() == StreamDirection::Output && (name.empty() || (info && info->name == name))) {
+            stream = candidate;
+            break;
+        }
+    }
+    if (!stream.isValid()) {
+        return engine_error(EngineErrorCode::Source, std::format("{} has no output stream{}", uri, name.empty() ? std::string() : " '" + name + "'"));
+    }
+    return std::pair{std::move(owned), stream};
+}
+
+/** The margin and declared hold of an output node. */
+StreamOutputSettings output_settings(const JSONObject& attributes)
+{
+    return {.lead_samples = attributes["lead_samples"].to_int(0), .hold_on_underrun = attributes["hold_on_underrun"].to_bool(false)};
 }
 
 /** The node's port of @p ports named @p name, or "" for its only port; nullopt if there is neither. */
@@ -207,6 +261,42 @@ void register_builtin_nodes(NodeRegistry& registry)
                                    }
                                }
                                return std::make_shared<InferenceStream>(std::shared_ptr<const InferenceModel>(std::move(*model)), std::move(settings));
+                           });
+    registry.register_node("signal_output", "Plays rows of its input on an output stream of a device opened by URI (audio, analog output).",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               auto person = person_output(attributes["person_output"].to_std_string());
+                               if (!person) {
+                                   return std::unexpected(person.error());
+                               }
+                               auto opened = open_output(attributes, "signal_output");
+                               if (!opened) {
+                                   return std::unexpected(opened.error());
+                               }
+                               SignalOutput::Settings settings;
+                               settings.channels = int_list(attributes["channels"]);
+                               settings.gain = attributes["gain"].to_double(1.0);
+                               settings.person_output = *person;
+                               settings.output = output_settings(attributes);
+                               auto node = std::make_shared<SignalOutput>(opened->second, std::move(settings));
+                               node->own_device(std::move(opened->first));
+                               return std::shared_ptr<Node>(std::move(node));
+                           });
+    registry.register_node("trigger_output", "A pulse on a trigger output of a device opened by URI when a channel crosses a threshold.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               auto opened = open_output(attributes, "trigger_output");
+                               if (!opened) {
+                                   return std::unexpected(opened.error());
+                               }
+                               TriggerOutput::Settings settings;
+                               settings.channel = attributes["channel"].to_int(-1);
+                               settings.threshold = attributes["threshold"].to_double(0.5);
+                               settings.pulse_samples = attributes["pulse_samples"].to_int(1);
+                               settings.value = attributes["value"].to_double(1.0);
+                               settings.event_code = attributes["event_code"].to_int(1);
+                               settings.output = output_settings(attributes);
+                               auto node = std::make_shared<TriggerOutput>(opened->second, settings);
+                               node->own_device(std::move(opened->first));
+                               return std::shared_ptr<Node>(std::move(node));
                            });
     registry.register_node("noise_psd_stream", "Welch noise spectrum of every channel.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
         const int fftLength = attributes["fft_length"].to_int(256);

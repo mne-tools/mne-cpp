@@ -4503,6 +4503,48 @@
       "sidebar_position": 94
     },
     {
+      "name": "StreamOutput",
+      "module": "engine",
+      "header": "engine/nodes/stream_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_signal_output",
+      "example": "ex_engine_audio_output",
+      "example_snippet": [
+        "ex_engine_audio_output/main.cpp#engine_signal_output"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 96
+    },
+    {
+      "name": "StreamOutputSettings",
+      "module": "engine",
+      "header": "engine/nodes/stream_output.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_signal_output",
+      "example": "ex_engine_audio_output",
+      "example_snippet": [
+        "ex_engine_audio_output/main.cpp#engine_signal_output"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "sidebar_position": 97
+    },
+    {
       "name": "HeadPositionStream",
       "module": "engine",
       "header": "engine/nodes/head_position_stream.h",
@@ -18138,7 +18180,8 @@
           "FIRStreamFilter",
           "RecursiveCovariance",
           "InferenceStream",
-          "SignalOutput"
+          "SignalOutput",
+          "StreamOutput"
         ],
         "methods": [],
         "examples": [

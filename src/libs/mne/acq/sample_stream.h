@@ -207,6 +207,19 @@ public:
      */
     [[nodiscard]] StreamExpected<StreamWriter> writer(WaitMode wait = WaitMode::Block) const;
 
+    //=========================================================================================================
+    /**
+     * @param[in] other   Another handle.
+     *
+     * @return Whether both handles refer to the same stream (the same ring); two invalid handles are equal.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool operator==(const SampleStream& other) const noexcept
+    {
+        return m_core == other.m_core;
+    }
+
 private:
     friend class DeviceBackend;
     friend class OutputCapture;

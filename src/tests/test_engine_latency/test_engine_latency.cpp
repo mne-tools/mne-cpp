@@ -367,8 +367,8 @@ void TestEngineLatency::triggerRejectsWhatItCannotDrive()
     settings.channel = -1; // no measurement info: row 0
     const auto first = compile_with(line.output(), settings);
     QVERIFY(first.has_value());
-    // Its trigger node holds the writer
-    QCOMPARE(compile_with(line.output(), settings).error().code, EngineErrorCode::Source);
+    // The nodes that write one stream share its writer, so a swap may replace the node: a second one prepares too
+    QVERIFY(compile_with(line.output(), settings).has_value());
 }
 
 //=============================================================================================================

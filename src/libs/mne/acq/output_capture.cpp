@@ -258,7 +258,16 @@ void OutputCapture::setTimebase(const StreamTimebase& timebase) noexcept
 void OutputCapture::setClock(const ClockModel& clock) noexcept MNE_NONBLOCKING
 {
     if (m_impl) {
-        m_impl->capture.setClock(clock);
+        // One clock for both: sample s is emitted and recorded at the same instant; the output's pipeline delay counts
+        // after the emission, the capture's before its recording
+        ClockModel emitted = clock;
+        emitted.output = true;
+        ClockModel recorded = clock;
+        recorded.output = false;
+        if (m_impl->output.m_core) {
+            m_impl->output.m_core->clock.store(emitted);
+        }
+        m_impl->capture.setClock(recorded);
     }
 }
 

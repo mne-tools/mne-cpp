@@ -108,7 +108,7 @@ int main()
         std::println("{}", source.error().message);
         return EXIT_FAILURE;
     }
-    auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .lead_samples = 30});
+    auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .output = {.lead_samples = 30}});
     NodeGraph graph;
     graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
     auto compiled = CompiledGraph::compile(graph, {.block_size = 10});

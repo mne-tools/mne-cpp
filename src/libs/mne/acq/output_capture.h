@@ -19,7 +19,8 @@
  *
  * A backend creates it while opening with DeviceBackend::addCapturedOutputStream() and calls play() on its device
  * thread once per period, for the samples it emits in that period (a hardware loopback, trigger out wired to
- * trigger in, records the same).
+ * trigger in, records the same), and publishes the clock of both streams with setClock(). synthetic://?trigger_out=1
+ * and simulated-audio:// are built this way.
  */
 
 #ifndef ACQ_OUTPUT_CAPTURE_H
@@ -132,9 +133,12 @@ public:
 
     //=========================================================================================================
     /**
-     * Publishes the clock model of the capture stream (sample index to host time), as for an input stream.
+     * Publishes the clock of the device's output: which sample it emits when. The output stream gets it as an
+     * output clock (ClockModel::output true), the capture stream the same mapping as an input clock, since every
+     * sample is recorded where it was emitted. The one way a backend publishes the clock of an output stream, whose
+     * writer belongs to the application (since 3.0.0 also for the output stream).
      *
-     * @param[in] clock   The clock model.
+     * @param[in] clock   The clock model; ClockModel::output is set per stream.
      */
     void setClock(const ClockModel& clock) noexcept MNE_NONBLOCKING;
 

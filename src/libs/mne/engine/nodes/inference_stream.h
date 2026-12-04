@@ -107,7 +107,10 @@ public:
     InferenceStream(const InferenceStream&) = delete;
     InferenceStream& operator=(const InferenceStream&) = delete;
 
-    /** @return Type "inference_stream", input "in", output "out"; allocation-free if the bound model is. */
+    /**
+     * @return Type "inference_stream", input "in", output "out"; allocation-free if the bound model is; a model
+     *         node (NodeSpec::model, T14.6) without a confidence port.
+     */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================

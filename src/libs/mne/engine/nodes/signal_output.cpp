@@ -16,17 +16,15 @@
 
 #include "signal_output.h"
 
-#include <mne/acq/sample_convert.h>
 #include <mne/acq/sample_stream.h>
+#include <mne/acq/stream_info.h>
 
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
-#include <atomic>
 #include <cmath>
 #include <format>
-#include <optional>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -36,31 +34,48 @@ using namespace mne;
 using namespace Eigen;
 
 //=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+PersonOutput mne::person_output_of(const StreamInfo& info) noexcept
+{
+    PersonOutput output = PersonOutput::None;
+    for (const StreamChannelInfo& channel : info.channels) {
+        switch (channel.kind) {
+            case StreamChannelKind::StimCurrent:
+            case StreamChannelKind::StimVoltage:
+            case StreamChannelKind::MagneticStim:
+            case StreamChannelKind::MrTransmit:
+            case StreamChannelKind::MrGradient:
+                return PersonOutput::Stimulation;
+            default:
+                if (reaches_person(channel.kind)) {
+                    output = PersonOutput::Sensory;
+                }
+        }
+    }
+    return output;
+}
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
-/** The stream, its writer and one block of the output channels. */
+/** The settings, the rows played and one block of the output channels. */
 struct SignalOutput::Impl
 {
-    SampleStream stream;
     Settings settings;
-    std::optional<StreamWriter> writer; /**< Taken by the first prepare(). */
-    std::vector<int> rows;              /**< Input row of each output channel. */
-    MatrixXd block;                     /**< Output channels by the most samples of a block. */
-    MatrixXd silence;                   /**< Output channels by Settings::lead_samples, zeros. */
+    std::vector<int> rows; /**< Input row of each output channel. */
+    MatrixXd block;        /**< Output channels by the most samples of a block; channels without a row stay zero. */
     bool prepared = false;
-    bool lead = true; /**< The next block follows a start or a gap: silence first. */
-    std::atomic<std::uint64_t> written{0};
-    std::atomic<std::uint64_t> dropped{0};
-    std::atomic<std::uint64_t> underrun{0};
 };
 
 //=============================================================================================================
 
 SignalOutput::SignalOutput(const SampleStream& output, Settings settings)
-: m_impl(std::make_unique<Impl>())
+: StreamOutput(output, settings.output)
+, m_impl(std::make_unique<Impl>())
 {
-    m_impl->stream = output;
     m_impl->settings = std::move(settings);
 }
 
@@ -72,7 +87,20 @@ SignalOutput::~SignalOutput() = default;
 
 NodeSpec SignalOutput::spec() const
 {
-    return {.type = "signal_output", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
+    PersonOutput person = PersonOutput::None;
+    if (m_impl->settings.person_output) {
+        person = *m_impl->settings.person_output;
+    } else if (const std::shared_ptr<const StreamInfo> info = stream().info()) {
+        person = person_output_of(*info);
+    }
+    return {.type = "signal_output",
+            .inputs = {"in"},
+            .outputs = {},
+            .delay = 0,
+            .allocation_free = true,
+            .model = false,
+            .confidence = {},
+            .person_output = person};
 }
 
 //=============================================================================================================
@@ -83,12 +111,12 @@ EngineExpected<std::vector<SignalInfo>> SignalOutput::prepare(std::span<const Si
     if (inputs.size() != 1) {
         return engine_error(EngineErrorCode::ShapeMismatch, std::format("a signal output has one input, not {}", inputs.size()));
     }
-    if (!d.stream.isValid() || d.stream.direction() != StreamDirection::Output) {
+    if (!stream().isValid() || stream().direction() != StreamDirection::Output) {
         return engine_error(EngineErrorCode::Source, "a signal output needs an output stream");
     }
-    const std::shared_ptr<const StreamInfo> info = d.stream.info();
-    const auto channels = static_cast<Index>(info ? info->channelCount() : 0);
-    const double sfreq = info ? info->sfreq : 0.0;
+    const std::shared_ptr<const StreamInfo> described = stream().info();
+    const auto channels = static_cast<Index>(described ? described->channelCount() : 0);
+    const double sfreq = described ? described->sfreq : 0.0;
     if (std::abs(inputs.front().sfreq - sfreq) > 1e-9 * sfreq) {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("the input has {} Hz, the output stream {} Hz", inputs.front().sfreq, sfreq));
     }
@@ -106,18 +134,12 @@ EngineExpected<std::vector<SignalInfo>> SignalOutput::prepare(std::span<const Si
             return engine_error(EngineErrorCode::ShapeMismatch, std::format("row {} of an input of {} channels", row, inputs.front().channels));
         }
     }
-    if (!d.writer) {
-        auto writer = d.stream.writer(WaitMode::Spin);
-        if (!writer) {
-            return engine_error(EngineErrorCode::Source, writer.error().text());
-        }
-        d.writer.emplace(std::move(*writer));
+    auto info = prepare_output();
+    if (!info) {
+        return std::unexpected(info.error());
     }
     d.rows = std::move(rows);
-    // Channels without a row play zeros
     d.block = MatrixXd::Zero(channels, std::max<Index>(max_samples, 1));
-    d.silence = MatrixXd::Zero(channels, std::max<Index>(d.settings.lead_samples, 0));
-    d.lead = true;
     d.prepared = true;
     return std::vector<SignalInfo>{};
 }
@@ -143,28 +165,8 @@ BlockResult SignalOutput::process(std::span<const BlockView> inputs, std::span<c
     for (std::size_t k = 0; k < d.rows.size(); ++k) {
         out.row(static_cast<Index>(k)) = d.settings.gain * in.data().row(d.rows[k]);
     }
-    if (d.lead && d.silence.cols() > 0) {
-        // The margin against the graph's jitter; without space it waits for the next block
-        if (auto margin = d.writer->beginWrite(static_cast<std::size_t>(d.silence.cols()), std::chrono::nanoseconds(0))) {
-            const StridedMatrixRef<const double> zeros{d.silence.data(), static_cast<std::size_t>(d.silence.rows()), static_cast<std::size_t>(d.silence.cols()), 1,
-                                                       d.silence.rows()};
-            d.writer->commit(static_cast<bool>(encode(zeros, *margin)) ? margin->sampleCount() : 0);
-            d.underrun.fetch_add(margin->underrun(), std::memory_order_relaxed);
-            d.lead = false;
-        }
-    }
-    // No space: the device is behind or stopped; the block is dropped rather than played late
-    auto view = d.writer->beginWrite(static_cast<std::size_t>(n), std::chrono::nanoseconds(0));
-    if (!view) {
-        d.dropped.fetch_add(static_cast<std::uint64_t>(n), std::memory_order_relaxed);
-        return {};
-    }
-    const StridedMatrixRef<const double> samples{out.data(), static_cast<std::size_t>(out.rows()), static_cast<std::size_t>(n), 1, d.block.rows()};
-    const bool encoded = static_cast<bool>(encode(samples, *view));
-    d.writer->commit(encoded ? view->sampleCount() : 0);
-    d.underrun.fetch_add(view->underrun(), std::memory_order_relaxed);
-    d.lead = d.lead || view->underrun() > 0;
-    (encoded ? d.written : d.dropped).fetch_add(static_cast<std::uint64_t>(n), std::memory_order_relaxed);
+    // The block's columns are contiguous: block has exactly the stream's channels as rows
+    static_cast<void>(append_samples(d.block.data(), static_cast<std::size_t>(n)));
     return {};
 }
 MNE_NONBLOCKING_UNCHECKED_END
@@ -173,7 +175,7 @@ MNE_NONBLOCKING_UNCHECKED_END
 
 void SignalOutput::reset() noexcept
 {
-    m_impl->lead = true;
+    restart_output();
 }
 
 //=============================================================================================================
@@ -181,25 +183,4 @@ void SignalOutput::reset() noexcept
 const SignalOutput::Settings& SignalOutput::settings() const
 {
     return m_impl->settings;
-}
-
-//=============================================================================================================
-
-std::uint64_t SignalOutput::written_samples() const noexcept
-{
-    return m_impl->written.load(std::memory_order_relaxed);
-}
-
-//=============================================================================================================
-
-std::uint64_t SignalOutput::dropped_samples() const noexcept
-{
-    return m_impl->dropped.load(std::memory_order_relaxed);
-}
-
-//=============================================================================================================
-
-std::uint64_t SignalOutput::underrun_samples() const noexcept
-{
-    return m_impl->underrun.load(std::memory_order_relaxed);
 }

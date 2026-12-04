@@ -25,7 +25,7 @@ set(QT_REQUIRED_COMPONENT_LIBS ${QT_REQUIRED_COMPONENTS})
 list(TRANSFORM QT_REQUIRED_COMPONENT_LIBS PREPEND "Qt${QT_VERSION_MAJOR}::")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  ${QT_REQUIRED_COMPONENT_LIBS} mne_engine mne_ml mne_base Eigen3::Eigen)
+  ${QT_REQUIRED_COMPONENT_LIBS} mne_engine mne_ml mne_acq mne_base Eigen3::Eigen)
 
 # The ONNX models of data/ run when ONNX Runtime is built (defines MNE_USE_ONNXRUNTIME)
 if(TARGET mne_ml_onnx)

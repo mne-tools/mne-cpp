@@ -32,6 +32,7 @@ set(SOURCES
   nodes/recording_source.cpp
   nodes/signal_output.cpp
   nodes/source_estimate_stream.cpp
+  nodes/stream_output.cpp
   nodes/stream_source.cpp
   nodes/trigger_output.cpp
 )
@@ -63,6 +64,7 @@ set(HEADERS
   nodes/recording_source.h
   nodes/signal_output.h
   nodes/source_estimate_stream.h
+  nodes/stream_output.h
   nodes/stream_source.h
   nodes/trigger_output.h
 )

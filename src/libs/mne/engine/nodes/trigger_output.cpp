@@ -46,47 +46,22 @@ using namespace Eigen;
 
 struct TriggerOutput::Impl
 {
-    SampleStream stream;
     Settings settings;
-    std::optional<StreamWriter> writer;
-    Index row = 0; /**< Row that is watched. */
-    std::size_t outChannels = 0;
-    std::vector<double> pulse; /**< outChannels x pulse_samples, column-major, all settings.value. */
+    Index row = 0;             /**< Row that is watched. */
+    std::vector<double> pulse; /**< Stream channels x pulse_samples, column-major, all settings.value. */
     double previous = 0.0;     /**< Last sample of the watched row. */
     bool havePrevious = false;
+    bool prepared = false;
     std::atomic<std::uint64_t> fired{0};
     std::atomic<std::uint64_t> missed{0};
-
-    MNE_NONBLOCKING_UNCHECKED_BEGIN
-    /** Writes one pulse at the earliest sample the device still takes; StreamWriter calls with a zero timeout never wait. */
-    void fire() noexcept MNE_NONBLOCKING
-    {
-        StreamWriter& out = *writer;
-        const auto samples = static_cast<std::size_t>(settings.pulse_samples);
-        const std::uint64_t at = out.earliestWritableSample();
-        auto view = out.beginWriteAt(at, samples, std::chrono::nanoseconds(0));
-        if (!view || view->sampleCount() != samples) {
-            missed.fetch_add(1, std::memory_order_relaxed);
-            return;
-        }
-        const auto encoded = encode(StridedMatrixRef<const double>::columnMajor(pulse.data(), outChannels, samples), *view);
-        static_cast<void>(out.pushEvent({at, static_cast<std::uint32_t>(samples), settings.event_code}));
-        out.commit(samples);
-        if (encoded) {
-            fired.fetch_add(1, std::memory_order_relaxed);
-        } else {
-            missed.fetch_add(1, std::memory_order_relaxed);
-        }
-    }
-    MNE_NONBLOCKING_UNCHECKED_END
 };
 
 //=============================================================================================================
 
 TriggerOutput::TriggerOutput(const SampleStream& output, Settings settings)
-: m_impl(std::make_unique<Impl>())
+: StreamOutput(output, settings.output)
+, m_impl(std::make_unique<Impl>())
 {
-    m_impl->stream = output;
     m_impl->settings = settings;
 }
 
@@ -134,33 +109,35 @@ EngineExpected<std::vector<SignalInfo>> TriggerOutput::prepare(std::span<const S
     if (row >= in.channels) {
         return engine_error(EngineErrorCode::InvalidParameter, std::format("channel {} is not one of {} channels", row, in.channels));
     }
-    if (!d.writer) {
-        if (!d.stream.isValid() || d.stream.direction() != StreamDirection::Output) {
-            return engine_error(EngineErrorCode::Source, "trigger_output needs an output stream");
-        }
-        auto writer = d.stream.writer();
-        if (!writer) {
-            return engine_error(EngineErrorCode::Source, std::format("cannot write the output stream: {}", writer.error().text()));
-        }
-        d.writer.emplace(std::move(*writer));
+    auto info = prepare_output();
+    if (!info) {
+        return std::unexpected(info.error());
     }
-    const auto info = d.stream.info();
-    d.outChannels = info ? info->channels.size() : 0;
-    if (d.outChannels == 0) {
-        return engine_error(EngineErrorCode::Source, "the output stream has no channels");
-    }
+    const std::size_t outChannels = (*info)->channels.size();
     d.row = row;
-    d.pulse.assign(d.outChannels * static_cast<std::size_t>(d.settings.pulse_samples), d.settings.value);
+    d.pulse.assign(outChannels * static_cast<std::size_t>(d.settings.pulse_samples), d.settings.value);
     d.havePrevious = false;
+    d.prepared = true;
     return std::vector<SignalInfo>{};
 }
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+void TriggerOutput::fire() noexcept MNE_NONBLOCKING
+{
+    Impl& d = *m_impl;
+    const bool written = schedule_samples(d.pulse.data(), static_cast<std::size_t>(d.settings.pulse_samples), d.settings.event_code);
+    (written ? d.fired : d.missed).fetch_add(1, std::memory_order_relaxed);
+}
+MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
 BlockResult TriggerOutput::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING
 {
     Impl& d = *m_impl;
-    if (!d.writer) {
+    if (!d.prepared) {
         return std::unexpected(EngineErrorCode::NotPrepared);
     }
     if (inputs.size() != 1 || d.row >= inputs.front().channels()) {
@@ -172,7 +149,7 @@ BlockResult TriggerOutput::process(std::span<const BlockView> inputs, std::span<
     for (Index s = 0; s < in.samples(); ++s) {
         const double value = data(d.row, s);
         if (d.havePrevious && d.previous < threshold && value >= threshold) {
-            d.fire();
+            fire();
         }
         d.previous = value;
         d.havePrevious = true;

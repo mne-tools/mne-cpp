@@ -9,13 +9,14 @@
  * @date     December 2026
  * @brief    simulated-audio:// : a clocked audio output device simulated in software, optionally into a file.
  *
- * The device has one output stream, "audio", of float32 channels at a fixed rate. Its clock thread plays one
- * period of frames at every period boundary of the device clock, as the callback of a sound card does: it takes
- * what the application has committed, up to one period, and plays zeros for the rest (an underrun; the stream's
- * UnderrunFill is Zero and the writer learns the gap from SampleBlockWriter::underrun()). With a target path,
- * every played frame, zeros included, is appended to that file as interleaved little-endian float32, so a test
- * reads back exactly what the device emitted. The clock of the stream (DeviceBackend::setOutputClock()) maps
- * every sample to the host time it is played at; its timebase is a clock domain of its own.
+ * The device has one output stream, "audio", of float32 channels at a fixed rate, and records what it plays in the
+ * input stream "audio_capture" (OutputCapture, as synthetic://?trigger_out=1 does for its trigger line). Its clock
+ * thread plays one period of frames at every period boundary of the device clock, as the callback of a sound card
+ * does: what the application has committed in time, zeros for the rest (an underrun; the stream's UnderrunFill is
+ * Zero, as for every output that reaches a person, and the writer learns the gap from
+ * SampleBlockWriter::underrun()). With a target path, every played frame, zeros included, is also appended to that
+ * file as interleaved little-endian float32. OutputCapture::setClock() maps every sample of both streams to the
+ * host time it is played at; their timebase is a clock domain of its own.
  *
  * The thread records how late it wakes for each period in a histogram (1 us bins up to 100 ms), reported as
  * status controls: the output jitter of the device clock, p50, p99, p99.9 and the maximum, with the number of
@@ -31,6 +32,7 @@
 #include <mne/acq/device_backend.h>
 #include <mne/acq/device_registry.h>
 #include <mne/acq/devices/device_schemes.h>
+#include <mne/acq/output_capture.h>
 #include <mne/acq/sample_convert.h>
 
 //=============================================================================================================
@@ -44,6 +46,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -145,11 +148,19 @@ public:
         SampleStreamOptions options;
         options.capacitySamples = backend->m_config.buffer;
         options.mirror = false;
-        auto reader = backend->addOutputStream(std::move(info), options, WaitMode::Spin);
-        if (!reader) {
-            return reader.error();
+        auto output = backend->addCapturedOutputStream(std::move(info), options);
+        if (!output) {
+            return output.error();
         }
-        backend->m_reader = *reader;
+        backend->m_output = *output;
+        if (!backend->m_config.file.empty()) {
+            // The file gets what the capture recorded, read back period by period on the clock thread
+            auto played = backend->m_output->capture().reader(StreamReader::ReadMode::Lossless);
+            if (!played) {
+                return played.error();
+            }
+            backend->m_played.emplace(std::move(*played));
+        }
         backend->publishTimebase();
         return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
@@ -181,15 +192,14 @@ public:
         }
         m_stop.store(false, std::memory_order_relaxed);
         m_startNs = now_ns();
-        m_startSample = m_played;
+        m_startSample = m_output->position();
         ClockModel clock;
         clock.sfreq = m_config.sfreq;
         clock.anchorSample = m_startSample;
         clock.anchorHostNs = m_startNs;
         clock.uncertaintyNs = 0.0;
-        clock.output = true;
         clock.source = ClockSource::Host;
-        setOutputClock(m_reader->stream(), clock);
+        m_output->setClock(clock);
         auto thread = start_thread(m_config.thread, [this] { run(); });
         if (!thread) {
             return thread.error();
@@ -239,7 +249,7 @@ public:
             case kPeriods:
                 return ControlValue(static_cast<std::int64_t>(m_periods.load(std::memory_order_acquire)));
             case kUnderrunFrames:
-                return ControlValue(static_cast<std::int64_t>(m_underrunFrames.load(std::memory_order_acquire)));
+                return ControlValue(static_cast<std::int64_t>(m_output->stats().fill));
             case kJitterP50:
                 return ControlValue(percentile_us(0.5));
             case kJitterP99:
@@ -278,7 +288,7 @@ private:
         timebase.ticksPerSample = 1;
         timebase.sampleAlignment = 1;
         timebase.lock = ClockLockState::PhaseLocked;
-        m_reader->stream().setTimebase(timebase);
+        m_output->setTimebase(timebase);
     }
 
     /** The lateness below which a share @p q of the periods woke, in us. */
@@ -305,9 +315,8 @@ private:
         const std::size_t period = m_config.period;
         const std::size_t channels = m_config.channels;
         const double nsPerFrame = 1e9 / m_config.sfreq;
-        const auto frames = StridedMatrixRef<float>::columnMajor(m_frames.data(), channels, period);
         while (!m_stop.load(std::memory_order_acquire)) {
-            const std::uint64_t first = m_played;
+            const std::uint64_t first = m_output->position();
             const std::int64_t due = m_startNs + std::llround(static_cast<double>(first - m_startSample) * nsPerFrame);
             std::this_thread::sleep_until(Clock::time_point(std::chrono::nanoseconds(due)));
             const std::int64_t lateness = std::max<std::int64_t>(now_ns() - due, 0);
@@ -316,42 +325,46 @@ private:
                 m_maxLatenessNs.store(lateness, std::memory_order_relaxed);
             }
 
-            // What the application committed, up to one period; zeros for the rest
-            std::size_t got = 0;
-            if (auto view = m_reader->acquire(0, std::chrono::nanoseconds(0), period); view) {
-                got = view->sampleCount();
-                if (got > 0 && m_file != nullptr) {
-                    const auto part = StridedMatrixRef<float>::columnMajor(m_frames.data(), channels, got);
-                    static_cast<void>(decode(*view, part));
-                }
-                static_cast<void>(m_reader->release(*view));
+            // What the application committed in time, the stream's fill for the rest, recorded back
+            if (!m_output->play(period).ok()) {
+                reportError(StreamError(StreamErrorCode::Internal, "the simulated audio output could not play a period"));
+                return;
             }
-            if (got < period) {
-                static_cast<void>(m_reader->consumeIdle(period - got));
-                m_underrunFrames.fetch_add(period - got, std::memory_order_relaxed);
-                std::fill(m_frames.begin() + static_cast<std::ptrdiff_t>(got * channels), m_frames.end(), 0.0F);
+            if (m_played) {
+                write_played(period, channels);
             }
-            if (m_file != nullptr) {
-                static_cast<void>(std::fwrite(frames.data, sizeof(float), period * channels, m_file));
-            }
-            m_played += period;
             m_periods.fetch_add(1, std::memory_order_release);
+        }
+    }
+
+    /** Appends the period the capture recorded to the file. */
+    void write_played(std::size_t period, std::size_t channels)
+    {
+        for (std::size_t done = 0; done < period;) {
+            auto view = m_played->acquire(0, std::chrono::nanoseconds(0), period - done);
+            if (!view || view->sampleCount() == 0) {
+                return;
+            }
+            const std::size_t got = view->sampleCount();
+            static_cast<void>(decode(*view, StridedMatrixRef<float>::columnMajor(m_frames.data(), channels, got)));
+            static_cast<void>(m_played->release(*view));
+            static_cast<void>(std::fwrite(m_frames.data(), sizeof(float), got * channels, m_file));
+            done += got;
         }
     }
 
     AudioConfig m_config;
     std::string m_uri;
-    StreamReader* m_reader = nullptr; /**< The gating reader of "audio": the device side. */
-    std::vector<float> m_frames;      /**< One period, interleaved; allocated at open. */
+    OutputCapture* m_output = nullptr;    /**< "audio", played on the clock thread, and "audio_capture". */
+    std::optional<StreamReader> m_played; /**< Reads "audio_capture" back for the file. */
+    std::vector<float> m_frames;          /**< One period, interleaved; allocated at open. */
     std::unique_ptr<std::atomic<std::uint64_t>[]> m_histogram;
     std::FILE* m_file = nullptr;
     std::thread m_thread;
     std::atomic<bool> m_stop{false};
     std::int64_t m_startNs = 0;      /**< Host time of the first period after start(). */
     std::uint64_t m_startSample = 0; /**< Sample played first after start(). */
-    std::uint64_t m_played = 0;      /**< Next sample to play; owned by the clock thread while it runs. */
     std::atomic<std::uint64_t> m_periods{0};
-    std::atomic<std::uint64_t> m_underrunFrames{0};
     std::atomic<std::int64_t> m_maxLatenessNs{0};
 };
 
