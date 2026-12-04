@@ -573,14 +573,15 @@ Acquisition involves people, often patients, and hardware. The engine enforces:
   available headless.
 - **Emergency stop is local.** Stopping acquisition and stimulation is always
   possible in the application and on the device, independently of any client.
-- **Fail-silent outputs.** Graph validation rejects every path from a model node to a
-  stimulation output, and the engine silences an output to a person in the block in
-  which a node it reads from fails, misses its budget or reports a confidence below
-  its threshold (see [Neural Interface](neural-interface.mdx#safety)). Each silenced
-  output is an `ExecutionEvent` that clients see; resuming it
-  (`CompiledGraph::resume_person_outputs()`) is an explicit command that, like
-  `stimulate`, belongs to the commands that always need the operator. Agents never
-  run in the data plane (D23).
+- **Outputs to a person.** The engine and `mne_acq` provide mechanisms with safe
+  defaults: detection of model-driven stimulation, limits per output, fail-silent
+  reactions to faults, missed deadlines and low confidence, and underrun to zero (see
+  [Neural Interface](neural-interface.mdx#safety)). The end (medical) application owns
+  its risk controls (IEC 62304, ISO 14971) and may change them; every change is
+  declared in the setup, and every safety action is an `ExecutionEvent` that clients
+  see. Resuming an output (`CompiledGraph::resume_person_outputs()`) and changing the
+  safety settings of a setup belong, like `stimulate`, to the commands that always
+  need the operator. Agents never run in the data plane (D23).
 - **Recording integrity.** The recording is written by the data plane and cannot be
   rewritten by a client. Every change made by a client is written into the recording
   as an annotation and into the processing history, with the sample, the client and

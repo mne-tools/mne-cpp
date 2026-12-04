@@ -48,39 +48,57 @@ application or client, and a design that cannot meet one is not built.
 - **Privacy.** Neural data and decoded content must stay on the device unless the
   person explicitly consents otherwise. Data is minimised, encrypted at rest, and
   never collected as telemetry.
-- **Sensory output only.** Models must deliver output through the senses. Graph
-  validation rejects any connection from a model node to a stimulation output: a node
-  declares in its `NodeSpec` whether it is a model (`model`, a learned or estimated
-  decision such as ML inference or a decoder) and what it delivers to a person
-  (`person_output`: `Sensory` for sound, light, images and neurofeedback, `Stimulation`
-  for electrical and magnetic stimulation), and `CompiledGraph::compile()` fails with an
-  `InvalidGraph` error that names the path (`decoder -> gain -> tacs`) when a model
-  reaches a stimulation output, directly or through other nodes. There is no override
-  in the software: brain stimulation stays within established research and clinical
-  protocols with their own approvals, behind hardware limits that work independently
-  of the software, and closed loops that stimulate are not part of MNE-CPP 3.0.
+- **Sensory output first.** Models should deliver output through the senses; stimulation
+  driven by a model can be legitimate, but it is a decision of the application, its
+  testing and its safety nets, not of the libraries (D36). A node declares in its
+  `NodeSpec` whether it is a model (`model`, a learned or estimated decision such as ML
+  inference or a decoder, with an optional `confidence` port) and what it delivers to a
+  person (`person_output`: `Sensory` for sound, light, images and neurofeedback,
+  `Stimulation` for electrical and magnetic stimulation). Graph validation finds every
+  path from a model to a stimulation output, directly or through other nodes, and lists
+  it (`CompiledGraph::model_stimulation_paths()`) so the application can show or audit
+  it; an application that must not stimulate from a model sets its `SafetyPolicy` to
+  `ModelStimulationRule::Refuse`, and the graph then does not compile, with the path
+  named in the error (`decoder -> gain -> tacs`). Brain stimulation stays within
+  established research and clinical protocols with their own approvals, behind
+  hardware limits that work independently of the software.
 
 ### Safety
 
-- **Fail silent.** On a fault, a missed deadline, a disconnected sensor or
-  confidence below threshold, output to the person must stop. Late output is
-  dropped, never delivered, and outputs to a person always underrun to zero
-  (`UnderrunFill::Zero`), never hold their last value. As built: an output stream
-  whose channels reach a person (stimulation current or voltage, magnetic
-  stimulation, audio, light, MR transmit and gradient; `reaches_person()` in
-  `mne_acq`) refuses `UnderrunFill::HoldLast`. In the engine, outputs to a person are
-  essential, so neither they nor the nodes they read from are ever degraded, bypassed
-  or isolated. An output to a person goes silent in the same block when it or a node
-  it reads from fails a block, exceeds its watchdog budget, hangs, is bypassed or
-  stopped, or is a model whose confidence output falls below its
-  `NodePolicy::confidence_threshold` (NaN counts as below): from then on it receives
-  zeros instead of its inputs, so its device plays silence. Only an explicit command,
-  `CompiledGraph::resume_person_outputs()`, lets it deliver again (and it goes silent
-  again while the cause persists); a graph swap keeps it silent. Each output that goes
-  silent is reported as an `ExecutionEvent` (`SilencedByFault`,
-  `SilencedByDeadline`, `SilencedByConfidence`) naming the output and the node that
-  caused it, and each resume as `Resumed`. A source without a block leaves the
-  outputs without data, so their devices underrun to zero.
+- **Mechanisms with safe defaults, risk controls by the application.** The engine and
+  `mne_acq` provide the mechanisms with safe defaults; the end application, a medical
+  one in particular, owns its risk controls (IEC 62304, ISO 14971) and may change them,
+  and every change is declared in the setup document (`EngineSetup`: the `safety`
+  policy and the policy of each output), so it can be audited. Every safety action is
+  reported as an `ExecutionEvent`, whatever the settings.
+- **Fail silent by default.** On a fault, a missed deadline, a disconnected sensor or
+  confidence below threshold, output to the person stops by default. As built: outputs
+  to a person are essential, so neither they nor the nodes they read from are ever
+  degraded, bypassed or isolated. An output to a person is in an incident from the
+  block in which it or a node it reads from fails a block, exceeds its watchdog budget,
+  hangs, is bypassed or stopped, or is a model whose confidence output falls below its
+  `NodePolicy::confidence_threshold` (NaN counts as below), and the incident is
+  reported (`IncidentFault`, `IncidentDeadline`, `IncidentConfidence`, naming the
+  output and the node that caused it). By default the output then receives zeros, so
+  its device plays silence, until the explicit command
+  `CompiledGraph::resume_person_outputs()`; a graph swap keeps the incident. Per output
+  and per cause the application may choose another reaction in its `OutputSafety`
+  (`Hold` the last value, `Continue`, or its own allocation-free `SafetyHandler`,
+  called in the block) and an automatic resume in the first block without a cause; the
+  reaction taken and every resume are reported (`ReactionTaken`, `Resumed`).
+- **Limits per output.** An output to a person may declare an `OutputLimit`: samples
+  above an amplitude are clamped (reported as `Clamped`), and a block that would
+  exceed an energy cap over a sliding window (sum of squared samples times the sample
+  period) is an incident (`IncidentLimit`), by default withheld and silenced. They
+  complement, and do not replace, limits in the hardware.
+- **Underrun to zero by default.** Late output is dropped, never delivered, and
+  outputs to a person underrun to zero (`UnderrunFill::Zero`). An output stream whose
+  channels reach a person (stimulation current or voltage, magnetic stimulation,
+  audio, light, MR transmit and gradient; `reaches_person()` in `mne_acq`) refuses an
+  implicit `UnderrunFill::HoldLast` and accepts it only when the application declares
+  it (`StreamInfo::holdLastDeclared`; in the setup `hold_on_underrun` of the output,
+  reported as `HoldDeclared`). A source without a block leaves the outputs without
+  data, so their devices underrun as declared.
 - **Independent stop.** Every output path must have a stop that does not depend on
   the software that drives it.
 - **Verified before live.** A new or changed graph or model must pass validation on
@@ -418,8 +436,8 @@ evaluation therefore reports:
    per-node timing, budget tests in CI.
 2. **Real-time standard.** The node interface and the executor with worker teams,
    parallel chains, several sources, degradation order and a watchdog per node in
-   `mne_engine`, compiled graphs, the real-time capable `ThreadPool`, the safety rules
-   of graph validation and fail-silent outputs to a person (all built), and function
+   `mne_engine`, compiled graphs, the real-time capable `ThreadPool`, the safety
+   mechanisms for outputs to a person (all built), and function
    effect analysis and RealtimeSanitizer in CI, applied library by library.
 3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
    with bound buffers, placement by measured latency, low-latency audio output as a
