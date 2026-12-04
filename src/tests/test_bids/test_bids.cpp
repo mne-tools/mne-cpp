@@ -1288,6 +1288,15 @@ void TestBids::testPathSettersGetters()
     QCOMPARE(describe(BIDSPath(stdpath(dir.path()), {}, {}, "rest", "ieeg", "ieeg", ".vhdr").match()),
              (std::vector<std::string>{"01|01|rest|01|ieeg|ieeg|.vhdr", "02|01|rest||ieeg|ieeg|.vhdr"}));
 
+    // Hidden directories (.git, .datalad) are not searched, as in mne_bids
+    const QString hidden = QStringLiteral(".git/sub-01/ses-01/ieeg/sub-01_ses-01_task-rest_run-02_ieeg.vhdr");
+    QVERIFY(QDir(dir.path()).mkpath(QFileInfo(hidden).path()));
+    QFile hiddenFile(dir.filePath(hidden));
+    QVERIFY(hiddenFile.open(QIODevice::WriteOnly));
+    hiddenFile.close();
+    QCOMPARE(describe(BIDSPath(stdpath(dir.path()), "01", "01", "rest", "ieeg", "ieeg", ".vhdr").match()),
+             std::vector<std::string>{"01|01|rest|01|ieeg|ieeg|.vhdr"});
+
     // Every entity is parsed back; names without a subject, with a suffix before the last part or
     // without an extension are no BIDS files, and a missing root has none
     const QString entities = "sub-03/meg/sub-03_task-x_acq-a_run-2_proc-sss_space-CTF_recording-r_split-01_desc-d_meg.fif";
