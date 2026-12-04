@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+ * @brief    BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
  *
  * Reads the BIDS dataset of the MNE-CPP test data and compares counts and
  * samples with MNE-Python 1.11 (read_raw_brainvision, read_raw_edf). Exits

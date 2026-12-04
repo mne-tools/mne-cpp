@@ -7,9 +7,9 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+ * @brief    Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
  *
- * The same TraceView, TraceBuffer and TraceFrameBuilder that drive the raw browser of mne_disp run in an SDL3 window.
+ * The same TraceView, TraceBuffer and TraceFrameBuilder that drive the raw browser of MNE Browse run in an SDL3 window.
  * Every frame is executed by the software backend of the GPU frame description and shown as an SDL texture; SDL
  * mouse, wheel and key events are translated to scene input events, so wheel zoom, drag scrolling with inertia, the
  * ruler (right button) and the crosshair (c) work as in the Qt host. A synthetic 32-channel recording streams in

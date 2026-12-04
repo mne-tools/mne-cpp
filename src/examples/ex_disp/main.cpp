@@ -9,7 +9,7 @@
  *           Lorenz Esch <lorenz.esch@tu-ilmenau.de>
  * @since    0.1.0
  * @date     February, 2013
- * @brief    Disp library widgets: image map, line plot and time-frequency plot of raw data
+ * @brief    Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data
  */
 
 //=============================================================================================================
@@ -67,7 +67,7 @@ int main(int argc, char* argv[])
 
     // Command Line Parser
     QCommandLineParser parser;
-    parser.setApplicationDescription("Disp Example");
+    parser.setApplicationDescription("Qt Plot Widgets Example");
     parser.addHelpOption();
 
     QCommandLineOption inputOption("fileIn", "The input file <in>.", "in", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis_raw.fif");

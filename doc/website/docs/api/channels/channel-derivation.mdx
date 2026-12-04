@@ -168,7 +168,7 @@ ok &= expect(bipolarNames == StringList({"LH1-LH2", "LH2-LH3"}) && (bipolarData.
 
 ### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
-IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
 ````cpp title="src/examples/ex_ieeg/main.cpp, line 187"
 const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs).first;
@@ -176,7 +176,7 @@ const Eigen::MatrixXd bipolar = ChannelDerivation::apply(monopolar, names, pairs
 
 ### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
 
-MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 487"
 ok &= montageFile.open(QIODevice::WriteOnly | QIODevice::Text);

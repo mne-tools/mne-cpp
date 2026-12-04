@@ -14,7 +14,7 @@ The Functional Imaging File Format (FIFF) is the standard data format used throu
 
 FIFF files use a **tag-based** hierarchical structure. Each piece of information — a data array, a string, a coordinate transformation matrix — is stored as a **tag** identified by a numeric kind and type. Tags are organized into **blocks** (also called trees) that group related information together.
 
-The MNE-CPP FIFF library (`mne`) provides complete read/write support for FIFF files. See the [Library API](/docs/api) for programmatic access.
+In MNE-CPP, `io/fiff` of the [`io` library](/docs/api/io/) reads and writes FIFF files, into and from the data model of [`core`](/docs/api/core/). See the [Library API](/docs/api) for programmatic access.
 
 ## File Types
 

@@ -48,26 +48,46 @@ Applications
 | **MNE Inspect** | Interactive 3D visualization of brain surfaces, source estimates, forward models, and sEEG/ECoG implantations |
 | **MNE Scan** | Real-time acquisition and processing pipeline — MEGIN, BabyMEG, BrainAmp, eegosports, gUSBAmp, TMSI, Natus, LSL, FieldTrip Buffer |
 | **MNE Analyze** | Sensor- and source-level analysis: browsing, filtering, averaging, co-registration, dipole fitting, source localization |
-| **MNE Analyze Studio** | Agent-oriented analysis workbench with LLM-driven skill host, neuro kernel, and extension SDK |
 | **MNE Dipole Fit** | Sequential equivalent current dipole fitting for focal brain activity |
+| **MNE Align** | Co-registration wizard: head shape from a recorded or live Polhemus digitization to a head→MRI transform |
+| **MNE Anonymize** | Removing personal information from FIFF files, with a GUI and on the command line |
 
-50+ [command-line tools](https://mne-cpp.github.io/docs/manual/tools-overview) for BEM models, forward/inverse computation, data conversion, anonymization, and streaming — C++ ports of the original [MNE-C](http://www.nmr.mgh.harvard.edu/martinos/userInfo/data/MNE_register/index.php) utilities.
+MNE Analyze Studio is retired in 3.0: its agent workflows move to the command registry, MNA pipelines and the MCP gateway of the [engine](https://mne-cpp.github.io/docs/development/automation-architecture).
+
+80+ [command-line tools](https://mne-cpp.github.io/docs/manual/tools-overview) for BEM models, forward/inverse computation, data conversion, anonymization, acquisition and streaming — most of them C++ ports of the original [MNE-C](http://www.nmr.mgh.harvard.edu/martinos/userInfo/data/MNE_register/index.php) utilities.
 
 Libraries
 ---------
 
-| Library | Description |
-|---|---|
-| **Fiff** | FIFF file I/O and data structures (raw, epochs, evoked, covariance, projections) |
-| **Mne** | Core MNE data structures — source spaces, source estimates, hemispheres |
-| **Fwd** | Forward modelling — BEM and MEG/EEG lead-field computation |
-| **Inv** | Inverse estimation — MNE, dSPM, sLORETA, eLORETA, LCMV/DICS beamformers, RAP MUSIC, dipole fit, HPI |
-| **Dsp** | Signal processing — FIR/IIR filtering, ICA, xDAWN, SSS/tSSS, Welch PSD, Morlet TFR, resampling, SPHARA |
-| **Connectivity** | Connectivity — coherence, PLV, PLI, WPLI, cross-correlation, network analysis |
-| **Ieeg** | Intracranial EEG — sEEG/ECoG implantations from BIDS, bipolar re-referencing, contact values painted onto the cortex |
-| **Disp3D** | 3D brain visualization (Metal / Vulkan / D3D / OpenGL via Qt RHI) |
+MNE-CPP consists of 23 libraries in layers, described on the [Library Architecture](https://mne-cpp.github.io/docs/development/library-architecture) page. A library's name is its CMake component, its target and its include path: `find_package(MNE-CPP COMPONENTS io dsp)`, `MNE-CPP::io`, `#include <mne/io/io.h>`.
 
-The libraries need only [Eigen](http://eigen.tuxfamily.org/) and the C++ standard library; [Qt](https://www.qt.io/) is needed only by the display libraries and the applications. See the [API documentation](https://mne-cpp.github.io/docs/api/) and the [examples](https://mne-cpp.github.io/docs/examples/).
+| Area | Library | Contents, in MNE-Python terms |
+|---|---|---|
+| Foundation | `base` | Errors, logging, JSON, CBOR and XML, threads, paths, command line (`mne.utils`) |
+| | `math` | Linear algebra, numerics, geometry |
+| | `network` | TCP and UDP; the engine's control channel |
+| | `pybridge` | Running Python and exchanging arrays with it |
+| Data model and formats | `core` | The data model: `Raw`, `Epochs`, `Evoked`, `Info`, `Covariance`, `Annotations`, `Transform`, projections |
+| | `io` | The data model at rest: FIFF, EDF, BrainVision, BIDS (`mne.io`, MNE-BIDS) |
+| | `channels` | Layouts, montages (`DigMontage`), channel selections and derivations; sEEG and ECoG implantations (`mne.channels`) |
+| | `fs` | FreeSurfer surfaces, labels and annotations |
+| | `mri` | MRI volumes and voxel geometry |
+| Acquisition | `acq` | The data model in motion: devices and live streams in both directions, incl. LSL (MNE-LSL) |
+| | `acq_fiff` | Recording to FIFF and BIDS, FIFF replay |
+| Analysis | `dsp` | Filtering, artefacts, ICA, xDAWN, SSS/tSSS, spectra and time–frequency (`mne.filter`, `mne.preprocessing`, `mne.time_frequency`) |
+| | `fwd` | `Forward`, `SourceSpaces`, BEM (`mne.forward`, `mne.bem`) |
+| | `inv` | `InverseOperator` (MNE, dSPM, sLORETA, eLORETA), LCMV/DICS beamformers, MxNE, RAP-MUSIC, dipole fit, HPI, source estimates (`mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse`) |
+| | `connectivity` | Coherence, PLV, PLI, wPLI, Granger causality, DTF, PDC (MNE-Connectivity) |
+| | `stats` | t-tests, F-tests, cluster permutation tests, covariance estimators (`mne.stats`) |
+| | `ml` | Model interface, tensors, training; CSP, SPoC, SSD (`mne.decoding`) |
+| | `ml_onnx` | ONNX Runtime backend of `ml` |
+| Engine and projects | `mna` | MNA projects: subjects, sessions, recordings, pipeline graphs |
+| | `engine` | Runs pipelines and live streams: executor, operation registry, stream nodes (`EvokedStream`, `CovarianceStream`), control channel |
+| Visualization | `viz` | Figures, views and GPU frames without a GUI toolkit; HTML reports (`mne.viz`, `mne.Report`) |
+| | `viz_qt` | Qt backend of `viz`: windows, plots and the 3D brain view (Metal, Vulkan, D3D, OpenGL through QRhi) |
+| | `viz_sdl` | SDL3 backend of `viz` |
+
+The libraries need only [Eigen](http://eigen.tuxfamily.org/), zlib (the system's, or built by the build) and the C++ standard library; the interface of `acq` is standard C++ only. [Qt](https://www.qt.io/) is needed only by `viz_qt` and the windows of the applications; the command-line tools build without it. The optional backends bring their own dependency: ONNX Runtime for `ml_onnx`, SDL3 for `viz_sdl`. See the [API documentation](https://mne-cpp.github.io/docs/api/) and the [examples](https://mne-cpp.github.io/docs/examples/).
 
 Development
 -----------

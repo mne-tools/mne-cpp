@@ -97,7 +97,7 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 ## Example
 
-- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 - Full source: [`src/examples/ex_fiff_structure/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_structure/main.cpp)
 - Build target: `ex_fiff_structure` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
@@ -106,7 +106,7 @@ The factors are kept in rowcals and colcals so that write_ctf_comp can undo them
 
 ### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
 
-MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 392"
 // Read a third-order gradiometer recording and switch it to grade 0 (uncompensated)
@@ -125,7 +125,7 @@ ok &= expect(ctfComps.size() == 5 && storedGrade == 3 && switched && readCtf && 
 
 ### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
-FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 134"
 // CTF third-order gradient compensation: info.comps holds one Compensation per grade.
@@ -140,7 +140,7 @@ ok &= expect(ctf.info.comps.size() == 5 && compensator.rows() == 36 && std::abs(
 
 ### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
 
-Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
 ````cpp title="src/examples/ex_scene_sdl/main.cpp, line 327"
     auto compensator = std::make_unique<CompensatorPanel>();

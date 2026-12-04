@@ -348,9 +348,6 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
  */
 int main(int argc, char* argv[])
 {
-#ifdef STATICBUILD
-// Q_INIT_RESOURCE(mne_disp3d);
-#endif
     QApplication app(argc, argv);
 
     // Command Line Parser

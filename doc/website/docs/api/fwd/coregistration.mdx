@@ -296,7 +296,7 @@ Discard outliers compared to a given 3D surface.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
@@ -307,7 +307,7 @@ Discard outliers compared to a given 3D surface.
 
 Coregistration workflow: fit digitizer points to the head surface with ICP.
 
-````cpp title="src/examples/ex_coreg/main.cpp, line 222"
+````cpp title="src/examples/ex_coreg/main.cpp, line 218"
 // Command Line Parser
 QCommandLineParser parser;
 parser.setApplicationDescription("Example Coregistration");
@@ -316,7 +316,7 @@ parser.addHelpOption();
 
 ### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
 
-MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 213"
     curves[2].push_back(1000.0 * (trans.move() - trueMove).norm());

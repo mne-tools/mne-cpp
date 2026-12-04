@@ -95,7 +95,7 @@ pLayout->addWidget(pFirstButton);
 pLayout->addWidget(pSecondButton);
 ```
 
-Many control widgets are already implemented in the Disp library and can be reused here.
+Many control widgets are already implemented in `viz_qt`, the Qt backend of `viz` (`<mne/viz/backends/qt/...>`), and can be reused here.
 
 To influence the ordering of your plugin's controls in the "Control" drop-down menu, modify the `m_iOrder` variable. The default is 0; higher values place the controls higher in the menu. Negative values force controls to appear lower.
 
@@ -103,7 +103,7 @@ To influence the ordering of your plugin's controls in the "Control" drop-down m
 
 Returns a `QWidget*` with the view GUI element of the plugin. If the plugin does not need a view, return a `Q_NULLPTR` (null pointer) instead.
 
-In all cases in MNE Analyze the view is created elsewhere and returned here as an instance. Many view widgets are already implemented in the Disp library and can be reused.
+In all cases in MNE Analyze the view is created elsewhere and returned here as an instance. Many view widgets are already implemented in `viz_qt` and can be reused.
 
 ### getEventSubscriptions()
 
@@ -138,7 +138,7 @@ switch (e->getType()) {
 
 ## Views and Controls
 
-Existing views and controls live in the Disp library and can be reused when building your plugin's GUI. Custom widgets can be created with Qt Designer (`.ui` files). All views and controls subclass `AbstractView`.
+Existing views and controls live in `viz_qt`, the Qt backend of `viz`, and can be reused when building your plugin's GUI. Custom widgets can be created with Qt Designer (`.ui` files). All views and controls subclass `AbstractView`.
 
 ### Using the Event System
 

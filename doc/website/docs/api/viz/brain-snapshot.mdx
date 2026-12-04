@@ -199,7 +199,7 @@ Renders the scene.
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 - Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
 - Build target: `ex_scene` (runs under CTest)
 
@@ -207,7 +207,7 @@ Renders the scene.
 
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 129"
 Canvas canvas(3 * kSize, kTitle + kSize, Color::white());
@@ -224,7 +224,7 @@ const auto drawPane = [&](BrainSnapshot& snapshot, int pane, const std::string& 
 
 ### [ex_scene](../../examples/viz/ex_scene.mdx)
 
-Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 
 ````cpp title="src/examples/ex_scene/main.cpp, line 241"
 // A 3-D brain scene rendered on the CPU, without a window system or GPU: two hemispheres in a translucent head

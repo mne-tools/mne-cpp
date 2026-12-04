@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+ * @brief    3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
  *
  * Runs without a GPU: it exercises the CPU side that feeds the renderer.
  * Geodesic distances on a 4 x 4 grid equal scipy.sparse.csgraph.dijkstra
@@ -495,6 +495,6 @@ int main(int argc, char* argv[])
         writeSceneFigure(vertices, atVertices, sensors, Vector2f(1.0f, 4.0f), electrodes, Vector3f(0.017f, -0.020f, 1.0f), slice);
     }
 
-    std::println("{}", ok ? "All disp3D scene checks passed." : "disp3D scene checks FAILED.");
+    std::println("{}", ok ? "All 3D scene checks passed." : "3D scene checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -389,7 +389,7 @@ Reads the source spaces from an open FIFF stream.
 
 ## Example
 
-- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+- Start here: [ex_mne_api](../../examples/inv/ex_mne_api.mdx) — BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 - Full source: [`src/examples/ex_mne_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_mne_api/main.cpp)
 - Build target: `ex_mne_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
@@ -419,7 +419,7 @@ std::vector<Eigen::VectorXi> sourceVertices(const SourceSpaces& src, int hemi)
 
 ### [ex_disp_3D](../../examples/viz_qt/ex_disp_3D.mdx)
 
-Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
+Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
 
 ````cpp title="src/examples/ex_disp_3D/main.cpp, line 84"
  *

@@ -392,7 +392,7 @@ Performs a Procrustes alignment between two sets of corresponding 3D points.
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
@@ -422,7 +422,7 @@ MatrixX3f toMri(SurfaceProjector& surface, const MatrixXf& points, const mne::Tr
 
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
-FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 236"
 const std::filesystem::path trans = (dir + "/all-trans.fif").toStdU16String();
@@ -440,7 +440,7 @@ const mne::Transform back = devHead.inverted();
 
 ### [ex_mne_api](../../examples/inv/ex_mne_api.mdx)
 
-MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
 
 ````cpp title="src/examples/ex_mne_api/main.cpp, line 191"
  * @param[in] trueRot   The rotation the points were moved by.

@@ -69,7 +69,7 @@ classDiagram
 
 ## Example
 
-- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+- Start here: [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx) — The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 - Full source: [`src/examples/ex_fiff_api/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_api/main.cpp)
 - Build target: `ex_fiff_api` (runs under CTest)
 
@@ -96,7 +96,7 @@ ok &= expect(firstSensor == "Fp1" && layout && *layout->children.front().attribu
 
 ### [ex_bids](../../examples/viz/ex_bids.mdx)
 
-BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 194"
 const mne::Expected<mne::Raw> edfRaw = mne::read_raw(BIDSPath(root, "02", "01", "rest", "eeg", "eeg", ".edf").file_path()); // reader chosen from the extension

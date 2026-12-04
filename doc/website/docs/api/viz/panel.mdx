@@ -294,7 +294,7 @@ Stores the panel in `store`, under the keys `load()` reads.
 
 ## Example
 
-- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+- Start here: [ex_scene](../../examples/viz/ex_scene.mdx) — Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
 - Full source: [`src/examples/ex_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_scene/main.cpp)
 - Build target: `ex_scene` (runs under CTest)
 
@@ -323,7 +323,7 @@ for (std::size_t i = 0; i < panels.size(); ++i) {
 
 ### [ex_scene_sdl](../../examples/viz/ex_scene_sdl.mdx)
 
-Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit.
+Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit.
 
 ````cpp title="src/examples/ex_scene_sdl/main.cpp, line 325"
 std::unique_ptr<Panel> panel;

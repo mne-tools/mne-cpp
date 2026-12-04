@@ -47,8 +47,9 @@ Tracking sheet: [`doc/dev-notes/v3.0.0-requirements.md`](https://github.com/mne-
 - **Acquisition SDK** — headless `mne_acq` with synthetic, FIFF replay, LSL,
   BrainFlow and vendor sources, recording to FIFF and BIDS, and the
   `mne_acq` command-line tool.
-- **Library architecture** — 27 libraries, a format-independent data model
-  (`core`), file formats in `io`, `mne` dissolved, one name per library;
+- **Library architecture** — 23 libraries, a format-independent data model
+  (`core`), held at rest by `io` (FIFF, EDF, BrainVision, BIDS) and in motion
+  by `acq` (devices, LSL), `mne` dissolved, one name per library;
   a breaking release without compatibility layer.
 - **Engine and real-time standard** — one executor for offline and real-time
   graphs, real-time rules checked by the compiler and sanitizers, end-to-end

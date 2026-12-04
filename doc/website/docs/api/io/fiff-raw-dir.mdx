@@ -44,7 +44,7 @@ const FIFFDirEntry firstBuffer = rawdir.front().ent;
 
 ## Example
 
-- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+- Start here: [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx) — FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 - Full source: [`src/examples/ex_fiff_structure/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_fiff_structure/main.cpp)
 - Build target: `ex_fiff_structure` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
@@ -53,7 +53,7 @@ const FIFFDirEntry firstBuffer = rawdir.front().ent;
 
 ### [ex_fiff_structure](../../examples/viz/ex_fiff_structure.mdx)
 
-FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
+FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application.
 
 ````cpp title="src/examples/ex_fiff_structure/main.cpp, line 103"
 // The raw data directory: one FIFFRawDir per data buffer, each pointing at its FIFFDirEntry in the file.

@@ -139,7 +139,7 @@ filterBadChannels Filters bad channels from distance table.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 - Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
 - Build target: `ex_disp3d_scene` (runs under CTest)
 
@@ -147,7 +147,7 @@ filterBadChannels Filters bad channels from distance table.
 
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 226"
 MatrixX3f sensors(2, 3);
@@ -164,7 +164,7 @@ ok &= expect(projected == Vector2i(0, 15) && distances->rows() == 16 && (*distan
 
 Map evoked MEG values onto a surface mesh with surface-constrained distances (GeometryInfo) and interpolation weights.
 
-````cpp title="src/examples/ex_interpolation/main.cpp, line 238"
+````cpp title="src/examples/ex_interpolation/main.cpp, line 234"
 //projecting with MEG
 qint64 startTimeProjecting = QDateTime::currentMSecsSinceEpoch();
 VectorXi mappedSubSet = GeometryInfo::projectSensors(t_sensorSurfaceVV[0].rr, megSensors);

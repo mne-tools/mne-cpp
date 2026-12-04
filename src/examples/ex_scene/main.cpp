@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
+ * @brief    Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt.
  *
  * Every step checks its result and the example exits non-zero on a mismatch.
  * All files are written to a temporary directory; with MNE_CPP_FIGURE_DIR set, the line chart, a topographic map
@@ -86,7 +86,7 @@ int main()
     canvas.draw_text(Rect{0, 80, 200, 30}, Align::Center, "Hello scene");
     const DisplayList figure = canvas.take();
 
-    // A plot: the same model a disp widget shows on screen
+    // A plot: the same model a viz_qt widget shows on screen
     std::vector<double> x;
     std::vector<double> y;
     for (int i = 0; i < 100; ++i) {

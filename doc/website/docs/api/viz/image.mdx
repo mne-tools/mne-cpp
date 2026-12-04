@@ -124,7 +124,7 @@ std::shared_ptr<const Image> renderNetwork(const ConnectivityNetwork& network, F
 
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 133"
     const auto image = std::make_shared<const Image>(snapshot.render(static_cast<int>(kSize), static_cast<int>(kSize), 2.0));

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs.
+ * @brief    BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core).
  *
  * Reads the sample BEM, source space and raw recording and compares what it finds with
  * MNE-Python 1.11 (read_bem_surfaces, _project_onto_surface, read_source_spaces,

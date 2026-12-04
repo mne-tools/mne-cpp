@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+ * @brief    iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
  *
  * Builds a small implantation in code, so it needs no data. Exits non-zero on any mismatch. With
  * MNE_CPP_FIGURE_DIR set, it writes the lead with its contact values painted onto a sphere standing in for the

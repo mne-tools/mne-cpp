@@ -313,7 +313,7 @@ Reads an annotation of a file.
 
 Sensor- or source-level functional connectivity of averaged MEG/EEG data with a selectable metric, shown as a 3D network.
 
-````cpp title="src/examples/ex_connectivity/main.cpp, line 234"
+````cpp title="src/examples/ex_connectivity/main.cpp, line 231"
 QCommandLineOption subjectOption("subject", "Selected subject <subject>.", "subject", "sample");
 QCommandLineOption subjectPathOption("subjectPath", "Selected subject path <subjectPath>.", "subjectPath", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/subjects");
 QCommandLineOption covFileOption("cov", "Path to the covariance <file>.", "file", QCoreApplication::applicationDirPath() + "/../resources/data/MNE-sample-data/MEG/sample/sample_audvis-cov.fif");
@@ -324,7 +324,7 @@ QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for so
 
 Compare connectivity metrics side by side on the same averaged sensor- or source-level data.
 
-````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 246"
+````cpp title="src/examples/ex_connectivity_comparison/main.cpp, line 242"
 QCommandLineOption annotOption("annotType", "FreeSurferAnnotation <type> (for source level usage only).", "type", "aparc.a2009s");
 QCommandLineOption sourceLocOption("doSourceLoc", "Do source localization (for source level usage only).", "doSourceLoc", "true");
 QCommandLineOption clustOption("doClust", "Do clustering of source space (for source level usage only).", "doClust", "true");

@@ -182,7 +182,7 @@ Number of vertices in a subdivided icosahedron (for picking calculations).
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 - Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
 - Build target: `ex_disp3d_scene` (runs under CTest)
 
@@ -190,7 +190,7 @@ Number of vertices in a subdivided icosahedron (for picking calculations).
 
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 143"
     const Vector3f position = sensors.row(s).transpose() * kUnit;
@@ -207,7 +207,7 @@ drawPane(interpolation, 0, std::format("interpolation from {:g} to {:g} (sensors
 
 ### [ex_fiff_api](../../examples/viz/ex_fiff_api.mdx)
 
-FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
+The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure.
 
 ````cpp title="src/examples/ex_fiff_api/main.cpp, line 109"
         coil.block<3, 1>(0, 2) = ch.chpos.ez;

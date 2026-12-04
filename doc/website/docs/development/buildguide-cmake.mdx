@@ -181,7 +181,7 @@ cmake --build build --config Release --parallel %NUMBER_OF_PROCESSORS%
 | `BUILD_VIZ_SDL` | `OFF` | Build `mne_viz_sdl`, the SDL3 backend of `mne_viz`, and `ex_scene_sdl`, the trace view in an SDL3 window instead of Qt; needs SDL3 (`find_package(SDL3)`, e.g. `-DSDL3_DIR=$(brew --prefix sdl3)/lib/cmake/SDL3`) |
 | `BUILD_TESTS` | `OFF` | Build unit tests |
 | `BUILD_ALL` | `OFF` | Enable apps, examples, and tests |
-| `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the display libraries, applications, plugins, the windows of CLI tools and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
+| `MNE_BUILD_QT` | `ON` | Build the Qt-based parts: the Qt backend `mne_viz_qt`, applications, plugins, the windows of CLI tools and the QtTest tests. Switches itself off when Qt is not found (see [Libraries without Qt](#libraries-without-qt)) |
 | `WASM` | `OFF` | Configure for WebAssembly (see [WebAssembly](wasm.mdx)) |
 
 `mne_base` compresses with the system's zlib. Where there is none (as on a plain Windows machine), CMake downloads the zlib release pinned by `MNE_CPP_ZLIB_VERSION` and `MNE_CPP_ZLIB_SHA256` at configure time and builds it into the library; for an offline build, set `FETCHCONTENT_SOURCE_DIR_MNECPP_ZLIB` to an unpacked zlib source tree.

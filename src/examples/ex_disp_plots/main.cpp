@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps.
+ * @brief    Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps.
  *
  * Colour maps are compared with matplotlib 3.10; every widget is rendered
  * offscreen with QWidget::grab() and its pixels are checked against the data
@@ -267,6 +267,6 @@ int main(int argc, char* argv[])
     ok &= expect(svgBuffer.data().startsWith("<?xml") && svgBuffer.data().contains("<path") && svgBuffer.data().trimmed().endsWith("</svg>"),
                  "SVGWriter writes the line plot as an SVG document with paths");
 
-    std::println("{}", ok ? "All disp plot checks passed." : "disp plot checks FAILED.");
+    std::println("{}", ok ? "All plot widget checks passed." : "plot widget checks FAILED.");
     return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

@@ -138,10 +138,6 @@ bool writeSurfaceFigure(const std::string& subject, const std::filesystem::path&
  */
 int main(int argc, char* argv[])
 {
-#ifdef STATICBUILD
-// Q_INIT_RESOURCE(mne_disp3d);
-#endif
-
     QGuiApplication a(argc, argv);
 
     // Command Line Parser

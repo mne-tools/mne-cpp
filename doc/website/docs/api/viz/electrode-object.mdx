@@ -281,7 +281,7 @@ Intersect a ray with the contact spheres.
 
 ## Example
 
-- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+- Start here: [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx) — 3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 - Full source: [`src/examples/ex_disp3d_scene/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_disp3d_scene/main.cpp)
 - Build target: `ex_disp3d_scene` (runs under CTest)
 
@@ -289,7 +289,7 @@ Intersect a ray with the contact spheres.
 
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 93"
  * @param[in] slice       The MRI slice, in millimetres.
@@ -307,7 +307,7 @@ void writeSceneFigure(const MatrixX3f& vertices, const VectorXf& values, const M
 
 ### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
-IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
 ````cpp title="src/examples/ex_ieeg/main.cpp, line 115"
 ElectrodeObject electrodes;

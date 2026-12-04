@@ -105,7 +105,7 @@ Full publication list: https://mne-cpp.github.io/docs/cite
 | [FreeSurfer](https://github.com/freesurfer/freesurfer) | Source of subject anatomies (BEM, source spaces, cortical surfaces) |
 | [Qt 6](https://www.qt.io) | GUI toolkit for desktop and WASM builds |
 | [Eigen](https://eigen.tuxfamily.org) | Linear algebra backbone |
-| [ONNX Runtime](https://onnxruntime.ai) | ML model inference for the `ml` library |
+| [ONNX Runtime](https://onnxruntime.ai) | ML model inference for `ml_onnx`, the ONNX Runtime backend of the `ml` library |
 
 ---
 

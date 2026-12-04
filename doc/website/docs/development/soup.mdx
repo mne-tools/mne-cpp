@@ -42,21 +42,21 @@ Every third-party component that MNE-CPP builds, ships, loads at run time or is 
 
 ### Eigen
 
-- **Used by:** the numerical libraries: math, dsp, fwd, inv, mne, sts, connectivity, decoding
+- **Used by:** every library but base, network and mna; in acq only privately and in eigen_adapters.h
 - **Purpose:** Dense and sparse linear algebra and decompositions.
 - **If it fails:** Numerically wrong forward models, inverse solutions, filters or statistics without a visible error.
 - **Mitigation:** Results are compared with MNE-Python on shared reference data (scripts/parity, test_crossval_*); one pinned release for every build.
 
 ### zlib
 
-- **Used by:** base (gzip streams), fiff and mri (compressed FIFF and NIfTI)
+- **Used by:** base (gzip streams), through it io and mri (compressed FIFF and NIfTI)
 - **Purpose:** Reading and writing gzip-compressed files.
 - **If it fails:** Corrupted data when reading or writing compressed files.
 - **Mitigation:** gzip's CRC-32 and length trailer reject corrupted streams; round trips of gzip streams (test_base_byte_stream) and .nii.gz files (test_nifti_reader).
 
 ### ONNX Runtime
 
-- **Used by:** ml
+- **Used by:** ml_onnx (the ONNX Runtime backend of ml)
 - **Purpose:** Inference of user-supplied ONNX models.
 - **If it fails:** Wrong model output; a crash inside the runtime.
 - **Mitigation:** Optional; no built-in processing step depends on it. test_ml_models covers the model wrapper.

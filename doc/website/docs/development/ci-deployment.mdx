@@ -12,17 +12,15 @@ This page explains how MNE-CPP handles deployment on Windows, Linux, and macOS. 
 All MNE-CPP libraries are built to the `mne-cpp/lib` folder. All applications, test, and examples are built to the `mne-cpp/out/Release` folder.
 
 ## Dependency Solving
-MNE-CPP depends on [Qt](https://www.qt.io/), [Eigen](https://eigen.tuxfamily.org/), and optionally [ONNX Runtime](https://onnxruntime.ai/). Qt and Eigen are downloaded automatically by the repository init scripts (`./init.sh` / `.\init.bat`) into `src/3rdparty/`; neither is bundled in the repository. For Qt runtime deployment we use Qt-specific deployment tools (`windeployqt`, `linuxdeployqt`, `macdeployqt`).
+The MNE-CPP libraries depend on [Eigen](https://eigen.tuxfamily.org/) and zlib; [Qt](https://www.qt.io/) is needed only by the Qt backend `mne_viz_qt` and the applications, and [ONNX Runtime](https://onnxruntime.ai/) only by the optional `mne_ml_onnx`. Qt and Eigen are downloaded automatically by the repository init scripts (`./init.sh` / `.\init.bat`) into `src/3rdparty/`; neither is bundled in the repository. For Qt runtime deployment we use Qt-specific deployment tools (`windeployqt`, `linuxdeployqt`, `macdeployqt`).
 
 ### Windows
 
 The `WinDynamic` workflow in [release-windows.yml](https://github.com/mne-tools/mne-cpp/blob/staging/.github/workflows/release-windows.yml) excludes examples and tests. MNE-CPP libraries are copied to both `mne-cpp/lib` and `mne-cpp/out/Release`.
 
-Dependency resolution uses `windeployqt` (maintained by Qt), called from [deploy.bat](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/deploy/deploy.bat) with `dynamic` as the first argument. It runs against:
-- The MNE Scan `.exe` (covers all application-level Qt modules)
-- The Disp3D `.dll` (the highest-level library, linking all needed Qt modules)
+Dependency resolution uses `windeployqt` (maintained by Qt), called from [deploy.bat](https://github.com/mne-tools/mne-cpp/blob/staging/scripts/deploy/deploy.bat) with `dynamic` as the first argument. It runs against every `.dll` and `.exe` at the top level of `out/Release/bin`, not in the plugin subfolders, which would otherwise get their own copies of the Qt DLLs. Of the libraries only `mne_viz_qt` links Qt, so `mne_viz_qt` and the applications determine the Qt modules that are deployed.
 
-Afterward, Qt and system libraries reside in `mne-cpp/out/Release`. The test data folder is deleted, and the output is compressed to a `.zip` file and uploaded as a release asset.
+Afterward, Qt and system libraries reside in `mne-cpp/out/Release/bin`. The test data folder is deleted, and the output is compressed to a `.zip` file and uploaded as a release asset.
 
 ### Linux
 

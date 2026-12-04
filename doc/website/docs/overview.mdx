@@ -29,27 +29,42 @@ MNE-CPP is an open-source, cross-platform C++ framework for real-time and offlin
 
 | Application | Description |
 |---|---|
-| [**MNE Analyze Studio**](manual/analyze-studio.mdx) | Agent-oriented analysis workbench with an LLM-driven skill host, neuro kernel, and extension SDK for building composable analysis workflows. *(Preview — staging branch)* |
+| [**MNE Analyze Studio**](manual/analyze-studio.mdx) | *Retired in 3.0:* its agent workflows move to the command registry, MNA pipelines and the MCP gateway of the [engine](development/automation-architecture.mdx). |
 | [**MNE Dipole Fit**](manual/dipole-fit.mdx) | Sequential equivalent current dipole fitting for localising focal brain activity. C++ port of the original MNE-C `mne_dipole_fit` with 3D dipole visualization. |
+| [**MNE Align**](manual/mne-align.mdx) | Co-registration wizard: from a recorded or live Polhemus digitization of the head to the head→MRI transform. |
+| [**MNE Anonymize**](manual/tools-anonymize.mdx) | Removing personal information from FIFF files, with a GUI (`mne_anonymize_gui`) and on the command line (`mne_anonymize`). |
 
-In addition, MNE-CPP ships a set of [command-line tools](manual/tools-overview.mdx) for BEM model creation, forward/inverse computation, data conversion, anonymization, and real-time streaming — all C++ ports of the original MNE-C utilities.
+In addition, MNE-CPP ships a set of [command-line tools](manual/tools-overview.mdx) for BEM model creation, forward/inverse computation, data conversion, anonymization, acquisition and streaming — most of them C++ ports of the original MNE-C utilities.
 
 ## Libraries
 
-All applications are built on MNE-CPP's modular C++ libraries, which depend on [Eigen 5](https://eigen.tuxfamily.org/); the display libraries and the applications also use [Qt 6](https://www.qt.io/). Optional dependencies include [ONNX Runtime](https://onnxruntime.ai/) (for neural-network inference in `mne_ml_onnx`, the ONNX backend of the ML library). Qt and Eigen are fetched automatically by the repository init scripts; neither is bundled in the source tree. The libraries can be used independently to build custom neuroscience applications. See the [Library API documentation](/docs/api) for details.
+All applications are built on MNE-CPP's 23 libraries, organised in layers as described on the [Library Architecture](development/library-architecture.mdx) page. They need only [Eigen 5](https://eigen.tuxfamily.org/), zlib and the C++ standard library; [Qt 6](https://www.qt.io/) is needed only by `viz_qt` and the windows of the applications, and the command-line tools build without it. The optional backends bring their own dependency: [ONNX Runtime](https://onnxruntime.ai/) for `ml_onnx`, [SDL3](https://www.libsdl.org/) for `viz_sdl`. Qt and Eigen are fetched by the repository init scripts; neither is bundled in the source tree. The libraries can be used independently to build custom neuroscience applications; see the [Library API documentation](/docs/api) for details.
 
-| Library | Description |
-|---|---|
-| **Fiff** | FIFF file I/O — raw data, epochs, evoked, covariance, projections, events |
-| **Mne** | Core MNE data structures — source spaces, source estimates, hemispheres, forward solutions |
-| **Fwd** | Forward modelling — BEM and MEG/EEG lead-field computation |
-| [**Inv**](/docs/api/inv/) | Inverse source estimation — MNE, dSPM, sLORETA, eLORETA, LCMV/DICS beamformers, RAP MUSIC, dipole fit, HPI |
-| [**Dsp**](/docs/api/dsp/) | Digital signal processing — FIR/IIR filtering, ICA, xDAWN, SSS/tSSS, Welch PSD, Morlet TFR, spectrogram, resampling, bad-channel detection, SPHARA, real-time averaging/filtering |
-| [**Connectivity**](/docs/api/connectivity/) | Functional connectivity — coherence, coherency, PLV, PLI, WPLI, cross-correlation, and network analysis |
-| **Disp3D** | 3D brain visualization (Metal/Vulkan/D3D/OpenGL via Qt RHI) |
-| [**Mna**](/docs/api/mna/) | MNA graph engine — executable analysis pipelines in `.mna`/`.mnx` format with typed ports, operator schemas, and batch/stream execution |
-| [**Ml**](/docs/api/ml/) | Machine learning — ONNX Runtime inference, linear models, feature pipelines, scalers, tensors |
-| [**Stats**](/docs/api/stats/) | Statistics — t-tests, F-tests, cluster permutation testing, covariance estimators, source-level metrics |
+| Area | Library | Contents, in MNE-Python terms |
+|---|---|---|
+| Foundation | [`base`](/docs/api/base/) | Errors, logging, JSON, CBOR and XML, threads, paths, command line (`mne.utils`) |
+|  | [`math`](/docs/api/math/) | Linear algebra, numerics, geometry |
+|  | [`network`](/docs/api/network/) | TCP and UDP; the engine's control channel |
+|  | [`pybridge`](/docs/api/pybridge/) | Running Python and exchanging arrays with it |
+| Data model and formats | [`core`](/docs/api/core/) | The data model: `Raw`, `Epochs`, `Evoked`, `Info`, `Covariance`, `Annotations`, `Transform`, projections |
+|  | [`io`](/docs/api/io/) | The data model at rest: FIFF, EDF, BrainVision, BIDS (`mne.io`, MNE-BIDS) |
+|  | [`channels`](/docs/api/channels/) | Layouts, montages (`DigMontage`), channel selections and derivations; sEEG and ECoG implantations (`mne.channels`) |
+|  | [`fs`](/docs/api/fs/) | FreeSurfer surfaces, labels and annotations |
+|  | [`mri`](/docs/api/mri/) | MRI volumes and voxel geometry |
+| Acquisition | [`acq`](/docs/api/acq/) | The data model in motion: devices and live streams in both directions, incl. LSL (MNE-LSL) |
+|  | [`acq_fiff`](/docs/api/acq-fiff/) | Recording to FIFF and BIDS, FIFF replay |
+| Analysis | [`dsp`](/docs/api/dsp/) | Filtering, artefacts, ICA, xDAWN, SSS/tSSS, spectra and time–frequency (`mne.filter`, `mne.preprocessing`, `mne.time_frequency`) |
+|  | [`fwd`](/docs/api/fwd/) | `Forward`, `SourceSpaces`, BEM (`mne.forward`, `mne.bem`) |
+|  | [`inv`](/docs/api/inv/) | `InverseOperator` (MNE, dSPM, sLORETA, eLORETA), LCMV/DICS beamformers, MxNE, RAP-MUSIC, dipole fit, HPI, source estimates (`mne.minimum_norm`, `mne.beamformer`, `mne.inverse_sparse`) |
+|  | [`connectivity`](/docs/api/connectivity/) | Coherence, PLV, PLI, wPLI, Granger causality, DTF, PDC (MNE-Connectivity) |
+|  | [`stats`](/docs/api/stats/) | t-tests, F-tests, cluster permutation tests, covariance estimators (`mne.stats`) |
+|  | [`ml`](/docs/api/ml/) | Model interface, tensors, training; CSP, SPoC, SSD (`mne.decoding`) |
+|  | [`ml_onnx`](/docs/api/ml-onnx/) | ONNX Runtime backend of `ml` |
+| Engine and projects | [`mna`](/docs/api/mna/) | MNA projects: subjects, sessions, recordings, pipeline graphs |
+|  | [`engine`](/docs/api/engine/) | Runs pipelines and live streams: executor, operation registry, stream nodes (`EvokedStream`, `CovarianceStream`), control channel |
+| Visualization | [`viz`](/docs/api/viz/) | Figures, views and GPU frames without a GUI toolkit; HTML reports (`mne.viz`, `mne.Report`) |
+|  | [`viz_qt`](/docs/api/viz-qt/) | Qt backend of `viz`: windows, plots and the 3D brain view (Metal, Vulkan, D3D, OpenGL through QRhi) |
+|  | [`viz_sdl`](/docs/api/viz-sdl/) | SDL3 backend of `viz` |
 
 **License:** BSD 3-Clause. **Versioning:** [Semantic Versioning](https://semver.org/).
 

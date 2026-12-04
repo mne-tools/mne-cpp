@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing
+ * @brief    FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing
  *           recordings to another application.
  *
  * Compares every value with MNE-Python 1.11 (make_fixed_length_epochs, make_compensator, fiff_open,

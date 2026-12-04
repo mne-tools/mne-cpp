@@ -52,7 +52,7 @@ Install headers, libraries and the CMake package files into a prefix of your cho
 cmake --install build/developer-dynamic --prefix "$HOME/mne-cpp-sdk"
 ```
 
-The prefix now contains `include/<library>/…`, the shared libraries, and
+The prefix now contains `include/mne/<library>/…`, the shared libraries, and
 `lib/cmake/MNE-CPP/MNE-CPPConfig.cmake`, which defines one imported target per library —
 `MNE-CPP::io`, `MNE-CPP::dsp`, `MNE-CPP::inv` and so on. Every library is also a component of that name:
 `find_package(MNE-CPP REQUIRED COMPONENTS io dsp acq)` makes those libraries and the ones they use

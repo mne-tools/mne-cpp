@@ -91,7 +91,7 @@ Write a BIDS *_coordsystem.json file.
 
 ## Example
 
-- Start here: [ex_bids](../../examples/viz/ex_bids.mdx) — BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+- Start here: [ex_bids](../../examples/viz/ex_bids.mdx) — BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 - Full source: [`src/examples/ex_bids/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_bids/main.cpp)
 - Build target: `ex_bids` (runs under CTest)
 
@@ -99,7 +99,7 @@ Write a BIDS *_coordsystem.json file.
 
 ### [ex_bids](../../examples/viz/ex_bids.mdx)
 
-BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
+BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip.
 
 ````cpp title="src/examples/ex_bids/main.cpp, line 151"
 const std::vector<BIDSChannel> channels = BIDSChannel::read_tsv(channelsTsv);                  // one row per channel

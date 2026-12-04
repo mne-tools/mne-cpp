@@ -169,10 +169,6 @@ void writeFieldFigure(const BEMSurface& head, const VectorXf& values, const Vect
  */
 int main(int argc, char* argv[])
 {
-#ifdef STATICBUILD
-// Q_INIT_RESOURCE(mne_disp3d);
-#endif
-
     QCoreApplication a(argc, argv);
 
     // Command Line Parser

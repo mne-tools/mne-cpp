@@ -164,7 +164,7 @@ Set a lead's type when it is declared rather than inferred.
 
 ## Example
 
-- Start here: [ex_ieeg](../../examples/viz/ex_ieeg.mdx) — IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+- Start here: [ex_ieeg](../../examples/viz/ex_ieeg.mdx) — iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 - Full source: [`src/examples/ex_ieeg/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_ieeg/main.cpp)
 - Build target: `ex_ieeg` (runs under CTest)
 
@@ -172,7 +172,7 @@ Set a lead's type when it is declared rather than inferred.
 
 ### [ex_ieeg](../../examples/viz/ex_ieeg.mdx)
 
-IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
+iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface.
 
 ````cpp title="src/examples/ex_ieeg/main.cpp, line 94"
  * @param[in] data           Value of each contact, in the order of the implantation's contacts.
@@ -193,7 +193,7 @@ void writeSurfaceFigure(const IEEGImplantation& implantation, const Eigen::Vecto
 
 ### [ex_disp3d_scene](../../examples/viz_qt/ex_disp3d_scene.mdx)
 
-Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
+3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers.
 
 ````cpp title="src/examples/ex_disp3d_scene/main.cpp, line 250"
 ElectrodeObject electrodes; // a view of the implantation, drawn by BrainView::setElectrodes()

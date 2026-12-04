@@ -28,7 +28,7 @@ const applications = [
     },
     {
         title: 'C++ Library',
-        description: 'Cross-platform API built on Qt & Eigen. Build your own neuroscience applications.',
+        description: '23 cross-platform libraries on Eigen and standard C++; Qt only in the Qt backend of the visualization. Build your own neuroscience applications.',
         link: '/docs/api',
         icon: 'img/icon_mne-lib_256x256.png',
     },

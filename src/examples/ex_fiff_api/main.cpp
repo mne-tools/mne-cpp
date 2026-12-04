@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.4.0
  * @date     October 2026
- * @brief    FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events,
+ * @brief    The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events,
  *           annotations, evoked sets and the low-level file structure.
  *
  * Reads the sample recording of the MNE-CPP test data and compares every value

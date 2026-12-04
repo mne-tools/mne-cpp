@@ -225,7 +225,7 @@
     {
       "name": "ex_bids",
       "title": "Read and write BIDS datasets",
-      "brief": "BIDS library: paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip",
+      "brief": "BIDS in io (io/bids): paths, sidecar TSVs, BrainVision/EDF readers and a raw-data round trip",
       "url": "/docs/examples/viz/ex_bids/",
       "library": "viz",
       "libraries": [
@@ -572,7 +572,7 @@
     {
       "name": "ex_disp",
       "title": "Plot raw data as image, line and time-frequency maps",
-      "brief": "Disp library widgets: image map, line plot and time-frequency plot of raw data",
+      "brief": "Qt widgets of viz_qt: image map, line plot and time-frequency plot of raw data",
       "url": "/docs/examples/viz_qt/ex_disp/",
       "library": "viz_qt",
       "libraries": [
@@ -593,7 +593,7 @@
     {
       "name": "ex_disp3d_scene",
       "title": "Build a 3D scene of sensors, electrodes and MRI slices",
-      "brief": "Disp3D scene data: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers",
+      "brief": "3D scene data of the brain view: sensor-to-surface interpolation, electrodes, MRI slices, video overlay and layers",
       "url": "/docs/examples/viz_qt/ex_disp3d_scene/",
       "library": "viz_qt",
       "libraries": [
@@ -619,7 +619,7 @@
     {
       "name": "ex_disp_3D",
       "title": "Show a source estimate on the cortex in 3D",
-      "brief": "Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D",
+      "brief": "Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt",
       "url": "/docs/examples/viz_qt/ex_disp_3D/",
       "library": "viz_qt",
       "libraries": [
@@ -646,7 +646,7 @@
     {
       "name": "ex_disp_plots",
       "title": "Plot types and colour maps",
-      "brief": "Disp plots: colour maps, bar and spline histograms, line plots, image and time-frequency maps",
+      "brief": "Plot widgets of the Qt backend (viz_qt): colour maps, bar and spline histograms, line plots, image and time-frequency maps",
       "url": "/docs/examples/viz_qt/ex_disp_plots/",
       "library": "viz_qt",
       "libraries": [
@@ -848,7 +848,7 @@
     {
       "name": "ex_fiff_api",
       "title": "Tour of the FIFF data structures",
-      "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
+      "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
       "url": "/docs/examples/viz/ex_fiff_api/",
       "library": "viz",
       "libraries": [
@@ -919,7 +919,7 @@
     {
       "name": "ex_fiff_structure",
       "title": "Epochs, compensation and the FIFF file directory",
-      "brief": "FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
+      "brief": "FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
       "url": "/docs/examples/viz/ex_fiff_structure/",
       "library": "viz",
       "libraries": [
@@ -1111,7 +1111,7 @@
     {
       "name": "ex_ieeg",
       "title": "sEEG leads, bipolar montages and surface painting",
-      "brief": "IEEG library: group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface",
+      "brief": "iEEG in channels (channels/ieeg): group sEEG contacts into a lead, derive a bipolar montage and paint contact values onto a surface",
       "url": "/docs/examples/viz/ex_ieeg/",
       "library": "viz",
       "libraries": [
@@ -1522,7 +1522,7 @@
     {
       "name": "ex_mne_api",
       "title": "BEM surfaces, source spaces and epochs",
-      "brief": "MNE library: BEM surfaces, surface projection, ICP, source spaces and epochs",
+      "brief": "BEM surfaces, surface projection, ICP and source spaces (fwd), and epochs (core)",
       "url": "/docs/examples/inv/ex_mne_api/",
       "library": "inv",
       "libraries": [
@@ -1823,7 +1823,7 @@
     {
       "name": "ex_scene",
       "title": "Draw figures and plots without Qt and write them as SVG and PNG",
-      "brief": "Scene library: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt",
+      "brief": "Figures of viz without a GUI toolkit: draw a figure on a Canvas, plot a line chart, and write both as SVG and PNG without Qt",
       "url": "/docs/examples/viz/ex_scene/",
       "library": "viz",
       "libraries": [
@@ -1841,7 +1841,7 @@
     {
       "name": "ex_scene_sdl",
       "title": "Run the trace view in an SDL3 window instead of Qt",
-      "brief": "Trace view in an SDL3 window, without Qt: mne_scene's view and software renderer in another toolkit",
+      "brief": "Trace view in an SDL3 window, without Qt: the views and software renderer of mne_viz in another toolkit",
       "url": "/docs/examples/viz/ex_scene_sdl/",
       "library": "viz",
       "libraries": [
@@ -2041,7 +2041,7 @@
           "name": "ex_fiff_api",
           "start": false,
           "title": "Tour of the FIFF data structures",
-          "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
+          "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
           "url": "/docs/examples/viz/ex_fiff_api/"
         },
         {
@@ -2055,7 +2055,7 @@
           "name": "ex_fiff_structure",
           "start": false,
           "title": "Epochs, compensation and the FIFF file directory",
-          "brief": "FIFF library: fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
+          "brief": "FIFF (io/fiff) and the data model (core): fixed-length epochs, CTF compensation, the file directory and raw buffers, and handing recordings to another application",
           "url": "/docs/examples/viz/ex_fiff_structure/"
         },
         {
@@ -2186,7 +2186,7 @@
           "name": "ex_fiff_api",
           "start": false,
           "title": "Tour of the FIFF data structures",
-          "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
+          "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
           "url": "/docs/examples/viz/ex_fiff_api/"
         },
         {
@@ -2237,7 +2237,7 @@
           "name": "ex_fiff_api",
           "start": false,
           "title": "Tour of the FIFF data structures",
-          "brief": "FIFF library: measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
+          "brief": "The data model (core) read from FIFF (io): measurement info, channels, digitizer, transforms, projectors, covariance, events, annotations, evoked sets and the low-level file structure",
           "url": "/docs/examples/viz/ex_fiff_api/"
         }
       ]

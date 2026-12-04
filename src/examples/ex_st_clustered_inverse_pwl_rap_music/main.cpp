@@ -425,10 +425,6 @@ bool writeWindowFigures(const PowellRAPMUSIC& rapMusic, const Eigen::MatrixXd& d
  */
 int main(int argc, char* argv[])
 {
-#ifdef STATICBUILD
-// Q_INIT_RESOURCE(mne_disp3d);
-#endif
-
     QApplication a(argc, argv);
 
     // Command Line Parser

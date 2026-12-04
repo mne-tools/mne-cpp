@@ -15,7 +15,7 @@
  * @date     July, 2016
  * Copyright (C) 2016, Lars Debor, Christoph Dinh, Felix Griesau, Juan Garcia-Prieto, Lorenz Esch,
  *                     Simon Heinke. All rights reserved.
- * @brief    Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex with Disp3D.
+ * @brief    Compute a clustered MNE, dSPM or sLORETA estimate of the sample evoked response and show it on the cortex in the 3D brain view of viz_qt.
  *
  * With MNE_CPP_FIGURE_DIR set, the estimate at its peak is rendered on the cortex on the CPU (BrainSnapshot) and written
  * as a figure with the time course of the peak source, and the example exits instead of opening the interactive view.
@@ -353,10 +353,6 @@ bool writeSourceEstimateFigures(const SourceEstimate& stc, const SourceSpaces& s
  */
 int main(int argc, char* argv[])
 {
-#ifdef STATICBUILD
-// Q_INIT_RESOURCE(mne_disp3d);
-#endif
-
     QApplication a(argc, argv);
     QCoreApplication::setOrganizationName(QStringLiteral("MNE-CPP"));
     QCoreApplication::setOrganizationDomain(QStringLiteral("mne-cpp.org"));
@@ -364,7 +360,7 @@ int main(int argc, char* argv[])
 
     // Command Line Parser
     QCommandLineParser parser;
-    parser.setApplicationDescription("Disp3D Example");
+    parser.setApplicationDescription("3D Brain View Example");
     parser.addHelpOption();
 
     QCommandLineOption surfOption("surfType", "Surface type <type>.", "type", "pial");
@@ -561,8 +557,8 @@ int main(int argc, char* argv[])
         stcRh.times = sourceEstimate.times;
 
         QString tmpDir = QDir::tempPath();
-        QString lhStcPath = tmpDir + "/mnecpp_disp3d-lh.stc";
-        QString rhStcPath = tmpDir + "/mnecpp_disp3d-rh.stc";
+        QString lhStcPath = tmpDir + "/mnecpp_brain_view-lh.stc";
+        QString rhStcPath = tmpDir + "/mnecpp_brain_view-rh.stc";
         if (auto written = stcLh.write(lhStcPath.toStdU16String()); !written) {
             Log::warning("{}", written.error().what());
         }
