@@ -18,6 +18,8 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "../common/allocation_counter.h"
+
 #include <mne/connectivity/connectivity.h>
 #include <mne/core/constants.h>
 #include <mne/core/covariance.h>
@@ -62,6 +64,7 @@
 #include <any>
 #include <array>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -77,6 +80,7 @@
 
 using namespace mne;
 using namespace Eigen;
+using namespace std::chrono_literals;
 
 //=============================================================================================================
 // HELPERS
@@ -195,6 +199,7 @@ private slots:
     void instantiateRejectsBrokenGraphs();
     void connectivityNode();
     void headPositionNode();
+    void headPositionNodeFitsAsynchronously();
     void sourceEstimateNode();
     void streamSourceErrors();
     void errorCodesHaveDistinctNames();
@@ -208,6 +213,7 @@ private:
 
 void TestEngineApi::initTestCase()
 {
+    mne_test::install_malloc_hook();
     m_data = QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data";
     m_raw = (m_data + "/MEG/sample/sample_audvis_trunc_raw.fif").toStdString();
     QVERIFY(QFile::exists(QString::fromStdString(m_raw)));
@@ -541,7 +547,8 @@ void TestEngineApi::headPositionNode()
     MatrixXd times;
     QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 1999));
     auto info = std::make_shared<Info>(raw.info);
-    const HeadPositionStream::Settings settings{.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200};
+    // Fitting on the engine's thread, as update() does, so the graph's result equals update()'s exactly
+    const HeadPositionStream::Settings settings{.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200, .asynchronous = false};
     HeadPositionStream reference(info, settings);
     for (Index start = 0; start < data.cols(); start += 100) {
         static_cast<void>(reference.update(data.middleCols(start, 100)));
@@ -552,6 +559,7 @@ void TestEngineApi::headPositionNode()
     QVERIFY(BlockExecutor(*CompiledGraph::compile(graph, {.block_size = 100})).run());
     QVERIFY(node->head_transform().trans == reference.head_transform().trans);
     QCOMPARE(node->spec().type, std::string("head_position_stream"));
+    QVERIFY(!node->spec().allocation_free);
 
     // After reset() the head is where the measurement info puts it, until the next fit
     node->reset();
@@ -559,6 +567,73 @@ void TestEngineApi::headPositionNode()
     const std::array<SignalInfo, 1> wrong{{{3, 1000.0, nullptr}}};
     QCOMPARE(node->prepare(wrong, 10).error().code, EngineErrorCode::ShapeMismatch);
     QCOMPARE(node->process({}, {}).error(), EngineErrorCode::ShapeMismatch);
+}
+
+//=============================================================================================================
+
+void TestEngineApi::headPositionNodeFitsAsynchronously()
+{
+    Raw raw = read_raw_fif((m_data + "/MEG/sample/test_hpiFit_raw.fif").toStdString()).value();
+    MatrixXd data;
+    MatrixXd times;
+    QVERIFY(raw.read_raw_segment(data, times, raw.first_samp, raw.first_samp + 1999));
+    auto info = std::make_shared<Info>(raw.info);
+    const HeadPositionStream::Settings settings{.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200};
+    constexpr Index kBlock = 100;
+    HeadPositionStream reference(info, settings);
+    std::vector<HPIFit> expected;
+    for (Index start = 0; start < data.cols(); start += kBlock) {
+        if (std::optional<HPIFit> fit = reference.update(data.middleCols(start, kBlock))) {
+            expected.push_back(*fit);
+        }
+    }
+
+    // Waiting for the fit thread after every block: the same fits as update(), and process() allocates nothing
+    auto node = std::make_shared<HeadPositionStream>(info, settings);
+    QVERIFY(node->spec().allocation_free);
+    const std::array<SignalInfo, 1> in{{{data.rows(), info->sfreq, info}}};
+    MatrixXd block(data.rows(), kBlock);
+    const BlockView view(block.data(), data.rows(), kBlock, 0, info->sfreq);
+    QCOMPARE(node->process(std::span(&view, 1), {}).error(), EngineErrorCode::NotPrepared);
+    QVERIFY(node->prepare(in, kBlock));
+    std::uint64_t allocations = 0;
+    for (Index start = 0; start < data.cols(); start += kBlock) {
+        block = data.middleCols(start, kBlock);
+        mne_test::AllocationScope scope;
+        const bool processed = node->process(std::span(&view, 1), {}).has_value();
+        allocations += scope.stop();
+        QVERIFY(processed);
+        QVERIFY(node->wait_for_fits(10s));
+    }
+    const std::vector<HeadPositionFit> fits = node->take_fits();
+    QCOMPARE(fits.size(), expected.size());
+    for (std::size_t i = 0; i < fits.size(); ++i) {
+        QVERIFY(fits[i].fit.devHeadTrans.trans == expected[i].devHeadTrans.trans);
+        QCOMPARE(fits[i].accepted, reference.accepted(expected[i]));
+        QCOMPARE(fits[i].end_sample, static_cast<std::uint64_t>(400 + 200 * i));
+    }
+    QVERIFY(node->head_transform().trans == reference.head_transform().trans);
+    QCOMPARE(node->completed_fits(), static_cast<std::uint64_t>(expected.size()));
+    QCOMPARE(node->skipped_fits(), std::uint64_t{0});
+    if constexpr (mne_test::kMallocCounted) {
+        QCOMPARE(allocations, std::uint64_t{0});
+    }
+    QVERIFY(node->take_fits().empty());
+
+    // Without waiting the blocks never wait for a fit: fits due while one runs move to a later block
+    node->reset();
+    const auto start = std::chrono::steady_clock::now();
+    for (Index first = 0; first < data.cols(); first += kBlock) {
+        block = data.middleCols(first, kBlock);
+        QVERIFY(node->process(std::span(&view, 1), {}));
+    }
+    const double processMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    QVERIFY(node->wait_for_fits(10s));
+    const std::size_t made = node->take_fits().size();
+    qInfo("asynchronous head position: %zu fits of %zu due, %llu waits for the fit thread, %.2f ms for 20 blocks", made, expected.size(),
+          static_cast<unsigned long long>(node->skipped_fits()), processMs);
+    QVERIFY(made >= 1 && made <= expected.size());
+    QVERIFY(node->skipped_fits() >= 1);
 }
 
 //=============================================================================================================

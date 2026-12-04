@@ -32,11 +32,14 @@
 // STL INCLUDES
 //=============================================================================================================
 
-#include <utility>
-#include <format>
-#include <exception>
 #include <algorithm>
+#include <deque>
+#include <exception>
+#include <format>
+#include <mutex>
 #include <numeric>
+#include <thread>
+#include <utility>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -49,6 +52,34 @@ using namespace Eigen;
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 
+/**
+ * The fit thread of asynchronous fitting and the lock of the fitting state. The real-time thread and the fit thread
+ * hand the window over through the mailbox: Idle (the real-time thread may write the window), Posted (the fit thread
+ * may take it), Running (the fit thread fits it). The fit thread polls, so posting is one atomic store and wakes
+ * nobody: no system call on the real-time thread.
+ */
+struct HeadPositionStream::FitThread
+{
+    static constexpr std::uint32_t kIdle = 0;
+    static constexpr std::uint32_t kPosted = 1;
+    static constexpr std::uint32_t kRunning = 2;
+    static constexpr std::size_t kKeptFits = 256;
+    static constexpr std::chrono::microseconds kPoll{500};
+
+    mutable std::mutex lock; /**< Fitting state of the node (updater, projectors, last fit, coil frequencies) and the results. */
+    std::thread thread;      /**< Runs while the node fits asynchronously, from prepare() to the destructor. */
+    std::atomic<std::uint32_t> mailbox{kIdle};
+    std::atomic<bool> stop{false};
+    std::atomic<bool> started{false};    /**< The thread runs; read by process(). */
+    Eigen::MatrixXd window;              /**< The posted window, oldest sample first. */
+    std::uint64_t windowEnd = 0;         /**< First sample after the posted window. */
+    std::deque<HeadPositionFit> results; /**< Fits not yet taken, oldest first. */
+    std::atomic<std::uint64_t> completed{0};
+    std::atomic<std::uint64_t> skipped{0};
+};
+
+//=============================================================================================================
+
 HeadPositionStream::HeadPositionStream(std::shared_ptr<Info> info, Settings settings)
 : m_info(std::move(info))
 , m_settings(std::move(settings))
@@ -56,6 +87,7 @@ HeadPositionStream::HeadPositionStream(std::shared_ptr<Info> info, Settings sett
 , m_projectors(MatrixXd::Identity(m_info->nchan, m_info->nchan))
 , m_last(m_updater.getSensors())
 , m_initial(m_info->dev_head_t)
+, m_fitThread(std::make_unique<FitThread>())
 {
     m_initial.from = FIFFV_COORD_DEVICE;
     m_initial.to = FIFFV_COORD_HEAD;
@@ -67,12 +99,20 @@ HeadPositionStream::HeadPositionStream(std::shared_ptr<Info> info, Settings sett
 
 //=============================================================================================================
 
-std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
+HeadPositionStream::~HeadPositionStream()
 {
-    if (data.rows() != m_ring.rows()) {
-        Log::warning("[HeadPositionStream::update] Ignoring a block of {} channels; the measurement info has {}.", data.rows(), m_ring.rows());
-        return std::nullopt;
+    m_fitThread->stop.store(true, std::memory_order_release);
+    if (m_fitThread->thread.joinable()) {
+        m_fitThread->thread.join();
     }
+}
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+bool HeadPositionStream::add_samples(const Ref<const MatrixXd>& data) noexcept MNE_NONBLOCKING
+{
+    // Only the newest window of the block matters; the ring keeps its size, so nothing is allocated
     const Index window = m_ring.cols();
     const Index n = data.cols();
     const Index kept = std::min(n, window);
@@ -84,23 +124,33 @@ std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
     }
     m_filled = std::min(window, m_filled + n);
     m_sinceFit += n;
-    if (m_filled < window || m_sinceFit < m_settings.hop) {
-        return std::nullopt;
-    }
+    m_received += static_cast<std::uint64_t>(n);
+    return m_filled >= window && m_sinceFit >= m_settings.hop;
+}
+
+//=============================================================================================================
+
+void HeadPositionStream::copy_window(Ref<MatrixXd> window) const noexcept MNE_NONBLOCKING
+{
+    // The oldest sample sits at m_next
+    const Index size = m_ring.cols();
+    window.leftCols(size - m_next) = m_ring.rightCols(size - m_next);
+    window.rightCols(m_next) = m_ring.leftCols(m_next);
+}
+MNE_NONBLOCKING_UNCHECKED_END
+
+//=============================================================================================================
+
+std::optional<HPIFit> HeadPositionStream::fit_window(const MatrixXd& window)
+{
     if (m_settings.coil_frequencies.size() < 3) {
         Log::warning("[HeadPositionStream::update] At least three coil frequencies are needed to fit the head position.");
         return std::nullopt;
     }
-    m_sinceFit = 0;
-    if (std::exchange(m_fitReset, false)) {
+    if (m_fitReset.exchange(false)) {
         m_last = HPIFit(m_updater.getSensors());
     }
-
-    // The oldest sample sits at m_next
-    MatrixXd samples(m_ring.rows(), window);
-    samples.leftCols(window - m_next) = m_ring.rightCols(window - m_next);
-    samples.rightCols(m_next) = m_ring.leftCols(m_next);
-    m_updater.prepareDataAndProjectors(samples, m_projectors);
+    m_updater.prepareDataAndProjectors(window, m_projectors);
 
     const HPIModelParameters model(m_settings.coil_frequencies, m_info->sfreq, m_info->linefreq, false);
     // The last accepted fit is the start of this one
@@ -113,6 +163,28 @@ std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
         m_last = result;
     }
     return result;
+}
+
+//=============================================================================================================
+
+std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
+{
+    if (data.rows() != m_ring.rows()) {
+        Log::warning("[HeadPositionStream::update] Ignoring a block of {} channels; the measurement info has {}.", data.rows(), m_ring.rows());
+        return std::nullopt;
+    }
+    if (!add_samples(data)) {
+        return std::nullopt;
+    }
+    const std::scoped_lock lock(m_fitThread->lock);
+    if (m_settings.coil_frequencies.size() < 3) {
+        Log::warning("[HeadPositionStream::update] At least three coil frequencies are needed to fit the head position.");
+        return std::nullopt;
+    }
+    m_sinceFit = 0;
+    MatrixXd samples(m_ring.rows(), m_ring.cols());
+    copy_window(samples);
+    return fit_window(samples);
 }
 
 //=============================================================================================================
@@ -130,20 +202,23 @@ bool HeadPositionStream::accepted(const HPIFit& fit) const
 
 void HeadPositionStream::set_max_error(double maxError)
 {
+    const std::scoped_lock lock(m_fitThread->lock);
     m_settings.max_error = maxError;
 }
 
 //=============================================================================================================
 
-const mne::Transform& HeadPositionStream::head_transform() const
+mne::Transform HeadPositionStream::head_transform() const
 {
-    return m_fitReset || m_last.errorDistances.empty() ? m_initial : m_last.devHeadTrans;
+    const std::scoped_lock lock(m_fitThread->lock);
+    return m_fitReset.load() || m_last.errorDistances.empty() ? m_initial : m_last.devHeadTrans;
 }
 
 //=============================================================================================================
 
 void HeadPositionStream::set_projectors(MatrixXd projectors)
 {
+    const std::scoped_lock lock(m_fitThread->lock);
     m_projectors = std::move(projectors);
 }
 
@@ -151,6 +226,7 @@ void HeadPositionStream::set_projectors(MatrixXd projectors)
 
 void HeadPositionStream::set_coil_frequencies(std::vector<int> frequencies)
 {
+    const std::scoped_lock lock(m_fitThread->lock);
     m_settings.coil_frequencies = std::move(frequencies);
 }
 
@@ -165,6 +241,7 @@ const std::vector<int>& HeadPositionStream::coil_frequencies() const
 
 void HeadPositionStream::order_coil_frequencies()
 {
+    const std::scoped_lock lock(m_fitThread->lock);
     m_order = true;
 }
 
@@ -172,6 +249,7 @@ void HeadPositionStream::order_coil_frequencies()
 
 void HeadPositionStream::set_info(std::shared_ptr<Info> info)
 {
+    const std::scoped_lock lock(m_fitThread->lock);
     m_info = std::move(info);
     m_updater.checkForUpdate(m_info);
     m_last.checkForUpdate(m_updater.getSensors());
@@ -198,15 +276,17 @@ void HeadPositionStream::reset() noexcept
     m_next = 0;
     m_filled = 0;
     m_sinceFit = 0;
-    m_fitReset = true;
+    m_received = 0;
+    m_waiting = false;
+    m_fitReset.store(true);
 }
 
 //=============================================================================================================
 
 NodeSpec HeadPositionStream::spec() const
 {
-    // The fit allocates; see add_block()
-    return {.type = "head_position_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
+    // Synchronous fitting allocates; see add_block()
+    return {.type = "head_position_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = m_settings.asynchronous};
 }
 
 //=============================================================================================================
@@ -215,6 +295,42 @@ EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<co
 {
     if (inputs.size() != 1 || inputs.front().channels != m_ring.rows()) {
         return engine_error(EngineErrorCode::ShapeMismatch, std::format("head positions need one input of {} channels", m_ring.rows()));
+    }
+    if (!m_settings.asynchronous) {
+        return std::vector<SignalInfo>{};
+    }
+    FitThread& worker = *m_fitThread;
+    if (!wait_for_fits(std::chrono::seconds(10))) {
+        return engine_error(EngineErrorCode::Failed, "the fit thread of the head position is still fitting");
+    }
+    worker.window.resize(m_ring.rows(), m_ring.cols());
+    if (!worker.thread.joinable()) {
+        worker.thread = std::thread([this, &worker] {
+            while (!worker.stop.load(std::memory_order_acquire)) {
+                std::uint32_t posted = FitThread::kPosted;
+                if (!worker.mailbox.compare_exchange_strong(posted, FitThread::kRunning, std::memory_order_acq_rel)) {
+                    std::this_thread::sleep_for(FitThread::kPoll);
+                    continue;
+                }
+                {
+                    const std::scoped_lock lock(worker.lock);
+                    try {
+                        if (std::optional<HPIFit> fit = fit_window(worker.window)) {
+                            const bool kept = accepted(*fit);
+                            if (worker.results.size() == FitThread::kKeptFits) {
+                                worker.results.pop_front();
+                            }
+                            worker.results.push_back({worker.windowEnd, std::move(*fit), kept});
+                        }
+                    } catch (const std::exception& e) {
+                        Log::warning("[HeadPositionStream] The head position fit failed: {}", e.what());
+                    }
+                }
+                worker.completed.fetch_add(1, std::memory_order_relaxed);
+                worker.mailbox.store(FitThread::kIdle, std::memory_order_release);
+            }
+        });
+        worker.started.store(true, std::memory_order_release);
     }
     return std::vector<SignalInfo>{};
 }
@@ -226,7 +342,74 @@ BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::
     if (inputs.size() != 1 || inputs.front().channels() != m_ring.rows()) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    return add_block(inputs.front());
+    if (!m_settings.asynchronous) {
+        return add_block(inputs.front());
+    }
+    if (!m_fitThread->started.load(std::memory_order_acquire)) {
+        return std::unexpected(EngineErrorCode::NotPrepared);
+    }
+    if (add_samples(inputs.front().data())) {
+        post_fit();
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+void HeadPositionStream::post_fit() noexcept MNE_NONBLOCKING
+{
+    FitThread& worker = *m_fitThread;
+    if (worker.mailbox.load(std::memory_order_acquire) != FitThread::kIdle) {
+        // The fit thread is busy: try again with the next block, and count the wait once
+        if (!m_waiting) {
+            m_waiting = true;
+            worker.skipped.fetch_add(1, std::memory_order_relaxed);
+        }
+        return;
+    }
+    m_waiting = false;
+    m_sinceFit = 0;
+    copy_window(worker.window);
+    worker.windowEnd = m_received;
+    worker.mailbox.store(FitThread::kPosted, std::memory_order_release);
+}
+
+//=============================================================================================================
+
+std::vector<HeadPositionFit> HeadPositionStream::take_fits()
+{
+    const std::scoped_lock lock(m_fitThread->lock);
+    std::vector<HeadPositionFit> fits(std::make_move_iterator(m_fitThread->results.begin()), std::make_move_iterator(m_fitThread->results.end()));
+    m_fitThread->results.clear();
+    return fits;
+}
+
+//=============================================================================================================
+
+bool HeadPositionStream::wait_for_fits(std::chrono::nanoseconds timeout) const
+{
+    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    while (m_fitThread->mailbox.load(std::memory_order_acquire) != FitThread::kIdle) {
+        if (std::chrono::steady_clock::now() >= deadline) {
+            return false;
+        }
+        std::this_thread::sleep_for(FitThread::kPoll);
+    }
+    return true;
+}
+
+//=============================================================================================================
+
+std::uint64_t HeadPositionStream::completed_fits() const noexcept
+{
+    return m_fitThread->completed.load(std::memory_order_relaxed);
+}
+
+//=============================================================================================================
+
+std::uint64_t HeadPositionStream::skipped_fits() const noexcept
+{
+    return m_fitThread->skipped.load(std::memory_order_relaxed);
 }
 
 //=============================================================================================================
@@ -234,9 +417,9 @@ BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::
 MNE_NONBLOCKING_UNCHECKED_BEGIN
 BlockResult HeadPositionStream::add_block(const BlockView& block) noexcept MNE_NONBLOCKING
 {
-    // Known to allocate (NodeSpec::allocation_free is false): a fit projects the window and runs the iterative
-    // coil dipole fit of HPIFit, whose solver allocates its matrices on every iteration. It moves to an
-    // asynchronous side branch of the engine (T14.4b); the ring buffer itself allocates nothing.
+    // Known to allocate (Settings::asynchronous false, NodeSpec::allocation_free false): a due fit projects the
+    // window and runs the iterative coil dipole fit of HPIFit, whose solver allocates its matrices on every
+    // iteration. The ring itself allocates nothing.
     const RealtimeExemption exemption;
     try {
         static_cast<void>(update(block.data()));

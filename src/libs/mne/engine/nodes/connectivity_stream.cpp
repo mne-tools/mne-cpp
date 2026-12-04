@@ -139,7 +139,10 @@ BlockResult ConnectivityStream::add_trial(const BlockView& trial) noexcept MNE_N
     // Known to allocate (NodeSpec::allocation_free is false): the metrics keep running sums over the trials of
     // the window in ConnectivityData, so every trial is transformed when it arrives, and their spectra and
     // cross-spectra are allocated per trial. Without allocations, and with the same sums, needs preallocated
-    // streaming cross-spectra in mne_connectivity (T14.5).
+    // streaming spectra and cross-spectra for every metric of mne_connectivity, a rewrite of the metrics that would
+    // have to be validated against MNE-Python again; until then the node stays flagged. A side path as in
+    // HeadPositionStream does not fit here: the sums need every trial in order, so a busy fit thread could only
+    // queue trials, not skip them.
     const RealtimeExemption exemption;
     try {
         static_cast<void>(update(trial.data()));
