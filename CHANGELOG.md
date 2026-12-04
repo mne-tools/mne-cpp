@@ -1388,6 +1388,68 @@ and the gallery page (`doc/website/docs/examples/<library>/<name>`) follow the n
 The qmake Qt Creator wizard for tests (`resources/wizards/mnecpp/test`) is removed;
 the class, static class and CMake example wizards remain.
 
+### Safety mechanisms for outputs to a person: detection, limits, fail silent, underrun to zero (T14.6, D36)
+
+The engine and `mne_acq` provide mechanisms with safe defaults; the end application, a medical one in particular,
+owns its risk controls (IEC 62304, ISO 14971) and may change them, and every change is declared in the setup document
+so it can be audited. Every safety action is reported as an `ExecutionEvent`, whatever the settings.
+
+Declarations. A node declares in its `NodeSpec` whether it is a model (`model`: its outputs are learned or estimated
+decisions, such as ML inference or a decoder), which of its outputs carries its confidence in [0, 1] (`confidence`),
+and what it delivers to a person (`person_output`, the new `PersonOutput`: `None`, `Sensory` for sound, light, images
+and neurofeedback, `Stimulation` for electrical and magnetic stimulation). The new fields have defaults, so existing
+nodes are unchanged.
+
+Model-driven stimulation is the application's decision. `CompiledGraph::compile()` finds every path from a model node
+to a stimulation output, directly or through other nodes, and lists one per model and output
+(`CompiledGraph::model_stimulation_paths()`). By default the graph compiles; an application that must not stimulate
+from a model sets `CompileOptions::safety` (`SafetyPolicy`) to `ModelStimulationRule::Refuse`, and the compile then
+fails with `InvalidGraph` and a message that names the path (`decoder -> gain -> tacs`). Setup documents carry the
+policy as `safety: {"model_to_stimulation": "refuse"}` (`EngineSetup::safety`, `safety_policy_from_json()`,
+`safety_policy_to_json()`).
+
+Outputs to a person are essential: neither they nor the nodes they read from are degraded, the watchdog never bypasses
+or stops them, and they are neither sources nor isolated. A confidence port must be an output of a model;
+`NodePolicy::confidence_threshold` (0: none) needs one.
+
+Incidents and reactions. An output to a person is in an incident from the block in which it or a node it reads from
+fails a block, exceeds its watchdog budget, hangs, is bypassed or stopped, or is a model whose confidence falls below
+its threshold (NaN counts as below), or in which it would exceed the energy cap of its limit. By default it then
+receives zeros instead of its inputs, so its device plays silence, until the explicit command
+`CompiledGraph::resume_person_outputs()`; `BlockExecutor::swap()` keeps the incidents of the outputs a new graph shares
+(`CompiledGraph::inherit_incidents()`). Per output, `NodePolicy::output` (`OutputSafety`) may choose another reaction
+per cause (`on_fault`, `on_deadline`, `on_confidence`, `on_limit`: `SafetyReaction::Silence`, `Hold` the last value,
+`Continue`, or `Handler`, the application's allocation-free `SafetyHandler` called in the block with what the output
+would receive, set in `SafetyPolicy::handler` or `Engine::set_safety_handler()` for setups) and an automatic resume in
+the first block without a cause (`ResumeMode::Automatic`). `CompiledGraph::in_incident(id)` and `person_outputs()`
+show the state.
+
+Limits. `OutputSafety::limit` (`OutputLimit`) clamps samples above an amplitude (NaN to 0) in the output's own copy of
+its inputs, and caps the energy (sum of the squared samples of all channels times the sample period, unit^2 s) over
+every sliding window of the given length: a block that would exceed it is an incident (`IncidentLimit`), by default
+withheld. All checks run in the block before the readers are released, allocate nothing and are covered by
+RealtimeSanitizer in the `Realtime` job.
+
+Events: `IncidentFault`, `IncidentDeadline`, `IncidentConfidence`, `IncidentLimit` (node: the output, value: the node
+that caused it), `ReactionTaken` (value: the `SafetyReaction`), `Resumed` (value: the `ResumeMode`), `Clamped` (once
+per run of clamped blocks) and `HoldDeclared` (at compile). The JSON of a node policy reads and writes
+`amplitude_limit`, `energy_limit`, `energy_window_ms`, `on_fault`, `on_deadline`, `on_confidence`, `on_limit`,
+`resume` and `hold_on_underrun`.
+
+`mne_acq`: outputs to a person underrun to zero by default. `reaches_person(StreamChannelKind)` and
+`reaches_person(const StreamInfo&)` name the output kinds that reach a person (stimulation current and voltage, magnetic
+stimulation, audio, light, MR transmit and gradient); `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and
+`StreamWriter::updateInfo()` refuse an implicit `UnderrunFill::HoldLast` for such a stream with `InvalidParameter` and
+accept it when the application declares it (`StreamInfo::holdLastDeclared`; `OutputSafety::hold_on_underrun` in the
+setup).
+
+The acceptance is tested on a replay of the sample recording (`test_engine_safety`): a test per rule and policy, the
+defaults (a fault, a missed deadline, a confidence below threshold and an exceeded energy cap each silence the output
+in that very block, sequentially and on lanes of a thread pool, while a display branch goes on), each alternative
+reaction, the automatic resume, the amplitude clamp, and the round trip of the policies through setup JSON.
+`ex_engine` shows a listed and an application-refused model-to-stimulation graph and clamped neurofeedback that goes
+silent when its decoder loses confidence.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
