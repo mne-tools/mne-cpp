@@ -3,46 +3,46 @@
   "generated_by": "scripts/quality/audit_api_evidence.py",
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
-    "exported_classes": 497,
+    "exported_classes": 501,
     "exported_free_functions": 290,
-    "registered_classes": 677,
+    "registered_classes": 683,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
-    "registered_header_only": 172,
+    "registered_header_only": 174,
     "registered_stale": 0,
-    "registered_with_test": 568,
+    "registered_with_test": 574,
     "registered_test_unresolved": 0,
-    "registered_with_example": 470,
+    "registered_with_example": 476,
     "registered_example_not_built": 0,
     "registered_with_python_equiv": 107,
     "registered_without_api_page": 0,
-    "with_snippet": 502,
-    "public_api_units": 682,
-    "example_eligible": 474,
+    "with_snippet": 508,
+    "public_api_units": 688,
+    "example_eligible": 480,
     "example_exempt": 208,
-    "eligible_backed_by_registry_example": 469,
+    "eligible_backed_by_registry_example": 475,
     "eligible_used_by_some_example": 3,
     "examples_on_disk": 84,
     "examples_built": 84
   },
   "by_library": {
     "acq": {
-      "public": 61,
-      "registered": 59,
-      "with_test": 59,
-      "eligible": 44,
-      "eligible_with_registry_example": 42,
+      "public": 63,
+      "registered": 61,
+      "with_test": 61,
+      "eligible": 46,
+      "eligible_with_registry_example": 44,
       "eligible_used_by_example": 3,
-      "with_snippet": 55
+      "with_snippet": 57
     },
     "base": {
-      "public": 31,
-      "registered": 31,
-      "with_test": 31,
-      "eligible": 30,
-      "eligible_with_registry_example": 30,
+      "public": 34,
+      "registered": 34,
+      "with_test": 34,
+      "eligible": 33,
+      "eligible_with_registry_example": 33,
       "eligible_used_by_example": 0,
-      "with_snippet": 30
+      "with_snippet": 33
     },
     "channels": {
       "public": 14,
@@ -81,13 +81,13 @@
       "with_snippet": 54
     },
     "engine": {
-      "public": 45,
-      "registered": 45,
-      "with_test": 45,
-      "eligible": 43,
-      "eligible_with_registry_example": 43,
+      "public": 46,
+      "registered": 46,
+      "with_test": 46,
+      "eligible": 44,
+      "eligible_with_registry_example": 44,
       "eligible_used_by_example": 0,
-      "with_snippet": 43
+      "with_snippet": 44
     },
     "fs": {
       "public": 8,
@@ -2234,6 +2234,50 @@
       "exempt_reason": null
     },
     {
+      "name": "OutputCapture",
+      "header": "acq/output_capture.h",
+      "library": "acq",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_output_capture",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#acq_output_capture",
+        "ex_engine/main.cpp#acq_output_capture"
+      ],
+      "api_page": "doc/website/docs/api/acq/output-capture.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "OutputCaptureStats",
+      "header": "acq/output_capture.h",
+      "library": "acq",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_acq_output_capture",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#acq_output_capture",
+        "ex_engine/main.cpp#acq_output_capture"
+      ],
+      "api_page": "doc/website/docs/api/acq/output-capture-stats.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
       "name": "RingMemoryLocation",
       "header": "acq/ring_memory_location.h",
       "library": "acq",
@@ -3278,6 +3322,71 @@
         "ex_base/main.cpp#command_line_usage"
       ],
       "api_page": "doc/website/docs/api/base/command-line-parser.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "CycleClock",
+      "header": "base/cycle_clock.h",
+      "library": "base",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_timing",
+      "test_resolves": true,
+      "example": "ex_base",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_base/main.cpp#cycle_clock_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/cycle-clock.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DurationHistogram",
+      "header": "base/duration_histogram.h",
+      "library": "base",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_timing",
+      "test_resolves": true,
+      "example": "ex_base",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_base/main.cpp#duration_histogram_usage",
+        "ex_base/main.cpp#duration_histogram_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/duration-histogram.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "DurationSummary",
+      "header": "base/duration_histogram.h",
+      "library": "base",
+      "kind": "header-only",
+      "exported": false,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_base_timing",
+      "test_resolves": true,
+      "example": "ex_base",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_base/main.cpp#duration_histogram_usage",
+        "ex_base/main.cpp#duration_histogram_usage"
+      ],
+      "api_page": "doc/website/docs/api/base/duration-summary.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null
@@ -7309,6 +7418,27 @@
         "ex_engine/main.cpp#engine_run"
       ],
       "api_page": "doc/website/docs/api/engine/stream-source.mdx",
+      "python_equiv": null,
+      "example_eligible": true,
+      "exempt_reason": null
+    },
+    {
+      "name": "TriggerOutput",
+      "header": "engine/nodes/trigger_output.h",
+      "library": "engine",
+      "kind": "exported-class",
+      "exported": true,
+      "registered": true,
+      "registry_status": "documented",
+      "test": "test_engine_latency",
+      "test_resolves": true,
+      "example": "ex_engine",
+      "example_state": "built",
+      "including_examples": [],
+      "snippets": [
+        "ex_engine/main.cpp#engine_trigger_output"
+      ],
+      "api_page": "doc/website/docs/api/engine/trigger-output.mdx",
       "python_equiv": null,
       "example_eligible": true,
       "exempt_reason": null

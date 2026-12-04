@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 320,
+    "directories": 324,
     "registration": {
-      "unconditional": 307,
+      "unconditional": 311,
       "conditional": 10,
       "unregistered": 3
     },
@@ -36,12 +36,14 @@
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
+          "test_acq_output_capture",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
           "test_channels_channel_derivation",
@@ -76,6 +78,7 @@
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -106,6 +109,7 @@
           "test_ml_spoc",
           "test_ml_ssd",
           "test_mna_file",
+          "test_mne_acq_latency",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -252,12 +256,14 @@
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
+          "test_acq_output_capture",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
           "test_channels_channel_derivation",
@@ -292,6 +298,7 @@
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -322,6 +329,7 @@
           "test_ml_spoc",
           "test_ml_ssd",
           "test_mna_file",
+          "test_mne_acq_latency",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -468,12 +476,14 @@
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
+          "test_acq_output_capture",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
           "test_channels_channel_derivation",
@@ -508,6 +518,7 @@
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -538,6 +549,7 @@
           "test_ml_spoc",
           "test_ml_ssd",
           "test_mna_file",
+          "test_mne_acq_latency",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -684,12 +696,14 @@
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
+          "test_acq_output_capture",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
           "test_channels_channel_derivation",
@@ -724,6 +738,7 @@
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -754,6 +769,7 @@
           "test_ml_spoc",
           "test_ml_ssd",
           "test_mna_file",
+          "test_mne_acq_latency",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -900,12 +916,14 @@
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
+          "test_acq_output_capture",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
           "test_channels_channel_derivation",
@@ -940,6 +958,7 @@
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -970,6 +989,7 @@
           "test_ml_spoc",
           "test_ml_ssd",
           "test_mna_file",
+          "test_mne_acq_latency",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -1116,12 +1136,14 @@
           "test_acq_dlpack_export",
           "test_acq_fiff_recorder",
           "test_acq_minimal_program",
+          "test_acq_output_capture",
           "test_acq_sample_convert",
           "test_acq_sample_stream",
           "test_acq_stream_error",
           "test_acq_stream_timebase",
           "test_acq_thread_policy",
           "test_atlas_lookup",
+          "test_base_timing",
           "test_beamformer",
           "test_beamformer_python",
           "test_channels_channel_derivation",
@@ -1156,6 +1178,7 @@
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
           "test_engine_executor",
+          "test_engine_latency",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_engine_safety",
@@ -1186,6 +1209,7 @@
           "test_ml_spoc",
           "test_ml_ssd",
           "test_mna_file",
+          "test_mne_acq_latency",
           "test_mri_volume",
           "test_nifti_reader",
           "test_pipeline_graph_execution",
@@ -1576,6 +1600,41 @@
         "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
+    },
+    {
+      "name": "test_acq_output_capture",
+      "cmake": "src/tests/test_acq_output_capture/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_acq_output_capture"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "OutputCapture",
+        "OutputCaptureStats"
+      ]
     },
     {
       "name": "test_acq_sample_convert",
@@ -2594,6 +2653,42 @@
       },
       "registry_classes": [
         "ThreadPool"
+      ]
+    },
+    {
+      "name": "test_base_timing",
+      "cmake": "src/tests/test_base_timing/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_base_timing"
+      ],
+      "labels": [
+        "unit"
+      ],
+      "timeout": 60,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "CycleClock",
+        "DurationHistogram",
+        "DurationSummary"
       ]
     },
     {
@@ -5227,6 +5322,40 @@
         "SignalInfo",
         "SourceNode",
         "StreamSource"
+      ]
+    },
+    {
+      "name": "test_engine_latency",
+      "cmake": "src/tests/test_engine_latency/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_latency"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 120,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "TriggerOutput"
       ]
     },
     {
@@ -8401,6 +8530,38 @@
         "ubuntu-24.04-qt-min": "run",
         "windows-2025-vs2026": "run",
         "windows-2025-vs2026-qt-min": "run"
+      },
+      "registry_classes": []
+    },
+    {
+      "name": "test_mne_acq_latency",
+      "cmake": "src/tests/test_mne_acq_latency/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_mne_acq_latency"
+      ],
+      "labels": [
+        "integration"
+      ],
+      "timeout": 300,
+      "requirements": [],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": true,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
       },
       "registry_classes": []
     },
