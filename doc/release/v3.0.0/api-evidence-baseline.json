@@ -3272,12 +3272,12 @@
       "registry_status": "documented",
       "test": "test_core_transform",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_usage",
-        "ex_fiff_api/main.cpp#expected_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_usage",
+        "ex_core_api/main.cpp#expected_usage"
       ],
       "api_page": "doc/website/docs/api/base/error.mdx",
       "python_equiv": null,
@@ -3294,12 +3294,12 @@
       "registry_status": "documented",
       "test": "test_core_transform",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_usage",
-        "ex_fiff_api/main.cpp#expected_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_usage",
+        "ex_core_api/main.cpp#expected_usage"
       ],
       "api_page": "doc/website/docs/api/base/expected.mdx",
       "python_equiv": null,
@@ -3575,13 +3575,13 @@
       "registry_status": "documented",
       "test": "test_base_raster_image",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
-        "ex_scene/main.cpp#figure_writer_usage",
+        "ex_viz_figures/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/png-text.mdx",
@@ -3605,7 +3605,7 @@
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
-        "ex_scene/main.cpp#figure_writer_usage",
+        "ex_viz_figures/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/point-f.mdx",
@@ -3629,7 +3629,7 @@
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
-        "ex_scene/main.cpp#figure_writer_usage",
+        "ex_viz_figures/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/rgb.mdx",
@@ -3653,7 +3653,7 @@
       "snippets": [
         "ex_base/main.cpp#raster_image_usage",
         "ex_base/main.cpp#raster_image_usage",
-        "ex_scene/main.cpp#figure_writer_usage",
+        "ex_viz_figures/main.cpp#figure_writer_usage",
         "ex_base/main.cpp#raster_image_usage"
       ],
       "api_page": "doc/website/docs/api/base/raster-image.mdx",
@@ -3860,11 +3860,11 @@
       "registry_status": "documented",
       "test": "test_core_dig_point_python",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_dig_montage_usage"
+        "ex_core_api/main.cpp#fiff_dig_montage_usage"
       ],
       "api_page": "doc/website/docs/api/channels/dig-montage.mdx",
       "python_equiv": "mne.channels.DigMontage",
@@ -3971,11 +3971,11 @@
       "registry_status": "documented",
       "test": "test_channels_layout_selection",
       "test_resolves": true,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_layout_usage"
+        "ex_bem_source_spaces/main.cpp#mne_layout_usage"
       ],
       "api_page": "doc/website/docs/api/channels/layout.mdx",
       "python_equiv": null,
@@ -4036,11 +4036,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_layout_usage"
+        "ex_bem_source_spaces/main.cpp#mne_layout_usage"
       ],
       "api_page": "doc/website/docs/api/channels/layout-port.mdx",
       "python_equiv": null,
@@ -4504,11 +4504,11 @@
       "registry_status": "done",
       "test": "test_core_annotation_event_utils",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_annotations_usage"
+        "ex_core_api/main.cpp#fiff_annotations_usage"
       ],
       "api_page": "doc/website/docs/api/core/annotation-event-utils.mdx",
       "python_equiv": "mne.events_from_annotations",
@@ -4525,12 +4525,12 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_annotations_usage",
-        "ex_fiff_api/main.cpp#fiff_annotations_usage"
+        "ex_core_api/main.cpp#fiff_annotations_usage",
+        "ex_core_api/main.cpp#fiff_annotations_usage"
       ],
       "api_page": "doc/website/docs/api/core/annotation.mdx",
       "python_equiv": null,
@@ -4547,12 +4547,12 @@
       "registry_status": "done",
       "test": "test_core_annotations",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_annotations_usage",
-        "ex_fiff_api/main.cpp#fiff_annotations_usage"
+        "ex_core_api/main.cpp#fiff_annotations_usage",
+        "ex_core_api/main.cpp#fiff_annotations_usage"
       ],
       "api_page": "doc/website/docs/api/core/annotations.mdx",
       "python_equiv": "mne.Annotations",
@@ -4569,13 +4569,13 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_average_description_usage",
-        "ex_mne_api/main.cpp#mne_average_description_usage",
-        "ex_mne_api/main.cpp#mne_average_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/average-category.mdx",
       "python_equiv": null,
@@ -4592,13 +4592,13 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_average_description_usage",
-        "ex_mne_api/main.cpp#mne_average_description_usage",
-        "ex_mne_api/main.cpp#mne_average_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/average-description.mdx",
       "python_equiv": null,
@@ -4615,13 +4615,13 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_average_description_usage",
-        "ex_mne_api/main.cpp#mne_average_description_usage",
-        "ex_mne_api/main.cpp#mne_average_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_average_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/rejection-params.mdx",
       "python_equiv": null,
@@ -4638,11 +4638,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "api_page": "doc/website/docs/api/core/channel-info.mdx",
       "python_equiv": null,
@@ -4659,11 +4659,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "api_page": "doc/website/docs/api/core/channel-position.mdx",
       "python_equiv": null,
@@ -4701,11 +4701,11 @@
       "registry_status": "done",
       "test": "test_core_covariance_python",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_cov_usage"
+        "ex_core_api/main.cpp#fiff_cov_usage"
       ],
       "api_page": "doc/website/docs/api/core/covariance.mdx",
       "python_equiv": "mne.Covariance",
@@ -4722,12 +4722,12 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_cov_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_cov_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/cov-definition.mdx",
       "python_equiv": null,
@@ -4744,12 +4744,12 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_cov_description_usage",
-        "ex_mne_api/main.cpp#mne_cov_description_usage"
+        "ex_bem_source_spaces/main.cpp#mne_cov_description_usage",
+        "ex_bem_source_spaces/main.cpp#mne_cov_description_usage"
       ],
       "api_page": "doc/website/docs/api/core/cov-description.mdx",
       "python_equiv": null,
@@ -4766,11 +4766,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_dig_point_set_usage"
+        "ex_core_api/main.cpp#fiff_dig_point_set_usage"
       ],
       "api_page": "doc/website/docs/api/core/dig-point.mdx",
       "python_equiv": null,
@@ -4787,11 +4787,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_dig_point_set_usage"
+        "ex_core_api/main.cpp#fiff_dig_point_set_usage"
       ],
       "api_page": "doc/website/docs/api/core/dig-point-set.mdx",
       "python_equiv": null,
@@ -4808,11 +4808,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_digitizer_data_usage"
+        "ex_core_api/main.cpp#fiff_digitizer_data_usage"
       ],
       "api_page": "doc/website/docs/api/core/digitizer-data.mdx",
       "python_equiv": null,
@@ -4834,9 +4834,9 @@
       "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
-        "ex_mne_api/main.cpp#epochs_read_usage",
-        "ex_mne_api/main.cpp#epochs_read_usage",
-        "ex_mne_api/main.cpp#epochs_rejection_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_read_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_read_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_rejection_usage",
         "ex_fiff_structure/main.cpp#fiff_epochs_usage"
       ],
       "api_page": "doc/website/docs/api/core/epoch-data.mdx",
@@ -4854,14 +4854,14 @@
       "registry_status": "done",
       "test": "test_epochs",
       "test_resolves": true,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
         "ex_fiff_structure/main.cpp#fiff_epochs_usage",
-        "ex_mne_api/main.cpp#epochs_read_usage",
-        "ex_mne_api/main.cpp#epochs_read_usage",
-        "ex_mne_api/main.cpp#epochs_rejection_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_read_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_read_usage",
+        "ex_bem_source_spaces/main.cpp#epochs_rejection_usage",
         "ex_fiff_structure/main.cpp#fiff_epochs_usage"
       ],
       "api_page": "doc/website/docs/api/core/epochs.mdx",
@@ -4879,11 +4879,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_events_usage"
+        "ex_core_api/main.cpp#fiff_events_usage"
       ],
       "api_page": "doc/website/docs/api/core/events.mdx",
       "python_equiv": null,
@@ -4900,11 +4900,11 @@
       "registry_status": "done",
       "test": "test_fiff_io_evoked_info",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_evoked_set_usage"
+        "ex_core_api/main.cpp#fiff_evoked_set_usage"
       ],
       "api_page": "doc/website/docs/api/core/evoked.mdx",
       "python_equiv": "mne.Evoked",
@@ -4921,11 +4921,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_evoked_set_usage"
+        "ex_core_api/main.cpp#fiff_evoked_set_usage"
       ],
       "api_page": "doc/website/docs/api/core/evoked-set.mdx",
       "python_equiv": null,
@@ -4947,7 +4947,7 @@
       "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_read",
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "api_page": "doc/website/docs/api/core/device-info.mdx",
       "python_equiv": "mne.Info[\"device_info\"]",
@@ -4964,12 +4964,12 @@
       "registry_status": "done",
       "test": "test_core_info",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
         "ex_acq_record/main.cpp#acq_record_read",
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "api_page": "doc/website/docs/api/core/info.mdx",
       "python_equiv": "mne.Info",
@@ -4986,11 +4986,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_info_usage"
+        "ex_core_api/main.cpp#fiff_info_usage"
       ],
       "api_page": "doc/website/docs/api/core/info-base.mdx",
       "python_equiv": null,
@@ -5026,11 +5026,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_proj_usage"
+        "ex_core_api/main.cpp#fiff_proj_usage"
       ],
       "api_page": "doc/website/docs/api/core/named-matrix.mdx",
       "python_equiv": null,
@@ -5047,11 +5047,11 @@
       "registry_status": "done",
       "test": "test_core_projection_python",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_proj_usage"
+        "ex_core_api/main.cpp#fiff_proj_usage"
       ],
       "api_page": "doc/website/docs/api/core/projection.mdx",
       "python_equiv": "mne.Projection",
@@ -5112,11 +5112,11 @@
       "registry_status": "done",
       "test": "test_core_transform",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_usage"
       ],
       "api_page": "doc/website/docs/api/core/transform.mdx",
       "python_equiv": "mne.transforms.Transform",
@@ -5133,11 +5133,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_coord_trans_set_usage"
+        "ex_core_api/main.cpp#fiff_coord_trans_set_usage"
       ],
       "api_page": "doc/website/docs/api/core/transform-set.mdx",
       "python_equiv": null,
@@ -6953,11 +6953,11 @@
       "registry_status": "documented",
       "test": "test_inv_rt_library",
       "test_resolves": true,
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_rt/main.cpp#rt_connectivity_usage"
+        "ex_engine_streams/main.cpp#rt_connectivity_usage"
       ],
       "api_page": "doc/website/docs/api/engine/connectivity-stream.mdx",
       "python_equiv": null,
@@ -6974,11 +6974,11 @@
       "registry_status": "documented",
       "test": "test_engine_covariance_stream",
       "test_resolves": true,
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_rt/main.cpp#rt_cov_usage"
+        "ex_engine_streams/main.cpp#rt_cov_usage"
       ],
       "api_page": "doc/website/docs/api/engine/covariance-stream.mdx",
       "python_equiv": null,
@@ -7014,11 +7014,11 @@
       "registry_status": "documented",
       "test": "test_engine_evoked_stream",
       "test_resolves": true,
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_rt/main.cpp#rt_averaging_usage"
+        "ex_engine_streams/main.cpp#rt_averaging_usage"
       ],
       "api_page": "doc/website/docs/api/engine/evoked-stream.mdx",
       "python_equiv": null,
@@ -7056,11 +7056,11 @@
       "registry_status": "documented",
       "test": "test_inv_rt_library",
       "test_resolves": true,
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_rt/main.cpp#rt_hpi_usage"
+        "ex_engine_streams/main.cpp#rt_hpi_usage"
       ],
       "api_page": "doc/website/docs/api/engine/head-position-stream.mdx",
       "python_equiv": "mne.chpi.compute_head_pos",
@@ -7077,11 +7077,11 @@
       "registry_status": "documented",
       "test": "test_inv_rt_library",
       "test_resolves": true,
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_rt/main.cpp#rt_noise_usage"
+        "ex_engine_streams/main.cpp#rt_noise_usage"
       ],
       "api_page": "doc/website/docs/api/engine/noise-psd-stream.mdx",
       "python_equiv": null,
@@ -7138,11 +7138,11 @@
       "registry_status": "documented",
       "test": "test_inv_rt_library",
       "test_resolves": true,
-      "example": "ex_dsp_rt",
+      "example": "ex_engine_streams",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_dsp_rt/main.cpp#rt_inv_op_usage"
+        "ex_engine_streams/main.cpp#rt_inv_op_usage"
       ],
       "api_page": "doc/website/docs/api/engine/source-estimate-stream.mdx",
       "python_equiv": null,
@@ -7480,11 +7480,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
+        "ex_bem_source_spaces/main.cpp#mne_bem_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/bem-surface.mdx",
       "python_equiv": null,
@@ -7501,11 +7501,11 @@
       "registry_status": "done",
       "test": "test_fwd_bem_data",
       "test_resolves": true,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_bem_usage"
+        "ex_bem_source_spaces/main.cpp#mne_bem_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/bem-surface-set.mdx",
       "python_equiv": "mne.make_bem_model",
@@ -7808,12 +7808,12 @@
       "registry_status": "done",
       "test": "test_mne_source_data",
       "test_resolves": true,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_source_space_load_surface",
-        "ex_mne_api/main.cpp#mne_source_space_filter"
+        "ex_bem_source_spaces/main.cpp#mne_source_space_load_surface",
+        "ex_bem_source_spaces/main.cpp#mne_source_space_filter"
       ],
       "api_page": "doc/website/docs/api/fwd/source-space.mdx",
       "python_equiv": "mne.SourceSpaces",
@@ -7830,11 +7830,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/source-space-hemisphere.mdx",
       "python_equiv": null,
@@ -7851,11 +7851,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_source_spaces_usage"
+        "ex_bem_source_spaces/main.cpp#mne_source_spaces_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/source-spaces.mdx",
       "python_equiv": null,
@@ -7872,11 +7872,11 @@
       "registry_status": "done",
       "test": "test_fwd_coregistration",
       "test_resolves": true,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_icp_usage"
+        "ex_bem_source_spaces/main.cpp#mne_icp_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/coregistration.mdx",
       "python_equiv": "mne.coreg.Coregistration",
@@ -7893,11 +7893,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_surface_usage"
+        "ex_bem_source_spaces/main.cpp#mne_surface_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/mesh-surface.mdx",
       "python_equiv": null,
@@ -7933,11 +7933,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_morph_map_usage"
+        "ex_bem_source_spaces/main.cpp#mne_morph_map_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/morph-map.mdx",
       "python_equiv": null,
@@ -7973,11 +7973,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_project_to_surface_usage"
+        "ex_bem_source_spaces/main.cpp#mne_project_to_surface_usage"
       ],
       "api_page": "doc/website/docs/api/fwd/surface-projector.mdx",
       "python_equiv": null,
@@ -8962,11 +8962,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_mne_api",
+      "example": "ex_bem_source_spaces",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_mne_api/main.cpp#mne_sss_data_usage"
+        "ex_bem_source_spaces/main.cpp#mne_sss_data_usage"
       ],
       "api_page": "doc/website/docs/api/inv/sss-info.mdx",
       "python_equiv": null,
@@ -9350,12 +9350,12 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage",
-        "ex_fiff_api/main.cpp#fiff_explain_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage",
+        "ex_core_api/main.cpp#fiff_explain_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-dir-node.mdx",
       "python_equiv": null,
@@ -9372,11 +9372,11 @@
       "registry_status": "documented",
       "test": "test_fiff_stream_python",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_explain_usage"
+        "ex_core_api/main.cpp#fiff_explain_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-explain.mdx",
       "python_equiv": null,
@@ -9393,11 +9393,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_io_usage"
+        "ex_core_api/main.cpp#fiff_io_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-file.mdx",
       "python_equiv": null,
@@ -9435,11 +9435,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-id.mdx",
       "python_equiv": null,
@@ -9496,11 +9496,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_sparse_matrix_usage"
+        "ex_core_api/main.cpp#fiff_sparse_matrix_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-sparse-matrix.mdx",
       "python_equiv": null,
@@ -9517,11 +9517,11 @@
       "registry_status": "done",
       "test": "test_fiff_raw_io",
       "test_resolves": true,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-stream.mdx",
       "python_equiv": "mne.io.fiff.FIFFStream",
@@ -9538,11 +9538,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_fiff_api",
+      "example": "ex_core_api",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_fiff_api/main.cpp#fiff_stream_usage"
+        "ex_core_api/main.cpp#fiff_stream_usage"
       ],
       "api_page": "doc/website/docs/api/io/fiff-tag.mdx",
       "python_equiv": null,
@@ -11196,11 +11196,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#slice_object_usage"
+        "ex_brain_scene/main.cpp#slice_object_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/slice-object.mdx",
       "python_equiv": null,
@@ -11217,11 +11217,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#video_overlay_usage"
+        "ex_brain_scene/main.cpp#video_overlay_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/video-overlay.mdx",
       "python_equiv": null,
@@ -11238,11 +11238,11 @@
       "registry_status": "documented",
       "test": "test_multimodal_scene",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
+        "ex_brain_scene/main.cpp#multimodal_scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/multimodal-scene.mdx",
       "python_equiv": null,
@@ -11297,11 +11297,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/brain-view.mdx",
       "python_equiv": null,
@@ -11322,7 +11322,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/brain-view-core.mdx",
       "python_equiv": null,
@@ -11343,7 +11343,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/brain-view-host.mdx",
       "python_equiv": null,
@@ -11360,11 +11360,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#brain_view_usage"
+        "ex_brain_scene/main.cpp#brain_view_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/live-marker.mdx",
       "python_equiv": null,
@@ -11402,11 +11402,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#multi_view_layout_usage"
+        "ex_brain_scene/main.cpp#multi_view_layout_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/multi-view-layout.mdx",
       "python_equiv": null,
@@ -11537,11 +11537,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_plots",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#plot_usage"
+        "ex_plot_widgets/main.cpp#plot_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/axes-widget.mdx",
       "python_equiv": null,
@@ -11558,11 +11558,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_viewers2",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#filter_plot_usage"
+        "ex_plot_widgets/main.cpp#filter_plot_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/filter-plot.mdx",
       "python_equiv": null,
@@ -11579,11 +11579,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_plots",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#image_sc_usage"
+        "ex_plot_widgets/main.cpp#image_sc_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/heatmap-plot.mdx",
       "python_equiv": null,
@@ -11600,11 +11600,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_plots",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#figure_export"
+        "ex_plot_widgets/main.cpp#figure_export"
       ],
       "api_page": "doc/website/docs/api/viz-qt/figure-exporter.mdx",
       "python_equiv": null,
@@ -11659,11 +11659,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_svg_writer",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#svg_export"
+        "ex_plot_widgets/main.cpp#svg_export"
       ],
       "api_page": "doc/website/docs/api/viz-qt/svg-writer.mdx",
       "python_equiv": null,
@@ -11680,11 +11680,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_plots",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#line_plot_usage"
+        "ex_plot_widgets/main.cpp#line_plot_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/line-plot.mdx",
       "python_equiv": null,
@@ -11701,11 +11701,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_plots",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#plot_usage"
+        "ex_plot_widgets/main.cpp#plot_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/plot.mdx",
       "python_equiv": null,
@@ -11722,11 +11722,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_plots",
       "test_resolves": true,
-      "example": "ex_disp_plots",
+      "example": "ex_plot_widgets",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp_plots/main.cpp#tf_plot_usage"
+        "ex_plot_widgets/main.cpp#tf_plot_usage"
       ],
       "api_page": "doc/website/docs/api/viz-qt/time-frequency-plot.mdx",
       "python_equiv": null,
@@ -12066,11 +12066,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#sdl_host_usage"
+        "ex_viz_sdl/main.cpp#sdl_host_usage"
       ],
       "api_page": "doc/website/docs/api/viz-sdl/sdl-host.mdx",
       "python_equiv": null,
@@ -12087,11 +12087,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_headless",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#data_loader_usage"
+        "ex_brain_scene/main.cpp#data_loader_usage"
       ],
       "api_page": "doc/website/docs/api/viz/brain-data-loader.mdx",
       "python_equiv": null,
@@ -12108,11 +12108,11 @@
       "registry_status": "documented",
       "test": "test_viz_brain_view",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#brain_snapshot_usage"
+        "ex_viz_figures/main.cpp#brain_snapshot_usage"
       ],
       "api_page": "doc/website/docs/api/viz/brain-snapshot.mdx",
       "python_equiv": null,
@@ -12224,12 +12224,12 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainsurface",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#brain_surface_usage",
-        "ex_disp3d_scene/main.cpp#brain_surface_usage"
+        "ex_brain_scene/main.cpp#brain_surface_usage",
+        "ex_brain_scene/main.cpp#brain_surface_usage"
       ],
       "api_page": "doc/website/docs/api/viz/brain-surface.mdx",
       "python_equiv": null,
@@ -12246,12 +12246,12 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#brain_surface_usage",
-        "ex_disp3d_scene/main.cpp#brain_surface_usage"
+        "ex_brain_scene/main.cpp#brain_surface_usage",
+        "ex_brain_scene/main.cpp#brain_surface_usage"
       ],
       "api_page": "doc/website/docs/api/viz/vertex-data.mdx",
       "python_equiv": null,
@@ -12268,11 +12268,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#dipole_object_usage"
+        "ex_brain_scene/main.cpp#dipole_object_usage"
       ],
       "api_page": "doc/website/docs/api/viz/dipole-object.mdx",
       "python_equiv": null,
@@ -12289,11 +12289,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#electrode_object_usage"
+        "ex_brain_scene/main.cpp#electrode_object_usage"
       ],
       "api_page": "doc/website/docs/api/viz/electrode-object.mdx",
       "python_equiv": null,
@@ -12310,11 +12310,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#geometry_info_usage"
+        "ex_brain_scene/main.cpp#geometry_info_usage"
       ],
       "api_page": "doc/website/docs/api/viz/geometry-info.mdx",
       "python_equiv": null,
@@ -12331,11 +12331,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#interpolation_usage"
+        "ex_brain_scene/main.cpp#interpolation_usage"
       ],
       "api_page": "doc/website/docs/api/viz/mesh-interpolation.mdx",
       "python_equiv": null,
@@ -12352,11 +12352,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_headless",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#mesh_factory_usage"
+        "ex_brain_scene/main.cpp#mesh_factory_usage"
       ],
       "api_page": "doc/website/docs/api/viz/mesh-factory.mdx",
       "python_equiv": null,
@@ -12373,11 +12373,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#network_object_usage"
+        "ex_brain_scene/main.cpp#network_object_usage"
       ],
       "api_page": "doc/website/docs/api/viz/network-object.mdx",
       "python_equiv": null,
@@ -12394,11 +12394,11 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#pick_result_usage"
+        "ex_brain_scene/main.cpp#pick_result_usage"
       ],
       "api_page": "doc/website/docs/api/viz/pick-result.mdx",
       "python_equiv": null,
@@ -12415,11 +12415,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#polyline_object_usage"
+        "ex_brain_scene/main.cpp#polyline_object_usage"
       ],
       "api_page": "doc/website/docs/api/viz/polyline-object.mdx",
       "python_equiv": null,
@@ -12436,13 +12436,13 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainsurface",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#render_streams_usage",
-        "ex_disp3d_scene/main.cpp#render_streams_usage",
-        "ex_disp3d_scene/main.cpp#render_streams_usage"
+        "ex_brain_scene/main.cpp#render_streams_usage",
+        "ex_brain_scene/main.cpp#render_streams_usage",
+        "ex_brain_scene/main.cpp#render_streams_usage"
       ],
       "api_page": "doc/website/docs/api/viz/gpu-stream.mdx",
       "python_equiv": null,
@@ -12459,13 +12459,13 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#render_streams_usage",
-        "ex_disp3d_scene/main.cpp#render_streams_usage",
-        "ex_disp3d_scene/main.cpp#render_streams_usage"
+        "ex_brain_scene/main.cpp#render_streams_usage",
+        "ex_brain_scene/main.cpp#render_streams_usage",
+        "ex_brain_scene/main.cpp#render_streams_usage"
       ],
       "api_page": "doc/website/docs/api/viz/instanced-streams.mdx",
       "python_equiv": null,
@@ -12482,13 +12482,13 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#render_streams_usage",
-        "ex_disp3d_scene/main.cpp#render_streams_usage",
-        "ex_disp3d_scene/main.cpp#render_streams_usage"
+        "ex_brain_scene/main.cpp#render_streams_usage",
+        "ex_brain_scene/main.cpp#render_streams_usage",
+        "ex_brain_scene/main.cpp#render_streams_usage"
       ],
       "api_page": "doc/website/docs/api/viz/render-key.mdx",
       "python_equiv": null,
@@ -12505,12 +12505,12 @@
       "registry_status": "documented",
       "test": null,
       "test_resolves": false,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage",
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
+        "ex_brain_scene/main.cpp#multimodal_scene_usage",
+        "ex_brain_scene/main.cpp#multimodal_scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/scene-layer.mdx",
       "python_equiv": null,
@@ -12527,12 +12527,12 @@
       "registry_status": "documented",
       "test": "test_multimodal_scene",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage",
-        "ex_disp3d_scene/main.cpp#multimodal_scene_usage"
+        "ex_brain_scene/main.cpp#multimodal_scene_usage",
+        "ex_brain_scene/main.cpp#multimodal_scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/scene-state.mdx",
       "python_equiv": null,
@@ -12549,11 +12549,11 @@
       "registry_status": "documented",
       "test": "test_sensor_field_mapper",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#sensor_field_mapper_usage"
+        "ex_brain_scene/main.cpp#sensor_field_mapper_usage"
       ],
       "api_page": "doc/website/docs/api/viz/sensor-field-mapper.mdx",
       "python_equiv": null,
@@ -12570,11 +12570,11 @@
       "registry_status": "documented",
       "test": "test_viz_qt_brainview",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#source_estimate_overlay_usage"
+        "ex_brain_scene/main.cpp#source_estimate_overlay_usage"
       ],
       "api_page": "doc/website/docs/api/viz/source-estimate-overlay.mdx",
       "python_equiv": null,
@@ -12781,12 +12781,12 @@
       "registry_status": "documented",
       "test": "test_viz_qt_viewstate",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#view_state_usage",
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "api_page": "doc/website/docs/api/viz/sub-view.mdx",
       "python_equiv": null,
@@ -12803,12 +12803,12 @@
       "registry_status": "documented",
       "test": "test_viz_qt_viewstate",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#view_state_usage",
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "api_page": "doc/website/docs/api/viz/view-visibility-profile.mdx",
       "python_equiv": null,
@@ -12825,11 +12825,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#average_layout_usage"
+        "ex_viz_figures/main.cpp#average_layout_usage"
       ],
       "api_page": "doc/website/docs/api/viz/average-layout.mdx",
       "python_equiv": null,
@@ -12865,11 +12865,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/average-tile.mdx",
       "python_equiv": null,
@@ -12886,11 +12886,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/bar-chart.mdx",
       "python_equiv": null,
@@ -12926,11 +12926,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/butterfly-plot.mdx",
       "python_equiv": null,
@@ -12947,11 +12947,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/canvas.mdx",
       "python_equiv": null,
@@ -12972,7 +12972,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/clip.mdx",
       "python_equiv": null,
@@ -12993,7 +12993,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/command.mdx",
       "python_equiv": null,
@@ -13010,11 +13010,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/display-list.mdx",
       "python_equiv": null,
@@ -13035,7 +13035,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/ellipse-shape.mdx",
       "python_equiv": null,
@@ -13056,7 +13056,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/image.mdx",
       "python_equiv": null,
@@ -13077,7 +13077,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/image-shape.mdx",
       "python_equiv": null,
@@ -13098,7 +13098,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/line-shape.mdx",
       "python_equiv": null,
@@ -13119,7 +13119,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/path-shape.mdx",
       "python_equiv": null,
@@ -13140,7 +13140,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/rect-shape.mdx",
       "python_equiv": null,
@@ -13161,7 +13161,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/text-shape.mdx",
       "python_equiv": null,
@@ -13178,11 +13178,11 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#figure_writer_usage"
+        "ex_viz_figures/main.cpp#figure_writer_usage"
       ],
       "api_page": "doc/website/docs/api/viz/figure-writer.mdx",
       "python_equiv": null,
@@ -13218,11 +13218,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#filter_response_usage"
+        "ex_viz_figures/main.cpp#filter_response_usage"
       ],
       "api_page": "doc/website/docs/api/viz/filter-response-plot.mdx",
       "python_equiv": "mne.viz.plot_filter",
@@ -13239,11 +13239,11 @@
       "registry_status": "documented",
       "test": "test_viz_fonts",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#font_face_usage"
+        "ex_viz_figures/main.cpp#font_face_usage"
       ],
       "api_page": "doc/website/docs/api/viz/font-face.mdx",
       "python_equiv": null,
@@ -13260,11 +13260,11 @@
       "registry_status": "documented",
       "test": "test_viz_fonts",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "api_page": "doc/website/docs/api/viz/font-library.mdx",
       "python_equiv": null,
@@ -13281,11 +13281,11 @@
       "registry_status": "documented",
       "test": "test_viz_fonts",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "api_page": "doc/website/docs/api/viz/font-source.mdx",
       "python_equiv": null,
@@ -13306,7 +13306,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "api_page": "doc/website/docs/api/viz/glyph-run.mdx",
       "python_equiv": null,
@@ -13327,7 +13327,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "api_page": "doc/website/docs/api/viz/placed-glyph.mdx",
       "python_equiv": null,
@@ -13344,11 +13344,11 @@
       "registry_status": "documented",
       "test": "test_viz_fonts",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#font_library_usage"
+        "ex_viz_figures/main.cpp#font_library_usage"
       ],
       "api_page": "doc/website/docs/api/viz/font-text-metrics.mdx",
       "python_equiv": null,
@@ -13410,7 +13410,7 @@
       "api_page": "doc/website/docs/api/viz/rect.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Rectangle value type taken by Canvas; shown in the ex_scene snippet."
+      "exempt_reason": "registry: Rectangle value type taken by Canvas; shown in the ex_viz_figures snippet."
     },
     {
       "name": "ImagePlot",
@@ -13422,11 +13422,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/image-plot.mdx",
       "python_equiv": null,
@@ -13443,11 +13443,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/line-chart.mdx",
       "python_equiv": null,
@@ -13464,12 +13464,12 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage",
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage",
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/raster-options.mdx",
       "python_equiv": null,
@@ -13505,11 +13505,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#sensor_layout_usage"
+        "ex_viz_figures/main.cpp#sensor_layout_usage"
       ],
       "api_page": "doc/website/docs/api/viz/sensor-layout.mdx",
       "python_equiv": null,
@@ -13545,11 +13545,11 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#spectrum_panel_usage"
+        "ex_viz_sdl/main.cpp#spectrum_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/spectrum-figure.mdx",
       "python_equiv": null,
@@ -13566,11 +13566,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/spline-plot.mdx",
       "python_equiv": null,
@@ -13594,7 +13594,7 @@
       "api_page": "doc/website/docs/api/viz/brush.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Fill of shapes; a value type set on Canvas, used in the ex_scene snippet through Brush::solid()."
+      "exempt_reason": "registry: Fill of shapes; a value type set on Canvas, used in the ex_viz_figures snippet through Brush::solid()."
     },
     {
       "name": "Color",
@@ -13613,7 +13613,7 @@
       "api_page": "doc/website/docs/api/viz/color.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: RGBA value type taken by pens, brushes and plots; shown in the ex_scene snippet."
+      "exempt_reason": "registry: RGBA value type taken by pens, brushes and plots; shown in the ex_viz_figures snippet."
     },
     {
       "name": "Font",
@@ -13632,7 +13632,7 @@
       "api_page": "doc/website/docs/api/viz/font.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Font request value type set on Canvas and passed to the plots; shown in the ex_scene snippet."
+      "exempt_reason": "registry: Font request value type set on Canvas and passed to the plots; shown in the ex_viz_figures snippet."
     },
     {
       "name": "GradientStop",
@@ -13670,7 +13670,7 @@
       "api_page": "doc/website/docs/api/viz/pen.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Outline value type set on Canvas; shown in the ex_scene snippet."
+      "exempt_reason": "registry: Outline value type set on Canvas; shown in the ex_viz_figures snippet."
     },
     {
       "name": "SVGOptions",
@@ -13682,12 +13682,12 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage",
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage",
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/svg-options.mdx",
       "python_equiv": null,
@@ -13708,7 +13708,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#system_fonts_usage"
+        "ex_viz_figures/main.cpp#system_fonts_usage"
       ],
       "api_page": "doc/website/docs/api/viz/system-font-info.mdx",
       "python_equiv": null,
@@ -13725,11 +13725,11 @@
       "registry_status": "documented",
       "test": "test_viz_fonts",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#system_fonts_usage"
+        "ex_viz_figures/main.cpp#system_fonts_usage"
       ],
       "api_page": "doc/website/docs/api/viz/system-fonts.mdx",
       "python_equiv": null,
@@ -13746,12 +13746,12 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage",
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage",
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/approximate-text-metrics.mdx",
       "python_equiv": null,
@@ -13768,12 +13768,12 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage",
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage",
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/text-metrics.mdx",
       "python_equiv": null,
@@ -13809,12 +13809,12 @@
       "registry_status": "documented",
       "test": "test_viz_topomap_python",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#topo_map_usage",
-        "ex_scene/main.cpp#topo_map_usage"
+        "ex_viz_figures/main.cpp#topo_map_usage",
+        "ex_viz_figures/main.cpp#topo_map_usage"
       ],
       "api_page": "doc/website/docs/api/viz/topo-interpolator.mdx",
       "python_equiv": "mne.viz.plot_topomap (image interpolation)",
@@ -13831,12 +13831,12 @@
       "registry_status": "documented",
       "test": "test_viz_topomap_python",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#topo_map_usage",
-        "ex_scene/main.cpp#topo_map_usage"
+        "ex_viz_figures/main.cpp#topo_map_usage",
+        "ex_viz_figures/main.cpp#topo_map_usage"
       ],
       "api_page": "doc/website/docs/api/viz/topo-interpolator-options.mdx",
       "python_equiv": "mne.viz.plot_topomap (image_interp, extrapolate, border)",
@@ -13853,11 +13853,11 @@
       "registry_status": "documented",
       "test": "test_viz_topomap_python",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#topo_map_usage"
+        "ex_viz_figures/main.cpp#topo_map_usage"
       ],
       "api_page": "doc/website/docs/api/viz/topo-map-figure.mdx",
       "python_equiv": "mne.viz.plot_topomap",
@@ -13874,11 +13874,11 @@
       "registry_status": "documented",
       "test": "test_viz_render",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#scene_usage"
+        "ex_viz_figures/main.cpp#scene_usage"
       ],
       "api_page": "doc/website/docs/api/viz/vector-plot.mdx",
       "python_equiv": null,
@@ -13899,7 +13899,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#settings_form_usage"
+        "ex_viz_figures/main.cpp#settings_form_usage"
       ],
       "api_page": "doc/website/docs/api/viz/setting-choice.mdx",
       "python_equiv": null,
@@ -13920,7 +13920,7 @@
       "example_state": "none",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#settings_form_usage"
+        "ex_viz_figures/main.cpp#settings_form_usage"
       ],
       "api_page": "doc/website/docs/api/viz/setting-field.mdx",
       "python_equiv": null,
@@ -13937,11 +13937,11 @@
       "registry_status": "documented",
       "test": "test_viz_settings_form",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#settings_form_usage"
+        "ex_viz_figures/main.cpp#settings_form_usage"
       ],
       "api_page": "doc/website/docs/api/viz/settings-form.mdx",
       "python_equiv": null,
@@ -14535,7 +14535,7 @@
       "api_page": "doc/website/docs/api/viz/render-surface.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_scene_sdl uses it."
+      "exempt_reason": "registry: Interface a backend implements to host a view; mne::viz::sdl::SDLHost implements it and ex_viz_sdl uses it."
     },
     {
       "name": "RenderSurfaceClient",
@@ -14554,7 +14554,7 @@
       "api_page": "doc/website/docs/api/viz/render-surface-client.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Interface of a hosted view; TraceViewClient implements it and ex_scene_sdl shows one in SDL."
+      "exempt_reason": "registry: Interface of a hosted view; TraceViewClient implements it and ex_viz_sdl shows one in SDL."
     },
     {
       "name": "RenderSurfaceSize",
@@ -14585,12 +14585,12 @@
       "registry_status": "documented",
       "test": "test_viz_qt_viewstate",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#view_state_usage",
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "api_page": "doc/website/docs/api/viz/memory-settings-store.mdx",
       "python_equiv": null,
@@ -14607,12 +14607,12 @@
       "registry_status": "documented",
       "test": "test_viz_qt_viewstate",
       "test_resolves": true,
-      "example": "ex_disp3d_scene",
+      "example": "ex_brain_scene",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_disp3d_scene/main.cpp#view_state_usage",
-        "ex_disp3d_scene/main.cpp#view_state_usage"
+        "ex_brain_scene/main.cpp#view_state_usage",
+        "ex_brain_scene/main.cpp#view_state_usage"
       ],
       "api_page": "doc/website/docs/api/viz/settings-store.mdx",
       "python_equiv": null,
@@ -14629,11 +14629,11 @@
       "registry_status": "documented",
       "test": "test_viz_trace_browser",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#trace_browser_client_usage"
+        "ex_viz_sdl/main.cpp#trace_browser_client_usage"
       ],
       "api_page": "doc/website/docs/api/viz/trace-browser-client.mdx",
       "python_equiv": null,
@@ -14650,11 +14650,11 @@
       "registry_status": "documented",
       "test": "test_viz_trace_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#trace_view_client_usage"
+        "ex_viz_sdl/main.cpp#trace_view_client_usage"
       ],
       "api_page": "doc/website/docs/api/viz/trace-view-client.mdx",
       "python_equiv": null,
@@ -14709,11 +14709,11 @@
       "registry_status": "documented",
       "test": "test_viz_form_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#channel_selection_panel_usage"
+        "ex_viz_sdl/main.cpp#channel_selection_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/item-list.mdx",
       "python_equiv": null,
@@ -14825,12 +14825,12 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage",
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage"
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage",
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/average-layout-panel.mdx",
       "python_equiv": null,
@@ -14847,12 +14847,12 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage",
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage"
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage",
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/evoked-averages.mdx",
       "python_equiv": null,
@@ -14945,11 +14945,11 @@
       "registry_status": "documented",
       "test": "test_viz_form_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#channel_selection_panel_usage"
+        "ex_viz_sdl/main.cpp#channel_selection_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/channel-selection-panel.mdx",
       "python_equiv": null,
@@ -14966,11 +14966,11 @@
       "registry_status": "documented",
       "test": "test_viz_settings_form",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#panel_usage"
+        "ex_viz_figures/main.cpp#panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/compensator-panel.mdx",
       "python_equiv": null,
@@ -15082,11 +15082,11 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#average_layout_panel_usage"
+        "ex_viz_sdl/main.cpp#average_layout_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/figure-view.mdx",
       "python_equiv": null,
@@ -15141,11 +15141,11 @@
       "registry_status": "documented",
       "test": "test_viz_form_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#form_view_usage"
+        "ex_viz_sdl/main.cpp#form_view_usage"
       ],
       "api_page": "doc/website/docs/api/viz/form-view.mdx",
       "python_equiv": null,
@@ -15238,11 +15238,11 @@
       "registry_status": "documented",
       "test": "test_viz_settings_form",
       "test_resolves": true,
-      "example": "ex_scene",
+      "example": "ex_viz_figures",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene/main.cpp#panel_usage"
+        "ex_viz_figures/main.cpp#panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/panel.mdx",
       "python_equiv": null,
@@ -15335,11 +15335,11 @@
       "registry_status": "documented",
       "test": "test_viz_figure_view",
       "test_resolves": true,
-      "example": "ex_scene_sdl",
+      "example": "ex_viz_sdl",
       "example_state": "built",
       "including_examples": [],
       "snippets": [
-        "ex_scene_sdl/main.cpp#spectrum_panel_usage"
+        "ex_viz_sdl/main.cpp#spectrum_panel_usage"
       ],
       "api_page": "doc/website/docs/api/viz/spectrum-panel.mdx",
       "python_equiv": null,
@@ -15709,7 +15709,7 @@
       "api_page": "doc/website/docs/api/viz/trace-browser-layout.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser."
     },
     {
       "name": "TraceBrowserMetrics",
@@ -15728,7 +15728,7 @@
       "api_page": "doc/website/docs/api/viz/trace-browser-metrics.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser."
     },
     {
       "name": "TraceChannelOrder",
@@ -15747,7 +15747,7 @@
       "api_page": "doc/website/docs/api/viz/trace-channel-order.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser."
     },
     {
       "name": "TraceRulerTick",
@@ -15766,7 +15766,7 @@
       "api_page": "doc/website/docs/api/viz/trace-ruler-tick.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser."
     },
     {
       "name": "TraceScrollBar",
@@ -15785,7 +15785,7 @@
       "api_page": "doc/website/docs/api/viz/trace-scroll-bar.mdx",
       "python_equiv": null,
       "example_eligible": false,
-      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_scene_sdl --browser; covered by test_viz_trace_browser."
+      "exempt_reason": "registry: Part of TraceBrowserClient, shown through it in ex_viz_sdl --browser; covered by test_viz_trace_browser."
     },
     {
       "name": "TraceBuffer",
