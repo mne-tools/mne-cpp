@@ -4,7 +4,7 @@
   "policy": "scripts/quality/api_evidence_policy.json",
   "summary": {
     "exported_classes": 482,
-    "exported_free_functions": 278,
+    "exported_free_functions": 279,
     "registered_classes": 641,
     "exported_not_registered": 5,
     "registered_function_modules": 13,
@@ -907,6 +907,11 @@
     {
       "name": "resource_path",
       "header": "base/string_utils.h",
+      "library": "base"
+    },
+    {
+      "name": "pin_current_thread",
+      "header": "base/thread_pool.h",
       "library": "base"
     },
     {
