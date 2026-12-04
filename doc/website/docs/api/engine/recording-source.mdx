@@ -227,7 +227,7 @@ Opens a raw FIFF file.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 326"
+````cpp title="src/examples/ex_engine/main.cpp, line 331"
 // Offline: the file read block by block as fast as the nodes compute
 auto offlineAverage = make_average();
 auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});

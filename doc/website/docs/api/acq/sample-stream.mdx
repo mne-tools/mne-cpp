@@ -209,6 +209,27 @@ if (!dac || !input || !device->start().ok()) {
 }
 ````
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 519"
+const SampleStream eeg = amplifier->stream(0); // two EEG channels and STI 014
+auto triggers = eeg.reader(StreamReader::ReadMode::Lossless);
+auto captured = amplifier->findStream("trigger_out_capture").reader(StreamReader::ReadMode::Lossless);
+auto stimulator = std::make_shared<TriggerOutput>(amplifier->findStream("trigger_out"),
+                                                  TriggerOutput::Settings{.channel = 2, .threshold = 0.5, .pulse_samples = 4, .value = 1.0, .event_code = 1});
+NodeGraph loop;
+loop.add("source", std::make_shared<StreamSource>(eeg, nullptr, StreamSource::Settings{.gating = false, .low_latency = true}))
+    .add("filter", make_filter())
+    .add("trigger", stimulator)
+    .connect("source", "filter")
+    .connect("filter", "trigger");
+NodePolicy budget;
+budget.budget = 1ms; // per node and block, a fifth of the block period of 5 ms
+for (const char* id : {"source", "filter", "trigger"}) {
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -148,6 +148,26 @@ Live multi-channel, multi-rate scope of a streaming source with a closed-loop st
 }
 ````
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 497"
+auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+if (auto pulse = lineWriter->beginWriteAt(5, 2, 0ns)) { // the application: a pulse of two samples at sample 5
+    const std::array<float, 2> high{1.0F, 1.0F};
+    static_cast<void>(encode(StridedMatrixRef<const float>::columnMajor(high.data(), 1, high.size()), *pulse));
+    lineWriter->commit(high.size());
+}
+static_cast<void>(line->play(10)); // the device thread: emits samples 0-9, zero where nothing was committed
+std::array<float, 10> emitted{};
+const auto read = recorded->read(StridedMatrixRef<float>::columnMajor(emitted.data(), 1, emitted.size()), 1s);
+const OutputCaptureStats lineStats = line->stats(); // 7 played (the pulse and the silence before it), 3 filled
+ok &= expect(read && read->samples == emitted.size() && emitted[4] == 0.0F && emitted[5] == 1.0F && emitted[6] == 1.0F && emitted[7] == 0.0F &&
+                 lineStats.played == 7 && lineStats.fill == 3,
+             "OutputCapture recorded the pulse at samples 5 and 6 of what the device emitted");
+````
+
 ### [ex_acq_oddball](../../examples/acq/ex_acq_oddball.mdx)
 
 Recover the P300 from a streaming oddball session by trigger-locked averaging.
@@ -169,27 +189,7 @@ for (std::size_t i = 0; i < n; ++i, ++s) {
 ecog.received = s;
 ````
 
-### [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx)
-
-Closed-loop acquisition and stimulation with mne_acq, and its sustained throughput per device class.
-
-````cpp title="src/examples/ex_acq_performance/main.cpp, line 553"
-                // encode() handles a pulse that crosses the end of the ring (two parts).
-                SampleConvertOptions raw;
-                raw.scaling = SampleScaling::Raw;
-                (void)encode(StridedMatrixRef<const double>::rowMajor(kBiphasic.data(), 1, kStimWidth), *pulse,
-                             raw);
-                stimulator.commit(kStimWidth);
-                scheduled = true;
-            }
-        }
-        (scheduled ? st.stimuliScheduled : st.stimuliLate).fetch_add(1, std::memory_order_relaxed);
-    }
-    above = now;
-}
-````
-
-Also used in [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx).
+Also used in [ex_acq_performance](../../examples/acq/ex_acq_performance.mdx), [ex_acq_polhemus](../../examples/acq/ex_acq_polhemus.mdx).
 
 ## Authors of this file
 

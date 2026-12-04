@@ -1,0 +1,209 @@
+---
+id: output-capture
+title: "mne::OutputCapture"
+sidebar_label: OutputCapture
+sidebar_position: 63
+---
+
+# OutputCapture
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Acquisition Library &nbsp;·&nbsp; **Source:** [`acq/output_capture.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/acq/output_capture.h)
+
+`#include <mne/acq/acq.h>`
+
+Minimal include: `#include <mne/acq/output_capture.h>`
+
+```cpp
+class mne::OutputCapture
+```
+
+The device side of an output stream together with an input stream that records what it emitted.
+
+Move-only. `play()` allocates nothing, takes no lock and never waits.
+
+An output stream played for a device and recorded back, sample for sample, as an input stream.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// An output stream recorded back: every sample the device emits, fill included, lands in "<name>_capture" at
+// the same sample index (a backend creates it with DeviceBackend::addCapturedOutputStream())
+StreamInfo lineInfo;
+lineInfo.name = "stim_out";
+lineInfo.direction = StreamDirection::Output;
+lineInfo.format = SampleFormat::Float32;
+lineInfo.sfreq = 1000.0;
+StreamChannelInfo lineChannel;
+lineChannel.name = "TRG OUT";
+lineChannel.kind = StreamChannelKind::TriggerOut;
+lineInfo.channels.push_back(lineChannel);
+auto line = OutputCapture::create(lineInfo);
+auto lineWriter = line->output().writer();
+auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+if (auto pulse = lineWriter->beginWriteAt(5, 2, 0ns)) { // the application: a pulse of two samples at sample 5
+    const std::array<float, 2> high{1.0F, 1.0F};
+    static_cast<void>(encode(StridedMatrixRef<const float>::columnMajor(high.data(), 1, high.size()), *pulse));
+    lineWriter->commit(high.size());
+}
+static_cast<void>(line->play(10)); // the device thread: emits samples 0-9, zero where nothing was committed
+std::array<float, 10> emitted{};
+const auto read = recorded->read(StridedMatrixRef<float>::columnMajor(emitted.data(), 1, emitted.size()), 1s);
+const OutputCaptureStats lineStats = line->stats(); // 7 played (the pulse and the silence before it), 3 filled
+```
+
+---
+
+## Public Methods
+
+### OutputCapture()
+
+---
+
+### ~OutputCapture()
+
+---
+
+### OutputCapture(other)
+
+---
+
+### operator=(other)
+
+---
+
+### OutputCapture()
+
+---
+
+### operator=()
+
+---
+
+### output()
+
+**Returns:**
+
+- *[SampleStream](/docs/api/acq/sample-stream)* — The output stream; the application takes its writer with `SampleStream::writer()`.
+
+---
+
+### capture()
+
+**Returns:**
+
+- *[SampleStream](/docs/api/acq/sample-stream)* — The input stream that records what was emitted.
+
+---
+
+### position()
+
+**Returns:**
+
+- *std::uint64_t* — The sample index the device emits next, in both streams.
+
+---
+
+### play(samples)
+
+Emits the next `samples` samples: what the writer committed in time, then underrun fill (zero, or the last emitted sample with `UnderrunFill::HoldLast`) for the rest; records them, and the output's events among them, into the capture stream at the same sample indices and commits them.
+
+Device thread only.
+
+**Parameters:**
+
+- **samples** : *std::size_t*
+  Samples to emit, at most the capacity of the rings.
+
+**Returns:**
+
+- *[StreamError](/docs/api/acq/stream-error)* — Success, InvalidParameter (more than the capacity) or InvalidState (an empty capture).
+
+---
+
+### setTimebase(timebase)
+
+Publishes the timebase of both streams, normally that of the device's input streams (control path).
+
+**Parameters:**
+
+- **timebase** : *const [StreamTimebase](/docs/api/acq/stream-timebase) &*
+  The timebase.
+
+---
+
+### setClock(clock)
+
+Publishes the clock model of the capture stream (sample index to host time), as for an input stream.
+
+**Parameters:**
+
+- **clock** : *const [ClockModel](/docs/api/acq/clock-model) &*
+  The clock model.
+
+---
+
+### finish()
+
+Ends the capture stream; its readers drain it and then receive EndOfStream.
+
+---
+
+### stats()
+
+**Returns:**
+
+- *[OutputCaptureStats](/docs/api/acq/output-capture-stats)* — What was emitted and recorded; thread-safe.
+
+---
+
+## Static Methods
+
+### create(info, options)
+
+Creates the output stream, its device reader, and the capture stream: the same channels, format and rate, direction Input, named "&lt;info.name&gt;_capture".
+
+**Parameters:**
+
+- **info** : *[StreamInfo](/docs/api/acq/stream-info)*
+  Description of the output stream; direction Output.
+
+- **options** : *const [SampleStreamOptions](/docs/api/acq/sample-stream-options) &*
+  Ring options of both streams.
+
+**Returns:**
+
+- *[StreamExpected](/docs/api/acq/stream-expected)&lt; OutputCapture &gt;* — The capture, or WrongDirection (an input stream), or the error of creating a stream.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 492"
+lineChannel.name = "TRG OUT";
+lineChannel.kind = StreamChannelKind::TriggerOut;
+lineInfo.channels.push_back(lineChannel);
+auto line = OutputCapture::create(lineInfo);
+auto lineWriter = line->output().writer();
+auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+if (auto pulse = lineWriter->beginWriteAt(5, 2, 0ns)) { // the application: a pulse of two samples at sample 5
+    const std::array<float, 2> high{1.0F, 1.0F};
+    static_cast<void>(encode(StridedMatrixRef<const float>::columnMajor(high.data(), 1, high.size()), *pulse));
+    lineWriter->commit(high.size());
+}
+static_cast<void>(line->play(10)); // the device thread: emits samples 0-9, zero where nothing was committed
+std::array<float, 10> emitted{};
+const auto read = recorded->read(StridedMatrixRef<float>::columnMajor(emitted.data(), 1, emitted.size()), 1s);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -101,6 +101,27 @@ Trace(const StreamInfo& info, std::size_t extraRows)
 }
 ````
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 484"
+// An output stream recorded back: every sample the device emits, fill included, lands in "<name>_capture" at
+// the same sample index (a backend creates it with DeviceBackend::addCapturedOutputStream())
+StreamInfo lineInfo;
+lineInfo.name = "stim_out";
+lineInfo.direction = StreamDirection::Output;
+lineInfo.format = SampleFormat::Float32;
+lineInfo.sfreq = 1000.0;
+StreamChannelInfo lineChannel;
+lineChannel.name = "TRG OUT";
+lineChannel.kind = StreamChannelKind::TriggerOut;
+lineInfo.channels.push_back(lineChannel);
+auto line = OutputCapture::create(lineInfo);
+auto lineWriter = line->output().writer();
+auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

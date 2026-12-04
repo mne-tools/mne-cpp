@@ -177,7 +177,7 @@ ok &= expect(std::fabs(lowPassErr - 0.02592545936305224) < 1e-3,
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 309"
+````cpp title="src/examples/ex_engine/main.cpp, line 314"
     return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
 };
 const auto make_average = [&] {

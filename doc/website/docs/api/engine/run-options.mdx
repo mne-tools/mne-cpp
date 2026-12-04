@@ -60,6 +60,28 @@ runner.join();
 - Build target: `ex_engine` (runs under CTest)
 - Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
 
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 543"
+static_cast<void>(amplifier->start());
+RunOptions oneSecond;
+oneSecond.max_blocks = 200;
+const auto loopStats = BlockExecutor(*timed).run(oneSecond);
+std::this_thread::sleep_for(50ms); // the device emits the last pulses
+static_cast<void>(amplifier->stop());
+const NodeStats filterTime = (*timed)->node_stats("filter");
+std::println("  filter: p50 {} ns, p99 {} ns, p99.9 {} ns of {} blocks", filterTime.timing.p50.count(), filterTime.timing.p99.count(),
+             filterTime.timing.p999.count(), filterTime.timing.count);
+// Amplifier to output: each captured pulse against the latest trigger before it, both on the device's clock
+std::vector<std::uint64_t> onsets;
+while (auto view = triggers->acquire(1, 0ns)) {
+    for (std::size_t e = 0; e < view->events().size(); ++e) {
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -1,0 +1,111 @@
+---
+id: cycle-clock
+title: "mne::CycleClock"
+sidebar_label: CycleClock
+sidebar_position: 97
+---
+
+# CycleClock
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/cycle_clock.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/cycle_clock.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/cycle_clock.h>`
+
+```cpp
+class mne::CycleClock
+```
+
+Timestamps on the real-time path from the cycle counter: `now()` is inline, allocation-free and lock-free, and two readings on one thread give the ticks in between.
+
+Readings on different cores are comparable on x86-64 with an invariant time-stamp counter and on 64-bit ARM. Convert ticks to time with `to_nanoseconds()` on the control side, or with a factor from `ns_per_tick()` that was read there.
+
+The processor's cycle counter as a clock, with its calibration to nanoseconds.
+
+```cpp title="src/examples/ex_base/main.cpp"
+// Real-time thread: two readings of the cycle counter, no allocation, no system call
+const std::uint64_t begin = CycleClock::now();
+double work = 0.0;
+for (int i = 1; i <= 1000; ++i) {
+    work += std::sqrt(static_cast<double>(i));
+}
+const std::uint64_t end = CycleClock::now();
+// Control side: ticks to time (the first ns_per_tick() calibrates the counter once)
+const std::chrono::nanoseconds spent = CycleClock::to_nanoseconds(end - begin);
+```
+
+---
+
+## Static Methods
+
+### now()
+
+**Returns:**
+
+- *std::uint64_t* — The cycle counter: rdtsc on x86-64, cntvct_el0 on 64-bit ARM, else the steady clock in nanoseconds.
+
+---
+
+### hardware()
+
+**Returns:**
+
+- *bool* — Whether `now()` reads a hardware counter; false where the steady clock stands in.
+
+---
+
+### ns_per_tick()
+
+Nanoseconds per tick: the counter frequency the processor reports (ARM), or a calibration against the steady clock made once on the first call (x86-64, blocks about 20 ms).
+
+Call it on the control side, before the real-time path needs it.
+
+**Returns:**
+
+- *double* — Nanoseconds per tick; 1 where the steady clock stands in.
+
+---
+
+### to_nanoseconds(ticks)
+
+**Parameters:**
+
+- **ticks** : *std::uint64_t*
+  A difference of two readings of `now()`.
+
+**Returns:**
+
+- *std::chrono::nanoseconds* — The ticks as nanoseconds, rounded.
+
+---
+
+## Example
+
+- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+- Full source: [`src/examples/ex_base/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_base/main.cpp)
+- Build target: `ex_base` (runs under CTest)
+
+## Used in examples
+
+### [ex_base](../../examples/base/ex_base.mdx)
+
+Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+
+````cpp title="src/examples/ex_base/main.cpp, line 366"
+// Real-time thread: two readings of the cycle counter, no allocation, no system call
+const std::uint64_t begin = CycleClock::now();
+double work = 0.0;
+for (int i = 1; i <= 1000; ++i) {
+    work += std::sqrt(static_cast<double>(i));
+}
+const std::uint64_t end = CycleClock::now();
+// Control side: ticks to time (the first ns_per_tick() calibrates the counter once)
+const std::chrono::nanoseconds spent = CycleClock::to_nanoseconds(end - begin);
+ok &= expect(end >= begin && spent.count() >= 0 && work > 0.0,
+             std::format("CycleClock timed 1000 square roots: {} ns ({} counter)", spent.count(), CycleClock::hardware() ? "hardware" : "steady-clock"));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

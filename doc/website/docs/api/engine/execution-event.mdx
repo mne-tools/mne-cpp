@@ -70,7 +70,7 @@ const std::vector<ExecutionEvent> events = parallel->take_events();
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 467"
+````cpp title="src/examples/ex_engine/main.cpp, line 472"
 neurofeedback.set_policy("feedback", feedbackPolicy);
 auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
 const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
@@ -81,6 +81,8 @@ ok &= expect(listed && (*listed)->model_stimulation_paths().size() == 1 && !refu
 ok &= expect(guardedStats && feedback->delivered == 20 && feedback->silent == 20 && incident != safety.end() && incident->block == 20,
              std::format("Neurofeedback: {} blocks delivered, {} silent after the decoder's confidence fell; {} events ({})", feedback->delivered,
                          feedback->silent, safety.size(), incident == safety.end() ? "no incident" : to_string(incident->kind)));
+// An output stream recorded back: every sample the device emits, fill included, lands in "<name>_capture" at
+// the same sample index (a backend creates it with DeviceBackend::addCapturedOutputStream())
 ````
 
 ### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)

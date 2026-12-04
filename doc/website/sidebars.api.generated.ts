@@ -412,7 +412,10 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/rgb',
         'api/base/point-f',
         'api/base/png-text',
-        'api/base/realtime-exemption'
+        'api/base/realtime-exemption',
+        'api/base/cycle-clock',
+        'api/base/duration-histogram',
+        'api/base/duration-summary'
       ],
     },
     {
@@ -543,7 +546,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/output-limit',
         'api/engine/output-safety',
         'api/engine/safety-policy',
-        'api/engine/safety-incident'
+        'api/engine/safety-incident',
+        'api/engine/trigger-output'
       ],
     },
     {
@@ -891,7 +895,9 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/acq/lsl-stream-info',
         'api/acq/lsl-stream-inlet',
         'api/acq/lsl-stream-outlet',
-        'api/acq/lsl-channel-description'
+        'api/acq/lsl-channel-description',
+        'api/acq/output-capture',
+        'api/acq/output-capture-stats'
       ],
     },
     {type: 'doc', id: 'api/acq-fiff/index', label: "Acquisition: FIFF Bridge"}

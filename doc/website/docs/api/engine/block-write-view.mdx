@@ -157,7 +157,7 @@ An empty view.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 104"
+````cpp title="src/examples/ex_engine/main.cpp, line 109"
 BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
 {
     if (inputs.size() != 1) {

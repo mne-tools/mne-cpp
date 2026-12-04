@@ -25,7 +25,7 @@ A node that is already prepared for the same inputs and block length (because it
 
 Degradation and watchdog ([`NodePolicy`](/docs/api/engine/node-policy)): `degrade()` and `recover()` step through the degradation levels of the nodes, the [`BlockExecutor`](/docs/api/engine/block-executor) calls them when blocks exceed their budget; `process()` times every node with a budget and bypasses or stops a node that overruns repeatedly; `check_hangs()`, on the control side, reports nodes that hang. Everything is reported as an [`ExecutionEvent`](/docs/api/engine/execution-event) through a lock-free ring (`take_events()`).
 
-Safety (T14.6, D36): the engine provides mechanisms with safe defaults, the application owns its risk controls. `compile()` finds every path from a model node (`NodeSpec::model`) to a stimulation output (`PersonOutput::Stimulation`) and lists it (`model_stimulation_paths()`); it refuses the graph only if the application's [`SafetyPolicy`](/docs/api/engine/safety-policy) says so. Outputs to a person are essential: they and the nodes they read from are never degraded, and they are never isolated. An output to a person is in an incident, from the same block on, when it or a node it reads from fails a block, exceeds its budget, hangs, is bypassed or stopped by the watchdog, or is a model whose confidence output falls below `NodePolicy::confidence_threshold`, or when a block would exceed the energy of its [`OutputLimit`](/docs/api/engine/output-limit); samples above the limit's amplitude are clamped. During an incident the output receives what its [`OutputSafety`](/docs/api/engine/output-safety) says for the cause: zeros (the default), its last values held, its inputs, or what the application's `SafetyHandler` writes; it leaves the incident on `resume_person_outputs()` (the default) or by itself in the first block without a cause. Every incident, reaction, resume, run of clamped blocks and declared hold is reported as an [`ExecutionEvent`](/docs/api/engine/execution-event).
+Safety (T14.6, D36): the engine provides mechanisms with safe defaults, the application owns its risk controls. `compile()` finds every path from a model node (`NodeSpec::model`) to a stimulation output (`PersonOutput::Stimulation`) and lists it (`model_stimulation_paths()`); it refuses the graph only if the application's [`SafetyPolicy`](/docs/api/engine/safety-policy) says so. Outputs to a person are essential: they and the nodes they read from are never degraded, and they are never isolated. An output to a person is in an incident, from the same block on, when it or a node it reads from fails a block, exceeds its budget, hangs, is bypassed or stopped by the watchdog, or is a model whose confidence output falls below `NodePolicy::confidence_threshold`, or when a block would exceed the energy of its [`OutputLimit`](/docs/api/engine/output-limit); samples above the limit's amplitude are clamped. During an incident the output receives what its [`OutputSafety`](/docs/api/engine/output-safety) says for the cause: zeros (the default), its last values held, its inputs, or what the application's `SafetyHandler` writes; it leaves the incident on `resume_person_outputs()` (the default) or by itself in the first block without a cause. Every incident, reaction, resume, run of clamped blocks and declared hold is reported as an [`ExecutionEvent`](/docs/api/engine/execution-event). Timing (`CompileOptions::timing`): every call of a node's `process()` and every block are timed on the cycle counter ([`CycleClock`](/docs/api/base/cycle-clock)); the thread that ran them writes their start and end into a lock-free ring of its own (one per lane, one per isolated node), allocating nothing and taking no lock. The control side reads the rings with `collect_timing()` into a [`DurationHistogram`](/docs/api/base/duration-histogram) per node and one for the blocks: `NodeStats::timing` and `block_timing()` give their p50, p99 and p99.9.
 
 A graph compiled into a fixed schedule with preallocated buffers; runs one block per `process()`.
 
@@ -489,6 +489,42 @@ Keeps the incidents of a graph this one replaces: every output to a person that 
 
 ---
 
+### timing()
+
+**Returns:**
+
+- *bool* — Whether the graph was compiled with `CompileOptions::timing`.
+
+---
+
+### collect_timing()
+
+Control side: reads the timing rings into the histograms of `node_stats()` and `block_timing()`.
+
+Call it often enough that the rings (4096 records per thread) do not fill up; the [`BlockExecutor`](/docs/api/engine/block-executor) calls it from its watchdog thread every `RunOptions::watchdog_period` and once at the end of a run. Thread-safe.
+
+**Returns:**
+
+- *std::size_t* — Records read; 0 without `CompileOptions::timing`.
+
+---
+
+### block_timing()
+
+**Returns:**
+
+- *[DurationSummary](/docs/api/base/duration-summary)* — The distribution of the time `process()` took per block, from the first node to the last, as of the last `collect_timing()`; empty without `CompileOptions::timing`. Thread-safe.
+
+---
+
+### lost_timings()
+
+**Returns:**
+
+- *std::uint64_t* — Timing records lost because a ring was full.
+
+---
+
 ## Static Methods
 
 ### compile(graph, options)
@@ -522,7 +558,7 @@ Validates, orders and prepares a graph and allocates its buffers, lanes, teams a
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 326"
+````cpp title="src/examples/ex_engine/main.cpp, line 331"
 // Offline: the file read block by block as fast as the nodes compute
 auto offlineAverage = make_average();
 auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});

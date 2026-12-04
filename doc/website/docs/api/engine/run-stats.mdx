@@ -66,7 +66,7 @@ runner.join();
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 355"
+````cpp title="src/examples/ex_engine/main.cpp, line 360"
 BlockExecutor executor(*live);
 EngineExpected<RunStats> liveStats;
 std::thread runner([&] { liveStats = executor.run({.timeout = 2s}); }); // the real-time thread

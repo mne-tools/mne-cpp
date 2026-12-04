@@ -164,7 +164,7 @@ Checks every node of a graph against the schema of its op type: the op type is r
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 427"
+````cpp title="src/examples/ex_engine/main.cpp, line 432"
 peakSchema.op_type = "ex_evoked_peak";
 peakSchema.input_ports = {{"evoked", PortDataKind::Evoked, true, "Evoked response"}};
 peakSchema.output_ports = {{"peak", PortDataKind::Custom, true, "Largest absolute value"}};

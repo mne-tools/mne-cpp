@@ -1,0 +1,69 @@
+---
+id: duration-summary
+title: "mne::DurationSummary"
+sidebar_label: DurationSummary
+sidebar_position: 99
+---
+
+# DurationSummary
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/duration_histogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/duration_histogram.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/duration_histogram.h>`
+
+```cpp
+struct mne::DurationSummary
+```
+
+Count, extremes, mean and the 50th, 99th and 99.9th percentiles of a distribution of durations.
+
+```cpp title="src/examples/ex_base/main.cpp"
+DurationHistogram durations; // fixed memory, allocated once
+for (int i = 1; i <= 1000; ++i) {
+    durations.record(std::chrono::microseconds(i)); // allocation-free
+}
+const DurationSummary summary = durations.summary();
+Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count(), summary.p99.count(), summary.p999.count(), summary.count);
+```
+
+---
+
+## Example
+
+- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+- Full source: [`src/examples/ex_base/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_base/main.cpp)
+- Build target: `ex_base` (runs under CTest)
+
+## Used in examples
+
+### [ex_base](../../examples/base/ex_base.mdx)
+
+Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+
+````cpp title="src/examples/ex_base/main.cpp, line 384"
+const DurationSummary summary = durations.summary();
+Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count(), summary.p99.count(), summary.p999.count(), summary.count);
+const auto within = [](std::chrono::nanoseconds value, double expected) {
+    return std::abs(static_cast<double>(value.count()) - expected) <= expected * DurationHistogram::kRelativeError;
+};
+ok &= expect(summary.count == 1000 && within(summary.p50, 500e3) && within(summary.p99, 990e3) && within(summary.p999, 999e3),
+             "DurationHistogram reports p50, p99 and p99.9 within 1/128");
+````
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 578"
+const DurationSummary endToEnd = latency.summary();
+// The block has to fill and the device's output FIFO holds one block: at least 5.5 ms; a loaded machine misses a few
+ok &= expect(loopStats && filterTime.timing.count == loopStats->blocks && 2 * endToEnd.count >= onsets.size() && endToEnd.min >= 5500us,
+             std::format("Closed loop: {} of {} triggers answered, amplifier to output p50 {:.2f} ms, p99 {:.2f} ms", endToEnd.count, onsets.size(),
+                         static_cast<double>(endToEnd.p50.count()) / 1e6, static_cast<double>(endToEnd.p99.count()) / 1e6));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

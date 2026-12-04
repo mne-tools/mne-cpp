@@ -66,6 +66,26 @@ const std::vector<ExecutionEvent> events = parallel->take_events();
 
 ## Used in examples
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 546"
+const auto loopStats = BlockExecutor(*timed).run(oneSecond);
+std::this_thread::sleep_for(50ms); // the device emits the last pulses
+static_cast<void>(amplifier->stop());
+const NodeStats filterTime = (*timed)->node_stats("filter");
+std::println("  filter: p50 {} ns, p99 {} ns, p99.9 {} ns of {} blocks", filterTime.timing.p50.count(), filterTime.timing.p99.count(),
+             filterTime.timing.p999.count(), filterTime.timing.count);
+// Amplifier to output: each captured pulse against the latest trigger before it, both on the device's clock
+std::vector<std::uint64_t> onsets;
+while (auto view = triggers->acquire(1, 0ns)) {
+    for (std::size_t e = 0; e < view->events().size(); ++e) {
+        if (view->events()[e].code > 0 && loopStats && view->events()[e].sample < loopStats->next_sample) {
+            onsets.push_back(view->events()[e].sample);
+        }
+````
+
 ### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
 
 An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.

@@ -250,7 +250,7 @@ when devices are wired to one clock; it replaces `SourceNode::clock()`.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 320"
+````cpp title="src/examples/ex_engine/main.cpp, line 325"
     NodeGraph graph;
     graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
     graph.connect("source", "filter").connect("filter", "average");

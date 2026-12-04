@@ -66,6 +66,27 @@ ChannelStyle channelStyle(const StreamChannelInfo& channel)
         case StreamUnit::Molar:
 ````
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 488"
+lineInfo.direction = StreamDirection::Output;
+lineInfo.format = SampleFormat::Float32;
+lineInfo.sfreq = 1000.0;
+StreamChannelInfo lineChannel;
+lineChannel.name = "TRG OUT";
+lineChannel.kind = StreamChannelKind::TriggerOut;
+lineInfo.channels.push_back(lineChannel);
+auto line = OutputCapture::create(lineInfo);
+auto lineWriter = line->output().writer();
+auto recorded = line->capture().reader(StreamReader::ReadMode::Lossless);
+if (auto pulse = lineWriter->beginWriteAt(5, 2, 0ns)) { // the application: a pulse of two samples at sample 5
+    const std::array<float, 2> high{1.0F, 1.0F};
+    static_cast<void>(encode(StridedMatrixRef<const float>::columnMajor(high.data(), 1, high.size()), *pulse));
+    lineWriter->commit(high.size());
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

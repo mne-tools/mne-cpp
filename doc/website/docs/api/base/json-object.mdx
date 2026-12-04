@@ -319,7 +319,7 @@ Removes all members.
 
 ## Example
 
-- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
+- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
 - Full source: [`src/examples/ex_base/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_base/main.cpp)
 - Build target: `ex_base` (runs under CTest)
 
@@ -350,7 +350,7 @@ PipelineNode stream_node(std::string id, std::string type, JSONObject attributes
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 385"
+````cpp title="src/examples/ex_engine/main.cpp, line 390"
 PipelineNode source;
 source.id = "source";
 source.op_type = "recording_source";
@@ -369,7 +369,7 @@ for (const int code : codes) {
 
 ### [ex_base](../../examples/base/ex_base.mdx)
 
-Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
+Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
 
 ````cpp title="src/examples/ex_base/main.cpp, line 268"
 //       cfg["channels"] = QJsonArray{"MEG 0113", "EEG 001"};

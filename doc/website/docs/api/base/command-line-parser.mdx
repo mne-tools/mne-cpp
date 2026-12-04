@@ -212,7 +212,7 @@ Parses main()'s arguments like QCommandLineParser::process(): prints the help or
 
 ## Example
 
-- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
+- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
 - Full source: [`src/examples/ex_base/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_base/main.cpp)
 - Build target: `ex_base` (runs under CTest)
 
@@ -220,7 +220,7 @@ Parses main()'s arguments like QCommandLineParser::process(): prints the help or
 
 ### [ex_base](../../examples/base/ex_base.mdx)
 
-Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
+Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
 
 ````cpp title="src/examples/ex_base/main.cpp, line 251"
 // Qt:   QCommandLineParser parser; parser.addOption({{"r", "repeats"}, "Runs.", "n", "3"}); parser.process(app);
@@ -240,7 +240,7 @@ ok &= expect(parsed && parser.is_set("proj") && repeats == 5 && parser.positiona
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 281"
+````cpp title="src/examples/ex_engine/main.cpp, line 286"
 CommandLineParser parser("Runs one replay -> filter -> average graph offline and in real time.");
 parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
 parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});

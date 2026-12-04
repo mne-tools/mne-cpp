@@ -1,0 +1,177 @@
+---
+id: duration-histogram
+title: "mne::DurationHistogram"
+sidebar_label: DurationHistogram
+sidebar_position: 98
+---
+
+# DurationHistogram
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/duration_histogram.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/duration_histogram.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/duration_histogram.h>`
+
+```cpp
+class mne::DurationHistogram
+```
+
+Records durations into log-linear buckets and reports percentiles within 1/128 of the true value (the middle of the bucket, clamped to the shortest and longest duration recorded).
+
+Negative durations count as 0. Not thread-safe: one thread records, or the owner aggregates on the control side.
+
+A distribution of durations in fixed memory, with percentiles.
+
+```cpp title="src/examples/ex_base/main.cpp"
+DurationHistogram durations; // fixed memory, allocated once
+for (int i = 1; i <= 1000; ++i) {
+    durations.record(std::chrono::microseconds(i)); // allocation-free
+}
+const DurationSummary summary = durations.summary();
+Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count(), summary.p99.count(), summary.p999.count(), summary.count);
+```
+
+---
+
+## Public Methods
+
+### DurationHistogram()
+
+Allocates the buckets; the histogram is empty.
+
+---
+
+### record(duration)
+
+Records one duration.
+
+Allocates nothing.
+
+**Parameters:**
+
+- **duration** : *std::chrono::nanoseconds*
+  The duration; negative counts as 0.
+
+---
+
+### merge(other)
+
+Adds the durations of another histogram.
+
+**Parameters:**
+
+- **other** : *const [DurationHistogram](/docs/api/base/duration-histogram) &*
+  The histogram to add.
+
+---
+
+### clear()
+
+Forgets every duration.
+
+---
+
+### count()
+
+**Returns:**
+
+- *std::uint64_t* — Durations recorded.
+
+---
+
+### min()
+
+**Returns:**
+
+- *std::chrono::nanoseconds* — The shortest duration; 0 when empty.
+
+---
+
+### max()
+
+**Returns:**
+
+- *std::chrono::nanoseconds* — The longest duration; 0 when empty.
+
+---
+
+### mean()
+
+**Returns:**
+
+- *std::chrono::nanoseconds* — The mean, rounded; 0 when empty.
+
+---
+
+### percentile(fraction)
+
+**Parameters:**
+
+- **fraction** : *double*
+  The percentile as a fraction, e.g. 0.999 for the 99.9th; clamped to [0, 1].
+
+**Returns:**
+
+- *std::chrono::nanoseconds* — The smallest duration that at least `fraction` of the durations do not exceed, within kRelativeError; 0 when empty.
+
+---
+
+### summary()
+
+**Returns:**
+
+- *[DurationSummary](/docs/api/base/duration-summary)* — Count, extremes, mean, p50, p99 and p99.9.
+
+---
+
+## Example
+
+- Start here: [ex_base](../../examples/base/ex_base.mdx) — Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+- Full source: [`src/examples/ex_base/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_base/main.cpp)
+- Build target: `ex_base` (runs under CTest)
+
+## Used in examples
+
+### [ex_base](../../examples/base/ex_base.mdx)
+
+Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
+
+````cpp title="src/examples/ex_base/main.cpp, line 380"
+DurationHistogram durations; // fixed memory, allocated once
+for (int i = 1; i <= 1000; ++i) {
+    durations.record(std::chrono::microseconds(i)); // allocation-free
+}
+const DurationSummary summary = durations.summary();
+Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count(), summary.p99.count(), summary.p999.count(), summary.count);
+const auto within = [](std::chrono::nanoseconds value, double expected) {
+    return std::abs(static_cast<double>(value.count()) - expected) <= expected * DurationHistogram::kRelativeError;
+};
+ok &= expect(summary.count == 1000 && within(summary.p50, 500e3) && within(summary.p99, 990e3) && within(summary.p999, 999e3),
+             "DurationHistogram reports p50, p99 and p99.9 within 1/128");
+````
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 563"
+DurationHistogram latency;
+bool high = false;
+while (auto view = captured->acquire(1, 0ns)) {
+    std::vector<float> values(view->sampleCount());
+    static_cast<void>(decode(*view, StridedMatrixRef<float>::columnMajor(values.data(), 1, values.size())));
+    for (std::size_t i = 0; i < values.size(); ++i) {
+        const std::uint64_t at = view->firstSample() + i;
+        const auto before = std::ranges::upper_bound(onsets, at);
+        if (values[i] >= 0.5F && !high && before != onsets.begin()) {
+            latency.record(std::chrono::nanoseconds(std::llround(1e9 * static_cast<double>(at - *std::prev(before)) / 2000.0)));
+        }
+        high = values[i] >= 0.5F;
+    }
+    static_cast<void>(captured->release(*view));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
