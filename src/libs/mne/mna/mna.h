@@ -20,6 +20,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "engine_setup.h"
 #include "mna_file.h"
 #include "mna_global.h"
 #include "mna_types.h"

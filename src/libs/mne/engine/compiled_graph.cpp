@@ -8,6 +8,17 @@
  * @since    3.0.0
  * @date     December 2026
  * @brief    NodeGraph and CompiledGraph definitions.
+ *
+ * Lanes: process() resets, per node, the number of nodes it still waits for and lets a fixed number of lanes (one
+ * parallel_for_partitions() of the thread pool) claim ready nodes with an atomic exchange, run them and release the
+ * nodes that read from them. A lane leaves when no node is ready and none runs that could make one ready; the lane
+ * that finishes a node always looks for the nodes it released, so no node is left behind. The pool's loop is the
+ * barrier at the end of the block. Writes to a buffer happen before the release of its readers (acquire-release on
+ * their counters), so every node sees complete inputs.
+ *
+ * Isolated nodes run on a thread of their own with copies of their inputs, handed over through an atomic mailbox
+ * (idle, posted, exit); while the thread is busy, blocks are dropped for it. Its run-time state and the event ring
+ * are shared with the thread, so a node that never returns can outlive its graph.
  */
 
 //=============================================================================================================
@@ -16,13 +27,25 @@
 
 #include "compiled_graph.h"
 
+#include <mne/acq/stream_timebase.h>
+#include <mne/base/thread_pool.h>
+
+#if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
+#include <immintrin.h>
+#elif defined(_M_ARM64)
+#include <intrin.h>
+#endif
+
 //=============================================================================================================
 // STL INCLUDES
 //=============================================================================================================
 
 #include <algorithm>
+#include <atomic>
+#include <cmath>
 #include <format>
 #include <iterator>
+#include <thread>
 #include <utility>
 
 //=============================================================================================================
@@ -54,6 +77,244 @@ int port_index(const std::vector<std::string>& ports, std::string_view name)
     return it == ports.end() ? -1 : static_cast<int>(std::distance(ports.begin(), it));
 }
 
+
+/** Tells the core that the thread spins, so a sibling hyper-thread gets the pipeline. */
+inline void cpu_relax() noexcept
+{
+#if defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
+    _mm_pause();
+#elif defined(_M_ARM64)
+    __yield();
+#elif defined(__aarch64__) || defined(__arm__)
+    asm volatile("yield");
+#endif
+}
+
+/** The steady clock in nanoseconds; a read costs tens of nanoseconds (vDSO, commpage), no system call. */
+std::int64_t now_ns() noexcept
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+/** Block result of a node in one block: 0 for success, else 1 + the error code. */
+std::uint8_t result_code(const BlockResult& result) noexcept
+{
+    return result ? std::uint8_t{0} : static_cast<std::uint8_t>(1 + static_cast<int>(result.error()));
+}
+
+/** First sample of @p to at or after the instant of sample @p sample of the reference, at nominal rates. */
+std::uint64_t nominal_sample(std::uint64_t sample, long double ratio) noexcept
+{
+    const long double x = static_cast<long double>(sample) * ratio;
+    const long double nearest = std::round(x);
+    if (std::fabs(x - nearest) <= 1e-9L * std::max(1.0L, x)) {
+        return static_cast<std::uint64_t>(nearest);
+    }
+    return static_cast<std::uint64_t>(std::ceil(x));
+}
+
+/** The mne_acq timebase of a clock, phase-locked as the clock says. */
+StreamTimebase timebase_of(const SourceClock& clock) noexcept
+{
+    StreamTimebase timebase;
+    timebase.domain = clock.domain;
+    timebase.ticksPerSecond = clock.ticks_per_second;
+    timebase.ticksPerSample = clock.ticks_per_sample;
+    timebase.originTick = clock.origin_tick;
+    timebase.lock = clock.phase_locked ? ClockLockState::PhaseLocked : ClockLockState::Free;
+    return timebase;
+}
+
+/**
+ * A bounded ring that any thread writes to and the control side reads (D. Vyukov's bounded queue): a slot is
+ * claimed with a compare-and-swap of the write position and published by its sequence number. No allocation and
+ * no lock after construction; a full ring drops the event and counts it.
+ */
+class EventRing
+{
+public:
+    explicit EventRing(std::size_t capacity)
+    : m_cells(std::make_unique<Cell[]>(capacity))
+    , m_mask(capacity - 1)
+    {
+        for (std::size_t i = 0; i < capacity; ++i) {
+            m_cells[i].sequence.store(i, std::memory_order_relaxed);
+        }
+    }
+
+    bool push(const ExecutionEvent& event) noexcept
+    {
+        std::size_t position = m_enqueue.load(std::memory_order_relaxed);
+        for (;;) {
+            Cell& cell = m_cells[position & m_mask];
+            const std::size_t sequence = cell.sequence.load(std::memory_order_acquire);
+            const auto difference = static_cast<std::ptrdiff_t>(sequence) - static_cast<std::ptrdiff_t>(position);
+            if (difference == 0) {
+                if (m_enqueue.compare_exchange_weak(position, position + 1, std::memory_order_relaxed)) {
+                    cell.event = event;
+                    cell.sequence.store(position + 1, std::memory_order_release);
+                    return true;
+                }
+            } else if (difference < 0) {
+                m_lost.fetch_add(1, std::memory_order_relaxed);
+                return false;
+            } else {
+                position = m_enqueue.load(std::memory_order_relaxed);
+            }
+        }
+    }
+
+    bool pop(ExecutionEvent& event) noexcept
+    {
+        std::size_t position = m_dequeue.load(std::memory_order_relaxed);
+        for (;;) {
+            Cell& cell = m_cells[position & m_mask];
+            const std::size_t sequence = cell.sequence.load(std::memory_order_acquire);
+            const auto difference = static_cast<std::ptrdiff_t>(sequence) - static_cast<std::ptrdiff_t>(position + 1);
+            if (difference == 0) {
+                if (m_dequeue.compare_exchange_weak(position, position + 1, std::memory_order_relaxed)) {
+                    event = cell.event;
+                    cell.sequence.store(position + m_mask + 1, std::memory_order_release);
+                    return true;
+                }
+            } else if (difference < 0) {
+                return false;
+            } else {
+                position = m_dequeue.load(std::memory_order_relaxed);
+            }
+        }
+    }
+
+    [[nodiscard]] std::uint64_t lost() const noexcept
+    {
+        return m_lost.load(std::memory_order_relaxed);
+    }
+
+private:
+    struct Cell
+    {
+        std::atomic<std::size_t> sequence{0};
+        ExecutionEvent event{};
+    };
+
+    std::unique_ptr<Cell[]> m_cells;
+    std::size_t m_mask;
+    alignas(64) std::atomic<std::size_t> m_enqueue{0};
+    alignas(64) std::atomic<std::size_t> m_dequeue{0};
+    std::atomic<std::uint64_t> m_lost{0};
+};
+
+constexpr std::size_t kEventCapacity = 1024;
+
+/** Run-time state of a node, shared with the thread of an isolated node. */
+struct StepRuntime
+{
+    std::atomic<NodeState> state{NodeState::Active}; /**< Active, Bypassed or Stopped; Degraded is computed. */
+    std::atomic<std::int64_t> startedNs{0};          /**< Start of the running call, 0 between calls. */
+    std::atomic<std::uint64_t> calls{0};
+    std::atomic<std::uint64_t> errors{0};
+    std::atomic<std::uint64_t> overruns{0};
+    std::atomic<std::uint64_t> skipped{0};
+    std::atomic<std::uint64_t> dropped{0};
+    std::atomic<std::int64_t> lastNs{0};
+    std::atomic<std::int64_t> longestNs{0};
+    std::atomic<std::int64_t> totalNs{0};
+    std::atomic<std::uint64_t> hangReported{0}; /**< calls of the call last reported as hung. */
+    std::uint32_t streak = 0;                   /**< Overruns in a row; written by the thread that runs the node. */
+    bool dropping = false;                      /**< Isolated: blocks are dropped now; written by the posting thread. */
+};
+
+/** The node's state after the watchdog acted on it, as its policy says; essential nodes are only reported. */
+NodeState watchdog_state(const NodePolicy& policy, bool essential) noexcept
+{
+    if (essential || policy.overrun == OverrunAction::Report) {
+        return NodeState::Active;
+    }
+    return policy.overrun == OverrunAction::Bypass ? NodeState::Bypassed : NodeState::Stopped;
+}
+
+/** Bypasses or stops a node as the watchdog decided, once, and reports it. */
+void apply_watchdog(StepRuntime& rt, NodeState next, EventRing& events, std::uint32_t node, std::uint64_t block) noexcept
+{
+    NodeState expected = NodeState::Active;
+    if (next != NodeState::Active && rt.state.compare_exchange_strong(expected, next, std::memory_order_acq_rel)) {
+        events.push({next == NodeState::Bypassed ? ExecutionEventKind::Bypassed : ExecutionEventKind::Stopped, node, block, 0});
+    }
+}
+
+/** Records the time of one call and lets the watchdog act on overruns. */
+void account(StepRuntime& rt, const NodePolicy& policy, bool essential, std::int64_t ns, EventRing& events, std::uint32_t node, std::uint64_t block) noexcept
+{
+    rt.lastNs.store(ns, std::memory_order_relaxed);
+    rt.totalNs.fetch_add(ns, std::memory_order_relaxed);
+    if (ns > rt.longestNs.load(std::memory_order_relaxed)) {
+        rt.longestNs.store(ns, std::memory_order_relaxed);
+    }
+    if (policy.budget.count() > 0 && ns > policy.budget.count()) {
+        rt.overruns.fetch_add(1, std::memory_order_relaxed);
+        if (++rt.streak == policy.overrun_limit) {
+            events.push({ExecutionEventKind::Overrun, node, block, ns});
+            apply_watchdog(rt, watchdog_state(policy, essential), events, node, block);
+        }
+    } else {
+        rt.streak = 0;
+    }
+}
+
+constexpr std::uint32_t kIdle = 0;
+constexpr std::uint32_t kPosted = 1;
+constexpr std::uint32_t kExit = 2;
+
+/** An isolated node with copies of its inputs, its own outputs and the mailbox to its thread. */
+struct IsolatedRunner
+{
+    std::shared_ptr<Node> node;
+    std::shared_ptr<StepRuntime> rt;
+    std::shared_ptr<EventRing> events;
+    NodePolicy policy;
+    bool essential = false;
+    std::uint32_t index = 0;
+    std::vector<Eigen::MatrixXd> inputs;
+    std::vector<Eigen::MatrixXd> outputs;
+    std::vector<BlockView> inputViews;
+    std::vector<BlockWriteView> outputViews;
+    std::uint64_t block = 0;
+    std::atomic<std::uint32_t> mailbox{kIdle};
+    std::atomic<bool> exited{false};
+};
+
+/** The thread of an isolated node: waits for a posted block, processes it, goes idle; ends on exit. */
+void run_isolated(const std::shared_ptr<IsolatedRunner>& runner) noexcept
+{
+    IsolatedRunner& r = *runner;
+    for (;;) {
+        std::uint32_t mail = r.mailbox.load(std::memory_order_acquire);
+        while (mail == kIdle) {
+            r.mailbox.wait(kIdle, std::memory_order_acquire);
+            mail = r.mailbox.load(std::memory_order_acquire);
+        }
+        if (mail == kExit) {
+            break;
+        }
+        StepRuntime& rt = *r.rt;
+        if (rt.state.load(std::memory_order_acquire) == NodeState::Active) {
+            rt.calls.fetch_add(1, std::memory_order_relaxed);
+            const std::int64_t start = now_ns();
+            rt.startedNs.store(start, std::memory_order_release);
+            const BlockResult done = r.node->process(r.inputViews, r.outputViews);
+            const std::int64_t end = now_ns();
+            rt.startedNs.store(0, std::memory_order_release);
+            if (!done) {
+                rt.errors.fetch_add(1, std::memory_order_relaxed);
+            }
+            account(rt, r.policy, r.essential, end - start, *r.events, r.index, r.block);
+        }
+        std::uint32_t posted = kPosted;
+        r.mailbox.compare_exchange_strong(posted, kIdle, std::memory_order_acq_rel);
+    }
+    r.exited.store(true, std::memory_order_release);
+}
+
 } // namespace
 
 //=============================================================================================================
@@ -62,7 +323,12 @@ int port_index(const std::vector<std::string>& ports, std::string_view name)
 
 NodeGraph& NodeGraph::add(std::string id, std::shared_ptr<Node> node, JSONObject attributes, std::string type)
 {
-    m_nodes.push_back({std::move(id), std::move(node), std::move(attributes), std::move(type)});
+    Entry entry;
+    entry.id = std::move(id);
+    entry.node = std::move(node);
+    entry.attributes = std::move(attributes);
+    entry.type = std::move(type);
+    m_nodes.push_back(std::move(entry));
     return *this;
 }
 
@@ -124,36 +390,155 @@ const std::vector<NodeGraph::Edge>& NodeGraph::edges() const
     return m_edges;
 }
 
+
+//=============================================================================================================
+
+NodeGraph& NodeGraph::set_policy(std::string_view id, NodePolicy policy)
+{
+    const auto it = std::ranges::find(m_nodes, id, &Entry::id);
+    if (it != m_nodes.end()) {
+        it->policy = policy;
+    }
+    return *this;
+}
+
+//=============================================================================================================
+
+NodePolicy NodeGraph::policy(std::string_view id) const
+{
+    const auto it = std::ranges::find(m_nodes, id, &Entry::id);
+    return it == m_nodes.end() ? NodePolicy{} : it->policy;
+}
+
+//=============================================================================================================
+
+NodeGraph& NodeGraph::set_clock(std::string_view id, SourceClock clock)
+{
+    const auto it = std::ranges::find(m_nodes, id, &Entry::id);
+    if (it != m_nodes.end()) {
+        it->clock = clock;
+    }
+    return *this;
+}
+
+//=============================================================================================================
+
+std::optional<SourceClock> NodeGraph::clock(std::string_view id) const
+{
+    const auto it = std::ranges::find(m_nodes, id, &Entry::id);
+    return it == m_nodes.end() ? std::nullopt : it->clock;
+}
+
 //=============================================================================================================
 // DEFINE MEMBER METHODS CompiledGraph
 //=============================================================================================================
 
-/** The output buffer of one port, allocated for the longest block. */
+/** The output buffer of one port, allocated for the longest block of its source. */
 struct CompiledGraph::Buffer
 {
-    std::size_t node = 0;
-    int port = 0;
+    std::size_t node = 0;   /**< Step that writes it. */
+    int port = 0;           /**< Its output port. */
+    std::size_t source = 0; /**< Source whose blocks flow through it. */
     SignalInfo signal;
     Eigen::MatrixXd data;
 };
 
-/** One node of the schedule: the buffers it reads and writes and its views on them. */
+/** One node of the schedule: its buffers and views, its dependencies, its policy and its run-time state. */
 struct CompiledGraph::Step
 {
     std::vector<int> inputs;  /**< Buffer per input port. */
     std::vector<int> outputs; /**< Buffer per output port. */
     std::vector<BlockView> inputViews;
     std::vector<BlockWriteView> outputViews;
-    std::uint64_t errors = 0;
+    std::size_t source = 0;           /**< Source it is fed by. */
+    std::vector<std::size_t> readers; /**< Steps that read from it, each once. */
+    int predecessors = 0;             /**< Steps it reads from, each once. */
+    NodePolicy policy;
+    bool essential = false; /**< Never degraded, bypassed or stopped: the policy says so, or a source. */
+    Eigen::Index units = 0; /**< partition_units() when it runs on a team, else 0. */
+    std::size_t team = 1;   /**< Partitions of its team. */
+    int shedLevel = 0;      /**< Degradation level, its own or the lowest of the steps it reads from; 0: never. */
+    std::size_t cause = 0;  /**< Step whose policy decides how it is degraded. */
+    std::shared_ptr<StepRuntime> rt = std::make_shared<StepRuntime>();
+    std::shared_ptr<IsolatedRunner> isolated; /**< Set for an isolated node. */
+    std::thread isolatedThread;               /**< Its thread. */
+    std::atomic<int> pending{0};              /**< Steps it still waits for in this block. */
+    std::atomic<bool> claimed{false};         /**< A lane took it in this block. */
+    std::atomic<std::uint8_t> result{0};      /**< This block: 0, or 1 + the error code. */
+};
+
+/** A source and what it delivers in the current block. */
+struct CompiledGraph::SourceState
+{
+    std::size_t step = 0;
+    SourceNode* node = nullptr;
+    Eigen::Index maxSamples = 0; /**< Longest block. */
+    double sfreq = 0.0;
+    SourceClock clock;
+    bool exact = false;      /**< Follows the reference by map_range_exact(). */
+    long double ratio = 1.0; /**< Its rate over the reference's, for nominal alignment. */
+    bool active = false;     /**< Has samples in this block. */
+    bool ended = false;
+    std::uint64_t first = 0;
+    Eigen::Index samples = 0;
+    std::uint64_t lastFirst = 0; /**< Of the last block it delivered, for output(). */
+    Eigen::Index lastSamples = 0;
+    bool delivered = false;
+    std::atomic<std::uint64_t> blocks{0};
+    std::atomic<std::uint64_t> total{0};
+    std::atomic<std::uint64_t> empty{0};
+    std::atomic<std::uint64_t> discarded{0};
+    std::atomic<std::uint64_t> errors{0};
+};
+
+/** Pool, lanes, degradation, events and counters. */
+struct CompiledGraph::Runtime
+{
+    std::shared_ptr<ThreadPool> pool;
+    std::size_t count = 0;       /**< Steps. */
+    std::size_t sourceCount = 0; /**< Sources. */
+    std::size_t lanes = 1;       /**< Lanes of process(); 1 runs the steps in order. */
+    std::vector<int> levels;     /**< Distinct degradation levels, ascending. */
+    std::atomic<int> degradation{0};
+    std::shared_ptr<EventRing> events = std::make_shared<EventRing>(kEventCapacity);
+    std::atomic<std::uint64_t> blocks{0};
+    bool watched = false;
+    alignas(64) std::atomic<std::size_t> completed{0};
+    alignas(64) std::atomic<std::size_t> running{0};
 };
 
 //=============================================================================================================
 
-CompiledGraph::CompiledGraph() = default;
+CompiledGraph::CompiledGraph()
+: m_runtime(std::make_unique<Runtime>())
+{
+}
 
 //=============================================================================================================
 
-CompiledGraph::~CompiledGraph() = default;
+CompiledGraph::~CompiledGraph()
+{
+    if (!m_steps) {
+        return;
+    }
+    for (std::size_t k = 0; k < m_runtime->count; ++k) {
+        Step& step = m_steps[k];
+        if (!step.isolated || !step.isolatedThread.joinable()) {
+            continue;
+        }
+        step.isolated->mailbox.store(kExit, std::memory_order_release);
+        step.isolated->mailbox.notify_one();
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+        while (!step.isolated->exited.load(std::memory_order_acquire) && std::chrono::steady_clock::now() < deadline) {
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+        }
+        if (step.isolated->exited.load(std::memory_order_acquire)) {
+            step.isolatedThread.join();
+        } else {
+            step.isolatedThread.detach(); // a node that hangs for good: its thread keeps what it needs alive
+        }
+    }
+}
 
 //=============================================================================================================
 
@@ -173,6 +558,11 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         nodes[i] = graph.node(ids[i]);
         if (!nodes[i]) {
             return engine_error(EngineErrorCode::InvalidGraph, std::format("node '{}' is null", ids[i]));
+        }
+        for (std::size_t j = 0; j < i; ++j) {
+            if (nodes[j] == nodes[i]) {
+                return engine_error(EngineErrorCode::InvalidGraph, std::format("nodes '{}' and '{}' are the same instance", ids[j], ids[i]));
+            }
         }
         specs[i] = nodes[i]->spec();
     }
@@ -210,7 +600,7 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         links[to][static_cast<std::size_t>(input)] = {from, output};
     }
 
-    std::shared_ptr<SourceNode> source;
+    std::vector<std::size_t> sourceNodes;
     for (std::size_t i = 0; i < count; ++i) {
         for (std::size_t p = 0; p < connected[i].size(); ++p) {
             if (!connected[i][p]) {
@@ -220,17 +610,20 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         if (!specs[i].inputs.empty()) {
             continue;
         }
-        auto candidate = std::dynamic_pointer_cast<SourceNode>(nodes[i]);
-        if (!candidate) {
+        if (!std::dynamic_pointer_cast<SourceNode>(nodes[i])) {
             return engine_error(EngineErrorCode::InvalidGraph, std::format("node '{}' has no inputs but is no source", ids[i]));
         }
-        if (source) {
-            return engine_error(EngineErrorCode::InvalidGraph, "a graph has one source; parallel chains of several sources come with T14.4b");
-        }
-        source = std::move(candidate);
+        sourceNodes.push_back(i);
     }
-    if (!source) {
+    if (sourceNodes.empty()) {
         return engine_error(EngineErrorCode::InvalidGraph, "the graph has no source");
+    }
+    if (!options.reference.empty()) {
+        const auto reference = std::ranges::find_if(sourceNodes, [&](std::size_t i) { return ids[i] == options.reference; });
+        if (reference == sourceNodes.end()) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("the reference '{}' is no source of the graph", options.reference));
+        }
+        std::rotate(sourceNodes.begin(), reference, reference + 1);
     }
 
     // Kahn's algorithm; among ready nodes the one added first runs first
@@ -261,20 +654,106 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         }
     }
 
+    // Every node is fed by one source: blocks of different sources have different lengths
+    std::vector<std::size_t> sourceOf(count, 0);
+    for (const std::size_t i : order) {
+        const auto own = std::ranges::find(sourceNodes, i);
+        if (own != sourceNodes.end()) {
+            sourceOf[i] = static_cast<std::size_t>(std::distance(sourceNodes.begin(), own));
+            continue;
+        }
+        sourceOf[i] = sourceOf[links[i].front().from];
+        for (const Link& link : links[i]) {
+            if (sourceOf[link.from] != sourceOf[i]) {
+                return engine_error(EngineErrorCode::InvalidGraph,
+                                    std::format("node '{}' reads from the sources '{}' and '{}'; a node reads from the nodes of one source", ids[i],
+                                                ids[sourceNodes[sourceOf[i]]], ids[sourceNodes[sourceOf[link.from]]]));
+            }
+        }
+    }
+
     auto compiled = std::shared_ptr<CompiledGraph>(new CompiledGraph());
+    Runtime& runtime = *compiled->m_runtime;
+    runtime.count = count;
+    runtime.sourceCount = sourceNodes.size();
+    runtime.pool = options.pool;
     compiled->m_blockSize = options.block_size;
-    compiled->m_source = source;
-    compiled->m_steps.resize(count);
+    compiled->m_steps = std::make_unique<Step[]>(count);
+    compiled->m_sources = std::make_unique<SourceState[]>(sourceNodes.size());
+    compiled->m_source = std::static_pointer_cast<SourceNode>(nodes[sourceNodes.front()]);
     std::vector<std::size_t> position(count);
     for (std::size_t k = 0; k < count; ++k) {
         position[order[k]] = k;
     }
 
+    // Prepares a node unless it is prepared for the same inputs and length (it runs in another graph: keeps its state)
+    const auto prepare = [&](std::size_t i, const std::vector<SignalInfo>& inputs, Eigen::Index samples) -> EngineExpected<std::vector<SignalInfo>> {
+        Node& node = *nodes[i];
+        if (node.m_preparedSamples == samples && node.m_preparedInputs == inputs) {
+            return node.m_preparedOutputs;
+        }
+        if (options.running && options.running->index_of(ids[i]) < options.running->m_nodes.size() &&
+            options.running->m_nodes[options.running->index_of(ids[i])] == nodes[i]) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("node '{}' runs in the running graph with other inputs or another block "
+                                                                           "size; a swapped-in graph needs a new instance of it",
+                                                                           ids[i]));
+        }
+        auto prepared = node.prepare(inputs, samples);
+        if (!prepared) {
+            return engine_error(prepared.error().code, std::format("node '{}': {}", ids[i], prepared.error().message));
+        }
+        if (prepared->size() != specs[i].outputs.size()) {
+            return engine_error(EngineErrorCode::Failed, std::format("node '{}' prepared {} outputs for {} ports", ids[i], prepared->size(), specs[i].outputs.size()));
+        }
+        node.m_preparedInputs = inputs;
+        node.m_preparedOutputs = *prepared;
+        node.m_preparedSamples = samples;
+        return prepared;
+    };
+
+    // Sources: the reference forms blocks of block_size; the others get room for their span of a block, twice
+    for (std::size_t s = 0; s < sourceNodes.size(); ++s) {
+        const std::size_t i = sourceNodes[s];
+        SourceState& state = compiled->m_sources[s];
+        state.step = position[i];
+        state.node = static_cast<SourceNode*>(nodes[i].get());
+        state.clock = graph.clock(ids[i]).value_or(state.node->clock());
+        Eigen::Index samples = options.block_size;
+        if (s > 0) {
+            if (nodes[i]->m_preparedSamples <= 0 || nodes[i]->m_preparedOutputs.size() != 1) {
+                auto probe = prepare(i, {}, options.block_size);
+                if (!probe) {
+                    return std::unexpected(probe.error());
+                }
+            }
+            const double sfreq = nodes[i]->m_preparedOutputs.empty() ? 0.0 : nodes[i]->m_preparedOutputs.front().sfreq;
+            const SourceState& reference = compiled->m_sources[0];
+            if (sfreq <= 0.0 || reference.sfreq <= 0.0) {
+                return engine_error(EngineErrorCode::InvalidGraph, std::format("source '{}' or the reference has no sampling rate", ids[i]));
+            }
+            state.exact = reference.clock.phase_locked && state.clock.phase_locked && reference.clock.domain != 0 &&
+                reference.clock.domain == state.clock.domain && state.clock.ticks_per_sample > 0 && reference.clock.ticks_per_sample > 0;
+            state.ratio = state.exact ? static_cast<long double>(reference.clock.ticks_per_sample) / static_cast<long double>(state.clock.ticks_per_sample)
+                                      : static_cast<long double>(sfreq) / static_cast<long double>(reference.sfreq);
+            samples = 2 * (static_cast<Eigen::Index>(std::ceil(static_cast<long double>(options.block_size) * state.ratio)) + 1);
+        }
+        auto prepared = prepare(i, {}, samples);
+        if (!prepared) {
+            return std::unexpected(prepared.error());
+        }
+        state.maxSamples = samples;
+        state.sfreq = prepared->empty() ? 0.0 : prepared->front().sfreq;
+        if (s == 0 && state.sfreq <= 0.0 && sourceNodes.size() > 1) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("the reference '{}' has no sampling rate", ids[i]));
+        }
+    }
+
     // Prepare in order: each node sees the outputs of the nodes it reads from
     for (std::size_t k = 0; k < count; ++k) {
         const std::size_t i = order[k];
-        Node& node = *nodes[i];
         Step& step = compiled->m_steps[k];
+        step.source = sourceOf[i];
+        const Eigen::Index samples = compiled->m_sources[step.source].maxSamples;
         std::vector<SignalInfo> inputs;
         for (const Link& link : links[i]) {
             const Step& producer = compiled->m_steps[position[link.from]];
@@ -282,34 +761,23 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
             inputs.push_back(compiled->m_buffers[static_cast<std::size_t>(buffer)].signal);
             step.inputs.push_back(buffer);
         }
-        std::vector<SignalInfo> outputs;
-        if (node.m_preparedSamples == options.block_size && node.m_preparedInputs == inputs) {
-            outputs = node.m_preparedOutputs; // shared with another compiled graph: keeps its state
-        } else {
-            if (options.running && options.running->index_of(ids[i]) < options.running->m_nodes.size() &&
-                options.running->m_nodes[options.running->index_of(ids[i])] == nodes[i]) {
-                return engine_error(EngineErrorCode::InvalidGraph, std::format("node '{}' runs in the running graph with other inputs or another block "
-                                                                               "size; a swapped-in graph needs a new instance of it",
-                                                                               ids[i]));
-            }
-            auto prepared = node.prepare(inputs, options.block_size);
-            if (!prepared) {
-                return engine_error(prepared.error().code, std::format("node '{}': {}", ids[i], prepared.error().message));
-            }
-            outputs = std::move(*prepared);
-            if (outputs.size() != specs[i].outputs.size()) {
-                return engine_error(EngineErrorCode::Failed, std::format("node '{}' prepared {} outputs for {} ports", ids[i], outputs.size(), specs[i].outputs.size()));
-            }
-            node.m_preparedInputs = inputs;
-            node.m_preparedOutputs = outputs;
-            node.m_preparedSamples = options.block_size;
+        auto prepared = prepare(i, inputs, samples);
+        if (!prepared) {
+            return std::unexpected(prepared.error());
         }
+        const std::vector<SignalInfo>& outputs = *prepared;
         for (std::size_t p = 0; p < outputs.size(); ++p) {
             if (outputs[p].channels < 0) {
                 return engine_error(EngineErrorCode::Failed, std::format("node '{}' prepared a negative channel count", ids[i]));
             }
             step.outputs.push_back(static_cast<int>(compiled->m_buffers.size()));
-            compiled->m_buffers.push_back({k, static_cast<int>(p), outputs[p], Eigen::MatrixXd::Zero(outputs[p].channels, options.block_size)});
+            Buffer buffer;
+            buffer.node = k;
+            buffer.port = static_cast<int>(p);
+            buffer.source = step.source;
+            buffer.signal = outputs[p];
+            buffer.data = Eigen::MatrixXd::Zero(outputs[p].channels, samples);
+            compiled->m_buffers.push_back(std::move(buffer));
         }
         step.inputViews.resize(step.inputs.size());
         step.outputViews.resize(step.outputs.size());
@@ -319,6 +787,100 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         compiled->m_types.push_back(graph.type(ids[i]));
         compiled->m_allocationFree = compiled->m_allocationFree && specs[i].allocation_free;
     }
+    for (const std::size_t i : sourceNodes) {
+        compiled->m_sourceIds.push_back(ids[i]);
+    }
+
+    // Dependencies, policies, degradation order, teams and isolated nodes
+    const bool teams = options.pool && options.team_size != 1;
+    const std::size_t teamSize = options.team_size == 0 && options.pool ? options.pool->thread_count() + 1 : options.team_size;
+    std::vector<std::size_t> depth(count, 0);
+    for (std::size_t k = 0; k < count; ++k) {
+        const std::size_t i = order[k];
+        Step& step = compiled->m_steps[k];
+        step.policy = graph.policy(ids[i]);
+        const bool isSource = specs[i].inputs.empty();
+        step.essential = step.policy.essential || isSource;
+        if (isSource && (step.policy.degradation_level != 0 || step.policy.isolated)) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("source '{}' can be neither degraded nor isolated", ids[i]));
+        }
+        std::vector<std::size_t> producers;
+        for (const Link& link : links[i]) {
+            const std::size_t producer = position[link.from];
+            if (std::ranges::find(producers, producer) == producers.end()) {
+                producers.push_back(producer);
+            }
+        }
+        step.predecessors = static_cast<int>(producers.size());
+        step.shedLevel = step.policy.degradation_level;
+        step.cause = k;
+        for (const std::size_t producer : producers) {
+            Step& from = compiled->m_steps[producer];
+            from.readers.push_back(k);
+            depth[k] = std::max(depth[k], depth[producer] + 1);
+            if (from.shedLevel > 0 && (step.shedLevel == 0 || from.shedLevel < step.shedLevel)) {
+                step.shedLevel = from.shedLevel;
+                step.cause = from.cause;
+            }
+        }
+        if (step.essential && step.shedLevel > 0) {
+            return engine_error(EngineErrorCode::InvalidGraph,
+                                std::format("essential node '{}' would be degraded with '{}'; give the nodes it reads from degradation level 0", ids[i],
+                                            compiled->m_order[step.cause]));
+        }
+        if (step.shedLevel > 0 && std::ranges::find(runtime.levels, step.shedLevel) == runtime.levels.end()) {
+            runtime.levels.push_back(step.shedLevel);
+        }
+        runtime.watched = runtime.watched || step.policy.hang_timeout.count() > 0;
+        if (teams && !step.policy.isolated) {
+            const Eigen::Index units = nodes[i]->partition_units();
+            if (units >= 2 && teamSize >= 2) {
+                step.units = units;
+                step.team = std::min(teamSize, static_cast<std::size_t>(units));
+            }
+        }
+    }
+    std::ranges::sort(runtime.levels);
+    for (std::size_t k = 0; k < count; ++k) {
+        Step& step = compiled->m_steps[k];
+        if (!step.policy.isolated) {
+            continue;
+        }
+        if (!step.readers.empty()) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("isolated node '{}' is read from; an isolated node runs on its own and "
+                                                                           "must be a sink",
+                                                                           compiled->m_order[k]));
+        }
+        auto runner = std::make_shared<IsolatedRunner>();
+        runner->node = compiled->m_nodes[k];
+        runner->rt = step.rt;
+        runner->events = runtime.events;
+        runner->policy = step.policy;
+        runner->essential = step.essential;
+        runner->index = static_cast<std::uint32_t>(k);
+        const Eigen::Index samples = compiled->m_sources[step.source].maxSamples;
+        for (const int input : step.inputs) {
+            runner->inputs.emplace_back(Eigen::MatrixXd::Zero(compiled->m_buffers[static_cast<std::size_t>(input)].data.rows(), samples));
+        }
+        for (const int output : step.outputs) {
+            runner->outputs.emplace_back(Eigen::MatrixXd::Zero(compiled->m_buffers[static_cast<std::size_t>(output)].data.rows(), samples));
+        }
+        runner->inputViews.resize(runner->inputs.size());
+        runner->outputViews.resize(runner->outputs.size());
+        step.isolated = runner;
+        step.isolatedThread = std::thread([runner]() noexcept { run_isolated(runner); });
+    }
+
+    // Lanes: as many as nodes stand side by side at one depth, at most the pool's threads + 1
+    if (options.pool && options.lanes != 1) {
+        std::vector<std::size_t> width(count + 1, 0);
+        std::size_t widest = 1;
+        for (std::size_t k = 0; k < count; ++k) {
+            widest = std::max(widest, ++width[depth[k]]);
+        }
+        const std::size_t limit = options.lanes == 0 ? options.pool->thread_count() + 1 : options.lanes;
+        runtime.lanes = std::max<std::size_t>(1, std::min({widest, limit, count}));
+    }
     return compiled;
 }
 
@@ -326,18 +888,182 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
 
 BlockResult CompiledGraph::acquire(std::chrono::nanoseconds timeout) noexcept
 {
-    return m_source->acquire(timeout);
+    const BlockResult ready = m_source->acquire(timeout);
+    if (!ready || m_runtime->sourceCount == 1) {
+        return ready;
+    }
+    const std::uint64_t first = m_source->acquired_first_sample();
+    const std::uint64_t end = first + static_cast<std::uint64_t>(std::max<Eigen::Index>(0, std::min(m_source->acquired_samples(), m_blockSize)));
+    for (std::size_t s = 1; s < m_runtime->sourceCount; ++s) {
+        follow(s, first, end, timeout);
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+void CompiledGraph::follow(std::size_t index, std::uint64_t first, std::uint64_t end, std::chrono::nanoseconds timeout) noexcept
+{
+    SourceState& s = m_sources[index];
+    s.active = false;
+    if (s.ended) {
+        s.empty.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    SampleRange span{nominal_sample(first, s.ratio), nominal_sample(end, s.ratio)};
+    if (s.exact) {
+        const auto exact = map_range_exact(timebase_of(m_sources[0].clock), timebase_of(s.clock), first, end);
+        if (exact) {
+            span = *exact;
+        }
+    }
+    const auto delivered = [&s] {
+        return s.node->acquired_first_sample() + static_cast<std::uint64_t>(std::max<Eigen::Index>(0, s.node->acquired_samples()));
+    };
+    const auto failed = [&s](EngineErrorCode code) {
+        if (code == EngineErrorCode::EndOfStream) {
+            s.ended = true;
+        } else if (code != EngineErrorCode::Timeout) {
+            s.errors.fetch_add(1, std::memory_order_relaxed);
+        }
+        s.empty.fetch_add(1, std::memory_order_relaxed);
+    };
+    // Samples before the span (a source that started earlier) are read and dropped
+    if (delivered() < span.first) {
+        const auto skip = static_cast<Eigen::Index>(std::min<std::uint64_t>(span.first - delivered(), static_cast<std::uint64_t>(s.maxSamples)));
+        const BlockResult dropped = s.node->acquire_samples(skip, timeout);
+        if (!dropped) {
+            failed(dropped.error());
+            return;
+        }
+        s.discarded.fetch_add(static_cast<std::uint64_t>(std::max<Eigen::Index>(0, s.node->acquired_samples())), std::memory_order_relaxed);
+    }
+    const std::uint64_t from = delivered();
+    if (span.end <= from) {
+        s.empty.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    const auto need = static_cast<Eigen::Index>(std::min<std::uint64_t>(span.end - from, static_cast<std::uint64_t>(s.maxSamples)));
+    const BlockResult ready = s.node->acquire_samples(need, timeout);
+    if (!ready) {
+        failed(ready.error());
+        return;
+    }
+    s.first = s.node->acquired_first_sample();
+    s.samples = std::min(s.node->acquired_samples(), s.maxSamples);
+    s.active = s.samples > 0;
+    if (s.active) {
+        s.blocks.fetch_add(1, std::memory_order_relaxed);
+        s.total.fetch_add(static_cast<std::uint64_t>(s.samples), std::memory_order_relaxed);
+    }
 }
 
 //=============================================================================================================
 
 BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
 {
-    const Eigen::Index samples = std::min(m_source->acquired_samples(), m_blockSize);
-    const std::uint64_t first = m_source->acquired_first_sample();
-    BlockResult result;
-    for (std::size_t k = 0; k < m_steps.size(); ++k) {
+    Runtime& runtime = *m_runtime;
+    SourceState& reference = m_sources[0];
+    reference.first = m_source->acquired_first_sample();
+    reference.samples = std::min(m_source->acquired_samples(), m_blockSize);
+    reference.active = true;
+    reference.blocks.fetch_add(1, std::memory_order_relaxed);
+    reference.total.fetch_add(static_cast<std::uint64_t>(std::max<Eigen::Index>(0, reference.samples)), std::memory_order_relaxed);
+    for (std::size_t k = 0; k < runtime.count; ++k) {
         Step& step = m_steps[k];
+        step.pending.store(step.predecessors, std::memory_order_relaxed);
+        step.claimed.store(false, std::memory_order_relaxed);
+        step.result.store(0, std::memory_order_relaxed);
+    }
+    if (runtime.lanes > 1) {
+        runtime.completed.store(0, std::memory_order_relaxed);
+        runtime.running.store(0, std::memory_order_relaxed);
+        runtime.pool->parallel_for_partitions(0, runtime.lanes, runtime.lanes, [this](std::size_t, std::size_t, std::size_t) noexcept { run_lane(); });
+    } else {
+        for (std::size_t k = 0; k < runtime.count; ++k) {
+            run_step(k);
+        }
+    }
+
+    BlockResult result;
+    for (std::size_t k = 0; k < runtime.count && result; ++k) {
+        const std::uint8_t code = m_steps[k].result.load(std::memory_order_relaxed);
+        if (code != 0) {
+            result = std::unexpected(static_cast<EngineErrorCode>(code - 1));
+        }
+    }
+    for (std::size_t s = 0; s < runtime.sourceCount; ++s) {
+        SourceState& state = m_sources[s];
+        if (state.active) {
+            state.lastFirst = state.first;
+            state.lastSamples = state.samples;
+            state.delivered = true;
+        }
+        state.active = false;
+    }
+    runtime.blocks.fetch_add(1, std::memory_order_release);
+    return result;
+}
+
+//=============================================================================================================
+
+void CompiledGraph::run_lane() noexcept MNE_NONBLOCKING
+{
+    Runtime& runtime = *m_runtime;
+    const std::size_t count = runtime.count;
+    while (runtime.completed.load(std::memory_order_acquire) < count) {
+        bool found = false;
+        for (std::size_t k = 0; k < count && !found; ++k) {
+            Step& step = m_steps[k];
+            if (step.claimed.load(std::memory_order_relaxed) || step.pending.load(std::memory_order_acquire) != 0 ||
+                step.claimed.exchange(true, std::memory_order_acq_rel)) {
+                continue;
+            }
+            runtime.running.fetch_add(1, std::memory_order_acq_rel);
+            run_step(k);
+            runtime.completed.fetch_add(1, std::memory_order_acq_rel);
+            runtime.running.fetch_sub(1, std::memory_order_acq_rel);
+            found = true;
+        }
+        if (!found) {
+            // Nothing is ready: wait only while a running node may release one; its lane runs what it releases
+            if (runtime.running.load(std::memory_order_acquire) == 0) {
+                return;
+            }
+            cpu_relax();
+        }
+    }
+}
+
+//=============================================================================================================
+
+bool CompiledGraph::degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING
+{
+    const Step& step = m_steps[k];
+    const int degradation = m_runtime->degradation.load(std::memory_order_relaxed);
+    if (step.shedLevel == 0 || degradation == 0 || step.shedLevel > m_runtime->levels[static_cast<std::size_t>(degradation - 1)]) {
+        return false;
+    }
+    const NodePolicy& cause = m_steps[step.cause].policy;
+    if (cause.overload == OverloadAction::Decimate) {
+        return m_runtime->blocks.load(std::memory_order_relaxed) % cause.decimation != 0;
+    }
+    return true;
+}
+
+//=============================================================================================================
+
+void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
+{
+    Step& step = m_steps[k];
+    StepRuntime& rt = *step.rt;
+    const SourceState& feed = m_sources[step.source];
+    std::uint8_t outcome = 0;
+    if (!feed.active || degraded_now(k)) {
+        rt.skipped.fetch_add(1, std::memory_order_relaxed);
+    } else {
+        const Eigen::Index samples = feed.samples;
+        const std::uint64_t first = feed.first;
         for (std::size_t p = 0; p < step.inputs.size(); ++p) {
             Buffer& buffer = m_buffers[static_cast<std::size_t>(step.inputs[p])];
             step.inputViews[p] = BlockView(buffer.data.data(), buffer.data.rows(), samples, first, buffer.signal.sfreq);
@@ -346,21 +1072,103 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
             Buffer& buffer = m_buffers[static_cast<std::size_t>(step.outputs[p])];
             step.outputViews[p] = BlockWriteView(buffer.data.data(), buffer.data.rows(), samples, first, buffer.signal.sfreq);
         }
-        const BlockResult done = m_nodes[k]->process(step.inputViews, step.outputViews);
-        if (!done) {
-            ++step.errors;
+        const NodeState state = rt.state.load(std::memory_order_acquire);
+        if (state == NodeState::Stopped) {
             for (const BlockWriteView& output : step.outputViews) {
                 output.data().setZero();
             }
-            if (result) {
-                result = done;
+        } else if (state == NodeState::Bypassed) {
+            for (std::size_t p = 0; p < step.outputViews.size(); ++p) {
+                const BlockWriteView& output = step.outputViews[p];
+                if (p == 0 && !step.inputViews.empty() && step.inputViews.front().channels() == output.channels()) {
+                    output.data() = step.inputViews.front().data();
+                } else {
+                    output.data().setZero();
+                }
+            }
+        } else if (step.isolated) {
+            post_isolated(k, samples, first);
+        } else {
+            rt.calls.fetch_add(1, std::memory_order_relaxed);
+            const std::int64_t start = now_ns();
+            rt.startedNs.store(start, std::memory_order_release);
+            const BlockResult done = step.team > 1 ? run_team(k) : m_nodes[k]->process(step.inputViews, step.outputViews);
+            const std::int64_t end = now_ns();
+            rt.startedNs.store(0, std::memory_order_release);
+            if (!done) {
+                rt.errors.fetch_add(1, std::memory_order_relaxed);
+                outcome = result_code(done);
+                for (const BlockWriteView& output : step.outputViews) {
+                    output.data().setZero();
+                }
+            }
+            account(rt, step.policy, step.essential, end - start, *m_runtime->events, static_cast<std::uint32_t>(k),
+                    m_runtime->blocks.load(std::memory_order_relaxed));
+            if (rt.state.load(std::memory_order_acquire) == NodeState::Stopped) {
+                for (const BlockWriteView& output : step.outputViews) {
+                    output.data().setZero();
+                }
             }
         }
     }
-    ++m_blocks;
-    m_lastFirstSample = first;
-    m_lastSamples = samples;
-    return result;
+    step.result.store(outcome, std::memory_order_relaxed);
+    for (const std::size_t reader : step.readers) {
+        m_steps[reader].pending.fetch_sub(1, std::memory_order_acq_rel);
+    }
+}
+
+//=============================================================================================================
+
+BlockResult CompiledGraph::run_team(std::size_t k) noexcept MNE_NONBLOCKING
+{
+    Step& step = m_steps[k];
+    Node& node = *m_nodes[k];
+    std::atomic<std::uint8_t> failure{0};
+    const auto units = static_cast<std::size_t>(step.units);
+    m_runtime->pool->parallel_for_partitions(0, units, step.team, [&](std::size_t, std::size_t first, std::size_t last) noexcept {
+        const BlockResult done = node.process_partition(step.inputViews, step.outputViews, static_cast<Eigen::Index>(first), static_cast<Eigen::Index>(last));
+        if (!done) {
+            std::uint8_t none = 0;
+            failure.compare_exchange_strong(none, result_code(done), std::memory_order_relaxed);
+        }
+    });
+    const std::uint8_t code = failure.load(std::memory_order_relaxed);
+    if (code != 0) {
+        return std::unexpected(static_cast<EngineErrorCode>(code - 1));
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+void CompiledGraph::post_isolated(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING
+{
+    Step& step = m_steps[k];
+    StepRuntime& rt = *step.rt;
+    IsolatedRunner& runner = *step.isolated;
+    if (runner.mailbox.load(std::memory_order_acquire) != kIdle) {
+        rt.dropped.fetch_add(1, std::memory_order_relaxed);
+        if (!rt.dropping) {
+            rt.dropping = true;
+            m_runtime->events->push({ExecutionEventKind::Dropped, static_cast<std::uint32_t>(k), m_runtime->blocks.load(std::memory_order_relaxed), 0});
+        }
+        return;
+    }
+    rt.dropping = false;
+    for (std::size_t p = 0; p < step.inputs.size(); ++p) {
+        const Buffer& buffer = m_buffers[static_cast<std::size_t>(step.inputs[p])];
+        Eigen::MatrixXd& copy = runner.inputs[p];
+        copy.leftCols(samples) = buffer.data.leftCols(samples);
+        runner.inputViews[p] = BlockView(copy.data(), copy.rows(), samples, first, buffer.signal.sfreq);
+    }
+    for (std::size_t p = 0; p < step.outputs.size(); ++p) {
+        const Buffer& buffer = m_buffers[static_cast<std::size_t>(step.outputs[p])];
+        Eigen::MatrixXd& own = runner.outputs[p];
+        runner.outputViews[p] = BlockWriteView(own.data(), own.rows(), samples, first, buffer.signal.sfreq);
+    }
+    runner.block = m_runtime->blocks.load(std::memory_order_relaxed);
+    runner.mailbox.store(kPosted, std::memory_order_release);
+    runner.mailbox.notify_one();
 }
 
 //=============================================================================================================
@@ -368,6 +1176,58 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
 SourceNode& CompiledGraph::source() const noexcept
 {
     return *m_source;
+}
+
+//=============================================================================================================
+
+const StringList& CompiledGraph::source_ids() const noexcept
+{
+    return m_sourceIds;
+}
+
+//=============================================================================================================
+
+bool CompiledGraph::same_sources(const CompiledGraph& other) const noexcept
+{
+    if (m_runtime->sourceCount != other.m_runtime->sourceCount) {
+        return false;
+    }
+    for (std::size_t s = 0; s < m_runtime->sourceCount; ++s) {
+        if (m_sources[s].node != other.m_sources[s].node) {
+            return false;
+        }
+    }
+    return true;
+}
+
+//=============================================================================================================
+
+SourceStats CompiledGraph::source_stats(std::string_view id) const
+{
+    const auto it = std::ranges::find(m_sourceIds, id);
+    if (it == m_sourceIds.end()) {
+        return {};
+    }
+    const SourceState& state = m_sources[static_cast<std::size_t>(std::distance(m_sourceIds.begin(), it))];
+    SourceStats stats;
+    stats.blocks = state.blocks.load(std::memory_order_relaxed);
+    stats.samples = state.total.load(std::memory_order_relaxed);
+    stats.empty = state.empty.load(std::memory_order_relaxed);
+    stats.discarded = state.discarded.load(std::memory_order_relaxed);
+    stats.errors = state.errors.load(std::memory_order_relaxed);
+    stats.exact = state.exact;
+    return stats;
+}
+
+//=============================================================================================================
+
+std::uint64_t CompiledGraph::lost_samples() const noexcept
+{
+    std::uint64_t lost = 0;
+    for (std::size_t s = 0; s < m_runtime->sourceCount; ++s) {
+        lost += m_sources[s].node->lost_samples();
+    }
+    return lost;
 }
 
 //=============================================================================================================
@@ -403,6 +1263,14 @@ std::string CompiledGraph::type(std::string_view id) const
 
 //=============================================================================================================
 
+NodePolicy CompiledGraph::policy(std::string_view id) const
+{
+    const std::size_t k = index_of(id);
+    return k < m_nodes.size() ? m_steps[k].policy : NodePolicy{};
+}
+
+//=============================================================================================================
+
 const StringList& CompiledGraph::order() const noexcept
 {
     return m_order;
@@ -420,6 +1288,21 @@ Eigen::Index CompiledGraph::block_size() const noexcept
 bool CompiledGraph::allocation_free() const noexcept
 {
     return m_allocationFree;
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::lanes() const noexcept
+{
+    return m_runtime->lanes;
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::team(std::string_view id) const
+{
+    const std::size_t k = index_of(id);
+    return k < m_nodes.size() ? m_steps[k].team : 1;
 }
 
 //=============================================================================================================
@@ -447,11 +1330,15 @@ SignalInfo CompiledGraph::signal(std::string_view id, std::string_view port) con
 BlockView CompiledGraph::output(std::string_view id, std::string_view port) const
 {
     const int buffer = buffer_of(id, port);
-    if (buffer < 0 || m_blocks == 0) {
+    if (buffer < 0) {
         return {};
     }
     const Buffer& b = m_buffers[static_cast<std::size_t>(buffer)];
-    return {b.data.data(), b.data.rows(), m_lastSamples, m_lastFirstSample, b.signal.sfreq};
+    const SourceState& feed = m_sources[b.source];
+    if (!feed.delivered) {
+        return {};
+    }
+    return {b.data.data(), b.data.rows(), feed.lastSamples, feed.lastFirst, b.signal.sfreq};
 }
 
 //=============================================================================================================
@@ -459,12 +1346,134 @@ BlockView CompiledGraph::output(std::string_view id, std::string_view port) cons
 std::uint64_t CompiledGraph::errors(std::string_view id) const
 {
     const std::size_t k = index_of(id);
-    return k < m_steps.size() ? m_steps[k].errors : 0;
+    return k < m_nodes.size() ? m_steps[k].rt->errors.load(std::memory_order_relaxed) : 0;
+}
+
+//=============================================================================================================
+
+NodeStats CompiledGraph::node_stats(std::string_view id) const
+{
+    const std::size_t k = index_of(id);
+    if (k >= m_nodes.size()) {
+        return {};
+    }
+    const StepRuntime& rt = *m_steps[k].rt;
+    NodeStats stats;
+    stats.calls = rt.calls.load(std::memory_order_relaxed);
+    stats.errors = rt.errors.load(std::memory_order_relaxed);
+    stats.overruns = rt.overruns.load(std::memory_order_relaxed);
+    stats.skipped = rt.skipped.load(std::memory_order_relaxed);
+    stats.dropped = rt.dropped.load(std::memory_order_relaxed);
+    stats.last = std::chrono::nanoseconds(rt.lastNs.load(std::memory_order_relaxed));
+    stats.longest = std::chrono::nanoseconds(rt.longestNs.load(std::memory_order_relaxed));
+    stats.total = std::chrono::nanoseconds(rt.totalNs.load(std::memory_order_relaxed));
+    stats.state = rt.state.load(std::memory_order_acquire);
+    const Step& step = m_steps[k];
+    const int degradation = m_runtime->degradation.load(std::memory_order_relaxed);
+    if (stats.state == NodeState::Active && step.shedLevel > 0 && degradation > 0 &&
+        step.shedLevel <= m_runtime->levels[static_cast<std::size_t>(degradation - 1)]) {
+        stats.state = NodeState::Degraded;
+    }
+    return stats;
 }
 
 //=============================================================================================================
 
 std::uint64_t CompiledGraph::blocks() const noexcept
 {
-    return m_blocks;
+    return m_runtime->blocks.load(std::memory_order_acquire);
+}
+
+//=============================================================================================================
+
+int CompiledGraph::degrade() noexcept MNE_NONBLOCKING
+{
+    Runtime& runtime = *m_runtime;
+    const int step = runtime.degradation.load(std::memory_order_relaxed);
+    if (step >= static_cast<int>(runtime.levels.size())) {
+        return step;
+    }
+    runtime.degradation.store(step + 1, std::memory_order_relaxed);
+    runtime.events->push({ExecutionEventKind::Degraded, ExecutionEvent::kGraph, runtime.blocks.load(std::memory_order_relaxed), step + 1});
+    return step + 1;
+}
+
+//=============================================================================================================
+
+int CompiledGraph::recover() noexcept MNE_NONBLOCKING
+{
+    Runtime& runtime = *m_runtime;
+    const int step = runtime.degradation.load(std::memory_order_relaxed);
+    if (step == 0) {
+        return 0;
+    }
+    runtime.degradation.store(step - 1, std::memory_order_relaxed);
+    runtime.events->push({ExecutionEventKind::Recovered, ExecutionEvent::kGraph, runtime.blocks.load(std::memory_order_relaxed), step - 1});
+    return step - 1;
+}
+
+//=============================================================================================================
+
+int CompiledGraph::degradation() const noexcept
+{
+    return m_runtime->degradation.load(std::memory_order_relaxed);
+}
+
+//=============================================================================================================
+
+int CompiledGraph::degradation_steps() const noexcept
+{
+    return static_cast<int>(m_runtime->levels.size());
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::check_hangs(std::chrono::steady_clock::time_point now) noexcept
+{
+    const std::int64_t nowNs = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
+    std::size_t found = 0;
+    for (std::size_t k = 0; k < m_runtime->count; ++k) {
+        Step& step = m_steps[k];
+        StepRuntime& rt = *step.rt;
+        const std::int64_t timeout = step.policy.hang_timeout.count();
+        const std::int64_t started = rt.startedNs.load(std::memory_order_acquire);
+        if (timeout <= 0 || started == 0 || nowNs - started <= timeout) {
+            continue;
+        }
+        const std::uint64_t call = rt.calls.load(std::memory_order_acquire);
+        if (rt.hangReported.exchange(call, std::memory_order_acq_rel) == call) {
+            continue;
+        }
+        const std::uint64_t block = m_runtime->blocks.load(std::memory_order_relaxed);
+        m_runtime->events->push({ExecutionEventKind::Hang, static_cast<std::uint32_t>(k), block, nowNs - started});
+        apply_watchdog(rt, watchdog_state(step.policy, step.essential), *m_runtime->events, static_cast<std::uint32_t>(k), block);
+        ++found;
+    }
+    return found;
+}
+
+//=============================================================================================================
+
+bool CompiledGraph::watched() const noexcept
+{
+    return m_runtime->watched;
+}
+
+//=============================================================================================================
+
+std::vector<ExecutionEvent> CompiledGraph::take_events()
+{
+    std::vector<ExecutionEvent> events;
+    ExecutionEvent event;
+    while (m_runtime->events->pop(event)) {
+        events.push_back(event);
+    }
+    return events;
+}
+
+//=============================================================================================================
+
+std::uint64_t CompiledGraph::lost_events() const noexcept
+{
+    return m_runtime->events->lost();
 }

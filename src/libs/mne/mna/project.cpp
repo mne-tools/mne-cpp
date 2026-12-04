@@ -50,7 +50,7 @@ namespace
 /** CBOR tag of a date and time as ISO 8601 text (RFC 8949 section 3.4.1). */
 constexpr std::uint64_t kDateTimeTag = 0;
 
-/** @return The JSON form without the dates, subjects and pipeline. */
+/** @return The JSON form without the dates, subjects, pipeline and setups. */
 JSONObject metadata(const Project& project)
 {
     JSONObject json = project.extras;
@@ -60,14 +60,14 @@ JSONObject metadata(const Project& project)
     return json;
 }
 
-/** @return The project described by @p json, without the dates, subjects and pipeline. */
+/** @return The project described by @p json, without the dates, subjects, pipeline and setups. */
 Project fromMetadata(const JSONObject& json)
 {
     Project project;
     project.mna_version = json["mna_version"].to_std_string();
     project.name = json["name"].to_std_string();
     project.description = json["description"].to_std_string();
-    project.extras = json.without({"mna_version", "name", "description", "created", "modified", "subjects", "pipeline"});
+    project.extras = json.without({"mna_version", "name", "description", "created", "modified", "subjects", "pipeline", "setups"});
     return project;
 }
 
@@ -99,6 +99,9 @@ JSONObject Project::to_json() const
     json["modified"] = modified ? format_iso8601(*modified) : std::string();
     json["subjects"] = detail::to_json_array(subjects);
     json["pipeline"] = detail::to_json_array(pipeline);
+    if (!setups.empty()) {
+        json["setups"] = detail::to_json_array(setups);
+    }
     return json;
 }
 
@@ -111,6 +114,7 @@ Project Project::from_json(const JSONObject& json)
     project.modified = parse_iso8601(json["modified"].to_string());
     project.subjects = detail::from_json_array<Subject>(json["subjects"]);
     project.pipeline = detail::from_json_array<PipelineNode>(json["pipeline"]);
+    project.setups = detail::from_json_array<EngineSetup>(json["setups"]);
     return project;
 }
 
@@ -126,6 +130,9 @@ CBORMap Project::to_cbor() const
     cbor.insert("modified", date(modified));
     cbor.insert("subjects", detail::to_cbor_array(subjects));
     cbor.insert("pipeline", detail::to_cbor_array(pipeline));
+    if (!setups.empty()) {
+        cbor.insert("setups", detail::to_cbor_array(setups));
+    }
     return cbor;
 }
 
@@ -133,11 +140,12 @@ CBORMap Project::to_cbor() const
 
 Project Project::from_cbor(const CBORMap& cbor)
 {
-    Project project = fromMetadata(cbor.to_json_object({"subjects", "pipeline"}));
+    Project project = fromMetadata(cbor.to_json_object({"subjects", "pipeline", "setups"}));
     project.created = timeFromCbor(cbor["created"]);
     project.modified = timeFromCbor(cbor["modified"]);
     project.subjects = detail::from_cbor_array<Subject>(cbor["subjects"]);
     project.pipeline = detail::from_cbor_array<PipelineNode>(cbor["pipeline"]);
+    project.setups = detail::from_cbor_array<EngineSetup>(cbor["setups"]);
     return project;
 }
 

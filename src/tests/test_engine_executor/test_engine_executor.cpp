@@ -565,7 +565,7 @@ void TestEngineExecutor::initTestCase()
 
 void TestEngineExecutor::compileRejectsBrokenGraphs()
 {
-    const auto code = [](const NodeGraph& graph, CompileOptions options = {}) {
+    const auto code = [](const NodeGraph& graph, const CompileOptions& options = {}) {
         auto compiled = CompiledGraph::compile(graph, options);
         return compiled ? std::optional<EngineErrorCode>() : std::optional(compiled.error().code);
     };
@@ -579,9 +579,9 @@ void TestEngineExecutor::compileRejectsBrokenGraphs()
     QCOMPARE(code(noSource), EngineErrorCode::InvalidGraph); // its input is not connected
     NodeGraph empty;
     QCOMPARE(code(empty), EngineErrorCode::InvalidGraph);
-    NodeGraph twoSources;
+    NodeGraph twoSources; // since T14.4b a graph has several sources, aligned to the first one
     twoSources.add("a", ramp(10)).add("b", ramp(10));
-    QCOMPARE(code(twoSources), EngineErrorCode::InvalidGraph);
+    QVERIFY(!code(twoSources));
     NodeGraph orphan;
     orphan.add("o", std::make_shared<Orphan>());
     QCOMPARE(code(orphan), EngineErrorCode::InvalidGraph);

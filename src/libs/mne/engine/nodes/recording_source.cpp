@@ -121,17 +121,27 @@ EngineExpected<std::vector<SignalInfo>> RecordingSource::prepare(std::span<const
 
 //=============================================================================================================
 
-BlockResult RecordingSource::acquire(std::chrono::nanoseconds /*timeout*/) noexcept
+BlockResult RecordingSource::acquire(std::chrono::nanoseconds timeout) noexcept
+{
+    return acquire_samples(m_impl->blockSize, timeout);
+}
+
+//=============================================================================================================
+
+BlockResult RecordingSource::acquire_samples(Index count, std::chrono::nanoseconds /*timeout*/) noexcept
 {
     Impl& d = *m_impl;
     if (d.blockSize <= 0) {
         return std::unexpected(EngineErrorCode::NotPrepared);
     }
+    if (count < 1 || count > d.blockSize) {
+        return std::unexpected(EngineErrorCode::InvalidParameter);
+    }
     if (d.position >= d.total) {
         d.acquired = 0;
         return std::unexpected(EngineErrorCode::EndOfStream);
     }
-    const Index samples = std::min(d.blockSize, d.total - d.position);
+    const Index samples = std::min(count, d.total - d.position);
     if (d.raw) {
         // Reading a file allocates and may throw; acquire() is the offline source's wait, not on the real-time path
         try {
@@ -172,6 +182,7 @@ void RecordingSource::reset() noexcept
 {
     m_impl->position = 0;
     m_impl->acquired = 0;
+    m_impl->acquiredFirst = 0;
 }
 
 //=============================================================================================================

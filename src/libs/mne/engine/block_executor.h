@@ -11,6 +11,11 @@
  *
  * Offline and real time differ only in the source: a recording is read as fast as the nodes run, an acquisition
  * stream paces the loop. The nodes, the blocks and so the results are the same.
+ *
+ * Overload: with a block budget, the executor times process() of every block; after overload_blocks blocks over
+ * the budget in a row it degrades the graph one step (CompiledGraph::degrade()), after recovery_blocks blocks
+ * under half the budget it recovers one step. A watchdog thread on the control side reports nodes that hang
+ * (CompiledGraph::check_hangs()).
  */
 
 #ifndef ENGINE_BLOCK_EXECUTOR_H
@@ -30,9 +35,11 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 //=============================================================================================================
@@ -52,8 +59,12 @@ namespace mne
  */
 struct RunOptions
 {
-    std::chrono::nanoseconds timeout = std::chrono::seconds(1); /**< Longest wait for one block; a timeout is counted, the run goes on. */
-    std::uint64_t max_blocks = 0;                               /**< Blocks after which run() returns; 0 runs to the end of the stream or stop(). */
+    std::chrono::nanoseconds timeout = std::chrono::seconds(1);                  /**< Longest wait for one block; a timeout is counted, the run goes on. */
+    std::uint64_t max_blocks = 0;                                                /**< Blocks after which run() returns; 0 runs to the end of the stream or stop(). */
+    std::chrono::nanoseconds block_budget{0};                                    /**< Longest process() of a block, e.g. the block period with a margin; 0: no degradation. */
+    std::uint32_t overload_blocks = 3;                                           /**< Blocks over the budget in a row that degrade the graph one step. */
+    std::uint32_t recovery_blocks = 100;                                         /**< Blocks under half the budget in a row that recover one step. */
+    std::chrono::microseconds watchdog_period = std::chrono::microseconds(1000); /**< How often the watchdog looks for hanging nodes, if a node has a hang timeout. */
 };
 
 //=============================================================================================================
@@ -66,23 +77,29 @@ struct RunOptions
  */
 struct RunStats
 {
-    std::uint64_t blocks = 0;      /**< Blocks processed. */
-    std::uint64_t samples = 0;     /**< Samples processed. */
-    std::uint64_t next_sample = 0; /**< Index of the sample after the last one processed. */
-    std::uint64_t gaps = 0;        /**< Blocks that did not start where the previous one ended. */
-    std::uint64_t lost = 0;        /**< Samples the source lost (SourceNode::lost_samples()). */
-    std::uint64_t errors = 0;      /**< Blocks in which a node failed. */
-    std::uint64_t timeouts = 0;    /**< Waits for a block that timed out. */
-    std::uint64_t swaps = 0;       /**< Graphs swapped in. */
+    std::uint64_t blocks = 0;       /**< Blocks processed. */
+    std::uint64_t samples = 0;      /**< Samples of the reference source processed. */
+    std::uint64_t next_sample = 0;  /**< Index of the sample after the last one processed, of the reference source. */
+    std::uint64_t gaps = 0;         /**< Blocks of the reference source that did not start where the previous one ended. */
+    std::uint64_t lost = 0;         /**< Samples the sources lost (SourceNode::lost_samples()). */
+    std::uint64_t errors = 0;       /**< Blocks in which a node failed. */
+    std::uint64_t timeouts = 0;     /**< Waits for a block that timed out. */
+    std::uint64_t swaps = 0;        /**< Graphs swapped in. */
+    std::uint64_t overloads = 0;    /**< Blocks whose process() exceeded the block budget. */
+    std::uint64_t degradations = 0; /**< Degradation steps taken. */
+    std::uint64_t recoveries = 0;   /**< Degradation steps taken back. */
+    int degradation = 0;            /**< Degradation step of the graph that runs now. */
 };
 
 //=============================================================================================================
 /**
- * Runs a compiled graph on the calling thread: acquire a block from the source, process it, repeat. Another
- * thread may stop() the run or swap() in a new graph, compiled off the real-time path. The swap takes effect
- * between two blocks: the block after the last one of the old graph is the first one of the new graph. Both
- * graphs read from the same source node, so no sample is lost or repeated, and every node they share carries its
- * state over. Graphs that no longer run are released on the control path, never on the running thread.
+ * Runs a compiled graph on the calling thread: acquire a block from the sources, process it, repeat; with a
+ * thread pool in the graph, the calling thread and the pool's workers process it together. Another thread may
+ * stop() the run or swap() in a new graph, compiled off the real-time path. The swap takes effect between two
+ * blocks: the block after the last one of the old graph is the first one of the new graph. Both graphs read from
+ * the same source nodes with the same reference, so no sample is lost or repeated, and every node they share
+ * carries its state over. Graphs that no longer run are released on the control path, never on the running
+ * thread.
  *
  * @brief Runs a compiled graph block by block, offline or in real time, and swaps graphs between blocks.
  *
@@ -119,9 +136,10 @@ public:
      * Swaps in a new graph at the next block boundary; thread-safe, from the control path. If the previous swap
      * has not been taken yet, waits until it is.
      *
-     * @param[in] next   The new graph; it reads from the same source node and has the same block length.
+     * @param[in] next   The new graph; it reads from the same source nodes, with the same reference, and has the
+     *                    same block length.
      *
-     * @return Nothing, or InvalidGraph when @p next reads from another source or has another block length.
+     * @return Nothing, or InvalidGraph when @p next reads from other sources or has another block length.
      */
     EngineExpected<void> swap(std::shared_ptr<CompiledGraph> next);
 
@@ -137,8 +155,21 @@ public:
     /** @return The counters; thread-safe. */
     [[nodiscard]] RunStats stats() const noexcept;
 
+    //=========================================================================================================
+    /**
+     * Takes the events of the graphs (CompiledGraph::take_events()), including those of graphs that were swapped
+     * out; thread-safe, from the control path.
+     *
+     * @return The events since the last call, per graph oldest first.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] std::vector<ExecutionEvent> take_events();
+
 private:
     void collect();
+    void start_watchdog();
+    void stop_watchdog();
 
     mutable std::mutex m_control;                        /**< Serialises the control path. */
     std::vector<std::shared_ptr<CompiledGraph>> m_owned; /**< Graphs alive: the active one, a pending one, retired ones. */
@@ -155,6 +186,17 @@ private:
     std::atomic<std::uint64_t> m_errors{0};
     std::atomic<std::uint64_t> m_timeouts{0};
     std::atomic<std::uint64_t> m_swaps{0};
+    std::atomic<std::uint64_t> m_overloads{0};
+    std::atomic<std::uint64_t> m_degradations{0};
+    std::atomic<std::uint64_t> m_recoveries{0};
+    std::atomic<int> m_degradation{0};
+
+    std::vector<ExecutionEvent> m_retiredEvents;   /**< Events of graphs released by collect(). */
+    std::mutex m_watchMutex;                       /**< Guards the watchdog thread and its wake-up. */
+    std::condition_variable m_watchWake;           /**< Wakes the watchdog to stop. */
+    std::thread m_watchdog;                        /**< Calls check_hangs() while a watched graph runs. */
+    bool m_watchStop = false;                      /**< Tells the watchdog to end. */
+    std::chrono::microseconds m_watchPeriod{1000}; /**< Its period, from the RunOptions of the run. */
 };
 
 } // namespace mne

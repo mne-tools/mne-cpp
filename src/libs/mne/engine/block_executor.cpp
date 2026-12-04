@@ -14,6 +14,10 @@
  * control path frees a graph only when it is neither pending nor active, reading m_pending before m_active: if it
  * sees m_pending cleared, it also sees the graph that replaced the old one as active. So the running thread never
  * frees memory and the control path never frees a graph that runs.
+ *
+ * The watchdog thread runs while run() runs and a graph it may run is watched (a node has a hang timeout). It
+ * takes the control mutex for each look, so it never sees a graph that collect() frees; run() stops it after it
+ * has cleared m_running under that mutex, so swap() cannot start a new one behind it.
  */
 
 //=============================================================================================================
@@ -49,7 +53,10 @@ BlockExecutor::BlockExecutor(std::shared_ptr<CompiledGraph> graph)
 
 //=============================================================================================================
 
-BlockExecutor::~BlockExecutor() = default;
+BlockExecutor::~BlockExecutor()
+{
+    stop_watchdog();
+}
 
 //=============================================================================================================
 
@@ -64,12 +71,18 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
             return engine_error(EngineErrorCode::InvalidGraph, "the executor runs already");
         }
         m_stop.store(false, std::memory_order_relaxed);
+        m_watchPeriod = options.watchdog_period;
+        start_watchdog();
     }
 
     CompiledGraph* graph = m_active.load(std::memory_order_acquire);
+    m_degradation.store(graph->degradation(), std::memory_order_relaxed);
     std::uint64_t ran = 0;
     EngineErrorCode failure = EngineErrorCode::Failed;
     bool failed = false;
+    const std::int64_t budget = options.block_budget.count();
+    std::uint32_t over = 0;  // blocks over the budget in a row
+    std::uint32_t under = 0; // blocks under half the budget in a row
     while (!m_stop.load(std::memory_order_relaxed) && (options.max_blocks == 0 || ran < options.max_blocks)) {
         // Block boundary: the new graph is published before m_pending is cleared (see the file comment)
         if (CompiledGraph* next = m_pending.load(std::memory_order_acquire)) {
@@ -77,6 +90,9 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
             m_pending.store(nullptr, std::memory_order_release);
             graph = next;
             m_swaps.fetch_add(1, std::memory_order_relaxed);
+            m_degradation.store(graph->degradation(), std::memory_order_relaxed);
+            over = 0;
+            under = 0;
         }
         const BlockResult ready = graph->acquire(options.timeout);
         if (!ready) {
@@ -96,10 +112,37 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         if (m_blocks.load(std::memory_order_relaxed) > 0 && first != m_nextSample.load(std::memory_order_relaxed)) {
             m_gaps.fetch_add(1, std::memory_order_relaxed);
         }
+        const auto start = std::chrono::steady_clock::now();
         if (!graph->process()) {
             m_errors.fetch_add(1, std::memory_order_relaxed);
         }
-        m_lost.store(source.lost_samples(), std::memory_order_relaxed);
+        if (budget > 0) {
+            // Degradation order: overload sheds the lowest levels first, a quiet stretch brings them back
+            const std::int64_t spent = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
+            if (spent > budget) {
+                m_overloads.fetch_add(1, std::memory_order_relaxed);
+                under = 0;
+                if (++over >= options.overload_blocks) {
+                    over = 0;
+                    if (graph->degradation() < graph->degradation_steps()) {
+                        m_degradation.store(graph->degrade(), std::memory_order_relaxed);
+                        m_degradations.fetch_add(1, std::memory_order_relaxed);
+                    }
+                }
+            } else {
+                over = 0;
+                if (graph->degradation() > 0 && 2 * spent < budget) {
+                    if (++under >= options.recovery_blocks) {
+                        under = 0;
+                        m_degradation.store(graph->recover(), std::memory_order_relaxed);
+                        m_recoveries.fetch_add(1, std::memory_order_relaxed);
+                    }
+                } else {
+                    under = 0;
+                }
+            }
+        }
+        m_lost.store(graph->lost_samples(), std::memory_order_relaxed);
         m_samples.fetch_add(samples, std::memory_order_relaxed);
         m_nextSample.store(first + samples, std::memory_order_relaxed);
         m_blocks.fetch_add(1, std::memory_order_release);
@@ -117,6 +160,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         m_running.store(false, std::memory_order_release);
         collect();
     }
+    stop_watchdog();
     if (failed) {
         return engine_error(failure, std::format("the source of the graph failed: {}", to_string(failure)));
     }
@@ -135,9 +179,9 @@ EngineExpected<void> BlockExecutor::swap(std::shared_ptr<CompiledGraph> next)
             std::lock_guard lock(m_control);
             CompiledGraph* pending = m_pending.load(std::memory_order_acquire);
             CompiledGraph* latest = pending ? pending : m_active.load(std::memory_order_acquire);
-            if (latest && (&latest->source() != &next->source() || latest->block_size() != next->block_size())) {
-                return engine_error(EngineErrorCode::InvalidGraph, "a swapped-in graph must read from the same source node with the same block size, "
-                                                                   "or samples would be lost");
+            if (latest && (!latest->same_sources(*next) || latest->block_size() != next->block_size())) {
+                return engine_error(EngineErrorCode::InvalidGraph, "a swapped-in graph must read from the same source nodes, with the same reference "
+                                                                   "and block size, or samples would be lost");
             }
             if (!m_running.load(std::memory_order_acquire)) {
                 m_active.store(next.get(), std::memory_order_release);
@@ -151,6 +195,7 @@ EngineExpected<void> BlockExecutor::swap(std::shared_ptr<CompiledGraph> next)
                 m_owned.push_back(std::move(next));
                 m_pending.store(raw, std::memory_order_release);
                 collect();
+                start_watchdog();
                 return {};
             }
         }
@@ -196,7 +241,75 @@ RunStats BlockExecutor::stats() const noexcept
     s.errors = m_errors.load(std::memory_order_relaxed);
     s.timeouts = m_timeouts.load(std::memory_order_relaxed);
     s.swaps = m_swaps.load(std::memory_order_relaxed);
+    s.overloads = m_overloads.load(std::memory_order_relaxed);
+    s.degradations = m_degradations.load(std::memory_order_relaxed);
+    s.recoveries = m_recoveries.load(std::memory_order_relaxed);
+    s.degradation = m_degradation.load(std::memory_order_relaxed);
     return s;
+}
+
+//=============================================================================================================
+
+std::vector<ExecutionEvent> BlockExecutor::take_events()
+{
+    std::lock_guard lock(m_control);
+    std::vector<ExecutionEvent> events = std::move(m_retiredEvents);
+    m_retiredEvents.clear();
+    for (const std::shared_ptr<CompiledGraph>& graph : m_owned) {
+        std::vector<ExecutionEvent> own = graph->take_events();
+        events.insert(events.end(), own.begin(), own.end());
+    }
+    return events;
+}
+
+//=============================================================================================================
+
+void BlockExecutor::start_watchdog()
+{
+    // Called with m_control held, while run() runs
+    if (!m_running.load(std::memory_order_acquire) || m_watchPeriod.count() <= 0 ||
+        std::ranges::none_of(m_owned, [](const std::shared_ptr<CompiledGraph>& graph) { return graph->watched(); })) {
+        return;
+    }
+    std::lock_guard lock(m_watchMutex);
+    if (m_watchdog.joinable()) {
+        return;
+    }
+    m_watchStop = false;
+    m_watchdog = std::thread([this, period = m_watchPeriod] {
+        std::unique_lock wait(m_watchMutex);
+        while (!m_watchStop) {
+            m_watchWake.wait_for(wait, period);
+            if (m_watchStop) {
+                break;
+            }
+            wait.unlock();
+            {
+                std::lock_guard control(m_control);
+                const auto now = std::chrono::steady_clock::now();
+                for (const std::shared_ptr<CompiledGraph>& graph : m_owned) {
+                    static_cast<void>(graph->check_hangs(now));
+                }
+            }
+            wait.lock();
+        }
+    });
+}
+
+//=============================================================================================================
+
+void BlockExecutor::stop_watchdog()
+{
+    std::thread watchdog;
+    {
+        std::lock_guard lock(m_watchMutex);
+        m_watchStop = true;
+        watchdog = std::move(m_watchdog);
+    }
+    m_watchWake.notify_all();
+    if (watchdog.joinable()) {
+        watchdog.join();
+    }
 }
 
 //=============================================================================================================
@@ -206,7 +319,12 @@ void BlockExecutor::collect()
     // m_pending before m_active: see the file comment
     const CompiledGraph* pending = m_pending.load(std::memory_order_acquire);
     const CompiledGraph* active = m_active.load(std::memory_order_acquire);
-    std::erase_if(m_owned, [pending, active](const std::shared_ptr<CompiledGraph>& owned) {
-        return owned.get() != pending && owned.get() != active;
+    std::erase_if(m_owned, [this, pending, active](const std::shared_ptr<CompiledGraph>& owned) {
+        if (owned.get() == pending || owned.get() == active) {
+            return false;
+        }
+        std::vector<ExecutionEvent> events = owned->take_events();
+        m_retiredEvents.insert(m_retiredEvents.end(), events.begin(), events.end());
+        return true;
     });
 }

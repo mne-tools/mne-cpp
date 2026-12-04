@@ -448,15 +448,22 @@ void GraphExecutor::set_progress_callback(ProgressCallback callback)
 EngineExpected<std::shared_ptr<CompiledGraph>> GraphExecutor::compile_stream(PipelineGraph& graph, const CompileOptions& options, const CompiledGraph* running,
                                                                              const NodeRegistry& registry)
 {
-    if (const StringList errors = graph.validate(); !errors.empty()) {
-        return engine_error(EngineErrorCode::InvalidGraph, join(errors, "; "));
-    }
-    apply_param_tree(graph);
-    auto nodes = registry.instantiate(graph, running);
+    auto nodes = instantiate_stream(graph, running, registry);
     if (!nodes) {
         return std::unexpected(nodes.error());
     }
     CompileOptions guarded = options;
     guarded.running = running;
     return CompiledGraph::compile(*nodes, guarded);
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeGraph> GraphExecutor::instantiate_stream(PipelineGraph& graph, const CompiledGraph* running, const NodeRegistry& registry)
+{
+    if (const StringList errors = graph.validate(); !errors.empty()) {
+        return engine_error(EngineErrorCode::InvalidGraph, join(errors, "; "));
+    }
+    apply_param_tree(graph);
+    return registry.instantiate(graph, running);
 }

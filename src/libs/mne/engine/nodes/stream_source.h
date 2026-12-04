@@ -132,6 +132,20 @@ public:
 
     //=========================================================================================================
     /**
+     * Waits until the next @p count samples are committed, or the rest at the end of the stream. This is how the
+     * stream follows the reference source of a graph with several sources.
+     *
+     * @param[in] count     Samples to wait for, at most the prepared block length.
+     * @param[in] timeout   Longest wait.
+     *
+     * @return Nothing, or Timeout, EndOfStream, NotPrepared, InvalidParameter or Source.
+     *
+     * @since 3.0.0
+     */
+    BlockResult acquire_samples(Eigen::Index count, std::chrono::nanoseconds timeout) noexcept override;
+
+    //=========================================================================================================
+    /**
      * Decodes the acquired block into the output and releases it to the ring.
      *
      * @param[in] inputs    None.

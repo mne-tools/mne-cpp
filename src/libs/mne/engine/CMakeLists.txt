@@ -12,8 +12,10 @@ set(SOURCES
   compiled_graph.cpp
   engine_api.cpp
   engine_error.cpp
+  execution_event.cpp
   graph_executor.cpp
   node.cpp
+  node_policy.cpp
   node_registry.cpp
   operation_registry.cpp
   operation_schema.cpp
@@ -38,8 +40,10 @@ set(HEADERS
   engine_api.h
   engine_error.h
   engine_global.h
+  execution_event.h
   graph_executor.h
   node.h
+  node_policy.h
   node_registry.h
   operation_registry.h
   operation_schema.h

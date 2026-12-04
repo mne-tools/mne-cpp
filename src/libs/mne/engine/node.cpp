@@ -29,3 +29,32 @@ using namespace mne;
 //=============================================================================================================
 
 Node::~Node() = default;
+
+//=============================================================================================================
+
+Eigen::Index Node::partition_units() const noexcept
+{
+    return 0;
+}
+
+//=============================================================================================================
+
+BlockResult Node::process_partition(std::span<const BlockView> /*inputs*/, std::span<const BlockWriteView> /*outputs*/, Eigen::Index /*first*/,
+                                    Eigen::Index /*end*/) noexcept MNE_NONBLOCKING
+{
+    return std::unexpected(EngineErrorCode::NotPrepared);
+}
+
+//=============================================================================================================
+
+BlockResult SourceNode::acquire_samples(Eigen::Index /*samples*/, std::chrono::nanoseconds /*timeout*/) noexcept
+{
+    return std::unexpected(EngineErrorCode::Failed);
+}
+
+//=============================================================================================================
+
+SourceClock SourceNode::clock() const noexcept
+{
+    return {};
+}

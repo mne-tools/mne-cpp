@@ -167,6 +167,22 @@ public:
                                                                                        const CompiledGraph* running = nullptr,
                                                                                        const NodeRegistry& registry = NodeRegistry::instance());
 
+    //=========================================================================================================
+    /**
+     * The first half of compile_stream(): checks the structure of a streaming graph, applies its parameter tree and
+     * builds its node graph, so a caller can set policies and clocks before compiling it (Engine::load_setup()).
+     *
+     * @param[in,out] graph      The pipeline graph; its nodes get the attributes of the parameter tree.
+     * @param[in]     running    The graph that runs now, whose matching nodes are taken over, or nullptr.
+     * @param[in]     registry   The node types.
+     *
+     * @return The node graph, or InvalidGraph with the problems found, or the error of a node's factory.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] static EngineExpected<NodeGraph> instantiate_stream(PipelineGraph& graph, const CompiledGraph* running = nullptr,
+                                                                      const NodeRegistry& registry = NodeRegistry::instance());
+
 private:
     /** Copies every "nodeId/attrKey" value of the graph's parameter tree into that node's attributes. */
     static void apply_param_tree(PipelineGraph& graph);

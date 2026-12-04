@@ -17,10 +17,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "block_executor.h"
 #include "compiled_graph.h"
 #include "engine_error.h"
 #include "engine_global.h"
 #include <mne/base/json.h>
+#include <mne/mna/engine_setup.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -28,9 +30,11 @@
 
 #include <any>
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -109,13 +113,48 @@ struct CommandResult
 
 //=============================================================================================================
 /**
+ * @brief A setup document compiled by the engine: its graph, how to run it and its named outputs.
+ *
+ * @snippet ex_engine_setup/main.cpp engine_setup_run
+ *
+ * @since 3.0.0
+ */
+struct ENGINESHARED_EXPORT CompiledSetup
+{
+    std::string name;                     /**< Name of the setup. */
+    std::shared_ptr<CompiledGraph> graph; /**< The compiled graph; a BlockExecutor runs it. */
+    RunOptions run_options;               /**< Waits, block limit and overload handling of the setup. */
+    std::vector<SetupOutput> outputs;     /**< Its named outputs. */
+
+    //=========================================================================================================
+    /**
+     * @param[in] output_name   Name of an output of the setup.
+     *
+     * @return The output's last block (CompiledGraph::output()); empty if there is no such output or no block ran.
+     */
+    [[nodiscard]] BlockView output(std::string_view output_name) const;
+
+    //=========================================================================================================
+    /**
+     * Runs the graph on the calling thread with the setup's run options, to the end of its reference source or
+     * its block limit.
+     *
+     * @return The counters of the run, or the error of the run (BlockExecutor::run()).
+     */
+    [[nodiscard]] EngineExpected<RunStats> run() const;
+};
+
+//=============================================================================================================
+/**
  * Every frontend (application, tool, control channel, agent gateway) uses one engine. It holds named data
  * handles, runs commands of the OperationRegistry on them and records every invocation, so the history can be
  * saved as an MNA graph and replayed by the GraphExecutor. It compiles streaming MNA graphs with the
  * NodeRegistry into graphs that a BlockExecutor runs offline or in real time.
  *
- * Commands run on the calling thread and return their result (T14.4a); jobs with progress and cancellation,
- * setups (plan, apply) and the event stream follow with T14.4b and TASK 15.
+ * A setup document (EngineSetup, stored with a Project) is compiled with load_setup(): its sources, graph,
+ * parameters, node policies, outputs and execution settings become a CompiledSetup that runs offline or in real
+ * time. Commands run on the calling thread and return their result; jobs with progress and cancellation, setup
+ * changes as patches (plan, apply) and the event stream follow with TASK 15.
  *
  * @brief The engine API: named data handles, commands with history, streaming graphs.
  *
@@ -211,6 +250,37 @@ public:
      */
     [[nodiscard]] EngineExpected<std::shared_ptr<CompiledGraph>> compile(PipelineGraph graph, const CompileOptions& options = {},
                                                                          const CompiledGraph* running = nullptr) const;
+
+    //=========================================================================================================
+    /**
+     * Compiles a setup document: its sources become source nodes in front of its graph, its parameter tree is
+     * applied, its policies and declared clocks are set, and the graph is compiled with its execution settings
+     * (on a thread pool if it runs in parallel: a pool of its own with "threads" workers, or the process-wide one).
+     *
+     * @param[in] setup     The setup.
+     * @param[in] running   A graph that runs now, whose matching nodes are taken over, or nullptr.
+     *
+     * @return The compiled setup, or InvalidGraph (two sources of one id or two references, a policy or an output
+     *         for an unknown node), InvalidParameter (a policy or execution setting out of range) or why the graph
+     *         does not compile.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<CompiledSetup> load_setup(const EngineSetup& setup, const CompiledGraph* running = nullptr) const;
+
+    //=========================================================================================================
+    /**
+     * Reads a project (.mna or .mnx) and compiles one of its setups.
+     *
+     * @param[in] file   The project file.
+     * @param[in] name   Name of the setup; empty for the first one.
+     *
+     * @return The compiled setup, or Source (the file cannot be read), UnknownData (no such setup) or the error of
+     *         load_setup().
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<CompiledSetup> load_setup(const std::filesystem::path& file, std::string_view name = {}) const;
 
     /** @return The commands. */
     [[nodiscard]] const OperationRegistry& operations() const;

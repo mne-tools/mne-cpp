@@ -97,19 +97,36 @@ EngineExpected<std::vector<SignalInfo>> FilterStream::prepare(std::span<const Si
 
 BlockResult FilterStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING
 {
+    return process_partition(inputs, outputs, 0, m_channels);
+}
+
+//=============================================================================================================
+
+Index FilterStream::partition_units() const noexcept
+{
+    return m_channels;
+}
+
+//=============================================================================================================
+
+BlockResult FilterStream::process_partition(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs, Index first, Index end) noexcept MNE_NONBLOCKING
+{
     if (inputs.size() != 1 || outputs.size() != 1) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    if (inputs[0].channels() != m_channels || outputs[0].channels() != m_channels) {
+    if (inputs[0].channels() != m_channels || outputs[0].channels() != m_channels || first < 0 || end < first || end > m_channels) {
         return std::unexpected(m_channels == 0 ? EngineErrorCode::NotPrepared : EngineErrorCode::ShapeMismatch);
     }
     auto out = outputs[0].data();
-    out = inputs[0].data();
+    out.middleRows(first, end - first) = inputs[0].data().middleRows(first, end - first);
     const Index samples = out.cols();
     if (samples == 0) {
         return {};
     }
     for (std::size_t r = 0; r < m_rows.size(); ++r) {
+        if (m_rows[r] < first || m_rows[r] >= end) {
+            continue;
+        }
         const auto row = static_cast<Index>(r);
         for (std::size_t k = 0; k < m_sections.size(); ++k) {
             const auto column = static_cast<Index>(2 * k);

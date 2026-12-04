@@ -22,6 +22,7 @@ set(SOURCES
   pipeline_graph.cpp
   pipeline_script.cpp
   project_verification.cpp
+  engine_setup.cpp
 )
 
 set(HEADERS
@@ -42,6 +43,7 @@ set(HEADERS
   pipeline_graph.h
   pipeline_script.h
   project_verification.h
+  engine_setup.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})

@@ -34,6 +34,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "engine_setup.h"
 #include "mna_global.h"
 #include "pipeline_node.h"
 #include "subject.h"
@@ -81,6 +82,7 @@ public:
     std::optional<UtcTime> modified;    /**< Last modification timestamp. */
     std::vector<Subject> subjects;      /**< Subjects in the project. */
     std::vector<PipelineNode> pipeline; /**< Processing pipeline nodes. */
+    std::vector<EngineSetup> setups;    /**< Engine setups (streaming graphs to run), stored under "setups"; since 3.0.0. */
     JSONObject extras;                  /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The project as a JSON object, dates as ISO 8601 text. */

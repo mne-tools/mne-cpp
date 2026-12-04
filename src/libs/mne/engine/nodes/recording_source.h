@@ -116,6 +116,20 @@ public:
 
     //=========================================================================================================
     /**
+     * Reads the next @p count samples; never waits. This is how the recording follows the reference source of a
+     * graph with several sources.
+     *
+     * @param[in] count     Samples to read, at most the prepared block length.
+     * @param[in] timeout   Unused.
+     *
+     * @return Nothing, or EndOfStream after the last sample, NotPrepared, InvalidParameter or Source.
+     *
+     * @since 3.0.0
+     */
+    BlockResult acquire_samples(Eigen::Index count, std::chrono::nanoseconds timeout) noexcept override;
+
+    //=========================================================================================================
+    /**
      * Copies the block read by acquire() to the output.
      *
      * @param[in] inputs    None.

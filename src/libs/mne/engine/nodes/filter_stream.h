@@ -98,6 +98,25 @@ public:
      */
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
+    /** @return The channels: each is copied and filtered on its own, so a team can split them. @since 3.0.0 */
+    [[nodiscard]] Eigen::Index partition_units() const noexcept override;
+
+    //=========================================================================================================
+    /**
+     * Copies and filters the channels [@p first, @p end) of one block, as process() does for all of them.
+     *
+     * @param[in] inputs    One block.
+     * @param[in] outputs   One block of the same shape.
+     * @param[in] first     First channel.
+     * @param[in] end       One past the last channel.
+     *
+     * @return Nothing, or NotPrepared / ShapeMismatch.
+     *
+     * @since 3.0.0
+     */
+    BlockResult process_partition(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs, Eigen::Index first,
+                                  Eigen::Index end) noexcept MNE_NONBLOCKING override;
+
     /** Clears the state of every section. */
     void reset() noexcept override;
 

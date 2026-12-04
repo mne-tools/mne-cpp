@@ -9,9 +9,20 @@
  * @date     December 2026
  * @brief    NodeGraph, a graph of nodes built in code or from an MNA graph, and CompiledGraph, its fixed schedule.
  *
- * Compiling validates the graph (every input connected once, exactly one source, no cycle), orders it, prepares
- * every node for its inputs and allocates one buffer per output port for the longest block. Running a block is
- * then a loop over the schedule: no allocation, no lock, no lookup.
+ * Compiling validates the graph (every input connected once, at least one source, no cycle, every node fed by one
+ * source), orders it, prepares every node for its inputs and allocates one buffer per output port for the longest
+ * block. Running a block is then a walk over the schedule: no allocation, no lock, no lookup.
+ *
+ * With a thread pool, nodes that do not depend on each other run at the same time on a fixed number of lanes,
+ * scheduled by their dependencies with one barrier per block, and a node that declares partition_units() runs on
+ * a team of threads with fixed partitions. Each node computes what it computes on one thread, so the results are
+ * bit-identical to the sequential schedule.
+ *
+ * Several sources: the reference source (the first one added, or CompileOptions::reference) forms the blocks;
+ * every other source delivers, per block, its samples in the time span of the reference's block: exactly by their
+ * clocks (map_range_exact() of mne_acq) when both are phase-locked in one clock domain, else nominally (samples 0
+ * at the same instant, nominal rates). Blocks of different sources have different lengths, so every node reads
+ * from the nodes of one source only.
  */
 
 #ifndef ENGINE_COMPILED_GRAPH_H
@@ -23,7 +34,9 @@
 
 #include "engine_error.h"
 #include "engine_global.h"
+#include "execution_event.h"
 #include "node.h"
+#include "node_policy.h"
 #include <mne/base/json.h>
 #include <mne/base/realtime.h>
 #include <mne/base/string_utils.h>
@@ -39,8 +52,10 @@
 //=============================================================================================================
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -53,6 +68,7 @@ namespace mne
 {
 
 class CompiledGraph;
+class ThreadPool;
 
 //=============================================================================================================
 /**
@@ -128,6 +144,39 @@ public:
     /** @return The connections in the order they were made. */
     [[nodiscard]] const std::vector<Edge>& edges() const;
 
+    //=========================================================================================================
+    /**
+     * Sets how the executor treats a node: its degradation level, whether it is essential, its watchdog budget,
+     * its hang timeout, whether it is isolated.
+     *
+     * @param[in] id       Id of a node of this graph; nothing happens if there is none.
+     * @param[in] policy   The policy.
+     *
+     * @return The graph, to chain further calls.
+     *
+     * @since 3.0.0
+     */
+    NodeGraph& set_policy(std::string_view id, NodePolicy policy);
+
+    /** @param[in] id   A node id. @return Its policy; the default if it has none or there is no such node. @since 3.0.0 */
+    [[nodiscard]] NodePolicy policy(std::string_view id) const;
+
+    //=========================================================================================================
+    /**
+     * Declares the clock of a source, e.g. when devices are wired to one clock; it replaces SourceNode::clock().
+     *
+     * @param[in] id      Id of a source of this graph; nothing happens if there is none.
+     * @param[in] clock   The clock.
+     *
+     * @return The graph, to chain further calls.
+     *
+     * @since 3.0.0
+     */
+    NodeGraph& set_clock(std::string_view id, SourceClock clock);
+
+    /** @param[in] id   A node id. @return The declared clock, or nullopt if none was declared. @since 3.0.0 */
+    [[nodiscard]] std::optional<SourceClock> clock(std::string_view id) const;
+
 private:
     struct Entry
     {
@@ -135,6 +184,8 @@ private:
         std::shared_ptr<Node> node;
         JSONObject attributes;
         std::string type;
+        NodePolicy policy{};
+        std::optional<SourceClock> clock{};
     };
 
     std::vector<Entry> m_nodes;
@@ -151,21 +202,48 @@ private:
  */
 struct CompileOptions
 {
-    Eigen::Index block_size = 100;          /**< Most samples per block; every buffer is allocated for it. */
+    Eigen::Index block_size = 100;          /**< Most samples per block of the reference source; every buffer is allocated for it. */
     const CompiledGraph* running = nullptr; /**< A graph that runs now: its nodes must not be prepared again. */
+    std::shared_ptr<ThreadPool> pool{};     /**< Runs independent nodes at the same time and partitioned nodes on teams; null: everything on the calling thread. */
+    std::size_t lanes = 0;                  /**< Most nodes at the same time; 0: as many as the graph has side by side, at most the pool's threads + 1; 1: in order. */
+    std::size_t team_size = 0;              /**< Partitions of a node that declares partition_units(); 0: the pool's threads + 1; 1: no teams. */
+    std::string reference{};                /**< Id of the source that forms the blocks; empty: the first source added. */
+};
+
+//=============================================================================================================
+/**
+ * @brief What a source delivered since its graph was compiled.
+ *
+ * @snippet ex_engine_setup/main.cpp engine_setup_run
+ *
+ * @since 3.0.0
+ */
+struct SourceStats
+{
+    std::uint64_t blocks = 0;    /**< Blocks in which it delivered samples. */
+    std::uint64_t samples = 0;   /**< Samples it delivered. */
+    std::uint64_t empty = 0;     /**< Blocks without samples of it: its span was empty, it timed out, failed or ended. */
+    std::uint64_t discarded = 0; /**< Samples before the span of the first block, read and dropped. */
+    std::uint64_t errors = 0;    /**< Waits for its samples that failed. */
+    bool exact = false;          /**< Aligned to the reference by clock (map_range_exact()), not nominally. */
 };
 
 //=============================================================================================================
 /**
  * A validated, ordered graph whose nodes are prepared and whose buffers are allocated: one buffer per output
- * port, as long as the longest block. acquire() waits for the next block of the source and process() runs it
- * through every node in order. A node that fails a block has its outputs zeroed and its error counted; the other
- * nodes go on.
+ * port, as long as the longest block of its source. acquire() waits for the next block of the sources and
+ * process() runs it through every node, in order or, with a thread pool, on lanes by their dependencies. A node
+ * that fails a block has its outputs zeroed and its error counted; the other nodes go on.
  *
  * A node that is already prepared for the same inputs and block length (because it runs in another compiled
  * graph) is not prepared again, so it keeps its state: this is how BlockExecutor::swap() carries state over.
  * Preparing a node again while another graph runs it would race with its process(); with CompileOptions::running
  * set to that graph, compile() refuses instead.
+ *
+ * Degradation and watchdog (NodePolicy): degrade() and recover() step through the degradation levels of the nodes,
+ * the BlockExecutor calls them when blocks exceed their budget; process() times every node with a budget and
+ * bypasses or stops a node that overruns repeatedly; check_hangs(), on the control side, reports nodes that hang.
+ * Everything is reported as an ExecutionEvent through a lock-free ring (take_events()).
  *
  * @brief A graph compiled into a fixed schedule with preallocated buffers; runs one block per process().
  *
@@ -178,41 +256,57 @@ class ENGINESHARED_EXPORT CompiledGraph
 public:
     //=========================================================================================================
     /**
-     * Validates, orders and prepares a graph and allocates its buffers.
+     * Validates, orders and prepares a graph and allocates its buffers, lanes, teams and isolated threads.
      *
      * @param[in] graph     The graph.
-     * @param[in] options   Block length.
+     * @param[in] options   Block length, thread pool, reference source.
      *
-     * @return The compiled graph, or InvalidGraph (structure, or a node of options.running that would have to be
-     *         prepared again), InvalidParameter (block length) or the error of a node's prepare(), with the node's id
-     *         in the message.
+     * @return The compiled graph, or InvalidGraph (structure; a node fed by two sources; a source or essential
+     *         node that would be degraded; an isolated node that is read from; a node of options.running that would
+     *         have to be prepared again), InvalidParameter (block length) or the error of a node's prepare(), with
+     *         the node's id in the message.
      */
     [[nodiscard]] static EngineExpected<std::shared_ptr<CompiledGraph>> compile(const NodeGraph& graph, const CompileOptions& options = {});
 
+    /** Stops the threads of isolated nodes; one that does not return within 200 ms is left to finish on its own. */
     ~CompiledGraph();
     CompiledGraph(const CompiledGraph&) = delete;
     CompiledGraph& operator=(const CompiledGraph&) = delete;
 
     //=========================================================================================================
     /**
-     * Makes the source's next block ready: waits for it (a stream) or reads it (a recording).
+     * Makes the next block ready: waits for the reference source's block (a stream) or reads it (a recording),
+     * then lets every other source deliver its samples in the time span of that block.
      *
-     * @param[in] timeout   Longest wait.
+     * @param[in] timeout   Longest wait, per source.
      *
-     * @return Nothing when a block is ready, else Timeout, EndOfStream or Source.
+     * @return Nothing when a block of the reference source is ready, else its Timeout, EndOfStream or Source. Other
+     *         sources without samples leave their nodes out of the block (SourceStats::empty).
      */
     BlockResult acquire(std::chrono::nanoseconds timeout) noexcept;
 
     //=========================================================================================================
     /**
-     * Runs the block acquire() made ready through every node in order. Allocates nothing.
+     * Runs the block acquire() made ready through every node, in order or on lanes. Allocates nothing.
      *
-     * @return Nothing, or the code of the first node that failed; every node ran.
+     * @return Nothing, or the code of the first node in order() that failed; every node ran.
      */
     BlockResult process() noexcept MNE_NONBLOCKING;
 
-    /** @return The source node. */
+    /** @return The reference source. */
     [[nodiscard]] SourceNode& source() const noexcept;
+
+    /** @return The ids of the sources, the reference source first. @since 3.0.0 */
+    [[nodiscard]] const StringList& source_ids() const noexcept;
+
+    /** @param[in] other   Another graph. @return Whether both read from the same source nodes with the same reference. @since 3.0.0 */
+    [[nodiscard]] bool same_sources(const CompiledGraph& other) const noexcept;
+
+    /** @param[in] id   A source id. @return What it delivered; empty if there is no such source. @since 3.0.0 */
+    [[nodiscard]] SourceStats source_stats(std::string_view id) const;
+
+    /** @return Samples all sources lost before the engine could take them (SourceNode::lost_samples()). @since 3.0.0 */
+    [[nodiscard]] std::uint64_t lost_samples() const noexcept;
 
     /** @param[in] id   A node id. @return The node, or nullptr if there is none. */
     [[nodiscard]] std::shared_ptr<Node> node(std::string_view id) const;
@@ -230,14 +324,23 @@ public:
     /** @param[in] id   A node id. @return The NodeRegistry type it was created as; empty if there is none. */
     [[nodiscard]] std::string type(std::string_view id) const;
 
-    /** @return The node ids in the order they run; the source first. */
+    /** @param[in] id   A node id. @return Its policy; the default if there is no such node. @since 3.0.0 */
+    [[nodiscard]] NodePolicy policy(std::string_view id) const;
+
+    /** @return The node ids in the order they run without a pool: every node after the nodes it reads from. */
     [[nodiscard]] const StringList& order() const noexcept;
 
-    /** @return Most samples per block. */
+    /** @return Most samples per block of the reference source. */
     [[nodiscard]] Eigen::Index block_size() const noexcept;
 
     /** @return Whether the process() of every node allocates nothing (NodeSpec::allocation_free). */
     [[nodiscard]] bool allocation_free() const noexcept;
+
+    /** @return Nodes that run at the same time at most; 1 when they run in order. @since 3.0.0 */
+    [[nodiscard]] std::size_t lanes() const noexcept;
+
+    /** @param[in] id   A node id. @return Partitions it runs in on a team; 1 when it runs on one thread. @since 3.0.0 */
+    [[nodiscard]] std::size_t team(std::string_view id) const;
 
     //=========================================================================================================
     /**
@@ -253,38 +356,99 @@ public:
      * @param[in] id     A node id.
      * @param[in] port   One of its output ports; empty for its only one.
      *
-     * @return The port's last block; empty if there is no such port or no block ran yet. Read it on the thread
-     *         that runs the graph.
+     * @return The port's last block; empty if there is no such port or its source delivered no block yet. Read it
+     *         while the graph does not run, or on the thread that runs it without a pool.
      */
     [[nodiscard]] BlockView output(std::string_view id, std::string_view port = {}) const;
 
     /** @param[in] id   A node id. @return Blocks the node failed. */
     [[nodiscard]] std::uint64_t errors(std::string_view id) const;
 
+    /** @param[in] id   A node id. @return Its calls, errors, overruns and times, and how it runs now; thread-safe. @since 3.0.0 */
+    [[nodiscard]] NodeStats node_stats(std::string_view id) const;
+
     /** @return Blocks processed. */
     [[nodiscard]] std::uint64_t blocks() const noexcept;
+
+    //=========================================================================================================
+    /**
+     * Degrades the graph one step: the nodes of the next degradation level, and every node that reads from them,
+     * are skipped or decimated from the next block on. Call it between blocks on the thread that runs the graph.
+     *
+     * @return The degradation step now; unchanged when every level is degraded already.
+     *
+     * @since 3.0.0
+     */
+    int degrade() noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * Takes back the last degradation step. Call it between blocks on the thread that runs the graph.
+     *
+     * @return The degradation step now; 0 when nothing is degraded.
+     *
+     * @since 3.0.0
+     */
+    int recover() noexcept MNE_NONBLOCKING;
+
+    /** @return The degradation step: 0 for none, up to degradation_steps(). @since 3.0.0 */
+    [[nodiscard]] int degradation() const noexcept;
+
+    /** @return The distinct degradation levels of the nodes, the steps degrade() can take. @since 3.0.0 */
+    [[nodiscard]] int degradation_steps() const noexcept;
+
+    //=========================================================================================================
+    /**
+     * Control side: reports every node with a hang timeout that has been in process() for longer, once per call,
+     * and bypasses or stops it as its policy says (it no longer runs once it returns). Thread-safe; the
+     * BlockExecutor calls it from its watchdog thread.
+     *
+     * @param[in] now   The time to compare with.
+     *
+     * @return Hangs found by this call.
+     *
+     * @since 3.0.0
+     */
+    std::size_t check_hangs(std::chrono::steady_clock::time_point now) noexcept;
+
+    /** @return Whether a node has a hang timeout, so check_hangs() needs to be called. @since 3.0.0 */
+    [[nodiscard]] bool watched() const noexcept;
+
+    /** @return The events since the last call, oldest first; one reader at a time. @since 3.0.0 */
+    [[nodiscard]] std::vector<ExecutionEvent> take_events();
+
+    /** @return Events lost because the ring was full. @since 3.0.0 */
+    [[nodiscard]] std::uint64_t lost_events() const noexcept;
 
 private:
     struct Step;
     struct Buffer;
+    struct SourceState;
+    struct Runtime;
 
     CompiledGraph();
 
     [[nodiscard]] std::size_t index_of(std::string_view id) const;
     [[nodiscard]] int buffer_of(std::string_view id, std::string_view port) const;
+    void follow(std::size_t index, std::uint64_t first, std::uint64_t end, std::chrono::nanoseconds timeout) noexcept;
+    void run_lane() noexcept MNE_NONBLOCKING;
+    void run_step(std::size_t k) noexcept MNE_NONBLOCKING;
+    [[nodiscard]] BlockResult run_team(std::size_t k) noexcept MNE_NONBLOCKING;
+    void post_isolated(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
+    [[nodiscard]] bool degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING;
 
-    StringList m_order;                         /**< Node ids in the order they run. */
+    StringList m_order;                         /**< Node ids in the order they run without a pool. */
     std::vector<std::shared_ptr<Node>> m_nodes; /**< Nodes in that order. */
     std::vector<JSONObject> m_attributes;       /**< Their attributes. */
     StringList m_types;                         /**< Their NodeRegistry types. */
-    std::vector<Step> m_steps;                  /**< Per node: its buffers and preallocated views. */
+    StringList m_sourceIds;                     /**< Ids of the sources, the reference first. */
+    std::unique_ptr<Step[]> m_steps;            /**< Per node: buffers, views, dependencies, policy, run-time state. */
     std::vector<Buffer> m_buffers;              /**< One per output port. */
-    std::shared_ptr<SourceNode> m_source;       /**< The source, m_nodes.front(). */
-    Eigen::Index m_blockSize = 0;               /**< Most samples per block. */
+    std::unique_ptr<SourceState[]> m_sources;   /**< Per source, the reference first. */
+    std::unique_ptr<Runtime> m_runtime;         /**< Pool, lanes, degradation, events, counters. */
+    std::shared_ptr<SourceNode> m_source;       /**< The reference source. */
+    Eigen::Index m_blockSize = 0;               /**< Most samples per block of the reference source. */
     bool m_allocationFree = true;               /**< Every node allocates nothing per block. */
-    std::uint64_t m_blocks = 0;                 /**< Blocks processed. */
-    std::uint64_t m_lastFirstSample = 0;        /**< First sample of the last block. */
-    Eigen::Index m_lastSamples = 0;             /**< Samples of the last block. */
 };
 
 } // namespace mne

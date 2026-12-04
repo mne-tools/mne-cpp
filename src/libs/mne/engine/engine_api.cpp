@@ -19,11 +19,15 @@
 #include "graph_executor.h"
 #include "node_registry.h"
 #include "operation_registry.h"
+#include <mne/acq/stream_timebase.h>
+#include <mne/base/thread_pool.h>
 #include <mne/core/covariance.h>
 #include <mne/core/evoked.h>
 #include <mne/core/evoked_set.h>
 #include <mne/core/info.h>
+#include <mne/mna/mna_file.h>
 #include <mne/mna/pipeline_graph.h>
+#include <mne/mna/project.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -36,6 +40,8 @@
 //=============================================================================================================
 
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <exception>
 #include <format>
 #include <typeinfo>
@@ -79,7 +85,30 @@ void describe_info(JSONObject& summary, const Info& info)
 } // namespace
 
 //=============================================================================================================
-// DEFINE MEMBER METHODS
+// DEFINE MEMBER METHODS CompiledSetup
+//=============================================================================================================
+
+BlockView CompiledSetup::output(std::string_view output_name) const
+{
+    const auto it = std::ranges::find(outputs, output_name, &SetupOutput::name);
+    if (it == outputs.end() || !graph) {
+        return {};
+    }
+    return graph->output(it->node, it->port);
+}
+
+//=============================================================================================================
+
+EngineExpected<RunStats> CompiledSetup::run() const
+{
+    if (!graph) {
+        return engine_error(EngineErrorCode::InvalidGraph, "the setup has no compiled graph");
+    }
+    return BlockExecutor(graph).run(run_options);
+}
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS Engine
 //=============================================================================================================
 
 Engine::Engine()
@@ -316,4 +345,114 @@ const OperationRegistry& Engine::operations() const
 const NodeRegistry& Engine::nodes() const
 {
     return m_nodes;
+}
+
+//=============================================================================================================
+
+EngineExpected<CompiledSetup> Engine::load_setup(const EngineSetup& setup, const CompiledGraph* running) const
+{
+    const SetupExecution& execution = setup.execution;
+    if (execution.block_size <= 0 || execution.threads < 0 || execution.lanes < 0 || execution.team_size < 0 || execution.block_budget_us < 0.0 ||
+        execution.overload_blocks < 1 || execution.recovery_blocks < 1 || execution.timeout_ms < 0.0 || execution.max_blocks < 0) {
+        return engine_error(EngineErrorCode::InvalidParameter, std::format("setup '{}': an execution setting is out of range", setup.name));
+    }
+
+    // The sources become source nodes in front of the graph
+    PipelineGraph graph;
+    std::string reference;
+    for (const SetupSource& source : setup.sources) {
+        if (graph.has_node(source.id) || setup.graph.has_node(source.id)) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("setup '{}': node id '{}' is used twice", setup.name, source.id));
+        }
+        if (source.reference) {
+            if (!reference.empty()) {
+                return engine_error(EngineErrorCode::InvalidGraph, std::format("setup '{}': '{}' and '{}' are both the reference", setup.name, reference, source.id));
+            }
+            reference = source.id;
+        }
+        PipelineNode node;
+        node.id = source.id;
+        node.op_type = source.type;
+        node.attributes = source.attributes;
+        node.exec_mode = ExecutionMode::Stream;
+        PipelinePort out;
+        out.name = "out";
+        out.direction = PortDirection::Output;
+        out.data_kind = PortDataKind::RealTimeStream;
+        node.outputs.push_back(std::move(out));
+        graph.add_node(std::move(node));
+    }
+    for (const PipelineNode& node : setup.graph.nodes()) {
+        graph.add_node(node);
+    }
+    graph.graph_inputs = setup.graph.graph_inputs;
+    graph.graph_outputs = setup.graph.graph_outputs;
+    graph.param_tree = setup.graph.param_tree;
+
+    auto instantiated = GraphExecutor::instantiate_stream(graph, running, m_nodes);
+    if (!instantiated) {
+        return engine_error(instantiated.error().code, std::format("setup '{}': {}", setup.name, instantiated.error().message));
+    }
+    NodeGraph& nodes = *instantiated;
+    for (const std::string& id : setup.policies.keys()) {
+        if (!nodes.node(id)) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("setup '{}': a policy names the unknown node '{}'", setup.name, id));
+        }
+        auto policy = node_policy_from_json(setup.policies[id].to_object());
+        if (!policy) {
+            return engine_error(policy.error().code, std::format("setup '{}', node '{}': {}", setup.name, id, policy.error().message));
+        }
+        nodes.set_policy(id, *policy);
+    }
+    for (const SetupSource& source : setup.sources) {
+        if (!source.clock_domain.empty()) {
+            nodes.set_clock(source.id, SourceClock{.domain = clock_domain_id(source.clock_domain), .ticks_per_second = source.ticks_per_second, .ticks_per_sample = source.ticks_per_sample, .origin_tick = source.origin_tick, .phase_locked = true});
+        }
+    }
+
+    CompileOptions options;
+    options.block_size = static_cast<Eigen::Index>(execution.block_size);
+    options.running = running;
+    options.reference = reference;
+    if (execution.parallel) {
+        options.pool = execution.threads > 0 ? std::make_shared<ThreadPool>(static_cast<std::size_t>(execution.threads))
+                                             : std::shared_ptr<ThreadPool>(std::shared_ptr<ThreadPool>(), &ThreadPool::global());
+        options.lanes = static_cast<std::size_t>(execution.lanes);
+        options.team_size = static_cast<std::size_t>(execution.team_size);
+    }
+    auto compiled = CompiledGraph::compile(nodes, options);
+    if (!compiled) {
+        return engine_error(compiled.error().code, std::format("setup '{}': {}", setup.name, compiled.error().message));
+    }
+    for (const SetupOutput& output : setup.outputs) {
+        if (!(*compiled)->node(output.node)) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("setup '{}': output '{}' names the unknown node '{}'", setup.name, output.name, output.node));
+        }
+    }
+
+    CompiledSetup result;
+    result.name = setup.name;
+    result.graph = std::move(*compiled);
+    result.outputs = setup.outputs;
+    result.run_options.timeout = std::chrono::nanoseconds(std::llround(execution.timeout_ms * 1e6));
+    result.run_options.max_blocks = static_cast<std::uint64_t>(execution.max_blocks);
+    result.run_options.block_budget = std::chrono::nanoseconds(std::llround(execution.block_budget_us * 1e3));
+    result.run_options.overload_blocks = static_cast<std::uint32_t>(execution.overload_blocks);
+    result.run_options.recovery_blocks = static_cast<std::uint32_t>(execution.recovery_blocks);
+    return result;
+}
+
+//=============================================================================================================
+
+EngineExpected<CompiledSetup> Engine::load_setup(const std::filesystem::path& file, std::string_view name) const
+{
+    auto project = MnaFile::read(file);
+    if (!project) {
+        return engine_error(EngineErrorCode::Source, std::format("cannot read {}: {}", file.string(), project.error().what()));
+    }
+    const auto it = name.empty() ? project->setups.begin() : std::ranges::find(project->setups, name, &EngineSetup::name);
+    if (it == project->setups.end()) {
+        return engine_error(EngineErrorCode::UnknownData, name.empty() ? std::format("{} holds no setup", file.string()) : std::format("{} holds no setup named '{}'", file.string(), name));
+    }
+    return load_setup(*it, nullptr);
 }

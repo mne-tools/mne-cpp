@@ -160,9 +160,19 @@ EngineExpected<std::vector<SignalInfo>> StreamSource::prepare(std::span<const Si
 
 BlockResult StreamSource::acquire(std::chrono::nanoseconds timeout) noexcept
 {
+    return acquire_samples(m_impl->blockSize, timeout);
+}
+
+//=============================================================================================================
+
+BlockResult StreamSource::acquire_samples(Index count, std::chrono::nanoseconds timeout) noexcept
+{
     Impl& d = *m_impl;
     if (!d.reader || d.blockSize <= 0) {
         return std::unexpected(EngineErrorCode::NotPrepared);
+    }
+    if (count < 1 || count > d.blockSize) {
+        return std::unexpected(EngineErrorCode::InvalidParameter);
     }
     if (d.holding) {
         static_cast<void>(d.reader->release(d.view));
@@ -174,7 +184,7 @@ BlockResult StreamSource::acquire(std::chrono::nanoseconds timeout) noexcept
         }
         d.started = true;
     }
-    const auto samples = static_cast<std::size_t>(d.blockSize);
+    const auto samples = static_cast<std::size_t>(count);
     auto view = d.reader->acquire(samples, timeout, samples);
     if (!view) {
         switch (view.error().code()) {
