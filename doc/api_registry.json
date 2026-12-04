@@ -10084,6 +10084,510 @@
       "example_exempt_reason": "Display pre-processing of the real-time raw view; driven by viz::qt::RtFiffRawViewModel and exercised by test_engine_raw_display_buffer, it has no standalone use without a real-time host."
     },
     {
+      "name": "Engine",
+      "module": "engine",
+      "header": "engine/engine_api.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_api",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_api"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 40,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "DataHandle",
+      "module": "engine",
+      "header": "engine/engine_api.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_api",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_api"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 41,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CommandInvocation",
+      "module": "engine",
+      "header": "engine/engine_api.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_api",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_api"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 42,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CommandResult",
+      "module": "engine",
+      "header": "engine/engine_api.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_api",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_api"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 43,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "EngineError",
+      "module": "engine",
+      "header": "engine/engine_error.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_node"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 44,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "Node",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_node"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 45,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "NodeSpec",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_node"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 46,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SignalInfo",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_node"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 47,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SourceNode",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 48,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "NodeGraph",
+      "module": "engine",
+      "header": "engine/compiled_graph.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 49,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CompileOptions",
+      "module": "engine",
+      "header": "engine/compiled_graph.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 50,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CompiledGraph",
+      "module": "engine",
+      "header": "engine/compiled_graph.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 51,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "BlockExecutor",
+      "module": "engine",
+      "header": "engine/block_executor.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 52,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "RunOptions",
+      "module": "engine",
+      "header": "engine/block_executor.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 53,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "RunStats",
+      "module": "engine",
+      "header": "engine/block_executor.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 54,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "NodeRegistry",
+      "module": "engine",
+      "header": "engine/node_registry.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_api",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_mna"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 55,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "StreamSource",
+      "module": "engine",
+      "header": "engine/nodes/stream_source.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 56,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "RecordingSource",
+      "module": "engine",
+      "header": "engine/nodes/recording_source.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 57,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "FilterStream",
+      "module": "engine",
+      "header": "engine/nodes/filter_stream.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_graph"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 58,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "BlockView",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_node"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 59,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "BlockWriteView",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_executor",
+      "example": "ex_engine",
+      "example_snippet": [
+        "ex_engine/main.cpp#engine_node"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 60,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
       "name": "ThreadPolicy",
       "module": "acq",
       "header": "acq/thread_policy.h",
@@ -17874,6 +18378,19 @@
         ],
         "level": "intermediate",
         "library": "viz"
+      },
+      "ex_engine": {
+        "title": "Run one graph offline and in real time",
+        "tasks": [
+          "real-time",
+          "infrastructure"
+        ],
+        "modalities": [
+          "meg",
+          "eeg"
+        ],
+        "level": "intermediate",
+        "library": "engine"
       }
     }
   }

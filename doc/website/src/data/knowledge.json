@@ -826,6 +826,32 @@
       ]
     },
     {
+      "name": "ex_engine",
+      "title": "Run one graph offline and in real time",
+      "brief": "The engine: one replay -> filter -> average graph, offline and in real time, swapped while it runs",
+      "url": "/docs/examples/engine/ex_engine/",
+      "library": "engine",
+      "libraries": [
+        "viz",
+        "engine",
+        "dsp",
+        "mna",
+        "io",
+        "core",
+        "base"
+      ],
+      "tasks": [
+        "real-time",
+        "infrastructure"
+      ],
+      "modalities": [
+        "meg",
+        "eeg"
+      ],
+      "level": "intermediate",
+      "topics": []
+    },
+    {
       "name": "ex_evoked_grad_amp",
       "title": "Tangential amplitude of planar gradiometers",
       "brief": "Compute tangential gradient amplitudes from planar gradiometer data",
