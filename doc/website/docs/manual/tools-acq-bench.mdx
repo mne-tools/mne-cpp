@@ -17,11 +17,15 @@ With `--soak` it runs acquisition sources instead: each source is opened by its 
 sample it delivers is checked. This is the acquisition integrity check of the release (gate G10): sources run for
 ten minutes each in CI with no lost sample, and a gap dropped on purpose must be reported with its exact size.
 
+With `--latency` it measures the engine instead: the amplifier-to-output latency of a replay -> filter -> trigger
+graph, with the output recorded back on the device's clock, and the time of every node and block (gate G16).
+
 ## Usage
 
 ```bash
 mne_acq_bench [--quick] [--repeats n] [--paced-seconds s] [--rows prefixes] [--json file]
 mne_acq_bench --soak <sources> [--paced-seconds s] [--soak-gap n] [--soak-min-rate fraction] [--fiff file] [--json file]
+mne_acq_bench --latency synthetic [--paced-seconds s] [--json file]
 ```
 
 ## Options
@@ -30,13 +34,14 @@ mne_acq_bench --soak <sources> [--paced-seconds s] [--soak-gap n] [--soak-min-ra
 |---|---|
 | `--quick` | Short runs (about 10 s), for CI regression checks; soak runs last 2 s instead of 10 s |
 | `--repeats <n>` | Runs per measurement (default 3); every value is the best of them |
-| `--paced-seconds <s>` | Duration of each paced run and of each soak run (default 10, or 2 with `--quick`), e.g. 600 for a 10-minute soak |
+| `--json <file>` | Also write the results as JSON |
+| `--paced-seconds <s>` | Duration of each paced run, of each soak run and of a latency run (default 10, or 2 with `--quick`), e.g. 600 for a 10-minute soak |
 | `--rows <prefixes>` | Measure only the rows whose names start with one of these comma-separated prefixes, e.g. `paced_,decode_int16` |
 | `--soak <sources>` | Soak runs instead of the rows: `synthetic`, `fiff`, `lsl`, comma-separated, or `all` |
 | `--soak-gap <n>` | With `--soak`: drop `n` samples on purpose in every run and check that exactly they are reported |
 | `--soak-min-rate <fraction>` | With `--soak`: least committed samples per second, as a fraction of the nominal rate (default 0.98); 0 turns the rate check off, e.g. for runs of a few seconds on a shared test runner |
 | `--fiff <file>` | Raw FIFF file that the `fiff` soak replays in a loop |
-| `--json <file>` | Also write the results as JSON |
+| `--latency <source>` | Engine latency instead of the rows: runs replay -> filter -> trigger on the source (`synthetic`, whose trigger output is recorded back) for `--paced-seconds`; needs a build with `mne_engine` |
 | `-h, --help` | Displays help |
 | `-v, --version` | Displays the version |
 
@@ -82,12 +87,38 @@ The exit code is 1 if any run fails. The JSON report (`"mode": "soak"`) has one 
 `lost` (missing from the sequence), `reported`, `unreported`, `upstream`, `gaps` (discontinuities), `index_skipped`,
 `requested_gap`, `injected`, `mismatched`, `overruns`, `passed` and the `violations`.
 
+## Latency Runs
+
+`--latency synthetic` opens `synthetic://?eeg=8&sfreq=5000&block=10&interval=0.05&seed=1&trigger_out=1`, a seeded
+oddball session paced in real time with a trial every 50 ms, whose output stream `trigger_out` is recorded back in
+the input stream `trigger_out_capture` at the sample index at which the device emitted it. The engine runs
+`StreamSource` -> `FilterStream` -> `TriggerOutput` on the device's EEG stream in blocks of 10 samples (2 ms): every
+trial trigger on STI 014, which the filter passes unchanged, makes the trigger node write a pulse of five samples at
+the earliest sample the device still takes. Like a device with an output FIFO of one block, `synthetic://` takes the
+output of the next block's period before it hands over a block, so a pulse lands one to two blocks after its trigger
+at the earliest.
+
+The latency of a trial is the sample of its captured pulse minus the sample of its trigger, both on the device's
+clock. Each pulse belongs to the latest trigger before it that has no pulse yet; a trigger without a pulse is
+`missed` (its pulse could not be written in time, or was committed after the device had passed its first sample),
+a pulse without a trigger of its own is `spurious`. The graph is compiled with `CompileOptions::timing`: every node
+and block is timed on the cycle counter, and each node has a budget of a quarter of the block period in its
+`NodePolicy`, the run a block budget of half of it.
+
+The report (`"mode": "latency"`) has `end_to_end`, `graph` (per block) and `nodes` (`source`, `filter`, `trigger`,
+with `budget_us`, `calls` and `overruns`), each with `count`, `min_us`, `p50_us`, `p99_us`, `p999_us`, `max_us` and
+`mean_us`; the counts `triggers`, `pulses`, `matched`, `missed`, `spurious`, `missed_percent`, `spurious_percent`,
+`late_writes`, `late_commits`, `blocks`, `overloads`, `lost_samples` and `lost_timings`; and `passed` with the
+`violations`. A run fails (exit code 1) only when nothing was paired or a sample was lost: deadline misses are
+counted, and `scripts/quality/check_latency_budget.py` gates them and the percentiles against
+`scripts/quality/latency_budget_policy.json` in CI.
+
 ## Exit Codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Usage error, a stream run that lost, corrupted or did not deliver samples, a failed soak run, or the JSON report could not be written |
+| 1 | Usage error, a stream run that lost, corrupted or did not deliver samples, a failed soak run, a latency run that paired no pulse or lost a sample, or the JSON report could not be written |
 
 ## Examples
 
@@ -104,6 +135,13 @@ mne_acq_bench --soak all --paced-seconds 600 \
   --fiff resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif --json soak.json
 mne_acq_bench --soak all --soak-gap 1000 --paced-seconds 30 \
   --fiff resources/data/mne-cpp-test-data/MEG/sample/sample_audvis_trunc_raw.fif --json soak-gap.json
+```
+
+The latency of replay -> filter -> trigger for two minutes and its budget check, as CI runs it:
+
+```bash
+mne_acq_bench --latency synthetic --paced-seconds 120 --json acq-latency.json
+python3 scripts/quality/check_latency_budget.py --report acq-latency.json --check
 ```
 
 ## See Also
