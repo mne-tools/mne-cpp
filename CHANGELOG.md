@@ -1450,6 +1450,65 @@ reaction, the automatic resume, the amplitude clamp, and the round trip of the p
 `ex_engine` shows a listed and an application-refused model-to-stimulation graph and clamped neurofeedback that goes
 silent when its decoder loses confidence.
 
+### End-to-end latency: outputs recorded back, per-node timing, a budget ratchet in CI (T14.1)
+
+Outputs are recorded back as channels. `mne::OutputCapture` (`<mne/acq/output_capture.h>`) plays an output stream
+for its device and records every sample it emits, the underrun fill included, into an input stream
+`<name>_capture` with the same channels, at the same sample index, together with the events pushed to the output
+(`OutputCaptureStats` counts played, filled, recorded and lost samples). A backend creates it while opening with
+`DeviceBackend::addCapturedOutputStream()` and calls `play()` on its device thread once per period, allocation-free
+and without waiting. `synthetic://` has a new parameter `trigger_out` (default 0): with `trigger_out=1` it adds the
+output stream `trigger_out` (one line `TRG OUT`, kind `TriggerOut`, at `sfreq`) and records it in
+`trigger_out_capture` on the clock of the EEG/MEG stream; like a device with an output FIFO of one block it takes the
+output of the next block's period before it hands over a block. The latency from an input sample to the output it
+caused is then the difference of two sample indices on one clock.
+
+Per-node timing from the cycle counter. `mne::CycleClock` (`<mne/base/cycle_clock.h>`) reads the processor's cycle
+counter (rdtsc on x86-64, `cntvct_el0` on 64-bit ARM, the steady clock elsewhere) inline, without a system call, and
+converts ticks to nanoseconds on the control side (`ns_per_tick()`, `to_nanoseconds()`). `mne::DurationHistogram`
+(`<mne/base/duration_histogram.h>`) records durations into log-linear buckets in fixed memory (30 KiB, every value
+within 1/128) and reports `DurationSummary`: count, min, p50, p99, p99.9, max and mean. A graph compiled with the new
+`CompileOptions::timing` times every node's `process()` and every block on the cycle counter; the thread that ran
+them writes the record into a single-producer ring of its own (one per lane, one per isolated node, one for the
+blocks), allocating nothing and taking no lock. `CompiledGraph::collect_timing()` drains the rings into a histogram
+per node and one for the blocks; the `BlockExecutor`'s watchdog thread calls it every `watchdog_period` and once at
+the end of a run, so `NodeStats::timing` and `CompiledGraph::block_timing()` give the percentiles of the run, and
+`lost_timings()` counts records a full ring dropped. The executor's block budget, the per-node watchdog and the
+deadline incident of an output to a person (T14.6) now share one measurement per call on the cycle counter; the
+steady clock is read only for nodes with a hang timeout. Budgets per node are declared in their `NodePolicy`
+(`budget`), as before.
+
+The new sink node `mne::TriggerOutput` (`<mne/engine/nodes/trigger_output.h>`, type `trigger_output`) watches one
+channel (by default the first stimulus channel) and, at every rise to its threshold, writes a pulse of
+`pulse_samples` samples and an event into an `mne_acq` output stream at the earliest sample the device still takes;
+`fired()` and `missed()` count the pulses written and those without space. A trigger line marks time for devices
+and reaches no person by itself, so its `NodeSpec::person_output` is `PersonOutput::None` and the safety rules for
+outputs to a person (T14.6) do not apply to it; a device that turns pulses into stimulation is driven by a node that
+declares `PersonOutput::Stimulation`. It is minimal on purpose, to be unified with the output sink of T14.5.
+
+`mne_acq_bench --latency synthetic` (in builds with `mne_engine`) runs the graph replay -> filter -> trigger on
+`synthetic://?trigger_out=1` (blocks of 10 samples at 5 kHz, a trial every 50 ms) paced in real time for
+`--paced-seconds`, pairs every captured pulse with its trigger on the device clock, and reports the
+amplifier-to-output latency as p50, p99 and p99.9, the time per block and per node with their budgets and overruns,
+and the deadline misses (`missed`, `spurious`, pulses not written in time or committed after the device had passed
+them); `--json` writes the report. The new `scripts/quality/check_latency_budget.py` checks a report against
+`scripts/quality/latency_budget_policy.json`: per platform, ceilings for the gated percentiles of the end-to-end
+latency, the block and each node with a headroom per group, the allowed share of missed and spurious pulses, and a
+minimum number of trials; `--update` only lowers ceilings. The AcqSoak job of the staging workflow runs the bench for
+two minutes on the synthetic leg and fails on a regression; the values are provisional (Darwin measured on an Apple
+M4 under heavy load from parallel builds, Linux generous until the first CI runs re-pin it). Measured there: p50
+3.19 ms (the block has to fill and the device's FIFO holds one block, so 2-4 ms is the floor of this setup), p99
+8.0-8.6 ms, p99.9 16-23 ms; filter 2.0-2.3 us at p50 and 10-11 us at p99 per 2 ms block; 1.5% of the pulses were
+committed too late under that load.
+
+Compiled graphs pass the function effect analysis of the Realtime job again, including the safety code of T14.6:
+the pool loops, the wake-up of an isolated node and the hang clock are explicit unchecked calls (they had made the
+job fail since T14.4b). The Realtime job also runs `test_base_timing`, `test_acq_output_capture` and
+`test_engine_latency` under RealtimeSanitizer.
+Tests: `test_base_timing`, `test_acq_output_capture`, `test_engine_latency`, `test_mne_acq_latency`, and
+`scripts/quality/tests/test_check_latency_budget.py`; `ex_base` shows `CycleClock` and `DurationHistogram`, `ex_engine`
+the `OutputCapture` and the closed loop with its timing and latency.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
