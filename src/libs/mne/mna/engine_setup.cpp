@@ -161,6 +161,9 @@ JSONObject EngineSetup::to_json() const
     json["policies"] = policies;
     json["outputs"] = detail::to_json_array(outputs);
     json["execution"] = execution.to_json();
+    if (!safety.empty()) {
+        json["safety"] = safety;
+    }
     return json;
 }
 
@@ -176,7 +179,8 @@ EngineSetup EngineSetup::from_json(const JSONObject& json)
     setup.policies = json["policies"].to_object();
     setup.outputs = detail::from_json_array<SetupOutput>(json["outputs"]);
     setup.execution = SetupExecution::from_json(json["execution"].to_object());
-    setup.extras = json.without({"name", "description", "sources", "graph", "policies", "outputs", "execution"});
+    setup.safety = json["safety"].to_object();
+    setup.extras = json.without({"name", "description", "sources", "graph", "policies", "outputs", "execution", "safety"});
     return setup;
 }
 

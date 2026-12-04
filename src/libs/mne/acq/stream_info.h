@@ -101,8 +101,8 @@ enum class StreamDirection : std::uint8_t
  */
 enum class UnderrunFill : std::uint8_t
 {
-    Zero = 0,    /**< Emit the zero raw value (safe default for stimulation and RF; required for outputs that reach a person). */
-    HoldLast = 1 /**< Repeat the last committed sample per channel (DC levels, trigger lines); never for outputs that reach a person (reaches_person()). */
+    Zero = 0,    /**< Emit the zero raw value (safe default for stimulation and RF, and the default for outputs that reach a person). */
+    HoldLast = 1 /**< Repeat the last committed sample per channel (DC levels, trigger lines); for outputs that reach a person (reaches_person()) only with StreamInfo::holdLastDeclared. */
 };
 
 //=============================================================================================================
@@ -281,6 +281,7 @@ struct StreamInfo
     std::vector<StreamChannelInfo> channels;                     /**< One entry per channel, in ring order; may be empty for event-only streams. */
     StreamSegmentation segmentation;                             /**< Continuous unless stated otherwise. */
     UnderrunFill underrunFill = UnderrunFill::Zero;              /**< Output streams: what the device emits on underrun. */
+    bool holdLastDeclared = false;                               /**< Output streams that reach a person: the application declares UnderrunFill::HoldLast explicitly; without it they underrun to zero. @since 3.0.0 */
     std::vector<SampleBitField> bitFields;                       /**< Digital lines packed into the top bits of channel words. */
     std::string clockDomain;                                     /**< Clock domain name, e.g. "spectrum:12345"; empty if free-running. */
     std::vector<std::string> eventLabels;                        /**< Optional names of StreamEvent::code values, index = code. */
@@ -321,8 +322,9 @@ struct StreamInfo
 
 //=============================================================================================================
 /**
- * An output stream that reaches a person always underruns to zero: StreamWriter::create(),
- * DeviceBackend::addOutputStream() and StreamWriter::updateInfo() reject UnderrunFill::HoldLast for it (T14.6).
+ * An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36):
+ * StreamWriter::create(), DeviceBackend::addOutputStream() and StreamWriter::updateInfo() reject an implicit
+ * UnderrunFill::HoldLast for it, and accept one with StreamInfo::holdLastDeclared.
  *
  * @param[in] info   A stream description.
  *

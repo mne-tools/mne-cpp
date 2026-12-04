@@ -43,14 +43,22 @@ std::string_view mne::to_string(ExecutionEventKind kind) noexcept
             return "Degraded";
         case ExecutionEventKind::Recovered:
             return "Recovered";
-        case ExecutionEventKind::SilencedByFault:
-            return "SilencedByFault";
-        case ExecutionEventKind::SilencedByDeadline:
-            return "SilencedByDeadline";
-        case ExecutionEventKind::SilencedByConfidence:
-            return "SilencedByConfidence";
+        case ExecutionEventKind::IncidentFault:
+            return "IncidentFault";
+        case ExecutionEventKind::IncidentDeadline:
+            return "IncidentDeadline";
+        case ExecutionEventKind::IncidentConfidence:
+            return "IncidentConfidence";
+        case ExecutionEventKind::IncidentLimit:
+            return "IncidentLimit";
+        case ExecutionEventKind::ReactionTaken:
+            return "ReactionTaken";
         case ExecutionEventKind::Resumed:
             return "Resumed";
+        case ExecutionEventKind::Clamped:
+            return "Clamped";
+        case ExecutionEventKind::HoldDeclared:
+            return "HoldDeclared";
     }
     return "Unknown";
 }

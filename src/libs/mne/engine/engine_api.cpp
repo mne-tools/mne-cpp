@@ -17,6 +17,7 @@
 #include "engine_api.h"
 
 #include "graph_executor.h"
+#include "node_policy.h"
 #include "node_registry.h"
 #include "operation_registry.h"
 #include <mne/acq/stream_timebase.h>
@@ -335,6 +336,14 @@ EngineExpected<std::shared_ptr<CompiledGraph>> Engine::compile(PipelineGraph gra
 
 //=============================================================================================================
 
+void Engine::set_safety_handler(SafetyHandler handler, void* context) noexcept
+{
+    m_safetyHandler = handler;
+    m_safetyContext = context;
+}
+
+//=============================================================================================================
+
 const OperationRegistry& Engine::operations() const
 {
     return m_operations;
@@ -410,10 +419,18 @@ EngineExpected<CompiledSetup> Engine::load_setup(const EngineSetup& setup, const
         }
     }
 
+    auto safety = safety_policy_from_json(setup.safety);
+    if (!safety) {
+        return engine_error(safety.error().code, std::format("setup '{}', safety: {}", setup.name, safety.error().message));
+    }
+
     CompileOptions options;
     options.block_size = static_cast<Eigen::Index>(execution.block_size);
     options.running = running;
     options.reference = reference;
+    options.safety = *safety;
+    options.safety.handler = m_safetyHandler;
+    options.safety.handler_context = m_safetyContext;
     if (execution.parallel) {
         options.pool = execution.threads > 0 ? std::make_shared<ThreadPool>(static_cast<std::size_t>(execution.threads))
                                              : std::shared_ptr<ThreadPool>(std::shared_ptr<ThreadPool>(), &ThreadPool::global());

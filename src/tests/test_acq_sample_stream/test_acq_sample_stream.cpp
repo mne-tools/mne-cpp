@@ -490,7 +490,7 @@ private slots:
     void testExternalPlanarBuffer();
     void testDefaultCapacityLimitAndMemoryLock();
     void testHoldLastUnderrunFill();
-    void testPersonOutputsUnderrunToZero();
+    void testPersonOutputsUnderrunToZeroByDefault();
     void testOutputDeviceGoneAndLimits();
     void testRecordOrdering();
     void testInfoVersionLimit();
@@ -1850,9 +1850,9 @@ void TestSampleStream::testHoldLastUnderrunFill()
 
 //=============================================================================================================
 
-void TestSampleStream::testPersonOutputsUnderrunToZero()
+void TestSampleStream::testPersonOutputsUnderrunToZeroByDefault()
 {
-    // Every output kind that reaches a person refuses to hold its last value
+    // Every output kind that reaches a person refuses to hold its last value implicitly, and accepts it declared
     for (const StreamChannelKind kind : {StreamChannelKind::StimCurrent, StreamChannelKind::StimVoltage, StreamChannelKind::MagneticStim,
                                          StreamChannelKind::Audio, StreamChannelKind::Light, StreamChannelKind::MrTransmit, StreamChannelKind::MrGradient}) {
         StreamInfo info = makeInfo(2, SampleLayout::Planar, StreamDirection::Output);
@@ -1861,13 +1861,15 @@ void TestSampleStream::testPersonOutputsUnderrunToZero()
         QVERIFY(reaches_person(info));
         info.underrunFill = UnderrunFill::HoldLast;
         QVERIFY(StreamWriter::create(info, options(16)).error() == StreamErrorCode::InvalidParameter);
+        info.holdLastDeclared = true;
+        QVERIFY(StreamWriter::create(info, options(16)));
         info.direction = StreamDirection::Input;
         QVERIFY(!reaches_person(info));
     }
     QVERIFY(!reaches_person(StreamChannelKind::TriggerOut));
     QVERIFY(!reaches_person(StreamChannelKind::Eeg));
 
-    // A trigger line may hold its level, but is not described as reaching a person afterwards
+    // A trigger line may hold its level, but is not described as reaching a person afterwards unless declared
     StreamInfo trigger = makeInfo(1, SampleLayout::Interleaved, StreamDirection::Output);
     trigger.channels[0].kind = StreamChannelKind::TriggerOut;
     trigger.underrunFill = UnderrunFill::HoldLast;
@@ -1877,6 +1879,8 @@ void TestSampleStream::testPersonOutputsUnderrunToZero()
     relabelled.channels[0].kind = StreamChannelKind::Audio;
     relabelled.underrunFill = UnderrunFill::Zero;
     QVERIFY(lines->updateInfo(relabelled, 0).code() == StreamErrorCode::InvalidParameter);
+    relabelled.holdLastDeclared = true;
+    QVERIFY(lines->updateInfo(relabelled, 0).ok());
 
     // An output to a person plays zeros where the writer was late, never its last sample again
     StreamInfo info = makeInfo(2, SampleLayout::Planar, StreamDirection::Output);

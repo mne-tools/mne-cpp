@@ -208,6 +208,7 @@ struct CompileOptions
     std::size_t lanes = 0;                  /**< Most nodes at the same time; 0: as many as the graph has side by side, at most the pool's threads + 1; 1: in order. */
     std::size_t team_size = 0;              /**< Partitions of a node that declares partition_units(); 0: the pool's threads + 1; 1: no teams. */
     std::string reference{};                /**< Id of the source that forms the blocks; empty: the first source added. */
+    SafetyPolicy safety{};                  /**< The application's safety policy, e.g. whether a model may drive stimulation. @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -245,13 +246,17 @@ struct SourceStats
  * bypasses or stops a node that overruns repeatedly; check_hangs(), on the control side, reports nodes that hang.
  * Everything is reported as an ExecutionEvent through a lock-free ring (take_events()).
  *
- * Safety (T14.6): compile() rejects every path from a model node (NodeSpec::model) to a stimulation output
- * (PersonOutput::Stimulation); models reach a person through the senses only. Outputs to a person are essential:
- * they and the nodes they read from are never degraded, and they are never isolated. An output to a person goes
- * silent, in the same block, when it or a node it reads from fails a block, exceeds its budget, hangs, is bypassed
- * or stopped by the watchdog, or is a model whose confidence output falls below NodePolicy::confidence_threshold:
- * from then on it receives zeros instead of its inputs, until resume_person_outputs(). Each output that goes silent
- * is reported as an ExecutionEvent that names the cause and the node.
+ * Safety (T14.6, D36): the engine provides mechanisms with safe defaults, the application owns its risk controls.
+ * compile() finds every path from a model node (NodeSpec::model) to a stimulation output (PersonOutput::Stimulation)
+ * and lists it (model_stimulation_paths()); it refuses the graph only if the application's SafetyPolicy says so.
+ * Outputs to a person are essential: they and the nodes they read from are never degraded, and they are never
+ * isolated. An output to a person is in an incident, from the same block on, when it or a node it reads from fails
+ * a block, exceeds its budget, hangs, is bypassed or stopped by the watchdog, or is a model whose confidence output
+ * falls below NodePolicy::confidence_threshold, or when a block would exceed the energy of its OutputLimit; samples
+ * above the limit's amplitude are clamped. During an incident the output receives what its OutputSafety says for
+ * the cause: zeros (the default), its last values held, its inputs, or what the application's SafetyHandler writes;
+ * it leaves the incident on resume_person_outputs() (the default) or by itself in the first block without a cause.
+ * Every incident, reaction, resume, run of clamped blocks and declared hold is reported as an ExecutionEvent.
  *
  * @brief A graph compiled into a fixed schedule with preallocated buffers; runs one block per process().
  *
@@ -272,10 +277,12 @@ public:
      *
      * @return The compiled graph, or InvalidGraph (structure; a node fed by two sources; a source or essential
      *         node that would be degraded; an isolated node that is read from; a node of options.running that would
-     *         have to be prepared again; a path from a model node to a stimulation output, named in the message; an
-     *         output to a person that is a source or isolated; a confidence port that is no output of a model),
-     *         InvalidParameter (block length; a confidence threshold outside [0, 1] or of a node without a
-     *         confidence port) or the error of a node's prepare(), with the node's id in the message.
+     *         have to be prepared again; a path from a model node to a stimulation output if options.safety refuses
+     *         it, named in the message; an output to a person that is a source or isolated; a confidence port that is
+     *         no output of a model), InvalidParameter (block length; a confidence threshold outside [0, 1] or of a node
+     *         without a confidence port; an output limit that is negative, on a node that is no output to a person,
+     *         or an energy cap without a window or sampling rate) or the error of a node's prepare(), with the node's
+     *         id in the message.
      */
     [[nodiscard]] static EngineExpected<std::shared_ptr<CompiledGraph>> compile(const NodeGraph& graph, const CompileOptions& options = {});
 
@@ -434,14 +441,31 @@ public:
     /** @return The ids of the outputs to a person (NodeSpec::person_output), in the order of order(). @since 3.0.0 */
     [[nodiscard]] StringList person_outputs() const;
 
-    /** @param[in] id   A node id. @return Whether it is an output to a person that is silent now; thread-safe. @since 3.0.0 */
-    [[nodiscard]] bool silenced(std::string_view id) const noexcept;
+    //=========================================================================================================
+    /**
+     * @return For every model node and every stimulation output it reaches, directly or through other nodes, one
+     *         shortest path as node ids from the model to the output; empty if no model reaches a stimulation output.
+     *         For the application to show or audit; whether such a graph compiles is its SafetyPolicy.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] const std::vector<StringList>& model_stimulation_paths() const noexcept;
+
+    /**
+     * @param[in] id   A node id.
+     *
+     * @return Whether it is an output to a person in an incident now, receiving what its reaction gives; thread-safe.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] bool in_incident(std::string_view id) const noexcept;
 
     //=========================================================================================================
     /**
-     * The explicit command that lets silent outputs to a person deliver their inputs again, from the next block on;
-     * nothing else does. An output whose cause persists (a model still below its threshold, a node still bypassed)
-     * goes silent again in the next block. Thread-safe; each output that resumes is reported as Resumed.
+     * The explicit command that ends the incidents of the outputs to a person, so they receive their inputs again
+     * from the next block on; outputs with ResumeMode::Manual (the default) resume in no other way. An output whose
+     * cause persists (a model still below its threshold, a node still bypassed) is in an incident again in the next
+     * block. Thread-safe; each output that resumes is reported as Resumed.
      *
      * @return Outputs resumed.
      *
@@ -451,15 +475,15 @@ public:
 
     //=========================================================================================================
     /**
-     * Keeps silent what was silent in a graph this one replaces: every output to a person that both graphs share
-     * (the same node) is silent here if it is silent in @p previous. BlockExecutor calls it when it swaps graphs,
-     * so a swap does not resume an output. Call it on the thread that runs the graphs, between blocks.
+     * Keeps the incidents of a graph this one replaces: every output to a person that both graphs share (the same
+     * node) is in an incident of the same cause here if it is in @p previous. BlockExecutor calls it when it swaps
+     * graphs, so a swap does not resume an output. Call it on the thread that runs the graphs, between blocks.
      *
      * @param[in] previous   The graph swapped out.
      *
      * @since 3.0.0
      */
-    void inherit_silence(const CompiledGraph& previous) noexcept MNE_NONBLOCKING;
+    void inherit_incidents(const CompiledGraph& previous) noexcept MNE_NONBLOCKING;
 
 private:
     struct Step;
@@ -477,21 +501,25 @@ private:
     [[nodiscard]] BlockResult run_team(std::size_t k) noexcept MNE_NONBLOCKING;
     void post_isolated(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
     [[nodiscard]] bool degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING;
-    void silence_downstream(std::size_t k, ExecutionEventKind cause) noexcept MNE_NONBLOCKING;
+    void report_incident(std::size_t k, ExecutionEventKind cause) noexcept MNE_NONBLOCKING;
+    void raise_incident(std::size_t output, ExecutionEventKind cause, std::size_t node) noexcept MNE_NONBLOCKING;
     [[nodiscard]] bool confidence_low(std::size_t k, Eigen::Index samples) const noexcept MNE_NONBLOCKING;
+    void deliver_to_person(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
 
-    StringList m_order;                         /**< Node ids in the order they run without a pool. */
-    std::vector<std::shared_ptr<Node>> m_nodes; /**< Nodes in that order. */
-    std::vector<JSONObject> m_attributes;       /**< Their attributes. */
-    StringList m_types;                         /**< Their NodeRegistry types. */
-    StringList m_sourceIds;                     /**< Ids of the sources, the reference first. */
-    std::unique_ptr<Step[]> m_steps;            /**< Per node: buffers, views, dependencies, policy, run-time state. */
-    std::vector<Buffer> m_buffers;              /**< One per output port. */
-    std::unique_ptr<SourceState[]> m_sources;   /**< Per source, the reference first. */
-    std::unique_ptr<Runtime> m_runtime;         /**< Pool, lanes, degradation, events, counters. */
-    std::shared_ptr<SourceNode> m_source;       /**< The reference source. */
-    Eigen::Index m_blockSize = 0;               /**< Most samples per block of the reference source. */
-    bool m_allocationFree = true;               /**< Every node allocates nothing per block. */
+    StringList m_order;                              /**< Node ids in the order they run without a pool. */
+    std::vector<std::shared_ptr<Node>> m_nodes;      /**< Nodes in that order. */
+    std::vector<JSONObject> m_attributes;            /**< Their attributes. */
+    StringList m_types;                              /**< Their NodeRegistry types. */
+    StringList m_sourceIds;                          /**< Ids of the sources, the reference first. */
+    std::unique_ptr<Step[]> m_steps;                 /**< Per node: buffers, views, dependencies, policy, run-time state. */
+    std::vector<Buffer> m_buffers;                   /**< One per output port. */
+    std::unique_ptr<SourceState[]> m_sources;        /**< Per source, the reference first. */
+    std::unique_ptr<Runtime> m_runtime;              /**< Pool, lanes, degradation, events, counters. */
+    std::shared_ptr<SourceNode> m_source;            /**< The reference source. */
+    Eigen::Index m_blockSize = 0;                    /**< Most samples per block of the reference source. */
+    bool m_allocationFree = true;                    /**< Every node allocates nothing per block. */
+    std::vector<StringList> m_modelStimulationPaths; /**< One path per model and stimulation output it reaches. */
+    SafetyPolicy m_safety;                           /**< The application's safety policy, with its handler. */
 };
 
 } // namespace mne

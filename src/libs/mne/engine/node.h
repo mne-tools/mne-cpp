@@ -269,10 +269,11 @@ ENGINESHARED_EXPORT std::string_view to_string(PersonOutput output) noexcept;
  * the safety rules of graph validation (T14.6), whether it is a model and what it delivers to a person.
  *
  * A model node computes a learned or estimated decision (ML inference, a decoder, a classifier); a compiled graph
- * rejects every path from a model node to a stimulation output. An output to a person (sensory or stimulation) is
- * essential, so it and the nodes it reads from are never degraded, and goes silent (receives zeros) when a node it
- * reads from fails, misses its budget, or is a model whose confidence falls below its threshold
- * (NodePolicy::confidence_threshold), until CompiledGraph::resume_person_outputs().
+ * lists every path from a model node to a stimulation output and refuses it if the application's SafetyPolicy says
+ * so. An output to a person (sensory or stimulation) is essential, so it and the nodes it reads from are never
+ * degraded, and is in an incident when a node it reads from fails, misses its budget, or is a model whose
+ * confidence falls below its threshold (NodePolicy::confidence_threshold): by default it then receives zeros until
+ * CompiledGraph::resume_person_outputs(); its OutputSafety may choose otherwise.
  *
  * @brief What a node is: type, ports, delay, real-time status, and whether it is a model or an output to a person.
  *

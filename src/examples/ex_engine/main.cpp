@@ -14,9 +14,10 @@
  * than recorded, so the example stays short). Both runs use the same nodes and give the same evoked responses
  * bit for bit. During the real-time run a second graph, compiled off the running thread, is swapped in at a
  * block boundary; it adds a node of its own and loses no sample. The same graph is then built from an MNA
- * document, and the Engine API runs a command on the result and records it. Last, the safety rules: a model
- * that would drive a stimulation output does not compile, and neurofeedback from a model goes silent in the block
- * its confidence falls below its threshold. Exits non-zero on any mismatch.
+ * document, and the Engine API runs a command on the result and records it. Last, the safety mechanisms: a
+ * model that drives a stimulation output is listed, and refused by an application that chooses so, and
+ * neurofeedback from a model, clamped to a limit, goes silent in the block its confidence falls below its
+ * threshold. Exits non-zero on any mismatch.
  * With MNE_CPP_FIGURE_DIR set, the evoked response of the two runs is written there as a figure.
  */
 
@@ -168,7 +169,7 @@ private:
 };
 
 // An output to a person, e.g. auditory feedback or a stimulator; it counts the blocks it delivered and those it got
-// silent (zeros), which is what the engine gives it once it is silenced.
+// silent (zeros), which is what the engine gives it by default during an incident.
 class DeliveryMeter : public Node
 {
 public:
@@ -442,30 +443,38 @@ int main(int argc, char* argv[])
                              summary["nave"].to_int(), peakValue ? *peakValue : 0.0, history.nodes().size()));
 
     //! [engine_safety]
-    // Safety: a model may reach a person through the senses, never as stimulation; such a graph does not compile
+    // Safety: the engine provides the mechanisms, the application decides. A model that drives a stimulation output
+    // compiles by default and its path is listed for the application to show or audit; this application refuses it
     NodeGraph stimulating;
     stimulating.add("source", *RecordingSource::open(path))
         .add("decoder", std::make_shared<TrackingDecoder>(20))
         .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
     stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
-    const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64});
+    const auto listed = CompiledGraph::compile(stimulating, {.block_size = 64});
+    const SafetyPolicy noModelStimulation{.model_to_stimulation = ModelStimulationRule::Refuse};
+    const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64, .safety = noModelStimulation});
 
-    // As neurofeedback it compiles; once the decoder's confidence falls below 0.5 the feedback receives zeros from
-    // that block on, until the operator resumes it (CompiledGraph::resume_person_outputs())
+    // Neurofeedback from the model, with the risk controls of this application: samples above 1 (in the unit of the
+    // signal) are clamped, and once the decoder's confidence falls below 0.5 the feedback receives zeros from that
+    // block on (the default reaction), until the operator resumes it (CompiledGraph::resume_person_outputs())
     auto feedback = std::make_shared<DeliveryMeter>(PersonOutput::Sensory);
     NodeGraph neurofeedback;
     neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
     neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");
     neurofeedback.set_policy("decoder", NodePolicy{.confidence_threshold = 0.5});
-    auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64});
+    NodePolicy feedbackPolicy;
+    feedbackPolicy.output.limit.amplitude = 1.0;
+    neurofeedback.set_policy("feedback", feedbackPolicy);
+    auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
     const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
     const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
     //! [engine_safety]
-    ok &= expect(!refused && refused.error().code == EngineErrorCode::InvalidGraph, std::format("Refused: {}", refused ? "nothing" : refused.error().message));
-    ok &= expect(guardedStats && feedback->delivered == 20 && feedback->silent == 20 && safety.size() == 1 &&
-                     safety.front().kind == ExecutionEventKind::SilencedByConfidence && safety.front().block == 20,
-                 std::format("Neurofeedback: {} blocks delivered, {} silent after the decoder's confidence fell ({} event)", feedback->delivered,
-                             feedback->silent, safety.empty() ? "no" : to_string(safety.front().kind)));
+    const auto incident = std::ranges::find(safety, ExecutionEventKind::IncidentConfidence, &ExecutionEvent::kind);
+    ok &= expect(listed && (*listed)->model_stimulation_paths().size() == 1 && !refused && refused.error().code == EngineErrorCode::InvalidGraph,
+                 std::format("Model-driven stimulation listed by default, refused by the application: {}", refused ? "nothing" : refused.error().message));
+    ok &= expect(guardedStats && feedback->delivered == 20 && feedback->silent == 20 && incident != safety.end() && incident->block == 20,
+                 std::format("Neurofeedback: {} blocks delivered, {} silent after the decoder's confidence fell; {} events ({})", feedback->delivered,
+                             feedback->silent, safety.size(), incident == safety.end() ? "no incident" : to_string(incident->kind)));
 
     // The figure: the largest EEG channel of the first event code, offline and in real time on top of each other
     const Evoked& offlineEvoked = offlineAverage->evoked().evoked.front();

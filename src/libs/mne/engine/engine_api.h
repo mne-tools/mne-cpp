@@ -21,6 +21,7 @@
 #include "compiled_graph.h"
 #include "engine_error.h"
 #include "engine_global.h"
+#include "node_policy.h"
 #include <mne/base/json.h>
 #include <mne/mna/engine_setup.h>
 
@@ -254,14 +255,16 @@ public:
     //=========================================================================================================
     /**
      * Compiles a setup document: its sources become source nodes in front of its graph, its parameter tree is
-     * applied, its policies and declared clocks are set, and the graph is compiled with its execution settings
+     * applied, its policies and declared clocks are set, and the graph is compiled with its safety policy and its
+     * execution settings
      * (on a thread pool if it runs in parallel: a pool of its own with "threads" workers, or the process-wide one).
      *
      * @param[in] setup     The setup.
      * @param[in] running   A graph that runs now, whose matching nodes are taken over, or nullptr.
      *
      * @return The compiled setup, or InvalidGraph (two sources of one id or two references, a policy or an output
-     *         for an unknown node), InvalidParameter (a policy or execution setting out of range) or why the graph
+     *         for an unknown node), InvalidParameter (a policy, the safety policy or an execution setting out of
+     *         range) or why the graph
      *         does not compile.
      *
      * @since 3.0.0
@@ -282,6 +285,18 @@ public:
      */
     [[nodiscard]] EngineExpected<CompiledSetup> load_setup(const std::filesystem::path& file, std::string_view name = {}) const;
 
+    //=========================================================================================================
+    /**
+     * Sets the application's SafetyHandler, which load_setup() gives to the setups it compiles (the handler is code,
+     * so a setup document only declares where it reacts: SafetyReaction::Handler).
+     *
+     * @param[in] handler   The handler; nullptr for none.
+     * @param[in] context   Passed to it.
+     *
+     * @since 3.0.0
+     */
+    void set_safety_handler(SafetyHandler handler, void* context = nullptr) noexcept;
+
     /** @return The commands. */
     [[nodiscard]] const OperationRegistry& operations() const;
 
@@ -295,6 +310,8 @@ private:
     std::vector<CommandInvocation> m_history;
     std::vector<CommandResult> m_results; /**< Outputs of each history entry. */
     std::uint64_t m_invocations = 0;
+    SafetyHandler m_safetyHandler = nullptr; /**< Given to the setups load_setup() compiles. */
+    void* m_safetyContext = nullptr;         /**< Passed to it. */
 };
 
 } // namespace mne

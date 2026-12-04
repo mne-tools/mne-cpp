@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    EngineSetup: the setup document of an engine (sources, graph, parameters, policies, outputs, execution).
+ * @brief    EngineSetup: the setup document of an engine (sources, graph, parameters, policies, outputs, execution, safety).
  *
  * A setup describes a streaming graph completely, so it can be saved with a project and run again exactly: the
  * sources (devices by URI, recordings by path) with the reference that forms the blocks and their declared clocks,
@@ -136,7 +136,7 @@ struct MNASHARED_EXPORT SetupExecution
  * the sources and each other by id. Policies are kept per node id as JSON, in the form mne_engine's
  * node_policy_from_json() reads.
  *
- * @brief An engine setup: sources, streaming graph with parameters, node policies, outputs and execution.
+ * @brief An engine setup: sources, streaming graph with parameters, node policies, outputs, execution and safety policy.
  *
  * @snippet ex_engine_setup/main.cpp engine_setup_document
  *
@@ -152,6 +152,7 @@ public:
     JSONObject policies;              /**< Node id -> policy. */
     std::vector<SetupOutput> outputs; /**< Named outputs. */
     SetupExecution execution;         /**< How it runs. */
+    JSONObject safety;                /**< The application's safety policy, as mne_engine's safety_policy_from_json() reads it; empty: the defaults. @since 3.0.0 */
     JSONObject extras;                /**< Unknown keys preserved for lossless round-trip. */
 
     /** @return The setup as a JSON object. */
