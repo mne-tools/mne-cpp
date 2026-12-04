@@ -178,11 +178,32 @@ inline void cpu_relax() noexcept
 #endif
 }
 
+// The calls the effect analysis cannot see through on the real-time path; RealtimeSanitizer checks them at run time
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+
 /** The steady clock in nanoseconds; a read costs tens of nanoseconds (vDSO, commpage), no system call. */
-std::int64_t now_ns() noexcept
+std::int64_t now_ns() noexcept MNE_NONBLOCKING
 {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+
+/**
+ * Runs @p body on @p partitions fixed partitions of [0, @p count) on the pool: after its first loop the pool
+ * allocates nothing and takes no lock (T14.3); waking a sleeping worker is the one system call the standard allows.
+ */
+template<class Body>
+void run_partitions(ThreadPool& pool, std::size_t count, std::size_t partitions, const Body& body) noexcept MNE_NONBLOCKING
+{
+    pool.parallel_for_partitions(0, count, partitions, body);
+}
+
+/** Wakes the thread of an isolated node: an atomic notify, one system call only if the thread sleeps. */
+void wake(std::atomic<std::uint32_t>& mailbox) noexcept MNE_NONBLOCKING
+{
+    mailbox.notify_one();
+}
+
+MNE_NONBLOCKING_UNCHECKED_END
 
 /** Block result of a node in one block: 0 for success, else 1 + the error code. */
 std::uint8_t result_code(const BlockResult& result) noexcept
@@ -357,10 +378,10 @@ private:
 
 constexpr std::size_t kTimingCapacity = 4096;
 
-/** @return @p ticks of the cycle counter in nanoseconds, with the factor read on the control side. */
+/** @return @p ticks of the cycle counter in whole nanoseconds, with the factor read on the control side. */
 inline std::int64_t ticks_to_ns(std::uint64_t ticks, double nsPerTick) noexcept MNE_NONBLOCKING
 {
-    return static_cast<std::int64_t>(static_cast<double>(ticks) * nsPerTick + 0.5);
+    return static_cast<std::int64_t>(static_cast<double>(ticks) * nsPerTick);
 }
 
 /** Run-time state of a node, shared with the thread of an isolated node. */
@@ -1278,7 +1299,7 @@ BlockResult CompiledGraph::process() noexcept MNE_NONBLOCKING
     if (runtime.lanes > 1) {
         runtime.completed.store(0, std::memory_order_relaxed);
         runtime.running.store(0, std::memory_order_relaxed);
-        runtime.pool->parallel_for_partitions(0, runtime.lanes, runtime.lanes, [this](std::size_t lane, std::size_t, std::size_t) noexcept { run_lane(lane); });
+        run_partitions(*runtime.pool, runtime.lanes, runtime.lanes, [this](std::size_t lane, std::size_t, std::size_t) noexcept { run_lane(lane); });
     } else {
         for (std::size_t k = 0; k < runtime.count; ++k) {
             run_step(k, 0);
@@ -1626,7 +1647,7 @@ BlockResult CompiledGraph::run_team(std::size_t k) noexcept MNE_NONBLOCKING
     Node& node = *m_nodes[k];
     std::atomic<std::uint8_t> failure{0};
     const auto units = static_cast<std::size_t>(step.units);
-    m_runtime->pool->parallel_for_partitions(0, units, step.team, [&](std::size_t, std::size_t first, std::size_t last) noexcept {
+    run_partitions(*m_runtime->pool, units, step.team, [&](std::size_t, std::size_t first, std::size_t last) noexcept {
         const BlockResult done = node.process_partition(step.inputViews, step.outputViews, static_cast<Eigen::Index>(first), static_cast<Eigen::Index>(last));
         if (!done) {
             std::uint8_t none = 0;
@@ -1669,7 +1690,7 @@ void CompiledGraph::post_isolated(std::size_t k, Eigen::Index samples, std::uint
     }
     runner.block = m_runtime->blocks.load(std::memory_order_relaxed);
     runner.mailbox.store(kPosted, std::memory_order_release);
-    runner.mailbox.notify_one();
+    wake(runner.mailbox);
 }
 
 //=============================================================================================================
