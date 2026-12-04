@@ -427,7 +427,8 @@ void TestEngineInferenceStream::onnxDoublePrecision()
     QVERIFY(error < 1e-12);
     // ONNX Runtime allocates its execution frame inside Run, so the node says it is not allocation-free
     QVERIFY(!node.spec().allocation_free);
-    const double perBlock = static_cast<double>(result.allocations) / static_cast<double>(data.cols() / 64 - 1);
+    const Index counted = data.cols() / 64 - 1; // blocks after the first
+    const double perBlock = static_cast<double>(result.allocations) / static_cast<double>(counted);
     qInfo("ONNX Runtime allocations per block (IoBinding, arena and memory pattern on): %.1f%s", perBlock,
           mne_test::kMallocCounted ? "" : " (operator new only)");
 #else

@@ -87,7 +87,7 @@ int main()
     bool ok = true;
 
     // A 10 Hz rhythm in noise, with a slow drift the band-pass removes
-    std::mt19937 generator(42);
+    std::mt19937 generator(42); // NOLINT(bugprone-random-generator-seed): a fixed seed keeps the example reproducible
     std::normal_distribution<double> normal;
     Eigen::MatrixXd recording(kChannels, kSamples);
     for (Eigen::Index t = 0; t < kSamples; ++t) {

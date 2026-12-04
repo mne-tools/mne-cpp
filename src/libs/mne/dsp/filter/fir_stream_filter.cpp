@@ -193,6 +193,7 @@ FIRStreamFilter::FIRStreamFilter(const RowVectorXd& coefficients, int channels, 
 
 //=============================================================================================================
 
+// NOLINTNEXTLINE(performance-unnecessary-value-param): Eigen::Ref is a view, passed by value as Eigen documents
 bool FIRStreamFilter::process(Ref<MatrixXd> block) noexcept MNE_NONBLOCKING
 {
     if (block.rows() != m_history.rows() || block.cols() > m_maxSamples) {
