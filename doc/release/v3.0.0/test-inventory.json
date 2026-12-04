@@ -6,9 +6,9 @@
     "commit": "4e4bef9ad10ee33ccfe778c84d332be8477def8c"
   },
   "summary": {
-    "directories": 315,
+    "directories": 317,
     "registration": {
-      "unconditional": 302,
+      "unconditional": 304,
       "conditional": 10,
       "unregistered": 3
     },
@@ -20,7 +20,7 @@
       "freesurfer": 3,
       "python": 14,
       "sample-data": 23,
-      "test-data": 126
+      "test-data": 128
     },
     "gui": 50,
     "with_qskip": 111,
@@ -72,8 +72,10 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
+          "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_fwd_coregistration",
@@ -283,8 +285,10 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
+          "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_fwd_coregistration",
@@ -494,8 +498,10 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
+          "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_fwd_coregistration",
@@ -705,8 +711,10 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
+          "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_fwd_coregistration",
@@ -916,8 +924,10 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
+          "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_fwd_coregistration",
@@ -1127,8 +1137,10 @@
           "test_dsp_maxwell_filter",
           "test_dsp_movement_compensation",
           "test_dsp_spectrum",
+          "test_engine_api",
           "test_engine_covariance_stream",
           "test_engine_evoked_stream",
+          "test_engine_executor",
           "test_engine_raw_display_buffer",
           "test_engine_registry_loader",
           "test_fwd_coregistration",
@@ -5035,6 +5047,47 @@
       "registry_classes": []
     },
     {
+      "name": "test_engine_api",
+      "cmake": "src/tests/test_engine_api/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_api"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "CommandInvocation",
+        "CommandResult",
+        "DataHandle",
+        "Engine",
+        "NodeRegistry"
+      ]
+    },
+    {
       "name": "test_engine_covariance_stream",
       "cmake": "src/tests/test_engine_covariance_stream/CMakeLists.txt",
       "registration": {
@@ -5103,6 +5156,58 @@
       },
       "registry_classes": [
         "EvokedStream"
+      ]
+    },
+    {
+      "name": "test_engine_executor",
+      "cmake": "src/tests/test_engine_executor/CMakeLists.txt",
+      "registration": {
+        "state": "unconditional",
+        "via": "src/tests/CMakeLists.txt",
+        "conditions": [],
+        "early_return_guard": null,
+        "unregistered_reason": null
+      },
+      "add_test_names": [
+        "test_engine_executor"
+      ],
+      "labels": [
+        "integration",
+        "requires-data"
+      ],
+      "timeout": 300,
+      "requirements": [
+        "test-data"
+      ],
+      "gui": false,
+      "qskip_sites": 0,
+      "spawns_processes": false,
+      "ci_excluded_on": [],
+      "ci": {
+        "macos-26": "absent",
+        "macos-26-qt-min": "absent",
+        "ubuntu-24.04": "absent",
+        "ubuntu-24.04-qt-min": "absent",
+        "windows-2025-vs2026": "absent",
+        "windows-2025-vs2026-qt-min": "absent"
+      },
+      "registry_classes": [
+        "BlockExecutor",
+        "BlockView",
+        "BlockWriteView",
+        "CompileOptions",
+        "CompiledGraph",
+        "EngineError",
+        "FilterStream",
+        "Node",
+        "NodeGraph",
+        "NodeSpec",
+        "RecordingSource",
+        "RunOptions",
+        "RunStats",
+        "SignalInfo",
+        "SourceNode",
+        "StreamSource"
       ]
     },
     {

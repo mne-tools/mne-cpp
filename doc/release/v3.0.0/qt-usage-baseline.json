@@ -76,7 +76,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 30,
+      "files": 31,
       "modules": []
     },
     "channels": {
@@ -116,7 +116,7 @@
       "by_category": {},
       "public_header_includes": 0,
       "q_object": 0,
-      "files": 26,
+      "files": 44,
       "modules": []
     },
     "fs": {

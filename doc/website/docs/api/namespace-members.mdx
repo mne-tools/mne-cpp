@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 430 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 435 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -42,6 +42,7 @@ Index of 430 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **BIDS_TYPE_TO_FIFF_KIND** `[var]` in [mne](/docs/api/core/) — FIFF channel kind of each BIDS channel type read from channels.tsv.
 - **BIDSTSVRow** `[type]` in [mne](/docs/api/core/) — Represents a single row of a BIDS TSV file as a column-name → value map.
 - **BIG_TIME** `[var]` in [mne](/docs/api/core/)
+- **BlockResult** `[type]` in [mne](/docs/api/core/) — Result of a per-block call: nothing, or the code of what went wrong (real-time path).
 - **BrainVisionBinaryFormat** `[enum]` in [mne](/docs/api/core/) — Binary format enumeration for BrainVision data files.
 - **BrainVisionOrientation** `[enum]` in [mne](/docs/api/core/) — Data orientation enumeration.
 - **build_date_time** `[fn]` in [mne](/docs/api/core/) — Returns build date and time.
@@ -110,6 +111,9 @@ Index of 430 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).
 - **encode** `[fn]` in [mne](/docs/api/core/) — Encodes `in` into the reserved space of `view` (an output stream, or an input ring written by a backend that receives physical values).    For real formats the imaginary part must be 0, otherwise the element counts as clipped.
 - **encode_bits** `[fn]` in [mne](/docs/api/core/) — Writes bit fields into the reserved samples of `view`, leaving the analog bits untouched; call before or after `encode()` of the same view.
+- **engine_error** `[fn]` in [mne](/docs/api/core/)
+- **EngineErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing a message.
+- **EngineExpected** `[type]` in [mne](/docs/api/core/) — A value or the [`EngineError`](/docs/api/engine/engine-error) why there is none (control path).
 - **ErrorCode** `[enum]` in [mne](/docs/api/core/) — What went wrong, so callers can react without parsing the message.
 - **estimate_snr** `[fn]` in [mne](/docs/api/core/) — Estimate the SNR of evoked data as a function of time.
 - **events_from_annotations** `[fn]` in [mne](/docs/api/core/) — Converts annotations to events, like `mne.events_from_annotations`.
@@ -408,6 +412,7 @@ Index of 430 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **to_int** `[fn]` in [mne](/docs/api/core/)
 - **to_little_endian** `[fn]` in [mne](/docs/api/core/)
 - **to_lower** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **token_ids** `[fn]` in [mne](/docs/api/core/) — Extract just the integer token IDs from a token sequence (discarding continuous values).
