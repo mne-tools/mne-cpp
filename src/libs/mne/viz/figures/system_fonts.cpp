@@ -357,6 +357,7 @@ std::shared_ptr<const FontFace> SystemFonts::find(std::string_view family, bool 
         }
     }
     const bool hasHeavy = std::any_of(candidates.begin(), candidates.end(), [](const SystemFontInfo* info) { return info->weight >= 600; });
+    // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order): stable sort by font properties, never by address; ties keep the scan order
     std::stable_sort(candidates.begin(), candidates.end(), [&](const SystemFontInfo* a, const SystemFontInfo* b) {
         return matchScore(*a, bold, italic, hasHeavy) < matchScore(*b, bold, italic, hasHeavy);
     });
@@ -395,6 +396,7 @@ std::shared_ptr<const FontFace> SystemFonts::face(const Font& font) const
                 latin.push_back(&info);
             }
         }
+        // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order): stable sort by font properties, never by address; ties keep the scan order
         std::stable_sort(latin.begin(), latin.end(), [](const SystemFontInfo* a, const SystemFontInfo* b) {
             return std::abs(a->weight - 400) < std::abs(b->weight - 400);
         });
@@ -443,6 +445,7 @@ std::shared_ptr<const FontFace> SystemFonts::fallback_face(const Font& /*font*/,
         }
         return static_cast<int>(m_preferredFamilies.size()) + (rangesUnknown(*info) ? 1 : 0);
     };
+    // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order): stable sort by font properties, never by address; ties keep the scan order
     std::stable_sort(candidates.begin(), candidates.end(), [&](const SystemFontInfo* a, const SystemFontInfo* b) { return rank(a) < rank(b); });
     const std::lock_guard lock(m_mutex);
     std::shared_ptr<const FontFace> found;
