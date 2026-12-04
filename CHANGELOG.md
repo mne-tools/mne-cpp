@@ -1366,6 +1366,28 @@ chain is stopped once it returns; a setup with two sources round-trips through `
 file, sequentially and on a pool, with the results of the same graph built in code. The new example
 `ex_engine_setup` saves, loads and runs such a setup on the thread pool and draws the evoked responses of four bands.
 
+### Examples renamed by what they do
+
+Ten examples are named by what they do, as in the MNE-Python gallery. The CMake
+target, the binary, the CTest entries (`ex_viz_sdl_panel`, `ex_viz_sdl_figure`, ...)
+and the gallery page (`doc/website/docs/examples/<library>/<name>`) follow the new name.
+
+| Before | Now |
+|---|---|
+| `ex_disp` | `ex_plot_raw` |
+| `ex_disp_3D` | `ex_plot_source_estimate` |
+| `ex_disp3d_scene` | `ex_brain_scene` |
+| `ex_disp_plots` | `ex_plot_widgets` |
+| `ex_read_fwd_disp_3D` | `ex_plot_forward` |
+| `ex_mne_api` | `ex_bem_source_spaces` |
+| `ex_fiff_api` | `ex_core_api` |
+| `ex_dsp_rt` | `ex_engine_streams` |
+| `ex_scene` | `ex_viz_figures` |
+| `ex_scene_sdl` | `ex_viz_sdl` |
+
+The qmake Qt Creator wizard for tests (`resources/wizards/mnecpp/test`) is removed;
+the class, static class and CMake example wizards remain.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
