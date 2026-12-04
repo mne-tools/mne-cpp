@@ -1308,6 +1308,64 @@ allocates and locks (stateful ONNX nodes with bound buffers, T14.5), and the per
 `SourceEstimateStream`'s; `OverlapAddFilter` (FFT blocks on the thread pool) gets its streaming FIR counterpart with
 T14.5.
 
+### The engine's executor: worker teams, parallel chains, several sources, degradation order, watchdog, setups (T14.4b)
+
+With a thread pool (`CompileOptions::pool`, a `std::shared_ptr<ThreadPool>`), a compiled graph runs nodes that do not
+depend on each other at the same time: per block, a fixed number of lanes (`CompileOptions::lanes`, by default as
+many as the graph has nodes side by side, at most the pool's threads + 1) claims the nodes whose inputs are ready and
+releases the nodes that read from them, with one barrier per block. A node may declare that its work splits into
+independent units (`Node::partition_units()`, `Node::process_partition(inputs, outputs, first, end)`, both
+`noexcept`, the latter `MNE_NONBLOCKING`); the executor then runs it on a team of the pool with fixed partitions
+(`CompileOptions::team_size`, by default the pool's threads + 1). `FilterStream` declares its channels. Every node
+still computes what it computes on one thread, so results are bit-identical to the sequential schedule, and a
+block allocates nothing on any thread. On the acceptance graph (the sample recording through four band-pass filters
+into four averages, blocks of 100 samples) four threads process the blocks 2.6–3.4 times faster than one (Apple M4,
+under load from other builds). `CompiledGraph::lanes()` and `team(id)` say how a graph runs.
+
+A graph may have several sources. The reference source (the first one added, or `CompileOptions::reference`) forms
+the blocks; every other source delivers, per block, its samples in the time span of the reference's block through
+the new `SourceNode::acquire_samples(samples, timeout)` (implemented by `RecordingSource` and `StreamSource`):
+exactly by their clocks with `map_range_exact()` of `mne_acq` when both are phase-locked in one clock domain
+(`SourceClock`, from `SourceNode::clock()` or declared with `NodeGraph::set_clock()`), otherwise nominally, with
+samples 0 at the same instant and the nominal rates. Spans of successive blocks are adjacent, so no sample is lost
+or repeated; samples of a source that started earlier are read and dropped. Every node reads from the nodes of one
+source (blocks of different sources have different lengths); a swap keeps every source and the reference
+(`CompiledGraph::same_sources()`); `SourceStats` counts what each source delivered. A graph with one source behaves
+as before; a graph with several no longer fails to compile.
+
+Each node carries a `NodePolicy` (`NodeGraph::set_policy()`, `<mne/engine/node_policy.h>`). Degradation order: with
+`RunOptions::block_budget`, a run that exceeds the budget in `overload_blocks` blocks in a row degrades the graph one
+step (`CompiledGraph::degrade()`), the nodes of degradation level 1 first, then level 2, each skipped or decimated
+(`OverloadAction`) with every node that reads from it; `recovery_blocks` blocks under half the budget recover one
+step. Sources and essential nodes are never degraded; a graph in which they would be does not compile. Watchdog: a
+node with a budget is timed with the steady clock; after `overrun_limit` overruns in a row it is reported and, as
+configured (`OverrunAction`), bypassed (its first input passes on) or stopped (its outputs are zero); essential nodes
+are only reported. A node with a hang timeout that stays in `process()` longer is reported by the executor's watchdog
+thread (`CompiledGraph::check_hangs()`) and stopped once it returns; an isolated node (`NodePolicy::isolated`, sinks
+only) runs on a thread of its own with copies of its inputs and misses blocks while it is busy, so even a node that
+never returns blocks nothing. Everything is reported as an `ExecutionEvent` through a lock-free ring
+(`CompiledGraph::take_events()`, `BlockExecutor::take_events()`), with `NodeStats` per node (`node_stats(id)`) and the
+new `RunStats` counters `overloads`, `degradations`, `recoveries` and `degradation`.
+
+Setups are MNA documents. `EngineSetup` (`<mne/mna/engine_setup.h>`) holds a setup's sources (`SetupSource`: node
+type, attributes, reference, declared clock), its streaming graph with the parameter tree, the policy of each node
+(JSON, read by `node_policy_from_json()`), its named outputs (`SetupOutput`) and how it runs (`SetupExecution`:
+block length, parallel, threads, lanes, team size, block budget, waits); `Project::setups` stores them in the same
+`.mna` and `.mnx` files, under `"setups"` (projects without setups are written as before). `Engine::load_setup(setup)`
+and `Engine::load_setup(file, name)` compile a setup into a `CompiledSetup` that runs (`run()`) and names its outputs
+(`output(name)`). `GraphExecutor::instantiate_stream()` is the first half of `compile_stream()`, so a node graph can
+get policies and clocks before it is compiled.
+
+The acceptance of T14.4b is tested (`test_engine_scheduling`, `test_engine_setup`): the four-band graph is
+bit-identical in every mode (teams and lanes, lanes only, teams only, pools of 1 to 5 workers) and allocates nothing
+on any thread; two sources align nominally (1000 and 250 Hz, 1000 and 300 Hz) and by their clocks (an origin 12 ms
+later and 8 ms earlier); an injected overload degrades level 1, then level 2 (decimated with the node that reads from
+it), recovers in reverse order and never touches the source or the essential nodes; an overrunning node is bypassed,
+stopped or reported; a hanging isolated node is reported and stopped while the graph runs on, a hanging node in the
+chain is stopped once it returns; a setup with two sources round-trips through `.mna` and `.mnx` and runs from the
+file, sequentially and on a pool, with the results of the same graph built in code. The new example
+`ex_engine_setup` saves, loads and runs such a setup on the thread pool and draws the evoked responses of four bands.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
