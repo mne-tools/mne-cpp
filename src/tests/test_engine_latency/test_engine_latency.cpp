@@ -299,6 +299,10 @@ void TestEngineLatency::triggerAnswersEveryCrossingAtTheEarliestSample()
     auto compiled = CompiledGraph::compile(graph, options);
     QVERIFY(compiled.has_value());
     QCOMPARE(trigger->spec().type, std::string("trigger_output"));
+    // A trigger line reaches no person: no output-to-a-person safety rules, no incidents
+    QCOMPARE(trigger->spec().person_output, PersonOutput::None);
+    QVERIFY(!trigger->spec().model);
+    QVERIFY((*compiled)->person_outputs().empty());
     for (Index k = 0; k < 100; ++k) {
         QVERIFY(line.play(static_cast<std::size_t>((k + 2) * kBlock) - line.position()).ok());
         QVERIFY((*compiled)->acquire(1s).has_value());

@@ -50,7 +50,8 @@ namespace mne
  * the device allows: at the stream's earliest writable sample (StreamWriter::earliestWritableSample()), after the
  * previous pulse; the samples before it are the stream's fill. A device that records its output back
  * (OutputCapture, synthetic://?trigger_out=1) then shows when the pulse was emitted, so the latency from the
- * triggering input sample to the output is measured on the device's clock.
+ * triggering input sample to the output is measured on the device's clock. A trigger line is not an output to a
+ * person (NodeSpec::person_output is PersonOutput::None), so the safety rules of T14.6 leave it alone.
  *
  * @brief Sink node: a threshold crossing on one channel becomes a pulse on an mne_acq trigger output.
  *
@@ -82,7 +83,12 @@ public:
     TriggerOutput(const TriggerOutput&) = delete;
     TriggerOutput& operator=(const TriggerOutput&) = delete;
 
-    /** @return Type "trigger_output", input "in", no output, allocation-free. */
+    /**
+     * @return Type "trigger_output", input "in", no output, allocation-free, no model, and PersonOutput::None: a
+     *         trigger line marks time for devices (a recorder, a stimulus computer) and reaches no person by itself,
+     *         so the safety rules for outputs to a person (T14.6) do not apply. A device that turns the pulses into
+     *         stimulation is driven by a node that declares PersonOutput::Stimulation instead.
+     */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================

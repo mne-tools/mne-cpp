@@ -98,7 +98,15 @@ TriggerOutput::~TriggerOutput() = default;
 
 NodeSpec TriggerOutput::spec() const
 {
-    return {.type = "trigger_output", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
+    // A trigger line marks time for devices (recorders, stimulus computers); it reaches no person by itself
+    return {.type = "trigger_output",
+            .inputs = {"in"},
+            .outputs = {},
+            .delay = 0,
+            .allocation_free = true,
+            .model = false,
+            .confidence = {},
+            .person_output = PersonOutput::None};
 }
 
 //=============================================================================================================
