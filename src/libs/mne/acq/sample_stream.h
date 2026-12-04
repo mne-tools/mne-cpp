@@ -209,6 +209,7 @@ public:
 
 private:
     friend class DeviceBackend;
+    friend class OutputCapture;
     friend class StreamReader;
     friend class StreamWriter;
     explicit SampleStream(std::shared_ptr<detail::SampleStreamCore> core) noexcept;

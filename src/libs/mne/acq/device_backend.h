@@ -24,6 +24,7 @@
 
 #include "acq_global.h"
 #include "device_control.h"
+#include "output_capture.h"
 #include "stream_error.h"
 #include "stream_reader.h"
 #include "sample_stream.h"
@@ -189,6 +190,22 @@ protected:
      */
     StreamExpected<StreamReader*> addOutputStream(StreamInfo info, const SampleStreamOptions& options = {},
                                                   WaitMode wait = WaitMode::Spin);
+
+    //=========================================================================================================
+    /**
+     * Creates an output stream that is recorded back: the output stream and, after it, the input stream
+     * "<name>_capture" with what the device emitted (OutputCapture). Only while opening. The device thread calls
+     * OutputCapture::play() for the samples it emits; the backend publishes the timebase of its input streams
+     * with OutputCapture::setTimebase(), so the capture maps onto them.
+     *
+     * @param[in] info      Stream description; direction must be Output.
+     * @param[in] options   Ring options of both streams.
+     *
+     * @return The capture, owned by the backend base and valid until the backend is destroyed.
+     *
+     * @since 3.0.0
+     */
+    StreamExpected<OutputCapture*> addCapturedOutputStream(StreamInfo info, const SampleStreamOptions& options = {});
 
     /**
      * Reports a fatal error from any thread; the device moves to state Failed. Allocation-free.

@@ -40,6 +40,7 @@ struct DeviceBackend::Impl
     std::vector<SampleStream> streams;
     std::vector<std::unique_ptr<StreamWriter>> writers;
     std::vector<std::unique_ptr<StreamReader>> deviceReaders;
+    std::vector<std::unique_ptr<OutputCapture>> captures;
     detail::ControlQueue<DeviceControlEvent, 256> controlEvents; // backend threads push, the device's users pop
     bool sealed = false;                                         // set when an AcquisitionDevice takes the backend; no streams are added afterwards
 

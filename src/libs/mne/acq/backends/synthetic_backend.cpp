@@ -206,6 +206,7 @@ struct Config
     double fnirsSfreq = 10.0;
     double ecogSfreq = 2000.0;
     double ergSfreq = 2000.0;
+    bool triggerOut = false;          // output stream "trigger_out", recorded back in "trigger_out_capture"
     std::uint64_t ticksPerSecond = 0; // shared clock domain; 0 = the EEG/MEG rate is not a whole number of Hz
     ThreadPolicy thread;              // placement and priority of the producer thread
 };
@@ -246,12 +247,13 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
     const auto fnirsSfreq = paramDouble(uri, "fnirs_sfreq", 10.0, 3.0, 1e3);
     const auto ecogSfreq = paramDouble(uri, "ecog_sfreq", 2000.0, 300.0, 1e6);
     const auto ergSfreq = paramDouble(uri, "erg_sfreq", 2000.0, 300.0, 1e6);
+    const auto triggerOut = paramBool(uri, "trigger_out", false);
     auto thread = paramThreadPolicy(uri);
     for (const StreamError& error :
          {eeg.error(), meg.error(), stim.error(), sfreq.error(), block.error(), realtime.error(), speed.error(),
           duration.error(), seed.error(), noise.error(), alpha.error(), interval.error(), targets.error(),
           evoked.error(), fnirs.error(), ecog.error(), erg.error(), fnirsSfreq.error(), ecogSfreq.error(),
-          ergSfreq.error(), thread.error()}) {
+          ergSfreq.error(), triggerOut.error(), thread.error()}) {
         if (!error.ok()) {
             return error;
         }
@@ -266,6 +268,7 @@ StreamExpected<Config> parseConfig(const DeviceURI& uri)
     c.eeg = static_cast<std::size_t>(*eeg);
     c.meg = static_cast<std::size_t>(*meg);
     c.stim = *stim;
+    c.triggerOut = *triggerOut;
     c.sfreq = *sfreq;
     c.block = *block > 0 ? static_cast<std::size_t>(*block) : static_cast<std::size_t>(std::max(1.0, std::round(c.sfreq / 100.0)));
     c.realtime = *realtime;
@@ -696,6 +699,25 @@ StreamInfo streamInfo(const Config& c)
 
 //=============================================================================================================
 
+/** The output stream "trigger_out": one digital output line at the EEG/MEG rate. */
+StreamInfo triggerOutInfo(const Config& c)
+{
+    StreamInfo info;
+    info.name = "trigger_out";
+    info.sourceId = "synthetic:seed=" + std::to_string(c.seed);
+    info.direction = StreamDirection::Output;
+    info.format = SampleFormat::Float32;
+    info.sfreq = c.sfreq;
+    StreamChannelInfo line;
+    line.name = "TRG OUT";
+    line.kind = StreamChannelKind::TriggerOut;
+    line.unit = StreamUnit::None;
+    info.channels.push_back(std::move(line));
+    return info;
+}
+
+//=============================================================================================================
+
 /** A further modality's stream with its producer state. */
 struct ModalityStream
 {
@@ -743,6 +765,15 @@ public:
                 : stream.model.sampleAtOrAfter(config->totalSamples);
             backend->m_streams.push_back(std::move(stream));
         }
+        if (config->triggerOut) {
+            SampleStreamOptions outputOptions;
+            outputOptions.capacitySamples = options.capacitySamples;
+            auto output = backend->addCapturedOutputStream(triggerOutInfo(*config), outputOptions);
+            if (!output) {
+                return output.error();
+            }
+            backend->m_output = *output;
+        }
         backend->publishTimebases();
         return std::unique_ptr<DeviceBackend>(std::move(backend));
     }
@@ -779,6 +810,9 @@ public:
             now;
         clock.source = ClockSource::Nominal;
         m_writer->setClock(clock);
+        if (m_output != nullptr) {
+            m_output->setClock(clock);
+        }
         for (ModalityStream& stream : m_streams) {
             clock.sfreq = stream.model.sfreq();
             clock.anchorSample = stream.next;
@@ -1065,6 +1099,9 @@ private:
         timebase.ticksPerSample = m_config.ticksPerSecond / static_cast<std::uint64_t>(m_config.sfreq);
         timebase.lock = ClockLockState::PhaseLocked;
         m_writer->stream().setTimebase(timebase);
+        if (m_output != nullptr) {
+            m_output->setTimebase(timebase);
+        }
         for (ModalityStream& stream : m_streams) {
             timebase.ticksPerSample = stream.model.ticksPerSample();
             stream.writer->stream().setTimebase(timebase);
@@ -1104,6 +1141,20 @@ private:
             }
         }
         return false;
+    }
+
+    /** trigger_out=1: emits (and records back) the output up to sample @p end; false after an error. */
+    bool emitOutput(std::uint64_t end)
+    {
+        if (m_output == nullptr || m_output->position() >= end) {
+            return true;
+        }
+        const StreamError played = m_output->play(static_cast<std::size_t>(end - m_output->position()));
+        if (!played.ok()) {
+            reportError(played);
+            return false;
+        }
+        return true;
     }
 
     /** Writes the pending samples of @p stream; commit() follows. */
@@ -1166,6 +1217,9 @@ private:
             if (m_config.totalSamples > 0) {
                 if (m_next >= m_config.totalSamples) {
                     m_writer->finish();
+                    if (m_output != nullptr) {
+                        m_output->finish();
+                    }
                     for (ModalityStream& stream : m_streams) {
                         stream.writer->finish();
                     }
@@ -1175,6 +1229,10 @@ private:
             }
             for (ModalityStream& stream : m_streams) {
                 plan(stream, m_next + n);
+            }
+            // The output of the first period leaves as it starts (later periods: before the block before them is committed)
+            if (!emitOutput(m_next + n)) {
+                return;
             }
             if (!waitForSpace(n)) {
                 return; // stopped; nothing reserved
@@ -1235,6 +1293,11 @@ private:
                     return;
                 }
             }
+            // The device takes the output of the next period before it hands over this block, so an application that
+            // reacts to the block can reach the period after next at the earliest, however fast it is
+            if (!emitOutput(m_next + 2 * n)) {
+                return;
+            }
             m_writer->commit(n);
             m_next += n;
             reportProgress(m_next);
@@ -1250,7 +1313,8 @@ private:
     Model m_model;
     std::string m_uri;
     StreamWriter* m_writer = nullptr;
-    std::uint64_t m_next = 0; // next sample index; owned by the producer thread while it runs
+    OutputCapture* m_output = nullptr; // trigger_out=1: played and recorded back by the producer thread
+    std::uint64_t m_next = 0;          // next sample index; owned by the producer thread while it runs
     std::vector<ModalityStream> m_streams;
     std::thread m_thread;
     std::mutex m_mutex;
@@ -1307,6 +1371,12 @@ DeviceSchemeInfo schemeInfo()
         {"ecog_sfreq", "double", "2000", "ECoG sampling rate in whole Hz, at least 300 (high gamma up to 140 Hz)."},
         {"erg", "int", "0", "ERG electrodes (V), stream \"erg\"."},
         {"erg_sfreq", "double", "2000", "ERG sampling rate in whole Hz, at least 300 (oscillatory potentials at 120 Hz)."},
+        {"trigger_out", "bool", "0",
+         "Add the output stream \"trigger_out\" (one digital line \"TRG OUT\" at sfreq) and record what it emits in the "
+         "input stream \"trigger_out_capture\" on the clock of the EEG/MEG stream (a trigger output wired back to a "
+         "trigger input). Like a device with a FIFO of one block, it takes the output of the next block's period "
+         "before it hands over a block, so an output written in reaction to a block lands in the period after next "
+         "at the earliest."},
     };
     return info;
 }

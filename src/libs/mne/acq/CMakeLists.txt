@@ -33,6 +33,7 @@ set(SOURCES
   detail/shared_library.cpp
   device_uri.cpp
   device_backend.cpp
+  output_capture.cpp
   acquisition_device.cpp
   device_registry.cpp
   backends/synthetic_backend.cpp
@@ -125,6 +126,7 @@ set(HEADERS
   sample_stream.h
   device_backend.h
   device_control.h
+  output_capture.h
   acquisition_device.h
   device_registry.h
   eigen_adapters.h

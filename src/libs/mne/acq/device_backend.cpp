@@ -142,6 +142,24 @@ StreamExpected<StreamReader*> DeviceBackend::addOutputStream(StreamInfo info, co
 
 //=============================================================================================================
 
+StreamExpected<OutputCapture*> DeviceBackend::addCapturedOutputStream(StreamInfo info, const SampleStreamOptions& options)
+{
+    if (m_pImpl->sealed) {
+        return StreamError(StreamErrorCode::InvalidState, "streams can only be added while opening");
+    }
+    auto capture = OutputCapture::create(std::move(info), options);
+    if (!capture) {
+        return capture.error();
+    }
+    m_pImpl->captures.push_back(std::make_unique<OutputCapture>(std::move(*capture)));
+    OutputCapture* added = m_pImpl->captures.back().get();
+    m_pImpl->streams.push_back(added->output());
+    m_pImpl->streams.push_back(added->capture());
+    return added;
+}
+
+//=============================================================================================================
+
 void DeviceBackend::reportError(StreamError error) noexcept
 {
     int expected = 0;
