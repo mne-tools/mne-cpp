@@ -230,7 +230,7 @@ For a block, the executor calls it once for each of fixed, disjoint ranges that 
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 81"
+````cpp title="src/examples/ex_engine/main.cpp, line 84"
 // A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place
 // that may allocate; process() runs once per block on the real-time thread, allocates nothing and returns its
 // errors as values.

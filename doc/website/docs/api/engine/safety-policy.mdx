@@ -1,0 +1,94 @@
+---
+id: safety-policy
+title: "mne::SafetyPolicy"
+sidebar_label: SafetyPolicy
+sidebar_position: 90
+---
+
+# SafetyPolicy
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node_policy.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node_policy.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node_policy.h>`
+
+```cpp
+struct mne::SafetyPolicy
+```
+
+The engine detects and enforces; the application decides (D36).
+
+Stimulation driven by a model can be legitimate, so the engine allows it by default and lists every such path; an application that must not stimulate from a model refuses it here. The handler serves the outputs whose [`OutputSafety`](/docs/api/engine/output-safety) reacts with `SafetyReaction::Handler`; it is code, so it is set by the application (`Engine::set_safety_handler()` for setups) and is not part of the JSON.
+
+The safety policy of an application, applied when a graph is compiled: model-driven stimulation, handler.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// Safety: the engine provides the mechanisms, the application decides. A model that drives a stimulation output
+// compiles by default and its path is listed for the application to show or audit; this application refuses it
+NodeGraph stimulating;
+stimulating.add("source", *RecordingSource::open(path))
+    .add("decoder", std::make_shared<TrackingDecoder>(20))
+    .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
+stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
+const auto listed = CompiledGraph::compile(stimulating, {.block_size = 64});
+const SafetyPolicy noModelStimulation{.model_to_stimulation = ModelStimulationRule::Refuse};
+const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64, .safety = noModelStimulation});
+
+// Neurofeedback from the model, with the risk controls of this application: samples above 1 (in the unit of the
+// signal) are clamped, and once the decoder's confidence falls below 0.5 the feedback receives zeros from that
+// block on (the default reaction), until the operator resumes it (CompiledGraph::resume_person_outputs())
+auto feedback = std::make_shared<DeliveryMeter>(PersonOutput::Sensory);
+NodeGraph neurofeedback;
+neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
+neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");
+neurofeedback.set_policy("decoder", NodePolicy{.confidence_threshold = 0.5});
+NodePolicy feedbackPolicy;
+feedbackPolicy.output.limit.amplitude = 1.0;
+neurofeedback.set_policy("feedback", feedbackPolicy);
+auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
+const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
+const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
+```
+
+---
+
+## Public Methods
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [SafetyPolicy](/docs/api/engine/safety-policy) &*
+  Another policy.
+
+**Returns:**
+
+- *bool* — Whether both are the same.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 451"
+    .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
+stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
+const auto listed = CompiledGraph::compile(stimulating, {.block_size = 64});
+const SafetyPolicy noModelStimulation{.model_to_stimulation = ModelStimulationRule::Refuse};
+const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64, .safety = noModelStimulation});
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

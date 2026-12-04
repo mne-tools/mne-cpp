@@ -200,7 +200,7 @@ Compiles a streaming MNA graph with the engine's node types (`GraphExecutor::com
 
 ### load_setup(setup, running)
 
-Compiles a setup document: its sources become source nodes in front of its graph, its parameter tree is applied, its policies and declared clocks are set, and the graph is compiled with its execution settings (on a thread pool if it runs in parallel: a pool of its own with "threads" workers, or the process-wide one).
+Compiles a setup document: its sources become source nodes in front of its graph, its parameter tree is applied, its policies and declared clocks are set, and the graph is compiled with its safety policy and its execution settings (on a thread pool if it runs in parallel: a pool of its own with "threads" workers, or the process-wide one).
 
 **Parameters:**
 
@@ -212,7 +212,7 @@ Compiles a setup document: its sources become source nodes in front of its graph
 
 **Returns:**
 
-- *EngineExpected&lt; [CompiledSetup](/docs/api/engine/compiled-setup) &gt;* — The compiled setup, or InvalidGraph (two sources of one id or two references, a policy or an output for an unknown node), InvalidParameter (a policy or execution setting out of range) or why the graph does not compile.
+- *EngineExpected&lt; [CompiledSetup](/docs/api/engine/compiled-setup) &gt;* — The compiled setup, or InvalidGraph (two sources of one id or two references, a policy or an output for an unknown node), InvalidParameter (a policy, the safety policy or an execution setting out of range) or why the graph does not compile.
 
 ---
 
@@ -231,6 +231,20 @@ Reads a project (.mna or .mnx) and compiles one of its setups.
 **Returns:**
 
 - *EngineExpected&lt; [CompiledSetup](/docs/api/engine/compiled-setup) &gt;* — The compiled setup, or Source (the file cannot be read), UnknownData (no such setup) or the error of `load_setup()`.
+
+---
+
+### set_safety_handler(handler, context)
+
+Sets the application's `SafetyHandler`, which `load_setup()` gives to the setups it compiles (the handler is code, so a setup document only declares where it reacts: `SafetyReaction::Handler`).
+
+**Parameters:**
+
+- **handler** : *SafetyHandler*
+  The handler; nullptr for none.
+
+- **context** : *void **
+  Passed to it.
 
 ---
 
@@ -263,7 +277,7 @@ Reads a project (.mna or .mnx) and compiles one of its setups.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 325"
+````cpp title="src/examples/ex_engine/main.cpp, line 417"
 Engine engine;
 auto fromDocument = engine.compile(document, {.block_size = 64});
 const std::shared_ptr<EvokedStream> documentAverage = fromDocument ? (*fromDocument)->node_as<EvokedStream>("average") : nullptr;

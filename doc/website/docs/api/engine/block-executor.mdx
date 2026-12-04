@@ -19,7 +19,7 @@ class mne::BlockExecutor
 
 Runs a compiled graph on the calling thread: acquire a block from the sources, process it, repeat; with a thread pool in the graph, the calling thread and the pool's workers process it together.
 
-Another thread may `stop()` the run or `swap()` in a new graph, compiled off the real-time path. The swap takes effect between two blocks: the block after the last one of the old graph is the first one of the new graph. Both graphs read from the same source nodes with the same reference, so no sample is lost or repeated, and every node they share carries its state over. Graphs that no longer run are released on the control path, never on the running thread.
+Another thread may `stop()` the run or `swap()` in a new graph, compiled off the real-time path. The swap takes effect between two blocks: the block after the last one of the old graph is the first one of the new graph. Both graphs read from the same source nodes with the same reference, so no sample is lost or repeated, and every node they share carries its state over; an output to a person they share stays in its incident (`CompiledGraph::inherit_incidents()`). Graphs that no longer run are released on the control path, never on the running thread.
 
 Runs a compiled graph block by block, offline or in real time, and swaps graphs between blocks.
 
@@ -167,7 +167,7 @@ Takes the events of the graphs (`CompiledGraph::take_events()`), including those
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 242"
+````cpp title="src/examples/ex_engine/main.cpp, line 334"
 const auto t0 = std::chrono::steady_clock::now();
 const auto offlineStats = BlockExecutor(*offline).run();
 const double offlineSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

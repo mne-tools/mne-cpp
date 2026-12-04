@@ -95,7 +95,7 @@ public:
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 92"
+````cpp title="src/examples/ex_engine/main.cpp, line 95"
 EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
 {
     if (inputs.size() != 1) {

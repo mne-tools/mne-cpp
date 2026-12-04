@@ -1,0 +1,61 @@
+---
+id: safety-incident
+title: "mne::SafetyIncident"
+sidebar_label: SafetyIncident
+sidebar_position: 91
+---
+
+# SafetyIncident
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node_policy.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node_policy.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node_policy.h>`
+
+```cpp
+struct mne::SafetyIncident
+```
+
+An incident at an output to a person, as a `SafetyHandler` sees it.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// Safety: the engine provides the mechanisms, the application decides. A model that drives a stimulation output
+// compiles by default and its path is listed for the application to show or audit; this application refuses it
+NodeGraph stimulating;
+stimulating.add("source", *RecordingSource::open(path))
+    .add("decoder", std::make_shared<TrackingDecoder>(20))
+    .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
+stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
+const auto listed = CompiledGraph::compile(stimulating, {.block_size = 64});
+const SafetyPolicy noModelStimulation{.model_to_stimulation = ModelStimulationRule::Refuse};
+const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64, .safety = noModelStimulation});
+
+// Neurofeedback from the model, with the risk controls of this application: samples above 1 (in the unit of the
+// signal) are clamped, and once the decoder's confidence falls below 0.5 the feedback receives zeros from that
+// block on (the default reaction), until the operator resumes it (CompiledGraph::resume_person_outputs())
+auto feedback = std::make_shared<DeliveryMeter>(PersonOutput::Sensory);
+NodeGraph neurofeedback;
+neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
+neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");
+neurofeedback.set_policy("decoder", NodePolicy{.confidence_threshold = 0.5});
+NodePolicy feedbackPolicy;
+feedbackPolicy.output.limit.amplitude = 1.0;
+neurofeedback.set_policy("feedback", feedbackPolicy);
+auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
+const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
+const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

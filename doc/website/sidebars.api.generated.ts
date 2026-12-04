@@ -539,7 +539,11 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/engine/source-clock',
         'api/engine/compiled-setup',
         'api/engine/display-correction',
-        'api/engine/raw-display-buffer'
+        'api/engine/raw-display-buffer',
+        'api/engine/output-limit',
+        'api/engine/output-safety',
+        'api/engine/safety-policy',
+        'api/engine/safety-incident'
       ],
     },
     {

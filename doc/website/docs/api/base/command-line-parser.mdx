@@ -240,7 +240,7 @@ ok &= expect(parsed && parser.is_set("proj") && repeats == 5 && parser.positiona
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 189"
+````cpp title="src/examples/ex_engine/main.cpp, line 281"
 CommandLineParser parser("Runs one replay -> filter -> average graph offline and in real time.");
 parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
 parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});

@@ -66,6 +66,23 @@ const std::vector<ExecutionEvent> events = parallel->take_events();
 
 ## Used in examples
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 467"
+neurofeedback.set_policy("feedback", feedbackPolicy);
+auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
+const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
+const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
+const auto incident = std::ranges::find(safety, ExecutionEventKind::IncidentConfidence, &ExecutionEvent::kind);
+ok &= expect(listed && (*listed)->model_stimulation_paths().size() == 1 && !refused && refused.error().code == EngineErrorCode::InvalidGraph,
+             std::format("Model-driven stimulation listed by default, refused by the application: {}", refused ? "nothing" : refused.error().message));
+ok &= expect(guardedStats && feedback->delivered == 20 && feedback->silent == 20 && incident != safety.end() && incident->block == 20,
+             std::format("Neurofeedback: {} blocks delivered, {} silent after the decoder's confidence fell; {} events ({})", feedback->delivered,
+                         feedback->silent, safety.size(), incident == safety.end() ? "no incident" : to_string(incident->kind)));
+````
+
 ### [ex_engine_setup](../../examples/engine/ex_engine_setup.mdx)
 
 An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.

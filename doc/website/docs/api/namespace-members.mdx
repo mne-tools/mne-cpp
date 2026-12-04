@@ -7,7 +7,7 @@ sidebar_position: 6
 
 # Namespace Members
 
-Index of 445 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
+Index of 456 namespace-level symbols (functions, typedefs, enums, variables) across all public namespaces.
 
 - **acq_build_date_time** `[fn]` in [mne](/docs/api/core/)
 - **acq_build_hash** `[fn]` in [mne](/docs/api/core/)
@@ -236,6 +236,7 @@ Index of 445 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MNE_SOURCE_SPACE_SURFACE** `[var]` in [mne](/docs/api/core/) — FreeSurferSurface-based source space.
 - **MNE_SOURCE_SPACE_UNKNOWN** `[var]` in [mne](/docs/api/core/) — Type not yet determined.
 - **MNE_SOURCE_SPACE_VOLUME** `[var]` in [mne](/docs/api/core/) — Volumetric (3-D grid) source space.
+- **ModelStimulationRule** `[enum]` in [mne](/docs/api/core/) — What compile() does with a path from a model node to a stimulation output.
 - **ModelTask** `[enum]` in [mne](/docs/api/core/) — ML task categories.
 - **MRI_ALL_FRAMES** `[var]` in [mne](/docs/api/core/) — Load all frames.
 - **MRI_BITMAP** `[var]` in [mne](/docs/api/core/) — Bitmap (unused in practice).
@@ -251,7 +252,7 @@ Index of 445 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **MRI_UCHAR** `[var]` in [mne](/docs/api/core/) — Unsigned char (8-bit).
 - **names_from_json** `[fn]` in [mne](/docs/api/core/)
 - **names_to_json** `[fn]` in [mne](/docs/api/core/)
-- **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated.
+- **node_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"), decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated, confidence_threshold; for outputs to a person amplitude_limit, energy_limit, energy_window_ms, on_fault, on_deadline, on_confidence, on_limit ("silence", "hold", "continue", "handler"), resume ("manual", "automatic") and hold_on_underrun.
 - **node_policy_to_json** `[fn]` in [mne](/docs/api/core/)
 - **NodeState** `[enum]` in [mne](/docs/api/core/) — How a node runs now.
 - **NOT_TRANSPOSED** `[var]` in [mne](/docs/api/core/) — Defines NOT_TRANSPOSED.
@@ -286,6 +287,7 @@ Index of 445 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **peak_finder** `[fn]` in [mne](/docs/api/core/) — Find peaks in a 1D signal.
 - **peak_finder_mne** `[fn]` in [mne](/docs/api/core/) — Noise-tolerant extrema search of `mne.preprocessing.peak_finder`.
 - **peak_prominences** `[fn]` in [mne](/docs/api/core/) — Compute prominence of each peak.
+- **PersonOutput** `[enum]` in [mne](/docs/api/core/) — What a node delivers to a person, for the safety rules of graph validation (T14.6).
 - **pin_current_thread** `[fn]` in [mne](/docs/api/core/) — Pins the calling thread to a core, with the same platform rules as `ThreadPool::pin_worker()`.
 - **pin_this_thread** `[fn]` in [mne](/docs/api/core/) — Restricts the calling thread to `cpus`.
 - **PortDataKind** `[enum]` in [mne](/docs/api/core/) — Describes the kind of data flowing through a graph port.
@@ -296,6 +298,8 @@ Index of 445 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **PythonChannel** `[enum]` in [mne](/docs/api/core/) — Output stream of the child process a line came from.
 - **PythonLineCallback** `[type]` in [mne](/docs/api/core/) — Called for every output line (without the trailing newline).
 - **PythonProgressCallback** `[type]` in [mne](/docs/api/core/) — Called for every `"[progress] &lt;pct&gt;% [message]"` line, with pct in 0 to 100.
+- **reaches_person** `[fn]` in [mne](/docs/api/core/)
+- **reaches_person** `[fn]` in [mne](/docs/api/core/) — An output stream that reaches a person underruns to zero unless the application declares otherwise (T14.6, D36): `StreamWriter::create()`, `DeviceBackend::addOutputStream()` and `StreamWriter::updateInfo()` reject an implicit `UnderrunFill::HoldLast` for it, and accept one with `StreamInfo::holdLastDeclared`.
 - **read** `[fn]` in [mne](/docs/api/core/) — Reads samples into an Eigen matrix, resizing it only when its shape differs (so a reused matrix does not allocate).
 - **read_annotations** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a .json or .csv file; other extensions are tried as JSON, then as CSV.
 - **read_annotations_csv** `[fn]` in [mne](/docs/api/core/) — Reads annotations from a CSV file ("onset,duration,description" after a header row); rows whose onset or duration is not a number are skipped.
@@ -358,8 +362,13 @@ Index of 445 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **resolve_stream** `[fn]` in [mne](/docs/api/core/) — Resolve streams by a specific property value.
 - **resolve_streams** `[fn]` in [mne](/docs/api/core/) — Resolve all streams currently available on the network.
 - **resource_path** `[fn]` in [mne](/docs/api/core/)
+- **ResumeMode** `[enum]` in [mne](/docs/api/core/) — How an output to a person leaves an incident.
 - **RingMemoryKind** `[enum]` in [mne](/docs/api/core/) — Kind of memory that holds the samples of a ring.
 - **run_process** `[fn]` in [mne](/docs/api/core/) — Runs a program and waits for it.
+- **safety_policy_from_json** `[fn]` in [mne](/docs/api/core/) — Reads a safety policy from the JSON of a setup document: model_to_stimulation ("allow", "refuse").
+- **safety_policy_to_json** `[fn]` in [mne](/docs/api/core/)
+- **SafetyHandler** `[type]` in [mne](/docs/api/core/) — The application's reaction to an incident at an output to a person whose reaction is `SafetyReaction::Handler`.
+- **SafetyReaction** `[enum]` in [mne](/docs/api/core/) — What an output to a person receives during an incident.
 - **same_channel** `[fn]` in [mne](/docs/api/core/)
 - **sample_format_name** `[fn]` in [mne](/docs/api/core/)
 - **SampleBlockReadPart** `[type]` in [mne](/docs/api/core/) — Read-only run.
@@ -420,6 +429,8 @@ Index of 445 namespace-level symbols (functions, typedefs, enums, variables) acr
 - **to_int** `[fn]` in [mne](/docs/api/core/)
 - **to_little_endian** `[fn]` in [mne](/docs/api/core/)
 - **to_lower** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
+- **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)
 - **to_string** `[fn]` in [mne](/docs/api/core/)

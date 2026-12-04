@@ -17,7 +17,7 @@ Minimal include: `#include <mne/engine/node_policy.h>`
 struct mne::NodePolicy
 ```
 
-How the executor treats a node: degradation order, essential outputs, watchdog budget, isolation.
+How the executor treats a node: degradation order, essential outputs, watchdog budget, isolation, confidence threshold, output safety.
 
 ```cpp title="src/examples/ex_engine_setup/main.cpp"
 // Policies: under overload the beta average goes first, then the second stream is decimated; the delta average
@@ -84,6 +84,26 @@ setup.policies.insert("delta_average", node_policy_to_json(essential));
 NodePolicy budgeted;
 budgeted.budget = std::chrono::nanoseconds(std::llround(64.0 / sfreq * 1e9));
 for (const auto& [band, edges] : kBands) {
+````
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 461"
+NodeGraph neurofeedback;
+neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
+neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");
+neurofeedback.set_policy("decoder", NodePolicy{.confidence_threshold = 0.5});
+NodePolicy feedbackPolicy;
+feedbackPolicy.output.limit.amplitude = 1.0;
+neurofeedback.set_policy("feedback", feedbackPolicy);
+auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
+const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
+const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
+const auto incident = std::ranges::find(safety, ExecutionEventKind::IncidentConfidence, &ExecutionEvent::kind);
+ok &= expect(listed && (*listed)->model_stimulation_paths().size() == 1 && !refused && refused.error().code == EngineErrorCode::InvalidGraph,
+             std::format("Model-driven stimulation listed by default, refused by the application: {}", refused ? "nothing" : refused.error().message));
 ````
 
 ## Authors of this file

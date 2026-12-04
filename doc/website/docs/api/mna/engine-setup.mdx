@@ -21,7 +21,7 @@ The setup document of an engine.
 
 Its graph holds the processing nodes in streaming mode; their input ports name the sources and each other by id. Policies are kept per node id as JSON, in the form mne_engine's `node_policy_from_json()` reads.
 
-An engine setup: sources, streaming graph with parameters, node policies, outputs and execution.
+An engine setup: sources, streaming graph with parameters, node policies, outputs, execution and safety policy.
 
 ```cpp title="src/examples/ex_engine_setup/main.cpp"
 // The graph: four band-pass filters side by side, each into a moving average per event code, and a low-pass on

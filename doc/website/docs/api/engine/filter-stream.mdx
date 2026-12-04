@@ -180,7 +180,7 @@ Clears the state of every section.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 217"
+````cpp title="src/examples/ex_engine/main.cpp, line 309"
     return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
 };
 const auto make_average = [&] {

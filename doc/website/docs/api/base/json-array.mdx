@@ -350,7 +350,7 @@ Removes all elements.
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 301"
+````cpp title="src/examples/ex_engine/main.cpp, line 393"
 band.attributes = JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}};
 band.inputs.push_back(stream_port("raw_data", PortDirection::Input, "source", "out"));
 band.outputs.push_back(stream_port("filtered", PortDirection::Output));

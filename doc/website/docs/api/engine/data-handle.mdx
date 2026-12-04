@@ -74,7 +74,7 @@ const PipelineGraph history = engine.history_graph();
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 340"
+````cpp title="src/examples/ex_engine/main.cpp, line 432"
     const auto& evoked = std::any_cast<const std::shared_ptr<const Evoked>&>(inputs.at("evoked"));
     return {{"peak", evoked->data.cwiseAbs().maxCoeff()}};
 });

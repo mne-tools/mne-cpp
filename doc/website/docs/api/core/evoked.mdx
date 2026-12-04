@@ -227,7 +227,7 @@ Merges evoked data with a predefined weighting strategy (weights="nave" or "equa
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 160"
+````cpp title="src/examples/ex_engine/main.cpp, line 252"
         const Evoked& x = a.evoked[i];
         const Evoked& y = b.evoked[i];
         if (x.nave != y.nave || x.data.size() != y.data.size() ||

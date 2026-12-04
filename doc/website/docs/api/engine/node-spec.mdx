@@ -17,7 +17,11 @@ Minimal include: `#include <mne/engine/node.h>`
 struct mne::NodeSpec
 ```
 
-What a node is: its type, its ports, its delay and whether its process() meets the real-time standard.
+What a node is: its type, its ports, its delay, whether its process() meets the real-time standard and, for the safety rules of graph validation (T14.6), whether it is a model and what it delivers to a person.
+
+A model node computes a learned or estimated decision (ML inference, a decoder, a classifier); a compiled graph lists every path from a model node to a stimulation output and refuses it if the application's [`SafetyPolicy`](/docs/api/engine/safety-policy) says so. An output to a person (sensory or stimulation) is essential, so it and the nodes it reads from are never degraded, and is in an incident when a node it reads from fails, misses its budget, or is a model whose confidence falls below its threshold (`NodePolicy::confidence_threshold`): by default it then receives zeros until `CompiledGraph::resume_person_outputs()`; its [`OutputSafety`](/docs/api/engine/output-safety) may choose otherwise.
+
+What a node is: type, ports, delay, real-time status, and whether it is a model or an output to a person.
 
 ```cpp title="src/examples/ex_engine/main.cpp"
 // A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place
@@ -65,6 +69,96 @@ public:
 };
 ```
 
+ 
+```cpp title="src/examples/ex_engine/main.cpp"
+// A model: its output is an estimated decision with a confidence in [0, 1]. This stand-in passes its input on and is
+// confident for its first blocks only, as a decoder that loses track would be.
+class TrackingDecoder : public Node
+{
+public:
+    explicit TrackingDecoder(std::uint64_t confident_blocks)
+    : m_confidentBlocks(confident_blocks)
+    {
+    }
+
+    NodeSpec spec() const override
+    {
+        NodeSpec spec{.type = "tracking_decoder", .inputs = {"in"}, .outputs = {"out", "confidence"}};
+        spec.model = true;
+        spec.confidence = "confidence";
+        return spec;
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+    {
+        reset();
+        return std::vector<SignalInfo>{inputs.front(), SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq}};
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override
+    {
+        outputs[0].data() = inputs.front().data();
+        outputs[1].data().setConstant(m_blocks++ < m_confidentBlocks ? 0.9 : 0.3);
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        m_blocks = 0;
+    }
+
+private:
+    std::uint64_t m_confidentBlocks;
+    std::uint64_t m_blocks = 0;
+};
+
+// An output to a person, e.g. auditory feedback or a stimulator; it counts the blocks it delivered and those it got
+// silent (zeros), which is what the engine gives it by default during an incident.
+class DeliveryMeter : public Node
+{
+public:
+    explicit DeliveryMeter(PersonOutput person)
+    : m_person(person)
+    {
+    }
+
+    NodeSpec spec() const override
+    {
+        NodeSpec spec{.type = "delivery_meter", .inputs = {"in"}, .outputs = {}};
+        spec.person_output = m_person;
+        return spec;
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> /*inputs*/, Eigen::Index /*max_samples*/) override
+    {
+        reset();
+        return std::vector<SignalInfo>{};
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+    {
+        if (inputs.front().data().cwiseAbs().maxCoeff() > 0.0) {
+            ++delivered;
+        } else {
+            ++silent;
+        }
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        delivered = 0;
+        silent = 0;
+    }
+
+    std::uint64_t delivered = 0; // blocks with signal
+    std::uint64_t silent = 0;    // blocks of zeros
+
+private:
+    PersonOutput m_person;
+};
+```
+
 ---
 
 ## Example
@@ -80,7 +174,7 @@ public:
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 86"
+````cpp title="src/examples/ex_engine/main.cpp, line 89"
 public:
     NodeSpec spec() const override
     {

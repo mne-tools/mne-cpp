@@ -25,6 +25,8 @@ A node that is already prepared for the same inputs and block length (because it
 
 Degradation and watchdog ([`NodePolicy`](/docs/api/engine/node-policy)): `degrade()` and `recover()` step through the degradation levels of the nodes, the [`BlockExecutor`](/docs/api/engine/block-executor) calls them when blocks exceed their budget; `process()` times every node with a budget and bypasses or stops a node that overruns repeatedly; `check_hangs()`, on the control side, reports nodes that hang. Everything is reported as an [`ExecutionEvent`](/docs/api/engine/execution-event) through a lock-free ring (`take_events()`).
 
+Safety (T14.6, D36): the engine provides mechanisms with safe defaults, the application owns its risk controls. `compile()` finds every path from a model node (`NodeSpec::model`) to a stimulation output (`PersonOutput::Stimulation`) and lists it (`model_stimulation_paths()`); it refuses the graph only if the application's [`SafetyPolicy`](/docs/api/engine/safety-policy) says so. Outputs to a person are essential: they and the nodes they read from are never degraded, and they are never isolated. An output to a person is in an incident, from the same block on, when it or a node it reads from fails a block, exceeds its budget, hangs, is bypassed or stopped by the watchdog, or is a model whose confidence output falls below `NodePolicy::confidence_threshold`, or when a block would exceed the energy of its [`OutputLimit`](/docs/api/engine/output-limit); samples above the limit's amplitude are clamped. During an incident the output receives what its [`OutputSafety`](/docs/api/engine/output-safety) says for the cause: zeros (the default), its last values held, its inputs, or what the application's `SafetyHandler` writes; it leaves the incident on `resume_person_outputs()` (the default) or by itself in the first block without a cause. Every incident, reaction, resume, run of clamped blocks and declared hold is reported as an [`ExecutionEvent`](/docs/api/engine/execution-event).
+
 A graph compiled into a fixed schedule with preallocated buffers; runs one block per `process()`.
 
 ```cpp title="src/examples/ex_engine/main.cpp"
@@ -50,6 +52,35 @@ const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<F
 // Offline: the file read block by block as fast as the nodes compute
 auto offlineAverage = make_average();
 auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+```
+
+ 
+```cpp title="src/examples/ex_engine/main.cpp"
+// Safety: the engine provides the mechanisms, the application decides. A model that drives a stimulation output
+// compiles by default and its path is listed for the application to show or audit; this application refuses it
+NodeGraph stimulating;
+stimulating.add("source", *RecordingSource::open(path))
+    .add("decoder", std::make_shared<TrackingDecoder>(20))
+    .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
+stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
+const auto listed = CompiledGraph::compile(stimulating, {.block_size = 64});
+const SafetyPolicy noModelStimulation{.model_to_stimulation = ModelStimulationRule::Refuse};
+const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64, .safety = noModelStimulation});
+
+// Neurofeedback from the model, with the risk controls of this application: samples above 1 (in the unit of the
+// signal) are clamped, and once the decoder's confidence falls below 0.5 the feedback receives zeros from that
+// block on (the default reaction), until the operator resumes it (CompiledGraph::resume_person_outputs())
+auto feedback = std::make_shared<DeliveryMeter>(PersonOutput::Sensory);
+NodeGraph neurofeedback;
+neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
+neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");
+neurofeedback.set_policy("decoder", NodePolicy{.confidence_threshold = 0.5});
+NodePolicy feedbackPolicy;
+feedbackPolicy.output.limit.amplitude = 1.0;
+neurofeedback.set_policy("feedback", feedbackPolicy);
+auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64, .safety = noModelStimulation});
+const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
+const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
 ```
 
 ---
@@ -404,6 +435,60 @@ Thread-safe; the [`BlockExecutor`](/docs/api/engine/block-executor) calls it fro
 
 ---
 
+### person_outputs()
+
+**Returns:**
+
+- *StringList* — The ids of the outputs to a person (`NodeSpec::person_output`), in the order of `order()`.
+
+---
+
+### model_stimulation_paths()
+
+**Returns:**
+
+- *const std::vector&lt; StringList &gt; &* — For every model node and every stimulation output it reaches, directly or through other nodes, one shortest path as node ids from the model to the output; empty if no model reaches a stimulation output. For the application to show or audit; whether such a graph compiles is its [`SafetyPolicy`](/docs/api/engine/safety-policy).
+
+---
+
+### in_incident(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *bool* — Whether it is an output to a person in an incident now, receiving what its reaction gives; thread-safe.
+
+---
+
+### resume_person_outputs()
+
+The explicit command that ends the incidents of the outputs to a person, so they receive their inputs again from the next block on; outputs with `ResumeMode::Manual` (the default) resume in no other way.
+
+An output whose cause persists (a model still below its threshold, a node still bypassed) is in an incident again in the next block. Thread-safe; each output that resumes is reported as Resumed.
+
+**Returns:**
+
+- *std::size_t* — Outputs resumed.
+
+---
+
+### inherit_incidents(previous)
+
+Keeps the incidents of a graph this one replaces: every output to a person that both graphs share (the same node) is in an incident of the same cause here if it is in `previous`.
+
+[`BlockExecutor`](/docs/api/engine/block-executor) calls it when it swaps graphs, so a swap does not resume an output. Call it on the thread that runs the graphs, between blocks.
+
+**Parameters:**
+
+- **previous** : *const CompiledGraph &*
+  The graph swapped out.
+
+---
+
 ## Static Methods
 
 ### compile(graph, options)
@@ -420,7 +505,7 @@ Validates, orders and prepares a graph and allocates its buffers, lanes, teams a
 
 **Returns:**
 
-- *EngineExpected&lt; std::shared_ptr&lt; CompiledGraph &gt; &gt;* — The compiled graph, or InvalidGraph (structure; a node fed by two sources; a source or essential node that would be degraded; an isolated node that is read from; a node of options.running that would have to be prepared again), InvalidParameter (block length) or the error of a node's prepare(), with the node's id in the message.
+- *EngineExpected&lt; std::shared_ptr&lt; CompiledGraph &gt; &gt;* — The compiled graph, or InvalidGraph (structure; a node fed by two sources; a source or essential node that would be degraded; an isolated node that is read from; a node of options.running that would have to be prepared again; a path from a model node to a stimulation output if options.safety refuses it, named in the message; an output to a person that is a source or isolated; a confidence port that is no output of a model), InvalidParameter (block length; a confidence threshold outside [0, 1] or of a node without a confidence port; an output limit that is negative, on a node that is no output to a person, or an energy cap without a window or sampling rate) or the error of a node's prepare(), with the node's id in the message.
 
 ---
 
@@ -437,7 +522,7 @@ Validates, orders and prepares a graph and allocates its buffers, lanes, teams a
 
 The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
 
-````cpp title="src/examples/ex_engine/main.cpp, line 234"
+````cpp title="src/examples/ex_engine/main.cpp, line 326"
 // Offline: the file read block by block as fast as the nodes compute
 auto offlineAverage = make_average();
 auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
