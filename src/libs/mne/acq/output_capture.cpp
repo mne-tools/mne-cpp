@@ -62,7 +62,7 @@ std::optional<SampleBlock> take_committed(StreamReader& device, std::size_t samp
     if (!view) {
         return std::nullopt;
     }
-    return std::move(*view);
+    return *view;
 }
 
 /** The capture writer's next @p samples without waiting, if there is space. */
@@ -72,7 +72,7 @@ std::optional<SampleBlockWriter> reserve_capture(StreamWriter& capture, std::siz
     if (!view) {
         return std::nullopt;
     }
-    return std::move(*view);
+    return *view;
 }
 
 MNE_NONBLOCKING_UNCHECKED_END
@@ -137,16 +137,18 @@ StreamExpected<OutputCapture> OutputCapture::create(StreamInfo info, const Sampl
     if (info.direction != StreamDirection::Output) {
         return StreamError(StreamErrorCode::WrongDirection, "an output capture needs an output stream");
     }
-    StreamInfo captured = info;
-    captured.direction = StreamDirection::Input;
-    captured.name = info.name + "_capture";
-    auto writer = StreamWriter::create(std::move(captured), options);
-    if (!writer) {
-        return writer.error();
-    }
     auto core = detail::SampleStreamCore::create(info, options);
     if (!core) {
         return core.error();
+    }
+    const UnderrunFill fill = info.underrunFill;
+    const std::size_t channels = info.channels.size();
+    const std::size_t elementBytes = bytes_per_sample(info.format);
+    info.direction = StreamDirection::Input; // the capture: the same channels, format and rate
+    info.name += "_capture";
+    auto writer = StreamWriter::create(std::move(info), options);
+    if (!writer) {
+        return writer.error();
     }
     SampleStream output(std::move(*core));
     StreamReaderOptions gating;
@@ -162,9 +164,9 @@ StreamExpected<OutputCapture> OutputCapture::create(StreamInfo info, const Sampl
     d.output = std::move(output);
     d.device = std::move(*reader);
     d.capture = std::move(*writer);
-    d.fill = info.underrunFill;
-    d.channels = info.channels.size();
-    d.elementBytes = bytes_per_sample(info.format);
+    d.fill = fill;
+    d.channels = channels;
+    d.elementBytes = elementBytes;
     d.capacity = d.capture.space();
     d.last.assign(d.channels * d.elementBytes, std::byte{0});
     return result;

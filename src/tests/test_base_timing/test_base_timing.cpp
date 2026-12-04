@@ -136,7 +136,7 @@ void TestBaseTiming::exactBelow128Nanoseconds()
 void TestBaseTiming::percentilesWithinTheRelativeError()
 {
     // Log-uniform from 100 ns to 100 ms, as latencies spread
-    std::mt19937_64 random(7);
+    std::mt19937_64 random(7); // NOLINT(bugprone-random-generator-seed): a fixed seed keeps the test reproducible
     std::uniform_real_distribution<double> exponent(2.0, 8.0);
     std::vector<std::int64_t> values;
     DurationHistogram histogram;
