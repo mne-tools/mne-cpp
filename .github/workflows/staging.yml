@@ -286,6 +286,13 @@ jobs:
     permissions:
       contents: read
 
+  # ── Real-time standard: function effect analysis and RealtimeSanitizer ──
+  Realtime:
+    if: ${{ !inputs.release_only }}
+    uses: ./.github/workflows/_reusable-realtime.yml
+    permissions:
+      contents: read
+
   # ── The libraries without Qt: build, test, install, consume ─────────────
   QtFreeSDK:
     if: ${{ !inputs.release_only }}
@@ -672,7 +679,7 @@ jobs:
   # it when a later nightly passes.
   NightlyStatus:
     runs-on: ubuntu-24.04
-    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, AcqSoak, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
+    needs: [Changes, Quality, Tests, TestsMinQt, Sanitizers, Realtime, AcqSoak, Compiled, WasmBuild, CreateDevRelease, Linux, MacOS, Windows, SDK, Installer, Doxygen, Docs, Website, WebAssembly, ReleaseEvidence]
     if: always() && github.event_name == 'schedule' && needs.Changes.outputs.release == 'true'
     permissions:
       issues: write

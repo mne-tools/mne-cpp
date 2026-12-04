@@ -147,6 +147,17 @@ class WorkflowContracts(unittest.TestCase):
                 self.assertIn("uses: ./.github/workflows/_reusable-sanitizers.yml",
                               (WORKFLOWS / name).read_text(encoding="utf-8"))
 
+    def test_realtime_sanitizer_runs_on_pull_requests_staging_and_main(self) -> None:
+        # T14.2: the function effect analysis fails the build and RealtimeSanitizer the real-time tests
+        job = (WORKFLOWS / "_reusable-realtime.yml").read_text(encoding="utf-8")
+        for flag in ("-fsanitize=realtime", "-Werror=function-effects", "halt_on_error=true", "test_engine_executor"):
+            self.assertIn(flag, job)
+        self.assertNotIn("continue-on-error", job)
+        for name in ("pull-request.yml", "staging.yml", "main.yml"):
+            with self.subTest(workflow=name):
+                self.assertIn("uses: ./.github/workflows/_reusable-realtime.yml",
+                              (WORKFLOWS / name).read_text(encoding="utf-8"))
+
     def test_qt_free_sdk_runs_on_pull_requests_staging_and_main(self) -> None:
         job = (WORKFLOWS / "_reusable-qt-free.yml").read_text(encoding="utf-8")
         self.assertIn("scripts/ci/qt_free_sdk.sh", job)

@@ -66,6 +66,11 @@ jobs:
     if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
     uses: ./.github/workflows/_reusable-sanitizers.yml
 
+  # ── Real-time standard: function effect analysis and RealtimeSanitizer ──
+  Realtime:
+    if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}
+    uses: ./.github/workflows/_reusable-realtime.yml
+
   # ── The libraries without Qt: build, test, install, consume ─────────────
   QtFreeSDK:
     if: ${{ github.event_name != 'push' || github.repository != 'mne-tools/mne-cpp' }}

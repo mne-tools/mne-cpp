@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+#
+# RealtimeSanitizer suppressions of the Realtime CI job (T14.2): the calls the real-time standard allows.
+#
+# A commit or release wakes a reader or writer that announced a wait. The wake-up is one release of a semaphore:
+# an atomic increment and, only while a thread sleeps, one futex wake (libstdc++ issues it through syscall(),
+# which RealtimeSanitizer reports; libc++ on macOS calls __ulock_wake directly). It takes no lock, allocates
+# nothing and returns at once.
+call-stack-contains:mne::detail::SampleStreamCore::notifyReaders
+call-stack-contains:mne::detail::SampleStreamCore::notifyWriter

@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2026 MNE-CPP Authors
+#   Christoph Dinh <christoph.dinh@mne-cpp.org>
+
+# ---------------------------------------------------------------------------
+# Reusable workflow: the real-time standard (T14.2)
+# Called by pull-request.yml, staging.yml and main.yml.
+# Builds mne_base, mne_acq, mne_dsp, mne_inv, mne_ml and mne_engine (with
+# what they link) and their real-time tests with Clang, whose function effect
+# analysis (-Werror=function-effects) rejects allocation, locks and blocking
+# calls in every MNE_NONBLOCKING function at compile time, and with
+# RealtimeSanitizer (-fsanitize=realtime), which aborts a test at the first
+# allocation, lock or blocking call on a real-time path at run time. The
+# tests replay recordings through the engine and the acquisition rings, so
+# every MNE_NONBLOCKING entry point runs. Nodes that still allocate say so in
+# NodeSpec::allocation_free and run inside a RealtimeExemption; the calls the
+# standard allows (waking a waiting reader) are listed in
+# scripts/ci/realtime/rtsan_suppressions.txt.
+# ---------------------------------------------------------------------------
+name: Reusable Realtime
+
+on:
+  workflow_call:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # RealtimeSanitizer and [[clang::nonblocking]] exist since LLVM 20
+  LLVM_VERSION: '21'
+
+jobs:
+  Realtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+    - name: Clone repository
+      uses: actions/checkout@v5
+
+    - name: Install Clang
+      run: |
+        sudo rm -f /etc/apt/sources.list.d/microsoft-*.list /etc/apt/sources.list.d/azure-*.list /etc/apt/sources.list.d/microsoft-*.sources /etc/apt/sources.list.d/azure-*.sources
+        wget -q https://apt.llvm.org/llvm.sh
+        sudo bash llvm.sh "$LLVM_VERSION"
+        sudo apt-get install -q libgl1-mesa-dev libxkbcommon-dev
+        # Clang uses the newest libstdc++ it finds; <print> needs libstdc++ 14, which the runner has
+        echo "CC=clang-$LLVM_VERSION" >> "$GITHUB_ENV"
+        echo "CXX=clang++-$LLVM_VERSION" >> "$GITHUB_ENV"
+
+    - name: Clone mne-cpp test data
+      run: git clone https://github.com/mne-tools/mne-cpp-test-data.git resources/data/mne-cpp-test-data
+
+    - name: Load external dependency versions
+      shell: bash
+      run: ./scripts/ci/load_external_deps.sh max
+
+    - name: Download Qt toolchain
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind qt \
+          --version "$QT_BUILD_VERSION" \
+          --linkage dynamic \
+          --output-dir "$RUNNER_TEMP/qt"
+
+    - name: Download Eigen
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        ./scripts/ci/download_toolchain.sh \
+          --kind eigen \
+          --version "$EIGEN_VERSION" \
+          --output-dir "$GITHUB_WORKSPACE/src/3rdparty/eigen"
+
+    - name: Build
+      run: |
+        cmake -S . -B build-realtime \
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          -DBUILD_TESTS=ON \
+          -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/qt" \
+          -DCMAKE_CXX_FLAGS="-fsanitize=realtime -Wfunction-effects -Werror=function-effects" \
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=realtime" \
+          -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=realtime"
+        cmake --build build-realtime -j "$(nproc)" --target \
+          test_acq_fiff_replay test_acq_sample_convert test_acq_sample_stream test_acq_stream_error test_acq_stream_timebase \
+          test_dsp_iir_filter test_dsp_rt_extended \
+          test_engine_api test_engine_covariance_stream test_engine_evoked_stream test_engine_executor \
+          test_engine_raw_display_buffer \
+          test_inv_rt_library \
+          ex_engine
+
+    - name: Run the real-time tests under RealtimeSanitizer
+      env:
+        RTSAN_OPTIONS: halt_on_error=true:print_stats_on_exit=true:suppressions=${{ github.workspace }}/scripts/ci/realtime/rtsan_suppressions.txt
+        QT_QPA_PLATFORM: offscreen
+      run: |
+        export LD_LIBRARY_PATH="$RUNNER_TEMP/qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        # llvm-symbolizer names the frames the suppressions match
+        export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
+        ctest --test-dir build-realtime --output-on-failure --timeout 900 \
+          -R '^(test_acq_fiff_replay|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_dsp_iir_filter|test_dsp_rt_extended|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_raw_display_buffer|test_inv_rt_library)$'
+        ./out/RelWithDebInfo/examples/ex_engine
