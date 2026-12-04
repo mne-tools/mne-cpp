@@ -5084,7 +5084,8 @@
         "CommandResult",
         "DataHandle",
         "Engine",
-        "NodeRegistry"
+        "NodeRegistry",
+        "RealtimeExemption"
       ]
     },
     {

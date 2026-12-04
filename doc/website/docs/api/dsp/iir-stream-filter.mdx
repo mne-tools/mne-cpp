@@ -40,6 +40,8 @@ for (Index at = 0; at < stream.cols(); at += 37) {
 
 ### IIRStreamFilter(sos, channels)
 
+Allocates the state of every channel and section; the real-time standard's prepare step.
+
 **Parameters:**
 
 - **sos** : *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &*
@@ -52,7 +54,7 @@ for (Index at = 0; at < stream.cols(); at += 37) {
 
 ### process(block)
 
-Filters `block` (channels x samples) in place, continuing from the previous block.
+Filters `block` (channels x samples) in place, continuing from the previous block; allocates nothing (noexcept and MNE_NONBLOCKING since 3.0.0).
 
 **Parameters:**
 
@@ -67,7 +69,7 @@ Filters `block` (channels x samples) in place, continuing from the previous bloc
 
 ### reset()
 
-Returns every channel to rest (zero state), as before the first block.
+Returns every channel to rest (zero state), as before the first block; allocates nothing.
 
 ---
 

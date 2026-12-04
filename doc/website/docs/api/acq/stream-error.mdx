@@ -62,11 +62,63 @@ Creates an error with context (control path, allocates).
 
 ---
 
+### StreamError(other)
+
+**Parameters:**
+
+- **other** : *const StreamError &*
+  [`Error`](/docs/api/base/error) to copy; shares its context.
+
+---
+
+### StreamError(other)
+
+**Parameters:**
+
+- **other** : *StreamError &&*
+  [`Error`](/docs/api/base/error) to move from.
+
+---
+
+### operator=(other)
+
+**Parameters:**
+
+- **other** : *const StreamError &*
+  [`Error`](/docs/api/base/error) to copy; shares its context.
+
+**Returns:**
+
+- *StreamError &* — This error.
+
+---
+
+### operator=(other)
+
+**Parameters:**
+
+- **other** : *StreamError &&*
+  [`Error`](/docs/api/base/error) to move from.
+
+**Returns:**
+
+- *StreamError &* — This error.
+
+---
+
+### ~StreamError()
+
+Releases the context.
+
+MNE_NONBLOCKING_CALLEE (since 3.0.0): the errors of the per-block functions carry no context, so destroying them frees nothing; RealtimeSanitizer checks that on the real-time path.
+
+---
+
 ### ok()
 
 **Returns:**
 
-- *bool* — true when this value represents success.
+- *MNE_NONBLOCKING_UNCHECKED_END constexpr bool* — true when this value represents success.
 
 ---
 

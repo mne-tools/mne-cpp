@@ -168,7 +168,7 @@ Forgets the buffered samples and starts the next fit without a head position.
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "head_position_stream", input "in", no output; allocates per block (T14.2 to come).
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "head_position_stream", input "in", no output; not allocation-free: the iterative coil fit allocates (it moves to an asynchronous side branch, T14.4b).
 
 ---
 

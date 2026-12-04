@@ -1,0 +1,64 @@
+---
+id: realtime-exemption
+title: "mne::RealtimeExemption"
+sidebar_label: RealtimeExemption
+sidebar_position: 96
+---
+
+# RealtimeExemption
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/realtime.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/realtime.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/realtime.h>`
+
+```cpp
+class mne::RealtimeExemption
+```
+
+Marks code in an MNE_NONBLOCKING function that is known to allocate or block: while it lives, RealtimeSanitizer does not report the calling thread.
+
+Only for nodes whose [`NodeSpec`](/docs/api/engine/node-spec) says allocation_free = false (their per-block work still needs a redesign); the calls inside are left out of the compiler's check with MNE_NONBLOCKING_UNCHECKED_BEGIN as well. Without RealtimeSanitizer it does nothing.
+
+Scope in which RealtimeSanitizer does not report allocations and blocking calls.
+
+---
+
+## Public Methods
+
+### RealtimeExemption()
+
+Stops RealtimeSanitizer from reporting the calling thread.
+
+---
+
+### ~RealtimeExemption()
+
+Lets RealtimeSanitizer report the calling thread again.
+
+---
+
+### RealtimeExemption()
+
+---
+
+### operator=()
+
+---
+
+### RealtimeExemption()
+
+---
+
+### operator=()
+
+---
+
+## Example
+
+No example of its own: Scope that hides known allocations of nodes still flagged as allocating (allocation_free=false) from RealtimeSanitizer; library-internal tool of the real-time standard, exercised by test_engine_api.
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

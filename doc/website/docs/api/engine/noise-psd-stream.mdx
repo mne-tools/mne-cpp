@@ -85,13 +85,13 @@ Blocks may have any number of samples; a block with another number of channels t
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "noise_psd_stream", input "in", no output; allocates per estimate (T14.2 to come).
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "noise_psd_stream", input "in", no output; `process()` allocates nothing.
 
 ---
 
 ### prepare(inputs, max_samples)
 
-Takes the sampling rate from the input if the node has none; starts a new estimate.
+Takes the sampling rate from the input if the node has none, allocates the samples of one estimate, the spectrum and the FFT plan; starts a new estimate.
 
 **Parameters:**
 
@@ -109,7 +109,7 @@ Takes the sampling rate from the input if the node has none; starts a new estima
 
 ### process(inputs, outputs)
 
-Adds a block with `estimate_spectrum()` and keeps the spectrum when one is complete.
+Adds a block like `estimate_spectrum()` and keeps the spectrum when one is complete, in the memory `prepare()` allocated.
 
 **Parameters:**
 
@@ -121,7 +121,7 @@ Adds a block with `estimate_spectrum()` and keeps the spectrum when one is compl
 
 **Returns:**
 
-- *BlockResult* — Nothing, or ShapeMismatch / Failed.
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
 
 ---
 

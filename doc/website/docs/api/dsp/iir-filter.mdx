@@ -121,7 +121,7 @@ Apply zero-phase filtering to every row of a matrix (each row = one channel).
 
 Runs one section in place, continuing from its transposed direct-form II state.
 
-The kernel of `applySos()` and [`IIRStreamFilter`](/docs/api/dsp/iir-stream-filter), so both give identical results.
+The kernel of `applySos()` and [`IIRStreamFilter`](/docs/api/dsp/iir-stream-filter), so both give identical results; allocates nothing (MNE_NONBLOCKING since 3.0.0).
 
 **Parameters:**
 

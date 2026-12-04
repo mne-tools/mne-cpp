@@ -150,13 +150,13 @@ Keeps the operator; the estimate has no state between blocks.
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "source_estimate_stream", input "in", output "out"; allocates per block (T14.2 to come).
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "source_estimate_stream", input "in", output "out"; `process()` allocates nothing.
 
 ---
 
 ### prepare(inputs, max_samples)
 
-Checks that the operator is ready (`update()` had a noise covariance) and that the input has the channels of the measurement info.
+Checks that the operator is ready (`update()` had a noise covariance) and that the input has the channels of the measurement info; allocates the intermediate products of a block.
 
 **Parameters:**
 
@@ -174,7 +174,7 @@ Checks that the operator is ready (`update()` had a noise covariance) and that t
 
 ### process(inputs, outputs)
 
-Applies the operator to the block with `apply()`.
+Applies the operator to the block like `apply()`, in the memory `prepare()` allocated.
 
 **Parameters:**
 
@@ -186,7 +186,7 @@ Applies the operator to the block with `apply()`.
 
 **Returns:**
 
-- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch / Failed.
+- *BlockResult* — Nothing, or NotReady / NotPrepared / ShapeMismatch.
 
 ---
 

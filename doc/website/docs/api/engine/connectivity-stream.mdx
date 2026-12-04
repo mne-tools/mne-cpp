@@ -107,7 +107,7 @@ Forgets every trial.
 
 **Returns:**
 
-- *[NodeSpec](/docs/api/engine/node-spec)* — Type "connectivity_stream", input "in", no output; allocates per block (T14.2 to come).
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "connectivity_stream", input "in", no output; not allocation-free: the metrics keep running sums over the window, so each trial is transformed, with allocations, when it arrives.
 
 ---
 

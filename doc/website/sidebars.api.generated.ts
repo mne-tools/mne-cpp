@@ -411,7 +411,8 @@ const apiSidebar: SidebarsConfig['apiSidebar'] = [
         'api/base/raster-image',
         'api/base/rgb',
         'api/base/point-f',
-        'api/base/png-text'
+        'api/base/png-text',
+        'api/base/realtime-exemption'
       ],
     },
     {
