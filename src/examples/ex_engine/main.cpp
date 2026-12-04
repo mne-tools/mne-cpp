@@ -503,8 +503,10 @@ int main(int argc, char* argv[])
     static_cast<void>(line->play(10)); // the device thread: emits samples 0-9, zero where nothing was committed
     std::array<float, 10> emitted{};
     const auto read = recorded->read(StridedMatrixRef<float>::columnMajor(emitted.data(), 1, emitted.size()), 1s);
+    const OutputCaptureStats lineStats = line->stats(); // 7 played (the pulse and the silence before it), 3 filled
     //! [acq_output_capture]
-    ok &= expect(read && read->samples == emitted.size() && emitted[4] == 0.0F && emitted[5] == 1.0F && emitted[6] == 1.0F && emitted[7] == 0.0F,
+    ok &= expect(read && read->samples == emitted.size() && emitted[4] == 0.0F && emitted[5] == 1.0F && emitted[6] == 1.0F && emitted[7] == 0.0F &&
+                     lineStats.played == 7 && lineStats.fill == 3,
                  "OutputCapture recorded the pulse at samples 5 and 6 of what the device emitted");
 
     //! [engine_trigger_output]

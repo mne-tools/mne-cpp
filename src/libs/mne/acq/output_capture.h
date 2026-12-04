@@ -53,7 +53,9 @@ namespace mne
 
 //=============================================================================================================
 /**
- * What an OutputCapture emitted and recorded.
+ * @brief What an OutputCapture emitted and recorded.
+ *
+ * @snippet ex_engine/main.cpp acq_output_capture
  *
  * @since 3.0.0
  */
