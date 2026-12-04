@@ -120,7 +120,7 @@ BlockResult CovarianceStream::process(std::span<const BlockView> inputs, std::sp
     if (inputs.size() != 1 || inputs.front().channels() != std::ssize(m_info.chs) || inputs.front().samples() > m_estimate.max_samples()) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    if (!accumulate(inputs.front().data())) {
+    if (!accumulate(inputs.front())) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
     return {};
@@ -146,6 +146,16 @@ void CovarianceStream::update(const Ref<const MatrixXd>& data)
     m_estimate.reserve(n);
     static_cast<void>(accumulate(data));
 }
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+bool CovarianceStream::accumulate(const BlockView& block) noexcept MNE_NONBLOCKING
+{
+    // The view becomes an Eigen::Ref, whose constructor the effect analysis cannot see through; it allocates nothing
+    return accumulate(block.data());
+}
+MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 

@@ -114,28 +114,28 @@ public:
     void reset() noexcept MNE_NONBLOCKING;
 
     /** @return Channels estimated. */
-    [[nodiscard]] Eigen::Index channels() const noexcept;
+    [[nodiscard]] Eigen::Index channels() const noexcept MNE_NONBLOCKING;
 
     /** @return Most samples of a block. */
-    [[nodiscard]] Eigen::Index max_samples() const noexcept;
+    [[nodiscard]] Eigen::Index max_samples() const noexcept MNE_NONBLOCKING;
 
     /** @return Weight factor per sample of age. */
-    [[nodiscard]] double decay() const noexcept;
+    [[nodiscard]] double decay() const noexcept MNE_NONBLOCKING;
 
     /** @return Sum of the sample weights. */
-    [[nodiscard]] double weight() const noexcept;
+    [[nodiscard]] double weight() const noexcept MNE_NONBLOCKING;
 
     /** @return Sum of the squared sample weights. */
-    [[nodiscard]] double weight_squared() const noexcept;
+    [[nodiscard]] double weight_squared() const noexcept MNE_NONBLOCKING;
 
     /** @return weight() - weight_squared() / weight(), the normalisation of numpy.cov with aweights; 0 before two samples. */
-    [[nodiscard]] double degrees_of_freedom() const noexcept;
+    [[nodiscard]] double degrees_of_freedom() const noexcept MNE_NONBLOCKING;
 
     /** @return Weighted mean of each channel. */
-    [[nodiscard]] const Eigen::VectorXd& mean() const noexcept;
+    [[nodiscard]] const Eigen::VectorXd& mean() const noexcept MNE_NONBLOCKING;
 
     /** @return Weighted sum of the centred outer products; only the lower triangle is valid. */
-    [[nodiscard]] const Eigen::MatrixXd& scatter() const noexcept;
+    [[nodiscard]] const Eigen::MatrixXd& scatter() const noexcept MNE_NONBLOCKING;
 
     /** @return The covariance, scatter() / degrees_of_freedom() with both triangles; empty before two samples. Allocates. */
     [[nodiscard]] Eigen::MatrixXd covariance() const;

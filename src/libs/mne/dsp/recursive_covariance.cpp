@@ -150,56 +150,56 @@ void RecursiveCovariance::reset() noexcept MNE_NONBLOCKING
 
 //=============================================================================================================
 
-Index RecursiveCovariance::channels() const noexcept
+Index RecursiveCovariance::channels() const noexcept MNE_NONBLOCKING
 {
     return m_mean.size();
 }
 
 //=============================================================================================================
 
-Index RecursiveCovariance::max_samples() const noexcept
+Index RecursiveCovariance::max_samples() const noexcept MNE_NONBLOCKING
 {
     return m_block.cols();
 }
 
 //=============================================================================================================
 
-double RecursiveCovariance::decay() const noexcept
+double RecursiveCovariance::decay() const noexcept MNE_NONBLOCKING
 {
     return m_decay;
 }
 
 //=============================================================================================================
 
-double RecursiveCovariance::weight() const noexcept
+double RecursiveCovariance::weight() const noexcept MNE_NONBLOCKING
 {
     return m_weight;
 }
 
 //=============================================================================================================
 
-double RecursiveCovariance::weight_squared() const noexcept
+double RecursiveCovariance::weight_squared() const noexcept MNE_NONBLOCKING
 {
     return m_weightSq;
 }
 
 //=============================================================================================================
 
-double RecursiveCovariance::degrees_of_freedom() const noexcept
+double RecursiveCovariance::degrees_of_freedom() const noexcept MNE_NONBLOCKING
 {
     return m_weight > 0.0 ? m_weight - m_weightSq / m_weight : 0.0;
 }
 
 //=============================================================================================================
 
-const VectorXd& RecursiveCovariance::mean() const noexcept
+const VectorXd& RecursiveCovariance::mean() const noexcept MNE_NONBLOCKING
 {
     return m_mean;
 }
 
 //=============================================================================================================
 
-const MatrixXd& RecursiveCovariance::scatter() const noexcept
+const MatrixXd& RecursiveCovariance::scatter() const noexcept MNE_NONBLOCKING
 {
     return m_scatter;
 }

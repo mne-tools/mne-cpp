@@ -151,6 +151,16 @@ private:
      */
     bool accumulate(const Eigen::Ref<const Eigen::MatrixXd>& data) noexcept MNE_NONBLOCKING;
 
+    //=========================================================================================================
+    /**
+     * accumulate() of an engine block.
+     *
+     * @param[in] block   All channels of the measurement info by samples.
+     *
+     * @return Whether the block had a size the estimate takes.
+     */
+    bool accumulate(const BlockView& block) noexcept MNE_NONBLOCKING;
+
     Info m_info;                                                 /**< Measurement info of the data. */
     double m_halfLife = std::numeric_limits<double>::infinity(); /**< Half-life in seconds. */
     bool m_prepared = false;                                     /**< prepare() allocated the block statistics. */

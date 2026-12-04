@@ -273,6 +273,9 @@ private:
      */
     bool add_samples(const Eigen::Ref<const Eigen::MatrixXd>& data) noexcept MNE_NONBLOCKING;
 
+    /** add_samples() of an engine block; allocates nothing. */
+    bool add_samples(const BlockView& block) noexcept MNE_NONBLOCKING;
+
     /** Copies the window into @p window, oldest sample first; allocates nothing. */
     void copy_window(Eigen::Ref<Eigen::MatrixXd> window) const noexcept MNE_NONBLOCKING;
 

@@ -60,6 +60,7 @@ using namespace std::chrono_literals;
 // DEFINE GLOBAL METHODS
 //=============================================================================================================
 
+#ifdef MNE_USE_ONNXRUNTIME
 namespace
 {
 
@@ -70,6 +71,7 @@ bool expect(bool condition, std::string_view what)
 }
 
 } // namespace
+#endif
 
 //=============================================================================================================
 // MAIN

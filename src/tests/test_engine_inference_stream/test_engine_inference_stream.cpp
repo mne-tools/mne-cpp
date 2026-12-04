@@ -240,10 +240,12 @@ StreamResult stream(InferenceStream& node, const MatrixXd& data, Index block)
     return result;
 }
 
+#ifdef MNE_USE_ONNXRUNTIME
 double relative_error(const MatrixXd& a, const MatrixXd& b)
 {
     return (a - b).cwiseAbs().maxCoeff() / std::max(b.cwiseAbs().maxCoeff(), 1e-300);
 }
+#endif
 
 #ifdef MNE_USE_ONNXRUNTIME
 std::shared_ptr<const InferenceModel> onnx_model(const char* file)

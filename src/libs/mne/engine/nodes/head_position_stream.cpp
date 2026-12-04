@@ -130,6 +130,14 @@ bool HeadPositionStream::add_samples(const Ref<const MatrixXd>& data) noexcept M
 
 //=============================================================================================================
 
+bool HeadPositionStream::add_samples(const BlockView& block) noexcept MNE_NONBLOCKING
+{
+    // The view becomes an Eigen::Ref, whose constructor the effect analysis cannot see through; it allocates nothing
+    return add_samples(block.data());
+}
+
+//=============================================================================================================
+
 void HeadPositionStream::copy_window(Ref<MatrixXd> window) const noexcept MNE_NONBLOCKING
 {
     // The oldest sample sits at m_next
@@ -348,7 +356,7 @@ BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::
     if (!m_fitThread->started.load(std::memory_order_acquire)) {
         return std::unexpected(EngineErrorCode::NotPrepared);
     }
-    if (add_samples(inputs.front().data())) {
+    if (add_samples(inputs.front())) {
         post_fit();
     }
     return {};
