@@ -221,7 +221,7 @@ than it saves:
   hand-off (0.25–3.3 µs at p99 today, more under load), splitting it or passing it
   to another thread makes it slower. Whether a node runs on one thread or on a team,
   and how many cores it gets, is set when the graph is compiled (`team_size`, at
-  most its units); measuring it there follows with the per-node timing of T14.1.
+  most its units); the per-node timing of T14.1 measures it there.
 - **Parallel chains.** Independent chains (several devices, several decoders) run on
   their own cores at the same time. Built: per block, lanes on the pool claim the
   nodes whose inputs are ready, with one barrier per block; on the four-band
@@ -317,18 +317,38 @@ per-thread lock-free ring, aggregated off the hot path as p50, p99 and p99.9. CI
 when a budget is exceeded on reference hardware (Apple silicon, x86 with an NVIDIA
 GPU, an Android phone).
 
+Built (T14.1): an `OutputCapture` in `mne_acq` plays an output stream for its device
+and records every emitted sample, fill included, into an input stream at the same
+sample index, so the output is a channel on the device's clock;
+`synthetic://?trigger_out=1` has such a trigger output, with an output FIFO of one
+block. A graph compiled with `CompileOptions::timing` times every node and block with
+`CycleClock` (rdtsc, `cntvct_el0`) into a single-producer ring per lane and per isolated
+node; the executor's watchdog thread drains them into a `DurationHistogram` per node
+(`NodeStats::timing`, `CompiledGraph::block_timing()`), allocation-free and lock-free
+on the real-time threads. Budgets are declared per node in its `NodePolicy`.
+`mne_acq_bench --latency synthetic` runs replay -> filter -> `TriggerOutput` (blocks of
+2 ms at 5 kHz) and reports the amplifier-to-output latency of every trial as p50, p99
+and p99.9; the AcqSoak CI job runs it for two minutes and
+`check_latency_budget.py` fails on a regression against
+`latency_budget_policy.json` (provisional ceilings per platform). On an Apple M4
+under heavy load from parallel builds: p50 3.19 ms (the block fills and the device's
+FIFO holds one block, so 2–4 ms is the floor of this setup), p99 8.0–8.6 ms, p99.9
+16–23 ms; 1.5% of the pulses were committed after the device had passed their sample.
+
 | | Current | Target |
 |---|---|---|
 | Acquisition ring throughput, 4096 channels | 20.6 GB/s | – |
 | Commit-to-wake latency, p99.9 | 8–22 µs | under 10 µs |
+| Amplifier to trigger output (replay -> filter -> trigger, 2 ms blocks), p50 / p99 / p99.9 | 3.2 / 8.0–8.6 / 16–23 ms, under load | – |
 | Amplifier to cleaned block | not measured | under 2 ms plus device block |
 | Decoder step, p99 | not measured | under 5 ms |
 | Neural evidence to audio, p95 | not measured | under 250 ms |
 | Output jitter, p99.9 | not measured | under 1 ms |
-| Missed deadlines | not measured | reported; below 1 in 10⁵ blocks |
+| Missed deadlines | 1.5% of the trigger pulses, under load | reported; below 1 in 10⁵ blocks |
 
 Current values are from the [Performance](../performance.mdx) page (Apple M4,
-`mne_acq_bench`).
+`mne_acq_bench`); the latency rows from `mne_acq_bench --latency synthetic` (Apple M4,
+two runs of 120 s, 4 Dec 2026).
 
 ### Platforms
 
@@ -433,7 +453,7 @@ evaluation therefore reports:
 ## Work plan
 
 1. **Latency measurement.** End-to-end measurement with outputs recorded back,
-   per-node timing, budget tests in CI.
+   per-node timing, budget tests in CI (built).
 2. **Real-time standard.** The node interface and the executor with worker teams,
    parallel chains, several sources, degradation order and a watchdog per node in
    `mne_engine`, compiled graphs, the real-time capable `ThreadPool`, the safety
