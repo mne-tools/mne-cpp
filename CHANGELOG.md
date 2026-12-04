@@ -1188,6 +1188,77 @@ other builds, median wall time): a 64-tap FIR filter over 306 channels of 20 000
 | - | `ThreadPool::Schedule`, `parallel_for_partitions()`, `pin_worker()`, `pin_workers()`, `set_spin_duration()`, `spin_duration()`, `pin_current_thread()` |
 | `Expected::value()` needs exceptions | without exceptions it logs the error and aborts |
 
+### The engine's core: Engine API, node interface, compiled executor (T14.4a)
+
+`mne_engine` runs graphs of nodes block by block, offline and in real time, with the same nodes and the same
+blocks. A node (`Node`, `<mne/engine/node.h>`) follows the real-time standard of T14.2 from the start:
+`prepare(inputs, max_samples)` configures and allocates and returns its output signals or an `EngineError`;
+`process(inputs, outputs)` runs once per block, is `noexcept` and `MNE_NONBLOCKING`, allocates nothing and returns a
+`BlockResult` (`std::expected<void, EngineErrorCode>`); `reset()` clears the state without allocating; `spec()` names
+the node's type and ports, its delay and whether its `process()` is allocation-free. `MNE_NONBLOCKING`
+(`<mne/base/realtime.h>`) expands to `[[clang::nonblocking]]` where the compiler has it (Clang 20 and later) and to
+nothing elsewhere. A block is a view of channels by samples in physical units and double precision, contiguous and
+column major (`BlockView`, `BlockWriteView`, read as an `Eigen::Map` without a copy), with the index of its first
+sample in the source stream and the sampling rate; the engine owns the memory. Sources (`SourceNode`) add
+`acquire(timeout)`, where a real-time thread waits for the next block.
+
+A graph is built in code (`NodeGraph`) or from an MNA document and compiled once (`CompiledGraph::compile`): every
+input connected once, one source, no cycle, the nodes ordered and prepared, one buffer per output port allocated for
+the longest block. `BlockExecutor::run()` then acquires and processes blocks on the calling thread until the stream
+ends, `stop()` is called or a block limit is reached; a node that fails a block has its outputs zeroed and its error
+counted (`RunStats`). `BlockExecutor::swap()` takes a graph compiled off the running thread and swaps it in between
+two blocks: it must read from the same source node, so no sample is lost or repeated, and the nodes both graphs share
+carry their state over; `CompileOptions::running` refuses to prepare a running node again. Graphs that no longer run
+are freed on the control path, never on the running thread.
+
+New nodes: `StreamSource` reads an `mne_acq` stream losslessly in blocks of the graph's length and decodes it into
+physical units (`StreamSource::open(uri)` opens and owns the device, e.g. `fiff://file.fif?realtime=1`);
+`RecordingSource` reads a raw file block by block with `Raw::read_raw_segment`, or data in memory, as fast as the
+nodes compute; `FilterStream` filters causally with Butterworth sections (low-, high-, band-pass, band-stop), stimulus
+channels unfiltered, and equals `IIRFilter::applySos` over the whole recording bit for bit for any block length.
+`mne_engine` links `mne_acq` and `mne_acq_fiff` privately; its public headers include neither.
+
+The stream nodes are nodes: `EvokedStream`, `CovarianceStream`, `NoisePSDStream`, `ConnectivityStream`,
+`HeadPositionStream` and `SourceEstimateStream` derive from `Node`; their own API and numerics are unchanged.
+`EvokedStream` averages without allocating: the recent samples sit in a ring, the epochs of every declared event code
+in storage that `prepare()` allocates. Its new setting `event_codes` declares the codes, as `event_id` of
+`mne.Epochs`; as a node it ignores other codes, and without declared codes it drops and counts them (`dropped()`),
+while `update()` still adds a code when it first occurs. The evoked responses are computed when `evoked()` is read.
+`EvokedStream(Settings)`, `CovarianceStream(double halfLife)` and `NoisePSDStream(fftLength, 0.0, blocks)` take the
+measurement info or the sampling rate from their input in `prepare()`. `CovarianceStream::update()` takes an
+`Eigen::Ref`; `EvokedStream::reset()`, `CovarianceStream::reset()`, `ConnectivityStream::reset()` and
+`HeadPositionStream::reset()` are `noexcept` and allocate nothing (`HeadPositionStream` restarts its next fit from the
+sensors). `CovarianceStream` (Eigen's rank update allocates its blocking buffers), `NoisePSDStream`,
+`ConnectivityStream`, `HeadPositionStream` and `SourceEstimateStream` still allocate per block and say so
+(`NodeSpec::allocation_free`), which `CompiledGraph::allocation_free()` reports; they are converted with T14.2.
+
+MNA graphs run on the executor. `NodeRegistry` creates nodes by type from the attributes of an MNA node
+(`stream_source`, `recording_source`, `filter_stream`, `evoked_stream`, `covariance_stream`, `noise_psd_stream`, and
+`filter_bandpass`, the streaming form of the batch operation) and builds a `NodeGraph` from a `PipelineGraph`;
+against a running graph it takes over the nodes whose id, type and attributes are unchanged, so a parameter change
+replaces only the nodes it touches. `GraphExecutor::compile_stream()` checks a streaming graph, applies its parameter
+tree and compiles it. Whole-recording operations stay batch operations of `GraphExecutor::execute()`, which now feeds
+a graph-level input to the entry port that names it (`source_port_name`, or the port's own name).
+
+| Before | Now |
+|---|---|
+| `GraphExecutor::start_stream(graph, factory)`, `GraphExecutor::stop_stream(context)`, `GraphExecutor::StreamContext`, `GraphExecutor::PluginFactory` | `GraphExecutor::compile_stream(graph, options, running, registry)` and `BlockExecutor` |
+
+`Engine` (`<mne/engine/engine_api.h>`) is the one API of every frontend: it holds named data (`put`, `get`,
+`get_as`, `release`, `handles`, `inspect` for a JSON summary without bulk data), runs commands of the
+`OperationRegistry` on the calling thread (`dispatch(CommandInvocation)`: parameters checked and defaulted from the
+schema, outputs held as `<id>/<port>`), records them (`history()`) and returns the history as an MNA graph that
+`GraphExecutor::execute()` replays (`history_graph()`); `compile()` compiles a streaming MNA graph with its node
+types. Jobs with progress and cancellation, setups, events and worker teams follow with T14.4b.
+
+The acceptance of T14.4a is tested (`test_engine_executor`): the sample recording runs through a band-pass filter
+into the averaging offline (from the file) and in real time (an unpaced and a paced `fiff://` replay) with
+bit-identical evoked responses; two graphs swapped in during the real-time run lose no sample and the result stays
+bit-identical; `process()` of the source, filter and averaging nodes allocates nothing, counted with a malloc hook
+(macOS, glibc) and a replaced `operator new`. `test_engine_api` covers the `Engine`, the `NodeRegistry`, MNA graphs
+and the remaining stream nodes as nodes. The example `ex_engine` builds and runs the graph both ways, swaps a node of
+its own in during the run, builds the graph from an MNA document and draws both evoked responses on top of each other.
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
