@@ -226,6 +226,7 @@ add_subdirectory(test_engine_evoked_stream)
 add_subdirectory(test_engine_api)
 add_subdirectory(test_engine_executor)
 add_subdirectory(test_engine_scheduling)
+add_subdirectory(test_engine_safety)
 add_subdirectory(test_engine_setup)
 
 # Data-driven coverage tests

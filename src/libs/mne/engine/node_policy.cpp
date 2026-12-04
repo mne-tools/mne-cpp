@@ -98,6 +98,12 @@ EngineExpected<NodePolicy> mne::node_policy_from_json(const JSONObject& json)
             *target = std::chrono::nanoseconds(ns);
         }
     }
+    if (json.contains("confidence_threshold")) {
+        policy.confidence_threshold = json["confidence_threshold"].to_double(-1.0);
+        if (!(policy.confidence_threshold >= 0.0 && policy.confidence_threshold <= 1.0)) {
+            return engine_error(EngineErrorCode::InvalidParameter, "confidence_threshold must be a number from 0 to 1");
+        }
+    }
     return policy;
 }
 
@@ -133,6 +139,9 @@ JSONObject mne::node_policy_to_json(const NodePolicy& policy)
     }
     if (policy.isolated) {
         json.insert("isolated", true);
+    }
+    if (policy.confidence_threshold > 0.0) {
+        json.insert("confidence_threshold", policy.confidence_threshold);
     }
     return json;
 }

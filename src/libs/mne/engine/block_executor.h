@@ -98,8 +98,8 @@ struct RunStats
  * stop() the run or swap() in a new graph, compiled off the real-time path. The swap takes effect between two
  * blocks: the block after the last one of the old graph is the first one of the new graph. Both graphs read from
  * the same source nodes with the same reference, so no sample is lost or repeated, and every node they share
- * carries its state over. Graphs that no longer run are released on the control path, never on the running
- * thread.
+ * carries its state over; an output to a person they share stays silent if it was (CompiledGraph::inherit_silence()).
+ * Graphs that no longer run are released on the control path, never on the running thread.
  *
  * @brief Runs a compiled graph block by block, offline or in real time, and swaps graphs between blocks.
  *

@@ -245,9 +245,18 @@ struct SourceStats
  * bypasses or stops a node that overruns repeatedly; check_hangs(), on the control side, reports nodes that hang.
  * Everything is reported as an ExecutionEvent through a lock-free ring (take_events()).
  *
+ * Safety (T14.6): compile() rejects every path from a model node (NodeSpec::model) to a stimulation output
+ * (PersonOutput::Stimulation); models reach a person through the senses only. Outputs to a person are essential:
+ * they and the nodes they read from are never degraded, and they are never isolated. An output to a person goes
+ * silent, in the same block, when it or a node it reads from fails a block, exceeds its budget, hangs, is bypassed
+ * or stopped by the watchdog, or is a model whose confidence output falls below NodePolicy::confidence_threshold:
+ * from then on it receives zeros instead of its inputs, until resume_person_outputs(). Each output that goes silent
+ * is reported as an ExecutionEvent that names the cause and the node.
+ *
  * @brief A graph compiled into a fixed schedule with preallocated buffers; runs one block per process().
  *
  * @snippet ex_engine/main.cpp engine_graph
+ * @snippet ex_engine/main.cpp engine_safety
  *
  * @since 3.0.0
  */
@@ -263,8 +272,10 @@ public:
      *
      * @return The compiled graph, or InvalidGraph (structure; a node fed by two sources; a source or essential
      *         node that would be degraded; an isolated node that is read from; a node of options.running that would
-     *         have to be prepared again), InvalidParameter (block length) or the error of a node's prepare(), with
-     *         the node's id in the message.
+     *         have to be prepared again; a path from a model node to a stimulation output, named in the message; an
+     *         output to a person that is a source or isolated; a confidence port that is no output of a model),
+     *         InvalidParameter (block length; a confidence threshold outside [0, 1] or of a node without a
+     *         confidence port) or the error of a node's prepare(), with the node's id in the message.
      */
     [[nodiscard]] static EngineExpected<std::shared_ptr<CompiledGraph>> compile(const NodeGraph& graph, const CompileOptions& options = {});
 
@@ -420,6 +431,36 @@ public:
     /** @return Events lost because the ring was full. @since 3.0.0 */
     [[nodiscard]] std::uint64_t lost_events() const noexcept;
 
+    /** @return The ids of the outputs to a person (NodeSpec::person_output), in the order of order(). @since 3.0.0 */
+    [[nodiscard]] StringList person_outputs() const;
+
+    /** @param[in] id   A node id. @return Whether it is an output to a person that is silent now; thread-safe. @since 3.0.0 */
+    [[nodiscard]] bool silenced(std::string_view id) const noexcept;
+
+    //=========================================================================================================
+    /**
+     * The explicit command that lets silent outputs to a person deliver their inputs again, from the next block on;
+     * nothing else does. An output whose cause persists (a model still below its threshold, a node still bypassed)
+     * goes silent again in the next block. Thread-safe; each output that resumes is reported as Resumed.
+     *
+     * @return Outputs resumed.
+     *
+     * @since 3.0.0
+     */
+    std::size_t resume_person_outputs() noexcept;
+
+    //=========================================================================================================
+    /**
+     * Keeps silent what was silent in a graph this one replaces: every output to a person that both graphs share
+     * (the same node) is silent here if it is silent in @p previous. BlockExecutor calls it when it swaps graphs,
+     * so a swap does not resume an output. Call it on the thread that runs the graphs, between blocks.
+     *
+     * @param[in] previous   The graph swapped out.
+     *
+     * @since 3.0.0
+     */
+    void inherit_silence(const CompiledGraph& previous) noexcept MNE_NONBLOCKING;
+
 private:
     struct Step;
     struct Buffer;
@@ -436,6 +477,8 @@ private:
     [[nodiscard]] BlockResult run_team(std::size_t k) noexcept MNE_NONBLOCKING;
     void post_isolated(std::size_t k, Eigen::Index samples, std::uint64_t first) noexcept MNE_NONBLOCKING;
     [[nodiscard]] bool degraded_now(std::size_t k) const noexcept MNE_NONBLOCKING;
+    void silence_downstream(std::size_t k, ExecutionEventKind cause) noexcept MNE_NONBLOCKING;
+    [[nodiscard]] bool confidence_low(std::size_t k, Eigen::Index samples) const noexcept MNE_NONBLOCKING;
 
     StringList m_order;                         /**< Node ids in the order they run without a pool. */
     std::vector<std::shared_ptr<Node>> m_nodes; /**< Nodes in that order. */

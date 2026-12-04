@@ -86,6 +86,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
     while (!m_stop.load(std::memory_order_relaxed) && (options.max_blocks == 0 || ran < options.max_blocks)) {
         // Block boundary: the new graph is published before m_pending is cleared (see the file comment)
         if (CompiledGraph* next = m_pending.load(std::memory_order_acquire)) {
+            next->inherit_silence(*graph);
             m_active.store(next, std::memory_order_release);
             m_pending.store(nullptr, std::memory_order_release);
             graph = next;
@@ -153,6 +154,7 @@ EngineExpected<RunStats> BlockExecutor::run(const RunOptions& options)
         // A swap that came after the last block takes effect now, so the next run starts with it
         std::lock_guard lock(m_control);
         if (CompiledGraph* next = m_pending.load(std::memory_order_acquire)) {
+            next->inherit_silence(*graph);
             m_active.store(next, std::memory_order_release);
             m_pending.store(nullptr, std::memory_order_release);
             m_swaps.fetch_add(1, std::memory_order_relaxed);
@@ -184,6 +186,9 @@ EngineExpected<void> BlockExecutor::swap(std::shared_ptr<CompiledGraph> next)
                                                                    "and block size, or samples would be lost");
             }
             if (!m_running.load(std::memory_order_acquire)) {
+                if (const CompiledGraph* active = m_active.load(std::memory_order_acquire)) {
+                    next->inherit_silence(*active);
+                }
                 m_active.store(next.get(), std::memory_order_release);
                 m_owned.push_back(std::move(next));
                 m_swaps.fetch_add(1, std::memory_order_relaxed);

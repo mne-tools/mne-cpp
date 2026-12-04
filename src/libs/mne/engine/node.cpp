@@ -25,6 +25,23 @@
 using namespace mne;
 
 //=============================================================================================================
+// DEFINE GLOBAL METHODS
+//=============================================================================================================
+
+std::string_view mne::to_string(PersonOutput output) noexcept
+{
+    switch (output) {
+        case PersonOutput::None:
+            return "None";
+        case PersonOutput::Sensory:
+            return "Sensory";
+        case PersonOutput::Stimulation:
+            return "Stimulation";
+    }
+    return "Unknown";
+}
+
+//=============================================================================================================
 // DEFINE MEMBER METHODS
 //=============================================================================================================
 

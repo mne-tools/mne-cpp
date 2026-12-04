@@ -101,8 +101,8 @@ enum class StreamDirection : std::uint8_t
  */
 enum class UnderrunFill : std::uint8_t
 {
-    Zero = 0,    /**< Emit the zero raw value (safe default for stimulation and RF). */
-    HoldLast = 1 /**< Repeat the last committed sample per channel (DC levels, trigger lines). */
+    Zero = 0,    /**< Emit the zero raw value (safe default for stimulation and RF; required for outputs that reach a person). */
+    HoldLast = 1 /**< Repeat the last committed sample per channel (DC levels, trigger lines); never for outputs that reach a person (reaches_person()). */
 };
 
 //=============================================================================================================
@@ -302,6 +302,46 @@ struct StreamInfo
         return channels.size() * bytes_per_sample(format);
     }
 };
+
+//=============================================================================================================
+/**
+ * @param[in] kind   A channel kind.
+ *
+ * @return Whether an output channel of this kind reaches a person: electrical or magnetic stimulation, sound,
+ *         light, MR transmit and gradient waveforms.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] constexpr bool reaches_person(StreamChannelKind kind) noexcept
+{
+    return kind == StreamChannelKind::StimCurrent || kind == StreamChannelKind::StimVoltage || kind == StreamChannelKind::MagneticStim ||
+        kind == StreamChannelKind::Audio || kind == StreamChannelKind::Light || kind == StreamChannelKind::MrTransmit ||
+        kind == StreamChannelKind::MrGradient;
+}
+
+//=============================================================================================================
+/**
+ * An output stream that reaches a person always underruns to zero: StreamWriter::create(),
+ * DeviceBackend::addOutputStream() and StreamWriter::updateInfo() reject UnderrunFill::HoldLast for it (T14.6).
+ *
+ * @param[in] info   A stream description.
+ *
+ * @return Whether it is an output stream with a channel of a kind that reaches a person.
+ *
+ * @since 3.0.0
+ */
+[[nodiscard]] inline bool reaches_person(const StreamInfo& info) noexcept
+{
+    if (info.direction != StreamDirection::Output) {
+        return false;
+    }
+    for (const StreamChannelInfo& channel : info.channels) {
+        if (reaches_person(channel.kind)) {
+            return true;
+        }
+    }
+    return false;
+}
 
 } // namespace mne
 

@@ -19,6 +19,10 @@
  * that is still in process() after it is reported as hung by the control side and stopped once it returns. An
  * isolated node runs on a thread of its own and the graph never waits for it, so even a node that hangs for good
  * blocks nothing else.
+ *
+ * Safety (T14.6): outputs to a person (NodeSpec::person_output) are essential. They go silent when a node they read
+ * from fails a block, exceeds its budget, is bypassed or stopped by the watchdog, hangs, or is a model whose
+ * confidence output falls below its confidence_threshold.
  */
 
 #ifndef ENGINE_NODE_POLICY_H
@@ -88,7 +92,7 @@ enum class NodeState : std::uint8_t
 
 //=============================================================================================================
 /**
- * @brief How the executor treats a node: degradation order, essential outputs, watchdog budget, isolation.
+ * @brief How the executor treats a node: degradation order, essential outputs, watchdog budget, isolation, confidence threshold.
  *
  * @snippet ex_engine_setup/main.cpp engine_setup_policy
  *
@@ -105,6 +109,7 @@ struct NodePolicy
     OverrunAction overrun = OverrunAction::Report;  /**< What the watchdog does after overrun_limit overruns, or on a hang. */
     std::chrono::nanoseconds hang_timeout{0};       /**< A call longer than this is a hang; 0 for no hang detection. */
     bool isolated = false;                          /**< Runs on a thread of its own; the graph never waits for it. Only for nodes nothing reads from. */
+    double confidence_threshold = 0.0;              /**< Model nodes: a confidence below it silences the outputs to a person that read from the node; 0: none. @since 3.0.0 */
 
     /**
      * @param[in] other   Another policy.
@@ -138,8 +143,8 @@ struct NodeStats
 //=============================================================================================================
 /**
  * Reads a policy from the JSON of a setup document: degradation_level, essential, overload ("skip", "decimate"),
- * decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated. Missing
- * keys keep their defaults.
+ * decimation, budget_us, overrun_limit, overrun ("report", "bypass", "stop"), hang_timeout_us, isolated,
+ * confidence_threshold. Missing keys keep their defaults.
  *
  * @param[in] json   The policy.
  *

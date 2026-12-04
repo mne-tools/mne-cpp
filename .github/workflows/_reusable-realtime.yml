@@ -85,7 +85,7 @@ jobs:
           test_acq_fiff_replay test_acq_sample_convert test_acq_sample_stream test_acq_stream_error test_acq_stream_timebase \
           test_dsp_iir_filter test_dsp_rt_extended \
           test_engine_api test_engine_covariance_stream test_engine_evoked_stream test_engine_executor \
-          test_engine_raw_display_buffer \
+          test_engine_raw_display_buffer test_engine_safety \
           test_inv_rt_library \
           ex_engine
 
@@ -98,5 +98,5 @@ jobs:
         # llvm-symbolizer names the frames the suppressions match
         export PATH="/usr/lib/llvm-$LLVM_VERSION/bin:$PATH"
         ctest --test-dir build-realtime --output-on-failure --timeout 900 \
-          -R '^(test_acq_fiff_replay|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_dsp_iir_filter|test_dsp_rt_extended|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_raw_display_buffer|test_inv_rt_library)$'
+          -R '^(test_acq_fiff_replay|test_acq_sample_convert|test_acq_sample_stream|test_acq_stream_error|test_acq_stream_timebase|test_dsp_iir_filter|test_dsp_rt_extended|test_engine_api|test_engine_covariance_stream|test_engine_evoked_stream|test_engine_executor|test_engine_raw_display_buffer|test_engine_safety|test_inv_rt_library)$'
         ./out/RelWithDebInfo/examples/ex_engine

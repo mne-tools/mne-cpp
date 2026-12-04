@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     December 2026
- * @brief    ExecutionEvent: what the executor reports from the real-time path (overruns, hangs, degradation).
+ * @brief    ExecutionEvent: what the executor reports from the real-time path (overruns, hangs, degradation, silenced outputs).
  *
  * The real-time threads write events into a lock-free ring that the compiled graph preallocates; the control side
  * takes them (CompiledGraph::take_events(), BlockExecutor::take_events()). Writing allocates nothing and never
@@ -45,13 +45,17 @@ namespace mne
  */
 enum class ExecutionEventKind : std::uint8_t
 {
-    Overrun,  /**< A node exceeded its budget overrun_limit times in a row; value: its last time in ns. */
-    Bypassed, /**< The watchdog bypassed a node. */
-    Stopped,  /**< The watchdog stopped a node. */
-    Hang,     /**< A node has been in process() longer than its hang timeout; value: the time so far in ns. */
-    Dropped,  /**< An isolated node was still busy and missed a block (reported once per run of misses). */
-    Degraded, /**< Overload degraded the graph one step; value: the new degradation step. */
-    Recovered /**< The graph recovered one step; value: the new degradation step. */
+    Overrun,              /**< A node exceeded its budget overrun_limit times in a row; value: its last time in ns. */
+    Bypassed,             /**< The watchdog bypassed a node. */
+    Stopped,              /**< The watchdog stopped a node. */
+    Hang,                 /**< A node has been in process() longer than its hang timeout; value: the time so far in ns. */
+    Dropped,              /**< An isolated node was still busy and missed a block (reported once per run of misses). */
+    Degraded,             /**< Overload degraded the graph one step; value: the new degradation step. */
+    Recovered,            /**< The graph recovered one step; value: the new degradation step. */
+    SilencedByFault,      /**< An output to a person went silent: it or a node it reads from failed a block; value: index of that node. @since 3.0.0 */
+    SilencedByDeadline,   /**< An output to a person went silent: a node it reads from exceeded its budget, hangs, or was bypassed or stopped; value: index of that node. @since 3.0.0 */
+    SilencedByConfidence, /**< An output to a person went silent: a model it reads from reported a confidence below its threshold; value: index of the model. @since 3.0.0 */
+    Resumed               /**< An output to a person resumed on CompiledGraph::resume_person_outputs(). @since 3.0.0 */
 };
 
 //=============================================================================================================
@@ -67,9 +71,9 @@ struct ExecutionEvent
     static constexpr std::uint32_t kGraph = 0xFFFFFFFFU; /**< Node index of an event of the whole graph. */
 
     ExecutionEventKind kind = ExecutionEventKind::Overrun; /**< What happened. */
-    std::uint32_t node = kGraph;                           /**< Index of the node in CompiledGraph::order(), or kGraph. */
+    std::uint32_t node = kGraph;                           /**< Index of the node in CompiledGraph::order() (the output, for a silenced output), or kGraph. */
     std::uint64_t block = 0;                               /**< Blocks the graph had processed when it happened. */
-    std::int64_t value = 0;                                /**< A time in ns or a degradation step, see ExecutionEventKind. */
+    std::int64_t value = 0;                                /**< A time in ns, a degradation step or the index of the node that caused it, see ExecutionEventKind. */
 };
 
 //=============================================================================================================

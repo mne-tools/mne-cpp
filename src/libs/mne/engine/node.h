@@ -48,6 +48,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 //=============================================================================================================
@@ -241,19 +242,55 @@ private:
 
 //=============================================================================================================
 /**
- * @brief What a node is: its type, its ports, its delay and whether its process() meets the real-time standard.
+ * What a node delivers to a person, for the safety rules of graph validation (T14.6).
+ *
+ * @since 3.0.0
+ */
+enum class PersonOutput : std::uint8_t
+{
+    None,       /**< Nothing reaches a person: processing, display for the operator, recording, triggers to devices. */
+    Sensory,    /**< Reaches a person through the senses: sound, light, images, neurofeedback to a participant. */
+    Stimulation /**< Stimulates the nervous system: electrical or magnetic stimulation (tACS, tDCS, TMS, DBS). */
+};
+
+//=============================================================================================================
+/**
+ * @param[in] output   What a node delivers to a person.
+ *
+ * @return Its name, e.g. "Stimulation".
+ *
+ * @since 3.0.0
+ */
+ENGINESHARED_EXPORT std::string_view to_string(PersonOutput output) noexcept;
+
+//=============================================================================================================
+/**
+ * What a node is: its type, its ports, its delay, whether its process() meets the real-time standard and, for
+ * the safety rules of graph validation (T14.6), whether it is a model and what it delivers to a person.
+ *
+ * A model node computes a learned or estimated decision (ML inference, a decoder, a classifier); a compiled graph
+ * rejects every path from a model node to a stimulation output. An output to a person (sensory or stimulation) is
+ * essential, so it and the nodes it reads from are never degraded, and goes silent (receives zeros) when a node it
+ * reads from fails, misses its budget, or is a model whose confidence falls below its threshold
+ * (NodePolicy::confidence_threshold), until CompiledGraph::resume_person_outputs().
+ *
+ * @brief What a node is: type, ports, delay, real-time status, and whether it is a model or an output to a person.
  *
  * @snippet ex_engine/main.cpp engine_node
+ * @snippet ex_engine/main.cpp engine_safety_nodes
  *
  * @since 3.0.0
  */
 struct NodeSpec
 {
-    std::string type{};                 /**< Type name in the NodeRegistry, e.g. "filter_stream". */
-    std::vector<std::string> inputs{};  /**< Names of the input ports; empty for a source. */
-    std::vector<std::string> outputs{}; /**< Names of the output ports; empty for a sink. */
-    Eigen::Index delay = 0;             /**< Samples by which the outputs lag the inputs; 0 where it is not constant. */
-    bool allocation_free = true;        /**< process() allocates nothing (T14.2); false for nodes still to be converted. */
+    std::string type{};                              /**< Type name in the NodeRegistry, e.g. "filter_stream". */
+    std::vector<std::string> inputs{};               /**< Names of the input ports; empty for a source. */
+    std::vector<std::string> outputs{};              /**< Names of the output ports; empty for a sink. */
+    Eigen::Index delay = 0;                          /**< Samples by which the outputs lag the inputs; 0 where it is not constant. */
+    bool allocation_free = true;                     /**< process() allocates nothing (T14.2); false for nodes still to be converted. */
+    bool model = false;                              /**< Its outputs are learned or estimated decisions: ML inference, decoders (T14.6). @since 3.0.0 */
+    std::string confidence{};                        /**< Model nodes: the output port with its confidence in [0, 1]; empty if it has none. @since 3.0.0 */
+    PersonOutput person_output = PersonOutput::None; /**< What it delivers to a person, e.g. a node that drives an output device (T14.6). @since 3.0.0 */
 };
 
 //=============================================================================================================

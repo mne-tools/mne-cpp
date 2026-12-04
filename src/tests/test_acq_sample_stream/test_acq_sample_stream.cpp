@@ -490,6 +490,7 @@ private slots:
     void testExternalPlanarBuffer();
     void testDefaultCapacityLimitAndMemoryLock();
     void testHoldLastUnderrunFill();
+    void testPersonOutputsUnderrunToZero();
     void testOutputDeviceGoneAndLimits();
     void testRecordOrdering();
     void testInfoVersionLimit();
@@ -1845,6 +1846,68 @@ void TestSampleStream::testHoldLastUnderrunFill()
     QVERIFY(ahead);
     QCOMPARE(ahead->firstSample(), std::uint64_t(107));
     QCOMPARE(ahead->underrun(), std::uint64_t(100));
+}
+
+//=============================================================================================================
+
+void TestSampleStream::testPersonOutputsUnderrunToZero()
+{
+    // Every output kind that reaches a person refuses to hold its last value
+    for (const StreamChannelKind kind : {StreamChannelKind::StimCurrent, StreamChannelKind::StimVoltage, StreamChannelKind::MagneticStim,
+                                         StreamChannelKind::Audio, StreamChannelKind::Light, StreamChannelKind::MrTransmit, StreamChannelKind::MrGradient}) {
+        StreamInfo info = makeInfo(2, SampleLayout::Planar, StreamDirection::Output);
+        info.channels[1].kind = kind;
+        QVERIFY(reaches_person(kind));
+        QVERIFY(reaches_person(info));
+        info.underrunFill = UnderrunFill::HoldLast;
+        QVERIFY(StreamWriter::create(info, options(16)).error() == StreamErrorCode::InvalidParameter);
+        info.direction = StreamDirection::Input;
+        QVERIFY(!reaches_person(info));
+    }
+    QVERIFY(!reaches_person(StreamChannelKind::TriggerOut));
+    QVERIFY(!reaches_person(StreamChannelKind::Eeg));
+
+    // A trigger line may hold its level, but is not described as reaching a person afterwards
+    StreamInfo trigger = makeInfo(1, SampleLayout::Interleaved, StreamDirection::Output);
+    trigger.channels[0].kind = StreamChannelKind::TriggerOut;
+    trigger.underrunFill = UnderrunFill::HoldLast;
+    auto lines = StreamWriter::create(trigger, options(16));
+    QVERIFY(lines);
+    StreamInfo relabelled = trigger;
+    relabelled.channels[0].kind = StreamChannelKind::Audio;
+    relabelled.underrunFill = UnderrunFill::Zero;
+    QVERIFY(lines->updateInfo(relabelled, 0).code() == StreamErrorCode::InvalidParameter);
+
+    // An output to a person plays zeros where the writer was late, never its last sample again
+    StreamInfo info = makeInfo(2, SampleLayout::Planar, StreamDirection::Output);
+    info.channels[0].kind = StreamChannelKind::Audio;
+    info.channels[1].kind = StreamChannelKind::Audio;
+    auto writer = StreamWriter::create(info, options(16));
+    QVERIFY(writer);
+    StreamReaderOptions gating;
+    gating.gating = true;
+    auto device = writer->stream().reader(StreamReader::ReadMode::Lossless, gating);
+    auto monitor = writer->stream().reader(StreamReader::ReadMode::Lossless);
+    QVERIFY(produce(*writer, 4));
+    auto played = device->acquire(4, 0ns);
+    QVERIFY(device->release(*played).ok());
+    QVERIFY(device->consumeIdle(3).ok());
+    auto next = writer->beginWrite(1);
+    QVERIFY(next);
+    QCOMPARE(next->underrun(), std::uint64_t(3));
+    auto emitted = monitor->acquire(7, 0ns);
+    QVERIFY(emitted);
+    for (std::size_t c = 0; c < 2; ++c) {
+        std::int32_t last = 0;
+        std::memcpy(&last, emitted->part(0).at(c, 3), sizeof(last));
+        QCOMPARE(last, value(3, c));
+        for (std::size_t s = 4; s < 7; ++s) {
+            std::int32_t v = -1;
+            std::memcpy(&v, emitted->part(0).at(c, s), sizeof(v));
+            QCOMPARE(v, 0);
+        }
+    }
+    QVERIFY(monitor->release(*emitted).ok());
 }
 
 //=============================================================================================================

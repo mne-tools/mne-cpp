@@ -78,6 +78,46 @@ int port_index(const std::vector<std::string>& ports, std::string_view name)
 }
 
 
+/**
+ * The first path from a model node to a stimulation output, from the model to the output, found breadth first from
+ * the models in the order they were added; empty if there is none.
+ */
+std::vector<std::size_t> model_to_stimulation_path(const std::vector<NodeSpec>& specs, const std::vector<std::vector<std::size_t>>& readers)
+{
+    const std::size_t count = specs.size();
+    for (std::size_t model = 0; model < count; ++model) {
+        if (!specs[model].model) {
+            continue;
+        }
+        std::vector<std::size_t> parent(count, count);
+        std::vector<bool> seen(count, false);
+        std::vector<std::size_t> queue;
+        queue.reserve(count);
+        queue.push_back(model);
+        seen[model] = true;
+        for (std::size_t q = 0; q < queue.size(); ++q) {
+            const std::size_t at = queue[q];
+            if (specs[at].person_output == PersonOutput::Stimulation) {
+                std::vector<std::size_t> path;
+                path.reserve(count);
+                for (std::size_t n = at; n != count; n = parent[n]) {
+                    path.push_back(n);
+                }
+                std::ranges::reverse(path);
+                return path;
+            }
+            for (const std::size_t reader : readers[at]) {
+                if (!seen[reader]) {
+                    seen[reader] = true;
+                    parent[reader] = at;
+                    queue.push_back(reader);
+                }
+            }
+        }
+    }
+    return {};
+}
+
 /** Tells the core that the thread spins, so a sibling hyper-thread gets the pipeline. */
 inline void cpu_relax() noexcept
 {
@@ -462,6 +502,10 @@ struct CompiledGraph::Step
     std::shared_ptr<StepRuntime> rt = std::make_shared<StepRuntime>();
     std::shared_ptr<IsolatedRunner> isolated; /**< Set for an isolated node. */
     std::thread isolatedThread;               /**< Its thread. */
+    PersonOutput person = PersonOutput::None; /**< What it delivers to a person. */
+    std::vector<std::size_t> guards;          /**< Outputs to a person that read from it, directly or not, itself included. */
+    int confidence = -1;                      /**< Buffer of its confidence port, if it has a confidence threshold; else -1. */
+    std::atomic<std::uint8_t> silence{0};     /**< Outputs to a person: 0 while it delivers, else the ExecutionEventKind that silenced it. */
     std::atomic<int> pending{0};              /**< Steps it still waits for in this block. */
     std::atomic<bool> claimed{false};         /**< A lane took it in this block. */
     std::atomic<std::uint8_t> result{0};      /**< This block: 0, or 1 + the error code. */
@@ -503,6 +547,7 @@ struct CompiledGraph::Runtime
     std::shared_ptr<EventRing> events = std::make_shared<EventRing>(kEventCapacity);
     std::atomic<std::uint64_t> blocks{0};
     bool watched = false;
+    std::vector<double> zeros; /**< What a silent output to a person receives: enough zeros for its largest input. */
     alignas(64) std::atomic<std::size_t> completed{0};
     alignas(64) std::atomic<std::size_t> running{0};
 };
@@ -654,6 +699,32 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         }
     }
 
+    // Safety (T14.6): no path from a model to a stimulation output; outputs to a person are neither sources nor isolated
+    if (const std::vector<std::size_t> path = model_to_stimulation_path(specs, readers); !path.empty()) {
+        std::string route;
+        for (const std::size_t n : path) {
+            route += route.empty() ? ids[n] : " -> " + ids[n];
+        }
+        return engine_error(EngineErrorCode::InvalidGraph, std::format("model node '{}' reaches the stimulation output '{}' ({}); a model may reach a "
+                                                                       "person through the senses only, never as stimulation",
+                                                                       ids[path.front()], ids[path.back()], route));
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        const NodeSpec& spec = specs[i];
+        const NodePolicy policy = graph.policy(ids[i]);
+        if (spec.person_output != PersonOutput::None && (spec.inputs.empty() || policy.isolated)) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("output to a person '{}' can be neither a source nor isolated", ids[i]));
+        }
+        if (!spec.confidence.empty() && (!spec.model || port_index(spec.outputs, spec.confidence) < 0)) {
+            return engine_error(EngineErrorCode::InvalidGraph, std::format("confidence port '{}' of node '{}' is no output of a model", spec.confidence, ids[i]));
+        }
+        if (!(policy.confidence_threshold >= 0.0 && policy.confidence_threshold <= 1.0) || (policy.confidence_threshold > 0.0 && spec.confidence.empty())) {
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("confidence threshold {} of node '{}' is outside [0, 1] or the node has no "
+                                                                               "confidence port",
+                                                                               policy.confidence_threshold, ids[i]));
+        }
+    }
+
     // Every node is fed by one source: blocks of different sources have different lengths
     std::vector<std::size_t> sourceOf(count, 0);
     for (const std::size_t i : order) {
@@ -800,7 +871,11 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         Step& step = compiled->m_steps[k];
         step.policy = graph.policy(ids[i]);
         const bool isSource = specs[i].inputs.empty();
-        step.essential = step.policy.essential || isSource;
+        step.person = specs[i].person_output;
+        step.essential = step.policy.essential || isSource || step.person != PersonOutput::None;
+        if (step.policy.confidence_threshold > 0.0) {
+            step.confidence = step.outputs[static_cast<std::size_t>(port_index(specs[i].outputs, specs[i].confidence))];
+        }
         if (isSource && (step.policy.degradation_level != 0 || step.policy.isolated)) {
             return engine_error(EngineErrorCode::InvalidGraph, std::format("source '{}' can be neither degraded nor isolated", ids[i]));
         }
@@ -841,6 +916,28 @@ EngineExpected<std::shared_ptr<CompiledGraph>> CompiledGraph::compile(const Node
         }
     }
     std::ranges::sort(runtime.levels);
+
+    // Outputs to a person downstream of each node; readers come later in the order, so their guards are complete
+    std::size_t zeros = 0;
+    for (std::size_t k = count; k-- > 0;) {
+        Step& step = compiled->m_steps[k];
+        if (step.person != PersonOutput::None) {
+            step.guards.push_back(k);
+            for (const int input : step.inputs) {
+                const Eigen::MatrixXd& data = compiled->m_buffers[static_cast<std::size_t>(input)].data;
+                zeros = std::max(zeros, static_cast<std::size_t>(data.rows() * data.cols()));
+            }
+        }
+        for (const std::size_t reader : step.readers) {
+            for (const std::size_t guard : compiled->m_steps[reader].guards) {
+                if (std::ranges::find(step.guards, guard) == step.guards.end()) {
+                    step.guards.push_back(guard);
+                }
+            }
+        }
+    }
+    runtime.zeros.assign(zeros, 0.0);
+
     for (std::size_t k = 0; k < count; ++k) {
         Step& step = compiled->m_steps[k];
         if (!step.policy.isolated) {
@@ -1072,7 +1169,16 @@ void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
             Buffer& buffer = m_buffers[static_cast<std::size_t>(step.outputs[p])];
             step.outputViews[p] = BlockWriteView(buffer.data.data(), buffer.data.rows(), samples, first, buffer.signal.sfreq);
         }
+        if (step.person != PersonOutput::None && step.silence.load(std::memory_order_acquire) != 0) {
+            // A silent output to a person keeps running, on zeros, so its device plays silence instead of underrunning
+            for (BlockView& input : step.inputViews) {
+                input = BlockView(m_runtime->zeros.data(), input.channels(), samples, first, input.sfreq());
+            }
+        }
         const NodeState state = rt.state.load(std::memory_order_acquire);
+        if (state != NodeState::Active && !step.guards.empty()) {
+            silence_downstream(k, ExecutionEventKind::SilencedByDeadline);
+        }
         if (state == NodeState::Stopped) {
             for (const BlockWriteView& output : step.outputViews) {
                 output.data().setZero();
@@ -1104,6 +1210,16 @@ void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
             }
             account(rt, step.policy, step.essential, end - start, *m_runtime->events, static_cast<std::uint32_t>(k),
                     m_runtime->blocks.load(std::memory_order_relaxed));
+            // Before the readers are released, so the outputs to a person downstream are silent in this block
+            if (!step.guards.empty()) {
+                if (!done) {
+                    silence_downstream(k, ExecutionEventKind::SilencedByFault);
+                } else if (step.policy.budget.count() > 0 && end - start > step.policy.budget.count()) {
+                    silence_downstream(k, ExecutionEventKind::SilencedByDeadline);
+                } else if (confidence_low(k, samples)) {
+                    silence_downstream(k, ExecutionEventKind::SilencedByConfidence);
+                }
+            }
             if (rt.state.load(std::memory_order_acquire) == NodeState::Stopped) {
                 for (const BlockWriteView& output : step.outputViews) {
                     output.data().setZero();
@@ -1115,6 +1231,39 @@ void CompiledGraph::run_step(std::size_t k) noexcept MNE_NONBLOCKING
     for (const std::size_t reader : step.readers) {
         m_steps[reader].pending.fetch_sub(1, std::memory_order_acq_rel);
     }
+}
+
+//=============================================================================================================
+
+void CompiledGraph::silence_downstream(std::size_t k, ExecutionEventKind cause) noexcept MNE_NONBLOCKING
+{
+    const std::uint64_t block = m_runtime->blocks.load(std::memory_order_relaxed);
+    for (const std::size_t guard : m_steps[k].guards) {
+        std::uint8_t live = 0;
+        if (m_steps[guard].silence.compare_exchange_strong(live, static_cast<std::uint8_t>(cause), std::memory_order_acq_rel)) {
+            m_runtime->events->push({cause, static_cast<std::uint32_t>(guard), block, static_cast<std::int64_t>(k)});
+        }
+    }
+}
+
+//=============================================================================================================
+
+bool CompiledGraph::confidence_low(std::size_t k, Eigen::Index samples) const noexcept MNE_NONBLOCKING
+{
+    const Step& step = m_steps[k];
+    if (step.confidence < 0) {
+        return false;
+    }
+    const Eigen::MatrixXd& data = m_buffers[static_cast<std::size_t>(step.confidence)].data;
+    const double* values = data.data();
+    const Eigen::Index count = data.rows() * samples;
+    for (Eigen::Index i = 0; i < count; ++i) {
+        // NaN counts as low
+        if (!(values[i] >= step.policy.confidence_threshold)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 //=============================================================================================================
@@ -1447,6 +1596,7 @@ std::size_t CompiledGraph::check_hangs(std::chrono::steady_clock::time_point now
         const std::uint64_t block = m_runtime->blocks.load(std::memory_order_relaxed);
         m_runtime->events->push({ExecutionEventKind::Hang, static_cast<std::uint32_t>(k), block, nowNs - started});
         apply_watchdog(rt, watchdog_state(step.policy, step.essential), *m_runtime->events, static_cast<std::uint32_t>(k), block);
+        silence_downstream(k, ExecutionEventKind::SilencedByDeadline);
         ++found;
     }
     return found;
@@ -1476,4 +1626,60 @@ std::vector<ExecutionEvent> CompiledGraph::take_events()
 std::uint64_t CompiledGraph::lost_events() const noexcept
 {
     return m_runtime->events->lost();
+}
+
+//=============================================================================================================
+
+StringList CompiledGraph::person_outputs() const
+{
+    StringList ids;
+    for (std::size_t k = 0; k < m_runtime->count; ++k) {
+        if (m_steps[k].person != PersonOutput::None) {
+            ids.push_back(m_order[k]);
+        }
+    }
+    return ids;
+}
+
+//=============================================================================================================
+
+bool CompiledGraph::silenced(std::string_view id) const noexcept
+{
+    const std::size_t k = index_of(id);
+    return k < m_runtime->count && m_steps[k].person != PersonOutput::None && m_steps[k].silence.load(std::memory_order_acquire) != 0;
+}
+
+//=============================================================================================================
+
+std::size_t CompiledGraph::resume_person_outputs() noexcept
+{
+    std::size_t resumed = 0;
+    const std::uint64_t block = m_runtime->blocks.load(std::memory_order_relaxed);
+    for (std::size_t k = 0; k < m_runtime->count; ++k) {
+        Step& step = m_steps[k];
+        if (step.person != PersonOutput::None && step.silence.exchange(0, std::memory_order_acq_rel) != 0) {
+            m_runtime->events->push({ExecutionEventKind::Resumed, static_cast<std::uint32_t>(k), block, 0});
+            ++resumed;
+        }
+    }
+    return resumed;
+}
+
+//=============================================================================================================
+
+void CompiledGraph::inherit_silence(const CompiledGraph& previous) noexcept MNE_NONBLOCKING
+{
+    for (std::size_t k = 0; k < m_runtime->count; ++k) {
+        Step& step = m_steps[k];
+        if (step.person == PersonOutput::None) {
+            continue;
+        }
+        for (std::size_t j = 0; j < previous.m_runtime->count; ++j) {
+            const std::uint8_t cause = previous.m_steps[j].silence.load(std::memory_order_acquire);
+            if (previous.m_nodes[j] == m_nodes[k] && cause != 0) {
+                std::uint8_t live = 0;
+                step.silence.compare_exchange_strong(live, cause, std::memory_order_acq_rel);
+            }
+        }
+    }
 }

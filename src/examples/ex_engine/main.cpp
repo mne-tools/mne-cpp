@@ -14,7 +14,9 @@
  * than recorded, so the example stays short). Both runs use the same nodes and give the same evoked responses
  * bit for bit. During the real-time run a second graph, compiled off the running thread, is swapped in at a
  * block boundary; it adds a node of its own and loses no sample. The same graph is then built from an MNA
- * document, and the Engine API runs a command on the result and records it. Exits non-zero on any mismatch.
+ * document, and the Engine API runs a command on the result and records it. Last, the safety rules: a model
+ * that would drive a stimulation output does not compile, and neurofeedback from a model goes silent in the block
+ * its confidence falls below its threshold. Exits non-zero on any mismatch.
  * With MNE_CPP_FIGURE_DIR set, the evoked response of the two runs is written there as a figure.
  */
 
@@ -122,6 +124,95 @@ public:
     double peak = 0.0;              // largest absolute value
 };
 //! [engine_node]
+
+//! [engine_safety_nodes]
+// A model: its output is an estimated decision with a confidence in [0, 1]. This stand-in passes its input on and is
+// confident for its first blocks only, as a decoder that loses track would be.
+class TrackingDecoder : public Node
+{
+public:
+    explicit TrackingDecoder(std::uint64_t confident_blocks)
+    : m_confidentBlocks(confident_blocks)
+    {
+    }
+
+    NodeSpec spec() const override
+    {
+        NodeSpec spec{.type = "tracking_decoder", .inputs = {"in"}, .outputs = {"out", "confidence"}};
+        spec.model = true;
+        spec.confidence = "confidence";
+        return spec;
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+    {
+        reset();
+        return std::vector<SignalInfo>{inputs.front(), SignalInfo{.channels = 1, .sfreq = inputs.front().sfreq}};
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override
+    {
+        outputs[0].data() = inputs.front().data();
+        outputs[1].data().setConstant(m_blocks++ < m_confidentBlocks ? 0.9 : 0.3);
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        m_blocks = 0;
+    }
+
+private:
+    std::uint64_t m_confidentBlocks;
+    std::uint64_t m_blocks = 0;
+};
+
+// An output to a person, e.g. auditory feedback or a stimulator; it counts the blocks it delivered and those it got
+// silent (zeros), which is what the engine gives it once it is silenced.
+class DeliveryMeter : public Node
+{
+public:
+    explicit DeliveryMeter(PersonOutput person)
+    : m_person(person)
+    {
+    }
+
+    NodeSpec spec() const override
+    {
+        NodeSpec spec{.type = "delivery_meter", .inputs = {"in"}, .outputs = {}};
+        spec.person_output = m_person;
+        return spec;
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> /*inputs*/, Eigen::Index /*max_samples*/) override
+    {
+        reset();
+        return std::vector<SignalInfo>{};
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+    {
+        if (inputs.front().data().cwiseAbs().maxCoeff() > 0.0) {
+            ++delivered;
+        } else {
+            ++silent;
+        }
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        delivered = 0;
+        silent = 0;
+    }
+
+    std::uint64_t delivered = 0; // blocks with signal
+    std::uint64_t silent = 0;    // blocks of zeros
+
+private:
+    PersonOutput m_person;
+};
+//! [engine_safety_nodes]
 
 /** The event codes of the onsets on @p row of a recording. */
 std::vector<int> event_codes(const Eigen::MatrixXd& data, Eigen::Index row)
@@ -349,6 +440,32 @@ int main(int argc, char* argv[])
     ok &= expect(peakValue && summary["nave"].to_int() == liveAverage->evoked().evoked.front().nave && history.nodes().size() == 1,
                  std::format("Engine: inspect sees {} averaged epochs, the command found a peak of {:.3g}, the history has {} node",
                              summary["nave"].to_int(), peakValue ? *peakValue : 0.0, history.nodes().size()));
+
+    //! [engine_safety]
+    // Safety: a model may reach a person through the senses, never as stimulation; such a graph does not compile
+    NodeGraph stimulating;
+    stimulating.add("source", *RecordingSource::open(path))
+        .add("decoder", std::make_shared<TrackingDecoder>(20))
+        .add("tacs", std::make_shared<DeliveryMeter>(PersonOutput::Stimulation));
+    stimulating.connect("source", "decoder").connect("decoder", "out", "tacs", "in");
+    const auto refused = CompiledGraph::compile(stimulating, {.block_size = 64});
+
+    // As neurofeedback it compiles; once the decoder's confidence falls below 0.5 the feedback receives zeros from
+    // that block on, until the operator resumes it (CompiledGraph::resume_person_outputs())
+    auto feedback = std::make_shared<DeliveryMeter>(PersonOutput::Sensory);
+    NodeGraph neurofeedback;
+    neurofeedback.add("source", *RecordingSource::open(path)).add("decoder", std::make_shared<TrackingDecoder>(20)).add("feedback", feedback);
+    neurofeedback.connect("source", "decoder").connect("decoder", "out", "feedback", "in");
+    neurofeedback.set_policy("decoder", NodePolicy{.confidence_threshold = 0.5});
+    auto guarded = CompiledGraph::compile(neurofeedback, {.block_size = 64});
+    const auto guardedStats = guarded ? BlockExecutor(*guarded).run({.max_blocks = 40}) : EngineExpected<RunStats>(std::unexpected(guarded.error()));
+    const std::vector<ExecutionEvent> safety = guarded ? (*guarded)->take_events() : std::vector<ExecutionEvent>{};
+    //! [engine_safety]
+    ok &= expect(!refused && refused.error().code == EngineErrorCode::InvalidGraph, std::format("Refused: {}", refused ? "nothing" : refused.error().message));
+    ok &= expect(guardedStats && feedback->delivered == 20 && feedback->silent == 20 && safety.size() == 1 &&
+                     safety.front().kind == ExecutionEventKind::SilencedByConfidence && safety.front().block == 20,
+                 std::format("Neurofeedback: {} blocks delivered, {} silent after the decoder's confidence fell ({} event)", feedback->delivered,
+                             feedback->silent, safety.empty() ? "no" : to_string(safety.front().kind)));
 
     // The figure: the largest EEG channel of the first event code, offline and in real time on top of each other
     const Evoked& offlineEvoked = offlineAverage->evoked().evoked.front();

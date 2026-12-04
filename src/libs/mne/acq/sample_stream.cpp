@@ -140,6 +140,9 @@ StreamExpected<std::shared_ptr<SampleStreamCore>> SampleStreamCore::create(Strea
         !std::has_single_bit(options.alignment)) {
         return StreamErrorCode::InvalidParameter;
     }
+    if (info.underrunFill == UnderrunFill::HoldLast && reaches_person(info)) {
+        return StreamError(StreamErrorCode::InvalidParameter, "an output stream that reaches a person underruns to zero, never holds its last value");
+    }
 
     std::shared_ptr<SampleStreamCore> core(new SampleStreamCore());
     core->direction = info.direction;
@@ -840,6 +843,9 @@ StreamError StreamWriter::updateInfo(StreamInfo info, std::uint64_t fromSample)
         info.channels.size() != current.channels.size() || info.format != current.format ||
         info.layout != current.layout || info.direction != current.direction) {
         return StreamError(StreamErrorCode::InvalidParameter, "updateInfo may not change the ring geometry or the past");
+    }
+    if ((info.underrunFill == UnderrunFill::HoldLast || c.underrunFill == UnderrunFill::HoldLast) && reaches_person(info)) {
+        return StreamError(StreamErrorCode::InvalidParameter, "an output stream that reaches a person underruns to zero, never holds its last value");
     }
     if (count == kMaxInfoVersions) {
         return StreamError(StreamErrorCode::InvalidState, "too many metadata versions");

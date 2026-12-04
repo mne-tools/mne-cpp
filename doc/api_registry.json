@@ -10353,7 +10353,8 @@
       "test": "test_engine_executor",
       "example": "ex_engine",
       "example_snippet": [
-        "ex_engine/main.cpp#engine_node"
+        "ex_engine/main.cpp#engine_node",
+        "ex_engine/main.cpp#engine_safety_nodes"
       ],
       "example_mode": "run",
       "status": "documented",
@@ -10473,7 +10474,8 @@
       "test": "test_engine_executor",
       "example": "ex_engine",
       "example_snippet": [
-        "ex_engine/main.cpp#engine_graph"
+        "ex_engine/main.cpp#engine_graph",
+        "ex_engine/main.cpp#engine_safety"
       ],
       "example_mode": "run",
       "status": "documented",
