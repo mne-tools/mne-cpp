@@ -307,7 +307,7 @@ jobs:
     permissions:
       contents: read
 
-  # ── G10: synthetic://, fiff:// and lsl:// soaked for 10 minutes each ────
+  # ── G10: synthetic://, fiff:// and lsl:// soaked for 10 minutes each; G16 engine latency ──
   AcqSoak:
     if: ${{ !inputs.release_only }}
     uses: ./.github/workflows/_reusable-acq-soak.yml

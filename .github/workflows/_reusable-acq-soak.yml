@@ -11,7 +11,12 @@
 # their nominal rate, then each once more with a gap of known size dropped on
 # purpose. A run fails on a lost, unreported, repeated or wrong sample, on
 # delivered + lost != committed, on a missed rate, or when the gap is not
-# reported exactly, as one discontinuity. The JSON reports are uploaded.
+# reported exactly, as one discontinuity. The synthetic leg also measures
+# the engine latency (G16, T14.1): mne_acq_bench --latency runs the graph
+# replay -> filter -> trigger on synthetic://?trigger_out=1, whose trigger
+# output is recorded back, and check_latency_budget.py fails the job when
+# the amplifier-to-output p50/p99/p99.9, the block or a node time exceeds
+# scripts/quality/latency_budget_policy.json. The JSON reports are uploaded.
 # ---------------------------------------------------------------------------
 name: Reusable AcqSoak
 
@@ -33,7 +38,7 @@ env:
 jobs:
   AcqSoak:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -99,6 +104,13 @@ jobs:
         build-soak/out/bin/mne_acq_bench --soak "$SOURCE" --soak-gap "$GAP" --paced-seconds 30 "${extra[@]}" \
           --json "acq-soak-gap-$SOURCE.json"
 
+    # Two minutes paced in real time: about 2400 trials, enough for a p99.9 of the latency
+    - name: Engine latency budget
+      if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.source == 'synthetic' }}
+      run: |
+        build-soak/out/bin/mne_acq_bench --latency synthetic --paced-seconds 120 --json acq-latency.json
+        python3 scripts/quality/check_latency_budget.py --report acq-latency.json --check --summary "$GITHUB_STEP_SUMMARY"
+
     - name: Summary
       if: ${{ !cancelled() && steps.build.outcome == 'success' }}
       run: |
@@ -122,5 +134,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: acq-soak-${{ matrix.source }}
-        path: acq-soak-*.json
+        path: |
+          acq-soak-*.json
+          acq-latency.json
         if-no-files-found: ignore
