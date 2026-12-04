@@ -783,6 +783,29 @@
       ]
     },
     {
+      "name": "ex_dsp_streaming",
+      "title": "Filter and estimate covariance block by block",
+      "brief": "Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates",
+      "url": "/docs/examples/dsp/ex_dsp_streaming/",
+      "library": "dsp",
+      "libraries": [
+        "viz",
+        "dsp",
+        "base"
+      ],
+      "tasks": [
+        "real-time",
+        "signal-analysis"
+      ],
+      "modalities": [
+        "generic"
+      ],
+      "level": "intermediate",
+      "topics": [
+        "real-time"
+      ]
+    },
+    {
       "name": "ex_engine",
       "title": "Run one graph offline and in real time",
       "brief": "The engine: one replay -> filter -> average graph, offline and in real time, swapped while it runs",
@@ -808,6 +831,54 @@
       ],
       "level": "intermediate",
       "topics": []
+    },
+    {
+      "name": "ex_engine_audio_output",
+      "title": "Play a signal on a clocked audio output",
+      "brief": "Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream",
+      "url": "/docs/examples/engine/ex_engine_audio_output/",
+      "library": "engine",
+      "libraries": [
+        "acq",
+        "viz",
+        "engine",
+        "base"
+      ],
+      "tasks": [
+        "real-time"
+      ],
+      "modalities": [
+        "eeg"
+      ],
+      "level": "intermediate",
+      "topics": [
+        "real-time"
+      ]
+    },
+    {
+      "name": "ex_engine_inference",
+      "title": "Run a stateful ONNX model block by block",
+      "brief": "A stateful ONNX model as an engine node: tensors bound once, state carried from block to block",
+      "url": "/docs/examples/engine/ex_engine_inference/",
+      "library": "engine",
+      "libraries": [
+        "ml",
+        "viz",
+        "engine",
+        "base",
+        "ml_onnx"
+      ],
+      "tasks": [
+        "real-time",
+        "statistics-ml"
+      ],
+      "modalities": [
+        "generic"
+      ],
+      "level": "intermediate",
+      "topics": [
+        "real-time"
+      ]
     },
     {
       "name": "ex_engine_setup",
@@ -2926,6 +2997,26 @@
           "name": "ConnectivityStream",
           "url": "/docs/api/engine/connectivity-stream/",
           "methods": []
+        },
+        {
+          "name": "FIRStreamFilter",
+          "url": "/docs/api/dsp/fir-stream-filter/",
+          "methods": []
+        },
+        {
+          "name": "RecursiveCovariance",
+          "url": "/docs/api/dsp/recursive-covariance/",
+          "methods": []
+        },
+        {
+          "name": "InferenceStream",
+          "url": "/docs/api/engine/inference-stream/",
+          "methods": []
+        },
+        {
+          "name": "SignalOutput",
+          "url": "/docs/api/engine/signal-output/",
+          "methods": []
         }
       ],
       "examples": [
@@ -2942,6 +3033,27 @@
           "title": "Stream data with Lab Streaming Layer",
           "brief": "LSL in acq: publish a stream, discover it and receive its samples over loopback",
           "url": "/docs/examples/acq/ex_lsl/"
+        },
+        {
+          "name": "ex_dsp_streaming",
+          "start": false,
+          "title": "Filter and estimate covariance block by block",
+          "brief": "Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates",
+          "url": "/docs/examples/dsp/ex_dsp_streaming/"
+        },
+        {
+          "name": "ex_engine_inference",
+          "start": false,
+          "title": "Run a stateful ONNX model block by block",
+          "brief": "A stateful ONNX model as an engine node: tensors bound once, state carried from block to block",
+          "url": "/docs/examples/engine/ex_engine_inference/"
+        },
+        {
+          "name": "ex_engine_audio_output",
+          "start": false,
+          "title": "Play a signal on a clocked audio output",
+          "brief": "Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream",
+          "url": "/docs/examples/engine/ex_engine_audio_output/"
         }
       ]
     }

@@ -1,0 +1,205 @@
+---
+id: recursive-covariance
+title: "mne::RecursiveCovariance"
+sidebar_label: RecursiveCovariance
+sidebar_position: 83
+---
+
+# RecursiveCovariance
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/recursive_covariance.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/recursive_covariance.h)
+
+:::info[Python equivalent]
+[`numpy.cov(data, aweights=decay ** age)`](https://numpy.org/doc/stable/reference/generated/numpy.cov.html) in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/recursive_covariance.h>`
+
+<Connections topics={["real-time"]} context="api" current="RecursiveCovariance" />
+
+```cpp
+class mne::RecursiveCovariance
+```
+
+Streaming weighted covariance with exponential forgetting: `update()` adds a block in O(channels² samples) without allocating, on the buffers the constructor (the prepare step) or `reserve()` allocated.
+
+Filtering a stream block by block gives `exponentially_weighted_covariance()` of the whole recording within about 1e-12, relative, for any split into blocks. The kernel of the engine's [`CovarianceStream`](/docs/api/engine/covariance-stream).
+
+Weighted mean and scatter of a stream, aged per sample, updated block by block without allocating.
+
+```cpp title="src/examples/ex_dsp_streaming/main.cpp"
+// Exponential forgetting with a half-life of two seconds; the estimate allocates its buffers once
+const double decay = std::pow(0.5, 1.0 / (2.0 * kSfreq));
+RecursiveCovariance covariance(kChannels, kBlock, decay);
+for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
+    covariance.update(streamed.middleCols(first, std::min(kBlock, kSamples - first)));
+}
+const Eigen::MatrixXd estimate = covariance.covariance();
+```
+
+---
+
+## Public Methods
+
+### RecursiveCovariance()
+
+An estimator of no channels.
+
+---
+
+### RecursiveCovariance(channels, max_samples, decay)
+
+Allocates the statistics and the buffers of one block.
+
+**Parameters:**
+
+- **channels** : *Eigen::Index*
+  Channels estimated.
+
+- **max_samples** : *Eigen::Index*
+  Most samples of a block.
+
+- **decay** : *double*
+  Weight factor per sample of age, in (0, 1]; 1 weighs every sample the same.
+
+---
+
+### reserve(max_samples)
+
+Grows the buffers of one block to `max_samples` samples, keeping the statistics; allocates.
+
+**Parameters:**
+
+- **max_samples** : *Eigen::Index*
+  Most samples of a block.
+
+---
+
+### update(data, rows)
+
+Adds a block; allocates nothing.
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd*
+  Samples, at most `max_samples()` columns: `channels()` rows, or any rows when `rows` picks them.
+
+- **rows** : *std::span&lt; const int &gt;*
+  The rows of `data` to use, `channels()` of them; empty uses every row.
+
+**Returns:**
+
+- *bool* — false, with the statistics unchanged, for another number of rows or too many samples.
+
+---
+
+### reset()
+
+Forgets every sample; allocates nothing.
+
+---
+
+### channels()
+
+**Returns:**
+
+- *Eigen::Index* — Channels estimated.
+
+---
+
+### max_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Most samples of a block.
+
+---
+
+### decay()
+
+**Returns:**
+
+- *double* — Weight factor per sample of age.
+
+---
+
+### weight()
+
+**Returns:**
+
+- *double* — Sum of the sample weights.
+
+---
+
+### weight_squared()
+
+**Returns:**
+
+- *double* — Sum of the squared sample weights.
+
+---
+
+### degrees_of_freedom()
+
+**Returns:**
+
+- *double* — `weight()` - `weight_squared()` / `weight()`, the normalisation of numpy.cov with aweights; 0 before two samples.
+
+---
+
+### mean()
+
+**Returns:**
+
+- *const Eigen::VectorXd &* — Weighted mean of each channel.
+
+---
+
+### scatter()
+
+**Returns:**
+
+- *const Eigen::MatrixXd &* — Weighted sum of the centred outer products; only the lower triangle is valid.
+
+---
+
+### covariance()
+
+**Returns:**
+
+- *Eigen::MatrixXd* — The covariance, `scatter()` / `degrees_of_freedom()` with both triangles; empty before two samples. Allocates.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx) — Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+- Full source: [`src/examples/ex_dsp_streaming/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_streaming/main.cpp)
+- Build target: `ex_dsp_streaming` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx)
+
+Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+
+````cpp title="src/examples/ex_dsp_streaming/main.cpp, line 131"
+// Exponential forgetting with a half-life of two seconds; the estimate allocates its buffers once
+const double decay = std::pow(0.5, 1.0 / (2.0 * kSfreq));
+RecursiveCovariance covariance(kChannels, kBlock, decay);
+for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
+    covariance.update(streamed.middleCols(first, std::min(kBlock, kSamples - first)));
+}
+const Eigen::MatrixXd estimate = covariance.covariance();
+const Eigen::MatrixXd whole = exponentially_weighted_covariance(streamed, decay);
+const double covarianceError = (estimate - whole).cwiseAbs().maxCoeff() / whole.cwiseAbs().maxCoeff();
+ok &= expect(covarianceError < 1e-12,
+             std::format("recursive covariance of {} blocks equals the weighted covariance of the recording (relative error {:.1e})",
+                         (kSamples + kBlock - 1) / kBlock, covarianceError));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

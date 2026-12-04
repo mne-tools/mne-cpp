@@ -64,6 +64,7 @@ The documented classes this example uses most:
 - [ConnectivityStream](../../api/engine/connectivity-stream.mdx)
 - [CovarianceStream](../../api/engine/covariance-stream.mdx)
 - [EvokedStream](../../api/engine/evoked-stream.mdx)
+- [HeadPositionFit](../../api/engine/head-position-fit.mdx)
 - [HeadPositionStream](../../api/engine/head-position-stream.mdx)
 - [NoisePSDStream](../../api/engine/noise-psd-stream.mdx)
 - [SourceEstimateStream](../../api/engine/source-estimate-stream.mdx)
@@ -413,9 +414,9 @@ int main(int argc, char* argv[])
 
 ## Related examples
 
+- [Play a signal on a clocked audio output](../engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+- [Run a stateful ONNX model block by block](../engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+- [Filter and estimate covariance block by block](../dsp/ex_dsp_streaming.mdx) — Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
 - [Stream data with Lab Streaming Layer](../acq/ex_lsl.mdx) — LSL in acq: publish a stream, discover it and receive its samples over loopback.
 - [Fit continuous HPI coils](../inv/ex_hpiFit.mdx) — Fit continuous HPI coils on raw data with SSP and write the head positions for comparison with MaxFilter.
-- [Estimate the head position from HPI coils](../inv/ex_inv_hpi.mdx) — Inverse library: continuous head position (HPI) fitting.
-- [Run one graph offline and in real time](../engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
-- [Save, load and run an engine setup on a thread pool](../engine/ex_engine_setup.mdx) — An engine setup as an MNA document: two sources, a parallel graph, node policies, saved, loaded and run.
 

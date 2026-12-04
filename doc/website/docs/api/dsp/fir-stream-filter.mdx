@@ -1,0 +1,172 @@
+---
+id: fir-stream-filter
+title: "mne::FIRStreamFilter"
+sidebar_label: FIRStreamFilter
+sidebar_position: 82
+---
+
+# FIRStreamFilter
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** DSP Library &nbsp;·&nbsp; **Source:** [`dsp/filter/fir_stream_filter.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/dsp/filter/fir_stream_filter.h)
+
+:::info[Python equivalent]
+[`scipy.signal.lfilter with zi (causal FIR); scipy.signal.minimum_phase`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.minimum_phase.html) in MNE-Python.
+:::
+
+`#include <mne/dsp/dsp.h>`
+
+Minimal include: `#include <mne/dsp/filter/fir_stream_filter.h>`
+
+<Connections topics={["real-time"]} context="api" current="FIRStreamFilter" />
+
+```cpp
+class mne::FIRStreamFilter
+```
+
+A causal FIR filter for blocks of acquired data: one history per channel carries the filter from block to block, so filtering a stream block by block gives what `fir_filter_causal()` gives for the whole recording.
+
+With `Method::Direct` the result is bit-identical; with `Method::OverlapAdd` (FFT) it is equal within about 1e-12 of the output's largest magnitude (the rounding of the transforms). The constructor allocates the histories, the FFT plan and the buffers of a block of at most `max_samples` samples; `process()` and `reset()` allocate nothing.
+
+Causal FIR filter that keeps its state between blocks; direct or FFT overlap-add, allocation-free.
+
+```cpp title="src/examples/ex_dsp_streaming/main.cpp"
+// Prepare: the minimum-phase version of MNE-Python's 1-40 Hz band-pass; the filter allocates its history and,
+// for a kernel this long, its FFT plan and buffers once
+const Eigen::RowVectorXd linear = FIRFilter::designMne(kSfreq, 1.0, 40.0);
+const Eigen::RowVectorXd minimum = minimum_phase_fir(linear);
+FIRStreamFilter filter(minimum, static_cast<int>(kChannels), kBlock);
+
+// Process: block by block; allocates nothing
+Eigen::MatrixXd streamed = recording;
+for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
+    if (!filter.process(streamed.middleCols(first, std::min(kBlock, kSamples - first)))) {
+        return EXIT_FAILURE;
+    }
+}
+```
+
+---
+
+## Public Methods
+
+### FIRStreamFilter()
+
+A filter without coefficients; `process()` rejects every block.
+
+---
+
+### FIRStreamFilter(coefficients, channels, max_samples, method)
+
+The real-time standard's prepare step: allocates the history of every channel and, for the FFT method, the plan and the buffers of one block.
+
+**Parameters:**
+
+- **coefficients** : *const Eigen::RowVectorXd &*
+  Impulse response, at least one tap; empty passes data through.
+
+- **channels** : *int*
+  Rows of every block.
+
+- **max_samples** : *Eigen::Index*
+  Most samples of a block, at least one.
+
+- **method** : *Method*
+  Direct, OverlapAdd, or chosen by the number of taps.
+
+---
+
+### ~FIRStreamFilter()
+
+---
+
+### FIRStreamFilter(other)
+
+---
+
+### operator=(other)
+
+---
+
+### FIRStreamFilter()
+
+---
+
+### operator=()
+
+---
+
+### process(block)
+
+Filters `block` in place, continuing from the previous block; allocates nothing.
+
+**Parameters:**
+
+- **block** : *Eigen::Ref&lt; Eigen::MatrixXd &gt;*
+  The next samples of every channel, `channels()` rows and at most `max_samples()` columns.
+
+**Returns:**
+
+- *bool* — false, with block and state unchanged, for another number of rows or more samples.
+
+---
+
+### reset()
+
+Returns every channel to rest, as before the first block; allocates nothing.
+
+---
+
+### channels()
+
+**Returns:**
+
+- *int* — Rows expected by `process()`.
+
+---
+
+### max_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Most samples of a block.
+
+---
+
+### method()
+
+**Returns:**
+
+- *Method* — Direct or OverlapAdd; Auto resolved by the number of taps.
+
+---
+
+### coefficients()
+
+**Returns:**
+
+- *const Eigen::RowVectorXd &* — The impulse response.
+
+---
+
+## Example
+
+- Start here: [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx) — Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+- Full source: [`src/examples/ex_dsp_streaming/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_streaming/main.cpp)
+- Build target: `ex_dsp_streaming` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx)
+
+Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+
+````cpp title="src/examples/ex_dsp_streaming/main.cpp, line 107"
+// for a kernel this long, its FFT plan and buffers once
+const Eigen::RowVectorXd linear = FIRFilter::designMne(kSfreq, 1.0, 40.0);
+const Eigen::RowVectorXd minimum = minimum_phase_fir(linear);
+FIRStreamFilter filter(minimum, static_cast<int>(kChannels), kBlock);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

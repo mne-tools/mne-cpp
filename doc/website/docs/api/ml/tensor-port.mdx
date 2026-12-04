@@ -1,0 +1,58 @@
+---
+id: tensor-port
+title: "mne::TensorPort"
+sidebar_label: TensorPort
+sidebar_position: 11
+---
+
+# TensorPort
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Machine Learning Library &nbsp;·&nbsp; **Source:** [`ml/bound_inference.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/ml/bound_inference.h)
+
+`#include <mne/ml/ml.h>`
+
+Minimal include: `#include <mne/ml/bound_inference.h>`
+
+```cpp
+struct mne::TensorPort
+```
+
+An input or output of a model: name, shape and element type.
+
+```cpp title="src/examples/ex_engine_inference/main.cpp"
+// The ONNX backend registers once; the node loads the model by path and links its state output to its state input
+register_onnx_backend();
+auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONArray{"state_out", "state"}}}, {"threads", JSONArray{1, 2}}});
+if (!node) {
+    std::println("inference_stream: {}", node.error().message);
+    return EXIT_FAILURE;
+}
+NodeGraph graph;
+graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
+CompileOptions options;
+options.block_size = kBlock;
+auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
+if (!compiled) {
+    std::println("compile: {}", compiled.error().message);
+    return EXIT_FAILURE;
+}
+Eigen::MatrixXd streamed(kChannels, kSamples);
+Eigen::Index done = 0;
+while ((*compiled)->acquire(0ns) && (*compiled)->process()) {
+    const BlockView out = (*compiled)->output("model");
+    streamed.middleCols(done, out.samples()) = out.data();
+    done += out.samples();
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+- Full source: [`src/examples/ex_engine_inference/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_inference/main.cpp)
+- Build target: `ex_engine_inference` (runs under CTest)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

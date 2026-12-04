@@ -1,0 +1,199 @@
+---
+id: signal-output
+title: "mne::SignalOutput"
+sidebar_label: SignalOutput
+sidebar_position: 89
+---
+
+# SignalOutput
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/signal_output.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/signal_output.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/signal_output.h>`
+
+<Connections topics={["real-time"]} context="api" current="SignalOutput" />
+
+```cpp
+class mne::SignalOutput
+```
+
+Writes rows of its input, scaled, into an output stream of mne_acq (an audio output such as simulated-audio://, an analog output), sample after sample, so the stream plays the signal continuously on the device's clock.
+
+The node never waits: when the stream has no space for a block (the device has stopped or plays slower than the graph produces) the block is dropped and counted, and when the graph falls behind the device plays the stream's underrun fill (zeros for audio) and the node counts the gap. Output to a person is never late; it is dropped. The input and the stream have the same sampling rate. `Settings::lead_samples` of silence go before the first block and after every gap, so the device plays the signal that much later and the graph's jitter up to that margin causes no gap: the latency budget of the output.
+
+Sink node: rows of the input played on a clocked mne_acq output stream; never waits.
+
+```cpp title="src/examples/ex_engine_audio_output/main.cpp"
+// The output: one channel at the rate of the EEG, periods of 8 ms, every played frame into a file; the clock
+// thread runs with real-time priority where the system allows it
+register_simulated_audio_scheme(); // once per program, before the first simulated-audio:// URI is opened
+const std::string uri = "simulated-audio://" + played.string() + "?channels=1&sfreq=1000&period=8&buffer=1024";
+auto device = AcquisitionDevice::open(uri + "&priority=realtime");
+if (!device || !device->start().ok()) {
+    device = AcquisitionDevice::open(uri);
+}
+if (!device || (device->state() != DeviceState::Running && !device->start().ok())) {
+    std::println("cannot start {}", uri);
+    return EXIT_FAILURE;
+}
+
+// The graph: two seconds of EEG in real time, played at 1 V per 100 uV with 30 ms of margin
+auto source = StreamSource::open("synthetic://?eeg=1&stim=0&sfreq=1000&block=10&duration=2");
+if (!source) {
+    std::println("{}", source.error().message);
+    return EXIT_FAILURE;
+}
+auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .lead_samples = 30});
+NodeGraph graph;
+graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
+if (!compiled || !BlockExecutor(*compiled).run()) {
+    return EXIT_FAILURE;
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- SignalOutput
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### SignalOutput(output, settings)
+
+**Parameters:**
+
+- **output** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  An output stream whose writer is free; the node takes the writer in `prepare()`.
+
+- **settings** : *Settings*
+  Rows and gain.
+
+---
+
+### ~SignalOutput()
+
+---
+
+### SignalOutput()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "signal_output", input "in", no output, allocation-free.
+
+---
+
+### prepare(inputs, max_samples)
+
+Takes the writer of the output stream (once) and allocates one block of the output channels.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal at the stream's sampling rate.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No signal, or ShapeMismatch (not one input, a row out of range), InvalidParameter (another sampling rate, more rows than the stream has channels) or Source (no output stream, or its writer is taken).
+
+---
+
+### process(inputs, outputs)
+
+Writes the block into the stream, or drops it if the stream has no space; never waits, allocates nothing.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### reset()
+
+Keeps the stream: it continues with the next block, after `Settings::lead_samples` of silence.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The settings.
+
+---
+
+### written_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples written into the stream; thread-safe.
+
+---
+
+### dropped_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples dropped because the stream had no space; thread-safe.
+
+---
+
+### underrun_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples the device played as underrun fill before a block of the node arrived; thread-safe.
+
+---
+
+## Example
+
+- Start here: [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx) — Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+- Full source: [`src/examples/ex_engine_audio_output/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_audio_output/main.cpp)
+- Build target: `ex_engine_audio_output` (runs under CTest)
+
+## Used in examples
+
+### [ex_engine_audio_output](../../examples/engine/ex_engine_audio_output.mdx)
+
+Audio output from the engine: a real-time graph plays EEG on a clocked mne_acq output stream.
+
+````cpp title="src/examples/ex_engine_audio_output/main.cpp, line 111"
+auto output = std::make_shared<SignalOutput>(device->findStream("audio"), SignalOutput::Settings{.gain = 1e4, .lead_samples = 30});
+NodeGraph graph;
+graph.add("eeg", *source).add("audio", output).connect("eeg", "audio");
+auto compiled = CompiledGraph::compile(graph, {.block_size = 10});
+if (!compiled || !BlockExecutor(*compiled).run()) {
+    return EXIT_FAILURE;
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

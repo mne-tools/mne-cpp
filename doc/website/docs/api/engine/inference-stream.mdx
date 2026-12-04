@@ -1,0 +1,201 @@
+---
+id: inference-stream
+title: "mne::InferenceStream"
+sidebar_label: InferenceStream
+sidebar_position: 88
+---
+
+# InferenceStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/inference_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/inference_stream.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/inference_stream.h>`
+
+<Connections topics={["real-time"]} context="api" current="InferenceStream" />
+
+```cpp
+class mne::InferenceStream
+```
+
+Runs a model on each block.
+
+`prepare()` allocates one buffer per tensor of the model and binds them once (`InferenceModel::bind()`, an ONNX Runtime IoBinding for ONNX models); `process()` copies the block into the data input, runs the model on the bound buffers, writes the data output to the node's output and copies each state output into its state input, so a recurrent model continues from block to block. The state starts at zero and returns to zero with `reset()`.
+
+Tensors: the data input is [1, channels, samples] (channels first, row-major), in the element type the model declares (double or float, D22: the precision of a model is part of the model); the block's samples must equal the bound samples, which are the graph's block length where the model leaves them open. The data output is [1, outputs, samples], written sample by sample, or [1, outputs], one vector per block that the node holds over the block's samples (class probabilities, an embedding). State tensors have fixed shapes.
+
+Placement by measured latency: `prepare()` binds the model with each candidate of `Settings::placements` (operator threads and spinning on the CPU), times `Settings::calibration_runs` runs on zeros and keeps the one with the lowest median; with one candidate, it only times it. The runs also warm up the runtime's memory arena. Other execution providers (Core ML, CUDA, ...) become further candidates once mne_ml_onnx offers them.
+
+Allocation: the node's own work per block allocates nothing. Whether the model's run does is the backend's to say (`BoundInference::allocation_free()`): ONNX Runtime allocates its execution frame on every Run, so with an ONNX model `NodeSpec::allocation_free` is false and the run is a [`RealtimeExemption`](/docs/api/base/realtime-exemption).
+
+Model node: tensors bound once in `prepare()`, state carried across blocks, placement by measured latency.
+
+```cpp title="src/examples/ex_engine_inference/main.cpp"
+// The ONNX backend registers once; the node loads the model by path and links its state output to its state input
+register_onnx_backend();
+auto node = NodeRegistry::instance().create("inference_stream", JSONObject{{"model", MNE_EX_INFERENCE_DATA_DIR "/stateful_integrator_f64.onnx"}, {"input", "x"}, {"output", "y"}, {"states", JSONArray{JSONArray{"state_out", "state"}}}, {"threads", JSONArray{1, 2}}});
+if (!node) {
+    std::println("inference_stream: {}", node.error().message);
+    return EXIT_FAILURE;
+}
+NodeGraph graph;
+graph.add("source", std::make_shared<RecordingSource>(recording, nullptr, kSfreq)).add("model", *node).connect("source", "model");
+CompileOptions options;
+options.block_size = kBlock;
+auto compiled = CompiledGraph::compile(graph, options); // prepare(): binds the tensors, measures the placements
+if (!compiled) {
+    std::println("compile: {}", compiled.error().message);
+    return EXIT_FAILURE;
+}
+Eigen::MatrixXd streamed(kChannels, kSamples);
+Eigen::Index done = 0;
+while ((*compiled)->acquire(0ns) && (*compiled)->process()) {
+    const BlockView out = (*compiled)->output("model");
+    streamed.middleCols(done, out.samples()) = out.data();
+    done += out.samples();
+}
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- InferenceStream
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### InferenceStream(model, settings)
+
+**Parameters:**
+
+- **model** : *std::shared_ptr&lt; const [InferenceModel](/docs/api/ml/inference-model) &gt;*
+  A loaded model; shared, since the node binds its own copy of the runtime session.
+
+- **settings** : *Settings*
+  Data and state tensors, placements.
+
+---
+
+### ~InferenceStream()
+
+---
+
+### InferenceStream()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "inference_stream", input "in", output "out"; allocation-free if the bound model is.
+
+---
+
+### prepare(inputs, max_samples)
+
+Allocates and binds the tensors, measures the placements and keeps the fastest; the state is zero after.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal, as many channels as the data input has (where the model fixes them).
+
+- **max_samples** : *Eigen::Index*
+  The block length; the samples of the data tensors where the model leaves them open.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The output signal (as many channels as the data output has values per sample, the input's sampling rate, no measurement info), or InvalidParameter (a tensor that is missing, has an unknown element type or a shape the node cannot bind, a model that cannot be bound), ShapeMismatch (not one input, other channels).
+
+---
+
+### process(inputs, outputs)
+
+Copies the block into the data input, runs the model, writes the data output and carries the state.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block of the bound samples.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block.
+
+**Returns:**
+
+- *BlockResult* — Nothing, NotPrepared, ShapeMismatch (other channels or samples) or Failed (the model did not run).
+
+---
+
+### reset()
+
+Sets the state to zero; allocates nothing.
+
+---
+
+### placement()
+
+**Returns:**
+
+- *[InferencePlacement](/docs/api/ml/inference-placement)* — The placement `prepare()` kept.
+
+---
+
+### measured_latency()
+
+**Returns:**
+
+- *std::chrono::nanoseconds* — Median time of a run with the kept placement, measured in `prepare()`; zero before.
+
+---
+
+### candidate_latencies()
+
+**Returns:**
+
+- *const std::vector&lt; std::chrono::nanoseconds &gt; &* — Median time of a run with each candidate placement, in the order of `Settings::placements`.
+
+---
+
+### bound_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Samples of the data tensors; every block has this many; 0 before `prepare()`.
+
+---
+
+## Example
+
+- Start here: [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx) — A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+- Full source: [`src/examples/ex_engine_inference/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine_inference/main.cpp)
+- Build target: `ex_engine_inference` (runs under CTest)
+
+## Used in examples
+
+### [ex_engine_inference](../../examples/engine/ex_engine_inference.mdx)
+
+A stateful ONNX model as an engine node: tensors bound once, state carried from block to block.
+
+````cpp title="src/examples/ex_engine_inference/main.cpp, line 131"
+const double error = done == kSamples ? (streamed - reference).cwiseAbs().maxCoeff() / reference.cwiseAbs().maxCoeff() : 1.0;
+ok &= expect(error < 1e-12, std::format("{} blocks of {} through the ONNX model equal the cumulative sum of the recording (relative error {:.1e})", kSamples / kBlock, kBlock, error));
+const auto model = (*compiled)->node_as<InferenceStream>("model");
+const auto& latencies = model->candidate_latencies();
+ok &= expect(latencies.size() == 2, std::format("placement by measured latency: median run {:.1f} us on 1 thread, {:.1f} us on 2; kept {}", latencies.empty() ? 0.0 : 1e-3 * static_cast<double>(latencies.front().count()), latencies.size() < 2 ? 0.0 : 1e-3 * static_cast<double>(latencies.back().count()), model->placement().threads));
+std::println("  ONNX Runtime allocates inside Run, so the node reports allocation_free = {}", model->spec().allocation_free);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

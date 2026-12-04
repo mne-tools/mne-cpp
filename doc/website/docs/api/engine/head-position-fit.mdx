@@ -1,0 +1,51 @@
+---
+id: head-position-fit
+title: "mne::HeadPositionFit"
+sidebar_label: HeadPositionFit
+sidebar_position: 90
+---
+
+# HeadPositionFit
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/head_position_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/head_position_stream.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/head_position_stream.h>`
+
+```cpp
+struct mne::HeadPositionFit
+```
+
+A fit of the head position made on the fit thread of [`HeadPositionStream`](/docs/api/engine/head-position-stream): the fit and its window.
+
+```cpp title="src/examples/ex_dsp_rt/main.cpp"
+// Fit the newest 400 samples every 200 samples, each fit starting from the last good head position
+HeadPositionStream rtHpi(hpiInfo, {.coil_frequencies = {166, 154, 161, 158}, .window = 400, .hop = 200});
+std::optional<HPIFit> fit;
+for (Index start = 0; start < hpiData.cols(); start += 100) {
+    if (auto latest = rtHpi.update(hpiData.middleCols(start, 100))) { // a fit once a hop has arrived
+        fit = std::move(latest);
+    }
+}
+```
+
+---
+
+## Example
+
+- Start here: [ex_dsp_rt](../../examples/engine/ex_dsp_rt.mdx) — Engine stream nodes: averaging, covariance, noise spectrum, connectivity, HPI fitting and inverse operators.
+- Full source: [`src/examples/ex_dsp_rt/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_rt/main.cpp)
+- Build target: `ex_dsp_rt` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Chiran Doshi &lt;chiran.doshi@childrens.harvard.edu&gt;
+- Limin Sun &lt;limin.sun@childrens.harvard.edu&gt;
+- Matti Hamalainen &lt;msh@nmr.mgh.harvard.edu&gt;
+- Lorenz Esch &lt;lorenz.esch@tu-ilmenau.de&gt;
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
+- Ruben Doerfel &lt;doerfelruben@aol.com&gt;
+- Juan GPC &lt;jgarciaprieto@mgh.harvard.edu&gt;
+- Gabriel Motta &lt;gabrielbenmotta@gmail.com&gt;

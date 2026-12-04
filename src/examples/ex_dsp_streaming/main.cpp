@@ -97,6 +97,11 @@ int main()
         }
     }
 
+    //! [denormal_flush_usage]
+    // This thread processes blocks in real time: denormals are flushed to zero while the scope lives
+    const DenormalFlushScope denormals;
+    //! [denormal_flush_usage]
+
     //! [fir_stream_usage]
     // Prepare: the minimum-phase version of MNE-Python's 1-40 Hz band-pass; the filter allocates its history and,
     // for a kernel this long, its FFT plan and buffers once
@@ -104,10 +109,7 @@ int main()
     const Eigen::RowVectorXd minimum = minimum_phase_fir(linear);
     FIRStreamFilter filter(minimum, static_cast<int>(kChannels), kBlock);
 
-    // Process: block by block on the real-time thread, with denormals flushed to zero; allocates nothing
-    //! [denormal_flush_usage]
-    const DenormalFlushScope denormals;
-    //! [denormal_flush_usage]
+    // Process: block by block; allocates nothing
     Eigen::MatrixXd streamed = recording;
     for (Eigen::Index first = 0; first < kSamples; first += kBlock) {
         if (!filter.process(streamed.middleCols(first, std::min(kBlock, kSamples - first)))) {

@@ -1,0 +1,85 @@
+---
+id: denormal-flush-scope
+title: "mne::DenormalFlushScope"
+sidebar_label: DenormalFlushScope
+sidebar_position: 97
+---
+
+# DenormalFlushScope
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Base Library &nbsp;·&nbsp; **Source:** [`base/denormal_flush.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/base/denormal_flush.h)
+
+`#include <mne/base/base.h>`
+
+Minimal include: `#include <mne/base/denormal_flush.h>`
+
+```cpp
+class mne::DenormalFlushScope
+```
+
+Sets the denormal mode of the calling thread for its lifetime and restores the previous mode when it ends.
+
+The engine holds one on every thread that runs a graph: the thread of `BlockExecutor::run()` and, while a block runs, the threads of the pool that work on it. Allocates nothing; two reads and at most two writes of a control register.
+
+Flushes denormal numbers to zero on the calling thread while it lives.
+
+```cpp title="src/examples/ex_dsp_streaming/main.cpp"
+// This thread processes blocks in real time: denormals are flushed to zero while the scope lives
+const DenormalFlushScope denormals;
+```
+
+---
+
+## Public Methods
+
+### DenormalFlushScope(flush)
+
+**Parameters:**
+
+- **flush** : *bool*
+  The mode while the scope lives: true flushes denormals to zero, false keeps them.
+
+---
+
+### ~DenormalFlushScope()
+
+Restores the mode the thread had before.
+
+---
+
+### DenormalFlushScope()
+
+---
+
+### operator=()
+
+---
+
+### DenormalFlushScope()
+
+---
+
+### operator=()
+
+---
+
+## Example
+
+- Start here: [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx) — Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+- Full source: [`src/examples/ex_dsp_streaming/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_dsp_streaming/main.cpp)
+- Build target: `ex_dsp_streaming` (runs under CTest)
+
+## Used in examples
+
+### [ex_dsp_streaming](../../examples/dsp/ex_dsp_streaming.mdx)
+
+Causal streaming kernels of mne_dsp: minimum-phase FIR filtering, recursive covariance, rank-one updates.
+
+````cpp title="src/examples/ex_dsp_streaming/main.cpp, line 101"
+// This thread processes blocks in real time: denormals are flushed to zero while the scope lives
+const DenormalFlushScope denormals;
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;
