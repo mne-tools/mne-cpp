@@ -1,5 +1,5 @@
 {
-  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, and mne_headers of mne_io after bids joined it as io/bids, D35). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
+  "$comment": "Ceilings for scripts/quality/measure_access_headers.py (T11.3): per library, the MNE-CPP headers (mne_headers) and the non-blank preprocessed lines from them (mne_lines) that #include <mne/<lib>/<lib>.h> pulls in. Both are deterministic and nearly independent of the platform; measured on 3 Dec 2026 with 10 % headroom, rounded up (mne_acq again after lsl and acq_lsl joined it as acq/lsl, and mne_headers of mne_io after bids joined it as io/bids, D35; mne_engine again on 4 Dec 2026 after it gained its core API: Engine, Node, CompiledGraph, BlockExecutor, NodeRegistry and three nodes, T14.4a). They may only fall: lower them with --print-ceilings after an access header got lighter. Seconds and all preprocessed lines (standard library, Eigen, Qt) are in the report (doc/release/v<version>/access-header-cost.md), not ratcheted.",
   "ceilings": {
     "mne_acq": {
       "mne_headers": 27,
@@ -30,8 +30,8 @@
       "mne_lines": 2700
     },
     "mne_engine": {
-      "mne_headers": 97,
-      "mne_lines": 6200
+      "mne_headers": 110,
+      "mne_lines": 6900
     },
     "mne_fs": {
       "mne_headers": 17,
