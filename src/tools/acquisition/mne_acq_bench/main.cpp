@@ -12,7 +12,8 @@
  * Measures the per-call cost of the stream protocol, commit-to-wake latency, sustained ring throughput over a
  * channel sweep and the converters, and writes a table and optionally a JSON report. The measured code is
  * standard C++ against the mne_acq API only, so the tool also builds against an older mne_acq for A/B runs.
- * With --soak it runs sources by URI at their nominal rate instead and checks every sample (acq_soak.h).
+ * With --soak it runs sources by URI at their nominal rate instead and checks every sample (acq_soak.h); with
+ * --latency it measures the amplifier-to-output latency of an engine graph (acq_latency.h, builds with mne_engine).
  */
 
 //=============================================================================================================
@@ -25,6 +26,9 @@
 #include <mne/acq/fiff/acq_fiff.h>
 #endif
 #include "acq_soak.h"
+#if defined(MNE_ACQ_BENCH_ENGINE) // the standalone A/B build has no engine
+#include "acq_latency.h"
+#endif
 
 //=============================================================================================================
 // STL INCLUDES
@@ -810,6 +814,58 @@ std::vector<std::string> splitList(const std::string& text)
     return items;
 }
 
+#if defined(MNE_ACQ_BENCH_ENGINE)
+/** Prints a distribution of durations in microseconds. */
+void printSummary(std::string_view name, const DurationSummary& s)
+{
+    const auto us = [](std::chrono::nanoseconds ns) {
+        return static_cast<double>(ns.count()) / 1e3;
+    };
+    std::println("  {:<12} {:>8} x  p50 {:>9.2f}  p99 {:>9.2f}  p99.9 {:>9.2f}  max {:>9.2f} us", name, s.count, us(s.p50), us(s.p99),
+                 us(s.p999), us(s.max));
+}
+
+/** Runs the latency graph of @p latency, prints its distributions and writes @p json if not empty. @return The exit code. */
+int latencyMode(const acqbench::LatencySettings& latency, const std::string& json)
+{
+    std::println("mne_acq_bench {} (mne_acq {}) engine latency, {} for {} s, block {} at {} Hz, cycle counter: {}", MNE_CPP_VERSION,
+                 acq_build_hash(), latency.source, latency.seconds, latency.block, latency.sfreq, CycleClock::hardware() ? "yes" : "no");
+    std::fflush(stdout);
+    const acqbench::LatencyResult r = acqbench::runLatency(latency);
+    std::println("  {} triggers, {} pulses, {} paired, {} missed, {} spurious ({} not written in time, {} committed too late); "
+                 "{} blocks, {} over the block budget",
+                 r.triggers, r.pulses, r.matched, r.missed, r.spurious, r.lateWrites, r.lateCommits, r.blocks, r.overloads);
+    printSummary("end to end", r.endToEnd);
+    printSummary("graph", r.graph);
+    for (const acqbench::LatencyNodeTiming& node : r.nodes) {
+        printSummary(node.id, node.timing);
+    }
+    for (const std::string& violation : r.violations) {
+        std::println("    {}", violation);
+    }
+    std::fflush(stdout);
+    if (!json.empty()) {
+        JSONObject report = acqbench::latencyJson(r);
+        report.insert("tool", "mne_acq_bench");
+        report.insert("mode", "latency");
+        report.insert("version", MNE_CPP_VERSION);
+        report.insert("build", acq_build_hash());
+        report.insert("threads", static_cast<int>(std::thread::hardware_concurrency()));
+        std::ofstream file(path_from_utf8(json), std::ios::binary | std::ios::trunc);
+        file << JSONDocument(report).to_json();
+        if (!file.flush()) {
+            Log::critical("Cannot write {}", json);
+            return 1;
+        }
+    }
+    if (!r.violations.empty()) {
+        Log::critical("The latency run failed");
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 /** Runs the soak of @p soak, prints a line per run and writes @p json if not empty. @return The exit code. */
 int soakMode(const acqbench::SoakSettings& soak, const std::string& json)
 {
@@ -935,6 +991,15 @@ int main(int argc, char* argv[])
                        "fraction",
                        "0.98"});
     parser.add_option({{"fiff"}, "Raw FIFF file that the fiff:// soak replays in a loop.", "file", {}});
+    parser.add_option({{"latency"},
+                       "Engine latency instead of the rows: runs the graph replay -> filter -> trigger on the source "
+                       "(synthetic, whose trigger output is recorded back) for --paced-seconds and reports the "
+                       "amplifier-to-output latency of every trial trigger (p50, p99, p99.9) and the time of every node "
+                       "and block from the cycle counter, against their budgets. Missed and spurious pulses are "
+                       "counted (scripts/quality/check_latency_budget.py gates them); exit code 1 when nothing was "
+                       "paired or a sample was lost. --json writes the report. Needs a build with mne_engine.",
+                       "source",
+                       {}});
     parser.process(argc, argv, "mne_acq_bench", MNE_CPP_VERSION);
 
     Settings settings;
@@ -961,6 +1026,25 @@ int main(int argc, char* argv[])
         }
     }
 
+    if (parser.is_set("latency")) {
+        if (parser.is_set("rows") || parser.is_set("soak")) {
+            Log::critical("--latency excludes --rows and --soak");
+            return 1;
+        }
+#if defined(MNE_ACQ_BENCH_ENGINE)
+        acqbench::LatencySettings latency;
+        latency.source = parser.value("latency");
+        latency.seconds = settings.pacedSeconds > 0.0 ? settings.pacedSeconds : (settings.quick ? 2.0 : 10.0);
+        if (const std::string why = acqbench::latencyUnavailable(latency.source); !why.empty()) {
+            Log::critical("--latency: {}", why);
+            return 1;
+        }
+        return latencyMode(latency, parser.is_set("json") ? parser.value("json") : std::string());
+#else
+        Log::critical("--latency needs a build with mne_engine");
+        return 1;
+#endif
+    }
     if (parser.is_set("soak")) {
         if (parser.is_set("rows")) {
             Log::critical("--soak and --rows exclude each other");

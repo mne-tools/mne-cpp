@@ -13,6 +13,12 @@ if(TARGET mne_acq_fiff)
     target_link_libraries(${PROJECT_NAME} PRIVATE mne_acq_fiff)
     target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_BENCH_RECORDING)
 endif()
+# --latency runs an engine graph; the standalone A/B build (scripts/ci/acq_bench) has no engine
+if(TARGET mne_engine)
+    target_sources(${PROJECT_NAME} PRIVATE acq_latency.cpp acq_latency.h)
+    target_link_libraries(${PROJECT_NAME} PRIVATE mne_engine)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE MNE_ACQ_BENCH_ENGINE)
+endif()
 
 set_target_properties(${PROJECT_NAME} PROPERTIES
     MACOSX_BUNDLE FALSE
