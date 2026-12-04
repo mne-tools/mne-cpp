@@ -32,6 +32,7 @@
 #include "log.h"
 #include "process.h"
 #include "raster_image.h"
+#include "realtime.h"
 #include "sha256.h"
 #include "string_utils.h"
 #include "thread_pool.h"

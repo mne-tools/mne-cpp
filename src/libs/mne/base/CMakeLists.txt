@@ -83,6 +83,7 @@ set(HEADERS
   log.h
   process.h
   raster_image.h
+  realtime.h
   sha256.h
   string_utils.h
   thread_pool.h
