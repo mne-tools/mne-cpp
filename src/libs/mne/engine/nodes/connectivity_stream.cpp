@@ -81,7 +81,7 @@ ConnectivityData& ConnectivityStream::settings()
 
 //=============================================================================================================
 
-void ConnectivityStream::reset()
+void ConnectivityStream::reset() noexcept
 {
     m_settings.clearAllData();
 }
@@ -93,4 +93,37 @@ void ConnectivityStream::trim()
     if (m_trials > 0 && m_settings.size() > m_trials) {
         m_settings.removeFirst(m_settings.size() - m_trials);
     }
+}
+
+//=============================================================================================================
+
+NodeSpec ConnectivityStream::spec() const
+{
+    return {.type = "connectivity_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
+}
+
+//=============================================================================================================
+
+EngineExpected<std::vector<SignalInfo>> ConnectivityStream::prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/)
+{
+    if (inputs.size() != 1) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("connectivity has one input, not {}", inputs.size()));
+    }
+    return std::vector<SignalInfo>{};
+}
+
+//=============================================================================================================
+
+BlockResult ConnectivityStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING
+{
+    if (inputs.size() != 1) {
+        return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    // Every trial is copied and the metrics allocate; the streaming kernel follows with T14.2
+    try {
+        static_cast<void>(update(inputs.front().data()));
+    } catch (const std::exception&) {
+        return std::unexpected(EngineErrorCode::Failed);
+    }
+    return {};
 }

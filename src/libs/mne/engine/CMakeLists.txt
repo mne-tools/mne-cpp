@@ -8,7 +8,13 @@ project(mne_engine
 )
 
 set(SOURCES
+  block_executor.cpp
+  compiled_graph.cpp
+  engine_api.cpp
+  engine_error.cpp
   graph_executor.cpp
+  node.cpp
+  node_registry.cpp
   operation_registry.cpp
   operation_schema.cpp
   registry_loader.cpp
@@ -16,16 +22,25 @@ set(SOURCES
   nodes/covariance_stream.cpp
   nodes/display_correction.cpp
   nodes/evoked_stream.cpp
+  nodes/filter_stream.cpp
   nodes/head_position_stream.cpp
   nodes/noise_psd_stream.cpp
   nodes/raw_display_buffer.cpp
+  nodes/recording_source.cpp
   nodes/source_estimate_stream.cpp
+  nodes/stream_source.cpp
 )
 
 set(HEADERS
+  block_executor.h
+  compiled_graph.h
   engine.h
+  engine_api.h
+  engine_error.h
   engine_global.h
   graph_executor.h
+  node.h
+  node_registry.h
   operation_registry.h
   operation_schema.h
   registry_loader.h
@@ -33,17 +48,24 @@ set(HEADERS
   nodes/covariance_stream.h
   nodes/display_correction.h
   nodes/evoked_stream.h
+  nodes/filter_stream.h
   nodes/head_position_stream.h
   nodes/noise_psd_stream.h
   nodes/raw_display_buffer.h
+  nodes/recording_source.h
   nodes/source_estimate_stream.h
+  nodes/stream_source.h
 )
 
 add_library(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 target_include_directories(${PROJECT_NAME} PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/../..> $<INSTALL_INTERFACE:include>)
 
-# The public headers use the MNA document, the data model and the dsp, inv and connectivity classes the nodes wrap
+# The public headers use the MNA document, the data model and the dsp, inv and connectivity classes the nodes wrap;
+# the stream source reads mne_acq streams, whose headers stay out of the public ones
+target_link_libraries(${PROJECT_NAME} PRIVATE
+    mne_acq
+    mne_acq_fiff)
 target_link_libraries(${PROJECT_NAME} PUBLIC
     mne_base
     mne_math

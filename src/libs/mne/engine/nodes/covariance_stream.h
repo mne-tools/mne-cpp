@@ -29,9 +29,10 @@
 // INCLUDES
 //=============================================================================================================
 
-#include <mne/engine/engine_global.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
+#include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -60,7 +61,7 @@ namespace mne
  *
  * @snippet ex_dsp_rt/main.cpp rt_cov_usage
  */
-class ENGINESHARED_EXPORT CovarianceStream
+class ENGINESHARED_EXPORT CovarianceStream : public Node
 {
 public:
     //=========================================================================================================
@@ -74,12 +75,23 @@ public:
 
     //=========================================================================================================
     /**
+     * A covariance node that takes the measurement info from its input in prepare().
+     *
+     * @param[in] halfLife   Age in seconds at which a sample counts half as much as the newest one; infinite
+     *                       weighs every sample the same.
+     *
+     * @since 3.0.0
+     */
+    explicit CovarianceStream(double halfLife);
+
+    //=========================================================================================================
+    /**
      * Adds a block of data. A block with a channel count other than the measurement info's or the used
      * channels' is ignored with a warning.
      *
      * @param[in] data   All channels of the measurement info, or only the used ones, by samples.
      */
-    void update(const Eigen::MatrixXd& data);
+    void update(const Eigen::Ref<const Eigen::MatrixXd>& data);
 
     //=========================================================================================================
     /**
@@ -93,16 +105,55 @@ public:
     /**
      * Forgets every sample.
      */
-    void reset();
+    void reset() noexcept override;
+
+    /** @return Type "covariance_stream", input "in", no output; its rank update still allocates (T14.2). @since 3.0.0 */
+    [[nodiscard]] NodeSpec spec() const override;
+
+    //=========================================================================================================
+    /**
+     * Takes the measurement info from the input if the node has none and allocates the block statistics;
+     * forgets every sample.
+     *
+     * @param[in] inputs        One signal with measurement info.
+     * @param[in] max_samples   Most samples per block.
+     *
+     * @return No outputs, or ShapeMismatch (no measurement info, another channel count).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+
+    //=========================================================================================================
+    /**
+     * Adds a block, like update(), into the statistics prepare() allocated.
+     *
+     * @param[in] inputs    One block of all channels.
+     * @param[in] outputs   None.
+     *
+     * @return Nothing, or NotPrepared / ShapeMismatch.
+     *
+     * @since 3.0.0
+     */
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
 private:
-    Info m_info;               /**< Measurement info of the data. */
-    std::vector<int> m_picks;  /**< Used channels. */
-    double m_decay = 1.0;      /**< Weight factor per sample of age. */
-    double m_weight = 0.0;     /**< Sum of the sample weights. */
-    double m_weightSq = 0.0;   /**< Sum of the squared sample weights. */
-    Eigen::VectorXd m_mean;    /**< Weighted mean of the used channels. */
-    Eigen::MatrixXd m_scatter; /**< Weighted sum of the centred outer products, lower triangle. */
+    void select_channels();
+    void accumulate(const Eigen::Ref<const Eigen::MatrixXd>& data);
+
+    Info m_info;                                                 /**< Measurement info of the data. */
+    double m_halfLife = std::numeric_limits<double>::infinity(); /**< Half-life in seconds. */
+    Eigen::MatrixXd m_block;                                     /**< The used channels of a block, centred and weighted. */
+    Eigen::VectorXd m_weights;                                   /**< Weight of each sample of a block. */
+    Eigen::VectorXd m_blockMean;                                 /**< Weighted mean of a block. */
+    Eigen::VectorXd m_delta;                                     /**< Block mean minus running mean. */
+    bool m_prepared = false;                                     /**< prepare() allocated the block statistics. */
+    std::vector<int> m_picks;                                    /**< Used channels. */
+    double m_decay = 1.0;                                        /**< Weight factor per sample of age. */
+    double m_weight = 0.0;                                       /**< Sum of the sample weights. */
+    double m_weightSq = 0.0;                                     /**< Sum of the squared sample weights. */
+    Eigen::VectorXd m_mean;                                      /**< Weighted mean of the used channels. */
+    Eigen::MatrixXd m_scatter;                                   /**< Weighted sum of the centred outer products, lower triangle. */
 };
 
 } // namespace mne

@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Implementation of @ref GraphExecutor — batch / incremental graph walk plus MNE-Scan-friendly stream-mode plugin wiring.
+ * @brief    Implementation of @ref GraphExecutor — batch / incremental graph walk and the compilation of streaming graphs.
  *
  * @ref GraphExecutor::validate checks the structure of a graph and
  * its nodes against the @ref OperationRegistry schemas.
@@ -22,15 +22,8 @@
  * same loop but restricts it to nodes returned by
  * @ref PipelineGraph::dirty_nodes and their @ref PipelineGraph::downstream_nodes.
  *
- * @ref start_stream / @ref stop_stream provide the MNE Scan
- * integration point: the host application supplies a
- * @ref PluginFactory that maps @c op_type strings to live
- * @c QObject plugin instances; the executor instantiates one per
- * node in topological order, applies @ref ParameterTree values to
- * their attributes, and stores the resulting @ref StreamContext
- * so the host can wire signal/slot connections by the matching
- * @ref PortDataKind on each port and tear down the pipeline in
- * reverse order on stop.
+ * @ref compile_stream checks a streaming graph, applies its parameter tree and lets
+ * @ref NodeRegistry::instantiate build its nodes, which @ref CompiledGraph::compile orders and prepares.
  */
 
 //=============================================================================================================
@@ -320,6 +313,11 @@ bool GraphExecutor::run_node(PipelineGraph& graph, PipelineNode& node, Context& 
     PortValues inputs;
     for (const PipelinePort& p : node.inputs) {
         if (p.source_node_id.empty()) {
+            // A graph-level entry port reads the graph input named by its source port, or by its own name
+            const auto input = context.graph_inputs.find(p.source_port_name.empty() ? p.name : p.source_port_name);
+            if (input != context.graph_inputs.end()) {
+                inputs[p.name] = input->second;
+            }
             continue;
         }
         const auto it = context.results.find(p.source_node_id + "::" + p.source_port_name);
@@ -447,44 +445,18 @@ void GraphExecutor::set_progress_callback(ProgressCallback callback)
 
 //=============================================================================================================
 
-GraphExecutor::StreamContext GraphExecutor::start_stream(PipelineGraph& graph, const PluginFactory& factory)
+EngineExpected<std::shared_ptr<CompiledGraph>> GraphExecutor::compile_stream(PipelineGraph& graph, const CompileOptions& options, const CompiledGraph* running,
+                                                                             const NodeRegistry& registry)
 {
-    StreamContext context;
-    context.graph = &graph;
-
-    if (const StringList errors = validate(graph); !errors.empty()) {
-        Log::warning("GraphExecutor::start_stream - graph validation failed: {}", join(errors, ", "));
-        return context;
+    if (const StringList errors = graph.validate(); !errors.empty()) {
+        return engine_error(EngineErrorCode::InvalidGraph, join(errors, "; "));
     }
-    context.execution_order = graph.topological_sort();
     apply_param_tree(graph);
-
-    for (const std::string& id : context.execution_order) {
-        const PipelineNode& n = graph.node(id);
-        std::shared_ptr<void> plugin = factory(n.op_type);
-        if (!plugin) {
-            Log::warning("GraphExecutor::start_stream - factory returned nullptr for op type: {}", n.op_type);
-            context.live_plugins.clear();
-            return context;
-        }
-        context.live_plugins[id] = std::move(plugin);
+    auto nodes = registry.instantiate(graph, running);
+    if (!nodes) {
+        return std::unexpected(nodes.error());
     }
-    context.running = true; // wiring the plugins together is up to the host application
-    return context;
-}
-
-//=============================================================================================================
-
-void GraphExecutor::stop_stream(StreamContext& context)
-{
-    if (!context.running) {
-        return;
-    }
-    context.running = false;
-    for (auto it = context.execution_order.rbegin(); it != context.execution_order.rend(); ++it) {
-        context.live_plugins.erase(*it);
-    }
-    context.live_plugins.clear();
-    context.execution_order.clear();
-    context.graph = nullptr;
+    CompileOptions guarded = options;
+    guarded.running = running;
+    return CompiledGraph::compile(*nodes, guarded);
 }

@@ -35,6 +35,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
+#include <format>
 #include <numbers>
 
 //=============================================================================================================
@@ -106,4 +108,60 @@ std::optional<MatrixXd> NoisePSDStream::estimate_spectrum(const MatrixXd& data)
         }
     }
     return (10.0 * (density / static_cast<double>(segments)).array().log10()).matrix();
+}
+
+//=============================================================================================================
+
+const std::optional<MatrixXd>& NoisePSDStream::spectrum() const
+{
+    return m_spectrum;
+}
+
+//=============================================================================================================
+
+NodeSpec NoisePSDStream::spec() const
+{
+    return {.type = "noise_psd_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
+}
+
+//=============================================================================================================
+
+EngineExpected<std::vector<SignalInfo>> NoisePSDStream::prepare(std::span<const SignalInfo> inputs, Index /*max_samples*/)
+{
+    if (inputs.size() != 1) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("a spectrum has one input, not {}", inputs.size()));
+    }
+    if (m_sfreq <= 0.0) {
+        m_sfreq = inputs.front().sfreq;
+    }
+    if (m_sfreq <= 0.0) {
+        return engine_error(EngineErrorCode::ShapeMismatch, "a spectrum needs a sampling rate");
+    }
+    reset();
+    return std::vector<SignalInfo>{};
+}
+
+//=============================================================================================================
+
+BlockResult NoisePSDStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING
+{
+    if (inputs.size() != 1) {
+        return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    // Accumulating and transforming still allocate; the streaming kernel follows with T14.2
+    try {
+        if (auto estimate = estimate_spectrum(inputs.front().data())) {
+            m_spectrum = std::move(estimate);
+        }
+    } catch (const std::exception&) {
+        return std::unexpected(EngineErrorCode::Failed);
+    }
+    return {};
+}
+
+//=============================================================================================================
+
+void NoisePSDStream::reset() noexcept
+{
+    m_received = 0;
 }

@@ -30,6 +30,7 @@
 //=============================================================================================================
 
 #include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
 #include <mne/connectivity/connectivity_data.h>
 #include <mne/connectivity/network/connectivity_network.h>
 
@@ -60,7 +61,7 @@ namespace mne
  *
  * @snippet ex_dsp_rt/main.cpp rt_connectivity_usage
  */
-class ENGINESHARED_EXPORT ConnectivityStream
+class ENGINESHARED_EXPORT ConnectivityStream : public Node
 {
 public:
     //=========================================================================================================
@@ -106,7 +107,36 @@ public:
     /**
      * Forgets every trial.
      */
-    void reset();
+    void reset() noexcept override;
+
+    /** @return Type "connectivity_stream", input "in", no output; allocates per block (T14.2 to come). @since 3.0.0 */
+    [[nodiscard]] NodeSpec spec() const override;
+
+    //=========================================================================================================
+    /**
+     * Checks the input; the trials keep their shape from the first block on.
+     *
+     * @param[in] inputs        One signal.
+     * @param[in] max_samples   Most samples per block.
+     *
+     * @return No outputs, or ShapeMismatch (not one input).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+
+    //=========================================================================================================
+    /**
+     * Adds the block as one trial with update(); the networks are read with networks().
+     *
+     * @param[in] inputs    One block.
+     * @param[in] outputs   None.
+     *
+     * @return Nothing, or NotPrepared / ShapeMismatch / Failed.
+     *
+     * @since 3.0.0
+     */
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
 private:
     void trim();

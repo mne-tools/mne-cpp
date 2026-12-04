@@ -31,6 +31,7 @@
 //=============================================================================================================
 
 #include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
 #include <mne/core/transform.h>
 #include <mne/core/info.h>
 #include <mne/inv/hpi/hpi_data_updater.h>
@@ -63,7 +64,7 @@ namespace mne
  *
  * @snippet ex_dsp_rt/main.cpp rt_hpi_usage
  */
-class ENGINESHARED_EXPORT HeadPositionStream
+class ENGINESHARED_EXPORT HeadPositionStream : public Node
 {
 public:
     /** @brief Coil frequencies and the sliding window. */
@@ -157,7 +158,36 @@ public:
     /**
      * Forgets the buffered samples and starts the next fit without a head position.
      */
-    void reset();
+    void reset() noexcept override;
+
+    /** @return Type "head_position_stream", input "in", no output; allocates per block (T14.2 to come). @since 3.0.0 */
+    [[nodiscard]] NodeSpec spec() const override;
+
+    //=========================================================================================================
+    /**
+     * Checks that the input has the channels of the measurement info.
+     *
+     * @param[in] inputs        One signal.
+     * @param[in] max_samples   Most samples per block.
+     *
+     * @return No outputs, or ShapeMismatch (not one input, another channel count).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+
+    //=========================================================================================================
+    /**
+     * Adds the block with update(); the head position is read with head_transform().
+     *
+     * @param[in] inputs    One block.
+     * @param[in] outputs   None.
+     *
+     * @return Nothing, or NotPrepared / ShapeMismatch / Failed.
+     *
+     * @since 3.0.0
+     */
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
 private:
     std::shared_ptr<Info> m_info; /**< Measurement info of the data. */
@@ -171,6 +201,7 @@ private:
     bool m_order = false;         /**< Whether the next fit orders the coil frequencies. */
     HPIFit m_last;                /**< Last accepted fit, the start of the next one. */
     Transform m_initial;          /**< Device to head transformation of the measurement info. */
+    bool m_fitReset = false;      /**< reset() ran: the next fit starts from the sensors alone. */
 };
 
 } // namespace mne

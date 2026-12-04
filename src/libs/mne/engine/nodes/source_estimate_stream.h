@@ -32,6 +32,7 @@
 //=============================================================================================================
 
 #include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
 #include <mne/core/covariance.h>
 #include <mne/core/info.h>
 #include <mne/inv/inv_types.h>
@@ -67,7 +68,7 @@ namespace mne
  *
  * @snippet ex_dsp_rt/main.cpp rt_inv_op_usage
  */
-class ENGINESHARED_EXPORT SourceEstimateStream
+class ENGINESHARED_EXPORT SourceEstimateStream : public Node
 {
 public:
     /** @brief Inverse method and regularization. */
@@ -144,6 +145,38 @@ public:
      *         @ref mne::InverseOperator::source_cov; empty before an operator was built.
      */
     [[nodiscard]] Eigen::VectorXd source_covariance() const;
+
+    /** Keeps the operator; the estimate has no state between blocks. @since 3.0.0 */
+    void reset() noexcept override;
+
+    /** @return Type "source_estimate_stream", input "in", output "out"; allocates per block (T14.2 to come). @since 3.0.0 */
+    [[nodiscard]] NodeSpec spec() const override;
+
+    //=========================================================================================================
+    /**
+     * Checks that the operator is ready (update() had a noise covariance) and that the input has the channels of the measurement info.
+     *
+     * @param[in] inputs        One signal.
+     * @param[in] max_samples   Most samples per block.
+     *
+     * @return The source signal (one row per estimated source), or NotReady (no noise covariance yet) or ShapeMismatch.
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+
+    //=========================================================================================================
+    /**
+     * Applies the operator to the block with apply().
+     *
+     * @param[in] inputs    One block.
+     * @param[in] outputs   One block of the estimated sources.
+     *
+     * @return Nothing, or NotPrepared / ShapeMismatch / Failed.
+     *
+     * @since 3.0.0
+     */
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
 private:
     void prepare_channels(const StringList& names);

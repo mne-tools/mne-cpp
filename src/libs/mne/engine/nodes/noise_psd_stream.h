@@ -33,6 +33,7 @@
 //=============================================================================================================
 
 #include <mne/engine/engine_global.h>
+#include <mne/engine/node.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -60,13 +61,13 @@ namespace mne
  *
  * @snippet ex_dsp_rt/main.cpp rt_noise_usage
  */
-class ENGINESHARED_EXPORT NoisePSDStream
+class ENGINESHARED_EXPORT NoisePSDStream : public Node
 {
 public:
     //=========================================================================================================
     /**
      * @param[in] fftLength   Number of samples per FFT segment.
-     * @param[in] sfreq       Sampling frequency in Hz.
+     * @param[in] sfreq       Sampling frequency in Hz; 0 to take it from the input in prepare().
      * @param[in] blocks      Number of blocks to accumulate before a spectrum is estimated (at least 1).
      */
     NoisePSDStream(int fftLength, double sfreq, int blocks = 10);
@@ -86,13 +87,49 @@ public:
      */
     std::optional<Eigen::MatrixXd> estimate_spectrum(const Eigen::MatrixXd& data);
 
+    /** @return The last spectrum process() estimated; no value before. @since 3.0.0 */
+    [[nodiscard]] const std::optional<Eigen::MatrixXd>& spectrum() const;
+
+    /** @return Type "noise_psd_stream", input "in", no output; allocates per estimate (T14.2 to come). @since 3.0.0 */
+    [[nodiscard]] NodeSpec spec() const override;
+
+    //=========================================================================================================
+    /**
+     * Takes the sampling rate from the input if the node has none; starts a new estimate.
+     *
+     * @param[in] inputs        One signal.
+     * @param[in] max_samples   Most samples per block.
+     *
+     * @return No outputs, or ShapeMismatch (not one input, no sampling rate).
+     *
+     * @since 3.0.0
+     */
+    [[nodiscard]] EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index max_samples) override;
+
+    //=========================================================================================================
+    /**
+     * Adds a block with estimate_spectrum() and keeps the spectrum when one is complete.
+     *
+     * @param[in] inputs    One block.
+     * @param[in] outputs   None.
+     *
+     * @return Nothing, or ShapeMismatch / Failed.
+     *
+     * @since 3.0.0
+     */
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
+
+    /** Starts a new estimate. @since 3.0.0 */
+    void reset() noexcept override;
+
 private:
-    int m_fftLength;              /**< Samples per FFT segment. */
-    double m_sfreq;               /**< Sampling frequency in Hz. */
-    int m_blocks;                 /**< Blocks per estimate. */
-    std::vector<double> m_window; /**< Hann window without its zero end points, like hann(fftLength + 2)[1:-1]. */
-    Eigen::MatrixXd m_data;       /**< Accumulated samples. */
-    int m_received = 0;           /**< Blocks in m_data. */
+    int m_fftLength;                           /**< Samples per FFT segment. */
+    double m_sfreq;                            /**< Sampling frequency in Hz. */
+    int m_blocks;                              /**< Blocks per estimate. */
+    std::vector<double> m_window;              /**< Hann window without its zero end points, like hann(fftLength + 2)[1:-1]. */
+    Eigen::MatrixXd m_data;                    /**< Accumulated samples. */
+    int m_received = 0;                        /**< Blocks in m_data. */
+    std::optional<Eigen::MatrixXd> m_spectrum; /**< Last spectrum of process(). */
 };
 
 } // namespace mne

@@ -1,0 +1,288 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     node_registry.cpp
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    NodeRegistry definitions and the built-in node types.
+ */
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "node_registry.h"
+
+#include "nodes/covariance_stream.h"
+#include "nodes/evoked_stream.h"
+#include "nodes/filter_stream.h"
+#include "nodes/noise_psd_stream.h"
+#include "nodes/recording_source.h"
+#include "nodes/stream_source.h"
+#include <mne/mna/pipeline_graph.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <algorithm>
+#include <format>
+#include <limits>
+#include <optional>
+#include <utility>
+
+//=============================================================================================================
+// USED NAMESPACES
+//=============================================================================================================
+
+using namespace mne;
+
+//=============================================================================================================
+// DEFINE LOCAL METHODS
+//=============================================================================================================
+
+namespace
+{
+
+std::vector<int> int_list(const JSONValue& value)
+{
+    std::vector<int> list;
+    if (value.is_array()) {
+        const JSONArray& array = value.to_array();
+        for (std::size_t i = 0; i < array.size(); ++i) {
+            list.push_back(array[i].to_int());
+        }
+    }
+    return list;
+}
+
+EngineExpected<IIRFilter::FilterType> filter_type(const std::string& name)
+{
+    if (name == "lowpass") {
+        return IIRFilter::LowPass;
+    }
+    if (name == "highpass") {
+        return IIRFilter::HighPass;
+    }
+    if (name == "bandpass") {
+        return IIRFilter::BandPass;
+    }
+    if (name == "bandstop") {
+        return IIRFilter::BandStop;
+    }
+    return engine_error(EngineErrorCode::InvalidParameter, std::format("unknown filter type '{}'", name));
+}
+
+/** The node's port of @p ports named @p name, or "" for its only port; nullopt if there is neither. */
+std::optional<std::string> port_name(const std::vector<std::string>& ports, const std::string& name)
+{
+    if (std::ranges::find(ports, name) != ports.end()) {
+        return name;
+    }
+    if (ports.size() == 1) {
+        return std::string();
+    }
+    return std::nullopt;
+}
+
+void register_builtin_nodes(NodeRegistry& registry)
+{
+    registry.register_node("stream_source", "Reads a device or replay by URI (mne_acq).", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+        const std::string uri = attributes["uri"].to_std_string();
+        if (uri.empty()) {
+            return engine_error(EngineErrorCode::InvalidParameter, "stream_source needs a uri");
+        }
+        StreamSource::Settings settings;
+        settings.gating = attributes["gating"].to_bool(false);
+        settings.low_latency = attributes["low_latency"].to_bool(false);
+        auto source = StreamSource::open(uri, settings);
+        if (!source) {
+            return std::unexpected(source.error());
+        }
+        return std::shared_ptr<Node>(std::move(*source));
+    });
+    registry.register_node("recording_source", "Reads a raw FIFF file block by block, offline.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               const std::string path = attributes["path"].to_std_string();
+                               if (path.empty()) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, "recording_source needs a path");
+                               }
+                               auto source = RecordingSource::open(path);
+                               if (!source) {
+                                   return std::unexpected(source.error());
+                               }
+                               return std::shared_ptr<Node>(std::move(*source));
+                           });
+    registry.register_node("filter_stream", "Causal Butterworth filter, state carried across blocks.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               FilterStream::Settings settings;
+                               if (attributes.contains("type")) {
+                                   auto type = filter_type(attributes["type"].to_std_string());
+                                   if (!type) {
+                                       return std::unexpected(type.error());
+                                   }
+                                   settings.type = *type;
+                               }
+                               settings.order = attributes["order"].to_int(settings.order);
+                               settings.l_freq = attributes["l_freq"].to_double(settings.l_freq);
+                               settings.h_freq = attributes["h_freq"].to_double(settings.h_freq);
+                               settings.picks = int_list(attributes["picks"]);
+                               return std::make_shared<FilterStream>(std::move(settings));
+                           });
+    registry.register_node("filter_bandpass", "The batch operation filter_bandpass, streamed: a causal Butterworth filter.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               const bool lower = attributes["l_freq"].is_number();
+                               const bool upper = attributes["h_freq"].is_number();
+                               if (!lower && !upper) {
+                                   return engine_error(EngineErrorCode::InvalidParameter, "filter_bandpass needs l_freq, h_freq or both");
+                               }
+                               FilterStream::Settings settings;
+                               settings.type = lower && upper ? IIRFilter::BandPass : (lower ? IIRFilter::HighPass : IIRFilter::LowPass);
+                               settings.order = attributes["order"].to_int(settings.order);
+                               settings.l_freq = attributes["l_freq"].to_double(0.0);
+                               settings.h_freq = attributes["h_freq"].to_double(0.0);
+                               return std::make_shared<FilterStream>(std::move(settings));
+                           });
+    registry.register_node("evoked_stream", "Moving average of the newest epochs per event code.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               EvokedStream::Settings settings;
+                               settings.pre_stim = attributes["pre_stim"].to_int(settings.pre_stim);
+                               settings.post_stim = attributes["post_stim"].to_int(settings.post_stim);
+                               settings.trigger_channel = attributes["trigger_channel"].to_int(settings.trigger_channel);
+                               settings.trigger_threshold = attributes["trigger_threshold"].to_double(settings.trigger_threshold);
+                               settings.averages = attributes["averages"].to_int(settings.averages);
+                               settings.event_codes = int_list(attributes["event_codes"]);
+                               const JSONValue& baseline = attributes["baseline"];
+                               if (baseline.is_array() && baseline.to_array().size() == 2) {
+                                   settings.baseline = std::pair(static_cast<float>(baseline[0].to_double()), static_cast<float>(baseline[1].to_double()));
+                               }
+                               const JSONObject reject = attributes["reject"].to_object(JSONObject());
+                               for (const std::string& key : reject.keys()) {
+                                   settings.reject[key] = reject[key].to_double();
+                               }
+                               return std::make_shared<EvokedStream>(std::move(settings));
+                           });
+    registry.register_node("covariance_stream", "Running (optionally exponentially weighted) covariance.",
+                           [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+                               return std::make_shared<CovarianceStream>(attributes["half_life"].to_double(std::numeric_limits<double>::infinity()));
+                           });
+    registry.register_node("noise_psd_stream", "Welch noise spectrum of every channel.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+        const int fftLength = attributes["fft_length"].to_int(256);
+        if (fftLength < 1) {
+            return engine_error(EngineErrorCode::InvalidParameter, std::format("fft_length {} is below one", fftLength));
+        }
+        return std::make_shared<NoisePSDStream>(fftLength, 0.0, attributes["blocks"].to_int(10));
+    });
+}
+
+} // namespace
+
+//=============================================================================================================
+// DEFINE MEMBER METHODS
+//=============================================================================================================
+
+NodeRegistry::NodeRegistry() = default;
+
+//=============================================================================================================
+
+NodeRegistry& NodeRegistry::instance()
+{
+    static NodeRegistry registry = [] {
+        NodeRegistry builtin;
+        register_builtin_nodes(builtin);
+        return builtin;
+    }();
+    return registry;
+}
+
+//=============================================================================================================
+
+void NodeRegistry::register_node(std::string type, std::string description, Factory factory)
+{
+    m_entries[std::move(type)] = {std::move(description), std::move(factory)};
+}
+
+//=============================================================================================================
+
+bool NodeRegistry::has_node(std::string_view type) const
+{
+    return m_entries.contains(type);
+}
+
+//=============================================================================================================
+
+StringList NodeRegistry::registered_nodes() const
+{
+    StringList types;
+    for (const auto& [type, entry] : m_entries) {
+        types.push_back(type);
+    }
+    return types;
+}
+
+//=============================================================================================================
+
+std::string NodeRegistry::description(std::string_view type) const
+{
+    const auto it = m_entries.find(type);
+    return it == m_entries.end() ? std::string() : it->second.description;
+}
+
+//=============================================================================================================
+
+EngineExpected<std::shared_ptr<Node>> NodeRegistry::create(std::string_view type, const JSONObject& attributes) const
+{
+    const auto it = m_entries.find(type);
+    if (it == m_entries.end()) {
+        return engine_error(EngineErrorCode::UnknownType, std::format("no node type '{}' is registered", type));
+    }
+    auto node = it->second.factory(attributes);
+    if (node && !*node) {
+        return engine_error(EngineErrorCode::Failed, std::format("the factory of '{}' returned no node", type));
+    }
+    return node;
+}
+
+//=============================================================================================================
+
+EngineExpected<NodeGraph> NodeRegistry::instantiate(const PipelineGraph& graph, const CompiledGraph* running) const
+{
+    NodeGraph nodes;
+    for (const PipelineNode& pipelineNode : graph.nodes()) {
+        std::shared_ptr<Node> node;
+        if (running && running->node(pipelineNode.id) && running->type(pipelineNode.id) == pipelineNode.op_type &&
+            running->attributes(pipelineNode.id) == pipelineNode.attributes) {
+            node = running->node(pipelineNode.id);
+        } else {
+            auto created = create(pipelineNode.op_type, pipelineNode.attributes);
+            if (!created) {
+                return engine_error(created.error().code, std::format("node '{}': {}", pipelineNode.id, created.error().message));
+            }
+            node = std::move(*created);
+        }
+        nodes.add(pipelineNode.id, std::move(node), pipelineNode.attributes, pipelineNode.op_type);
+    }
+    for (const PipelineNode& pipelineNode : graph.nodes()) {
+        const NodeSpec readerSpec = nodes.node(pipelineNode.id)->spec();
+        for (const PipelinePort& port : pipelineNode.inputs) {
+            if (port.source_node_id.empty()) {
+                return engine_error(EngineErrorCode::InvalidGraph,
+                                    std::format("input {}.{} is a graph input; a stream node reads from another node", pipelineNode.id, port.name));
+            }
+            const std::shared_ptr<Node> writer = nodes.node(port.source_node_id);
+            if (!writer) {
+                return engine_error(EngineErrorCode::InvalidGraph, std::format("input {}.{} reads from unknown node '{}'", pipelineNode.id, port.name, port.source_node_id));
+            }
+            const auto input = port_name(readerSpec.inputs, port.name);
+            const auto output = port_name(writer->spec().outputs, port.source_port_name);
+            if (!input || !output) {
+                return engine_error(EngineErrorCode::InvalidGraph, std::format("connection {}.{} -> {}.{} names a port the nodes do not have", port.source_node_id, port.source_port_name, pipelineNode.id, port.name));
+            }
+            nodes.connect(port.source_node_id, *output, pipelineNode.id, *input);
+        }
+    }
+    return nodes;
+}

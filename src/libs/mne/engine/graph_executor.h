@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    2.2.0
  * @date     April 2026
- * @brief    Stateless executor that runs an @ref mne::PipelineGraph in topological order, in batch or stream mode, and reports progress.
+ * @brief    Stateless executor that runs an @ref mne::PipelineGraph in topological order and compiles streaming graphs for the block executor.
  *
  * @ref mne::GraphExecutor is the bridge between the declarative
  * @ref mne::PipelineGraph and the live op functions registered with
@@ -19,13 +19,9 @@
  * walk to dirty nodes and their downstream dependents so a
  * parameter tweak does not re-run the whole pipeline.
  *
- * Stream mode (@ref mne::GraphExecutor::start_stream "start_stream" / @ref mne::GraphExecutor::stop_stream "stop_stream") targets MNE Scan:
- * instead of calling op functions, the executor asks a host-supplied
- * @ref mne::GraphExecutor::PluginFactory "PluginFactory" for a live @c QObject per node, applies
- * @ref mne::ParameterTree values to the plugin's attributes, and wires
- * up port connections so the graph drives a continuously-running
- * real-time pipeline. The mna library deliberately holds plugins
- * as @c QObject* to avoid pulling in MNE Scan as a dependency.
+ * Streaming graphs (@ref mne::GraphExecutor::compile_stream "compile_stream") run on the engine's block
+ * executor instead: the nodes come from the @ref mne::NodeRegistry by op type, are compiled into a
+ * @ref mne::CompiledGraph and run block by block by the @ref mne::BlockExecutor, offline or in real time.
  */
 
 #ifndef ENGINE_GRAPH_EXECUTOR_H
@@ -35,9 +31,12 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "compiled_graph.h"
+#include "engine_error.h"
 #include "engine_global.h"
-#include <mne/mna/pipeline_node.h>
+#include "node_registry.h"
 #include <mne/mna/mna_types.h>
+#include <mne/mna/pipeline_node.h>
 #include <mne/mna/project_verification.h>
 
 #include <mne/base/json.h>
@@ -79,7 +78,10 @@ namespace mne
  * the scalar values among them (numbers, booleans, text); {{name}} placeholders in IPC arguments and scripts are
  * replaced by the text of a node input or attribute.
  *
- * @brief Stateless batch and stream-mode runner for an @ref PipelineGraph.
+ * Batch nodes run whole-recording operations once; a streaming graph is compiled into a CompiledGraph by
+ * compile_stream() and run block by block by the BlockExecutor.
+ *
+ * @brief Stateless batch runner for an @ref PipelineGraph and compiler of streaming ones.
  *
  * @snippet ex_mna/main.cpp mna_graph_execute
  */
@@ -105,19 +107,6 @@ public:
         PortValues results;       ///< "nodeId::portName" → value
         PortValues graph_inputs;  ///< Graph-level inputs (populated before execution)
         std::string aborted_node; ///< Node whose failed "error" check stopped the run (empty if it ran to the end)
-    };
-
-    /**
-     * Stream execution context: graph nodes and the live plugin instances that run them.
-     *
-     * Used by MNE Scan to wire a PipelineGraph to running plugins; the host application knows their type.
-     */
-    struct StreamContext
-    {
-        PipelineGraph* graph = nullptr;                            ///< The pipeline graph (owned externally)
-        std::map<std::string, std::shared_ptr<void>> live_plugins; ///< nodeId → live plugin
-        bool running = false;                                      ///< Whether the stream is active
-        StringList execution_order;                                ///< Topological order used for startup/shutdown
     };
 
     //=========================================================================================================
@@ -158,28 +147,25 @@ public:
     /** @param[in] callback   Progress callback; an empty callback disables reporting. */
     static void set_progress_callback(ProgressCallback callback);
 
-    /** Creates the live plugin of a node from its op type, or nullptr if the op type is unknown. */
-    using PluginFactory = std::function<std::shared_ptr<void>(std::string_view op_type)>;
-
     //=========================================================================================================
     /**
-     * Starts stream-mode execution: validates the graph, sorts it, applies the parameter tree and creates a
-     * live plugin per node. Wiring the plugins together is up to the host application.
+     * Compiles a streaming graph for the BlockExecutor: checks its structure (PipelineGraph::validate()), applies
+     * the parameter tree and builds one node per pipeline node with @p registry (NodeRegistry::instantiate()).
+     * Nodes of @p running with the same id, op type and attributes are taken over with their state, so the result
+     * can be swapped in while @p running runs (BlockExecutor::swap()).
      *
-     * @param[in,out] graph     The pipeline graph.
-     * @param[in]     factory   Creates the live plugin of an op type.
+     * @param[in,out] graph      The pipeline graph; its nodes get the attributes of the parameter tree.
+     * @param[in]     options    Block length.
+     * @param[in]     running    The graph that runs now, or nullptr.
+     * @param[in]     registry   The node types.
      *
-     * @return The stream context; running tells whether startup succeeded.
+     * @return The compiled graph, or InvalidGraph with the problems found, or the error of a node.
+     *
+     * @since 3.0.0
      */
-    static StreamContext start_stream(PipelineGraph& graph, const PluginFactory& factory);
-
-    //=========================================================================================================
-    /**
-     * Stops a running stream, releasing the plugins in reverse topological order.
-     *
-     * @param[in,out] context   The stream context.
-     */
-    static void stop_stream(StreamContext& context);
+    [[nodiscard]] static EngineExpected<std::shared_ptr<CompiledGraph>> compile_stream(PipelineGraph& graph, const CompileOptions& options = {},
+                                                                                       const CompiledGraph* running = nullptr,
+                                                                                       const NodeRegistry& registry = NodeRegistry::instance());
 
 private:
     /** Copies every "nodeId/attrKey" value of the graph's parameter tree into that node's attributes. */

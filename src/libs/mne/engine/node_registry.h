@@ -1,0 +1,145 @@
+//=============================================================================================================
+/**
+ * SPDX-License-Identifier: BSD-3-Clause
+ * Copyright (c) 2026 MNE-CPP Authors
+ *
+ * @file     node_registry.h
+ * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
+ * @since    3.0.0
+ * @date     December 2026
+ * @brief    NodeRegistry: creates nodes by type from the attributes of an MNA pipeline node.
+ */
+
+#ifndef ENGINE_NODE_REGISTRY_H
+#define ENGINE_NODE_REGISTRY_H
+
+//=============================================================================================================
+// INCLUDES
+//=============================================================================================================
+
+#include "compiled_graph.h"
+#include "engine_error.h"
+#include "engine_global.h"
+#include "node.h"
+#include <mne/base/json.h>
+#include <mne/base/string_utils.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <functional>
+#include <map>
+#include <memory>
+#include <string>
+#include <string_view>
+
+//=============================================================================================================
+// FORWARD DECLARATIONS
+//=============================================================================================================
+
+namespace mne
+{
+class PipelineGraph;
+}
+
+//=============================================================================================================
+// DEFINE NAMESPACE mne
+//=============================================================================================================
+
+namespace mne
+{
+
+//=============================================================================================================
+/**
+ * The catalog of the node types an MNA graph can name in streaming mode. instance() holds the built-in nodes:
+ *
+ * | Type | Node | Attributes |
+ * |---|---|---|
+ * | stream_source | StreamSource::open() | uri, gating, low_latency |
+ * | recording_source | RecordingSource::open() | path |
+ * | filter_stream | FilterStream | type (lowpass, highpass, bandpass, bandstop), order, l_freq, h_freq, picks |
+ * | filter_bandpass | FilterStream | l_freq, h_freq, order: the streaming form of the batch operation |
+ * | evoked_stream | EvokedStream | pre_stim, post_stim, trigger_channel, trigger_threshold, averages, baseline, reject, event_codes |
+ * | covariance_stream | CovarianceStream | half_life (seconds) |
+ * | noise_psd_stream | NoisePSDStream | fft_length, blocks |
+ *
+ * The other stream nodes need data, not attributes (SourceEstimateStream a forward solution, HeadPositionStream
+ * digitized coils, ConnectivityStream its metrics) and are built in code.
+ *
+ * @brief Creates stream nodes by type; builds a NodeGraph from an MNA PipelineGraph.
+ *
+ * @snippet ex_engine/main.cpp engine_mna
+ *
+ * @since 3.0.0
+ */
+class ENGINESHARED_EXPORT NodeRegistry
+{
+public:
+    /** Creates a node from the attributes of an MNA node. */
+    using Factory = std::function<EngineExpected<std::shared_ptr<Node>>(const JSONObject& attributes)>;
+
+    /** An empty registry. */
+    NodeRegistry();
+
+    /** @return The process-wide registry with the built-in nodes. */
+    static NodeRegistry& instance();
+
+    //=========================================================================================================
+    /**
+     * Registers a node type; replaces an earlier one of the same name.
+     *
+     * @param[in] type          Type name, as an MNA node's op_type names it.
+     * @param[in] description   What the node does.
+     * @param[in] factory       Creates the node.
+     */
+    void register_node(std::string type, std::string description, Factory factory);
+
+    /** @param[in] type   A type name. @return Whether it is registered. */
+    [[nodiscard]] bool has_node(std::string_view type) const;
+
+    /** @return The registered types in ascending order. */
+    [[nodiscard]] StringList registered_nodes() const;
+
+    /** @param[in] type   A type name. @return Its description; empty if it is not registered. */
+    [[nodiscard]] std::string description(std::string_view type) const;
+
+    //=========================================================================================================
+    /**
+     * Creates a node.
+     *
+     * @param[in] type         Type name.
+     * @param[in] attributes   Its attributes.
+     *
+     * @return The node, or UnknownType, InvalidParameter or the factory's error.
+     */
+    [[nodiscard]] EngineExpected<std::shared_ptr<Node>> create(std::string_view type, const JSONObject& attributes) const;
+
+    //=========================================================================================================
+    /**
+     * Builds the node graph of an MNA graph: one node per pipeline node, created by its op_type with its
+     * attributes, connected as its ports are. A port name the node does not have maps to the node's only port of
+     * that direction, so an operation's port names (filter_bandpass: raw_data, filtered) work. A node of @p running
+     * with the same id, type and attributes is taken over instead of created, so it keeps its state when the new
+     * graph is swapped in; this is how a parameter change replaces only the nodes it touches.
+     *
+     * @param[in] graph     The MNA graph; its parameter tree already applied.
+     * @param[in] running   A graph that runs now, or nullptr.
+     *
+     * @return The node graph, or UnknownType, InvalidGraph (a graph-level input) or a factory's error.
+     */
+    [[nodiscard]] EngineExpected<NodeGraph> instantiate(const PipelineGraph& graph, const CompiledGraph* running = nullptr) const;
+
+private:
+    struct Entry
+    {
+        std::string description;
+        Factory factory;
+    };
+
+    std::map<std::string, Entry, std::less<>> m_entries;
+};
+
+} // namespace mne
+
+#endif // ENGINE_NODE_REGISTRY_H

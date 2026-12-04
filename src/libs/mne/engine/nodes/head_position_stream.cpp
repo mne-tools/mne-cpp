@@ -31,6 +31,9 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <utility>
+#include <format>
+#include <exception>
 #include <algorithm>
 #include <numeric>
 
@@ -88,6 +91,9 @@ std::optional<HPIFit> HeadPositionStream::update(const MatrixXd& data)
         return std::nullopt;
     }
     m_sinceFit = 0;
+    if (std::exchange(m_fitReset, false)) {
+        m_last = HPIFit(m_updater.getSensors());
+    }
 
     // The oldest sample sits at m_next
     MatrixXd samples(m_ring.rows(), window);
@@ -130,7 +136,7 @@ void HeadPositionStream::set_max_error(double maxError)
 
 const mne::Transform& HeadPositionStream::head_transform() const
 {
-    return m_last.errorDistances.empty() ? m_initial : m_last.devHeadTrans;
+    return m_fitReset || m_last.errorDistances.empty() ? m_initial : m_last.devHeadTrans;
 }
 
 //=============================================================================================================
@@ -184,8 +190,45 @@ void HeadPositionStream::set_window(int window, int hop)
 
 //=============================================================================================================
 
-void HeadPositionStream::reset()
+void HeadPositionStream::reset() noexcept
 {
-    set_window(m_settings.window, m_settings.hop);
-    m_last = HPIFit(m_updater.getSensors());
+    // Allocates nothing: the ring keeps its size, the next fit starts from the sensors alone
+    m_ring.setZero();
+    m_next = 0;
+    m_filled = 0;
+    m_sinceFit = 0;
+    m_fitReset = true;
+}
+
+//=============================================================================================================
+
+NodeSpec HeadPositionStream::spec() const
+{
+    return {.type = "head_position_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
+}
+
+//=============================================================================================================
+
+EngineExpected<std::vector<SignalInfo>> HeadPositionStream::prepare(std::span<const SignalInfo> inputs, Index /*max_samples*/)
+{
+    if (inputs.size() != 1 || inputs.front().channels != m_ring.rows()) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("head positions need one input of {} channels", m_ring.rows()));
+    }
+    return std::vector<SignalInfo>{};
+}
+
+//=============================================================================================================
+
+BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING
+{
+    if (inputs.size() != 1 || inputs.front().channels() != m_ring.rows()) {
+        return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    // The fit allocates; it moves to an asynchronous side branch with T14.4b
+    try {
+        static_cast<void>(update(inputs.front().data()));
+    } catch (const std::exception&) {
+        return std::unexpected(EngineErrorCode::Failed);
+    }
+    return {};
 }

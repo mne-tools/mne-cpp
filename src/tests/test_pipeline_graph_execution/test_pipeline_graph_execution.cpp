@@ -18,8 +18,10 @@
 
 #include <mne/mna/pipeline_graph.h>
 #include <mne/base/log.h>
-#include "../common/scoped_log_capture.h"
+#include <mne/engine/block_executor.h>
 #include <mne/engine/graph_executor.h>
+#include <mne/engine/node_registry.h>
+#include <mne/engine/nodes/recording_source.h>
 #include <mne/engine/operation_registry.h>
 #include <mne/mna/pipeline_node.h>
 #include <mne/mna/pipeline_port.h>
@@ -121,24 +123,54 @@ long position(const StringList& list, std::string_view item)
     return std::ranges::find(list, item) - list.begin();
 }
 
-/** A live stream plugin that records when it is released. */
-struct Plugin
+/** A stream node that multiplies its input by its attribute "factor". */
+class ScaleNode : public Node
 {
-    Plugin(std::string type, StringList& destroyedList)
-    : opType(std::move(type))
-    , destroyed(destroyedList)
+public:
+    explicit ScaleNode(double factor)
+    : m_factor(factor)
     {
-    }
-    Plugin(const Plugin&) = delete;
-    Plugin& operator=(const Plugin&) = delete;
-    ~Plugin()
-    {
-        destroyed.push_back(opType);
     }
 
-    std::string opType;
-    StringList& destroyed;
+    NodeSpec spec() const override
+    {
+        return {.type = "test_scale", .inputs = {"in"}, .outputs = {"out"}};
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+    {
+        ++prepared;
+        return std::vector<SignalInfo>{inputs.front()};
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept override
+    {
+        outputs.front().data() = inputs.front().data() * m_factor;
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+    }
+
+    int prepared = 0;
+
+private:
+    double m_factor;
 };
+
+/** Node types of the stream tests: a source of ten samples of the attribute "value", and ScaleNode. */
+NodeRegistry testNodes()
+{
+    NodeRegistry registry;
+    registry.register_node("test_source", "Ten samples of one value.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+        return std::make_shared<RecordingSource>(Eigen::MatrixXd::Constant(1, 10, attributes["value"].to_double()), nullptr, 100.0);
+    });
+    registry.register_node("test_double", "Doubles its input.", [](const JSONObject& attributes) -> EngineExpected<std::shared_ptr<Node>> {
+        return std::make_shared<ScaleNode>(attributes["factor"].to_double(2.0));
+    });
+    return registry;
+}
 
 } // namespace
 
@@ -497,43 +529,44 @@ void TestPipelineGraphExecution::testStreamStartStop()
     graph.connect("src", "out", "dbl", "in");
     graph.param_tree.set_param("src/value", 5.0);
     graph.param_tree.set_param("missing/value", 1.0);
+    const NodeRegistry registry = testNodes();
 
-    // One live plugin per node, created in topological order and released in reverse
-    StringList created;
-    StringList destroyed;
-    const auto factory = [&](std::string_view opType) -> std::shared_ptr<void> {
-        created.emplace_back(opType);
-        return std::make_shared<Plugin>(std::string(opType), destroyed);
-    };
-    GraphExecutor::StreamContext ctx = GraphExecutor::start_stream(graph, factory);
-    QVERIFY(ctx.running);
-    QCOMPARE(ctx.graph, &graph);
-    QCOMPARE(ctx.execution_order, (StringList{"src", "dbl"}));
-    QCOMPARE(created, (StringList{"test_source", "test_double"}));
-    QCOMPARE(std::static_pointer_cast<Plugin>(ctx.live_plugins.at("dbl"))->opType, std::string("test_double"));
+    // The parameter tree reaches the nodes, which are built by op type and run block by block
+    auto compiled = GraphExecutor::compile_stream(graph, {.block_size = 4}, nullptr, registry);
+    QVERIFY2(compiled, compiled ? "" : compiled.error().message.c_str());
+    QCOMPARE((*compiled)->order(), (StringList{"src", "dbl"}));
+    QCOMPARE((*compiled)->type("dbl"), std::string("test_double"));
     QCOMPARE(graph.node("src").attributes["value"].to_double(), 5.0);
-    GraphExecutor::stop_stream(ctx);
-    QVERIFY(!ctx.running && ctx.live_plugins.empty() && !ctx.graph);
-    QCOMPARE(destroyed, (StringList{"test_double", "test_source"}));
-    GraphExecutor::stop_stream(ctx);
+    BlockExecutor executor(*compiled);
+    const auto stats = executor.run();
+    QVERIFY(stats);
+    QCOMPARE(stats->samples, std::uint64_t{10});
+    QCOMPARE(stats->blocks, std::uint64_t{3});
+    const BlockView last = (*compiled)->output("dbl");
+    QCOMPARE(last.samples(), Eigen::Index{2});
+    QCOMPARE(last.first_sample(), std::uint64_t{8});
+    QCOMPARE(last.data()(0, 1), 10.0);
 
-    // A plugin that cannot be created aborts the start and frees those already created
-    destroyed.clear();
-    const auto partial = [&](std::string_view opType) -> std::shared_ptr<void> {
-        return opType == "test_double" ? nullptr : factory(opType);
-    };
-    ScopedLogCapture capture;
-    ctx = GraphExecutor::start_stream(graph, partial);
-    QVERIFY2(capture.contains(mne::Log::Level::Warning, "factory returned nullptr"), capture.dump().c_str());
-    QVERIFY(!ctx.running && ctx.live_plugins.empty());
-    QCOMPARE(destroyed, StringList{"test_source"});
+    // Recompiled against the running graph, unchanged nodes are taken over; a changed one is new
+    graph.param_tree.set_param("dbl/factor", 3.0);
+    auto next = GraphExecutor::compile_stream(graph, {.block_size = 4}, compiled->get(), registry);
+    QVERIFY(next);
+    QCOMPARE((*next)->node("src"), (*compiled)->node("src"));
+    QVERIFY((*next)->node("dbl") != (*compiled)->node("dbl"));
+    QCOMPARE((*compiled)->node_as<ScaleNode>("dbl")->prepared, 1);
 
-    // An invalid graph (unconnected input) does not start
-    PipelineGraph invalid;
-    invalid.add_node(makeNode("dbl", "test_double"));
-    capture.clear();
-    QVERIFY(!GraphExecutor::start_stream(invalid, factory).running);
-    QVERIFY2(capture.contains(mne::Log::Level::Warning, "graph validation failed"), capture.dump().c_str());
+    // An op type without a node, a graph-level input and a broken structure do not compile
+    PipelineGraph unknown;
+    unknown.add_node(makeSourceNode("src", "no_such_node"));
+    QCOMPARE(GraphExecutor::compile_stream(unknown, {}, nullptr, registry).error().code, EngineErrorCode::UnknownType);
+    PipelineGraph open;
+    open.add_node(makeSourceNode("src", "test_source"));
+    open.add_node(makeNode("dbl", "test_double"));
+    QCOMPARE(GraphExecutor::compile_stream(open, {}, nullptr, registry).error().code, EngineErrorCode::InvalidGraph);
+    PipelineGraph broken;
+    broken.add_node(makeNode("dbl", "test_double"));
+    broken.node("dbl").inputs.front().source_node_id = "nowhere";
+    QCOMPARE(GraphExecutor::compile_stream(broken, {}, nullptr, registry).error().code, EngineErrorCode::InvalidGraph);
 }
 
 //=============================================================================================================

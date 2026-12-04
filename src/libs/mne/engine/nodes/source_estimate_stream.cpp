@@ -41,6 +41,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <format>
+#include <exception>
 #include <cmath>
 
 //=============================================================================================================
@@ -235,4 +237,51 @@ const MatrixXd& SourceEstimateStream::gain() const
 VectorXd SourceEstimateStream::source_covariance() const
 {
     return m_scale * m_sourcePrior;
+}
+
+//=============================================================================================================
+
+void SourceEstimateStream::reset() noexcept
+{
+}
+
+//=============================================================================================================
+
+NodeSpec SourceEstimateStream::spec() const
+{
+    return {.type = "source_estimate_stream", .inputs = {"in"}, .outputs = {"out"}, .delay = 0, .allocation_free = false};
+}
+
+//=============================================================================================================
+
+EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<const SignalInfo> inputs, Index /*max_samples*/)
+{
+    if (inputs.size() != 1 || inputs.front().channels != std::ssize(m_info.chs)) {
+        return engine_error(EngineErrorCode::ShapeMismatch, std::format("a source estimate needs one input of {} channels", m_info.chs.size()));
+    }
+    if (!ready()) {
+        return engine_error(EngineErrorCode::NotReady, "the inverse operator has no noise covariance yet");
+    }
+    const Index sources = apply(MatrixXd::Zero(inputs.front().channels, 1)).rows();
+    return std::vector<SignalInfo>{{sources, inputs.front().sfreq, nullptr}};
+}
+
+//=============================================================================================================
+
+BlockResult SourceEstimateStream::process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING
+{
+    if (inputs.size() != 1 || outputs.size() != 1 || inputs.front().channels() != std::ssize(m_info.chs)) {
+        return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    // The products allocate their result; preallocated kernels follow with T14.2
+    try {
+        const MatrixXd sources = apply(inputs.front().data());
+        if (sources.rows() != outputs.front().channels()) {
+            return std::unexpected(ready() ? EngineErrorCode::ShapeMismatch : EngineErrorCode::NotReady);
+        }
+        outputs.front().data() = sources;
+    } catch (const std::exception&) {
+        return std::unexpected(EngineErrorCode::Failed);
+    }
+    return {};
 }

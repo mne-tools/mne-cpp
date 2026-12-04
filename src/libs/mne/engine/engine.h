@@ -9,8 +9,9 @@
  * @date     November 2026
  * @brief    Access header of mne_engine: includes its complete public API.
  *
- * mne_engine runs what mne_mna describes: the GraphExecutor executes a PipelineGraph against the OperationRegistry,
- * and the stream nodes (engine/nodes) process live data block by block.
+ * mne_engine runs what mne_mna describes. The Engine holds data and runs commands of the OperationRegistry; the
+ * GraphExecutor executes batch PipelineGraphs; streaming graphs of Nodes (engine/nodes) are compiled into a
+ * CompiledGraph and run block by block by the BlockExecutor, offline or in real time.
  */
 
 #ifndef ENGINE_ENGINE_H
@@ -20,8 +21,14 @@
 // INCLUDES
 //=============================================================================================================
 
+#include "block_executor.h"
+#include "compiled_graph.h"
+#include "engine_api.h"
+#include "engine_error.h"
 #include "engine_global.h"
 #include "graph_executor.h"
+#include "node.h"
+#include "node_registry.h"
 #include "operation_registry.h"
 #include "operation_schema.h"
 #include "registry_loader.h"
@@ -30,9 +37,12 @@
 #include "nodes/covariance_stream.h"
 #include "nodes/display_correction.h"
 #include "nodes/evoked_stream.h"
+#include "nodes/filter_stream.h"
 #include "nodes/head_position_stream.h"
 #include "nodes/noise_psd_stream.h"
 #include "nodes/raw_display_buffer.h"
+#include "nodes/recording_source.h"
 #include "nodes/source_estimate_stream.h"
+#include "nodes/stream_source.h"
 
 #endif // ENGINE_ENGINE_H
