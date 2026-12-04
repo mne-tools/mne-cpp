@@ -4,7 +4,9 @@
 
 #include <QtTest/QtTest>
 #include <Eigen/Dense>
+#include <array>
 #include <cmath>
+#include <span>
 #include <mne/dsp/trigger_edge.h>
 #include <mne/dsp/filter/parks_mcclellan.h>
 #include <mne/dsp/filter/filter_kernel.h>
@@ -92,6 +94,27 @@ private slots:
         const auto grad = detect_trigger_flanks_grad(data, channels, 0, 1.0, TriggerEdgeDirection::Rising, 5);
         QVERIFY(grad.at(1).empty());
         QVERIFY(grad.at(0) == (std::vector<TriggerEdge>{{100, 5.0}}));
+    }
+
+    void testFindTriggerFlanksIntoCallerStorage()
+    {
+        // The per-block kernels find a strided row of a block, stop when the storage is full and allocate nothing
+        MatrixXd data = MatrixXd::Zero(2, 200);
+        data.block(1, 20, 1, 3).setConstant(5.0);
+        data.block(1, 90, 1, 3).setConstant(6.0);
+        data.block(1, 160, 1, 3).setConstant(7.0);
+        const Map<const RowVectorXd, 0, InnerStride<>> row(data.data() + 1, data.cols(), InnerStride<>(data.rows()));
+        std::array<TriggerEdge, 2> flanks{};
+        QCOMPARE(find_trigger_flanks_max(row, 500, 1.0, false, 5, flanks), std::size_t(2));
+        QVERIFY(flanks[0] == (TriggerEdge{520, 5.0}) && flanks[1] == (TriggerEdge{590, 6.0}));
+        QVERIFY(detect_trigger_flanks_max(data, 1, 500, 1.0, false, 5) == (std::vector<TriggerEdge>{{520, 5.0}, {590, 6.0}, {660, 7.0}}));
+
+        QCOMPARE(find_trigger_flanks_grad(row, 0, 1.0, TriggerEdgeDirection::Falling, 5, flanks), std::size_t(2));
+        QVERIFY(flanks[0] == (TriggerEdge{23, 5.0}) && flanks[1] == (TriggerEdge{93, 6.0}));
+        QCOMPARE(find_trigger_flanks_grad(row, 0, 1.0, TriggerEdgeDirection::Rising, 5, std::span<TriggerEdge>()), std::size_t(0));
+
+        // Without a burst length every sample of a pulse is a flank; the whole-row function sizes for that
+        QCOMPARE(detect_trigger_flanks_max(data, 1, 0, 1.0, false, 0).size(), std::size_t(9));
     }
 
     void testToEventMatrix()

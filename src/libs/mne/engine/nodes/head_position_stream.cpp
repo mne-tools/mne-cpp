@@ -24,6 +24,7 @@
 #include "head_position_stream.h"
 
 #include <mne/base/log.h>
+#include <mne/base/realtime.h>
 #include <mne/io/fiff/fiff_constants.h>
 #include <mne/inv/hpi/hpi_model_parameters.h>
 
@@ -204,6 +205,7 @@ void HeadPositionStream::reset() noexcept
 
 NodeSpec HeadPositionStream::spec() const
 {
+    // The fit allocates; see add_block()
     return {.type = "head_position_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
 }
 
@@ -224,11 +226,23 @@ BlockResult HeadPositionStream::process(std::span<const BlockView> inputs, std::
     if (inputs.size() != 1 || inputs.front().channels() != m_ring.rows()) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    // The fit allocates; it moves to an asynchronous side branch with T14.4b
+    return add_block(inputs.front());
+}
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+BlockResult HeadPositionStream::add_block(const BlockView& block) noexcept MNE_NONBLOCKING
+{
+    // Known to allocate (NodeSpec::allocation_free is false): a fit projects the window and runs the iterative
+    // coil dipole fit of HPIFit, whose solver allocates its matrices on every iteration. It moves to an
+    // asynchronous side branch of the engine (T14.4b); the ring buffer itself allocates nothing.
+    const RealtimeExemption exemption;
     try {
-        static_cast<void>(update(inputs.front().data()));
+        static_cast<void>(update(block.data()));
     } catch (const std::exception&) {
         return std::unexpected(EngineErrorCode::Failed);
     }
     return {};
 }
+MNE_NONBLOCKING_UNCHECKED_END

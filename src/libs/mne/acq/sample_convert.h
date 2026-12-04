@@ -32,6 +32,7 @@
 //=============================================================================================================
 
 #include "acq_global.h"
+#include <mne/base/realtime.h>
 #include "sample_block.h"
 #include "stream_error.h"
 #include "sample_format.h"
@@ -139,15 +140,15 @@ struct SampleConvertOptions
  * @return ShapeMismatch, UnsupportedFormat (complex view into a real matrix), DeviceMemory, or success.
  */
 ACQSHARED_EXPORT StreamError decode(const SampleBlock& view, const StridedMatrixRef<float>& out,
-                                    const SampleConvertOptions& options = {}) noexcept;
+                                    const SampleConvertOptions& options = {}) noexcept MNE_NONBLOCKING;
 
 /** @copydoc decode(const SampleBlock&, const StridedMatrixRef<float>&, const SampleConvertOptions&) */
 ACQSHARED_EXPORT StreamError decode(const SampleBlock& view, const StridedMatrixRef<double>& out,
-                                    const SampleConvertOptions& options = {}) noexcept;
+                                    const SampleConvertOptions& options = {}) noexcept MNE_NONBLOCKING;
 
 /** @copydoc decode(const SampleBlock&, const StridedMatrixRef<float>&, const SampleConvertOptions&) Real formats yield a zero imaginary part. */
 ACQSHARED_EXPORT StreamError decode(const SampleBlock& view, const StridedMatrixRef<std::complex<float>>& out,
-                                    const SampleConvertOptions& options = {}) noexcept;
+                                    const SampleConvertOptions& options = {}) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
@@ -172,16 +173,16 @@ struct SampleEncodeResult
  * @return Clipping count, or ShapeMismatch / UnsupportedFormat / DeviceMemory.
  */
 ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode(const StridedMatrixRef<const float>& in, const SampleBlockWriter& view,
-                                                           const SampleConvertOptions& options = {}) noexcept;
+                                                           const SampleConvertOptions& options = {}) noexcept MNE_NONBLOCKING;
 
 /** @copydoc encode(const StridedMatrixRef<const float>&, const SampleBlockWriter&, const SampleConvertOptions&) */
 ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode(const StridedMatrixRef<const double>& in, const SampleBlockWriter& view,
-                                                           const SampleConvertOptions& options = {}) noexcept;
+                                                           const SampleConvertOptions& options = {}) noexcept MNE_NONBLOCKING;
 
 /** @copydoc encode(const StridedMatrixRef<const float>&, const SampleBlockWriter&, const SampleConvertOptions&) For real formats the imaginary part must be 0, otherwise the element counts as clipped. */
 ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode(const StridedMatrixRef<const std::complex<float>>& in,
                                                            const SampleBlockWriter& view,
-                                                           const SampleConvertOptions& options = {}) noexcept;
+                                                           const SampleConvertOptions& options = {}) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
@@ -196,7 +197,7 @@ ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode(const StridedMatrixRe
  *         channel's digitalBits), DeviceMemory, or success.
  */
 ACQSHARED_EXPORT StreamError decode_bits(const SampleBlock& view, std::span<const SampleBitField> fields,
-                                         const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn = 0) noexcept;
+                                         const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn = 0) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
@@ -213,7 +214,7 @@ ACQSHARED_EXPORT StreamError decode_bits(const SampleBlock& view, std::span<cons
 ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode_bits(const StridedMatrixRef<const std::uint32_t>& in,
                                                                 std::span<const SampleBitField> fields,
                                                                 const SampleBlockWriter& view,
-                                                                std::size_t firstColumn = 0) noexcept;
+                                                                std::size_t firstColumn = 0) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
@@ -230,7 +231,7 @@ ACQSHARED_EXPORT StreamExpected<SampleEncodeResult> encode_bits(const StridedMat
  */
 ACQSHARED_EXPORT StreamError decode_part(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
                                          std::span<const double> offsets, const StridedMatrixRef<float>& out,
-                                         SampleScaling scaling) noexcept;
+                                         SampleScaling scaling) noexcept MNE_NONBLOCKING;
 
 } // namespace mne
 

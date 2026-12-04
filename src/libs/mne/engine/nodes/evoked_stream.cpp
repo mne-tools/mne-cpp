@@ -24,6 +24,7 @@
 #include "evoked_stream.h"
 
 #include <mne/base/log.h>
+#include <mne/base/realtime.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/constants.h>
 #include <mne/math/numerics.h>
@@ -141,9 +142,19 @@ BlockResult EvokedStream::process(std::span<const BlockView> inputs, std::span<c
     if (inputs.size() != 1 || inputs.front().channels() != m_ring.rows()) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    consume(inputs.front().data());
+    consume(inputs.front());
     return {};
 }
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+void EvokedStream::consume(const BlockView& block) noexcept MNE_NONBLOCKING
+{
+    // After prepare() nothing grows: an unknown code is dropped, not given a new average (m_growing is false)
+    consume(block.data());
+}
+MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 

@@ -23,6 +23,7 @@
 //=============================================================================================================
 
 #include "acq_global.h"
+#include <mne/base/realtime.h>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -137,6 +138,34 @@ public:
      * @param[in] context   What the error refers to, e.g. the URI or file path.
      */
     StreamError(StreamErrorCode code, std::string context);
+
+    /** @param[in] other   Error to copy; shares its context. */
+    StreamError(const StreamError& other) noexcept = default;
+
+    /** @param[in] other   Error to move from. */
+    StreamError(StreamError&& other) noexcept = default;
+
+    /**
+     * @param[in] other   Error to copy; shares its context.
+     *
+     * @return This error.
+     */
+    StreamError& operator=(const StreamError& other) noexcept = default;
+
+    /**
+     * @param[in] other   Error to move from.
+     *
+     * @return This error.
+     */
+    StreamError& operator=(StreamError&& other) noexcept = default;
+
+    MNE_NONBLOCKING_UNCHECKED_BEGIN
+    /**
+     * Releases the context. MNE_NONBLOCKING_CALLEE (since 3.0.0): the errors of the per-block functions carry no
+     * context, so destroying them frees nothing; RealtimeSanitizer checks that on the real-time path.
+     */
+    ~StreamError() MNE_NONBLOCKING_CALLEE = default;
+    MNE_NONBLOCKING_UNCHECKED_END
 
     /** @return true when this value represents success. */
     [[nodiscard]] constexpr bool ok() const noexcept

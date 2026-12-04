@@ -85,8 +85,7 @@ void CovarianceStream::select_channels()
 
 NodeSpec CovarianceStream::spec() const
 {
-    // Eigen's rank update allocates its blocking buffers once a block is larger than its stack limit (T14.2)
-    return {.type = "covariance_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
+    return {.type = "covariance_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
 }
 
 //=============================================================================================================
@@ -113,6 +112,7 @@ EngineExpected<std::vector<SignalInfo>> CovarianceStream::prepare(std::span<cons
     m_delta.resize(used);
     m_mean.resize(used);
     m_scatter.resize(used, used);
+    m_scatter.setZero();
     m_prepared = true;
     reset();
     return std::vector<SignalInfo>{};
@@ -129,7 +129,7 @@ BlockResult CovarianceStream::process(std::span<const BlockView> inputs, std::sp
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
     if (inputs.front().samples() > 0) {
-        accumulate(inputs.front().data());
+        accumulate(inputs.front());
     }
     return {};
 }
@@ -154,12 +154,38 @@ void CovarianceStream::update(const Ref<const MatrixXd>& data)
         m_blockMean.resize(used);
         m_delta.resize(used);
     }
+    if (m_mean.size() != used || m_scatter.rows() != used) {
+        m_mean.resize(used);
+        m_scatter = MatrixXd::Zero(used, used);
+    }
     accumulate(data);
 }
 
 //=============================================================================================================
 
-void CovarianceStream::accumulate(const Ref<const MatrixXd>& data)
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+void CovarianceStream::add_outer_products(Ref<MatrixXd> scatter, const Ref<const MatrixXd>& columns) noexcept MNE_NONBLOCKING
+{
+    // The lower triangle of scatter += columns·columnsᵀ, one column at a time: a general matrix product (and
+    // Eigen's rank update, which is one) allocates its blocking buffers on the heap for large blocks
+    const Index rows = scatter.rows();
+    for (Index t = 0; t < columns.cols(); ++t) {
+        for (Index j = 0; j < rows; ++j) {
+            scatter.col(j).tail(rows - j) += columns(j, t) * columns.col(t).tail(rows - j);
+        }
+    }
+}
+
+//=============================================================================================================
+
+void CovarianceStream::accumulate(const BlockView& block) noexcept MNE_NONBLOCKING
+{
+    accumulate(block.data());
+}
+
+//=============================================================================================================
+
+void CovarianceStream::accumulate(const Ref<const MatrixXd>& data) noexcept MNE_NONBLOCKING
 {
     // Every buffer is allocated before: by prepare() for the engine, by update() otherwise
     const Index n = data.cols();
@@ -184,13 +210,15 @@ void CovarianceStream::accumulate(const Ref<const MatrixXd>& data)
     m_blockMean /= blockWeight;
     block.colwise() -= m_blockMean;
     if (m_decay != 1.0) {
-        block *= weights.cwiseSqrt().asDiagonal();
+        for (Index t = 0; t < n; ++t) {
+            block.col(t) *= std::sqrt(weights(t));
+        }
     }
 
     if (m_weight == 0.0) {
         m_mean = m_blockMean;
-        m_scatter.setZero(used, used);
-        m_scatter.selfadjointView<Lower>().rankUpdate(block);
+        m_scatter.setZero();
+        add_outer_products(m_scatter, block);
         m_weight = blockWeight;
         m_weightSq = weights.squaredNorm();
         return;
@@ -202,12 +230,17 @@ void CovarianceStream::accumulate(const Ref<const MatrixXd>& data)
     m_scatter *= aging;
     m_delta = m_blockMean - m_mean;
     const double total = m_weight + blockWeight;
-    m_scatter.selfadjointView<Lower>().rankUpdate(block);
-    m_scatter.selfadjointView<Lower>().rankUpdate(m_delta, m_weight * blockWeight / total);
+    add_outer_products(m_scatter, block);
+    // The rank-one update of the means' difference, as SelfAdjointView::rankUpdate computes it
+    const double alpha = m_weight * blockWeight / total;
+    for (Index j = 0; j < used; ++j) {
+        m_scatter.col(j).tail(used - j) += (alpha * m_delta(j)) * m_delta.tail(used - j);
+    }
     m_mean += m_delta * (blockWeight / total);
     m_weight = total;
     m_weightSq += weights.squaredNorm();
 }
+MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 

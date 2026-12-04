@@ -149,12 +149,13 @@ public:
     /** Keeps the operator; the estimate has no state between blocks. @since 3.0.0 */
     void reset() noexcept override;
 
-    /** @return Type "source_estimate_stream", input "in", output "out"; allocates per block (T14.2 to come). @since 3.0.0 */
+    /** @return Type "source_estimate_stream", input "in", output "out"; process() allocates nothing. @since 3.0.0 */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================
     /**
-     * Checks that the operator is ready (update() had a noise covariance) and that the input has the channels of the measurement info.
+     * Checks that the operator is ready (update() had a noise covariance) and that the input has the channels of the measurement info;
+     * allocates the intermediate products of a block.
      *
      * @param[in] inputs        One signal.
      * @param[in] max_samples   Most samples per block.
@@ -167,19 +168,59 @@ public:
 
     //=========================================================================================================
     /**
-     * Applies the operator to the block with apply().
+     * Applies the operator to the block like apply(), in the memory prepare() allocated.
      *
      * @param[in] inputs    One block.
      * @param[in] outputs   One block of the estimated sources.
      *
-     * @return Nothing, or NotPrepared / ShapeMismatch / Failed.
+     * @return Nothing, or NotReady / NotPrepared / ShapeMismatch.
      *
      * @since 3.0.0
      */
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
 private:
+    /** @brief The intermediate products of a block. */
+    struct Workspace
+    {
+        Eigen::MatrixXd picked;     /**< The operator's channels of the block. */
+        Eigen::MatrixXd whitened;   /**< The channels-by-channels part of the kernel applied to them. */
+        Eigen::MatrixXd components; /**< Every component of a free-orientation source; empty otherwise. */
+    };
+
     void prepare_channels(const StringList& names);
+
+    /** @return Rows of an estimate: one per source. */
+    [[nodiscard]] Eigen::Index source_count() const;
+
+    //=========================================================================================================
+    /**
+     * Sizes @p workspace for blocks of up to @p samples.
+     *
+     * @param[out] workspace   The intermediate products.
+     * @param[in] samples      Most samples per block.
+     */
+    void allocate_workspace(Workspace& workspace, Eigen::Index samples) const;
+
+    //=========================================================================================================
+    /**
+     * Applies the operator; allocates nothing.
+     *
+     * @param[in] data             All channels of the measurement info by samples.
+     * @param[in] nave             Number of averages in the data.
+     * @param[in, out] workspace   Intermediate products for at least data.cols() samples.
+     * @param[out] sources         source_count() by data.cols().
+     */
+    void estimate(const Eigen::Ref<const Eigen::MatrixXd>& data, int nave, Workspace& workspace, Eigen::Ref<Eigen::MatrixXd> sources) const noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * estimate() of an engine block into the workspace prepare() allocated.
+     *
+     * @param[in] block     All channels of the measurement info.
+     * @param[in] sources   The estimates, source_count() by the samples of @p block.
+     */
+    void estimate(const BlockView& block, const BlockWriteView& sources) noexcept MNE_NONBLOCKING;
 
     Info m_info;              /**< Measurement info of the data. */
     Forward m_forward;        /**< Forward solution, surface-oriented for a loose constraint. */
@@ -200,6 +241,10 @@ private:
     double m_scale = 0.0;        /**< Scale s of the source prior. */
     Eigen::MatrixXd m_kernel;    /**< Channels by channels part of the factored kernel. */
     Eigen::VectorXd m_noiseNorm; /**< Inverse noise normalization of each source; empty for MNE. */
+
+    // Allocated by prepare()
+    Eigen::Index m_maxSamples = 0; /**< Most samples per block; 0 before prepare(). */
+    Workspace m_workspace;         /**< Intermediate products of process(). */
 };
 
 } // namespace mne

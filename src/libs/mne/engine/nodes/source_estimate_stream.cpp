@@ -27,6 +27,7 @@
 #include "source_estimate_stream.h"
 
 #include <mne/base/log.h>
+#include <mne/base/realtime.h>
 #include <mne/core/channel_name.h>
 #include <mne/core/projection.h>
 #include <mne/math/linalg.h>
@@ -41,8 +42,8 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <algorithm>
 #include <format>
-#include <exception>
 #include <cmath>
 
 //=============================================================================================================
@@ -51,6 +52,37 @@
 
 using namespace mne;
 using namespace Eigen;
+
+//=============================================================================================================
+// DEFINE STATIC METHODS
+//=============================================================================================================
+
+namespace
+{
+
+// Side of the tiles add_product() multiplies; Eigen packs a tile's two operands on the stack (32 kB each)
+constexpr Index kProductTile = 64;
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+// result += lhs·rhs without allocating: a general matrix product allocates its packing buffers on the heap once
+// they exceed EIGEN_STACK_ALLOCATION_LIMIT, so the product is formed tile by tile, each small enough for the stack
+template<typename Result, typename Lhs, typename Rhs>
+void add_product(Result& result, const Lhs& lhs, const Rhs& rhs) noexcept MNE_NONBLOCKING
+{
+    for (Index i = 0; i < lhs.rows(); i += kProductTile) {
+        const Index rows = std::min(kProductTile, lhs.rows() - i);
+        for (Index j = 0; j < rhs.cols(); j += kProductTile) {
+            const Index cols = std::min(kProductTile, rhs.cols() - j);
+            for (Index k = 0; k < lhs.cols(); k += kProductTile) {
+                const Index depth = std::min(kProductTile, lhs.cols() - k);
+                result.block(i, j, rows, cols).noalias() += lhs.block(i, k, rows, depth) * rhs.block(k, j, depth, cols);
+            }
+        }
+    }
+}
+MNE_NONBLOCKING_UNCHECKED_END
+
+} // namespace
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS
@@ -148,6 +180,9 @@ bool SourceEstimateStream::update(const Covariance& noiseCov)
     }
     m_scale = s;
     m_noiseCov = std::move(cov);
+    if (m_maxSamples > 0) {
+        allocate_workspace(m_workspace, m_maxSamples);
+    }
     return true;
 }
 
@@ -165,18 +200,74 @@ MatrixXd SourceEstimateStream::apply(const MatrixXd& data, int nave) const
     if (!ready() || data.rows() != std::ssize(m_info.chs)) {
         return {};
     }
-    MatrixXd sol = m_outputLeads.transpose() * (m_kernel * data(m_picks, placeholders::all));
+    Workspace workspace;
+    allocate_workspace(workspace, data.cols());
+    MatrixXd sources(source_count(), data.cols());
+    estimate(data, nave, workspace, sources);
+    return sources;
+}
+
+//=============================================================================================================
+
+Index SourceEstimateStream::source_count() const
+{
+    // The magnitude of a free-orientation source combines its three components
+    return !m_fixed && !m_settings.pick_normal ? m_outputLeads.cols() / 3 : m_outputLeads.cols();
+}
+
+//=============================================================================================================
+
+void SourceEstimateStream::allocate_workspace(Workspace& workspace, Index samples) const
+{
+    workspace.picked.resize(std::ssize(m_picks), samples);
+    workspace.whitened.resize(m_kernel.rows(), samples);
+    workspace.components.resize(!m_fixed && !m_settings.pick_normal ? m_outputLeads.cols() : 0, samples);
+}
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+void SourceEstimateStream::estimate(const Ref<const MatrixXd>& data, int nave, Workspace& workspace, Ref<MatrixXd> sources) const noexcept MNE_NONBLOCKING
+{
+    const Index samples = data.cols();
+    auto picked = workspace.picked.leftCols(samples);
+    for (Index row = 0; row < picked.rows(); ++row) {
+        picked.row(row) = data.row(m_picks[static_cast<std::size_t>(row)]);
+    }
+    auto whitened = workspace.whitened.leftCols(samples);
+    whitened.setZero();
+    add_product(whitened, m_kernel, picked);
     if (!m_fixed && !m_settings.pick_normal) {
         // Magnitude of the three components of each source
-        MatrixXd magnitude = sol.reshaped(3, sol.size() / 3).colwise().norm().reshaped(sol.rows() / 3, sol.cols());
-        sol = std::move(magnitude);
+        auto components = workspace.components.leftCols(samples);
+        components.setZero();
+        add_product(components, m_outputLeads.transpose(), whitened);
+        for (Index t = 0; t < samples; ++t) {
+            for (Index source = 0; source < sources.rows(); ++source) {
+                sources(source, t) = components.col(t).segment(3 * source, 3).norm();
+            }
+        }
+    } else {
+        sources.setZero();
+        add_product(sources, m_outputLeads.transpose(), whitened);
     }
     if (m_noiseNorm.size() > 0) {
         // Averaging divides the noise variance by nave
-        sol = (std::sqrt(static_cast<double>(nave)) * m_noiseNorm).asDiagonal() * sol;
+        const double scale = std::sqrt(static_cast<double>(nave));
+        for (Index t = 0; t < samples; ++t) {
+            sources.col(t).array() *= scale * m_noiseNorm.array();
+        }
     }
-    return sol;
 }
+
+//=============================================================================================================
+
+void SourceEstimateStream::estimate(const BlockView& block, const BlockWriteView& sources) noexcept MNE_NONBLOCKING
+{
+    auto estimates = sources.data();
+    estimate(block.data(), 1, m_workspace, estimates);
+}
+MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 
@@ -249,12 +340,12 @@ void SourceEstimateStream::reset() noexcept
 
 NodeSpec SourceEstimateStream::spec() const
 {
-    return {.type = "source_estimate_stream", .inputs = {"in"}, .outputs = {"out"}, .delay = 0, .allocation_free = false};
+    return {.type = "source_estimate_stream", .inputs = {"in"}, .outputs = {"out"}, .delay = 0, .allocation_free = true};
 }
 
 //=============================================================================================================
 
-EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<const SignalInfo> inputs, Index /*max_samples*/)
+EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<const SignalInfo> inputs, Index max_samples)
 {
     if (inputs.size() != 1 || inputs.front().channels != std::ssize(m_info.chs)) {
         return engine_error(EngineErrorCode::ShapeMismatch, std::format("a source estimate needs one input of {} channels", m_info.chs.size()));
@@ -262,8 +353,9 @@ EngineExpected<std::vector<SignalInfo>> SourceEstimateStream::prepare(std::span<
     if (!ready()) {
         return engine_error(EngineErrorCode::NotReady, "the inverse operator has no noise covariance yet");
     }
-    const Index sources = apply(MatrixXd::Zero(inputs.front().channels, 1)).rows();
-    return std::vector<SignalInfo>{{sources, inputs.front().sfreq, nullptr}};
+    m_maxSamples = max_samples;
+    allocate_workspace(m_workspace, max_samples);
+    return std::vector<SignalInfo>{{source_count(), inputs.front().sfreq, nullptr}};
 }
 
 //=============================================================================================================
@@ -273,15 +365,12 @@ BlockResult SourceEstimateStream::process(std::span<const BlockView> inputs, std
     if (inputs.size() != 1 || outputs.size() != 1 || inputs.front().channels() != std::ssize(m_info.chs)) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    // The products allocate their result; preallocated kernels follow with T14.2
-    try {
-        const MatrixXd sources = apply(inputs.front().data());
-        if (sources.rows() != outputs.front().channels()) {
-            return std::unexpected(ready() ? EngineErrorCode::ShapeMismatch : EngineErrorCode::NotReady);
-        }
-        outputs.front().data() = sources;
-    } catch (const std::exception&) {
-        return std::unexpected(EngineErrorCode::Failed);
+    if (!ready() || m_maxSamples == 0) {
+        return std::unexpected(ready() ? EngineErrorCode::NotPrepared : EngineErrorCode::NotReady);
     }
+    if (outputs.front().channels() != source_count() || outputs.front().samples() != inputs.front().samples() || inputs.front().samples() > m_maxSamples) {
+        return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    estimate(inputs.front(), outputs.front());
     return {};
 }

@@ -109,7 +109,11 @@ public:
      */
     void reset() noexcept override;
 
-    /** @return Type "connectivity_stream", input "in", no output; allocates per block (T14.2 to come). @since 3.0.0 */
+    /**
+     * @return Type "connectivity_stream", input "in", no output; not allocation-free: the metrics keep running
+     *         sums over the window, so each trial is transformed, with allocations, when it arrives.
+     * @since 3.0.0
+     */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================
@@ -140,6 +144,16 @@ public:
 
 private:
     void trim();
+
+    //=========================================================================================================
+    /**
+     * Adds the block as one trial with update(), in a RealtimeExemption: it allocates.
+     *
+     * @param[in] trial   Channels by samples.
+     *
+     * @return Nothing, or Failed.
+     */
+    BlockResult add_trial(const BlockView& trial) noexcept MNE_NONBLOCKING;
 
     ConnectivityData m_settings; /**< Settings and the trials of the window. */
     int m_trials = 0;            /**< Window length in trials; 0 for every trial. */

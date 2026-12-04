@@ -21,7 +21,15 @@
 
 #include "connectivity_stream.h"
 
+#include <mne/base/realtime.h>
 #include <mne/connectivity/compute_connectivity.h>
+
+//=============================================================================================================
+// STL INCLUDES
+//=============================================================================================================
+
+#include <exception>
+#include <format>
 
 //=============================================================================================================
 // USED NAMESPACES
@@ -99,6 +107,7 @@ void ConnectivityStream::trim()
 
 NodeSpec ConnectivityStream::spec() const
 {
+    // The metrics allocate per trial; see add_trial()
     return {.type = "connectivity_stream", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = false};
 }
 
@@ -119,11 +128,24 @@ BlockResult ConnectivityStream::process(std::span<const BlockView> inputs, std::
     if (inputs.size() != 1) {
         return std::unexpected(EngineErrorCode::ShapeMismatch);
     }
-    // Every trial is copied and the metrics allocate; the streaming kernel follows with T14.2
+    return add_trial(inputs.front());
+}
+
+//=============================================================================================================
+
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+BlockResult ConnectivityStream::add_trial(const BlockView& trial) noexcept MNE_NONBLOCKING
+{
+    // Known to allocate (NodeSpec::allocation_free is false): the metrics keep running sums over the trials of
+    // the window in ConnectivityData, so every trial is transformed when it arrives, and their spectra and
+    // cross-spectra are allocated per trial. Without allocations, and with the same sums, needs preallocated
+    // streaming cross-spectra in mne_connectivity (T14.5).
+    const RealtimeExemption exemption;
     try {
-        static_cast<void>(update(inputs.front().data()));
+        static_cast<void>(update(trial.data()));
     } catch (const std::exception&) {
         return std::unexpected(EngineErrorCode::Failed);
     }
     return {};
 }
+MNE_NONBLOCKING_UNCHECKED_END

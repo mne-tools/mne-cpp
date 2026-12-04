@@ -107,7 +107,7 @@ public:
      */
     void reset() noexcept override;
 
-    /** @return Type "covariance_stream", input "in", no output; its rank update still allocates (T14.2). @since 3.0.0 */
+    /** @return Type "covariance_stream", input "in", no output; process() allocates nothing. @since 3.0.0 */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================
@@ -139,7 +139,31 @@ public:
 
 private:
     void select_channels();
-    void accumulate(const Eigen::Ref<const Eigen::MatrixXd>& data);
+
+    //=========================================================================================================
+    /**
+     * Adds a block to the statistics in the buffers that prepare() or update() allocated; allocates nothing.
+     *
+     * @param[in] data   All channels of the measurement info, or only the used ones, by samples.
+     */
+    void accumulate(const Eigen::Ref<const Eigen::MatrixXd>& data) noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * accumulate() of an engine block.
+     *
+     * @param[in] block   All channels of the measurement info by samples.
+     */
+    void accumulate(const BlockView& block) noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * Adds columns·columnsᵀ to the lower triangle of @p scatter without allocating.
+     *
+     * @param[in, out] scatter   Square, as many rows as @p columns.
+     * @param[in] columns        The centred and weighted samples, rows by samples.
+     */
+    static void add_outer_products(Eigen::Ref<Eigen::MatrixXd> scatter, const Eigen::Ref<const Eigen::MatrixXd>& columns) noexcept MNE_NONBLOCKING;
 
     Info m_info;                                                 /**< Measurement info of the data. */
     double m_halfLife = std::numeric_limits<double>::infinity(); /**< Half-life in seconds. */

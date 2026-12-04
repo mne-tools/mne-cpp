@@ -30,22 +30,23 @@ using namespace Eigen;
 namespace
 {
 
-// Reports every sample of values that reaches the threshold, then skips the rest of the burst
-std::vector<mne::TriggerEdge> find_flanks(const RowVectorXd& values, int offset, double threshold, int burstLength)
-{
-    std::vector<mne::TriggerEdge> flanks;
-    for (Index j = 0; j < values.size(); ++j) {
-        if (values(j) >= threshold) {
-            flanks.push_back({offset + static_cast<int>(j), values(j)});
-            j += burstLength;
-        }
-    }
-    return flanks;
-}
+using ChannelSamples = Map<const RowVectorXd, 0, InnerStride<>>;
 
 bool has_row(const MatrixXd& data, int channel)
 {
     return channel >= 0 && channel < data.rows();
+}
+
+// One row of a column-major matrix, without a copy
+ChannelSamples row_samples(const MatrixXd& data, int channel)
+{
+    return {data.data() + channel, data.cols(), InnerStride<>(data.outerStride())};
+}
+
+// Most flanks a row can hold: each one is followed by burstLength skipped samples
+std::size_t most_flanks(Index samples, int burstLength)
+{
+    return static_cast<std::size_t>(burstLength >= 0 ? (samples + burstLength) / (static_cast<Index>(burstLength) + 1) : samples);
 }
 
 } // namespace
@@ -70,6 +71,27 @@ std::vector<MatrixXi> mne::to_event_matrix(const std::map<int, std::vector<Trigg
 
 //=============================================================================================================
 
+std::size_t mne::find_trigger_flanks_max(const ChannelSamples& samples,
+                                         int offset,
+                                         double threshold,
+                                         bool removeOffset,
+                                         int burstLength,
+                                         std::span<TriggerEdge> flanks) noexcept MNE_NONBLOCKING
+{
+    std::size_t found = 0;
+    const double reference = removeOffset && samples.size() > 0 ? samples(0) : 0.0;
+    for (Index j = 0; j < samples.size() && found < flanks.size(); ++j) {
+        const double value = removeOffset ? samples(j) - reference : samples(j);
+        if (value >= threshold) {
+            flanks[found++] = {offset + static_cast<int>(j), samples(j)};
+            j += burstLength;
+        }
+    }
+    return found;
+}
+
+//=============================================================================================================
+
 std::vector<mne::TriggerEdge> mne::detect_trigger_flanks_max(const MatrixXd& data,
                                                              int channel,
                                                              int offset,
@@ -80,12 +102,8 @@ std::vector<mne::TriggerEdge> mne::detect_trigger_flanks_max(const MatrixXd& dat
     if (!has_row(data, channel) || data.cols() == 0) {
         return {};
     }
-    std::vector<TriggerEdge> flanks = find_flanks(removeOffset ? RowVectorXd(data.row(channel).array() - data(channel, 0))
-                                                               : RowVectorXd(data.row(channel)),
-                                                  offset, threshold, burstLength);
-    for (TriggerEdge& flank : flanks) {
-        flank.value = data(channel, flank.sample - offset);
-    }
+    std::vector<TriggerEdge> flanks(most_flanks(data.cols(), burstLength));
+    flanks.resize(find_trigger_flanks_max(row_samples(data, channel), offset, threshold, removeOffset, burstLength, flanks));
     return flanks;
 }
 
@@ -107,6 +125,27 @@ std::map<int, std::vector<mne::TriggerEdge>> mne::detect_trigger_flanks_max(cons
 
 //=============================================================================================================
 
+std::size_t mne::find_trigger_flanks_grad(const ChannelSamples& samples,
+                                          int offset,
+                                          double threshold,
+                                          TriggerEdgeDirection direction,
+                                          int burstLength,
+                                          std::span<TriggerEdge> flanks) noexcept MNE_NONBLOCKING
+{
+    std::size_t found = 0;
+    for (Index j = 0; j < samples.size() && found < flanks.size(); ++j) {
+        const double change = j > 0 ? samples(j) - samples(j - 1) : 0.0;
+        const double value = direction == TriggerEdgeDirection::Falling ? -change : change;
+        if (value >= threshold) {
+            flanks[found++] = {offset + static_cast<int>(j), value};
+            j += burstLength;
+        }
+    }
+    return found;
+}
+
+//=============================================================================================================
+
 std::vector<mne::TriggerEdge> mne::detect_trigger_flanks_grad(const MatrixXd& data,
                                                               int channel,
                                                               int offset,
@@ -117,14 +156,9 @@ std::vector<mne::TriggerEdge> mne::detect_trigger_flanks_grad(const MatrixXd& da
     if (!has_row(data, channel)) {
         return {};
     }
-    RowVectorXd gradient = RowVectorXd::Zero(data.cols());
-    if (data.cols() > 1) {
-        gradient.tail(data.cols() - 1) = data.row(channel).tail(data.cols() - 1) - data.row(channel).head(data.cols() - 1);
-    }
-    if (direction == TriggerEdgeDirection::Falling) {
-        gradient = -gradient;
-    }
-    return find_flanks(gradient, offset, threshold, burstLength);
+    std::vector<TriggerEdge> flanks(most_flanks(data.cols(), burstLength));
+    flanks.resize(find_trigger_flanks_grad(row_samples(data, channel), offset, threshold, direction, burstLength, flanks));
+    return flanks;
 }
 
 //=============================================================================================================

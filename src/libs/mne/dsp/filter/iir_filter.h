@@ -36,6 +36,7 @@
 // INCLUDES
 //=============================================================================================================
 
+#include <mne/base/realtime.h>
 #include <mne/dsp/dsp_global.h>
 
 //=============================================================================================================
@@ -161,7 +162,7 @@ public:
     //=========================================================================================================
     /**
      * Runs one section in place, continuing from its transposed direct-form II state. The kernel of
-     * applySos() and IIRStreamFilter, so both give identical results.
+     * applySos() and IIRStreamFilter, so both give identical results; allocates nothing (MNE_NONBLOCKING since 3.0.0).
      *
      * @param[in] bq            The section.
      * @param[in, out] data     First value; filtered in place.
@@ -171,7 +172,7 @@ public:
      * @param[in, out] s2       Second state variable.
      */
     static void runSection(const IIRBiquad& bq, double* data, Eigen::Index samples, Eigen::Index stride, double& s1,
-                           double& s2);
+                           double& s2) noexcept MNE_NONBLOCKING;
 
 private:
     //=========================================================================================================
@@ -228,25 +229,28 @@ class DSPSHARED_EXPORT IIRStreamFilter
 {
 public:
     /**
+     * Allocates the state of every channel and section; the real-time standard's prepare step.
+     *
      * @param[in] sos        Second-order sections, e.g. from IIRFilter::designButterworth(); empty passes data through.
      * @param[in] channels   Rows of every block.
      */
     IIRStreamFilter(const std::vector<IIRBiquad>& sos, int channels);
 
     /**
-     * Filters @p block (channels x samples) in place, continuing from the previous block.
+     * Filters @p block (channels x samples) in place, continuing from the previous block; allocates nothing
+     * (noexcept and MNE_NONBLOCKING since 3.0.0).
      *
      * @param[in, out] block   The next samples of every channel.
      *
      * @return false, with block and state unchanged, if block.rows() != channels().
      */
-    bool process(Eigen::Ref<Eigen::MatrixXd> block);
+    bool process(Eigen::Ref<Eigen::MatrixXd> block) noexcept MNE_NONBLOCKING;
 
-    /** Returns every channel to rest (zero state), as before the first block. */
-    void reset();
+    /** Returns every channel to rest (zero state), as before the first block; allocates nothing. */
+    void reset() noexcept MNE_NONBLOCKING;
 
     /** @return Rows expected by process(). */
-    int channels() const;
+    int channels() const noexcept;
 
 private:
     std::vector<IIRBiquad> m_sos;

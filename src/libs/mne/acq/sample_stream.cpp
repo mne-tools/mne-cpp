@@ -331,7 +331,10 @@ void SampleStreamCore::fillRange(std::uint64_t from, std::uint64_t to) noexcept
 
 //=============================================================================================================
 
-void SampleStreamCore::notifyReaders() noexcept
+// The semaphore's release is the one call the effect analysis cannot see through: an atomic increment and, only
+// if a thread waits, one wake-up system call (futex, __ulock_wake); it takes no lock and allocates nothing
+MNE_NONBLOCKING_UNCHECKED_BEGIN
+void SampleStreamCore::notifyReaders() noexcept MNE_NONBLOCKING
 {
     if (waiters.load(std::memory_order_seq_cst) == 0) {
         return;
@@ -346,12 +349,13 @@ void SampleStreamCore::notifyReaders() noexcept
 
 //=============================================================================================================
 
-void SampleStreamCore::notifyWriter() noexcept
+void SampleStreamCore::notifyWriter() noexcept MNE_NONBLOCKING
 {
     if (writerWaiting.load(std::memory_order_seq_cst) && writerWaiting.exchange(false, std::memory_order_acq_rel)) {
         writerWake.release();
     }
 }
+MNE_NONBLOCKING_UNCHECKED_END
 
 //=============================================================================================================
 // DEFINE MEMBER METHODS SampleStream
@@ -548,12 +552,12 @@ SampleStream StreamWriter::stream() const noexcept
     return SampleStream(m_core);
 }
 
-std::uint64_t StreamWriter::writePosition() const noexcept
+std::uint64_t StreamWriter::writePosition() const noexcept MNE_NONBLOCKING
 {
     return m_core ? m_core->writePos : 0;
 }
 
-std::uint64_t StreamWriter::devicePosition() const noexcept
+std::uint64_t StreamWriter::devicePosition() const noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return 0;
@@ -562,7 +566,7 @@ std::uint64_t StreamWriter::devicePosition() const noexcept
                                                         : m_core->writePos;
 }
 
-std::size_t StreamWriter::space() const noexcept
+std::size_t StreamWriter::space() const noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return 0;
@@ -576,7 +580,7 @@ std::size_t StreamWriter::space() const noexcept
                              : static_cast<std::size_t>(c.capacity);
 }
 
-std::uint64_t StreamWriter::earliestWritableSample() const noexcept
+std::uint64_t StreamWriter::earliestWritableSample() const noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return 0;
@@ -606,13 +610,18 @@ std::uint64_t catchUpWithDevice(SampleStreamCore& c) noexcept
     return underrun;
 }
 
+// Whether reserving up to @p end overwrites nothing the gating reader still needs
+bool gateFits(const SampleStreamCore& c, std::uint64_t end) noexcept
+{
+    const std::uint64_t gate = c.gatePosition.load(std::memory_order_seq_cst);
+    const bool logSpace = c.outputCommits.pushed - c.commitsValidated.load(std::memory_order_seq_cst) < c.outputCommits.capacity();
+    return logSpace && (gate >= end || end - gate <= c.capacity);
+}
+
 StreamError waitForGate(SampleStreamCore& c, std::uint64_t end, std::chrono::nanoseconds timeout) noexcept
 {
     auto fits = [&c, end] {
-        const std::uint64_t gate = c.gatePosition.load(std::memory_order_seq_cst);
-        const bool logSpace = c.outputCommits.pushed - c.commitsValidated.load(std::memory_order_seq_cst) <
-            c.outputCommits.capacity();
-        return logSpace && (gate >= end || end - gate <= c.capacity);
+        return gateFits(c, end);
     };
     if (fits()) {
         return {};
@@ -720,7 +729,7 @@ StreamExpected<SampleBlockWriter> StreamWriter::beginWriteAt(std::uint64_t first
     return makeWriteView(c, firstSample, samples, underrun);
 }
 
-StreamError StreamWriter::grant(std::size_t samples) noexcept
+StreamError StreamWriter::grant(std::size_t samples) noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return StreamErrorCode::InvalidState;
@@ -733,15 +742,17 @@ StreamError StreamWriter::grant(std::size_t samples) noexcept
     if (end - c.writePos > c.capacity) {
         return StreamErrorCode::InvalidParameter;
     }
-    if (StreamError e = waitForInputSpace(c, end, std::chrono::nanoseconds(0)); !e.ok()) {
-        return e;
+    // Never waits: without space the device has to try again (a gating reader left: nothing to wait for)
+    if (c.gated() && !gateFits(c, end) && !c.deviceGone.load(std::memory_order_acquire)) {
+        c.writerWaits.fetch_add(1, std::memory_order_relaxed);
+        return StreamErrorCode::Timeout;
     }
     c.grantedEnd = end;
     c.reserveUpTo(end);
     return {};
 }
 
-void StreamWriter::commit(std::size_t samples) noexcept
+void StreamWriter::commit(std::size_t samples) noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return;
@@ -771,7 +782,7 @@ void StreamWriter::commit(std::size_t samples) noexcept
     c.notifyReaders();
 }
 
-StreamError StreamWriter::pushEvent(const StreamEvent& event) noexcept
+StreamError StreamWriter::pushEvent(const StreamEvent& event) noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return StreamErrorCode::InvalidState;
@@ -790,7 +801,7 @@ StreamError StreamWriter::pushEvent(const StreamEvent& event) noexcept
     return {};
 }
 
-StreamError StreamWriter::pushSegment(const SegmentHeader& header, std::span<const std::byte> payload) noexcept
+StreamError StreamWriter::pushSegment(const SegmentHeader& header, std::span<const std::byte> payload) noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return StreamErrorCode::InvalidState;
@@ -809,7 +820,7 @@ StreamError StreamWriter::pushSegment(const SegmentHeader& header, std::span<con
     return {};
 }
 
-void StreamWriter::setClock(const ClockModel& clock) noexcept
+void StreamWriter::setClock(const ClockModel& clock) noexcept MNE_NONBLOCKING
 {
     if (m_core) {
         m_core->clock.store(clock);
@@ -838,7 +849,7 @@ StreamError StreamWriter::updateInfo(StreamInfo info, std::uint64_t fromSample)
     return {};
 }
 
-void StreamWriter::finish() noexcept
+void StreamWriter::finish() noexcept MNE_NONBLOCKING
 {
     if (!m_core || m_core->finished.exchange(true, std::memory_order_seq_cst)) {
         return;

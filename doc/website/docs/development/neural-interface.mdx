@@ -313,17 +313,28 @@ checked by tools:
   rings keep the device's native format and may wrap; the stream source decodes them
   once into the engine's block, so offline and real-time runs see identical blocks.
   Sources add `acquire`, where a real-time thread waits for the next block; `process`
-  never waits. Nodes still to be converted to the standard declare
-  `allocation_free = false` (today `CovarianceStream`, whose rank update allocates
-  Eigen's blocking buffers, and the spectrum, connectivity, head position and source
-  estimate nodes), and a compiled graph reports whether all of its nodes meet it.
+  never waits. Nodes that do not meet the standard yet declare
+  `allocation_free = false` (today the connectivity node, whose metrics keep running
+  sums over the trials of the window and transform each trial when it arrives, and
+  the head position node, whose iterative coil fit allocates), and a compiled graph
+  reports whether all of its nodes meet it. The covariance, noise spectrum and source
+  estimate nodes work in memory `prepare` allocated: the rank update and the
+  source estimate avoid Eigen's general matrix product on the heap, and the spectrum
+  makes its FFT plan before the first block.
 
 - **Real-time safety checked by the compiler and at run time.** `MNE_NONBLOCKING`
   (`mne_base`, `base/realtime.h`) expands to `[[clang::nonblocking]]` on Clang and to nothing elsewhere. Clang's function
   effect analysis rejects allocation, locks and blocking calls in `nonblocking`
   functions at compile time, and
   [RealtimeSanitizer](https://clang.llvm.org/docs/RealtimeSanitizer.html) catches the
-  rest in CI on replayed recordings.
+  rest in CI on replayed recordings (the `Realtime` job). The analysis cannot see
+  that Eigen's resizing paths are never taken on storage sized in `prepare`, so
+  per-block Eigen code is limited to coefficient-wise expressions, assignments into
+  preallocated blocks and maps, `lazyProduct` and products small enough for Eigen's
+  stack buffers; such kernels sit between `MNE_NONBLOCKING_UNCHECKED_BEGIN` and
+  `MNE_NONBLOCKING_UNCHECKED_END`, so the compiler still checks their callers and
+  RealtimeSanitizer checks the kernels. Code that is known to allocate, in a node
+  with `allocation_free = false`, runs in a `RealtimeExemption`.
 - **One standard for all libraries.** There is no separate real-time library.
   Every library meets the same rules, so every algorithm can run live: streaming
   APIs split into `prepare` and `process`, per-block functions are `noexcept` and

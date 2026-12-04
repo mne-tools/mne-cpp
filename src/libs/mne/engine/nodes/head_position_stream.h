@@ -160,7 +160,11 @@ public:
      */
     void reset() noexcept override;
 
-    /** @return Type "head_position_stream", input "in", no output; allocates per block (T14.2 to come). @since 3.0.0 */
+    /**
+     * @return Type "head_position_stream", input "in", no output; not allocation-free: the iterative coil fit
+     *         allocates (it moves to an asynchronous side branch, T14.4b).
+     * @since 3.0.0
+     */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================
@@ -190,6 +194,16 @@ public:
     BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> outputs) noexcept MNE_NONBLOCKING override;
 
 private:
+    //=========================================================================================================
+    /**
+     * Adds the block with update(), in a RealtimeExemption: a due fit allocates.
+     *
+     * @param[in] block   All channels of the measurement info.
+     *
+     * @return Nothing, or Failed.
+     */
+    BlockResult add_block(const BlockView& block) noexcept MNE_NONBLOCKING;
+
     std::shared_ptr<Info> m_info; /**< Measurement info of the data. */
     Settings m_settings;          /**< Coil frequencies and the sliding window. */
     HPIDataUpdater m_updater;     /**< Channel selection, projectors and digitized coils. */

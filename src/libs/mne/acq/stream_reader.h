@@ -40,6 +40,7 @@
 //=============================================================================================================
 
 #include "acq_global.h"
+#include <mne/base/realtime.h>
 #include "sample_block.h"
 #include "sample_convert.h"
 #include "stream_error.h"
@@ -191,7 +192,7 @@ public:
      * @return Success, or Overrun when the producer overwrote part of the view while it was held; its
      *         samples count as lost and anything computed from them must be discarded.
      */
-    StreamError release(SampleBlock& view) noexcept;
+    StreamError release(SampleBlock& view) noexcept MNE_NONBLOCKING;
 
     //=========================================================================================================
     /**
@@ -217,7 +218,7 @@ public:
      *
      * @return WrongDirection unless this is the gating reader of an output stream.
      */
-    StreamError consumeIdle(std::size_t samples) noexcept;
+    StreamError consumeIdle(std::size_t samples) noexcept MNE_NONBLOCKING;
 
     //=========================================================================================================
     /**
@@ -244,10 +245,10 @@ public:
                                                         SampleScaling scaling = SampleScaling::Physical) noexcept;
 
     /** @return Samples committed and not yet acquired by this reader (capped at the ring capacity). */
-    [[nodiscard]] std::size_t available() const noexcept;
+    [[nodiscard]] std::size_t available() const noexcept MNE_NONBLOCKING;
 
     /** @return This reader's counters. */
-    [[nodiscard]] StreamReaderStats stats() const noexcept;
+    [[nodiscard]] StreamReaderStats stats() const noexcept MNE_NONBLOCKING;
 
 private:
     friend class SampleStream;
@@ -268,7 +269,7 @@ class ACQSHARED_EXPORT SampleBlockLease
 {
 public:
     SampleBlockLease() noexcept = default;
-    ~SampleBlockLease();
+    ~SampleBlockLease() MNE_NONBLOCKING; /**< Releases a held view. */
     SampleBlockLease(SampleBlockLease&& other) noexcept;
     SampleBlockLease& operator=(SampleBlockLease&& other) noexcept;
     SampleBlockLease(const SampleBlockLease&) = delete;
@@ -298,7 +299,7 @@ public:
      *
      * @return As StreamReader::release(); InvalidState if not held.
      */
-    StreamError release() noexcept;
+    StreamError release() noexcept MNE_NONBLOCKING;
 
 private:
     friend class StreamReader;

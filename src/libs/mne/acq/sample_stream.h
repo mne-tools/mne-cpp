@@ -41,6 +41,7 @@
 //=============================================================================================================
 
 #include "acq_global.h"
+#include <mne/base/realtime.h>
 #include "sample_block.h"
 #include "clock_model.h"
 #include "stream_error.h"
@@ -254,20 +255,20 @@ public:
     [[nodiscard]] SampleStream stream() const noexcept;
 
     /** @return Next sample index to be written. */
-    [[nodiscard]] std::uint64_t writePosition() const noexcept;
+    [[nodiscard]] std::uint64_t writePosition() const noexcept MNE_NONBLOCKING;
 
     /** @return Output streams: the sample index the device consumes next; input streams: writePosition(). */
-    [[nodiscard]] std::uint64_t devicePosition() const noexcept;
+    [[nodiscard]] std::uint64_t devicePosition() const noexcept MNE_NONBLOCKING;
 
     /** @return Samples that can be reserved without waiting (input streams without a gating reader: the capacity). */
-    [[nodiscard]] std::size_t space() const noexcept;
+    [[nodiscard]] std::size_t space() const noexcept MNE_NONBLOCKING;
 
     /**
      * @return Output streams: the first sample that can still be written in time, i.e. devicePosition()
      *         plus the samples the device has already taken into its FIFO/DMA queue. A schedule earlier
      *         than this returns Late. Input streams: writePosition().
      */
-    [[nodiscard]] std::uint64_t earliestWritableSample() const noexcept;
+    [[nodiscard]] std::uint64_t earliestWritableSample() const noexcept MNE_NONBLOCKING;
 
     //=========================================================================================================
     /**
@@ -328,7 +329,7 @@ public:
      *         if a gating reader has not yet consumed the space, WrongDirection for output streams (there
      *         the device is the gating reader).
      */
-    StreamError grant(std::size_t samples) noexcept;
+    StreamError grant(std::size_t samples) noexcept MNE_NONBLOCKING;
 
     /**
      * Publishes the first samples of the last view (one release store); without a view, the next granted
@@ -336,7 +337,7 @@ public:
      *
      * @param[in] samples   Samples per channel. @pre samples <= reserved or granted
      */
-    void commit(std::size_t samples) noexcept;
+    void commit(std::size_t samples) noexcept MNE_NONBLOCKING;
 
     /**
      * Attaches @p event (absolute sample index, not decreasing), published with the next commit (input) or
@@ -348,7 +349,7 @@ public:
      * @return Late for an output event before devicePosition(), InvalidParameter for a sample index below the
      *         previous event's; otherwise success.
      */
-    StreamError pushEvent(const StreamEvent& event) noexcept;
+    StreamError pushEvent(const StreamEvent& event) noexcept MNE_NONBLOCKING;
 
     /**
      * Starts a segment at header.firstSample with its device-specific @p payload (truncated or zero-padded
@@ -360,14 +361,14 @@ public:
      * @return Late for an output segment before devicePosition(), InvalidParameter for a decreasing
      *         firstSample; otherwise success.
      */
-    StreamError pushSegment(const SegmentHeader& header, std::span<const std::byte> payload) noexcept;
+    StreamError pushSegment(const SegmentHeader& header, std::span<const std::byte> payload) noexcept MNE_NONBLOCKING;
 
     /**
      * Publishes a new clock model (sequence counter, no lock).
      *
      * @param[in] clock   The clock model.
      */
-    void setClock(const ClockModel& clock) noexcept;
+    void setClock(const ClockModel& clock) noexcept MNE_NONBLOCKING;
 
     /**
      * Publishes a new metadata version, current + 1 (allocates; rare changes only).
@@ -380,7 +381,7 @@ public:
     StreamError updateInfo(StreamInfo info, std::uint64_t fromSample);
 
     /** Marks the end of the stream; readers drain and then receive EndOfStream. Idempotent. */
-    void finish() noexcept;
+    void finish() noexcept MNE_NONBLOCKING;
 
 private:
     friend class SampleStream;

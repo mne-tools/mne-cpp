@@ -204,7 +204,7 @@ Real component(const std::byte* element, int k, int d, bool physical, Real scale
 template<SampleFormat F, typename T>
 void decodeRun(const SampleBlockReadPart& part, std::size_t firstChannel, std::span<const double> scales,
                std::span<const double> offsets, std::span<const std::uint8_t> digital, const StridedMatrixRef<T>& out,
-               std::size_t firstColumn, SampleScaling scaling) noexcept
+               std::size_t firstColumn, SampleScaling scaling) noexcept MNE_NONBLOCKING
 {
     using Real = std::conditional_t<IsComplex<T>::value, float, T>;
     const bool physical = scaling == SampleScaling::Physical;
@@ -236,7 +236,7 @@ void decodeRun(const SampleBlockReadPart& part, std::size_t firstChannel, std::s
 
 template<typename T>
 using DecodeFn = void (*)(const SampleBlockReadPart&, std::size_t, std::span<const double>, std::span<const double>,
-                          std::span<const std::uint8_t>, const StridedMatrixRef<T>&, std::size_t, SampleScaling) noexcept;
+                          std::span<const std::uint8_t>, const StridedMatrixRef<T>&, std::size_t, SampleScaling) noexcept MNE_NONBLOCKING;
 
 template<typename T>
 DecodeFn<T> decoderFor(SampleFormat format) noexcept
@@ -346,7 +346,7 @@ bool anyDigitalBits(std::span<const std::uint8_t> digital, std::size_t first, st
 
 template<SampleFormat F, typename Real, bool Physical>
 void decodeFastRun(const SampleBlockReadPart& part, std::size_t firstChannel, std::span<const double> scales,
-                   std::span<const double> offsets, const StridedMatrixRef<Real>& out, std::size_t firstColumn) noexcept
+                   std::span<const double> offsets, const StridedMatrixRef<Real>& out, std::size_t firstColumn) noexcept MNE_NONBLOCKING
 {
     constexpr auto kBytes = static_cast<std::ptrdiff_t>(realBytes<F>());
     const auto factor = [&](std::span<const double> v, std::size_t c, double fallback) {
@@ -440,13 +440,13 @@ void decodeFastRun(const SampleBlockReadPart& part, std::size_t firstChannel, st
 
 template<typename Real>
 using DecodeFastFn = void (*)(const SampleBlockReadPart&, std::size_t, std::span<const double>, std::span<const double>,
-                              const StridedMatrixRef<Real>&, std::size_t) noexcept;
+                              const StridedMatrixRef<Real>&, std::size_t) noexcept MNE_NONBLOCKING;
 
 /** I/Q formats into complex<float>: I * scale + offset, Q * scale; the same expressions as component(). */
 template<SampleFormat F, bool Physical>
 void decodeComplexFastRun(const SampleBlockReadPart& part, std::size_t firstChannel, std::span<const double> scales,
                           std::span<const double> offsets, const StridedMatrixRef<std::complex<float>>& out,
-                          std::size_t firstColumn) noexcept
+                          std::size_t firstColumn) noexcept MNE_NONBLOCKING
 {
     using Component = std::conditional_t<F == SampleFormat::ComplexInt16, std::int16_t, float>;
     constexpr auto kBytes = static_cast<std::ptrdiff_t>(2 * sizeof(Component));
@@ -571,7 +571,7 @@ std::uint64_t encodeValue(double x, std::byte* p, double scale, double offset, d
 template<SampleFormat F, typename T, bool Physical>
 void encodeFastRun(const StridedMatrixRef<const T>& in, std::size_t firstColumn, const SampleBlockWritePart& part,
                    std::size_t firstChannel, std::span<const double> scales, std::span<const double> offsets,
-                   std::span<const double> rangeMin, std::span<const double> rangeMax, std::uint64_t& clipped) noexcept
+                   std::span<const double> rangeMin, std::span<const double> rangeMax, std::uint64_t& clipped) noexcept MNE_NONBLOCKING
 {
     constexpr auto kBytes = static_cast<std::ptrdiff_t>(realBytes<F>());
     constexpr double kInf = std::numeric_limits<double>::infinity();
@@ -644,7 +644,7 @@ void encodeFastRun(const StridedMatrixRef<const T>& in, std::size_t firstColumn,
 template<typename T>
 using EncodeFastFn = void (*)(const StridedMatrixRef<const T>&, std::size_t, const SampleBlockWritePart&, std::size_t,
                               std::span<const double>, std::span<const double>, std::span<const double>,
-                              std::span<const double>, std::uint64_t&) noexcept;
+                              std::span<const double>, std::uint64_t&) noexcept MNE_NONBLOCKING;
 
 template<typename T, bool Physical>
 EncodeFastFn<T> fastEncoderFor(SampleFormat format) noexcept
@@ -768,7 +768,7 @@ template<SampleFormat F, typename T>
 void encodeRun(const StridedMatrixRef<const T>& in, std::size_t firstColumn, const SampleBlockWritePart& part,
                std::size_t firstChannel, std::span<const double> scales, std::span<const double> offsets,
                std::span<const double> rangeMin, std::span<const double> rangeMax, std::span<const std::uint8_t> digital,
-               SampleScaling scaling, std::uint64_t& clipped) noexcept
+               SampleScaling scaling, std::uint64_t& clipped) noexcept MNE_NONBLOCKING
 {
     const bool physical = scaling == SampleScaling::Physical;
     for (std::size_t s0 = 0; s0 < part.samples; s0 += kBlock) {
@@ -807,7 +807,7 @@ void encodeRun(const StridedMatrixRef<const T>& in, std::size_t firstColumn, con
 template<typename T>
 using EncodeFn = void (*)(const StridedMatrixRef<const T>&, std::size_t, const SampleBlockWritePart&, std::size_t,
                           std::span<const double>, std::span<const double>, std::span<const double>,
-                          std::span<const double>, std::span<const std::uint8_t>, SampleScaling, std::uint64_t&) noexcept;
+                          std::span<const double>, std::span<const std::uint8_t>, SampleScaling, std::uint64_t&) noexcept MNE_NONBLOCKING;
 
 template<typename T>
 EncodeFn<T> encoderFor(SampleFormat format) noexcept
@@ -952,19 +952,19 @@ std::uint32_t fieldMask(const SampleBitField& field) noexcept
 //=============================================================================================================
 
 StreamError mne::decode(const SampleBlock& view, const StridedMatrixRef<float>& out,
-                        const SampleConvertOptions& options) noexcept
+                        const SampleConvertOptions& options) noexcept MNE_NONBLOCKING
 {
     return decodeView(view, out, options);
 }
 
 StreamError mne::decode(const SampleBlock& view, const StridedMatrixRef<double>& out,
-                        const SampleConvertOptions& options) noexcept
+                        const SampleConvertOptions& options) noexcept MNE_NONBLOCKING
 {
     return decodeView(view, out, options);
 }
 
 StreamError mne::decode(const SampleBlock& view, const StridedMatrixRef<std::complex<float>>& out,
-                        const SampleConvertOptions& options) noexcept
+                        const SampleConvertOptions& options) noexcept MNE_NONBLOCKING
 {
     return decodeView(view, out, options);
 }
@@ -972,19 +972,19 @@ StreamError mne::decode(const SampleBlock& view, const StridedMatrixRef<std::com
 //=============================================================================================================
 
 StreamExpected<SampleEncodeResult> mne::encode(const StridedMatrixRef<const float>& in, const SampleBlockWriter& view,
-                                               const SampleConvertOptions& options) noexcept
+                                               const SampleConvertOptions& options) noexcept MNE_NONBLOCKING
 {
     return encodeView(in, view, options);
 }
 
 StreamExpected<SampleEncodeResult> mne::encode(const StridedMatrixRef<const double>& in, const SampleBlockWriter& view,
-                                               const SampleConvertOptions& options) noexcept
+                                               const SampleConvertOptions& options) noexcept MNE_NONBLOCKING
 {
     return encodeView(in, view, options);
 }
 
 StreamExpected<SampleEncodeResult> mne::encode(const StridedMatrixRef<const std::complex<float>>& in,
-                                               const SampleBlockWriter& view, const SampleConvertOptions& options) noexcept
+                                               const SampleBlockWriter& view, const SampleConvertOptions& options) noexcept MNE_NONBLOCKING
 {
     return encodeView(in, view, options);
 }
@@ -992,7 +992,7 @@ StreamExpected<SampleEncodeResult> mne::encode(const StridedMatrixRef<const std:
 //=============================================================================================================
 
 StreamError mne::decode_bits(const SampleBlock& view, std::span<const SampleBitField> fields,
-                             const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn) noexcept
+                             const StridedMatrixRef<std::uint32_t>& out, std::size_t firstColumn) noexcept MNE_NONBLOCKING
 {
     if (!view.memory().hostAccessible()) {
         return StreamErrorCode::DeviceMemory;
@@ -1023,7 +1023,7 @@ StreamError mne::decode_bits(const SampleBlock& view, std::span<const SampleBitF
 
 StreamExpected<SampleEncodeResult> mne::encode_bits(const StridedMatrixRef<const std::uint32_t>& in,
                                                     std::span<const SampleBitField> fields, const SampleBlockWriter& view,
-                                                    std::size_t firstColumn) noexcept
+                                                    std::size_t firstColumn) noexcept MNE_NONBLOCKING
 {
     if (!view.memory().hostAccessible()) {
         return StreamErrorCode::DeviceMemory;
@@ -1059,7 +1059,7 @@ StreamExpected<SampleEncodeResult> mne::encode_bits(const StridedMatrixRef<const
 
 StreamError mne::decode_part(const SampleBlockReadPart& part, SampleFormat format, std::span<const double> scales,
                              std::span<const double> offsets, const StridedMatrixRef<float>& out,
-                             SampleScaling scaling) noexcept
+                             SampleScaling scaling) noexcept MNE_NONBLOCKING
 {
     if (out.data == nullptr || out.cols < part.samples ||
         (scaling == SampleScaling::Physical && (scales.size() != out.rows || offsets.size() != out.rows))) {

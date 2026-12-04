@@ -40,6 +40,7 @@
 //=============================================================================================================
 
 #include <Eigen/Core>
+#include <unsupported/Eigen/FFT>
 
 //=============================================================================================================
 // STL INCLUDES
@@ -90,12 +91,13 @@ public:
     /** @return The last spectrum process() estimated; no value before. @since 3.0.0 */
     [[nodiscard]] const std::optional<Eigen::MatrixXd>& spectrum() const;
 
-    /** @return Type "noise_psd_stream", input "in", no output; allocates per estimate (T14.2 to come). @since 3.0.0 */
+    /** @return Type "noise_psd_stream", input "in", no output; process() allocates nothing. @since 3.0.0 */
     [[nodiscard]] NodeSpec spec() const override;
 
     //=========================================================================================================
     /**
-     * Takes the sampling rate from the input if the node has none; starts a new estimate.
+     * Takes the sampling rate from the input if the node has none, allocates the samples of one estimate, the
+     * spectrum and the FFT plan; starts a new estimate.
      *
      * @param[in] inputs        One signal.
      * @param[in] max_samples   Most samples per block.
@@ -108,12 +110,13 @@ public:
 
     //=========================================================================================================
     /**
-     * Adds a block with estimate_spectrum() and keeps the spectrum when one is complete.
+     * Adds a block like estimate_spectrum() and keeps the spectrum when one is complete, in the memory
+     * prepare() allocated.
      *
      * @param[in] inputs    One block.
      * @param[in] outputs   None.
      *
-     * @return Nothing, or ShapeMismatch / Failed.
+     * @return Nothing, or NotPrepared / ShapeMismatch.
      *
      * @since 3.0.0
      */
@@ -123,12 +126,44 @@ public:
     void reset() noexcept override;
 
 private:
+    //=========================================================================================================
+    /**
+     * Allocates the transform buffers and the density for @p channels and makes the FFT plan.
+     *
+     * @param[in] channels   Rows of the data.
+     */
+    void allocate_workspace(Eigen::Index channels);
+
+    //=========================================================================================================
+    /**
+     * Estimates the spectrum of the accumulated samples; allocates nothing.
+     *
+     * @param[out] spectrum   Channels by fftLength / 2 + 1 frequencies.
+     */
+    void estimate(Eigen::Ref<Eigen::MatrixXd> spectrum) noexcept MNE_NONBLOCKING;
+
+    //=========================================================================================================
+    /**
+     * Appends a block to the accumulated samples and estimates the spectrum once enough blocks have arrived;
+     * allocates nothing.
+     *
+     * @param[in] block   A block that fits the samples prepare() allocated.
+     */
+    void add_block(const BlockView& block) noexcept MNE_NONBLOCKING;
+
     int m_fftLength;                           /**< Samples per FFT segment. */
     double m_sfreq;                            /**< Sampling frequency in Hz. */
     int m_blocks;                              /**< Blocks per estimate. */
     std::vector<double> m_window;              /**< Hann window without its zero end points, like hann(fftLength + 2)[1:-1]. */
-    Eigen::MatrixXd m_data;                    /**< Accumulated samples. */
+    Eigen::MatrixXd m_data;                    /**< Accumulated samples in the first m_filled columns. */
+    Eigen::Index m_filled = 0;                 /**< Samples in m_data. */
     int m_received = 0;                        /**< Blocks in m_data. */
+    bool m_prepared = false;                   /**< prepare() allocated the samples and the spectrum. */
+    Eigen::FFT<double> m_fft;                  /**< Half-spectrum transform; its plan is made before the first block. */
+    Eigen::VectorXd m_segment;                 /**< One windowed segment of one channel. */
+    Eigen::VectorXcd m_bins;                   /**< Its half spectrum. */
+    Eigen::MatrixXd m_density;                 /**< Summed one-sided densities, channels by frequencies. */
+    Eigen::MatrixXd m_spectrumStorage;         /**< Memory of the first spectrum, moved into m_spectrum. */
     std::optional<Eigen::MatrixXd> m_spectrum; /**< Last spectrum of process(). */
 };
 

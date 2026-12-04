@@ -333,7 +333,7 @@ StreamExpected<SampleBlock> StreamReader::acquire(std::size_t minSamples, std::c
     return view;
 }
 
-StreamError StreamReader::release(SampleBlock& view) noexcept
+StreamError StreamReader::release(SampleBlock& view) noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return StreamErrorCode::InvalidState;
@@ -351,7 +351,7 @@ StreamExpected<SampleBlockLease> StreamReader::lease(std::size_t minSamples, std
     return SampleBlockLease(m_core.get(), m_slot, *view);
 }
 
-StreamError mne::detail::releaseView(SampleStreamCore& c, std::uint32_t index, SampleBlock& view) noexcept
+StreamError mne::detail::releaseView(SampleStreamCore& c, std::uint32_t index, SampleBlock& view) noexcept MNE_NONBLOCKING
 {
     ReaderSlot& slot = c.slots[index];
     if (!slot.holding || ViewAccess::ticket(view) != slot.ticket) {
@@ -396,7 +396,7 @@ SampleBlockLease::SampleBlockLease(SampleStreamCore* core, std::uint32_t slot, c
 {
 }
 
-SampleBlockLease::~SampleBlockLease()
+SampleBlockLease::~SampleBlockLease() MNE_NONBLOCKING
 {
     static_cast<void>(release()); // an overrun stays counted in StreamReaderStats
 }
@@ -419,7 +419,7 @@ SampleBlockLease& SampleBlockLease::operator=(SampleBlockLease&& other) noexcept
     return *this;
 }
 
-StreamError SampleBlockLease::release() noexcept
+StreamError SampleBlockLease::release() noexcept MNE_NONBLOCKING
 {
     if (m_core == nullptr) {
         return StreamErrorCode::InvalidState;
@@ -429,7 +429,7 @@ StreamError SampleBlockLease::release() noexcept
 
 //=============================================================================================================
 
-StreamError StreamReader::consumeIdle(std::size_t samples) noexcept
+StreamError StreamReader::consumeIdle(std::size_t samples) noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return StreamErrorCode::InvalidState;
@@ -506,7 +506,7 @@ StreamExpected<StreamReadResult> StreamReader::read(const StridedMatrixRef<std::
     return readInto(*this, m_core.get(), out, timeout, scaling);
 }
 
-std::size_t StreamReader::available() const noexcept
+std::size_t StreamReader::available() const noexcept MNE_NONBLOCKING
 {
     if (!m_core) {
         return 0;
@@ -516,7 +516,7 @@ std::size_t StreamReader::available() const noexcept
     return static_cast<std::size_t>(written > pos ? std::min(written - pos, m_core->capacity) : 0);
 }
 
-StreamReaderStats StreamReader::stats() const noexcept
+StreamReaderStats StreamReader::stats() const noexcept MNE_NONBLOCKING
 {
     StreamReaderStats s;
     if (!m_core) {

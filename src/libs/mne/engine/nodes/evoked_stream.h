@@ -209,6 +209,7 @@ private:
     void select_reject_rows();
     std::size_t add_average(int code, bool everything);
     void consume(const Eigen::Ref<const Eigen::MatrixXd>& block);
+    void consume(const BlockView& block) noexcept MNE_NONBLOCKING;
     [[nodiscard]] std::size_t find_average(int code);
     void add_epoch(Average& average);
     [[nodiscard]] bool rejects(const Eigen::MatrixXd& epoch) const noexcept;

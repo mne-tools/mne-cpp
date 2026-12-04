@@ -32,6 +32,7 @@
 //=============================================================================================================
 
 #include "dsp_global.h"
+#include <mne/base/realtime.h>
 
 //=============================================================================================================
 // EIGEN INCLUDES
@@ -43,6 +44,7 @@
 // STL INCLUDES
 //=============================================================================================================
 
+#include <cstddef>
 #include <map>
 #include <span>
 #include <vector>
@@ -74,6 +76,53 @@ enum class TriggerEdgeDirection
     Rising, /**< Increases of at least the threshold. */
     Falling /**< Decreases of at least the threshold. */
 };
+
+//=============================================================================================================
+/**
+ * Finds the samples of one channel whose value reaches a threshold, into caller-owned storage; allocates
+ * nothing. The per-block kernel of detect_trigger_flanks_max(), which gives the same flanks.
+ *
+ * @param[in] samples       The samples of the trigger channel, e.g. one row of a block.
+ * @param[in] offset        Added to every reported sample index, e.g. the first sample of the block.
+ * @param[in] threshold     Value a sample must reach.
+ * @param[in] removeOffset  Whether to compare the value relative to the first sample.
+ * @param[in] burstLength   Samples skipped after each flank.
+ * @param[out] flanks       Storage for the flanks, in sample order; detection stops when it is full.
+ *
+ * @return The number of flanks written to the front of @p flanks.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT std::size_t find_trigger_flanks_max(const Eigen::Map<const Eigen::RowVectorXd, 0, Eigen::InnerStride<>>& samples,
+                                                     int offset,
+                                                     double threshold,
+                                                     bool removeOffset,
+                                                     int burstLength,
+                                                     std::span<TriggerEdge> flanks) noexcept MNE_NONBLOCKING;
+
+//=============================================================================================================
+/**
+ * Finds the samples of one channel whose change from the previous sample reaches a threshold, into
+ * caller-owned storage; allocates nothing. The per-block kernel of detect_trigger_flanks_grad(), which gives
+ * the same flanks.
+ *
+ * @param[in] samples       The samples of the trigger channel, e.g. one row of a block.
+ * @param[in] offset        Added to every reported sample index.
+ * @param[in] threshold     Change a sample must reach; the first sample has a change of 0.
+ * @param[in] direction     Whether to find rising or falling flanks.
+ * @param[in] burstLength   Samples skipped after each flank.
+ * @param[out] flanks       Storage for the flanks, in sample order; detection stops when it is full.
+ *
+ * @return The number of flanks written to the front of @p flanks; their value is the size of the change.
+ *
+ * @since 3.0.0
+ */
+DSPSHARED_EXPORT std::size_t find_trigger_flanks_grad(const Eigen::Map<const Eigen::RowVectorXd, 0, Eigen::InnerStride<>>& samples,
+                                                      int offset,
+                                                      double threshold,
+                                                      TriggerEdgeDirection direction,
+                                                      int burstLength,
+                                                      std::span<TriggerEdge> flanks) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**

@@ -379,7 +379,7 @@ RowVectorXd IIRFilter::applySos(const RowVectorXd& vecData, const std::vector<II
 
 //=============================================================================================================
 
-void IIRFilter::runSection(const IIRBiquad& bq, double* data, Index samples, Index stride, double& s1, double& s2)
+void IIRFilter::runSection(const IIRBiquad& bq, double* data, Index samples, Index stride, double& s1, double& s2) noexcept MNE_NONBLOCKING
 {
     // Direct-form II transposed: y = b0 x + s1; s1 = b1 x - a1 y + s2; s2 = b2 x - a2 y.
     double z1 = s1;
@@ -406,7 +406,7 @@ IIRStreamFilter::IIRStreamFilter(const std::vector<IIRBiquad>& sos, int channels
 {
 }
 
-bool IIRStreamFilter::process(Ref<MatrixXd> block)
+bool IIRStreamFilter::process(Ref<MatrixXd> block) noexcept MNE_NONBLOCKING
 {
     if (block.rows() != m_state.rows()) {
         return false;
@@ -423,12 +423,12 @@ bool IIRStreamFilter::process(Ref<MatrixXd> block)
     return true;
 }
 
-void IIRStreamFilter::reset()
+void IIRStreamFilter::reset() noexcept MNE_NONBLOCKING
 {
     m_state.setZero();
 }
 
-int IIRStreamFilter::channels() const
+int IIRStreamFilter::channels() const noexcept
 {
     return static_cast<int>(m_state.rows());
 }

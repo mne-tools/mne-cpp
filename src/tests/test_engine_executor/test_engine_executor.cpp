@@ -30,7 +30,9 @@
 #include <mne/engine/nodes/filter_stream.h>
 #include <mne/engine/nodes/noise_psd_stream.h>
 #include <mne/engine/nodes/recording_source.h>
+#include <mne/engine/nodes/source_estimate_stream.h>
 #include <mne/engine/nodes/stream_source.h>
+#include <mne/fwd/forward.h>
 #include <mne/io/fiff/fiff_raw_io.h>
 #if defined(__APPLE__)
 #include <malloc/malloc.h>
@@ -60,6 +62,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <memory>
 #include <new>
 #include <optional>
@@ -85,7 +88,7 @@ using namespace std::chrono_literals;
 // allocator, so under them only operator new is counted.
 
 #if defined(__has_feature)
-#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer) || __has_feature(memory_sanitizer) || __has_feature(realtime_sanitizer)
 #define MNE_TEST_SANITIZED 1
 #endif
 #endif
@@ -528,6 +531,7 @@ private slots:
     void acceptance_offlineAndRealTimeAreBitIdentical();
     void acceptance_swapDuringRealTimeLosesNoSample();
     void acceptance_processAllocatesNothing();
+    void sourceEstimateNodeAllocatesNothing();
 
 private:
     std::string m_path;
@@ -988,12 +992,12 @@ void TestEngineExecutor::spectrumNode()
         expected = reference.estimate_spectrum(data.middleCols(start, 64));
     }
     auto node = std::make_shared<NoisePSDStream>(64, 0.0, 10);
-    QVERIFY(!node->spec().allocation_free);
+    QVERIFY(node->spec().allocation_free);
     NodeGraph graph;
     graph.add("s", std::make_shared<RecordingSource>(data, nullptr, 200.0)).add("psd", node).connect("s", "psd");
     auto compiled = CompiledGraph::compile(graph, {.block_size = 64});
     QVERIFY(compiled);
-    QVERIFY(!(*compiled)->allocation_free());
+    QVERIFY((*compiled)->allocation_free());
     QVERIFY(BlockExecutor(*compiled).run());
     QVERIFY(expected && node->spectrum());
     QVERIFY(*expected == *node->spectrum());
@@ -1114,13 +1118,12 @@ void TestEngineExecutor::acceptance_processAllocatesNothing()
         QVERIFY(scope.stop() > 0);
     }
 
-    // The acceptance graph on the recording; a covariance would make it allocate (Eigen's rank update)
+    // The acceptance graph on the recording, with a running covariance and noise spectrum of the filtered data
     auto recording = RecordingSource::open(m_path);
     QVERIFY(recording);
     NodeGraph graph = replay_filter_average(*recording, band_pass(), averaging(m_trigger, m_codes));
-    NodeGraph withCovariance = replay_filter_average(*recording, band_pass(), averaging(m_trigger, m_codes));
-    withCovariance.add("cov", std::make_shared<CovarianceStream>(1.0)).connect("filter", "cov");
-    QVERIFY(!(*CompiledGraph::compile(withCovariance, {.block_size = 100}))->allocation_free());
+    graph.add("cov", std::make_shared<CovarianceStream>(1.0)).connect("filter", "cov");
+    graph.add("psd", std::make_shared<NoisePSDStream>(256, 0.0, 10)).connect("filter", "psd");
     auto compiled = CompiledGraph::compile(graph, {.block_size = 100});
     QVERIFY(compiled);
     QVERIFY((*compiled)->allocation_free());
@@ -1159,6 +1162,40 @@ void TestEngineExecutor::acceptance_processAllocatesNothing()
         ++blocks;
     }
     QVERIFY(blocks > 50);
+    QCOMPARE(allocations, std::uint64_t{0});
+}
+
+//=============================================================================================================
+
+void TestEngineExecutor::sourceEstimateNodeAllocatesNothing()
+{
+    auto raw = read_raw_fif(m_path);
+    QVERIFY(raw);
+    MatrixXd data;
+    MatrixXd times;
+    QVERIFY(raw->read_raw_segment(data, times, raw->first_samp, raw->first_samp + 1199));
+    const std::filesystem::path forward = (QCoreApplication::applicationDirPath() + "/../resources/data/mne-cpp-test-data/Result/ref-sample_audvis-meg-eeg-oct-6-fwd.fif").toStdString();
+    const Forward fwd = Forward(forward).pick_types(true, false);
+    CovarianceStream noise(*m_info);
+    noise.update(data);
+    auto node = std::make_shared<SourceEstimateStream>(*m_info, fwd);
+    QVERIFY(node->update(*noise.covariance()));
+    QVERIFY(node->spec().allocation_free);
+    NodeGraph graph;
+    graph.add("s", std::make_shared<RecordingSource>(data, m_info)).add("inverse", node).connect("s", "inverse");
+    auto compiled = CompiledGraph::compile(graph, {.block_size = 100});
+    QVERIFY2(compiled, compiled ? "" : compiled.error().message.c_str());
+    QVERIFY((*compiled)->allocation_free());
+    std::uint64_t allocations = 0;
+    Index blocks = 0;
+    while ((*compiled)->acquire(0ns)) {
+        AllocationScope scope;
+        const BlockResult done = (*compiled)->process();
+        allocations += scope.stop();
+        QVERIFY(done);
+        ++blocks;
+    }
+    QCOMPARE(blocks, Index{12});
     QCOMPARE(allocations, std::uint64_t{0});
 }
 

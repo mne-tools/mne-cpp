@@ -374,11 +374,11 @@ public:
     /** Fills [@p from, @p to) with the underrun fill (output) after announcing the reservation. */
     void fillRange(std::uint64_t from, std::uint64_t to) noexcept;
 
-    /** Wakes readers that announced a wait. */
-    void notifyReaders() noexcept;
+    /** Wakes readers that announced a wait: a release of their semaphore, a bounded futex wake; no lock. */
+    void notifyReaders() noexcept MNE_NONBLOCKING;
 
-    /** Wakes the writer if it announced a wait. */
-    void notifyWriter() noexcept;
+    /** Wakes the writer if it announced a wait, like notifyReaders(). */
+    void notifyWriter() noexcept MNE_NONBLOCKING;
 
     /** Reserves ring space up to sample @p end (exclusive) before the producer writes. */
     void reserveUpTo(std::uint64_t end) noexcept;
@@ -483,7 +483,7 @@ struct ViewAccess
 void cpuRelax() noexcept;
 
 /** StreamReader::release() for reader slot @p slot of @p core; shared with SampleBlockLease. */
-StreamError releaseView(SampleStreamCore& core, std::uint32_t slot, SampleBlock& view) noexcept;
+StreamError releaseView(SampleStreamCore& core, std::uint32_t slot, SampleBlock& view) noexcept MNE_NONBLOCKING;
 
 //=============================================================================================================
 /**
