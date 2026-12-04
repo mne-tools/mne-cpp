@@ -49,7 +49,7 @@ That document tracks:
 - Thread safety (§ 8)
 - Documentation quality (§ 9)
 - Test quality & cross-validation gaps (§ 10)
-- C++17 modernization (§ 11)
+- C++ modernization (§ 11; the code base is on C++23)
 - `mne_analyze` plugin feature parity (§ 15)
 - Live metrics dashboard (§ 13.6)
 - Progress tracker — append every iteration (§ 14)
@@ -74,33 +74,46 @@ That document tracks:
    representative dataset / benchmark you'll use to measure (§ 5.10).
 
 3. **Measure baseline (perf changes only).** Before touching code:
-   - Time the affected path 3× with `QElapsedTimer`, Instruments (macOS), or
+   - Time the affected path 3× with `std::chrono::steady_clock`, Instruments (macOS), or
      `perf` (Linux). Record min/median/max wall-clock, and peak RSS if
      allocation work.
    - Capture a flamegraph or top-N hot frames if the change targets a hot
      loop. This proves you're optimizing the right place.
 
 4. **Apply fixes** following project conventions:
-   - Qt 6.11+, C++17, BSD-3-Clause headers with `@since` and `@date`
+   - C++23; Qt 6.10+ only in the display library `mne_viz_qt`, the applications,
+     plugins and tool windows — the other libraries are Qt-free and build with
+     `-DMNE_BUILD_QT=OFF`, so don't introduce Qt types there
+   - SPDX header (`SPDX-License-Identifier: BSD-3-Clause`, see `AGENTS.md`) on new
+     files; Doxygen on new APIs with `@since`
+   - Format changed files with clang-format 21.1.8:
+     `python3 scripts/quality/check_format.py --fix`
+   - Naming: `MyClass`, `myFunction`, free functions in `snake_case`,
+     `m_typeMeaningfulName` (see `contr-style.mdx`)
    - **Zero warnings** — treat every compiler warning as a build break
    - `static_cast`/`reinterpret_cast` over C-style casts
-   - `qInfo`/`qWarning`/`qCritical` over `printf`
+   - `mne::Log` (`Log::info`/`Log::warning`/`Log::critical`, `std::format`
+     syntax) over `printf` and `qDebug`/`qInfo`/`qWarning`, which only the
+     display libraries use
    - `nullptr` over `NULL`
    - `inline constexpr` over `#define` numeric constants
    - `enum class` over plain `enum`
    - `override` on every overriding virtual
    - `[[nodiscard]]` on pure-query methods
-   - Smart pointers (`std::unique_ptr` / `QSharedPointer`) over raw `new`
+   - Smart pointers (`std::unique_ptr` / `std::shared_ptr`; `QSharedPointer`
+     only in Qt code) over raw `new`
    - Prefer Eigen `Map<const ...>` for read-only views
 
    **Performance-specific moves (§ 5):**
    - `reserve()` before any known-size append loop
    - `.noalias()` on non-aliasing matrix multiplications
-   - `QtConcurrent::blockingMappedReduced` for embarrassingly parallel loops
+   - `mne::ThreadPool` (`<mne/base/thread_pool.h>`: `parallel_for()`,
+     `parallel_map()`) for embarrassingly parallel loops
    - Hoist heap allocations out of hot loops; reuse thread-local buffers
    - Eigen array expressions over hand-rolled scalar loops (vectorization)
    - Replace O(n²) scans with KD-tree / hash / Dijkstra where called for
-   - `std::as_const(container)` in range-fors to prevent Qt detach
+   - `std::as_const(container)` in range-fors over Qt containers to prevent
+     detach
    - `std::move` on rvalue arguments into `make_shared` / `emplace_back`
 
 5. **Build & verify.** Run a full incremental build of the affected targets in
@@ -125,7 +138,7 @@ That document tracks:
 
    For code-quality changes:
    ```
-   REFACTOR: <short summary> (optimization iteration N)
+   MAINT: <short summary> (optimization iteration N)
 
    - <bullet per file/group>
    - Metric movement: <before> → <after>
@@ -134,7 +147,7 @@ That document tracks:
 
    For performance changes:
    ```
-   PERF: <short summary> (optimization iteration N)
+   ENH: <short summary> (optimization iteration N)
 
    - <bullet per file/group>
    - Hotspot: <function / loop / file:line>
@@ -165,5 +178,6 @@ That document tracks:
 
 - [`doc/dev-notes/optimization-requirements.md`](../../doc/dev-notes/optimization-requirements.md) — work items, priorities, metrics, perf workflow
 - [`doc/dev-notes/gap-analysis.md`](../../doc/dev-notes/gap-analysis.md) — feature gaps vs MNE-Python and MNE-C
-- [`doc/dev-notes/v2.2.0-requirements.md`](../../doc/dev-notes/v2.2.0-requirements.md) — current release scope
+- [`doc/dev-notes/v3.0.0-requirements.md`](../../doc/dev-notes/v3.0.0-requirements.md) — current release scope
+- [`AGENTS.md`](../../AGENTS.md) and [`contr-style.mdx`](../../doc/website/docs/development/contr-style.mdx) — coding conventions enforced by tooling
 - `CHANGELOG.md` — keep release notes synchronized when work is user-visible
