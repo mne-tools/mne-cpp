@@ -1,0 +1,93 @@
+---
+id: data-handle
+title: "mne::DataHandle"
+sidebar_label: DataHandle
+sidebar_position: 41
+---
+
+# DataHandle
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/engine_api.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine_api.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/engine_api.h>`
+
+```cpp
+struct mne::DataHandle
+```
+
+Name of a value the engine holds: an opened recording, an evoked response, a forward solution.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// The Engine API: data by name, commands from the operation registry, a history that is an MNA graph
+OperationSchema peakSchema;
+peakSchema.op_type = "ex_evoked_peak";
+peakSchema.input_ports = {{"evoked", PortDataKind::Evoked, true, "Evoked response"}};
+peakSchema.output_ports = {{"peak", PortDataKind::Custom, true, "Largest absolute value"}};
+OperationRegistry::instance().register_op(peakSchema);
+OperationRegistry::instance().register_op_func("ex_evoked_peak", [](const PortValues& inputs, const JSONObject&) -> PortValues {
+    const auto& evoked = std::any_cast<const std::shared_ptr<const Evoked>&>(inputs.at("evoked"));
+    return {{"peak", evoked->data.cwiseAbs().maxCoeff()}};
+});
+const DataHandle response = engine.put("first_event", std::make_shared<const Evoked>(liveAverage->evoked().evoked.front()));
+const auto peak = engine.dispatch({.command = "ex_evoked_peak", .inputs = {{"evoked", response}}, .id = "peak"});
+const JSONObject summary = engine.inspect(response).value_or(JSONObject());
+const PipelineGraph history = engine.history_graph();
+```
+
+---
+
+## Public Methods
+
+### valid()
+
+**Returns:**
+
+- *bool* — Whether the handle names something.
+
+---
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [DataHandle](/docs/api/engine/data-handle) &*
+  Another handle.
+
+**Returns:**
+
+- *bool* — Whether both name the same value.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 340"
+    const auto& evoked = std::any_cast<const std::shared_ptr<const Evoked>&>(inputs.at("evoked"));
+    return {{"peak", evoked->data.cwiseAbs().maxCoeff()}};
+});
+const DataHandle response = engine.put("first_event", std::make_shared<const Evoked>(liveAverage->evoked().evoked.front()));
+const auto peak = engine.dispatch({.command = "ex_evoked_peak", .inputs = {{"evoked", response}}, .id = "peak"});
+const JSONObject summary = engine.inspect(response).value_or(JSONObject());
+const PipelineGraph history = engine.history_graph();
+const double* peakValue = peak ? engine.get_as<double>(peak->outputs.at("peak")) : nullptr;
+ok &= expect(peakValue && summary["nave"].to_int() == liveAverage->evoked().evoked.front().nave && history.nodes().size() == 1,
+             std::format("Engine: inspect sees {} averaged epochs, the command found a peak of {:.3g}, the history has {} node",
+                         summary["nave"].to_int(), peakValue ? *peakValue : 0.0, history.nodes().size()));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

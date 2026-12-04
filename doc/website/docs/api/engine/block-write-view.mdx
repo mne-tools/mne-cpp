@@ -1,0 +1,177 @@
+---
+id: block-write-view
+title: "mne::BlockWriteView"
+sidebar_label: BlockWriteView
+sidebar_position: 60
+---
+
+# BlockWriteView
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+class mne::BlockWriteView
+```
+
+Writable view of one output block of a node, laid out like [`BlockView`](/docs/api/engine/block-view); the engine owns the memory.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place
+// that may allocate; process() runs once per block on the real-time thread, allocates nothing and returns its
+// errors as values.
+class PeakMeter : public Node
+{
+public:
+    NodeSpec spec() const override
+    {
+        return {.type = "peak_meter", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+    {
+        if (inputs.size() != 1) {
+            return engine_error(EngineErrorCode::ShapeMismatch, "a peak meter has one input");
+        }
+        reset();
+        return std::vector<SignalInfo>{}; // a sink: no outputs
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+    {
+        if (inputs.size() != 1) {
+            return std::unexpected(EngineErrorCode::ShapeMismatch);
+        }
+        if (blocks == 0) {
+            first_sample = inputs.front().first_sample();
+        }
+        peak = std::max(peak, inputs.front().data().cwiseAbs().maxCoeff());
+        ++blocks;
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        blocks = 0;
+        peak = 0.0;
+    }
+
+    std::uint64_t blocks = 0;       // blocks seen
+    std::uint64_t first_sample = 0; // first sample of the first block
+    double peak = 0.0;              // largest absolute value
+};
+```
+
+---
+
+## Public Methods
+
+### BlockWriteView()
+
+An empty view.
+
+---
+
+### BlockWriteView(data, channels, samples, first_sample, sfreq)
+
+**Parameters:**
+
+- **data** : *double **
+  Channel 0 of sample 0.
+
+- **channels** : *Eigen::Index*
+  Rows.
+
+- **samples** : *Eigen::Index*
+  Columns.
+
+- **first_sample** : *std::uint64_t*
+  Index of column 0 in the source stream.
+
+- **sfreq** : *double*
+  Samples per second.
+
+---
+
+### data()
+
+**Returns:**
+
+- *Eigen::Map&lt; Eigen::MatrixXd &gt;* — The samples to write, channels by samples; no copy.
+
+---
+
+### channels()
+
+**Returns:**
+
+- *Eigen::Index* — Rows.
+
+---
+
+### samples()
+
+**Returns:**
+
+- *Eigen::Index* — Columns; equal to the samples of the node's inputs.
+
+---
+
+### first_sample()
+
+**Returns:**
+
+- *std::uint64_t* — Index of the first sample in the source stream.
+
+---
+
+### sfreq()
+
+**Returns:**
+
+- *double* — Samples per second.
+
+---
+
+### view()
+
+**Returns:**
+
+- *[BlockView](/docs/api/engine/block-view)* — The same block, read-only.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 101"
+BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+{
+    if (inputs.size() != 1) {
+        return std::unexpected(EngineErrorCode::ShapeMismatch);
+    }
+    if (blocks == 0) {
+        first_sample = inputs.front().first_sample();
+    }
+    peak = std::max(peak, inputs.front().data().cwiseAbs().maxCoeff());
+    ++blocks;
+    return {};
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

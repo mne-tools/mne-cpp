@@ -276,6 +276,27 @@ The operation schemas of the nodes are checked by `GraphExecutor::validate()` in
 
 ## Used in examples
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 291"
+// The same graph as an MNA document: nodes by type, attributes from the document, built by the NodeRegistry
+PipelineGraph document;
+PipelineNode source;
+source.id = "source";
+source.op_type = "recording_source";
+source.attributes = JSONObject{{"path", path}};
+source.outputs.push_back(stream_port("out", PortDirection::Output));
+PipelineNode band;
+band.id = "filter";
+band.op_type = "filter_bandpass";
+band.attributes = JSONObject{{"l_freq", 1.0}, {"h_freq", 40.0}};
+band.inputs.push_back(stream_port("raw_data", PortDirection::Input, "source", "out"));
+band.outputs.push_back(stream_port("filtered", PortDirection::Output));
+JSONArray eventCodes;
+````
+
 ### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.

@@ -173,6 +173,27 @@ ok &= expect(std::fabs(lowPassErr - 0.02592545936305224) < 1e-3,
              std::format("zero-phase low-pass: 55 Hz removed, 20 Hz in phase (deviation {:g}, scipy 0.02593)", lowPassErr));
 ````
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 217"
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

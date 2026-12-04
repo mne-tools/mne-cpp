@@ -1,0 +1,170 @@
+---
+id: filter-stream
+title: "mne::FilterStream"
+sidebar_label: FilterStream
+sidebar_position: 58
+---
+
+# FilterStream
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/filter_stream.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/filter_stream.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/filter_stream.h>`
+
+```cpp
+class mne::FilterStream
+```
+
+Filters every block with second-order sections of a Butterworth design (`IIRFilter::designButterworth`), carrying the state of each section from block to block.
+
+The result is causal and does not depend on how the stream is cut into blocks: it equals `IIRFilter::applySos` over the whole recording bit for bit. Stimulus channels pass unfiltered, so triggers keep their values for the nodes downstream.
+
+Causal Butterworth filter node: low-, high-, band-pass or band-stop, state carried across blocks.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+const auto make_filter = [] {
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- FilterStream
+    click Node href "../../engine/node/"
+```
+
+---
+
+## Public Methods
+
+### FilterStream(settings)
+
+**Parameters:**
+
+- **settings** : *Settings*
+  Filter type, order, cut-offs and channels.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "filter_stream", input "in", output "out", allocation-free.
+
+---
+
+### prepare(inputs, max_samples)
+
+Designs the sections for the input's sampling rate and allocates their state.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The same signal, or InvalidParameter (a cut-off not between 0 and the Nyquist frequency, a pick out of range) or ShapeMismatch (not one input).
+
+---
+
+### process(inputs, outputs)
+
+Copies the block to the output and filters the picked rows in place.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block of the same shape.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### reset()
+
+Clears the state of every section.
+
+---
+
+### settings()
+
+**Returns:**
+
+- *const Settings &* — The settings.
+
+---
+
+### sections()
+
+**Returns:**
+
+- *const std::vector&lt; [IIRBiquad](/docs/api/dsp/iir-biquad) &gt; &* — The second-order sections of the last `prepare()`; empty before.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 217"
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

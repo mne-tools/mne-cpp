@@ -1,0 +1,133 @@
+---
+id: source-node
+title: "mne::SourceNode"
+sidebar_label: SourceNode
+sidebar_position: 48
+---
+
+# SourceNode
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+class mne::SourceNode
+```
+
+A node without inputs that brings samples into a graph: an acquisition stream, a recording, data in memory.
+
+The executor calls `acquire()` before each block, which waits for the samples (a stream) or reads them (a recording); then `process()` writes them to the output without waiting. `acquire()` is where a real-time thread sleeps; it is not MNE_NONBLOCKING.
+
+A node that brings samples into a graph: `acquire()` waits for the next block, `process()` delivers it.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+const auto make_filter = [] {
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- SourceNode
+    click Node href "../../engine/node/"
+    SourceNode <|-- RecordingSource
+    click RecordingSource href "../../engine/recording-source/"
+    SourceNode <|-- StreamSource
+    click StreamSource href "../../engine/stream-source/"
+```
+
+---
+
+## Public Methods
+
+### acquire(timeout)
+
+Makes the next block ready: waits for it up to `timeout`, or reads it.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing when a block is ready, else Timeout, EndOfStream or Source.
+
+---
+
+### acquired_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Samples of the block `acquire()` made ready; at most the prepared block length.
+
+---
+
+### acquired_first_sample()
+
+**Returns:**
+
+- *std::uint64_t* — Index of its first sample in the source stream.
+
+---
+
+### lost_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples lost before the engine could take them since the source started; 0 for recordings.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 224"
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

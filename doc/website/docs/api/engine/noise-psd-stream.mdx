@@ -29,6 +29,14 @@ for (int b = 0; b < 10; ++b) {
 }
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- NoisePSDStream
+    click Node href "../../engine/node/"
+```
+
 ---
 
 ## Public Methods
@@ -41,7 +49,7 @@ for (int b = 0; b < 10; ++b) {
   Number of samples per FFT segment.
 
 - **sfreq** : *double*
-  Sampling frequency in Hz.
+  Sampling frequency in Hz; 0 to take it from the input in `prepare()`.
 
 - **blocks** : *int*
   Number of blocks to accumulate before a spectrum is estimated (at least 1).
@@ -62,6 +70,64 @@ Blocks may have any number of samples; a block with another number of channels t
 **Returns:**
 
 - *std::optional&lt; Eigen::MatrixXd &gt;* — The PSD in dB re unit^2/Hz, channels by fftLength / 2 + 1 frequencies, once the configured number of blocks has arrived, after which the next estimate starts from nothing; no value before that.
+
+---
+
+### spectrum()
+
+**Returns:**
+
+- *const std::optional&lt; Eigen::MatrixXd &gt; &* — The last spectrum `process()` estimated; no value before.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "noise_psd_stream", input "in", no output; allocates per estimate (T14.2 to come).
+
+---
+
+### prepare(inputs, max_samples)
+
+Takes the sampling rate from the input if the node has none; starts a new estimate.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input, no sampling rate).
+
+---
+
+### process(inputs, outputs)
+
+Adds a block with `estimate_spectrum()` and keeps the spectrum when one is complete.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or ShapeMismatch / Failed.
+
+---
+
+### reset()
+
+Starts a new estimate.
 
 ---
 

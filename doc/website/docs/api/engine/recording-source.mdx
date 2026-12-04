@@ -1,0 +1,228 @@
+---
+id: recording-source
+title: "mne::RecordingSource"
+sidebar_label: RecordingSource
+sidebar_position: 57
+---
+
+# RecordingSource
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/recording_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/recording_source.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/recording_source.h>`
+
+```cpp
+class mne::RecordingSource
+```
+
+Delivers a recording in blocks of the graph's block length, starting at its first sample (index 0), the way a fiff:// replay of the same file starts.
+
+`acquire()` reads the next block with `Raw::read_raw_segment` (a file) or takes it from memory, so a graph runs offline as fast as its nodes compute; `process()` only copies.
+
+Source node of a recording: a raw file read block by block, or data in memory, for offline runs.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+const auto make_filter = [] {
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SourceNode <|-- RecordingSource
+    click SourceNode href "../../engine/source-node/"
+```
+
+---
+
+## Public Methods
+
+### RecordingSource(raw)
+
+**Parameters:**
+
+- **raw** : *[Raw](/docs/api/core/raw)*
+  An opened raw recording, e.g. from `read_raw_fif()`.
+
+---
+
+### RecordingSource(data, info, sfreq)
+
+**Parameters:**
+
+- **data** : *Eigen::MatrixXd*
+  Channels by samples in physical units.
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info of the channels, or null; its sfreq is the sampling rate.
+
+- **sfreq** : *double*
+  Sampling rate in Hz where `info` is null.
+
+---
+
+### ~RecordingSource()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "recording_source", no input, output "out", allocation-free.
+
+---
+
+### prepare(inputs, max_samples)
+
+Allocates the block read ahead.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  None.
+
+- **max_samples** : *Eigen::Index*
+  Samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The recording's signal, or ShapeMismatch (inputs given), Source (no sampling rate).
+
+---
+
+### acquire(timeout)
+
+Reads the next block; never waits.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Unused.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or EndOfStream after the last sample, NotPrepared or Source (a read failed).
+
+---
+
+### process(inputs, outputs)
+
+Copies the block read by `acquire()` to the output.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  None.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared.
+
+---
+
+### reset()
+
+Rewinds to the first sample.
+
+---
+
+### acquired_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Samples of the acquired block.
+
+---
+
+### acquired_first_sample()
+
+**Returns:**
+
+- *std::uint64_t* — Its first sample, 0 for the first sample of the recording.
+
+---
+
+### samples()
+
+**Returns:**
+
+- *Eigen::Index* — Samples per channel of the recording.
+
+---
+
+## Static Methods
+
+### open(path)
+
+Opens a raw FIFF file.
+
+**Parameters:**
+
+- **path** : *const std::filesystem::path &*
+  The file.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [RecordingSource](/docs/api/engine/recording-source) &gt; &gt;* — The source, or Source with the reader's error.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 234"
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+if (!offline) {
+    std::println(stderr, "{}", offline.error().message);
+    return EXIT_FAILURE;
+}
+const auto t0 = std::chrono::steady_clock::now();
+const auto offlineStats = BlockExecutor(*offline).run();
+const double offlineSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+ok &= expect(offlineStats && offlineStats->samples == static_cast<std::uint64_t>(data.cols()) && (*offline)->allocation_free(),
+             std::format("Offline: {} blocks of 64 samples in {:.3f} s; every node allocation-free per block", offlineStats ? offlineStats->blocks : 0,
+                         offlineSeconds));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

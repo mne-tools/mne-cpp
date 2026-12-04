@@ -1,0 +1,269 @@
+---
+id: stream-source
+title: "mne::StreamSource"
+sidebar_label: StreamSource
+sidebar_position: 56
+---
+
+# StreamSource
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/nodes/stream_source.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/nodes/stream_source.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/nodes/stream_source.h>`
+
+```cpp
+class mne::StreamSource
+```
+
+Reads one input stream of mne_acq losslessly and delivers it in blocks of the graph's block length, decoded from the device's native format into physical units (D1).
+
+`acquire()` waits until a full block is committed (at the end of a stream: the rest), so the blocks do not depend on how the device commits. A fiff:// replay delivers the values of `Raw::read_raw_segment` bit for bit, so a graph fed by a replay computes what the same graph fed by a [`RecordingSource`](/docs/api/engine/recording-source) of the file computes, in real time (realtime=1) or as fast as possible (realtime=0, with a gating reader).
+
+Source node of an mne_acq stream: lossless reader, native samples decoded into physical blocks.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// Real time: the same nodes on an acquisition stream, here a fiff:// replay paced by mne_acq
+auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, speed));
+if (!replay) {
+    std::println(stderr, "{}", replay.error().message);
+    return EXIT_FAILURE;
+}
+auto filter = make_filter();
+auto liveAverage = make_average();
+auto live = CompiledGraph::compile(make_graph(*replay, filter, liveAverage), {.block_size = 64});
+if (!live) {
+    std::println(stderr, "{}", live.error().message);
+    return EXIT_FAILURE;
+}
+BlockExecutor executor(*live);
+EngineExpected<RunStats> liveStats;
+std::thread runner([&] { liveStats = executor.run({.timeout = 2s}); }); // the real-time thread
+
+// While it runs, a second graph with a node of its own is compiled here and swapped in between two blocks;
+// it shares the source, the filter and the averaging, which carry their state over
+while (executor.stats().blocks < 20) {
+    std::this_thread::sleep_for(1ms);
+}
+auto meter = std::make_shared<PeakMeter>();
+NodeGraph metered = make_graph(*replay, filter, liveAverage);
+metered.add("meter", meter).connect("filter", "meter");
+auto next = CompiledGraph::compile(metered, {.block_size = 64, .running = live->get()});
+const std::uint64_t requestedAt = executor.stats().next_sample;
+const auto swapped = next ? executor.swap(*next) : EngineExpected<void>(std::unexpected(next.error()));
+runner.join();
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    SourceNode <|-- StreamSource
+    click SourceNode href "../../engine/source-node/"
+```
+
+---
+
+## Public Methods
+
+### StreamSource(stream, info)
+
+Reads a stream whose device the caller owns and starts, losslessly and without gating.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  The stream; the reader attaches in `prepare()`.
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info of the channels; null to convert the stream's metadata (mne_acq_fiff).
+
+---
+
+### StreamSource(stream, info, settings)
+
+Reads a stream whose device the caller owns and starts.
+
+**Parameters:**
+
+- **stream** : *const [SampleStream](/docs/api/acq/sample-stream) &*
+  The stream; the reader attaches in `prepare()`.
+
+- **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
+  Measurement info of the channels; null to convert the stream's metadata (mne_acq_fiff).
+
+- **settings** : *Settings*
+  Gating and wake-up.
+
+---
+
+### ~StreamSource()
+
+---
+
+### StreamSource()
+
+---
+
+### operator=()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "stream_source", no input, output "out", allocation-free.
+
+---
+
+### prepare(inputs, max_samples)
+
+Attaches the reader and allocates nothing else; once prepared, preparing again keeps the reader.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  None.
+
+- **max_samples** : *Eigen::Index*
+  Samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The stream's signal, or Source (no reader), ShapeMismatch (inputs given).
+
+---
+
+### acquire(timeout)
+
+Waits until a block of the prepared length is committed, or the rest at the end of the stream.
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or Timeout, EndOfStream, NotPrepared or Source.
+
+---
+
+### process(inputs, outputs)
+
+Decodes the acquired block into the output and releases it to the ring.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  None.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block.
+
+**Returns:**
+
+- *BlockResult* — Nothing, NotPrepared (no block acquired) or SamplesLost (the device overwrote the block while it was decoded).
+
+---
+
+### reset()
+
+Keeps the position in the stream: a stream cannot be rewound.
+
+---
+
+### acquired_samples()
+
+**Returns:**
+
+- *Eigen::Index* — Samples of the acquired block.
+
+---
+
+### acquired_first_sample()
+
+**Returns:**
+
+- *std::uint64_t* — Its first sample, counted from the first sample the stream delivered.
+
+---
+
+### lost_samples()
+
+**Returns:**
+
+- *std::uint64_t* — Samples the reader lost to overrun.
+
+---
+
+## Static Methods
+
+### open(uri, settings)
+
+Opens a device by URI and reads its first stream; the device starts with the first `acquire()` and closes with the source.
+
+Registers the fiff:// scheme; other schemes are registered by the caller.
+
+**Parameters:**
+
+- **uri** : *std::string_view*
+  Device URI, e.g. "fiff:///data/sample_audvis_raw.fif?realtime=0".
+
+- **settings** : *Settings*
+  Gating and wake-up.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [StreamSource](/docs/api/engine/stream-source) &gt; &gt;* — The source, or Source with the device's error.
+
+---
+
+### open(uri)
+
+**Parameters:**
+
+- **uri** : *std::string_view*
+  Device URI.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [StreamSource](/docs/api/engine/stream-source) &gt; &gt;* — The source without gating, or Source with the device's error.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 250"
+// Real time: the same nodes on an acquisition stream, here a fiff:// replay paced by mne_acq
+auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, speed));
+if (!replay) {
+    std::println(stderr, "{}", replay.error().message);
+    return EXIT_FAILURE;
+}
+auto filter = make_filter();
+auto liveAverage = make_average();
+auto live = CompiledGraph::compile(make_graph(*replay, filter, liveAverage), {.block_size = 64});
+if (!live) {
+    std::println(stderr, "{}", live.error().message);
+    return EXIT_FAILURE;
+}
+BlockExecutor executor(*live);
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

@@ -23,6 +23,8 @@ Streaming stimulus-locked averaging.
 
 An onset is a sample at which the stim channel reaches the trigger threshold from below; its value rounded to an integer is the event code. Like `mne.Epochs`, an epoch whose pre-stimulus part lies before the first sample is dropped, and an epoch exceeding a peak-to-peak limit is rejected.
 
+`update()` takes blocks on the control path and adds an event code when it first occurs. As a node of a graph, `prepare()` allocates the storage of the declared event codes (`Settings::event_codes`) and `process()` averages without allocating; onsets of other codes are ignored, and without declared codes they are dropped and counted (`dropped()`). The evoked responses are computed when `evoked()` is read.
+
 Moving mean of the newest epochs of every event code, updated with each block.
 
 ```cpp title="src/examples/ex_dsp_rt/main.cpp"
@@ -37,6 +39,14 @@ for (const MatrixXd& block : blocks) {
 }
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- EvokedStream
+    click Node href "../../engine/node/"
+```
+
 ---
 
 ## Public Methods
@@ -47,6 +57,17 @@ for (const MatrixXd& block : blocks) {
 
 - **info** : *std::shared_ptr&lt; const [Info](/docs/api/core/info) &gt;*
   Measurement info of the data.
+
+- **settings** : *Settings*
+  Epoch definition, window length, baseline and rejection.
+
+---
+
+### EvokedStream(settings)
+
+An averaging node that takes the measurement info from its input in `prepare()`.
+
+**Parameters:**
 
 - **settings** : *Settings*
   Epoch definition, window length, baseline and rejection.
@@ -88,7 +109,7 @@ Cuts the epochs of the onsets in the block and averages those that are complete.
 
 Applies new settings.
 
-Another epoch definition drops all epochs; another window length, baseline or rejection keeps the averaged epochs and updates the evoked responses at once.
+Another epoch definition or other event codes drop all epochs; another window length, baseline or rejection keeps the averaged epochs and updates the evoked responses at once.
 
 **Parameters:**
 
@@ -99,7 +120,67 @@ Another epoch definition drops all epochs; another window length, baseline or re
 
 ### reset()
 
-Drops all epochs and evoked responses and starts a new stream.
+Drops all epochs and evoked responses and starts a new stream; allocates nothing.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "evoked_stream", input "in", no output, allocation-free.
+
+---
+
+### prepare(inputs, max_samples)
+
+Takes the measurement info from the input if the node has none, and allocates the sample ring and the epochs of every declared event code; drops all epochs.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal with measurement info.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (no measurement info, another channel count).
+
+---
+
+### process(inputs, outputs)
+
+Averages the epochs that complete in the block, like `update()`, without allocating.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block of all channels.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
+
+---
+
+### dropped()
+
+**Returns:**
+
+- *std::uint64_t* — Onsets dropped: of an undeclared code in `process()`, or more pending onsets than the ring holds.
+
+---
+
+### rejected()
+
+**Returns:**
+
+- *std::uint64_t* — [`Epochs`](/docs/api/core/epochs) rejected by the peak-to-peak limits.
 
 ---
 
@@ -130,6 +211,26 @@ for (const MatrixXd& block : blocks) {
 bool avgOk = averaging.evoked().evoked.size() == 1;
 if (avgOk) {
     const Evoked& evoked = averaging.evoked().evoked.front();
+````
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 220"
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
 ````
 
 ## Authors of this file

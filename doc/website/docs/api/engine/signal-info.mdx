@@ -1,0 +1,111 @@
+---
+id: signal-info
+title: "mne::SignalInfo"
+sidebar_label: SignalInfo
+sidebar_position: 47
+---
+
+# SignalInfo
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+struct mne::SignalInfo
+```
+
+What flows through a port: channels, sampling rate and, where known, the measurement info.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place
+// that may allocate; process() runs once per block on the real-time thread, allocates nothing and returns its
+// errors as values.
+class PeakMeter : public Node
+{
+public:
+    NodeSpec spec() const override
+    {
+        return {.type = "peak_meter", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+    {
+        if (inputs.size() != 1) {
+            return engine_error(EngineErrorCode::ShapeMismatch, "a peak meter has one input");
+        }
+        reset();
+        return std::vector<SignalInfo>{}; // a sink: no outputs
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+    {
+        if (inputs.size() != 1) {
+            return std::unexpected(EngineErrorCode::ShapeMismatch);
+        }
+        if (blocks == 0) {
+            first_sample = inputs.front().first_sample();
+        }
+        peak = std::max(peak, inputs.front().data().cwiseAbs().maxCoeff());
+        ++blocks;
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        blocks = 0;
+        peak = 0.0;
+    }
+
+    std::uint64_t blocks = 0;       // blocks seen
+    std::uint64_t first_sample = 0; // first sample of the first block
+    double peak = 0.0;              // largest absolute value
+};
+```
+
+---
+
+## Public Methods
+
+### operator==(other)
+
+**Parameters:**
+
+- **other** : *const [SignalInfo](/docs/api/engine/signal-info) &*
+  Another signal.
+
+**Returns:**
+
+- *bool* — Whether both describe the same signal (the same measurement info object, not an equal one).
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 92"
+EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+{
+    if (inputs.size() != 1) {
+        return engine_error(EngineErrorCode::ShapeMismatch, "a peak meter has one input");
+    }
+    reset();
+    return std::vector<SignalInfo>{}; // a sink: no outputs
+}
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

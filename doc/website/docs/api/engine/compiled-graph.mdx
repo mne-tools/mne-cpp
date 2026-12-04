@@ -1,0 +1,284 @@
+---
+id: compiled-graph
+title: "mne::CompiledGraph"
+sidebar_label: CompiledGraph
+sidebar_position: 51
+---
+
+# CompiledGraph
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/compiled_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/compiled_graph.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/compiled_graph.h>`
+
+```cpp
+class mne::CompiledGraph
+```
+
+A validated, ordered graph whose nodes are prepared and whose buffers are allocated: one buffer per output port, as long as the longest block.
+
+`acquire()` waits for the next block of the source and `process()` runs it through every node in order. A node that fails a block has its outputs zeroed and its error counted; the other nodes go on.
+
+A node that is already prepared for the same inputs and block length (because it runs in another compiled graph) is not prepared again, so it keeps its state: this is how `BlockExecutor::swap()` carries state over. Preparing a node again while another graph runs it would race with its `process()`; with `CompileOptions::running` set to that graph, `compile()` refuses instead.
+
+A graph compiled into a fixed schedule with preallocated buffers; runs one block per `process()`.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+const auto make_filter = [] {
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+```
+
+---
+
+## Public Methods
+
+### ~CompiledGraph()
+
+---
+
+### CompiledGraph()
+
+---
+
+### operator=()
+
+---
+
+### acquire(timeout)
+
+Makes the source's next block ready: waits for it (a stream) or reads it (a recording).
+
+**Parameters:**
+
+- **timeout** : *std::chrono::nanoseconds*
+  Longest wait.
+
+**Returns:**
+
+- *BlockResult* — Nothing when a block is ready, else Timeout, EndOfStream or Source.
+
+---
+
+### process()
+
+Runs the block `acquire()` made ready through every node in order.
+
+Allocates nothing.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or the code of the first node that failed; every node ran.
+
+---
+
+### source()
+
+**Returns:**
+
+- *[SourceNode](/docs/api/engine/source-node) &* — The source node.
+
+---
+
+### node(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt;* — The node, or nullptr if there is none.
+
+---
+
+### node_as(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::shared_ptr&lt; T &gt;* — The node as `T`, or nullptr if there is none or it is no `T`.
+
+---
+
+### attributes(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *const [JSONObject](/docs/api/base/json-object) &* — The attributes it was created from; empty if there is none.
+
+---
+
+### type(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::string* — The [`NodeRegistry`](/docs/api/engine/node-registry) type it was created as; empty if there is none.
+
+---
+
+### order()
+
+**Returns:**
+
+- *const StringList &* — The node ids in the order they run; the source first.
+
+---
+
+### block_size()
+
+**Returns:**
+
+- *Eigen::Index* — Most samples per block.
+
+---
+
+### allocation_free()
+
+**Returns:**
+
+- *bool* — Whether the `process()` of every node allocates nothing (`NodeSpec::allocation_free`).
+
+---
+
+### signal(id, port)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **port** : *std::string_view*
+  One of its output ports; empty for its only one.
+
+**Returns:**
+
+- *[SignalInfo](/docs/api/engine/signal-info)* — What flows through the port; empty if there is no such port.
+
+---
+
+### output(id, port)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+- **port** : *std::string_view*
+  One of its output ports; empty for its only one.
+
+**Returns:**
+
+- *[BlockView](/docs/api/engine/block-view)* — The port's last block; empty if there is no such port or no block ran yet. Read it on the thread that runs the graph.
+
+---
+
+### errors(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::uint64_t* — Blocks the node failed.
+
+---
+
+### blocks()
+
+**Returns:**
+
+- *std::uint64_t* — Blocks processed.
+
+---
+
+## Static Methods
+
+### compile(graph, options)
+
+Validates, orders and prepares a graph and allocates its buffers.
+
+**Parameters:**
+
+- **graph** : *const [NodeGraph](/docs/api/engine/node-graph) &*
+  The graph.
+
+- **options** : *const [CompileOptions](/docs/api/engine/compile-options) &*
+  Block length.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; CompiledGraph &gt; &gt;* — The compiled graph, or InvalidGraph (structure, or a node of options.running that would have to be prepared again), InvalidParameter (block length) or the error of a node's prepare(), with the node's id in the message.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 234"
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+if (!offline) {
+    std::println(stderr, "{}", offline.error().message);
+    return EXIT_FAILURE;
+}
+const auto t0 = std::chrono::steady_clock::now();
+const auto offlineStats = BlockExecutor(*offline).run();
+const double offlineSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+ok &= expect(offlineStats && offlineStats->samples == static_cast<std::uint64_t>(data.cols()) && (*offline)->allocation_free(),
+             std::format("Offline: {} blocks of 64 samples in {:.3f} s; every node allocation-free per block", offlineStats ? offlineStats->blocks : 0,
+                         offlineSeconds));
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

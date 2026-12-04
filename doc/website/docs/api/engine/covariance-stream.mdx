@@ -29,6 +29,14 @@ for (int start = 0; start < covData.cols(); start += 1000) {
 const Covariance cov = rtCov.covariance().value_or(Covariance());
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- CovarianceStream
+    click Node href "../../engine/node/"
+```
+
 ---
 
 ## Public Methods
@@ -45,6 +53,17 @@ const Covariance cov = rtCov.covariance().value_or(Covariance());
 
 ---
 
+### CovarianceStream(halfLife)
+
+A covariance node that takes the measurement info from its input in `prepare()`.
+
+**Parameters:**
+
+- **halfLife** : *double*
+  Age in seconds at which a sample counts half as much as the newest one; infinite weighs every sample the same.
+
+---
+
 ### update(data)
 
 Adds a block of data.
@@ -53,7 +72,7 @@ A block with a channel count other than the measurement info's or the used chann
 
 **Parameters:**
 
-- **data** : *const Eigen::MatrixXd &*
+- **data** : *Eigen::MatrixXd*
   All channels of the measurement info, or only the used ones, by samples.
 
 ---
@@ -69,6 +88,50 @@ A block with a channel count other than the measurement info's or the used chann
 ### reset()
 
 Forgets every sample.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "covariance_stream", input "in", no output; its rank update still allocates (T14.2).
+
+---
+
+### prepare(inputs, max_samples)
+
+Takes the measurement info from the input if the node has none and allocates the block statistics; forgets every sample.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal with measurement info.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (no measurement info, another channel count).
+
+---
+
+### process(inputs, outputs)
+
+Adds a block, like `update()`, into the statistics `prepare()` allocated.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block of all channels.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch.
 
 ---
 

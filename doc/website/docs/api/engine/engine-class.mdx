@@ -1,0 +1,240 @@
+---
+id: engine-class
+title: "mne::Engine"
+sidebar_label: Engine
+sidebar_position: 40
+---
+
+# Engine
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/engine_api.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/engine_api.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/engine_api.h>`
+
+```cpp
+class mne::Engine
+```
+
+Every frontend (application, tool, control channel, agent gateway) uses one engine.
+
+It holds named data handles, runs commands of the [`OperationRegistry`](/docs/api/engine/operation-registry) on them and records every invocation, so the history can be saved as an MNA graph and replayed by the [`GraphExecutor`](/docs/api/engine/graph-executor). It compiles streaming MNA graphs with the [`NodeRegistry`](/docs/api/engine/node-registry) into graphs that a [`BlockExecutor`](/docs/api/engine/block-executor) runs offline or in real time.
+
+Commands run on the calling thread and return their result (T14.4a); jobs with progress and cancellation, setups (plan, apply) and the event stream follow with T14.4b and TASK 15.
+
+The engine API: named data handles, commands with history, streaming graphs.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// The Engine API: data by name, commands from the operation registry, a history that is an MNA graph
+OperationSchema peakSchema;
+peakSchema.op_type = "ex_evoked_peak";
+peakSchema.input_ports = {{"evoked", PortDataKind::Evoked, true, "Evoked response"}};
+peakSchema.output_ports = {{"peak", PortDataKind::Custom, true, "Largest absolute value"}};
+OperationRegistry::instance().register_op(peakSchema);
+OperationRegistry::instance().register_op_func("ex_evoked_peak", [](const PortValues& inputs, const JSONObject&) -> PortValues {
+    const auto& evoked = std::any_cast<const std::shared_ptr<const Evoked>&>(inputs.at("evoked"));
+    return {{"peak", evoked->data.cwiseAbs().maxCoeff()}};
+});
+const DataHandle response = engine.put("first_event", std::make_shared<const Evoked>(liveAverage->evoked().evoked.front()));
+const auto peak = engine.dispatch({.command = "ex_evoked_peak", .inputs = {{"evoked", response}}, .id = "peak"});
+const JSONObject summary = engine.inspect(response).value_or(JSONObject());
+const PipelineGraph history = engine.history_graph();
+```
+
+---
+
+## Public Methods
+
+### Engine()
+
+An engine on the process-wide operation and node registries.
+
+---
+
+### Engine(operations, nodes)
+
+**Parameters:**
+
+- **operations** : *const [OperationRegistry](/docs/api/engine/operation-registry) &*
+  The commands.
+
+- **nodes** : *const [NodeRegistry](/docs/api/engine/node-registry) &*
+  The node types.
+
+---
+
+### put(name, value)
+
+Holds a value under a name; replaces a value of the same name.
+
+**Parameters:**
+
+- **name** : *std::string*
+  The name.
+
+- **value** : *std::any*
+  The value.
+
+**Returns:**
+
+- *[DataHandle](/docs/api/engine/data-handle)* — Its handle.
+
+---
+
+### get(handle)
+
+**Parameters:**
+
+- **handle** : *const [DataHandle](/docs/api/engine/data-handle) &*
+  A handle.
+
+**Returns:**
+
+- *const std::any ** — The value, or nullptr if the engine holds none of that name.
+
+---
+
+### get_as(handle)
+
+**Parameters:**
+
+- **handle** : *const [DataHandle](/docs/api/engine/data-handle) &*
+  A handle.
+
+**Returns:**
+
+- *const T ** — The value as `T`, or nullptr if there is none or it is no `T`.
+
+---
+
+### release(handle)
+
+**Parameters:**
+
+- **handle** : *const [DataHandle](/docs/api/engine/data-handle) &*
+  A handle.
+
+**Returns:**
+
+- *bool* — Whether a value was released.
+
+---
+
+### handles()
+
+**Returns:**
+
+- *std::vector&lt; [DataHandle](/docs/api/engine/data-handle) &gt;* — The handles in ascending order of their names.
+
+---
+
+### inspect(handle)
+
+Describes a value without its bulk data: its type and, for known types, its shape (channels, samples, sampling rate, rows, columns, the value of a number or text).
+
+**Parameters:**
+
+- **handle** : *const [DataHandle](/docs/api/engine/data-handle) &*
+  A handle.
+
+**Returns:**
+
+- *EngineExpected&lt; [JSONObject](/docs/api/base/json-object) &gt;* — A JSON summary, or UnknownData.
+
+---
+
+### dispatch(invocation)
+
+Runs a command on the calling thread: checks its parameters and inputs against the schema, fills in the defaults, calls the implementation and holds its outputs as "&lt;id&gt;/&lt;port&gt;".
+
+Every successful invocation is recorded in the history.
+
+**Parameters:**
+
+- **invocation** : *const [CommandInvocation](/docs/api/engine/command-invocation) &*
+  Command, parameters, inputs and id.
+
+**Returns:**
+
+- *EngineExpected&lt; [CommandResult](/docs/api/engine/command-result) &gt;* — The output handles, or UnknownType (no such command or no implementation), UnknownData (an input handle), InvalidParameter (a required parameter or input missing) or Failed (the command threw).
+
+---
+
+### history()
+
+**Returns:**
+
+- *const std::vector&lt; [CommandInvocation](/docs/api/engine/command-invocation) &gt; &* — The successful invocations in order, with their ids and the defaults filled in.
+
+---
+
+### history_graph()
+
+**Returns:**
+
+- *[PipelineGraph](/docs/api/mna/pipeline-graph)* — The history as an MNA graph: a batch node per invocation, connected where an invocation read the output of an earlier one; inputs the engine was given become graph inputs named like their handles. `GraphExecutor::execute()` replays it.
+
+---
+
+### compile(graph, options, running)
+
+Compiles a streaming MNA graph with the engine's node types (`GraphExecutor::compile_stream()`).
+
+**Parameters:**
+
+- **graph** : *[PipelineGraph](/docs/api/mna/pipeline-graph)*
+  The graph; its parameter tree is applied to its nodes.
+
+- **options** : *const [CompileOptions](/docs/api/engine/compile-options) &*
+  Block length.
+
+- **running** : *const [CompiledGraph](/docs/api/engine/compiled-graph) **
+  A graph that runs now, whose matching nodes are taken over, or nullptr.
+
+**Returns:**
+
+- *EngineExpected&lt; std::shared_ptr&lt; [CompiledGraph](/docs/api/engine/compiled-graph) &gt; &gt;* — The compiled graph, or why it does not compile.
+
+---
+
+### operations()
+
+**Returns:**
+
+- *const [OperationRegistry](/docs/api/engine/operation-registry) &* — The commands.
+
+---
+
+### nodes()
+
+**Returns:**
+
+- *const [NodeRegistry](/docs/api/engine/node-registry) &* — The node types.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 325"
+Engine engine;
+auto fromDocument = engine.compile(document, {.block_size = 64});
+const std::shared_ptr<EvokedStream> documentAverage = fromDocument ? (*fromDocument)->node_as<EvokedStream>("average") : nullptr;
+ok &= expect(fromDocument && BlockExecutor(*fromDocument).run() && documentAverage && bit_identical(documentAverage->evoked(), offlineAverage->evoked()),
+             "The graph of the MNA document computes the same evoked responses");
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

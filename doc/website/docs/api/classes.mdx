@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Class List
 
-All 641 documented public classes in MNE-CPP, sorted alphabetically.
+All 662 documented public classes in MNE-CPP, sorted alphabetically.
 
 | Class | Library | Header |
 |-------|---------|--------|
@@ -63,6 +63,9 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [BIDSTree](/docs/api/viz/bids-tree) | Visualization Library | `viz/models/bids_tree.h` |
 | [BIDSTSVFile](/docs/api/io/bidstsv-file) | IO Library | `io/bids/bids_tsv_file.h` |
 | [BIDSViewModel](/docs/api/viz-qt/bids-view-model) | Visualization: Qt Backend | `viz/backends/qt/viewers/helpers/bids_view_model.h` |
+| [BlockExecutor](/docs/api/engine/block-executor) | Engine Library | `engine/block_executor.h` |
+| [BlockView](/docs/api/engine/block-view) | Engine Library | `engine/node.h` |
+| [BlockWriteView](/docs/api/engine/block-write-view) | Engine Library | `engine/node.h` |
 | [BrainDataLoader](/docs/api/viz/brain-data-loader) | Visualization Library | `viz/brain/brain_data_loader.h` |
 | [BrainFrameBuilder](/docs/api/viz/brain-frame-builder) | Visualization Library | `viz/gpu/brain_frame.h` |
 | [BrainFrameComposer](/docs/api/viz/brain-frame-composer) | Visualization Library | `viz/brain/brainframecomposer.h` |
@@ -124,10 +127,14 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [Coherency](/docs/api/connectivity/coherency) | Connectivity Library | `connectivity/metrics/coherency.h` |
 | [Color](/docs/api/viz/color) | Visualization Library | `viz/figures/style.h` |
 | [Command](/docs/api/viz/command) | Visualization Library | `viz/figures/display_list.h` |
+| [CommandInvocation](/docs/api/engine/command-invocation) | Engine Library | `engine/engine_api.h` |
 | [CommandLineOption](/docs/api/base/command-line-option) | Base Library | `base/command_line.h` |
 | [CommandLineParser](/docs/api/base/command-line-parser) | Base Library | `base/command_line.h` |
+| [CommandResult](/docs/api/engine/command-result) | Engine Library | `engine/engine_api.h` |
 | [Compensation](/docs/api/core/compensation) | Core Library | `core/compensation.h` |
 | [CompensatorPanel](/docs/api/viz/compensator-panel) | Visualization Library | `viz/panels/compensator_panel.h` |
+| [CompiledGraph](/docs/api/engine/compiled-graph) | Engine Library | `engine/compiled_graph.h` |
+| [CompileOptions](/docs/api/engine/compile-options) | Engine Library | `engine/compiled_graph.h` |
 | [ComplexInt16](/docs/api/acq/complex-int16) | Acquisition Library | `acq/sample_format.h` |
 | [ConductorModel](/docs/api/fwd/conductor-model) | Forward Library | `fwd/bem/conductor_model.h` |
 | [ConnectivityData](/docs/api/connectivity/connectivity-data) | Connectivity Library | `connectivity/connectivity_data.h` |
@@ -150,6 +157,7 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [CrossCorrelation](/docs/api/connectivity/cross-correlation) | Connectivity Library | `connectivity/metrics/cross_correlation.h` |
 | [CrossSpectralDensity](/docs/api/dsp/cross-spectral-density) | DSP Library | `dsp/tfr/cross_spectral_density.h` |
 | [CSP](/docs/api/ml/csp) | Machine Learning Library | `ml/decoding/csp.h` |
+| [DataHandle](/docs/api/engine/data-handle) | Engine Library | `engine/engine_api.h` |
 | [DebiasedSquaredWeightedPhaseLagIndex](/docs/api/connectivity/debiased-squared-weighted-phase-lag-index) | Connectivity Library | `connectivity/metrics/debiased_squared_weighted_phase_lag_index.h` |
 | [DerivationRule](/docs/api/channels/derivation-rule) | Channels Library | `channels/channel_derivation.h` |
 | [DeviceBackend](/docs/api/acq/device-backend) | Acquisition Library | `acq/device_backend.h` |
@@ -198,6 +206,8 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [ElectrodeImpedance](/docs/api/acq/electrode-impedance) | Acquisition Library | `acq/device_backend.h` |
 | [ElectrodeObject](/docs/api/viz/electrode-object) | Visualization Library | `viz/brain/electrodeobject.h` |
 | [EllipseShape](/docs/api/viz/ellipse-shape) | Visualization Library | `viz/figures/display_list.h` |
+| [Engine](/docs/api/engine/engine-class) | Engine Library | `engine/engine_api.h` |
+| [EngineError](/docs/api/engine/engine-error) | Engine Library | `engine/engine_error.h` |
 | [EOGEventParams](/docs/api/dsp/eog-event-params) | DSP Library | `dsp/artifacts/artifact_detector.h` |
 | [EOGRegression](/docs/api/dsp/eog-regression) | DSP Library | `dsp/artifacts/eog_regression.h` |
 | [EpochData](/docs/api/core/epoch-data) | Core Library | `core/epochs.h` |
@@ -244,6 +254,7 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [FilterResponseFigure](/docs/api/viz/filter-response-figure) | Visualization Library | `viz/figures/filter_response_figure.h` |
 | [FilterResponsePlot](/docs/api/viz/filter-response-plot) | Visualization Library | `viz/figures/filter_response_plot.h` |
 | [FilterSettingsPanel](/docs/api/viz/filter-settings-panel) | Visualization Library | `viz/panels/filter_settings_panel.h` |
+| [FilterStream](/docs/api/engine/filter-stream) | Engine Library | `engine/nodes/filter_stream.h` |
 | [FineCalibration](/docs/api/dsp/fine-calibration) | DSP Library | `dsp/sss/fine_calibration.h` |
 | [FineCalibrationEntry](/docs/api/dsp/fine-calibration-entry) | DSP Library | `dsp/sss/fine_calibration.h` |
 | [FIRFilter](/docs/api/dsp/fir-filter) | DSP Library | `dsp/filter/fir_filter.h` |
@@ -397,6 +408,10 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [NetworkStyle](/docs/api/connectivity/network-style) | Connectivity Library | `connectivity/network/connectivity_network.h` |
 | [NetworkTreeItem](/docs/api/viz-qt/network-tree-item) | Visualization: Qt Backend | `viz/backends/qt/3d/model/items/networktreeitem.h` |
 | [NIfTIReader](/docs/api/mri/n-if-ti-reader) | MRI Library | `mri/nifti_reader.h` |
+| [Node](/docs/api/engine/node) | Engine Library | `engine/node.h` |
+| [NodeGraph](/docs/api/engine/node-graph) | Engine Library | `engine/compiled_graph.h` |
+| [NodeRegistry](/docs/api/engine/node-registry) | Engine Library | `engine/node_registry.h` |
+| [NodeSpec](/docs/api/engine/node-spec) | Engine Library | `engine/node.h` |
 | [NoisePSDStream](/docs/api/engine/noise-psd-stream) | Engine Library | `engine/nodes/noise_psd_stream.h` |
 | [Numerics](/docs/api/math/numerics) | Math Library | `math/numerics.h` |
 | [ONNXModel](/docs/api/ml-onnx/onnx-model) | Machine Learning: ONNX Backend | `ml/backends/onnx/onnx_model.h` |
@@ -471,6 +486,7 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [RayHit](/docs/api/viz-qt/ray-hit) | Visualization: Qt Backend | `viz/backends/qt/3d/input/raypicker.h` |
 | [RayPicker](/docs/api/viz-qt/ray-picker) | Visualization: Qt Backend | `viz/backends/qt/3d/input/raypicker.h` |
 | [Recording](/docs/api/mna/recording) | MNA Library | `mna/recording.h` |
+| [RecordingSource](/docs/api/engine/recording-source) | Engine Library | `engine/nodes/recording_source.h` |
 | [Rect](/docs/api/viz/rect) | Visualization Library | `viz/figures/geometry.h` |
 | [RectShape](/docs/api/viz/rect-shape) | Visualization Library | `viz/figures/display_list.h` |
 | [RegistryLoader](/docs/api/engine/registry-loader) | Engine Library | `engine/registry_loader.h` |
@@ -486,6 +502,8 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [RGB](/docs/api/base/rgb) | Base Library | `base/raster_image.h` |
 | [RhiFrameRenderer](/docs/api/viz-qt/rhi-frame-renderer) | Visualization: Qt Backend | `viz/backends/qt/plots/helpers/rhiframerenderer.h` |
 | [RingMemoryLocation](/docs/api/acq/ring-memory-location) | Acquisition Library | `acq/ring_memory_location.h` |
+| [RunOptions](/docs/api/engine/run-options) | Engine Library | `engine/block_executor.h` |
+| [RunStats](/docs/api/engine/run-stats) | Engine Library | `engine/block_executor.h` |
 | [SampleBitField](/docs/api/acq/sample-bit-field) | Acquisition Library | `acq/stream_info.h` |
 | [SampleBlock](/docs/api/acq/sample-block) | Acquisition Library | `acq/sample_block.h` |
 | [SampleBlockBase](/docs/api/acq/sample-block-base) | Acquisition Library | `acq/sample_block.h` |
@@ -526,6 +544,7 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [SettingsStore](/docs/api/viz/settings-store) | Visualization Library | `viz/host/settings_store.h` |
 | [SHA256](/docs/api/base/sha256) | Base Library | `base/sha256.h` |
 | [ShrunkCovariance](/docs/api/stats/shrunk-covariance) | Statistics Library | `stats/covariance_estimator.h` |
+| [SignalInfo](/docs/api/engine/signal-info) | Engine Library | `engine/node.h` |
 | [SimplexAlgorithm](/docs/api/math/simplex-algorithm) | Math Library | `math/simplex_algorithm.h` |
 | [Simulate](/docs/api/dsp/simulate) | DSP Library | `dsp/simulate.h` |
 | [SimulateSTCParams](/docs/api/dsp/simulate-stc-params) | DSP Library | `dsp/simulate.h` |
@@ -545,6 +564,7 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [SourceEstimateStream](/docs/api/engine/source-estimate-stream) | Engine Library | `engine/nodes/source_estimate_stream.h` |
 | [SourceInterpolationMatrixWorker](/docs/api/viz/source-interpolation-matrix-worker) | Visualization Library | `viz/brain/streams/source_interpolation_matrix_worker.h` |
 | [SourceMorph](/docs/api/inv/source-morph) | Inverse Library | `inv/morph/source_morph.h` |
+| [SourceNode](/docs/api/engine/source-node) | Engine Library | `engine/node.h` |
 | [SourcePatch](/docs/api/fwd/source-patch) | Forward Library | `fwd/source_space/source_patch.h` |
 | [SourceSpace](/docs/api/fwd/source-space) | Forward Library | `fwd/source_space/source_space.h` |
 | [SourceSpaceHemisphere](/docs/api/fwd/source-space-hemisphere) | Forward Library | `fwd/source_space/source_space_hemisphere.h` |
@@ -580,6 +600,7 @@ All 641 documented public classes in MNE-CPP, sorted alphabetically.
 | [StreamReaderStats](/docs/api/acq/stream-reader-stats) | Acquisition Library | `acq/stream_reader.h` |
 | [StreamReadResult](/docs/api/acq/stream-read-result) | Acquisition Library | `acq/stream_reader.h` |
 | [StreamSegmentation](/docs/api/acq/stream-segmentation) | Acquisition Library | `acq/stream_info.h` |
+| [StreamSource](/docs/api/engine/stream-source) | Engine Library | `engine/nodes/stream_source.h` |
 | [StreamTimebase](/docs/api/acq/stream-timebase) | Acquisition Library | `acq/stream_timebase.h` |
 | [StreamWriter](/docs/api/acq/stream-writer) | Acquisition Library | `acq/sample_stream.h` |
 | [StridedMatrixRef](/docs/api/acq/strided-matrix-ref) | Acquisition Library | `acq/sample_convert.h` |

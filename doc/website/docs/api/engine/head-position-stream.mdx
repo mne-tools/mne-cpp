@@ -34,6 +34,14 @@ for (Index start = 0; start < hpiData.cols(); start += 100) {
 }
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- HeadPositionStream
+    click Node href "../../engine/node/"
+```
+
 ---
 
 ## Public Methods
@@ -153,6 +161,50 @@ Takes over changed bad channels of the measurement info.
 ### reset()
 
 Forgets the buffered samples and starts the next fit without a head position.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "head_position_stream", input "in", no output; allocates per block (T14.2 to come).
+
+---
+
+### prepare(inputs, max_samples)
+
+Checks that the input has the channels of the measurement info.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input, another channel count).
+
+---
+
+### process(inputs, outputs)
+
+Adds the block with `update()`; the head position is read with `head_transform()`.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch / Failed.
 
 ---
 

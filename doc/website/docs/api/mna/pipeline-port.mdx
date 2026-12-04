@@ -99,6 +99,23 @@ graph.connect("scale", "out", "shift", "in");
 
 ## Used in examples
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 170"
+PipelinePort stream_port(std::string name, PortDirection direction, std::string from = {}, std::string fromPort = {})
+{
+    PipelinePort port;
+    port.name = std::move(name);
+    port.direction = direction;
+    port.data_kind = PortDataKind::RealTimeStream;
+    port.source_node_id = std::move(from);
+    port.source_port_name = std::move(fromPort);
+    return port;
+}
+````
+
 ### [ex_mna](../../examples/viz/ex_mna.mdx)
 
 MNA library: register operations, build and run a graph, bind parameters and save a project.

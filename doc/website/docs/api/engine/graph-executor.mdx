@@ -21,7 +21,9 @@ Executes a computational graph by traversing nodes in topological order and invo
 
 Results are stored as "nodeId::portName"; graph inputs as "graph::portName". Checks and parameter bindings see the scalar values among them (numbers, booleans, text); \{\{name\}\} placeholders in IPC arguments and scripts are replaced by the text of a node input or attribute.
 
-Stateless batch and stream-mode runner for an [`PipelineGraph`](/docs/api/mna/pipeline-graph).
+Batch nodes run whole-recording operations once; a streaming graph is compiled into a [`CompiledGraph`](/docs/api/engine/compiled-graph) by `compile_stream()` and run block by block by the [`BlockExecutor`](/docs/api/engine/block-executor).
+
+Stateless batch runner for an [`PipelineGraph`](/docs/api/mna/pipeline-graph) and compiler of streaming ones.
 
 ```cpp title="src/examples/ex_mna/main.cpp"
 GraphExecutor::Context ctx = GraphExecutor::execute(graph);
@@ -112,34 +114,29 @@ Executes a single node.
 
 ---
 
-### start_stream(graph, factory)
+### compile_stream(graph, options, running, registry)
 
-Starts stream-mode execution: validates the graph, sorts it, applies the parameter tree and creates a live plugin per node.
+Compiles a streaming graph for the [`BlockExecutor`](/docs/api/engine/block-executor): checks its structure (`PipelineGraph::validate()`), applies the parameter tree and builds one node per pipeline node with `registry` (`NodeRegistry::instantiate()`).
 
-Wiring the plugins together is up to the host application.
+Nodes of `running` with the same id, op type and attributes are taken over with their state, so the result can be swapped in while `running` runs (`BlockExecutor::swap()`).
 
 **Parameters:**
 
 - **graph** : *[PipelineGraph](/docs/api/mna/pipeline-graph) &*
-  The pipeline graph.
+  The pipeline graph; its nodes get the attributes of the parameter tree.
 
-- **factory** : *const PluginFactory &*
-  Creates the live plugin of an op type.
+- **options** : *const [CompileOptions](/docs/api/engine/compile-options) &*
+  Block length.
+
+- **running** : *const [CompiledGraph](/docs/api/engine/compiled-graph) **
+  The graph that runs now, or nullptr.
+
+- **registry** : *const [NodeRegistry](/docs/api/engine/node-registry) &*
+  The node types.
 
 **Returns:**
 
-- *StreamContext* — The stream context; running tells whether startup succeeded.
-
----
-
-### stop_stream(context)
-
-Stops a running stream, releasing the plugins in reverse topological order.
-
-**Parameters:**
-
-- **context** : *StreamContext &*
-  The stream context.
+- *EngineExpected&lt; std::shared_ptr&lt; [CompiledGraph](/docs/api/engine/compiled-graph) &gt; &gt;* — The compiled graph, or InvalidGraph with the problems found, or the error of a node.
 
 ---
 

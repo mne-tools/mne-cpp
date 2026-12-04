@@ -236,6 +236,23 @@ ok &= expect(parsed && parser.is_set("proj") && repeats == 5 && parser.positiona
              "CommandLineParser read the options and the file");
 ````
 
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 189"
+CommandLineParser parser("Runs one replay -> filter -> average graph offline and in real time.");
+parser.add_option({{"data"}, "MNE-CPP test data <dir>.", "dir", (executable_dir() / ".." / "resources" / "data" / "mne-cpp-test-data").string()});
+parser.add_option({{"speed"}, "Pace of the real-time replay relative to the recording.", "factor", "10"});
+if (!parser.parse(argc, argv)) {
+    std::println(stderr, "{}", parser.error_text());
+    return EXIT_FAILURE;
+}
+const std::string path = (std::filesystem::path(parser.value("data")) / "MEG" / "sample" / "sample_audvis_trunc_raw.fif").string();
+const std::string speed = parser.value("speed");
+bool ok = true;
+````
+
 ## Authors of this file
 
 - Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

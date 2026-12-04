@@ -1,0 +1,65 @@
+---
+id: run-options
+title: "mne::RunOptions"
+sidebar_label: RunOptions
+sidebar_position: 53
+---
+
+# RunOptions
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/block_executor.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/block_executor.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/block_executor.h>`
+
+```cpp
+struct mne::RunOptions
+```
+
+How long `BlockExecutor::run()` runs and waits.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// Real time: the same nodes on an acquisition stream, here a fiff:// replay paced by mne_acq
+auto replay = StreamSource::open(std::format("fiff://{}?realtime=1&speed={}", path, speed));
+if (!replay) {
+    std::println(stderr, "{}", replay.error().message);
+    return EXIT_FAILURE;
+}
+auto filter = make_filter();
+auto liveAverage = make_average();
+auto live = CompiledGraph::compile(make_graph(*replay, filter, liveAverage), {.block_size = 64});
+if (!live) {
+    std::println(stderr, "{}", live.error().message);
+    return EXIT_FAILURE;
+}
+BlockExecutor executor(*live);
+EngineExpected<RunStats> liveStats;
+std::thread runner([&] { liveStats = executor.run({.timeout = 2s}); }); // the real-time thread
+
+// While it runs, a second graph with a node of its own is compiled here and swapped in between two blocks;
+// it shares the source, the filter and the averaging, which carry their state over
+while (executor.stats().blocks < 20) {
+    std::this_thread::sleep_for(1ms);
+}
+auto meter = std::make_shared<PeakMeter>();
+NodeGraph metered = make_graph(*replay, filter, liveAverage);
+metered.add("meter", meter).connect("filter", "meter");
+auto next = CompiledGraph::compile(metered, {.block_size = 64, .running = live->get()});
+const std::uint64_t requestedAt = executor.stats().next_sample;
+const auto swapped = next ? executor.swap(*next) : EngineExpected<void>(std::unexpected(next.error()));
+runner.join();
+```
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

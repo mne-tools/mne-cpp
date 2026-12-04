@@ -1,0 +1,199 @@
+---
+id: node-graph
+title: "mne::NodeGraph"
+sidebar_label: NodeGraph
+sidebar_position: 49
+---
+
+# NodeGraph
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/compiled_graph.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/compiled_graph.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/compiled_graph.h>`
+
+```cpp
+class mne::NodeGraph
+```
+
+Nodes by id and the connections between their ports.
+
+Building it checks nothing; `CompiledGraph::compile()` does.
+
+A graph of nodes, built in code or by `NodeRegistry::instantiate()` from an MNA [`PipelineGraph`](/docs/api/mna/pipeline-graph).
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// replay -> causal band-pass 1-40 Hz -> moving average of every event code, 100 ms before to 500 ms after the onset
+const auto make_filter = [] {
+    return std::make_shared<FilterStream>(FilterStream::Settings{.type = IIRFilter::BandPass, .order = 4, .l_freq = 1.0, .h_freq = 40.0});
+};
+const auto make_average = [&] {
+    return std::make_shared<EvokedStream>(EvokedStream::Settings{.pre_stim = static_cast<int>(std::lround(0.1 * sfreq)),
+                                                                 .post_stim = static_cast<int>(std::lround(0.5 * sfreq)),
+                                                                 .trigger_channel = trigger,
+                                                                 .averages = 1000,
+                                                                 .baseline = std::pair(-0.1f, 0.0f),
+                                                                 .event_codes = codes});
+};
+const auto make_graph = [](std::shared_ptr<SourceNode> source, std::shared_ptr<FilterStream> filter, std::shared_ptr<EvokedStream> average) {
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+
+// Offline: the file read block by block as fast as the nodes compute
+auto offlineAverage = make_average();
+auto offline = CompiledGraph::compile(make_graph(*RecordingSource::open(path), make_filter(), offlineAverage), {.block_size = 64});
+```
+
+---
+
+## Public Methods
+
+### add(id, node, attributes, type)
+
+Adds a node.
+
+**Parameters:**
+
+- **id** : *std::string*
+  Unique id of the node in this graph.
+
+- **node** : *std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt;*
+  The node; it may be shared with a running graph, whose state it then carries over.
+
+- **attributes** : *[JSONObject](/docs/api/base/json-object)*
+  The attributes the node was created from, if it came from the [`NodeRegistry`](/docs/api/engine/node-registry).
+
+- **type** : *std::string*
+  The [`NodeRegistry`](/docs/api/engine/node-registry) type it was created as, if it came from the [`NodeRegistry`](/docs/api/engine/node-registry).
+
+**Returns:**
+
+- *[NodeGraph](/docs/api/engine/node-graph) &* — The graph, to chain further calls.
+
+---
+
+### connect(from, output, to, input)
+
+Connects an output port of one node to an input port of another.
+
+**Parameters:**
+
+- **from** : *std::string_view*
+  Id of the node that writes.
+
+- **output** : *std::string_view*
+  Its output port; empty for its only output.
+
+- **to** : *std::string_view*
+  Id of the node that reads.
+
+- **input** : *std::string_view*
+  Its input port; empty for its only input.
+
+**Returns:**
+
+- *[NodeGraph](/docs/api/engine/node-graph) &* — The graph, to chain further calls.
+
+---
+
+### connect(from, to)
+
+Connects the only output of one node to the only input of another.
+
+**Parameters:**
+
+- **from** : *std::string_view*
+  Id of the node that writes.
+
+- **to** : *std::string_view*
+  Id of the node that reads.
+
+**Returns:**
+
+- *[NodeGraph](/docs/api/engine/node-graph) &* — The graph, to chain further calls.
+
+---
+
+### ids()
+
+**Returns:**
+
+- *StringList* — The ids in the order the nodes were added.
+
+---
+
+### node(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::shared_ptr&lt; [Node](/docs/api/engine/node) &gt;* — The node, or nullptr if there is none.
+
+---
+
+### attributes(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *const [JSONObject](/docs/api/base/json-object) &* — The attributes it was added with; empty if there is none.
+
+---
+
+### type(id)
+
+**Parameters:**
+
+- **id** : *std::string_view*
+  A node id.
+
+**Returns:**
+
+- *std::string* — The [`NodeRegistry`](/docs/api/engine/node-registry) type it was added with; empty if there is none.
+
+---
+
+### edges()
+
+**Returns:**
+
+- *const std::vector&lt; Edge &gt; &* — The connections in the order they were made.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 228"
+    NodeGraph graph;
+    graph.add("source", std::move(source)).add("filter", std::move(filter)).add("average", std::move(average));
+    graph.connect("source", "filter").connect("filter", "average");
+    return graph;
+};
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

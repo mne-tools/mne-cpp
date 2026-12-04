@@ -1,0 +1,210 @@
+---
+id: node
+title: "mne::Node"
+sidebar_label: Node
+sidebar_position: 45
+---
+
+# Node
+
+**Namespace:** `mne` &nbsp;·&nbsp; **Library:** Engine Library &nbsp;·&nbsp; **Source:** [`engine/node.h`](https://github.com/mne-tools/mne-cpp/blob/staging/src/libs/mne/engine/node.h)
+
+`#include <mne/engine/engine.h>`
+
+Minimal include: `#include <mne/engine/node.h>`
+
+```cpp
+class mne::Node
+```
+
+One node of a graph.
+
+Implementations allocate only in `prepare()`; `process()` runs on the real-time thread.
+
+A node instance belongs to one compiled graph at a time, except while a graph is swapped: a node that the new graph shares with the old one carries its state over. The engine calls `prepare()` once per node and graph, then `process()` per block, all on one thread; a node's own accessors for its results (evoked(), covariance(), ...) are read on that thread or while the graph does not run.
+
+The node interface: `prepare()` allocates, `process()` runs per block without allocating.
+
+```cpp title="src/examples/ex_engine/main.cpp"
+// A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place
+// that may allocate; process() runs once per block on the real-time thread, allocates nothing and returns its
+// errors as values.
+class PeakMeter : public Node
+{
+public:
+    NodeSpec spec() const override
+    {
+        return {.type = "peak_meter", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
+    }
+
+    EngineExpected<std::vector<SignalInfo>> prepare(std::span<const SignalInfo> inputs, Eigen::Index /*max_samples*/) override
+    {
+        if (inputs.size() != 1) {
+            return engine_error(EngineErrorCode::ShapeMismatch, "a peak meter has one input");
+        }
+        reset();
+        return std::vector<SignalInfo>{}; // a sink: no outputs
+    }
+
+    BlockResult process(std::span<const BlockView> inputs, std::span<const BlockWriteView> /*outputs*/) noexcept MNE_NONBLOCKING override
+    {
+        if (inputs.size() != 1) {
+            return std::unexpected(EngineErrorCode::ShapeMismatch);
+        }
+        if (blocks == 0) {
+            first_sample = inputs.front().first_sample();
+        }
+        peak = std::max(peak, inputs.front().data().cwiseAbs().maxCoeff());
+        ++blocks;
+        return {};
+    }
+
+    void reset() noexcept override
+    {
+        blocks = 0;
+        peak = 0.0;
+    }
+
+    std::uint64_t blocks = 0;       // blocks seen
+    std::uint64_t first_sample = 0; // first sample of the first block
+    double peak = 0.0;              // largest absolute value
+};
+```
+
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- ConnectivityStream
+    click ConnectivityStream href "../../engine/connectivity-stream/"
+    Node <|-- CovarianceStream
+    click CovarianceStream href "../../engine/covariance-stream/"
+    Node <|-- EvokedStream
+    click EvokedStream href "../../engine/evoked-stream/"
+    Node <|-- FilterStream
+    click FilterStream href "../../engine/filter-stream/"
+    Node <|-- HeadPositionStream
+    click HeadPositionStream href "../../engine/head-position-stream/"
+    Node <|-- NoisePSDStream
+    click NoisePSDStream href "../../engine/noise-psd-stream/"
+    Node <|-- SourceEstimateStream
+    click SourceEstimateStream href "../../engine/source-estimate-stream/"
+    Node <|-- SourceNode
+    click SourceNode href "../../engine/source-node/"
+```
+
+---
+
+## Public Methods
+
+### ~Node()
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — The node's type, ports, delay and real-time status; control path.
+
+---
+
+### prepare(inputs, max_samples)
+
+Configures the node for its inputs and allocates everything `process()` needs.
+
+Called before the first block and again when the inputs change; it may reset the node's state.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal per input port, in the order of `spec()`.inputs.
+
+- **max_samples** : *Eigen::Index*
+  Most samples a block will have.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — One signal per output port, or why the node cannot process these inputs.
+
+---
+
+### process(inputs, outputs)
+
+Processes one block: reads the inputs, writes every output and updates the node's state.
+
+Allocates nothing, takes no lock and never blocks.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One view per input port, all with the same samples and first sample.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One view per output port, with the samples of the inputs (sources: of the acquired block).
+
+**Returns:**
+
+- *BlockResult* — Nothing, or the code of what went wrong; the engine then zeroes the outputs and counts the error.
+
+---
+
+### reset()
+
+Clears the state, so the next block starts a new stream; keeps what `prepare()` allocated and allocates nothing.
+
+---
+
+### prepared_inputs()
+
+**Returns:**
+
+- *const std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &* — The inputs of the last `prepare()` through a compiled graph; empty before.
+
+---
+
+### prepared_outputs()
+
+**Returns:**
+
+- *const std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &* — The outputs that `prepare()` returned for `prepared_inputs()`.
+
+---
+
+### prepared_samples()
+
+**Returns:**
+
+- *Eigen::Index* — The block length of the last `prepare()` through a compiled graph; 0 before.
+
+---
+
+## Example
+
+- Start here: [ex_engine](../../examples/engine/ex_engine.mdx) — The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+- Full source: [`src/examples/ex_engine/main.cpp`](https://github.com/mne-tools/mne-cpp/tree/staging/src/examples/ex_engine/main.cpp)
+- Build target: `ex_engine` (runs under CTest)
+- Data: [mne-cpp-test-data](https://github.com/mne-tools/mne-cpp-test-data)
+
+## Used in examples
+
+### [ex_engine](../../examples/engine/ex_engine.mdx)
+
+The engine: one replay -&gt; filter -&gt; average graph, offline and in real time, swapped while it runs.
+
+````cpp title="src/examples/ex_engine/main.cpp, line 81"
+// A node of one's own: the largest absolute value of its input and the blocks it saw. prepare() is the only place
+// that may allocate; process() runs once per block on the real-time thread, allocates nothing and returns its
+// errors as values.
+class PeakMeter : public Node
+{
+public:
+    NodeSpec spec() const override
+    {
+        return {.type = "peak_meter", .inputs = {"in"}, .outputs = {}, .delay = 0, .allocation_free = true};
+    }
+````
+
+## Authors of this file
+
+- Christoph Dinh &lt;christoph.dinh@mne-cpp.org&gt;

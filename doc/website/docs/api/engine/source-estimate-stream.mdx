@@ -36,6 +36,14 @@ for (Index start = 0; start + 600 <= rawData.cols(); start += 600) { // 1 s bloc
 }
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- SourceEstimateStream
+    click Node href "../../engine/node/"
+```
+
 ---
 
 ## Public Methods
@@ -129,6 +137,56 @@ Rebuilds the operator for a new noise covariance.
 **Returns:**
 
 - *Eigen::VectorXd* — The diagonal of the source covariance, depth and orientation priors scaled like `mne::InverseOperator::source_cov`; empty before an operator was built.
+
+---
+
+### reset()
+
+Keeps the operator; the estimate has no state between blocks.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "source_estimate_stream", input "in", output "out"; allocates per block (T14.2 to come).
+
+---
+
+### prepare(inputs, max_samples)
+
+Checks that the operator is ready (`update()` had a noise covariance) and that the input has the channels of the measurement info.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — The source signal (one row per estimated source), or NotReady (no noise covariance yet) or ShapeMismatch.
+
+---
+
+### process(inputs, outputs)
+
+Applies the operator to the block with `apply()`.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  One block of the estimated sources.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch / Failed.
 
 ---
 

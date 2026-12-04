@@ -31,6 +31,14 @@ for (const MatrixXd& trial : trials) {
 }
 ```
 
+### Inheritance
+
+```mermaid
+classDiagram
+    Node <|-- ConnectivityStream
+    click Node href "../../engine/node/"
+```
+
 ---
 
 ## Public Methods
@@ -92,6 +100,50 @@ A trial of another size than those in the window starts the window over.
 ### reset()
 
 Forgets every trial.
+
+---
+
+### spec()
+
+**Returns:**
+
+- *[NodeSpec](/docs/api/engine/node-spec)* — Type "connectivity_stream", input "in", no output; allocates per block (T14.2 to come).
+
+---
+
+### prepare(inputs, max_samples)
+
+Checks the input; the trials keep their shape from the first block on.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [SignalInfo](/docs/api/engine/signal-info) &gt;*
+  One signal.
+
+- **max_samples** : *Eigen::Index*
+  Most samples per block.
+
+**Returns:**
+
+- *EngineExpected&lt; std::vector&lt; [SignalInfo](/docs/api/engine/signal-info) &gt; &gt;* — No outputs, or ShapeMismatch (not one input).
+
+---
+
+### process(inputs, outputs)
+
+Adds the block as one trial with `update()`; the networks are read with `networks()`.
+
+**Parameters:**
+
+- **inputs** : *std::span&lt; const [BlockView](/docs/api/engine/block-view) &gt;*
+  One block.
+
+- **outputs** : *std::span&lt; const [BlockWriteView](/docs/api/engine/block-write-view) &gt;*
+  None.
+
+**Returns:**
+
+- *BlockResult* — Nothing, or NotPrepared / ShapeMismatch / Failed.
 
 ---
 
