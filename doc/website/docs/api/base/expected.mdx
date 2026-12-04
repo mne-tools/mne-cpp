@@ -47,7 +47,7 @@ classDiagram
 
 **Returns:**
 
-- *decltype(auto)* — The value; throws the [`Error`](/docs/api/base/error), rather than std::bad_expected_access, if there is none.
+- *decltype(auto)* — The value; throws the [`Error`](/docs/api/base/error), rather than std::bad_expected_access, if there is none. Without exceptions it logs the [`Error`](/docs/api/base/error)'s message as critical and aborts.
 
 ---
 
@@ -55,7 +55,7 @@ classDiagram
 
 **Returns:**
 
-- *decltype(auto)* — The value; throws the [`Error`](/docs/api/base/error), rather than std::bad_expected_access, if there is none.
+- *decltype(auto)* — The value; throws the [`Error`](/docs/api/base/error), rather than std::bad_expected_access, if there is none. Without exceptions it logs the [`Error`](/docs/api/base/error)'s message as critical and aborts.
 
 ---
 
@@ -63,7 +63,7 @@ classDiagram
 
 **Returns:**
 
-- *decltype(auto)* — The value; throws the [`Error`](/docs/api/base/error), rather than std::bad_expected_access, if there is none.
+- *decltype(auto)* — The value; throws the [`Error`](/docs/api/base/error), rather than std::bad_expected_access, if there is none. Without exceptions it logs the [`Error`](/docs/api/base/error)'s message as critical and aborts.
 
 ---
 
@@ -79,7 +79,7 @@ classDiagram
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 273"
+````cpp title="src/examples/ex_base/main.cpp, line 281"
 // Qt:   QXmlStreamReader xml(&file);
 //       while (!xml.atEnd()) if (xml.readNext() == QXmlStreamReader::StartElement && xml.name() == u"sensor") ...
 const Expected<XMLElement> layout = parse_xml(R"(<sensors><sensor id="1"><name>Fp1</name><x>-27.5</x></sensor></sensors>)");

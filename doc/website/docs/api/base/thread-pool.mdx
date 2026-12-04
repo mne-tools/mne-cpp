@@ -17,14 +17,27 @@ Minimal include: `#include <mne/base/thread_pool.h>`
 class mne::ThreadPool
 ```
 
-Runs tasks on a fixed set of worker threads.
+Runs tasks and parallel loops on a fixed set of persistent worker threads.
 
-`parallel_for()` and `parallel_map()` block until done, and the calling thread works through the range too, so they may be nested or called from a task of the same pool without deadlocking.
+The workers are started once, in the constructor. A parallel loop (`parallel_for()`, `parallel_for_partitions()`, `parallel_map()`) blocks until done, and the calling thread works through the range too, so loops may be nested or called from a task of the same pool without deadlocking.
+
+**Real time.** After the first loop, `parallel_for()` and `parallel_for_partitions()` allocate no memory and take no lock: the loop is described in one of a fixed number of pre-allocated slots and distributed through atomics. Idle workers spin for `spin_duration()` and then sleep on an atomic wait (a futex on Linux, a ulock on macOS, WaitOnAddress on Windows); waking them costs one system call only if a worker sleeps. Workers can be pinned to cores (`pin_worker()`, `pin_workers()`). `submit()` and `parallel_map()` allocate, so they are for offline work.
+
+**Scheduling.** `Schedule::Guided` hands out shrinking chunks, so uneven work and cores of unequal speed finish together; it suits offline analysis. `Schedule::Fixed` and `parallel_for_partitions()` split the range into contiguous partitions whose bounds depend only on the range and the number of partitions; with a fixed number of partitions and partial results combined in partition order, a reduction is bit-identical for every number of threads.
+
+**Errors.** The pool uses no exceptions and builds with -fno-exceptions. A loop body must not throw: like the function of a std::thread, a body that throws calls std::terminate. A task given to `submit()` may throw when exceptions are enabled; the future rethrows it.
 
 ```cpp title="src/examples/ex_base/main.cpp"
 const std::vector<int> channels = {0, 1, 2, 3};
 const std::vector<double> power = ThreadPool::global().parallel_map(channels, [](int ch) { return 0.5 * ch; }); // in order
 auto background = ThreadPool::global().submit([] { return 42; });
+// A sum over fixed partitions, combined in partition order: the same bits on any number of threads
+const std::vector<double> trace(10000, 0.25);
+std::vector<double> partial(8);
+ThreadPool::global().parallel_for_partitions(0, trace.size(), partial.size(), [&](std::size_t p, std::size_t first, std::size_t last) {
+    partial[p] = std::accumulate(trace.begin() + static_cast<std::ptrdiff_t>(first), trace.begin() + static_cast<std::ptrdiff_t>(last), 0.0);
+});
+const double total = std::accumulate(partial.begin(), partial.end(), 0.0);
 ```
 
 ---
@@ -68,13 +81,71 @@ Runs the tasks still queued, then joins the workers.
 
 **Returns:**
 
-- *std::size_t* — The number of tasks that are queued or running; 0 once the pool is idle.
+- *std::size_t* — The number of submitted tasks that are queued or running; 0 once the pool is idle.
+
+---
+
+### pin_worker(worker, core)
+
+Pins a worker to a core.
+
+Best effort: on Linux the worker runs only on `core` (pthread_setaffinity_np), on Windows likewise (SetThreadAffinityMask, cores below 64). macOS has no core affinity; the worker gets an affinity tag (a hint to share caches with workers of the same tag) where the kernel supports it, which Apple silicon does not. Other platforms do nothing.
+
+**Parameters:**
+
+- **worker** : *std::size_t*
+  Index of the worker, below `thread_count()`.
+
+- **core** : *std::size_t*
+  Index of the logical core.
+
+**Returns:**
+
+- *bool* — Whether the operating system accepted the request.
+
+---
+
+### pin_workers(first_core)
+
+Pins worker i to core `first_core` + i, see `pin_worker()`.
+
+**Parameters:**
+
+- **first_core** : *std::size_t*
+  Core of the first worker.
+
+**Returns:**
+
+- *std::size_t* — The number of workers pinned.
+
+---
+
+### set_spin_duration(spin)
+
+Sets how long an idle worker, and a caller waiting for the end of a loop, spin before they sleep.
+
+Longer spinning wakes faster for loops in quick succession (a real-time block every few milliseconds) at the cost of busy cores; 0 sleeps at once.
+
+**Parameters:**
+
+- **spin** : *std::chrono::microseconds*
+  The spin duration; 50 microseconds by default.
+
+---
+
+### spin_duration()
+
+**Returns:**
+
+- *std::chrono::microseconds* — How long idle threads spin before they sleep.
 
 ---
 
 ### submit(task)
 
 Queues `task`.
+
+Allocates and locks; for offline work.
 
 **Parameters:**
 
@@ -87,9 +158,11 @@ Queues `task`.
 
 ---
 
-### parallel_for(begin, end, body)
+### parallel_for(begin, end, body, schedule)
 
 Calls `body(i)` for every i in [`begin`, `end`) and returns when all calls have finished.
+
+Allocates nothing and takes no lock.
 
 **Parameters:**
 
@@ -99,8 +172,35 @@ Calls `body(i)` for every i in [`begin`, `end`) and returns when all calls have 
 - **end** : *std::size_t*
   One past the last index; an empty range does nothing.
 
-- **body** : *const std::function&lt; void(std::size_t)&gt; &*
-  Called once per index, from any thread.
+- **body** : *F &&*
+  Called once per index, from any thread; must not throw.
+
+- **schedule** : *Schedule*
+  How the range is split.
+
+---
+
+### parallel_for_partitions(begin, end, partitions, body)
+
+Splits [`begin`, `end`) into `partitions` contiguous ranges and calls `body(partition, first, last)` once for each non-empty range.
+
+The bounds depend only on the range and `partitions`, never on the number of threads or their timing; partition p starts at begin + p * (count / partitions) + min(p, count % partitions). Each participating thread first works through its own consecutive block of partitions, then helps with the others. Allocates nothing and takes no lock.
+
+For a reduction that is bit-identical for every number of threads, keep `partitions` fixed, store the partial result of each partition by its index, and combine the partial results in partition order.
+
+**Parameters:**
+
+- **begin** : *std::size_t*
+  First index.
+
+- **end** : *std::size_t*
+  One past the last index; an empty range does nothing.
+
+- **partitions** : *std::size_t*
+  Number of partitions; 0 for one per participating thread (`thread_count()` + 1).
+
+- **body** : *F &&*
+  Called as body(partition, first, last) with first &lt; last, from any thread; must not throw.
 
 ---
 
@@ -112,7 +212,7 @@ Calls `body(i)` for every i in [`begin`, `end`) and returns when all calls have 
   The values.
 
 - **f** : *F*
-  Called once per value, from any thread.
+  Called once per value, from any thread; must not throw.
 
 **Returns:**
 

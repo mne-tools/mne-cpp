@@ -42,7 +42,7 @@ const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(p
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 327"
+````cpp title="src/examples/ex_base/main.cpp, line 335"
 // Qt:   QImage image(64, 48, QImage::Format_RGB32); QPainter p(&image); p.drawPolygon(...); image.save("frame.png");
 RasterImage frame(64, 48, {0, 0, 0});
 const std::array<PointF, 3> triangle = {{{4.0, 40.0}, {60.0, 40.0}, {32.0, 4.0}}};

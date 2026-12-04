@@ -63,7 +63,7 @@ Load the pial, inflated, original and white FreeSurfer surfaces of a subject and
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 331"
+````cpp title="src/examples/ex_base/main.cpp, line 339"
 frame.draw_text(2, 47, "t = 12.5 ms", {255, 255, 255});
 const std::vector<std::uint8_t> png = frame.encode_png(); // or frame.save_png(path)
 ok &= expect(frame.pixel(32, 30) == RGB{255, 128, 0} && png.size() > 8 && png[1] == 'P', "RasterImage filled a triangle and encoded a PNG");

@@ -415,7 +415,7 @@ Pointers other than text would silently become booleans.
 
 Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
 
-````cpp title="src/examples/ex_base/main.cpp, line 296"
+````cpp title="src/examples/ex_base/main.cpp, line 304"
 CBORParseError cborError;
 const CBORValue decoded = CBORValue::from_cbor(encoded, &cborError);
 const std::int64_t sfreq = decoded["sfreq"].to_integer();
