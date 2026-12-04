@@ -74,8 +74,8 @@
       "missing_tests": []
     },
     "engine": {
-      "classes": 35,
-      "tested": 35,
+      "classes": 41,
+      "tested": 41,
       "untested": [],
       "missing_tests": []
     },
@@ -183,8 +183,8 @@
       "missing_tests": []
     },
     "mna": {
-      "classes": 16,
-      "tested": 16,
+      "classes": 20,
+      "tested": 20,
       "untested": [],
       "missing_tests": []
     },

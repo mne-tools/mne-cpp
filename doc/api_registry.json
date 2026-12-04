@@ -8661,6 +8661,102 @@
       "python_url": null
     },
     {
+      "name": "EngineSetup",
+      "module": "mna",
+      "header": "mna/engine_setup.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_setup",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 23,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SetupSource",
+      "module": "mna",
+      "header": "mna/engine_setup.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_setup",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_sources"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 24,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SetupOutput",
+      "module": "mna",
+      "header": "mna/engine_setup.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_setup",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 25,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SetupExecution",
+      "module": "mna",
+      "header": "mna/engine_setup.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_setup",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_document"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 26,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
       "name": "CovDefinition",
       "module": "core",
       "header": "core/covariance_description.h",
@@ -10599,6 +10695,150 @@
       "status": "documented",
       "documented": true,
       "sidebar_position": 60,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "NodePolicy",
+      "module": "engine",
+      "header": "engine/node_policy.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_scheduling",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_policy"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 61,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "NodeStats",
+      "module": "engine",
+      "header": "engine/node_policy.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_scheduling",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 62,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "ExecutionEvent",
+      "module": "engine",
+      "header": "engine/execution_event.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_scheduling",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 63,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SourceStats",
+      "module": "engine",
+      "header": "engine/compiled_graph.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_scheduling",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 64,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "SourceClock",
+      "module": "engine",
+      "header": "engine/node.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_scheduling",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_sources"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 65,
+      "guide": null,
+      "python_equiv": null,
+      "python_url": null,
+      "required_data": [
+        "mne-cpp-test-data"
+      ]
+    },
+    {
+      "name": "CompiledSetup",
+      "module": "engine",
+      "header": "engine/engine_api.h",
+      "origin": "custom",
+      "mne_c_tool": null,
+      "mne_python": null,
+      "sklearn": null,
+      "test": "test_engine_setup",
+      "example": "ex_engine_setup",
+      "example_snippet": [
+        "ex_engine_setup/main.cpp#engine_setup_run"
+      ],
+      "example_mode": "run",
+      "status": "documented",
+      "documented": true,
+      "sidebar_position": 66,
       "guide": null,
       "python_equiv": null,
       "python_url": null,
@@ -18409,6 +18649,19 @@
           "eeg"
         ],
         "level": "intermediate",
+        "library": "engine"
+      },
+      "ex_engine_setup": {
+        "title": "Save, load and run an engine setup on a thread pool",
+        "tasks": [
+          "real-time",
+          "infrastructure"
+        ],
+        "modalities": [
+          "meg",
+          "eeg"
+        ],
+        "level": "advanced",
         "library": "engine"
       }
     }
