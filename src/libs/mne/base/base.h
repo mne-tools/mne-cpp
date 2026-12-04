@@ -25,6 +25,8 @@
 #include "cbor.h"
 #include "circular_buffer.h"
 #include "command_line.h"
+#include "cycle_clock.h"
+#include "duration_histogram.h"
 #include "endian.h"
 #include "error.h"
 #include "json.h"

@@ -57,6 +57,8 @@ set(SOURCES
   byte_stream.cpp
   cbor.cpp
   command_line.cpp
+  cycle_clock.cpp
+  duration_histogram.cpp
   json.cpp
   json_stream_parser.cpp
   xml.cpp
@@ -77,6 +79,8 @@ set(HEADERS
   circular_buffer.h
   cbor.h
   command_line.h
+  cycle_clock.h
+  duration_histogram.h
   json.h
   json_stream_parser.h
   xml.h

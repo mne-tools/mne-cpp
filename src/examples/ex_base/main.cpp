@@ -7,7 +7,7 @@
  * @author   Christoph Dinh <christoph.dinh@mne-cpp.org>
  * @since    3.0.0
  * @date     November 2026
- * @brief    Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool and the circular buffer.
+ * @brief    Base library: logging, byte streams, string and path helpers, JSON, CBOR, SHA-256, processes, the thread pool, the circular buffer and timing.
  *
  * Every step checks its result and the example exits non-zero on a mismatch.
  * All files are written to a temporary directory.
@@ -361,6 +361,34 @@ int main()
     buffer.pop(second);
     //! [circular_buffer_usage]
     ok &= expect(first == 1.0 && second == 2.0 && buffer.size() == 1, "CircularBuffer pops in FIFO order, one element left");
+
+    //! [cycle_clock_usage]
+    // Real-time thread: two readings of the cycle counter, no allocation, no system call
+    const std::uint64_t begin = CycleClock::now();
+    double work = 0.0;
+    for (int i = 1; i <= 1000; ++i) {
+        work += std::sqrt(static_cast<double>(i));
+    }
+    const std::uint64_t end = CycleClock::now();
+    // Control side: ticks to time (the first ns_per_tick() calibrates the counter once)
+    const std::chrono::nanoseconds spent = CycleClock::to_nanoseconds(end - begin);
+    //! [cycle_clock_usage]
+    ok &= expect(end >= begin && spent.count() >= 0 && work > 0.0,
+                 std::format("CycleClock timed 1000 square roots: {} ns ({} counter)", spent.count(), CycleClock::hardware() ? "hardware" : "steady-clock"));
+
+    //! [duration_histogram_usage]
+    DurationHistogram durations; // fixed memory, allocated once
+    for (int i = 1; i <= 1000; ++i) {
+        durations.record(std::chrono::microseconds(i)); // allocation-free
+    }
+    const DurationSummary summary = durations.summary();
+    Log::info("p50 {} ns, p99 {} ns, p99.9 {} ns of {} durations", summary.p50.count(), summary.p99.count(), summary.p999.count(), summary.count);
+    //! [duration_histogram_usage]
+    const auto within = [](std::chrono::nanoseconds value, double expected) {
+        return std::abs(static_cast<double>(value.count()) - expected) <= expected * DurationHistogram::kRelativeError;
+    };
+    ok &= expect(summary.count == 1000 && within(summary.p50, 500e3) && within(summary.p99, 990e3) && within(summary.p999, 999e3),
+                 "DurationHistogram reports p50, p99 and p99.9 within 1/128");
 
     std::error_code removeError;
     std::filesystem::remove_all(dir, removeError);
