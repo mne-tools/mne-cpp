@@ -222,6 +222,17 @@ protected:
      */
     void publishControlEvent(const DeviceControlEvent& event) noexcept;
 
+    /**
+     * Publishes the clock model of one of the backend's output streams, whose writer belongs to the application:
+     * when the device emits which sample. From the device thread as well: lock-free and allocation-free.
+     *
+     * @param[in] stream   An output stream of this backend.
+     * @param[in] clock    The clock model; ClockModel::output should be true.
+     *
+     * @since 3.0.0
+     */
+    void setOutputClock(const SampleStream& stream, const ClockModel& clock) noexcept MNE_NONBLOCKING;
+
 private:
     friend struct detail::BackendAccess;
     struct Impl;

@@ -231,6 +231,7 @@ add_subdirectory(test_engine_latency)
 add_subdirectory(test_engine_inference_stream)
 add_subdirectory(test_engine_scheduling)
 add_subdirectory(test_engine_safety)
+add_subdirectory(test_engine_signal_output)
 add_subdirectory(test_engine_setup)
 
 # Data-driven coverage tests

@@ -30,6 +30,7 @@ set(SOURCES
   nodes/noise_psd_stream.cpp
   nodes/raw_display_buffer.cpp
   nodes/recording_source.cpp
+  nodes/signal_output.cpp
   nodes/source_estimate_stream.cpp
   nodes/stream_source.cpp
   nodes/trigger_output.cpp
@@ -60,6 +61,7 @@ set(HEADERS
   nodes/noise_psd_stream.h
   nodes/raw_display_buffer.h
   nodes/recording_source.h
+  nodes/signal_output.h
   nodes/source_estimate_stream.h
   nodes/stream_source.h
   nodes/trigger_output.h

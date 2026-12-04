@@ -88,6 +88,15 @@ void DeviceBackend::publishControlEvent(const DeviceControlEvent& event) noexcep
 
 //=============================================================================================================
 
+void DeviceBackend::setOutputClock(const SampleStream& stream, const ClockModel& clock) noexcept MNE_NONBLOCKING
+{
+    if (stream.m_core && stream.m_core->direction == StreamDirection::Output) {
+        stream.m_core->clock.store(clock);
+    }
+}
+
+//=============================================================================================================
+
 std::span<const SampleStream> DeviceBackend::streams() const noexcept
 {
     return m_pImpl->streams;

@@ -36,6 +36,7 @@ set(SOURCES
   output_capture.cpp
   acquisition_device.cpp
   device_registry.cpp
+  backends/simulated_audio_backend.cpp
   backends/synthetic_backend.cpp
   devices/device_schemes.cpp
   devices/serial_port.cpp
@@ -87,6 +88,7 @@ set(PRIVATE_HEADERS
   detail/device_backend_impl.h
   detail/control_queue.h
   detail/device_uri_params.h
+  detail/simulated_audio_backend.h
   detail/synthetic_backend.h
   detail/shared_library.h
   detail/fiff_codes.h

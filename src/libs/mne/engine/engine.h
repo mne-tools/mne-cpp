@@ -47,6 +47,7 @@
 #include "nodes/noise_psd_stream.h"
 #include "nodes/raw_display_buffer.h"
 #include "nodes/recording_source.h"
+#include "nodes/signal_output.h"
 #include "nodes/source_estimate_stream.h"
 #include "nodes/stream_source.h"
 #include "nodes/trigger_output.h"

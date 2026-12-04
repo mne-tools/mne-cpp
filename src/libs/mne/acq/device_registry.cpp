@@ -16,6 +16,7 @@
 
 #include "device_registry.h"
 
+#include "detail/simulated_audio_backend.h"
 #include "detail/synthetic_backend.h"
 
 //=============================================================================================================
@@ -78,6 +79,7 @@ DeviceRegistry::DeviceRegistry()
 {
     // Built-in schemes are registered here rather than by static initialisers, which a static link may drop.
     static_cast<void>(detail::register_synthetic_scheme(*this));
+    static_cast<void>(detail::register_simulated_audio_scheme(*this));
 }
 
 DeviceRegistry::~DeviceRegistry() = default;
