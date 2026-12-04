@@ -1147,6 +1147,47 @@ the Library Architecture page records the change. The quality policies move with
 ceilings of `mne_acq` grow with the LSL headers (27 headers, 1,700 lines) and its relative-include ceiling by the 15
 includes of `acq/lsl`.
 
+### A real-time capable ThreadPool; mne_base builds without exceptions (T14.3, D21)
+
+`mne::ThreadPool` (`<mne/base/thread_pool.h>`) keeps its workers for its whole life and runs parallel loops without
+allocating or locking: a loop is described in one of a fixed number of slots the pool allocates once and handed out
+through atomics, the body is called through a function pointer instead of a `std::function`, idle workers spin for
+`spin_duration()` (50 µs by default, `set_spin_duration()`; the spin yields the core every 64 rounds) and then sleep
+on an atomic wait (futex on Linux, ulock on macOS, `WaitOnAddress` on Windows), and the caller wakes them with one
+system call only if one sleeps. After the first loop, `parallel_for()` and `parallel_for_partitions()` allocate
+nothing and take no mutex; `test_base_thread_pool` proves it with a counting `operator new` and, on macOS and Linux,
+a library that counts every `pthread_mutex_lock` of the process. `submit()` and `parallel_map()` still allocate and
+are for offline work.
+
+Next to the guided scheduling (shrinking chunks, now taken with `fetch_add` instead of a compare-exchange loop),
+`ThreadPool::Schedule::Fixed` gives every participating thread one contiguous partition, and the new
+`parallel_for_partitions(begin, end, partitions, body)` calls `body(partition, first, last)` once per non-empty
+partition whose bounds depend only on the range and the number of partitions; each thread works through its own
+block of partitions first and then helps with the others, so a busy worker never holds a loop up. A reduction that
+stores one partial result per partition and adds them in partition order is bit-identical for 1, 2, 4 and 8 threads
+(tested). `pin_worker()`, `pin_workers()` and the free function `pin_current_thread()` pin threads to cores where
+the platform allows it (Linux `pthread_setaffinity_np`, Windows `SetThreadAffinityMask`; macOS only takes an
+affinity tag, which Apple silicon ignores) and report whether it worked.
+
+A loop body must not throw: like a `std::thread` function, a body that throws now calls `std::terminate` (before,
+`parallel_for()` rethrew the first exception). The pool has no `try` left, so `mne_base` builds with
+`-fno-exceptions -fno-rtti` (D21); `Expected::value()` on an error logs the message as critical and aborts in such
+builds. The new CI step "Embedded build without exceptions and RTTI" of the `StaticBuild` job builds `mne_base`,
+`mne_network` and `mne_acq` statically with these flags (`scripts/ci/embedded`) and runs a program that uses them
+(AC-T2.1-4). The sanitizer jobs run `test_base_thread_pool` under ThreadSanitizer and Address/UB sanitizers.
+
+Offline users are not slower (`benchmarkAgainstReferencePool`, 10 threads on an Apple M-series machine shared with
+other builds, median wall time): a 64-tap FIR filter over 306 channels of 20 000 samples takes the same time
+(18-27 ms with either pool, within 5 % of each other in every run), 2 000 loops of 256 small items in a row take
+15-32 ms instead of 38-88 ms.
+
+| Before | Now |
+|---|---|
+| `parallel_for(begin, end, const std::function<void(std::size_t)>&)` rethrows the first exception of a body | `parallel_for(begin, end, body, schedule = Schedule::Guided)` takes any callable; a throwing body calls `std::terminate` |
+| `ThreadPool` workers block on a mutex and condition variable per task and per loop | workers spin, then sleep on an atomic wait; loops take no lock and allocate nothing |
+| - | `ThreadPool::Schedule`, `parallel_for_partitions()`, `pin_worker()`, `pin_workers()`, `set_spin_duration()`, `spin_duration()`, `pin_current_thread()` |
+| `Expected::value()` needs exceptions | without exceptions it logs the error and aborts |
+
 Visualization is one toolkit-free library with backends, the way MNE-Python
 has `mne.viz` and its backends:
 
