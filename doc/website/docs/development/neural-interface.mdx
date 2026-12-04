@@ -173,13 +173,21 @@ than it saves:
 - **Data parallelism within a node.** Work larger than the cost of waking and
   joining workers (a few microseconds with spinning workers) is split across a team
   of persistent worker threads pinned to reserved cores: channels, sources,
-  frequency bands, model layers. This shortens latency, not only throughput.
+  frequency bands, model layers. This shortens latency, not only throughput. Built:
+  a node declares its independent units (`partition_units`, the channels of a
+  filter), and the executor runs it on a team of the `ThreadPool` with fixed
+  partitions (`process_partition`).
 - **Small nodes stay on the chain's thread.** Where a node's work is smaller than a
   hand-off (0.25–3.3 µs at p99 today, more under load), splitting it or passing it
   to another thread makes it slower. Whether a node runs on one thread or on a team,
-  and how many cores it gets, is measured when the graph is built.
+  and how many cores it gets, is set when the graph is compiled (`team_size`, at
+  most its units); measuring it there follows with the per-node timing of T14.1.
 - **Parallel chains.** Independent chains (several devices, several decoders) run on
-  their own cores at the same time.
+  their own cores at the same time. Built: per block, lanes on the pool claim the
+  nodes whose inputs are ready, with one barrier per block; on the four-band
+  acceptance graph four threads are 2.6–3.4 times faster than one, bit-identical.
+  Several sources are aligned on one timebase: exactly by their clocks in a common
+  domain (`map_range_exact`), otherwise nominally.
 - **Pipelining for sustained rate.** Splitting a chain into stages on different
   threads raises the rate a chain can sustain but adds hand-offs to its latency. It
   is used when one block's work cannot be split further and would otherwise exceed
@@ -189,7 +197,9 @@ than it saves:
   regression tests stay exact.
 - **Asynchronous side branches.** A node whose compute exceeds the block period,
   such as a large model, runs on its own cores with its own budget. The chain uses
-  its latest result and never waits for it.
+  its latest result and never waits for it. Built for sinks: an isolated node runs on
+  a thread of its own with copies of its inputs and misses blocks while it is busy;
+  passing its latest result back into the chain follows with T14.5.
 - **Cascades.** Small, fast models sit in the chain; larger models refine
   asynchronously. The fast path never depends on the slow one.
 - **Compiled graphs.** A graph is validated, ordered and fused once: buffers are
@@ -199,7 +209,12 @@ than it saves:
   atomically at a block boundary, with state carried over.
 - **Bounded overload.** Each graph defines a degradation order: skip optional nodes,
   switch to a smaller model, enlarge the block. Acquisition is never blocked, and
-  output to the person is never late; it is dropped.
+  output to the person is never late; it is dropped. Built: nodes carry a
+  degradation level; blocks over their budget skip or decimate the lowest levels
+  first, with the nodes that read from them, and quiet blocks bring them back;
+  sources and essential outputs are never degraded. A watchdog per node bypasses or
+  stops a node that overruns its budget repeatedly and reports one that hangs; both
+  are reported through a lock-free ring.
 
 ### Kernels and data
 
@@ -379,9 +394,10 @@ evaluation therefore reports:
 
 1. **Latency measurement.** End-to-end measurement with outputs recorded back,
    per-node timing, budget tests in CI.
-2. **Real-time standard.** The node interface and the executor with worker teams in
-   `mne_engine`, compiled graphs, the real-time capable `ThreadPool`, and function
-   effect analysis and RealtimeSanitizer in CI, applied library by library.
+2. **Real-time standard.** The node interface and the executor with worker teams,
+   parallel chains, several sources, degradation order and a watchdog per node in
+   `mne_engine`, compiled graphs, the real-time capable `ThreadPool` (all built), and
+   function effect analysis and RealtimeSanitizer in CI, applied library by library.
 3. **Streaming kernels and models.** Causal streaming kernels, stateful ONNX nodes
    with bound buffers, placement by measured latency, low-latency audio output as a
    clocked stream.

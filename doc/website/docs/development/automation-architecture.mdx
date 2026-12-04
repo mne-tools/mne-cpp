@@ -130,29 +130,45 @@ through LSL, the FieldTrip buffer, shared memory or DLPack, not through automati
 ### Setup document
 
 An engine's setup is a document, the way a layered image is a document in
-PhotoCraft. It is stored as MNA (JSON, or CBOR through the existing codecs) and
-extends `Project`, which already holds pipeline nodes. The word *session* stays
-reserved for BIDS sessions (`Session`).
+PhotoCraft. It is stored as MNA (JSON in `.mna`, CBOR in `.mnx`) and extends
+`Project`, which holds its setups next to its pipeline (`Project::setups`, class
+`EngineSetup` in `mne_mna`, so tools that read and write projects link no engine).
+The word *session* stays reserved for BIDS sessions (`Session`). A setup describes a
+streaming experiment completely: its sources, the processing graph with its parameter
+tree, the policy of each node, its named outputs and how it runs.
 
 ```json
 {
-  "devices": [
-    { "name": "meg", "uri": "neuromag://", "controls": { "hpi/enabled": true } },
-    { "name": "stim", "uri": "lsl://Presentation" }
+  "name": "auditory_bands",
+  "sources": [
+    { "id": "meg", "type": "stream_source", "attributes": { "uri": "neuromag://" }, "reference": true },
+    { "id": "aux", "type": "stream_source", "attributes": { "uri": "lsl://Presentation" },
+      "clock": { "domain": "lab-10MHz", "ticks_per_second": 10000000, "ticks_per_sample": 40000, "origin_tick": 0 } }
   ],
-  "pipeline": "experiment.mna",
-  "paradigm": { "trigger_channel": "STI101", "events": { "auditory/left": 1, "auditory/right": 2 } },
-  "recording": { "target": "sub-01/ses-01/meg/sub-01_ses-01_task-aud_meg.fif", "split_size": "2GB" },
-  "views": ["raw_browser", "averaging", "hpi"]
+  "graph": { "nodes": [ "... filter_stream, evoked_stream ... reading from meg and aux by id ..." ],
+             "param_tree": { "alpha/h_freq": 13.0 } },
+  "policies": {
+    "delta_average": { "essential": true },
+    "beta_average": { "degradation_level": 1 },
+    "aux_filter": { "degradation_level": 2, "overload": "decimate", "decimation": 4, "budget_us": 500, "overrun": "bypass" }
+  },
+  "outputs": [ { "name": "alpha", "node": "alpha", "port": "out" } ],
+  "execution": { "block_size": 64, "parallel": true, "threads": 0, "block_budget_us": 200 }
 }
 ```
 
-Clients read it (`mne_setup` `get`), propose a change as a patch (`plan`, which
-validates it and reports what would happen), and apply it (`apply`). The engine
-reconciles the running state with the document: it opens or closes devices, rewires
-the pipeline and changes controls, each at a safe point. Every applied patch is
-recorded, can be undone, and is saved with the setup, so an experiment can be set up
-again exactly.
+`Engine::load_setup` compiles a setup, from the document or from a project file by
+name: the sources become source nodes in front of the graph, the parameter tree is
+applied, the policies and declared clocks are set, and the graph is compiled with its
+execution settings (on a thread pool of its own size, or the process-wide one). The
+`CompiledSetup` runs offline or in real time and names its outputs. Later, clients
+read the document (`mne_setup` `get`), propose a change as a patch (`plan`, which
+validates it and reports what would happen), and apply it (`apply`); the engine
+reconciles the running state with the document, opening or closing devices,
+rewiring the graph (a swap at a block boundary) and changing controls, each at a safe
+point. Every applied patch is recorded, can be undone, and is saved with the setup, so
+an experiment can be set up again exactly. Devices with live controls, paradigms
+(event names) and recording targets join the document with TASK 15.
 
 ### Engine API
 
@@ -170,6 +186,10 @@ PipelineGraph Engine::history_graph() const;                                    
 EngineExpected<std::shared_ptr<CompiledGraph>> Engine::compile(PipelineGraph graph,    // a streaming MNA graph
                                                                const CompileOptions& options = {},
                                                                const CompiledGraph* running = nullptr) const;
+EngineExpected<CompiledSetup> Engine::load_setup(const EngineSetup& setup,              // a setup document
+                                                 const CompiledGraph* running = nullptr) const;
+EngineExpected<CompiledSetup> Engine::load_setup(const std::filesystem::path& file,     // a setup of a project
+                                                 std::string_view name = {}) const;
 const OperationRegistry& Engine::operations() const;                                  // the commands
 const NodeRegistry& Engine::nodes() const;                                            // the node types
 ```
@@ -177,15 +197,16 @@ const NodeRegistry& Engine::nodes() const;                                      
 The history is an MNA graph: it saves as a reproducible pipeline, and the
 `GraphExecutor` replays it, the inputs the engine was given becoming graph inputs.
 Commands run on the calling thread and return their result; jobs with progress and
-cancellation (`JobHandle`), setups (`plan`, `apply`), the event stream and the `at`
-argument follow with setups (T14.4b) and the command registry (TASK 15).
+cancellation (`JobHandle`), setup patches (`plan`, `apply`), the event stream and the
+`at` argument follow with the command registry (TASK 15).
 
 Graphs run on the `BlockExecutor`. A graph is built in code (`NodeGraph`) or from an
 MNA document (`NodeRegistry::instantiate`, `GraphExecutor::compile_stream`) and
 compiled once (`CompiledGraph::compile`): it is validated (every input connected
-once, one source, no cycle), ordered, every node is prepared for its inputs, and one
-buffer per output port is allocated for the longest block. A block is then a loop
-over the schedule without allocation, lock or lookup:
+once, at least one source, no cycle, every node fed by one source), ordered, every
+node is prepared for its inputs, and one buffer per output port is allocated for the
+longest block. A block is then a walk over the schedule without allocation, lock or
+lookup:
 
 ```cpp
 NodeGraph graph;
@@ -207,6 +228,46 @@ swapped in between two blocks (`BlockExecutor::swap`): it reads from the same so
 node, so no sample is lost or repeated, and every node it shares with the running
 graph carries its state over. Compiled from an MNA document against the running
 graph, a parameter change replaces only the nodes it touches.
+
+With a thread pool (`CompileOptions::pool`), nodes that do not depend on each other
+run at the same time: per block, a fixed number of lanes claims the nodes whose
+inputs are ready and releases the nodes that read from them, with one barrier at the
+end of the block. A node that declares independent units (`Node::partition_units`,
+e.g. the channels of `FilterStream`) runs on a team of threads with fixed partitions
+(`Node::process_partition`). Every node still computes what it computes on one
+thread, so results are bit-identical to the sequential schedule, and a block
+allocates nothing on any thread. On the four-band acceptance graph (the sample
+recording through four band-pass filters into four averages) four threads process a
+block 2.6–3.4 times faster than one.
+
+A graph may have several sources, e.g. an amplifier and a second stream at another
+rate. The reference source (the first one, or `CompileOptions::reference`) forms the
+blocks; every other source delivers, per block, its samples in the time span of the
+reference's block (`SourceNode::acquire_samples`): exactly by their clocks
+(`map_range_exact` of `mne_acq`) when both are phase-locked in one clock domain
+(`SourceNode::clock`, `NodeGraph::set_clock`, or the clock of a setup source),
+otherwise nominally, with samples 0 at the same instant and the nominal rates. Spans
+of successive blocks are adjacent, so no sample is lost or repeated; samples of a
+source that started earlier are read and dropped. Blocks of different sources have
+different lengths, so every node reads from the nodes of one source; a swap keeps
+every source and the reference.
+
+Each node carries a policy (`NodePolicy`). Its degradation level orders overload:
+when a block's processing exceeds `RunOptions::block_budget` for
+`overload_blocks` blocks in a row, the executor degrades the graph one step, the
+nodes of level 1 first, then level 2, each skipped or decimated with every node that
+reads from it; after `recovery_blocks` blocks under half the budget it recovers one
+step. Sources and essential nodes (outputs to a person, safety outputs) are never
+degraded; a graph in which they would be does not compile. A watchdog times each
+node with a budget against the steady clock: a node that overruns `overrun_limit`
+times in a row is reported and, as configured, bypassed (its input passes on) or
+stopped (its outputs are zero). A node that stays in `process()` longer than its hang
+timeout is reported by the executor's watchdog thread and stopped once it returns;
+an isolated node runs on a thread of its own with copies of its inputs, so the graph
+never waits for it, even if it never returns. Everything is reported as an
+`ExecutionEvent` through a lock-free ring that the control side reads
+(`BlockExecutor::take_events`), next to the counters of `NodeStats`, `SourceStats`
+and `RunStats`.
 
 Operations of the `OperationRegistry` that work on whole recordings stay batch
 operations of the `GraphExecutor`; where they have a streaming form, a streaming MNA
@@ -691,12 +752,13 @@ risk, then acquisition:
    Browse and MNE Inspect, and a new MNE Analyze built on the engine and `mne_viz`;
    MCP Apps with their WebAssembly builds; the Tasks extension for long jobs and
    batches.
-4. **Engine with acquisition.** `mne_engine` (its core is in place, T14.4a: the
-   `Engine` API, the node interface, a compiled single-threaded executor with swaps at
-   block boundaries, the stream nodes and MNA graph execution on it) with live device
-   controls from
-   `DeviceControlInfo`, setups, instance files, observation of status, quality and
-   alerts, tested against `synthetic://` and FIFF replay; then the Events extension.
+4. **Engine with acquisition.** `mne_engine` (its core is in place, T14.4: the
+   `Engine` API, the node interface, a compiled executor with lanes and worker teams
+   on the thread pool, several sources, degradation order, a watchdog per node, swaps
+   at block boundaries, the stream nodes, MNA graph execution and setups as MNA
+   documents) with live device controls from `DeviceControlInfo`, setup patches,
+   instance files, observation of status, quality and alerts, tested against
+   `synthetic://` and FIFF replay; then the Events extension.
 5. **Safety.** Roles and modes, the safety envelope, and client changes written into
    the recording as annotations.
 6. **New MNE Scan.** A rewrite on the engine and `mne_viz`, with a new user
